@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  * screen work end to end in the meantime; it goes when {@code app.relentless.ai.usage.UsageLedger}
  * is on {@code main}.
  */
-// INTEGRATION(M4): delete this class once app.relentless.ai.usage.UsageLedger (M4 PR #39) is on main;
+// INTEGRATION(M4): delete this class once app.relentless.ai.usage.UsageLedger (M4 PR #46) is on main;
 // BudgetService then reads M4's ledger, and M4's AgentLoop records every call.
 @Component
 class InMemoryUsageLedger implements UsageLedger, UsageRecorder {
