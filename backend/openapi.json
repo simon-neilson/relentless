@@ -51,6 +51,68 @@
         ],
         "type": "object"
       },
+      "BlockItem": {
+        "properties": {
+          "copiedFromBlockId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionItem"
+            },
+            "type": "array"
+          },
+          "startDate": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PLANNED",
+              "ACTIVE",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "weeks": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BlocksResponse": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -133,6 +195,20 @@
               "$ref": "#/components/schemas/ConsentStatus"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CopyBlockRequest": {
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date",
+            "type": "string"
           }
         },
         "type": "object"
@@ -741,6 +817,39 @@
         },
         "type": "object"
       },
+      "SaveBlockRequest": {
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionInput"
+            },
+            "maxItems": 7,
+            "minItems": 0,
+            "type": "array"
+          },
+          "startDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "weeks": {
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "sessions",
+          "weeks"
+        ],
+        "type": "object"
+      },
       "Section": {
         "properties": {
           "bodyMd": {
@@ -941,6 +1050,53 @@
         },
         "type": "object"
       },
+      "SessionInput": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateExerciseInput"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "SessionItem": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateExerciseItem"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ord": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SetCoverageItemRequest": {
         "properties": {
           "note": {
@@ -1025,6 +1181,127 @@
           "version": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TemplateExerciseInput": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string"
+          },
+          "repMax": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sets": {
+            "format": "int32",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "startLoad": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "supersetWithNext": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exerciseId",
+          "repMax",
+          "repMin",
+          "sets"
+        ],
+        "type": "object"
+      },
+      "TemplateExerciseItem": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "exerciseName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "ord": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "repMax": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "restIsDefault": {
+            "type": "boolean"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "supersetWithNext": {
+            "type": "boolean"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -1374,6 +1651,235 @@
         "summary": "Create an account with an invite code, and sign in",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/blocks": {
+      "get": {
+        "operationId": "listBlocks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlocksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your training blocks, newest first",
+        "tags": [
+          "Training"
+        ]
+      },
+      "post": {
+        "description": "Sessions × weeks, 1 to 6 sets per exercise. It becomes the active block if there is none.",
+        "operationId": "createBlock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockItem"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save a new block",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/blocks/{id}": {
+      "get": {
+        "operationId": "getBlock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One block with its sessions",
+        "tags": [
+          "Training"
+        ]
+      },
+      "put": {
+        "description": "Sessions and exercises sent with their id keep it; any left out are removed.",
+        "operationId": "updateBlock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save changes to a block",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/blocks/{id}/activate": {
+      "post": {
+        "operationId": "activateBlock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start this block; the one running is completed",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/blocks/{id}/copy": {
+      "post": {
+        "operationId": "copyBlock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyBlockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockItem"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Start a new block by copying this one",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/blocks/{id}/end": {
+      "post": {
+        "operationId": "endBlock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "End this block, early or on time",
+        "tags": [
+          "Training"
         ]
       }
     },
