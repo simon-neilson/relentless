@@ -36,7 +36,8 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
             "sleep_session",
             "hr_daily",
             "hr_sample",
-            "health_sync_state");
+            "health_sync_state",
+            "steps_by_hour");
 
     /** Connects as the app role, like the app itself. */
     @Autowired
@@ -228,6 +229,15 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
                                         "date", java.time.LocalDate.now().toString(), "avgBpm", 70.0, "samples", 10)),
                                 "heartRateSamples",
                                 List.of(Map.of("at", now.minusSeconds(600).toString(), "bpm", 70)),
+                                "days",
+                                List.of(Map.of(
+                                        "date",
+                                                java.time.LocalDate.now()
+                                                        .minusDays(1)
+                                                        .toString(),
+                                        "asOf", now.toString(),
+                                        "steps", 24,
+                                        "stepsByHour", java.util.Collections.nCopies(24, 1))),
                                 "types",
                                 List.of(Map.of("recordType", "sleep", "changeToken", "t")))))
                 .hasStatusOk();

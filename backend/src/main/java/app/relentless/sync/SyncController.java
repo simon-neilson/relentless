@@ -39,9 +39,10 @@ class SyncController {
     @GetMapping("/daily")
     @Operation(
             operationId = "getDeviceDailySummaries",
-            summary = "Each day's sleep and heart rate",
+            summary = "Each day's sleep, heart rate and hourly steps",
             description = "Daily summaries from Health Connect, never raw samples: the sleep that ended each day,"
-                    + " with its stages, and the day's heart rate. Days with neither are left out. At most a year.")
+                    + " with its stages, the day's heart rate, and steps hour by hour. Days with none are left out."
+                    + " At most a year.")
     SyncApi.DeviceDailySummaries daily(
             CurrentUser user, @RequestParam java.time.LocalDate from, @RequestParam java.time.LocalDate to) {
         return summaries.daily(user.id(), from, to);

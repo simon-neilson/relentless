@@ -153,6 +153,13 @@ class SyncIntegrationTest extends IntegrationTest {
         assertThat(entry.get("occurredOn").stringValue()).isEqualTo(yesterday.toString());
         assertThat(entry.get("activity").get("type").stringValue()).isEqualTo("device_day");
         assertThat(entry.get("activity").get("steps").intValue()).isEqualTo(9_000);
+        // The hours are kept beside the entry, and come back with the day's summary.
+        JsonNode summary = api.body(
+                        api.get("/api/v1/sync/daily?from=" + yesterday + "&to=" + yesterday, user.accessToken()))
+                .get("days")
+                .get(0);
+        assertThat(summary.get("stepsByHour")).hasSize(24);
+        assertThat(summary.get("stepsByHour").get(10).intValue()).isEqualTo(375);
         assertThat(entry.get("activity").get("activeKcal").decimalValue()).isEqualByComparingTo("800");
         assertThat(entry.get("activity").get("sourceApp").stringValue())
                 .isEqualTo(SAMSUNG + ",com.google.android.apps.healthdata");
@@ -516,6 +523,7 @@ class SyncIntegrationTest extends IntegrationTest {
         JsonNode heart = day.get("heartRate");
         assertThat(heart.get("avgBpm").doubleValue()).isEqualTo(68.4);
         assertThat(heart.get("restingBpm").intValue()).isEqualTo(53);
+        assertThat(day.get("stepsByHour").isNull()).isTrue();
         // Summaries only: no raw samples.
         assertThat(api.text(result)).doesNotContain("\"bpm\"");
 

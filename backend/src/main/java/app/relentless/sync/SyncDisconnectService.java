@@ -37,6 +37,7 @@ public class SyncDisconnectService {
     private final SleepRevisionStore sleepRevisions;
     private final HrDailyRepository heartRateDays;
     private final HrSamples heartRateSamples;
+    private final StepsByHourRepository stepsByHour;
     private final HealthSyncStateRepository states;
     private final DeviceEntryWriter entries;
     private final WorkoutSessions workouts;
@@ -50,6 +51,7 @@ public class SyncDisconnectService {
             SleepRevisionStore sleepRevisions,
             HrDailyRepository heartRateDays,
             HrSamples heartRateSamples,
+            StepsByHourRepository stepsByHour,
             HealthSyncStateRepository states,
             DeviceEntryWriter entries,
             WorkoutSessions workouts,
@@ -61,6 +63,7 @@ public class SyncDisconnectService {
         this.sleepRevisions = sleepRevisions;
         this.heartRateDays = heartRateDays;
         this.heartRateSamples = heartRateSamples;
+        this.stepsByHour = stepsByHour;
         this.states = states;
         this.entries = entries;
         this.workouts = workouts;
@@ -118,6 +121,7 @@ public class SyncDisconnectService {
         refs.deleteAllInBatch(all);
         int days = heartRateDays.deleteAllOf(userId);
         heartRateSamples.deleteAll(userId);
+        stepsByHour.deleteAllOf(userId);
         audit.record(userId, AuditActor.USER, AuditAction.DEVICE_DATA_DELETED, null, null);
         return new SyncApi.DisconnectResponse(true, all.size() + days);
     }

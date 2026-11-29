@@ -18,9 +18,9 @@ class DeviceSyncClient {
 
   final Dio _transport;
 
-  /// Each day's sleep and heart rate
+  /// Each day's sleep, heart rate and hourly steps
   ///
-  /// Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, and the day's heart rate. Days with neither are left out. At most a year.
+  /// Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
   Future<models.DeviceDailySummaries> getSyncDaily({
     Map<String, Object?> extra = const {
       "openapi.servers": [

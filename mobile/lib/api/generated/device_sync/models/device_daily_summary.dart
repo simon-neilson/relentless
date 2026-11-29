@@ -8,6 +8,7 @@ class DeviceDailySummary {
     this.date,
     this.heartRate,
     this.sleep,
+    this.stepsByHour,
     this.additionalProperties = const {},
   });
 
@@ -28,6 +29,13 @@ class DeviceDailySummary {
                       json["sleep"] as Map<String, Object?>,
                     )
             : null,
+        stepsByHour: json.containsKey("stepsByHour")
+            ? json["stepsByHour"] == null
+                  ? null
+                  : (json["stepsByHour"] as List<Object?>)
+                        .map((item) => item as int)
+                        .toList()
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -40,7 +48,14 @@ class DeviceDailySummary {
 
   final DeviceDailySummarySleep? sleep;
 
-  static const _knownKeys = <String>{"date", "heartRate", "sleep"};
+  final List<int>? stepsByHour;
+
+  static const _knownKeys = <String>{
+    "date",
+    "heartRate",
+    "sleep",
+    "stepsByHour",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -50,5 +65,7 @@ class DeviceDailySummary {
     if (this.date != null) "date": this.date,
     if (this.heartRate != null) "heartRate": this.heartRate?.toJson(),
     if (this.sleep != null) "sleep": this.sleep?.toJson(),
+    if (this.stepsByHour != null)
+      "stepsByHour": this.stepsByHour?.map((item) => item).toList(),
   };
 }

@@ -24,7 +24,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Each day's sleep and heart rate as daily summaries (FR-DEV-02), for charts (FR-TRD-02) and for the
+ * Each day's sleep, heart rate and steps hour by hour as daily summaries (FR-DEV-02), for charts (FR-TRD-02) and for the
  * coach, which only ever sees device data this way, never raw samples. Steps, calories and
  * measurements are entries, so they're read with the other entries.
  */
@@ -40,6 +40,7 @@ public class DeviceSummaryService {
     private final HealthSyncStateRepository states;
     private final SleepSessionRepository sleeps;
     private final HrDailyRepository heartRateDays;
+    private final StepsByHourRepository stepsByHour;
     private final RowLevelSecurity rowLevelSecurity;
     private final JsonMapper json;
 
@@ -48,12 +49,14 @@ public class DeviceSummaryService {
             HealthSyncStateRepository states,
             SleepSessionRepository sleeps,
             HrDailyRepository heartRateDays,
+            StepsByHourRepository stepsByHour,
             RowLevelSecurity rowLevelSecurity,
             JsonMapper json) {
         this.types = types;
         this.states = states;
         this.sleeps = sleeps;
         this.heartRateDays = heartRateDays;
+        this.stepsByHour = stepsByHour;
         this.rowLevelSecurity = rowLevelSecurity;
         this.json = json;
     }
@@ -83,6 +86,7 @@ public class DeviceSummaryService {
         Set<String> enabled = SyncStatusService.enabledKeys(types, states.findByUserId(userId));
         boolean sleepShown = shown("sleep", enabled, forCoach);
         boolean heartShown = shown("heartRate", enabled, forCoach);
+        boolean stepsShown = shown("steps", enabled, forCoach);
 
         Map<LocalDate, List<SleepSession>> sleepByDay = sleepShown
                 ? sleeps.findByUserIdAndOccurredOnBetweenOrderByStartAtAsc(userId, from, to).stream()
@@ -93,16 +97,31 @@ public class DeviceSummaryService {
                         .collect(Collectors.toMap(HrDaily::getDate, h -> h))
                 : Map.of();
 
+        Map<LocalDate, List<Integer>> stepsByDay = stepsShown
+                ? stepsByHour.findByUserIdAndDateBetweenOrderByDateAsc(userId, from, to).stream()
+                        .collect(Collectors.toMap(StepsByHour::getDate, s -> hours(s.getHours())))
+                : Map.of();
+
         Set<LocalDate> dates = new TreeSet<>(sleepByDay.keySet());
         dates.addAll(heartByDay.keySet());
+        dates.addAll(stepsByDay.keySet());
         List<SyncApi.DeviceDailySummary> days = new ArrayList<>();
         for (LocalDate date : dates) {
             List<SleepSession> sessions = sleepByDay.get(date);
             HrDaily heart = heartByDay.get(date);
             days.add(new SyncApi.DeviceDailySummary(
-                    date, sessions == null ? null : sleep(sessions), heart == null ? null : heart(heart)));
+                    date,
+                    sessions == null ? null : sleep(sessions),
+                    heart == null ? null : heart(heart),
+                    stepsByDay.get(date)));
         }
         return new SyncApi.DeviceDailySummaries(days);
+    }
+
+    private List<Integer> hours(String json) {
+        List<Integer> hours = new ArrayList<>();
+        this.json.readTree(json).forEach(hour -> hours.add(hour.intValue()));
+        return hours;
     }
 
     private boolean shown(String key, Set<String> enabled, boolean forCoach) {

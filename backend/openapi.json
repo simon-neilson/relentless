@@ -709,6 +709,16 @@
           "sleep": {
             "$ref": "#/components/schemas/SleepSummary",
             "type": "null"
+          },
+          "stepsByHour": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -4958,7 +4968,7 @@
     },
     "/api/v1/sync/daily": {
       "get": {
-        "description": "Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, and the day's heart rate. Days with neither are left out. At most a year.",
+        "description": "Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.",
         "operationId": "getDeviceDailySummaries",
         "parameters": [
           {
@@ -4992,7 +5002,7 @@
             "description": "OK"
           }
         },
-        "summary": "Each day's sleep and heart rate",
+        "summary": "Each day's sleep, heart rate and hourly steps",
         "tags": [
           "Device sync"
         ]
