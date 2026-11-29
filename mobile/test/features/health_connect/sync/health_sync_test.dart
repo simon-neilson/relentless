@@ -1,0 +1,322 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/health_connect/health_connect_gateway.dart';
+import 'package:relentless/features/health_connect/sync/hc_records.dart';
+import 'package:relentless/features/health_connect/sync/health_sync.dart';
+import 'package:relentless/features/health_connect/sync/sync_types.dart';
+
+import '../../../helpers/fake_health_sync.dart';
+
+/// The sync engine against a fake Health Connect and a fake backend
+/// (FR-DEV-03, FR-DEV-04, FR-DEV-06).
+void main() {
+  // 2 pm local time.
+  final now = DateTime(2026, 11, 29, 14);
+  final today = DateTime(2026, 11, 29);
+  final yesterday = DateTime(2026, 11, 28);
+  const samsung = 'com.sec.android.app.shealth';
+
+  late FakeHealthSyncSource source;
+  late FakeSyncBackend backend;
+
+  HealthSync engine({int batchSize = 400}) => HealthSync(
+    source: source,
+    backend: backend,
+    clock: () => now,
+    batchSize: batchSize,
+  );
+
+  setUp(() {
+    source = FakeHealthSyncSource();
+    backend = FakeSyncBackend();
+  });
+
+  HcReading weight(String id, DateTime at, double kg) => HcReading(
+    id: id,
+    type: 'weight',
+    at: at,
+    value: kg,
+    origin: samsung,
+    device: 'Galaxy Watch7',
+  );
+
+  test('the first sync reads the history and sends a token per type', () async {
+    source.readings.addAll([
+      weight('w-old', today.subtract(const Duration(days: 200)), 104.0),
+      weight('w-1', today.add(const Duration(hours: 7)), 101.4),
+    ]);
+    source.sleep.add(
+      HcSleep(
+        id: 's-1',
+        start: yesterday.add(const Duration(hours: 22)),
+        end: today.add(const Duration(hours: 6)),
+        stages: [
+          HcSleepStage(
+            'deep',
+            yesterday.add(const Duration(hours: 23)),
+            today.add(const Duration(hours: 1)),
+          ),
+        ],
+        origin: samsung,
+      ),
+    );
+
+    final run = await engine().run();
+
+    expect(run.outcome, SyncOutcome.done);
+    final measurements = backend.all((b) => b.measurements);
+    expect(measurements.map((m) => m.externalId), ['w-old', 'w-1']);
+    expect(measurements.last.value, 101.4);
+    expect(measurements.last.dataOrigin, samsung);
+    expect(measurements.last.device, 'Galaxy Watch7');
+    expect(measurements.last.at.isUtc, isTrue);
+    final sleep = backend.all((b) => b.sleep).single;
+    expect(sleep.stages!.single.stage, 'deep');
+    final reports = backend.sent.last.types!;
+    expect(
+      reports.firstWhere((r) => r.recordType == 'weight').changeToken,
+      startsWith('weight-token-'),
+    );
+    // Off by default, so not read at all.
+    expect(reports.map((r) => r.recordType), isNot(contains('hydration')));
+    expect(source.reads.where((r) => r.startsWith('hydration')), isEmpty);
+  });
+
+  test('a record that has not changed keeps its version', () async {
+    source.readings.add(weight('w-1', today, 101.4));
+    await engine().run();
+    final first = backend.all((b) => b.measurements).single.version;
+
+    backend.sent.clear();
+    await engine().run();
+    expect(backend.all((b) => b.measurements).single.version, first);
+
+    backend.sent.clear();
+    source.readings
+      ..clear()
+      ..add(weight('w-1', today, 101.0));
+    await engine().run();
+    expect(backend.all((b) => b.measurements).single.version, isNot(first));
+  });
+
+  test('later syncs read only what changed, deletions included', () async {
+    backend.types = FakeSyncBackend.defaultTypes(
+      tokens: {for (final type in SyncType.values) type.name: 't-${type.name}'},
+    );
+    source.readings.add(weight('w-unchanged', today, 99.0));
+    source.changesFor['t-weight'] = HcChanges(
+      records: HcRecords(readings: [weight('w-2', today, 100.8)]),
+      deletedIds: const ['w-gone'],
+      nextToken: 't-weight-2',
+      hasMore: false,
+      expired: false,
+    );
+
+    await engine().run();
+
+    expect(backend.all((b) => b.measurements).map((m) => m.externalId), [
+      'w-2',
+    ]);
+    expect(backend.all((b) => b.deletions).single.externalId, 'w-gone');
+    expect(
+      backend.sent.last.types!
+          .firstWhere((r) => r.recordType == 'weight')
+          .changeToken,
+      't-weight-2',
+    );
+    expect(source.reads.where((r) => r.startsWith('weight')), isEmpty);
+  });
+
+  test('an expired token reads the type again from its last sync', () async {
+    backend.types = FakeSyncBackend.defaultTypes(tokens: {'weight': 'old'});
+    source.changesFor['old'] = const HcChanges(
+      records: HcRecords(),
+      deletedIds: [],
+      nextToken: '',
+      hasMore: false,
+      expired: true,
+    );
+    source.readings.add(weight('w-1', today, 101.4));
+
+    await engine().run();
+
+    expect(backend.all((b) => b.measurements).single.externalId, 'w-1');
+    // From the day before the last sync, in local time.
+    final since = DateTime.utc(
+      2026,
+      11,
+      28,
+      20,
+    ).toLocal().subtract(const Duration(days: 1));
+    expect(
+      source.reads.firstWhere((r) => r.startsWith('weight')),
+      startsWith('weight ${DateTime(since.year, since.month, since.day)}'),
+    );
+  });
+
+  test('daily totals come from Health Connect hourly totals', () async {
+    source.hourly[SyncType.steps] = [
+      HcTotal(today.add(const Duration(hours: 8)), 3000, origins: [samsung]),
+      HcTotal(today.add(const Duration(hours: 9)), 1500),
+      HcTotal(yesterday.add(const Duration(hours: 18)), 9000),
+    ];
+    source.hourly[SyncType.totalCalories] = [
+      HcTotal(today.add(const Duration(hours: 8)), 1200.04),
+    ];
+
+    await engine().run();
+
+    final days = backend.all((b) => b.days);
+    final todays = days.firstWhere((d) => d.date == '2026-11-29');
+    expect(todays.steps, 4500);
+    expect(todays.stepsByHour![8], 3000);
+    expect(todays.stepsByHour![9], 1500);
+    expect(todays.stepsByHour!.reduce((a, b) => a + b), 4500);
+    expect(todays.totalKcal, 1200.0);
+    expect(todays.dataOrigins, [samsung]);
+    expect(todays.asOf, now.toUtc());
+    final yesterdays = days.firstWhere((d) => d.date == '2026-11-28');
+    expect(yesterdays.steps, 9000);
+    expect(yesterdays.asOf, today.toUtc());
+    // The history back to the setting was read, but only days with data sent.
+    expect(days, hasLength(2));
+  });
+
+  test('a change to steps recounts the day it touched', () async {
+    backend.types = FakeSyncBackend.defaultTypes(
+      tokens: {for (final type in SyncType.values) type.name: 't-${type.name}'},
+    );
+    final fiveDaysAgo = today.subtract(const Duration(days: 5));
+    source.hourly[SyncType.steps] = [
+      HcTotal(fiveDaysAgo.add(const Duration(hours: 10)), 700),
+    ];
+    source.changesFor['t-steps'] = HcChanges(
+      records: HcRecords(touched: [fiveDaysAgo.add(const Duration(hours: 10))]),
+      deletedIds: const [],
+      nextToken: 't-steps-2',
+      hasMore: false,
+      expired: false,
+    );
+
+    await engine().run();
+
+    expect(backend.all((b) => b.days).single.date, '2026-11-24');
+  });
+
+  test(
+    'heart rate is summarised per day, with raw samples only while kept',
+    () async {
+      backend.retentionDays = 1;
+      source.samples.addAll([
+        HcSample(today.add(const Duration(hours: 6)), 55),
+        HcSample(today.add(const Duration(hours: 12)), 140),
+        HcSample(today.add(const Duration(hours: 13)), 75),
+        HcSample(today.subtract(const Duration(days: 3)), 60),
+      ]);
+
+      await engine().run();
+
+      final todays = backend
+          .all((b) => b.heartRateDays)
+          .firstWhere((d) => d.date == '2026-11-29');
+      expect(todays.minBpm, 55);
+      expect(todays.maxBpm, 140);
+      expect(todays.avgBpm, 90.0);
+      expect(todays.samples, 3);
+      expect(backend.all((b) => b.heartRateDays), hasLength(2));
+      // Three days ago is outside the one day raw samples are kept.
+      expect(backend.all((b) => b.heartRateSamples), hasLength(3));
+    },
+  );
+
+  test('an exercise session carries its calories and heart rate', () async {
+    final start = today.add(const Duration(hours: 9));
+    source.exercises.add(
+      HcExercise(
+        id: 'e-1',
+        start: start,
+        end: start.add(const Duration(hours: 1)),
+        exerciseType: 'STRENGTH_TRAINING',
+        origin: samsung,
+      ),
+    );
+    source.hourly[SyncType.totalCalories] = [HcTotal(start, 420)];
+    source.samples.addAll([
+      HcSample(start.add(const Duration(minutes: 10)), 110),
+      HcSample(start.add(const Duration(minutes: 30)), 150),
+      HcSample(start.add(const Duration(hours: 2)), 70),
+    ]);
+
+    await engine().run();
+
+    final exercise = backend.all((b) => b.exercises).single;
+    expect(exercise.totalKcal, 420);
+    expect(exercise.activeKcal, isNull);
+    expect(exercise.minHeartRate, 110);
+    expect(exercise.maxHeartRate, 150);
+    expect(exercise.avgHeartRate, 130);
+  });
+
+  test('big syncs go in batches, with the tokens only in the last', () async {
+    for (var i = 0; i < 25; i++) {
+      source.readings.add(
+        weight('w-$i', today.subtract(Duration(days: i)), 100.0 + i / 10),
+      );
+    }
+
+    await engine(batchSize: 10).run();
+
+    expect(backend.sent.length, greaterThanOrEqualTo(3));
+    expect(backend.all((b) => b.measurements), hasLength(25));
+    expect(backend.sent.first.types, isEmpty);
+    expect(backend.sent.last.types, isNotEmpty);
+  });
+
+  test(
+    'a failed upload keeps nothing, so the next run sends it again',
+    () async {
+      source.readings.add(weight('w-1', today, 101.4));
+      backend.failWith = StateError('offline');
+
+      final run = await engine().run();
+
+      expect(run.outcome, SyncOutcome.failed);
+      expect(backend.sent, isEmpty);
+    },
+  );
+
+  test('types without permission or that fail to read are reported', () async {
+    source = FakeHealthSyncSource(
+      readable: SyncType.values.toSet()..remove(SyncType.bloodPressure),
+    )..failing.add(SyncType.weight);
+
+    final run = await engine().run();
+
+    final reports = {
+      for (final r in backend.sent.last.types!) r.recordType: r.error,
+    };
+    expect(reports['bloodPressure'], 'not_permitted');
+    expect(reports['weight'], 'rate_limited');
+    expect(reports['sleep'], isNull);
+    expect(run.failedTypes, containsAll(['bloodPressure', 'weight']));
+  });
+
+  test('without the history permission, only 30 days are read', () async {
+    source.history = false;
+
+    await engine().run();
+
+    expect(
+      source.reads.firstWhere((r) => r.startsWith('weight')),
+      startsWith('weight ${today.subtract(const Duration(days: 30))}'),
+    );
+  });
+
+  test('nothing is read or sent when Health Connect is missing', () async {
+    source.available = HealthConnectAvailability.notInstalled;
+
+    final run = await engine().run();
+
+    expect(run.outcome, SyncOutcome.unavailable);
+    expect(backend.sent, isEmpty);
+  });
+}
