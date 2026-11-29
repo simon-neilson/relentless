@@ -42,6 +42,8 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "settings",
                         "context",
                         "coverage",
+                        "logging",
+                        "history",
                         "exercises",
                         "trainingBlocks",
                         "trainingSessions",

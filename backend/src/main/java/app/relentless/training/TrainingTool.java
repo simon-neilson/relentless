@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 import tools.jackson.databind.JsonNode;
 
+// INTEGRATION(M4): register these beans in the ai tool registry (strict schemas, user-scoped calls).
 /**
  * A read tool Claude can call (SPEC §6.4): {@code get_block_grid}, {@code get_exercise_history}
  * and {@code get_muscle_volume}.

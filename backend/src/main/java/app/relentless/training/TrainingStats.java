@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+// INTEGRATION(M6): read training.volume[.<session>|.<exercise>], training.e1rm.<exercise> and workouts.count
+// through this interface in the stats service.
 /**
  * Training figures for the generic stats service (SPEC §5.5): {@code training.volume},
  * {@code training.volume.<sessionTemplate>}, {@code training.volume.<exercise>} and
