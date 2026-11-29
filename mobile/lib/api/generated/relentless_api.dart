@@ -13,6 +13,7 @@ import 'exports.dart'
         DraftsClient,
         EntriesClient,
         HistoryClient,
+        ImportsClient,
         LibraryClient,
         MeClient,
         MeasurementTypesClient,
@@ -48,6 +49,7 @@ final class RelentlessApi {
   late final clients.DraftsClient drafts = clients.DraftsClient(_client);
   late final clients.EntriesClient entries = clients.EntriesClient(_client);
   late final clients.HistoryClient history = clients.HistoryClient(_client);
+  late final clients.ImportsClient imports = clients.ImportsClient(_client);
   late final clients.LibraryClient library2 = clients.LibraryClient(_client);
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.MeasurementTypesClient measurementTypes =

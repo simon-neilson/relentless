@@ -12,6 +12,25 @@
         },
         "type": "object"
       },
+      "ActivityColumn": {
+        "properties": {
+          "column": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{0,39}",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "type"
+        ],
+        "type": "object"
+      },
       "ActivityFields": {
         "properties": {
           "activeKcal": {
@@ -1874,6 +1893,29 @@
         },
         "type": "object"
       },
+      "Estimate": {
+        "properties": {
+          "costAud": {
+            "type": "number"
+          },
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "inputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "outputTokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ExerciseItem": {
         "properties": {
           "aliases": {
@@ -2403,6 +2445,144 @@
         },
         "type": "object"
       },
+      "ImportMapping": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityColumn"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "alcohol": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alcoholAs": {
+            "enum": [
+              "MARK",
+              "STD_DRINKS",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dateColumn": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "dateFormat": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fatG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kcal": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementColumn"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "notes": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proteinG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sheet": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "dateColumn"
+        ],
+        "type": "object"
+      },
       "ImportSession": {
         "properties": {
           "exercises": {
@@ -2425,6 +2605,182 @@
           "exercises",
           "name"
         ],
+        "type": "object"
+      },
+      "ImportSummary": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "draftId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CSV",
+              "XLSX",
+              "TEXT"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NEEDS_MAPPING",
+              "MAPPED",
+              "QUEUED",
+              "RUNNING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "draftId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/Estimate",
+            "type": "null"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CSV",
+              "XLSX",
+              "TEXT"
+            ],
+            "type": "string"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/ImportMapping",
+            "type": "null"
+          },
+          "mappingSource": {
+            "enum": [
+              "DETECTED",
+              "AI",
+              "USER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "DAILY_TOTALS",
+              "ITEMISED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "preview": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "rows": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sheet": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/SheetView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "NEEDS_MAPPING",
+              "MAPPED",
+              "QUEUED",
+              "RUNNING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportsResponse": {
+        "properties": {
+          "imports": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSummary"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "JsonNode": {},
@@ -2577,6 +2933,25 @@
         "required": [
           "email",
           "password"
+        ],
+        "type": "object"
+      },
+      "MappingRequest": {
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/ImportMapping"
+          },
+          "mode": {
+            "enum": [
+              "DAILY_TOTALS",
+              "ITEMISED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mapping",
+          "mode"
         ],
         "type": "object"
       },
@@ -2792,6 +3167,33 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "MeasurementColumn": {
+        "properties": {
+          "column": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "typeKey": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "column",
+          "typeKey"
+        ],
         "type": "object"
       },
       "MeasurementDefinition": {
@@ -3307,6 +3709,19 @@
         },
         "type": "object"
       },
+      "Progress": {
+        "properties": {
+          "daysDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "daysTotal": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "RecordConsentsRequest": {
         "properties": {
           "decisions": {
@@ -3727,6 +4142,27 @@
             "type": "array"
           },
           "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SheetView": {
+        "properties": {
+          "gymGrid": {
+            "type": "boolean"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rows": {
             "format": "int32",
             "type": "integer"
           }
@@ -5906,6 +6342,216 @@
         ]
       }
     },
+    "/api/v1/imports": {
+      "get": {
+        "operationId": "getImports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your imports, newest first",
+        "tags": [
+          "Imports"
+        ]
+      },
+      "post": {
+        "description": "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import.",
+        "operationId": "uploadImport",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "The import made when the same file was uploaded before"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "A new import"
+          }
+        },
+        "summary": "Upload a CSV, XLSX or text file to import",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}": {
+      "get": {
+        "operationId": "getImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An import: its status, headers, a preview, the mapping, the cost estimate and its draft",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/mapping": {
+      "post": {
+        "description": "DAILY_TOTALS costs no AI. ITEMISED has Claude read the notes; the estimate shows what it would cost before you run it.",
+        "operationId": "setImportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Confirm or edit the mapping, and choose how the days come in",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/propose-mapping": {
+      "post": {
+        "description": "Claude sees the headers and a sample of rows, marked as data. Check the mapping, then confirm or edit it.",
+        "operationId": "proposeImportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ask Claude to propose a mapping",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/run": {
+      "post": {
+        "description": "Daily totals are ready at once. Itemising runs in the background: poll the import until it's READY, then review its draft day by day. Days already saved or waiting in a draft are left out.",
+        "operationId": "runImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Run the import into a draft",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
     "/api/v1/library/activities": {
       "get": {
         "operationId": "getLibraryActivities",
@@ -7066,6 +7712,10 @@
     {
       "description": "Every change, with undo and revert (FR-HIST-01 to FR-HIST-03)",
       "name": "History"
+    },
+    {
+      "description": "Bulk back-load from CSV, XLSX and text (FR-BACK-06)",
+      "name": "Imports"
     },
     {
       "description": "Your usual foods, meals and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04)",
