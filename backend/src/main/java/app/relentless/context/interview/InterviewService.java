@@ -529,15 +529,15 @@ public class InterviewService {
                         q.max(),
                         q.fields(),
                         q.followUp());
-        InterviewApi.DraftView draft = null;
+        InterviewApi.InterviewDraft draft = null;
         if (state.draft() != null) {
-            List<InterviewApi.ProposedTarget> proposed = new ArrayList<>();
+            List<InterviewApi.DraftTarget> proposed = new ArrayList<>();
             List<TargetProposal> list = state.draft().targets();
             for (int i = 0; i < list.size(); i++) {
                 TargetProposal t = list.get(i);
-                proposed.add(new InterviewApi.ProposedTarget(i, TargetService.summaryOf(t), t.rationale()));
+                proposed.add(new InterviewApi.DraftTarget(i, TargetService.summaryOf(t), t.rationale()));
             }
-            draft = new InterviewApi.DraftView(
+            draft = new InterviewApi.InterviewDraft(
                     state.draft().bodyMd(),
                     state.draft().covered(),
                     state.draft().missing(),

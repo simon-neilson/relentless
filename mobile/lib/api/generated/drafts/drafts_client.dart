@@ -4,9 +4,9 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import '../interview/models/draft_view.dart' as models show DraftView;
 import 'models/commit_request.dart' as models show CommitRequest;
 import 'models/commit_result.dart' as models show CommitResult;
+import 'models/draft_view.dart' as models show DraftView;
 import 'models/drafts_response.dart' as models show DraftsResponse;
 import 'models/update_draft_request.dart' as models show UpdateDraftRequest;
 

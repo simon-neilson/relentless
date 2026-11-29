@@ -956,6 +956,21 @@
         },
         "type": "object"
       },
+      "DraftTarget": {
+        "properties": {
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DraftView": {
         "properties": {
           "conversationId": {
@@ -1484,6 +1499,26 @@
         },
         "type": "object"
       },
+      "InterviewDraft": {
+        "properties": {
+          "bodyMd": {
+            "type": "string"
+          },
+          "covered": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/DraftTarget"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "InterviewSummary": {
         "properties": {
           "answered": {
@@ -1533,7 +1568,7 @@
             "$ref": "#/components/schemas/SectionCoverage"
           },
           "draft": {
-            "$ref": "#/components/schemas/DraftView",
+            "$ref": "#/components/schemas/InterviewDraft",
             "type": "null"
           },
           "focusItemKey": {

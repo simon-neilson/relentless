@@ -114,7 +114,7 @@ public final class InterviewApi {
             String prompt, @Schema(nullable = true) String itemKey, AnswerKind kind, String answer) {}
 
     /** A target the draft proposes. */
-    public record ProposedTarget(int position, String summary, String rationale) {}
+    public record DraftTarget(int position, String summary, String rationale) {}
 
     /**
      * The drafted section, for the person to edit and approve (FR-INT-06).
@@ -122,7 +122,7 @@ public final class InterviewApi {
      * @param covered what the section now covers
      * @param missing what's still missing; empty if nothing is
      */
-    public record DraftView(String bodyMd, String covered, String missing, List<ProposedTarget> targets) {}
+    public record InterviewDraft(String bodyMd, String covered, String missing, List<DraftTarget> targets) {}
 
     /**
      * An interview and where it's got to.
@@ -147,7 +147,7 @@ public final class InterviewApi {
             boolean canGoBack,
             List<TurnView> turns,
             CoverageApi.SectionCoverage coverage,
-            @Schema(nullable = true) DraftView draft,
+            @Schema(nullable = true) InterviewDraft draft,
             int followUpBudget,
             Instant updatedAt) {}
 
