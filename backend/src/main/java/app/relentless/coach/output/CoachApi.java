@@ -42,7 +42,7 @@ public final class CoachApi {
             String bodyMd,
             List<StatRef> stats,
             List<MedicalAlert> alerts,
-            List<ReportMarkup.Chart> charts,
+            List<ReportMarkup.EmbeddedChart> charts,
             List<UUID> proposals,
             List<String> uncitedFigures,
             @Schema(nullable = true) String failure,
