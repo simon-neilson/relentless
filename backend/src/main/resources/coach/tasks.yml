@@ -10,7 +10,7 @@
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 1
+version: 2
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:
@@ -25,6 +25,7 @@ toolSets:
     - get_exercise_history
     - get_sync_status
     - propose_context_edit
+    - propose_targets
     - raise_medical_alert
 
 tasks:

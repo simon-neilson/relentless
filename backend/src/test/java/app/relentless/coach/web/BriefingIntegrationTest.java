@@ -107,7 +107,9 @@ class BriefingIntegrationTest extends IntegrationTest {
                 .as("Opus 5.5 thinks adaptively by default")
                 .isFalse();
         // §6.3: tools in a fixed order, then the system prompt with the cache breakpoint on its last block.
-        assertThat(request.get("tools").findValuesAsString("name"))
+        assertThat(request.get("tools")
+                        .valueStream()
+                        .map(tool -> tool.get("name").stringValue()))
                 .startsWith("get_stats", "get_trend", "get_day")
                 .endsWith("raise_medical_alert");
         JsonNode system = request.get("system");

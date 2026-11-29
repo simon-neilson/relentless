@@ -226,23 +226,37 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user);
         claude.enqueue("assistant/new_medication");
-        JsonNode asked = send(user, conversation, "trip to Bali 3 to 10 March");
-        assertThat(asked.get("events")
-                        .get(0)
-                        .get("question")
-                        .get("preview")
-                        .get("addition")
-                        .stringValue())
-                .isEqualTo("- Trip to Bali, 3 to 10 March.");
-        assertThat(events(user)).doesNotContain("Bali");
-
         claude.enqueue("assistant/done_reply");
-        api.post(
-                "/api/v1/conversations/" + conversation + "/answers",
-                user.accessToken(),
-                Map.of("toolUseId", "toolu_x1", "confirmed", true));
+
+        JsonNode turn = send(user, conversation, "trip to Bali 3 to 10 March");
+
+        // Filed as a suggested edit (FR-CTX-08): nothing changes until they accept it.
+        assertThat(turn.get("events")
+                        .valueStream()
+                        .map(e -> e.get("applied"))
+                        .filter(a -> a != null && !a.isNull())
+                        .map(a -> a.get("kind").stringValue()))
+                .contains("context_proposed");
+        assertThat(events(user)).doesNotContain("Bali");
+        JsonNode proposal = api.body(api.get("/api/v1/context/proposals?status=PENDING", user.accessToken()))
+                .get("proposals")
+                .get(0);
+        assertThat(proposal.get("sectionType").stringValue()).isEqualTo("events");
+        assertThat(proposal.get("proposedBodyMd").stringValue()).endsWith("- Trip to Bali, 3 to 10 March.");
+        assertThat(proposal.get("sourceOutputId").isNull()).isTrue();
+
+        assertThat(api.post(
+                        "/api/v1/context/proposals/" + proposal.get("id").stringValue() + "/accept",
+                        user.accessToken(),
+                        null))
+                .hasStatusOk();
 
         assertThat(events(user)).contains("- Trip to Bali, 3 to 10 March.");
+        String sectionId = proposal.get("sectionId").stringValue();
+        JsonNode versions =
+                api.body(api.get("/api/v1/context/sections/" + sectionId + "/versions", user.accessToken()));
+        assertThat(versions.get("versions").get(0).get("changedBy").stringValue())
+                .isEqualTo("COACH_APPROVED");
     }
 
     @Test
