@@ -1647,6 +1647,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The first day is after the last day.'**
   String get coachDatesOrder;
+
+  /// No description provided for @coverageHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get coverageHeading;
+
+  /// No description provided for @coverageAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get coverageAddItem;
+
+  /// No description provided for @coverageAddItemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a checklist item'**
+  String get coverageAddItemTitle;
+
+  /// No description provided for @coverageItemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What should this section cover?'**
+  String get coverageItemLabel;
+
+  /// No description provided for @coverageItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A hint for yourself and the interview (optional)'**
+  String get coverageItemHint;
+
+  /// No description provided for @coverageItemCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get coverageItemCore;
+
+  /// No description provided for @coverageItemCoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The section isn\'t complete without it'**
+  String get coverageItemCoreHint;
+
+  /// No description provided for @coverageNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'This section has no checklist yet. Add the things it should cover.'**
+  String get coverageNoItems;
+
+  /// No description provided for @coverageCantLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'The checklist couldn\'t be loaded.'**
+  String get coverageCantLoad;
+
+  /// No description provided for @coverageCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered'**
+  String get coverageCovered;
+
+  /// No description provided for @coveragePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly covered'**
+  String get coveragePartial;
+
+  /// No description provided for @coverageSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get coverageSkipped;
+
+  /// No description provided for @coverageNotRelevant.
+  ///
+  /// In en, this message translates to:
+  /// **'Not relevant'**
+  String get coverageNotRelevant;
+
+  /// No description provided for @coverageNotCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet covered'**
+  String get coverageNotCovered;
+
+  /// No description provided for @coverageCore1.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get coverageCore1;
+
+  /// No description provided for @coverageUseful.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful'**
+  String get coverageUseful;
+
+  /// No description provided for @coverageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get coverageNote;
+
+  /// No description provided for @coverageSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get coverageSave;
+
+  /// No description provided for @coverageRemoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get coverageRemoveItem;
+
+  /// No description provided for @coverageDueForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Due for review'**
+  String get coverageDueForReview;
+
+  /// No description provided for @coverageDueForReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This section hasn\'t changed in over {days} days. Check it\'s still right, and update anything that has changed.'**
+  String coverageDueForReviewBody(int days);
+
+  /// No description provided for @coveragePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% covered'**
+  String coveragePercent(int percent);
+
+  /// No description provided for @coverageCore.
+  ///
+  /// In en, this message translates to:
+  /// **'{covered} of {total} core'**
+  String coverageCore(int covered, int total);
+
+  /// No description provided for @profileCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of your context covered'**
+  String profileCoverage(int percent);
 }
 
 class _AppLocalizationsDelegate

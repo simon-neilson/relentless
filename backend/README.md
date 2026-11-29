@@ -13,6 +13,8 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
 | `ai` | The Anthropic client bean. No AI features yet | §6.1 |
 | `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
+| `logging` | Days, food and drink, activity and measurements: `/api/v1/days`, `/api/v1/entries`, and `/api/v1/measurement-types` with definitions that are versioned, seeded from [`logging/measurement-types.yml`](src/main/resources/logging/measurement-types.yml). `EntryService` is the one way entries are written: forms, Claude's tools, drafts, imports, device sync and workouts all go through it. Blood pressure is stored encrypted | FR-FOOD-06, FR-FOOD-07, FR-ACT-02, FR-MEAS-01 to FR-MEAS-05, §5.1 |
+| `history` | Changesets: every change to an entry keeps its before-and-after state. `/api/v1/history`, undo (`/api/v1/changesets/{id}/undo`) and putting a day, range or batch back as it was (`/api/v1/revert`, with a dry run), asking when later edits touched the same entries | FR-HIST-01 to FR-HIST-03, D15 |
 | `coach` | The coach (SPEC §4.9). `GET` / `POST /api/v1/briefings/today` writes the daily briefing on the first open of the day and streams it over Server-Sent Events. Prompts are assembled from the versioned instructions in [`coach/prompts/`](src/main/resources/coach/prompts) and the user's in-scope context, with the default [Reports template](src/main/resources/coach/reports-default.md) until they write their own. Tasks run on Opus 5.5 per [`coach/tasks.yml`](src/main/resources/coach/tasks.yml), with Anthropic's server-side refusal fallback. Every figure must cite a tool result (`{{stat:s1}}`), and warning signs from [`coach/red-flags.yml`](src/main/resources/coach/red-flags.yml) always get an alert. Outputs are stored encrypted in `coach_output`. See [How the coach works](#how-the-coach-works) | FR-COACH-01, FR-COACH-06 to FR-COACH-08, §6.3, §6.6 |
 | `coach.usage` | The monthly AI budget (warn at 80%, pause at 100%, from the `ai.monthlyBudgetAud` setting) and `GET /api/v1/usage`, spend by task. It reads the usage ledger through an interface shaped like M4's `ai.usage.UsageLedger`; until that lands, an in-memory stand-in costs calls with [`coach/model-prices.yml`](src/main/resources/coach/model-prices.yml) and forgets them on restart | FR-SET-04, FR-AI-05, §6.8 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
@@ -44,6 +46,16 @@ An unwrapped data key is kept in memory for five minutes (`relentless.encryption
 Each value is bound to its user and to a field name, so it doesn't decrypt in another user's row or another column. `ContextService` uses it for sections whose template says `sensitive: true` (Health & medical), and records a `SENSITIVE_CONTEXT_READ` audit event each time one is decrypted and returned.
 
 Locally and in tests there's no Cloud KMS. The `local` and `test` profiles set `relentless.encryption.local-secret`, and data keys are wrapped with a key derived from that phrase (`LocalKeyWrapper`). In production the app won't start unless it can wrap and unwrap a key with Cloud KMS, so a deploy with a missing key or missing permission fails and the previous revision keeps serving.
+
+### How changes are recorded
+
+Every write to an entry goes through `EntryService`, which opens a changeset (`ChangesetService.open`) and records each entry's state before and after (`entity_revision`). The state is the row as stored, so encrypted values stay encrypted in the history.
+
+- **Undo** puts each entry back to its state before the changeset. If a later change touched the same entry, the API answers 409 with the conflicts, and the app asks whether to keep those later changes (`KEEP_LATER`) or discard them (`DISCARD_LATER`). An undo is a changeset too, so it can be undone.
+- **Revert** puts every entry dated in a range, or touched by some changesets (an import's batches), back to its state at a chosen moment. `dryRun` shows what would change first.
+- **Idempotency.** Send `Idempotency-Key` on writes. A retry with the same key returns the first result and changes nothing.
+
+Another feature's entities can join the history by providing a `RevisionStore` bean.
 
 ### How the coach works
 
