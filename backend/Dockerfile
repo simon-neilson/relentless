@@ -9,7 +9,9 @@
 #   - Cloud Run's startup CPU boost does the rest (deploy.yml)
 
 # ---- Build: compile and package the jar -------------------------------------------------
-FROM eclipse-temurin:25-jdk AS build
+# Runs on the build machine's own architecture: the jar is the same everywhere, and this avoids
+# emulating the Maven build when an Apple silicon runner builds the amd64 image for Cloud Run.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 
 # Dependencies first, so this layer is cached until pom.xml changes.
@@ -38,12 +40,16 @@ COPY --from=build /workspace/extracted/application/ ./
 ENV JAVA_OPTS="-XX:+UseSerialGC -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 
 # Training run: start the app without a database (aot-training profile), stop as soon as the
-# context is ready, and write the AOT cache.
-RUN java $JAVA_OPTS -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh \
-        -Dspring.profiles.active=aot-training -jar relentless-api.jar
+# context is ready, and write the AOT cache. Skipped with AOT_TRAINING=false, when the image is
+# built under emulation (self-hosted Apple silicon runners); start-up is then slower, nothing else.
+ARG AOT_TRAINING=true
+RUN if [ "$AOT_TRAINING" = true ]; then \
+      java $JAVA_OPTS -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh \
+        -Dspring.profiles.active=aot-training -jar relentless-api.jar; \
+    fi
 
 RUN useradd --system --uid 10001 --no-create-home relentless
 USER 10001
 
 EXPOSE 8080
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -XX:AOTCache=app.aot -jar relentless-api.jar \"$@\"", "--"]
+ENTRYPOINT ["sh", "-c", "if [ -f app.aot ]; then set -- -XX:AOTCache=app.aot -jar relentless-api.jar \"$@\"; else set -- -jar relentless-api.jar \"$@\"; fi; exec java $JAVA_OPTS \"$@\"", "--"]

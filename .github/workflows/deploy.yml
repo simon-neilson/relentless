@@ -61,6 +61,8 @@ jobs:
           context: backend
           # Cloud Run runs amd64; this also holds when the runner is an Apple silicon Mac.
           platforms: linux/amd64
+          # The AOT training run executes Java, which is too slow or unreliable under emulation.
+          build-args: AOT_TRAINING=${{ runner.environment == 'github-hosted' }}
           push: true
           tags: ${{ env.IMAGE }}
           # GitHub's cache service only for GitHub-hosted runners; it refuses self-hosted ones while
