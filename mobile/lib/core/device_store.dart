@@ -19,12 +19,26 @@ abstract final class DeviceKeys {
   static const appLockEnabled = 'appLock.enabled';
   static const appLockTimeoutMinutes = 'appLock.timeoutMinutes';
 
+  /// A copy of the user's reminder settings, as JSON (FR-NOT-01).
+  static const reminderSettings = 'reminders.settings';
+
+  /// The reminders scheduled on this phone and the timezone they were scheduled
+  /// in, as JSON, so they can be scheduled again without the app or the API:
+  /// after a timezone change, say.
+  static const reminderPlan = 'reminders.plan';
+
+  /// The app has asked for permission to show notifications once already.
+  static const notificationsAsked = 'reminders.notificationsAsked';
+
   static const all = {
     tourSeen,
     consentsComplete,
     profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,
+    reminderSettings,
+    reminderPlan,
+    notificationsAsked,
   };
 }
 

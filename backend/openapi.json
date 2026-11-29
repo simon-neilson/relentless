@@ -162,6 +162,37 @@
         },
         "type": "object"
       },
+      "BudgetStatus": {
+        "properties": {
+          "limitAud": {
+            "type": "number"
+          },
+          "monthStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "percentUsed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "resetsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "spentAud": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "OK",
+              "WARNING",
+              "PAUSED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ChangeResult": {
         "properties": {
           "changesetId": {
@@ -429,65 +460,6 @@
         },
         "required": [
           "title"
-        ],
-        "type": "object"
-      },
-      "CreateTargetRequest": {
-        "properties": {
-          "cadence": {
-            "enum": [
-              "DAILY",
-              "WEEKLY",
-              "BY_DATE",
-              "ONGOING"
-            ],
-            "type": "string"
-          },
-          "comparator": {
-            "enum": [
-              "AT_LEAST",
-              "AT_MOST",
-              "EQUAL",
-              "BETWEEN"
-            ],
-            "type": "string"
-          },
-          "metric": {
-            "minLength": 1,
-            "pattern": "^[a-z][a-z0-9_.]{0,59}$",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 120,
-            "minLength": 0,
-            "type": "string"
-          },
-          "unit": {
-            "maxLength": 20,
-            "minLength": 0,
-            "type": "string"
-          },
-          "validFrom": {
-            "format": "date",
-            "type": "string"
-          },
-          "validTo": {
-            "format": "date",
-            "type": "string"
-          },
-          "value": {
-            "type": "number"
-          },
-          "valueHigh": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "cadence",
-          "comparator",
-          "metric",
-          "name",
-          "value"
         ],
         "type": "object"
       },
@@ -1886,17 +1858,6 @@
         ],
         "type": "object"
       },
-      "RefreshResponse": {
-        "properties": {
-          "suggestions": {
-            "items": {
-              "$ref": "#/components/schemas/Suggestion"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "RefreshTokenRequest": {
         "properties": {
           "refreshToken": {
@@ -2297,247 +2258,33 @@
         },
         "type": "object"
       },
-      "Suggestion": {
+      "TaskSpend": {
         "properties": {
-          "date": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
+          "averageLatencyMs": {
+            "format": "int64",
+            "type": "integer"
           },
-          "message": {
-            "type": "string"
+          "calls": {
+            "format": "int64",
+            "type": "integer"
           },
-          "reason": {
-            "enum": [
-              "REVIEW_DUE",
-              "GOAL_DATE_PASSED",
-              "EVENT_ENDED",
-              "SECTION_ENDED",
-              "TARGET_DATE_PASSED"
-            ],
-            "type": "string"
-          },
-          "sectionId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "sectionTitle": {
-            "type": "string"
-          },
-          "targetId": {
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "Target": {
-        "properties": {
-          "cadence": {
-            "enum": [
-              "DAILY",
-              "WEEKLY",
-              "BY_DATE",
-              "ONGOING"
-            ],
-            "type": "string"
-          },
-          "comparator": {
-            "enum": [
-              "AT_LEAST",
-              "AT_MOST",
-              "EQUAL",
-              "BETWEEN"
-            ],
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "metric": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "origin": {
-            "enum": [
-              "COACH",
-              "USER"
-            ],
-            "type": "string"
-          },
-          "rationale": {
-            "type": "string"
-          },
-          "sectionId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "sectionTitle": {
-            "type": "string"
-          },
-          "sectionType": {
-            "type": "string"
-          },
-          "sourceChanged": {
-            "type": "boolean"
-          },
-          "status": {
-            "enum": [
-              "PROPOSED",
-              "CONFIRMED",
-              "REJECTED",
-              "RETIRED"
-            ],
-            "type": "string"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "unit": {
-            "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "validFrom": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "validTo": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "value": {
+          "costAud": {
             "type": "number"
           },
-          "valueHigh": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "version": {
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "TargetVersion": {
-        "properties": {
-          "cadence": {
-            "enum": [
-              "DAILY",
-              "WEEKLY",
-              "BY_DATE",
-              "ONGOING"
-            ],
-            "type": "string"
-          },
-          "changedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "changedBy": {
-            "enum": [
-              "COACH",
-              "USER"
-            ],
-            "type": "string"
-          },
-          "comparator": {
-            "enum": [
-              "AT_LEAST",
-              "AT_MOST",
-              "EQUAL",
-              "BETWEEN"
-            ],
-            "type": "string"
-          },
-          "metric": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "PROPOSED",
-              "CONFIRMED",
-              "REJECTED",
-              "RETIRED"
-            ],
-            "type": "string"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "unit": {
-            "type": "string"
-          },
-          "validFrom": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "validTo": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "value": {
+          "escalationRate": {
+            "format": "double",
             "type": "number"
           },
-          "valueHigh": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "version": {
-            "format": "int32",
+          "escalations": {
+            "format": "int64",
             "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "TargetVersionsResponse": {
-        "properties": {
-          "versions": {
-            "items": {
-              "$ref": "#/components/schemas/TargetVersion"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "TargetsResponse": {
-        "properties": {
-          "targets": {
-            "items": {
-              "$ref": "#/components/schemas/Target"
-            },
-            "type": "array"
+          },
+          "estimatesReused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "task": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -2707,69 +2454,6 @@
         ],
         "type": "object"
       },
-      "UpdateTargetRequest": {
-        "properties": {
-          "cadence": {
-            "enum": [
-              "DAILY",
-              "WEEKLY",
-              "BY_DATE",
-              "ONGOING"
-            ],
-            "type": "string"
-          },
-          "comparator": {
-            "enum": [
-              "AT_LEAST",
-              "AT_MOST",
-              "EQUAL",
-              "BETWEEN"
-            ],
-            "type": "string"
-          },
-          "expectedVersion": {
-            "exclusiveMinimum": 0,
-            "format": "int32",
-            "type": "integer"
-          },
-          "metric": {
-            "pattern": "^[a-z][a-z0-9_.]{0,59}$",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 120,
-            "minLength": 1,
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "PROPOSED",
-              "CONFIRMED",
-              "REJECTED",
-              "RETIRED"
-            ],
-            "type": "string"
-          },
-          "unit": {
-            "maxLength": 20,
-            "minLength": 0,
-            "type": "string"
-          },
-          "validity": {
-            "$ref": "#/components/schemas/Validity"
-          },
-          "value": {
-            "type": "number"
-          },
-          "valueHigh": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "expectedVersion"
-        ],
-        "type": "object"
-      },
       "UpdateTypeRequest": {
         "properties": {
           "aliases": {
@@ -2798,6 +2482,26 @@
             "maxLength": 60,
             "minLength": 1,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UsageResponse": {
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "month": {
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSpend"
+            },
+            "type": "array"
+          },
+          "totalCostAud": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -3217,28 +2921,6 @@
         ]
       }
     },
-    "/api/v1/context/refresh": {
-      "get": {
-        "description": "Active sections past their review interval, goal dates that have passed, events that have ended and target dates that have gone by (FR-CTX-07).",
-        "operationId": "getRefreshSuggestions",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RefreshResponse"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Parts of your context worth bringing up to date",
-        "tags": [
-          "Context"
-        ]
-      }
-    },
     "/api/v1/context/sections": {
       "get": {
         "description": "The first read creates an empty draft section for each default type.",
@@ -3458,257 +3140,6 @@
         "summary": "Bring back an earlier version",
         "tags": [
           "Context"
-        ]
-      }
-    },
-    "/api/v1/context/sections/{sectionId}/targets": {
-      "post": {
-        "description": "It starts confirmed.",
-        "operationId": "createTarget",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sectionId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTargetRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Target"
-                }
-              }
-            },
-            "description": "Created"
-          }
-        },
-        "summary": "Add a target of your own to a section",
-        "tags": [
-          "Targets"
-        ]
-      }
-    },
-    "/api/v1/context/sections/{sectionId}/targets/propose": {
-      "post": {
-        "description": "New proposals are added for you to confirm, edit or reject. Targets the section already has, in any status, aren't proposed again. Takes a few seconds.",
-        "operationId": "proposeTargets",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sectionId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TargetsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Ask the coach which targets a section implies",
-        "tags": [
-          "Targets"
-        ]
-      }
-    },
-    "/api/v1/context/targets": {
-      "get": {
-        "description": "Every target, or only those of one section or with one status. Only confirmed targets are used by the coach and the engine.",
-        "operationId": "getTargets",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "sectionId",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "enum": [
-                "PROPOSED",
-                "CONFIRMED",
-                "REJECTED",
-                "RETIRED"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TargetsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Your derived targets",
-        "tags": [
-          "Targets"
-        ]
-      }
-    },
-    "/api/v1/context/targets/{id}": {
-      "delete": {
-        "operationId": "deleteTarget",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          }
-        },
-        "summary": "Delete a target and its history",
-        "tags": [
-          "Targets"
-        ]
-      },
-      "get": {
-        "operationId": "getTarget",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Target"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "One derived target",
-        "tags": [
-          "Targets"
-        ]
-      },
-      "patch": {
-        "description": "Only the fields you send change, and the change becomes a new version. Answers 409 if the target is no longer at expectedVersion.",
-        "operationId": "updateTarget",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTargetRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Target"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Edit a target, or confirm, reject or retire it",
-        "tags": [
-          "Targets"
-        ]
-      }
-    },
-    "/api/v1/context/targets/{id}/versions": {
-      "get": {
-        "operationId": "getTargetVersions",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TargetVersionsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "A target's history, newest first",
-        "tags": [
-          "Targets"
         ]
       }
     },
@@ -4839,6 +4270,39 @@
           "Settings"
         ]
       }
+    },
+    "/api/v1/usage": {
+      "get": {
+        "description": "Calls, average latency, estimated cost, escalations and reused estimates for each task, plus where this month's budget stands.",
+        "operationId": "getUsage",
+        "parameters": [
+          {
+            "description": "The month as yyyy-MM, in your timezone; this month if left out",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A month of AI use, by task",
+        "tags": [
+          "Usage"
+        ]
+      }
     }
   },
   "security": [
@@ -4898,8 +4362,8 @@
       "name": "Settings"
     },
     {
-      "description": "Measurable targets your context implies (FR-CTX-06)",
-      "name": "Targets"
+      "description": "AI spend by task, and the monthly budget (FR-SET-04, FR-AI-05)",
+      "name": "Usage"
     }
   ]
 }

@@ -65,8 +65,7 @@ void main() {
   ) async {
     final backend = await openSettings(tester);
 
-    await tester.tap(find.text('Sign out'));
-    await tester.pumpAndSettle();
+    await tester.tapText('Sign out');
 
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(
@@ -82,8 +81,7 @@ void main() {
     (tester) async {
       await openSettings(tester);
 
-      await tester.tap(find.text('Take the tour again'));
-      await tester.settle();
+      await tester.tapText('Take the tour again');
       expect(find.byType(TourScreen), findsOneWidget);
 
       await tester.tap(find.text('Next'));

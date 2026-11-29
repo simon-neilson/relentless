@@ -16,8 +16,7 @@ import tools.jackson.databind.JsonNode;
  * then move onto {@code ai.AgentLoop} with {@code ask_user} and {@code update_coverage} tools and
  * its conversation in {@code ai.ConversationStore} (§6.4, §6.5).
  *
- * <p>INTEGRATION(M8): check the monthly budget ({@code ai.BudgetGuard}) before each call
- * (FR-SET-04).
+ * <p>Each call checks the monthly budget first (FR-SET-04), and answers 429 when it's used up.
  */
 public interface ContextModel {
 
@@ -32,7 +31,8 @@ public interface ContextModel {
      * database transaction: it can take many seconds.
      *
      * @throws org.springframework.web.ErrorResponseException when the user hasn't agreed to AI
-     *     processing (403), or Claude couldn't answer (503); nothing is half-done
+     *     processing (403), the monthly budget is used up (429), or Claude couldn't answer (503);
+     *     nothing is half-done
      */
     JsonNode generate(Request request);
 

@@ -50,6 +50,46 @@ The key goes straight into Google Secret Manager. It never shows on screen or in
    - Galaxy Watch blood pressure needs a one-off calibration against a cuff in Samsung Health Monitor.
 5. The first time you tap the microphone, allow microphone access. If Android offers to download the English (Australia) speech pack, accept it. Speech is then recognised on the phone, even offline.
 
+### Installing a build without the cable
+
+Every change to the app that's merged is built by GitHub and published as `relentless.apk` on a pre-release called `latest-android` (the **Android APK** workflow). It takes about ten minutes after the merge. The repo is private, so the phone has to be signed in to GitHub.
+
+**The first time**
+
+1. On the phone, open Chrome and sign in at github.com.
+2. Go to <https://github.com/simon-neilson/relentless/releases/tag/latest-android>. In the GitHub app it's the repo, then **Releases**, then **latest-android**.
+3. Under **Assets**, tap **relentless.apk**. If Chrome says the file might be harmful, tap **Download anyway**.
+4. Open the download. Android stops you once, because the app isn't from the Play Store:
+   - **Auto Blocker.** If Samsung says Auto Blocker stopped the install, go to **Settings → Security and privacy → Auto Blocker** and turn it off. You can turn it back on afterwards, and off again for each update.
+   - **Install unknown apps.** Tap **Settings** on the prompt and turn on **Allow from this source** for Chrome (or for whichever app opened the file).
+   - **Play Protect.** If it offers to scan the app, let it. If it says the developer is unknown, tap **More details → Install anyway**.
+5. Tap **Install**, then **Open**.
+6. Tap through the welcome tour (or **Skip**), then **Get started**. If you already made an account, tap **I already have an account** and sign in instead.
+
+**Your invite code (the first time only)**
+
+Creating an account needs an invite code. It's made on the Mac, against the live database, so tell me in the chat and I'll start it in your Terminal panel once you say yes. Or paste these yourself, from the `backend` folder; `gcloud` must be signed in:
+
+```bash
+./mvnw -q package -DskipTests
+```
+
+```bash
+DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --project=relentless-prod-4f56)" java -jar target/relentless-api.jar --mint-invite
+```
+
+It prints the code once, and nowhere else keeps it. The code works once, for 7 days. Type it into the app with your email and a password of at least 12 characters.
+
+**Updating**
+
+1. Uninstall Relentless from the phone: hold its icon, then **Uninstall**.
+2. Download `relentless.apk` from the same page again, open it and tap **Install**.
+3. Sign in again. Your data is on the server, so it comes back. The welcome tour shows once more, and Android asks again for the permissions you'd given, such as Health Connect.
+
+The release notes say which build it is.
+
+The uninstall is needed for now because each build is signed with a throwaway debug key, and Android only updates an app in place when the key matches. If you skip it, Android says the app conflicts with an existing package. A proper release key fixes this: it's a later step, and I'll ask before creating it.
+
 ## 5. Quick approvals as we go
 
 I'll ask before each of these, and you answer in the chat:
