@@ -1,0 +1,148 @@
+package app.relentless.engine;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One full set of engine parameters (Appendix B), as one calculation used them. The values always
+ * come from settings, whose defaults live in {@code settings/defaults.yml} (P1): this class holds no
+ * defaults of its own, and {@link #from} fails if a key is missing.
+ *
+ * @param bmrStartKcal the starting BMR estimate, or null when unset (Mifflin–St Jeor is used)
+ */
+public record EngineParams(
+        int dayCutoffHour,
+        String trendMethod,
+        double trendWeightAlpha,
+        int trendWindowDays,
+        String bmrMethod,
+        int bmrWindowDays,
+        int bmrKcalPerKg,
+        double bmrMinCoverage,
+        double bmrWeightEstimated,
+        double bmrWeightReconstructed,
+        double bmrSmoothingBeta,
+        Integer bmrStartKcal,
+        double bmrPriorFactor,
+        double bmrBandLow,
+        double bmrBandHigh,
+        int energySmoothingDays,
+        ActiveKcalSource activeKcalSource) {
+
+    /** The settings that make up a parameter set, in the order they're shown and hashed. */
+    public static final List<String> KEYS = List.of(
+            "day.cutoffHour",
+            "trend.method",
+            "trend.weightAlpha",
+            "trend.windowDays",
+            "bmr.method",
+            "bmr.windowDays",
+            "bmr.kcalPerKg",
+            "bmr.minCoverage",
+            "bmr.weightEstimated",
+            "bmr.weightReconstructed",
+            "bmr.smoothingBeta",
+            "bmr.startKcal",
+            "bmr.priorFactor",
+            "bmr.bandLow",
+            "bmr.bandHigh",
+            "energy.smoothingDays",
+            "activity.activeKcalSource");
+
+    public EngineParams {
+        if (trendWindowDays < 1 || bmrWindowDays < 1 || energySmoothingDays < 1) {
+            throw new IllegalArgumentException("Windows must be at least one day");
+        }
+        if (bmrBandLow > bmrBandHigh) {
+            throw new IllegalArgumentException("bmr.bandLow can't be above bmr.bandHigh");
+        }
+    }
+
+    /**
+     * Builds a parameter set from setting values keyed as in {@link #KEYS}: numbers, strings, or null
+     * for an unset {@code bmr.startKcal}.
+     */
+    public static EngineParams from(Map<String, ?> values) {
+        for (String key : KEYS) {
+            if (!values.containsKey(key)) {
+                throw new IllegalArgumentException("Missing engine setting " + key);
+            }
+        }
+        Object start = values.get("bmr.startKcal");
+        return new EngineParams(
+                integer(values, "day.cutoffHour"),
+                text(values, "trend.method"),
+                number(values, "trend.weightAlpha"),
+                integer(values, "trend.windowDays"),
+                text(values, "bmr.method"),
+                integer(values, "bmr.windowDays"),
+                integer(values, "bmr.kcalPerKg"),
+                number(values, "bmr.minCoverage"),
+                number(values, "bmr.weightEstimated"),
+                number(values, "bmr.weightReconstructed"),
+                number(values, "bmr.smoothingBeta"),
+                start == null ? null : ((Number) start).intValue(),
+                number(values, "bmr.priorFactor"),
+                number(values, "bmr.bandLow"),
+                number(values, "bmr.bandHigh"),
+                integer(values, "energy.smoothingDays"),
+                ActiveKcalSource.fromSetting(text(values, "activity.activeKcalSource")));
+    }
+
+    /** The parameters as setting values, keyed and ordered as in {@link #KEYS}. */
+    public Map<String, Object> asSettings() {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("day.cutoffHour", dayCutoffHour);
+        map.put("trend.method", trendMethod);
+        map.put("trend.weightAlpha", trendWeightAlpha);
+        map.put("trend.windowDays", trendWindowDays);
+        map.put("bmr.method", bmrMethod);
+        map.put("bmr.windowDays", bmrWindowDays);
+        map.put("bmr.kcalPerKg", bmrKcalPerKg);
+        map.put("bmr.minCoverage", bmrMinCoverage);
+        map.put("bmr.weightEstimated", bmrWeightEstimated);
+        map.put("bmr.weightReconstructed", bmrWeightReconstructed);
+        map.put("bmr.smoothingBeta", bmrSmoothingBeta);
+        map.put("bmr.startKcal", bmrStartKcal);
+        map.put("bmr.priorFactor", bmrPriorFactor);
+        map.put("bmr.bandLow", bmrBandLow);
+        map.put("bmr.bandHigh", bmrBandHigh);
+        map.put("energy.smoothingDays", energySmoothingDays);
+        map.put("activity.activeKcalSource", activeKcalSource.setting());
+        return Collections.unmodifiableMap(map);
+    }
+
+    /** A copy with some settings changed, for previews (FR-ENG-02). */
+    public EngineParams with(Map<String, ?> changes) {
+        Map<String, Object> merged = new LinkedHashMap<>(asSettings());
+        changes.forEach((key, value) -> {
+            if (!KEYS.contains(key)) {
+                throw new IllegalArgumentException("Not an engine setting: " + key);
+            }
+            merged.put(key, value);
+        });
+        return from(merged);
+    }
+
+    private static int integer(Map<String, ?> values, String key) {
+        return ((Number) required(values, key)).intValue();
+    }
+
+    private static double number(Map<String, ?> values, String key) {
+        return ((Number) required(values, key)).doubleValue();
+    }
+
+    private static String text(Map<String, ?> values, String key) {
+        return required(values, key).toString();
+    }
+
+    private static Object required(Map<String, ?> values, String key) {
+        Object value = values.get(key);
+        if (value == null) {
+            throw new IllegalArgumentException("Engine setting " + key + " can't be empty");
+        }
+        return value;
+    }
+}
