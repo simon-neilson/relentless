@@ -37,13 +37,15 @@ flutter test
 CI runs these, checks formatting and generated code, and builds a debug APK (`.github/workflows/ci.yml`, job `mobile`).
 
 - **Widget tests** sit next to what they test, under `test/`.
-- **Golden tests** in `test/goldens/` render whole screens with the real fonts, as a phone would. When you change how a screen looks on purpose, update them and check the new images in `test/goldens/images/`:
+- **Golden tests** in `test/goldens/` render whole screens with the real fonts, as a phone would. They're rendered and checked on Linux, as in CI; other platforms anti-alias text slightly differently, so a Mac skips them. When you change how a screen looks on purpose, CI's golden tests fail and the run keeps a `goldens` artifact with the diffs and a fresh set of images. Check the diffs, then copy the new images into `test/goldens/images/` and commit them:
 
   ```bash
-  flutter test --update-goldens test/goldens
+  gh run download <run-id> --name goldens --dir /tmp/goldens
   ```
 
-  Goldens made on a Mac are checked on Linux in CI, where text is anti-aliased slightly differently. The comparator in `test/helpers/` allows up to 1% of pixels to differ; anything bigger fails, and CI keeps the diff images as the `golden-failures` artifact.
+  ```bash
+  cp /tmp/goldens/goldens/images/*.png test/goldens/images/
+  ```
 
 ## Generated code
 

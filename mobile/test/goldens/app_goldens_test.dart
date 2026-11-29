@@ -5,12 +5,12 @@ import 'package:relentless/app.dart';
 import 'package:relentless/routing/app_routes.dart';
 
 import '../helpers/app_harness.dart';
+import '../helpers/goldens.dart';
 
-/// Screens as they look on a phone. To update after an intended change:
-///
-///   flutter test --update-goldens test/goldens
+/// Screens as they look on a phone, rendered on Linux. After an intended
+/// change, CI renders new ones: see README.md, "Tests and checks".
 void main() {
-  testWidgets('splash, fully drawn', (tester) async {
+  testWidgets('splash, fully drawn', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
     await tester.pumpApp(startup: Completer<String>().future);
     await tester.pump(const Duration(milliseconds: 1750));
@@ -21,7 +21,7 @@ void main() {
     );
   });
 
-  testWidgets('today tab', (tester) async {
+  testWidgets('today tab', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
     await tester.pumpApp(destination: AppRoutes.today);
     await tester.skipSplash();
