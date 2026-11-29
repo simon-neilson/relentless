@@ -135,6 +135,48 @@ class EntryTablesIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void overridesGiveTheEffectiveValues() {
+        JsonNode logged = api.body(log(
+                food(D1, "Lunch", 1500, 50, "PRECISE"),
+                activity(D1, "walk", 200, 3000),
+                measurement(D1, "weight", 100.0),
+                measurement(D2, "weight", 120.0)));
+        String badReading = logged.get("entries").get(3).get("id").stringValue();
+
+        override(
+                Map.of("date", D1, "metric", "STEPS", "mode", "ADD", "value", 4000, "reason", "Watch in the golf bag"));
+        override(Map.of(
+                "date", D1, "metric", "ACTIVE_KCAL", "mode", "REPLACE", "value", 700, "reason", "Watch was off"));
+        override(Map.of(
+                "date",
+                D2,
+                "metric",
+                "MEASUREMENT",
+                "mode",
+                "EXCLUDE",
+                "targetEntryId",
+                badReading,
+                "reason",
+                "Wrong scale"));
+
+        JsonNode day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("steps").doubleValue()).isEqualTo(7000);
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(700);
+        // The override stands whichever source the engine is set to use.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "device"));
+        assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
+                .isEqualTo(700);
+
+        JsonNode d2 = get("/api/v1/stats/days/" + D2);
+        assertThat(d2.get("weight").get("value").doubleValue()).isEqualTo(100);
+        assertThat(d2.get("weight").get("trend").doubleValue()).isEqualTo(100);
+    }
+
+    private void override(Map<String, Object> body) {
+        assertThat(api.post("/api/v1/overrides", user.accessToken(), body)).hasStatus2xxSuccessful();
+    }
+
+    @Test
     void anotherUserSeesNothing() {
         log(food(D1, "Lunch", 1500, 50, "PRECISE"), measurement(D1, "weight", 100.0));
         TestUser other = Consents.consentedUser(api);

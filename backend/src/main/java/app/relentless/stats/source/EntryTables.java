@@ -4,6 +4,8 @@ import app.relentless.engine.DayStatus;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
 import app.relentless.logging.DayService;
+import app.relentless.logging.OverrideService;
+import app.relentless.logging.OverridesApi;
 import app.relentless.stats.StatsProperties;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
@@ -32,10 +34,12 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>Deleted entries are left out. Day status comes from {@link DayService#statuses}, so the
  *       engine and the day view always agree.
- *   <li>Active calories and steps are split by source: {@code HEALTH_CONNECT} is the device, the rest
- *       is logged. {@code activity.activeKcalSource} picks between them; device steps replace logged
- *       steps for the day (FR-DEV-06).
- *   <li>Measurements are always precise (FR-MEAS-03). Values stored encrypted (blood pressure) aren't
+ *   <li>Active calories and steps are the effective values from {@link OverrideService} (FR-HIST-04):
+ *       device and logged totals with excluded entries left out, and an override, when there is one,
+ *       in place of both. {@code activity.activeKcalSource} then picks the device or logged figure,
+ *       so the preview can try another source; device steps replace logged steps (FR-DEV-06).
+ *   <li>Measurements are always precise (FR-MEAS-03). Readings excluded by an override are left out.
+ *       Values stored encrypted (blood pressure) aren't
  *       read here. A definition change starts a new group unless it was marked equivalent
  *       (FR-MEAS-05).
  * </ul>
@@ -48,11 +52,13 @@ public class EntryTables implements DailyEntries {
 
     private final EntityManager entityManager;
     private final DayService days;
+    private final OverrideService overrides;
     private final StatsProperties properties;
 
-    EntryTables(EntityManager entityManager, DayService days, StatsProperties properties) {
+    EntryTables(EntityManager entityManager, DayService days, OverrideService overrides, StatsProperties properties) {
         this.entityManager = entityManager;
         this.days = days;
+        this.overrides = overrides;
         this.properties = properties;
     }
 
@@ -119,14 +125,40 @@ public class EntryTables implements DailyEntries {
                             count(row[9])));
         }
 
+        Map<LocalDate, OverridesApi.EffectiveDay> effective = new TreeMap<>();
+        for (OverridesApi.EffectiveDay day : overrides.effectiveBound(userId, from, to)) {
+            effective.put(day.date(), day);
+        }
+
         List<DayRecord> records = new ArrayList<>();
         Map<LocalDate, app.relentless.logging.DayStatus> statuses = days.statuses(userId, from, to);
         for (Map.Entry<LocalDate, app.relentless.logging.DayStatus> entry : statuses.entrySet()) {
             LocalDate date = entry.getKey();
             Food f = food.get(date);
             Activity a = activity.get(date);
-            if (f == null && a == null && entry.getValue() == app.relentless.logging.DayStatus.UNLOGGED) {
+            OverridesApi.EffectiveDay e = effective.get(date);
+            boolean overridden =
+                    e != null && (e.activeKcal().overridden() || e.steps().overridden());
+            if (f == null
+                    && a == null
+                    && !overridden
+                    && entry.getValue() == app.relentless.logging.DayStatus.UNLOGGED) {
                 continue;
+            }
+            Double deviceKcal = a == null ? null : a.deviceKcal();
+            Double loggedKcal = a == null ? null : a.loggedKcal();
+            Double steps = a == null ? null : a.steps();
+            if (e != null) {
+                OverridesApi.EffectiveValue kcal = e.activeKcal();
+                if (kcal.overridden()) {
+                    // The override is the figure, whichever source the engine uses.
+                    deviceKcal = number(kcal.value());
+                    loggedKcal = number(kcal.value());
+                } else {
+                    deviceKcal = number(kcal.device());
+                    loggedKcal = number(kcal.logged());
+                }
+                steps = number(e.steps().value());
             }
             records.add(new DayRecord(
                     date,
@@ -134,10 +166,10 @@ public class EntryTables implements DailyEntries {
                     (f == null ? 0 : f.count()) + (a == null ? 0 : a.count()),
                     f == null ? null : f.totals(),
                     f == null ? ProvenanceMix.NONE : f.mix(),
-                    a == null ? null : a.loggedKcal(),
-                    a == null ? null : a.deviceKcal(),
+                    loggedKcal,
+                    deviceKcal,
                     a == null ? ProvenanceMix.NONE : a.mix(),
-                    a == null ? null : a.steps(),
+                    steps,
                     a == null ? 0 : a.workouts()));
         }
         return records;
@@ -163,7 +195,7 @@ public class EntryTables implements DailyEntries {
         }
 
         Query query = entityManager.createNativeQuery("""
-                select m.occurred_on, m.occurred_at, m.value_num, m.value_num2, m.definition_version, m.source
+                select m.occurred_on, m.occurred_at, m.value_num, m.value_num2, m.definition_version, m.source, m.id
                 from {h-schema}measurement m join {h-schema}measurement_type t on t.id = m.type_id
                 where m.user_id = :user and t.key = :key and m.deleted_at is null
                   and not m.value_encrypted and m.value_num is not null
@@ -171,8 +203,13 @@ public class EntryTables implements DailyEntries {
                 order by m.occurred_on, m.occurred_at nulls last, m.created_at
                 """);
         query.setParameter("key", typeKey);
+        // A reading excluded by an override, such as blood pressure taken mid-workout, isn't used.
+        java.util.Set<UUID> excluded = overrides.excludedEntryIds(userId);
         List<MeasurementReading> readings = new ArrayList<>();
         for (Object[] row : rows(query, userId, from, to)) {
+            if (excluded.contains(uuid(row[6]))) {
+                continue;
+            }
             int version = ((Number) row[4]).intValue();
             readings.add(new MeasurementReading(
                     date(row[0]),
@@ -259,6 +296,10 @@ public class EntryTables implements DailyEntries {
             return null;
         }
         return value instanceof BigDecimal decimal ? decimal.doubleValue() : ((Number) value).doubleValue();
+    }
+
+    private static UUID uuid(Object value) {
+        return value instanceof UUID id ? id : UUID.fromString(value.toString());
     }
 
     private static int count(Object value) {
