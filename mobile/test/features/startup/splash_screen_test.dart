@@ -1,0 +1,78 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/shell/app_shell.dart';
+import 'package:relentless/features/startup/splash_screen.dart';
+import 'package:relentless/routing/app_routes.dart';
+import 'package:relentless/theme/tokens.g.dart';
+import 'package:relentless/ui/brand_mark.dart';
+
+import '../../helpers/app_harness.dart';
+
+void main() {
+  testWidgets('shows the mark and wordmark on a cold start', (tester) async {
+    await tester.pumpApp(destination: AppRoutes.today);
+
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.byType(BrandMark), findsOneWidget);
+    expect(find.text('RELENTLESS'), findsOneWidget);
+  });
+
+  testWidgets('hands over to the app after the animation', (tester) async {
+    await tester.pumpApp(destination: AppRoutes.today);
+
+    await tester.pump(TokenSplash.total - const Duration(milliseconds: 100));
+    expect(find.byType(AppShell), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(find.byType(AppShell), findsOneWidget);
+  });
+
+  testWidgets('a tap skips the animation', (tester) async {
+    await tester.pumpApp(destination: AppRoutes.today);
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.tap(find.byType(SplashScreen));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppShell), findsOneWidget);
+  });
+
+  testWidgets('waits for start-up when it takes longer than the animation', (
+    tester,
+  ) async {
+    final startup = Completer<String>();
+    await tester.pumpApp(startup: startup.future);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    startup.complete(AppRoutes.today);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShell), findsOneWidget);
+  });
+
+  testWidgets('fades in without movement when reduced motion is on', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await tester.pumpApp(startup: Completer<String>().future);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // The ring is already whole, and the wordmark is where it ends up.
+    final ring = tester.widget<BrandRing>(find.byType(BrandRing));
+    expect(ring.progress, 1);
+    final wordmarkMove = tester.widget<Transform>(
+      find
+          .ancestor(of: find.byType(Wordmark), matching: find.byType(Transform))
+          .first,
+    );
+    expect(wordmarkMove.transform.getTranslation().y, 0);
+  });
+}

@@ -1,0 +1,44 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "Relentless",
+  "@appTitle": { "description": "The app's name. Not translated." },
+
+  "splashSkipHint": "skip the intro",
+  "@splashSkipHint": { "description": "Screen-reader hint on the splash: tapping anywhere skips it." },
+
+  "tabToday": "Today",
+  "tabLog": "Log",
+  "tabTrain": "Train",
+  "tabTrends": "Trends",
+  "tabCoach": "Coach",
+  "tabSemantics": "{label}, tab {position} of {count}",
+  "@tabSemantics": {
+    "description": "Screen-reader label for a bottom-bar tab.",
+    "placeholders": {
+      "label": { "type": "String" },
+      "position": { "type": "int" },
+      "count": { "type": "int" }
+    }
+  },
+
+  "openProfile": "Profile",
+  "@openProfile": { "description": "Screen-reader label for the avatar button that opens Profile." },
+
+  "comingIn": "Coming in {milestone}",
+  "@comingIn": {
+    "description": "Label on a placeholder card. The milestone is a code such as M6.",
+    "placeholders": { "milestone": { "type": "String", "example": "M6" } }
+  },
+  "todayPlaceholder": "Your energy ring, macros, timeline and watch metrics will live here.",
+  "logPlaceholder": "Chat with your coach to log food, drink, activity and measurements, for any day.",
+  "trainPlaceholder": "Your next session, live logging with the rest timer, and your training blocks.",
+  "trendsPlaceholder": "Your body and energy chart, with the working behind every figure.",
+  "coachPlaceholder": "Your morning briefing, weekly reviews, and anything you want to ask.",
+
+  "profileTitle": "Profile",
+  "profileYourCoach": "Your coach",
+  "profileSettings": "Settings",
+  "profileDataPrivacy": "Data & privacy",
+  "profileUsage": "Usage"
+}
