@@ -2505,6 +2505,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Up next · {exercise}'**
   String trainUpNext(String exercise);
+
+  /// No description provided for @trainAddExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an exercise'**
+  String get trainAddExercise;
+
+  /// No description provided for @trainAddFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercise from library'**
+  String get trainAddFromLibrary;
+
+  /// No description provided for @trainAddSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a session'**
+  String get trainAddSession;
+
+  /// No description provided for @trainBaseLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed base'**
+  String get trainBaseLoad;
+
+  /// No description provided for @trainBiggerStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger step'**
+  String get trainBiggerStep;
+
+  /// No description provided for @trainSmallerStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller step'**
+  String get trainSmallerStep;
+
+  /// No description provided for @trainBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block name'**
+  String get trainBlockName;
+
+  /// No description provided for @trainBodyweightExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted at 100 kg bodyweight here; sets use your weigh-in for the day.'**
+  String get trainBodyweightExample;
+
+  /// No description provided for @trainBuildBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a block'**
+  String get trainBuildBlock;
+
+  /// No description provided for @trainCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get trainCheck;
+
+  /// No description provided for @trainCopiedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied from your last block'**
+  String get trainCopiedFrom;
+
+  /// No description provided for @trainCountsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'counts'**
+  String get trainCountsLabel;
+
+  /// No description provided for @trainDefaultRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Default rest'**
+  String get trainDefaultRest;
+
+  /// No description provided for @trainDragToReorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get trainDragToReorder;
+
+  /// No description provided for @trainDuplicateSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate this session'**
+  String get trainDuplicateSession;
+
+  /// No description provided for @trainEditBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit block'**
+  String get trainEditBlock;
+
+  /// No description provided for @trainEditExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit exercise'**
+  String get trainEditExercise;
+
+  /// No description provided for @trainEditThisBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this block'**
+  String get trainEditThisBlock;
+
+  /// No description provided for @trainCopyBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy it for the next block'**
+  String get trainCopyBlock;
+
+  /// No description provided for @trainEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get trainEquipment;
+
+  /// No description provided for @trainEquipmentBarbell.
+  ///
+  /// In en, this message translates to:
+  /// **'Barbell'**
+  String get trainEquipmentBarbell;
+
+  /// No description provided for @trainEquipmentBodyweight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyweight'**
+  String get trainEquipmentBodyweight;
+
+  /// No description provided for @trainEquipmentCable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cable'**
+  String get trainEquipmentCable;
+
+  /// No description provided for @trainEquipmentDumbbell.
+  ///
+  /// In en, this message translates to:
+  /// **'Dumbbell'**
+  String get trainEquipmentDumbbell;
+
+  /// No description provided for @trainEquipmentMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine'**
+  String get trainEquipmentMachine;
+
+  /// No description provided for @trainEquipmentOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get trainEquipmentOther;
+
+  /// No description provided for @trainEquipmentSmith.
+  ///
+  /// In en, this message translates to:
+  /// **'Smith'**
+  String get trainEquipmentSmith;
+
+  /// No description provided for @trainExerciseName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trainExerciseName;
+
+  /// No description provided for @trainExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get trainExercises;
+
+  /// No description provided for @trainFewerReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer reps'**
+  String get trainFewerReps;
+
+  /// No description provided for @trainMoreReps.
+  ///
+  /// In en, this message translates to:
+  /// **'More reps'**
+  String get trainMoreReps;
+
+  /// No description provided for @trainFewerSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer sets'**
+  String get trainFewerSets;
+
+  /// No description provided for @trainMoreSets.
+  ///
+  /// In en, this message translates to:
+  /// **'More sets'**
+  String get trainMoreSets;
+
+  /// No description provided for @trainFewerWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer weeks'**
+  String get trainFewerWeeks;
+
+  /// No description provided for @trainMoreWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'More weeks'**
+  String get trainMoreWeeks;
+
+  /// No description provided for @trainHowCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'How weight is counted'**
+  String get trainHowCounted;
+
+  /// No description provided for @trainHowSetLooks.
+  ///
+  /// In en, this message translates to:
+  /// **'How a set will look'**
+  String get trainHowSetLooks;
+
+  /// No description provided for @trainLessRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Less rest'**
+  String get trainLessRest;
+
+  /// No description provided for @trainMoreRest.
+  ///
+  /// In en, this message translates to:
+  /// **'More rest'**
+  String get trainMoreRest;
+
+  /// No description provided for @trainMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles'**
+  String get trainMuscles;
+
+  /// No description provided for @trainMusclesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap once for a muscle it mainly works, twice for one it also works, again to clear.'**
+  String get trainMusclesHint;
+
+  /// No description provided for @trainNameNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the exercise a name.'**
+  String get trainNameNeeded;
+
+  /// No description provided for @trainNewBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'New block'**
+  String get trainNewBlock;
+
+  /// No description provided for @trainNewBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'New block'**
+  String get trainNewBlockName;
+
+  /// No description provided for @trainNewExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'New exercise'**
+  String get trainNewExercise;
+
+  /// No description provided for @trainNoExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises match.'**
+  String get trainNoExercises;
+
+  /// No description provided for @trainNoMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'No muscles yet'**
+  String get trainNoMuscles;
+
+  /// No description provided for @trainNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get trainNotes;
+
+  /// No description provided for @trainPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'main'**
+  String get trainPrimary;
+
+  /// No description provided for @trainSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'also'**
+  String get trainSecondary;
+
+  /// No description provided for @trainRecountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recount past sets?'**
+  String get trainRecountTitle;
+
+  /// No description provided for @trainRecountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The weight rule has changed. Recount the sets you’ve already logged under the new rule, or keep them as they were counted?'**
+  String get trainRecountBody;
+
+  /// No description provided for @trainRecountNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as counted'**
+  String get trainRecountNo;
+
+  /// No description provided for @trainRecountYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recount'**
+  String get trainRecountYes;
+
+  /// No description provided for @trainRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get trainRemove;
+
+  /// No description provided for @trainRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this exercise?'**
+  String get trainRemoveTitle;
+
+  /// No description provided for @trainRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you’ve logged it, it’s archived instead, so your history and reports stay as they are.'**
+  String get trainRemoveBody;
+
+  /// No description provided for @trainRemoveSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this session'**
+  String get trainRemoveSession;
+
+  /// No description provided for @trainRenameSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename this session'**
+  String get trainRenameSession;
+
+  /// No description provided for @trainRepsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps from'**
+  String get trainRepsFrom;
+
+  /// No description provided for @trainRepsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps to'**
+  String get trainRepsTo;
+
+  /// No description provided for @trainRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest'**
+  String get trainRest;
+
+  /// No description provided for @trainRestDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'the exercise’s rest'**
+  String get trainRestDefault;
+
+  /// No description provided for @trainReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get trainReview;
+
+  /// No description provided for @trainSaveExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Save exercise'**
+  String get trainSaveExercise;
+
+  /// No description provided for @trainSearchExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Search exercises'**
+  String get trainSearchExercises;
+
+  /// No description provided for @trainSeconds15.
+  ///
+  /// In en, this message translates to:
+  /// **'15 s steps'**
+  String get trainSeconds15;
+
+  /// No description provided for @trainSetsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets (1–6)'**
+  String get trainSetsRange;
+
+  /// No description provided for @trainSetsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'sets'**
+  String get trainSetsUnit;
+
+  /// No description provided for @trainWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks'**
+  String get trainWeeks;
+
+  /// No description provided for @trainWeeksUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'weeks'**
+  String get trainWeeksUnit;
+
+  /// No description provided for @trainWeightStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight step'**
+  String get trainWeightStep;
+
+  /// No description provided for @trainAllCount.
+  ///
+  /// In en, this message translates to:
+  /// **'All · {count}'**
+  String trainAllCount(int count);
+
+  /// No description provided for @trainCountsAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight counts {rule}'**
+  String trainCountsAs(String rule);
+
+  /// No description provided for @trainItemSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} sets · {min}–{max} reps · rest {rest} s'**
+  String trainItemSummary(int sets, int min, int max, int rest);
+
+  /// No description provided for @trainSaveBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Save block · {sessions} sessions × {weeks} weeks'**
+  String trainSaveBlock(int sessions, int weeks);
+
+  /// No description provided for @trainSessionN.
+  ///
+  /// In en, this message translates to:
+  /// **'Session {number}'**
+  String trainSessionN(int number);
+
+  /// No description provided for @trainSessionOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'{session}: rename, duplicate or remove'**
+  String trainSessionOptions(String session);
+
+  /// No description provided for @trainStepKg.
+  ///
+  /// In en, this message translates to:
+  /// **'step {step} kg'**
+  String trainStepKg(String step);
+
+  /// No description provided for @trainToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} exercises are proposals. Check their muscles, rule and step once.'**
+  String trainToReview(int count);
 }
 
 class _AppLocalizationsDelegate

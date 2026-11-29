@@ -193,3 +193,124 @@ extension FakeTraining on FakeBackend {
         throw const SocketException('No connection');
   }
 }
+
+extension FakeLibrary on FakeBackend {
+  /// Serves a small library, the muscles, and saving exercises and blocks.
+  void serveLibrary() {
+    final exercises = <Map<String, Object?>>[
+      {
+        'id': 'ex-bench',
+        'name': 'Unilateral Bench Machine',
+        'aliases': <String>[],
+        'equipment': 'MACHINE',
+        'weightRule': 'AS_SHOWN',
+        'baseLoad': null,
+        'weightStep': 10,
+        'defaultRestSeconds': 90,
+        'notes': '',
+        'reviewed': true,
+        'muscles': [
+          {
+            'muscleId': 'm-chest',
+            'key': 'mid_chest',
+            'name': 'Mid chest',
+            'groupKey': 'chest',
+            'role': 'PRIMARY',
+          },
+        ],
+        'archivedAt': null,
+        'mergedIntoId': null,
+      },
+      {
+        'id': 'ex-bss',
+        'name': 'Bulgarian Split Squats (smith)',
+        'aliases': <String>[],
+        'equipment': 'SMITH',
+        'weightRule': 'AS_SHOWN',
+        'baseLoad': null,
+        'weightStep': 5,
+        'defaultRestSeconds': 120,
+        'notes': '',
+        'reviewed': false,
+        'muscles': [
+          {
+            'muscleId': 'm-quads',
+            'key': 'quads',
+            'name': 'Quads',
+            'groupKey': 'legs',
+            'role': 'PRIMARY',
+          },
+        ],
+        'archivedAt': null,
+        'mergedIntoId': null,
+      },
+    ];
+    handlers['GET /api/v1/exercises'] = (_) =>
+        FakeBackend.json(200, {'exercises': exercises});
+    for (final e in exercises) {
+      handlers['GET /api/v1/exercises/${e['id']}'] = (_) =>
+          FakeBackend.json(200, e);
+      handlers['PATCH /api/v1/exercises/${e['id']}'] = (request) {
+        e.addAll(
+          (request.body! as Map).cast<String, Object?>()..remove('muscles'),
+        );
+        return FakeBackend.json(200, e);
+      };
+    }
+    handlers['POST /api/v1/exercises'] = (request) => FakeBackend.json(201, {
+      ...exercises.first,
+      ...(request.body! as Map).cast<String, Object?>(),
+      'id': 'ex-new',
+      'muscles': <Object?>[],
+    });
+    handlers['GET /api/v1/muscles'] = (_) => FakeBackend.json(200, {
+      'groups': [
+        {
+          'id': 'g-chest',
+          'key': 'chest',
+          'name': 'Chest',
+          'custom': false,
+          'muscles': [
+            {
+              'id': 'm-chest',
+              'key': 'mid_chest',
+              'name': 'Mid chest',
+              'custom': false,
+            },
+          ],
+        },
+        {
+          'id': 'g-legs',
+          'key': 'legs',
+          'name': 'Legs',
+          'custom': false,
+          'muscles': [
+            {'id': 'm-quads', 'key': 'quads', 'name': 'Quads', 'custom': false},
+          ],
+        },
+      ],
+    });
+    handlers['GET /api/v1/blocks'] = (_) =>
+        FakeBackend.json(200, {'blocks': <Object?>[]});
+    handlers['POST /api/v1/blocks'] = (request) => FakeBackend.json(201, {
+      ...(request.body! as Map).cast<String, Object?>(),
+      'id': 'block-new',
+      'status': 'ACTIVE',
+      'sessions': <Object?>[],
+    });
+    handlers['GET /api/v1/training/next'] = (_) => FakeBackend.json(200, {
+      'blockId': null,
+      'blockName': null,
+      'weekNo': null,
+      'weeks': null,
+      'sessionTemplateId': null,
+      'name': null,
+      'exercises': 0,
+      'sets': 0,
+      'volumeToBeat': null,
+      'previousSessionId': null,
+      'blockComplete': false,
+      'activeWorkoutId': null,
+    });
+  }
+}

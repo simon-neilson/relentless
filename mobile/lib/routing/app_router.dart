@@ -22,6 +22,9 @@ import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
 import '../features/tour/tour_screen.dart';
+import '../features/train/block_builder_screen.dart';
+import '../features/train/exercise_edit_screen.dart';
+import '../features/train/exercise_library_screen.dart';
 import '../features/train/live_session_screen.dart';
 import '../features/train/session_summary_screen.dart';
 import '../features/train/train_screen.dart';
@@ -100,6 +103,29 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.trainSummary(':id'),
         builder: (_, state) =>
             SessionSummaryScreen(workoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.trainLibrary,
+        builder: (_, _) => const ExerciseLibraryScreen(),
+      ),
+      // Before the :id route, so "new" isn't taken for an id.
+      GoRoute(
+        path: AppRoutes.trainExerciseNew,
+        builder: (_, _) => const ExerciseEditScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainExercise(':id'),
+        builder: (_, state) =>
+            ExerciseEditScreen(exerciseId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.trainBlockNew,
+        builder: (_, _) => const BlockBuilderScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainBlock(':id'),
+        builder: (_, state) =>
+            BlockBuilderScreen(blockId: state.pathParameters['id']),
       ),
       GoRoute(
         path: AppRoutes.profile,

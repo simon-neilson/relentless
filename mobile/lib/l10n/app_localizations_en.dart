@@ -1430,4 +1430,264 @@ class AppLocalizationsEn extends AppLocalizations {
   String trainUpNext(String exercise) {
     return 'Up next · $exercise';
   }
+
+  @override
+  String get trainAddExercise => 'Add an exercise';
+
+  @override
+  String get trainAddFromLibrary => 'Add exercise from library';
+
+  @override
+  String get trainAddSession => 'Add a session';
+
+  @override
+  String get trainBaseLoad => 'Fixed base';
+
+  @override
+  String get trainBiggerStep => 'Bigger step';
+
+  @override
+  String get trainSmallerStep => 'Smaller step';
+
+  @override
+  String get trainBlockName => 'Block name';
+
+  @override
+  String get trainBodyweightExample =>
+      'Counted at 100 kg bodyweight here; sets use your weigh-in for the day.';
+
+  @override
+  String get trainBuildBlock => 'Build a block';
+
+  @override
+  String get trainCheck => 'Check';
+
+  @override
+  String get trainCopiedFrom => 'Copied from your last block';
+
+  @override
+  String get trainCountsLabel => 'counts';
+
+  @override
+  String get trainDefaultRest => 'Default rest';
+
+  @override
+  String get trainDragToReorder => 'Drag to reorder';
+
+  @override
+  String get trainDuplicateSession => 'Duplicate this session';
+
+  @override
+  String get trainEditBlock => 'Edit block';
+
+  @override
+  String get trainEditExercise => 'Edit exercise';
+
+  @override
+  String get trainEditThisBlock => 'Edit this block';
+
+  @override
+  String get trainCopyBlock => 'Copy it for the next block';
+
+  @override
+  String get trainEquipment => 'Equipment';
+
+  @override
+  String get trainEquipmentBarbell => 'Barbell';
+
+  @override
+  String get trainEquipmentBodyweight => 'Bodyweight';
+
+  @override
+  String get trainEquipmentCable => 'Cable';
+
+  @override
+  String get trainEquipmentDumbbell => 'Dumbbell';
+
+  @override
+  String get trainEquipmentMachine => 'Machine';
+
+  @override
+  String get trainEquipmentOther => 'Other';
+
+  @override
+  String get trainEquipmentSmith => 'Smith';
+
+  @override
+  String get trainExerciseName => 'Name';
+
+  @override
+  String get trainExercises => 'Exercises';
+
+  @override
+  String get trainFewerReps => 'Fewer reps';
+
+  @override
+  String get trainMoreReps => 'More reps';
+
+  @override
+  String get trainFewerSets => 'Fewer sets';
+
+  @override
+  String get trainMoreSets => 'More sets';
+
+  @override
+  String get trainFewerWeeks => 'Fewer weeks';
+
+  @override
+  String get trainMoreWeeks => 'More weeks';
+
+  @override
+  String get trainHowCounted => 'How weight is counted';
+
+  @override
+  String get trainHowSetLooks => 'How a set will look';
+
+  @override
+  String get trainLessRest => 'Less rest';
+
+  @override
+  String get trainMoreRest => 'More rest';
+
+  @override
+  String get trainMuscles => 'Muscles';
+
+  @override
+  String get trainMusclesHint =>
+      'Tap once for a muscle it mainly works, twice for one it also works, again to clear.';
+
+  @override
+  String get trainNameNeeded => 'Give the exercise a name.';
+
+  @override
+  String get trainNewBlock => 'New block';
+
+  @override
+  String get trainNewBlockName => 'New block';
+
+  @override
+  String get trainNewExercise => 'New exercise';
+
+  @override
+  String get trainNoExercises => 'No exercises match.';
+
+  @override
+  String get trainNoMuscles => 'No muscles yet';
+
+  @override
+  String get trainNotes => 'Notes';
+
+  @override
+  String get trainPrimary => 'main';
+
+  @override
+  String get trainSecondary => 'also';
+
+  @override
+  String get trainRecountTitle => 'Recount past sets?';
+
+  @override
+  String get trainRecountBody =>
+      'The weight rule has changed. Recount the sets you’ve already logged under the new rule, or keep them as they were counted?';
+
+  @override
+  String get trainRecountNo => 'Keep as counted';
+
+  @override
+  String get trainRecountYes => 'Recount';
+
+  @override
+  String get trainRemove => 'Remove';
+
+  @override
+  String get trainRemoveTitle => 'Remove this exercise?';
+
+  @override
+  String get trainRemoveBody =>
+      'If you’ve logged it, it’s archived instead, so your history and reports stay as they are.';
+
+  @override
+  String get trainRemoveSession => 'Remove this session';
+
+  @override
+  String get trainRenameSession => 'Rename this session';
+
+  @override
+  String get trainRepsFrom => 'Reps from';
+
+  @override
+  String get trainRepsTo => 'Reps to';
+
+  @override
+  String get trainRest => 'Rest';
+
+  @override
+  String get trainRestDefault => 'the exercise’s rest';
+
+  @override
+  String get trainReview => 'Review';
+
+  @override
+  String get trainSaveExercise => 'Save exercise';
+
+  @override
+  String get trainSearchExercises => 'Search exercises';
+
+  @override
+  String get trainSeconds15 => '15 s steps';
+
+  @override
+  String get trainSetsRange => 'Sets (1–6)';
+
+  @override
+  String get trainSetsUnit => 'sets';
+
+  @override
+  String get trainWeeks => 'Weeks';
+
+  @override
+  String get trainWeeksUnit => 'weeks';
+
+  @override
+  String get trainWeightStep => 'Weight step';
+
+  @override
+  String trainAllCount(int count) {
+    return 'All · $count';
+  }
+
+  @override
+  String trainCountsAs(String rule) {
+    return 'Weight counts $rule';
+  }
+
+  @override
+  String trainItemSummary(int sets, int min, int max, int rest) {
+    return '$sets sets · $min–$max reps · rest $rest s';
+  }
+
+  @override
+  String trainSaveBlock(int sessions, int weeks) {
+    return 'Save block · $sessions sessions × $weeks weeks';
+  }
+
+  @override
+  String trainSessionN(int number) {
+    return 'Session $number';
+  }
+
+  @override
+  String trainSessionOptions(String session) {
+    return '$session: rename, duplicate or remove';
+  }
+
+  @override
+  String trainStepKg(String step) {
+    return 'step $step kg';
+  }
+
+  @override
+  String trainToReview(int count) {
+    return '$count exercises are proposals. Check their muscles, rule and step once.';
+  }
 }

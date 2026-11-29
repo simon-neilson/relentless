@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -24,10 +25,35 @@ import 'training_providers.dart';
 /// The Train tab (SPEC §7.4): the next session with its volume to beat, or the
 /// session under way, then everything else training has.
 class TrainScreen extends ConsumerWidget {
-  const TrainScreen({super.key, this.links = const []});
+  const TrainScreen({super.key});
 
-  /// More of training: the builder, library, grid and reports.
-  final List<TrainLink> links;
+  /// Starts the next block as a copy of this one (FR-TRN-06), and opens it.
+  Future<void> _copy(
+    BuildContext context,
+    WidgetRef ref,
+    String blockId,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final copy = await ref
+          .read(dioProvider)
+          .post<Map<String, Object?>>(
+            '/api/v1/blocks/$blockId/copy',
+            data: <String, Object?>{},
+          );
+      await ref
+          .read(dioProvider)
+          .post<Object?>('/api/v1/blocks/${copy.data!['id']}/activate');
+      ref.invalidate(nextSessionProvider);
+      unawaited(router.push(AppRoutes.trainBlock(copy.data!['id']! as String)));
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
 
   Future<void> _start(
     BuildContext context,
@@ -131,6 +157,11 @@ class TrainScreen extends ConsumerWidget {
                   l10n.trainBlockCompleteBody(value.blockName ?? ''),
                   style: muted,
                 ),
+                const SizedBox(height: TokenSpace.s16),
+                GradientButton(
+                  label: l10n.trainCopyBlock,
+                  onPressed: () => _copy(context, ref, value.blockId!),
+                ),
               ],
             ),
           ),
@@ -142,6 +173,14 @@ class TrainScreen extends ConsumerWidget {
                 SectionLabel(l10n.trainNoBlock),
                 const SizedBox(height: TokenSpace.s8),
                 Text(l10n.trainNoBlockBody, style: muted),
+                const SizedBox(height: TokenSpace.s16),
+                GradientButton(
+                  label: l10n.trainBuildBlock,
+                  onPressed: () async {
+                    await context.push(AppRoutes.trainBlockNew);
+                    ref.invalidate(nextSessionProvider);
+                  },
+                ),
               ],
             ),
           ),
@@ -157,36 +196,49 @@ class TrainScreen extends ConsumerWidget {
           ),
           _ => const Center(child: CircularProgressIndicator()),
         },
-        if (links.isNotEmpty)
-          GlassCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final link in links)
-                  ListTile(
-                    minTileHeight: 56,
-                    leading: Icon(link.icon),
-                    title: Text(link.label(l10n)),
-                    trailing: const Icon(LucideIcons.chevronRight),
-                    onTap: () => context.push(link.path),
-                  ),
-              ],
-            ),
+        GlassCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              if (next.value?.blockId case final blockId?)
+                _Link(
+                  LucideIcons.layoutGrid,
+                  l10n.trainEditThisBlock,
+                  () async {
+                    await context.push(AppRoutes.trainBlock(blockId));
+                    ref.invalidate(nextSessionProvider);
+                  },
+                ),
+              _Link(LucideIcons.squarePlus, l10n.trainNewBlock, () async {
+                await context.push(AppRoutes.trainBlockNew);
+                ref.invalidate(nextSessionProvider);
+              }),
+              _Link(
+                LucideIcons.dumbbell,
+                l10n.trainExercises,
+                () => context.push(AppRoutes.trainLibrary),
+              ),
+            ],
           ),
+        ),
       ],
     );
   }
 }
 
-/// A way into more of training from the Train tab.
-class TrainLink {
-  const TrainLink({
-    required this.icon,
-    required this.label,
-    required this.path,
-  });
+class _Link extends StatelessWidget {
+  const _Link(this.icon, this.label, this.onTap);
 
   final IconData icon;
-  final String Function(AppLocalizations) label;
-  final String path;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    minTileHeight: 56,
+    leading: Icon(icon),
+    title: Text(label),
+    trailing: const Icon(LucideIcons.chevronRight),
+    onTap: onTap,
+  );
 }

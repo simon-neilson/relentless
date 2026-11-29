@@ -1021,5 +1021,153 @@
         "type": "String"
       }
     }
+  },
+  "trainAddExercise": "Add an exercise",
+  "trainAddFromLibrary": "Add exercise from library",
+  "trainAddSession": "Add a session",
+  "trainBaseLoad": "Fixed base",
+  "trainBiggerStep": "Bigger step",
+  "trainSmallerStep": "Smaller step",
+  "trainBlockName": "Block name",
+  "trainBodyweightExample": "Counted at 100 kg bodyweight here; sets use your weigh-in for the day.",
+  "trainBuildBlock": "Build a block",
+  "trainCheck": "Check",
+  "trainCopiedFrom": "Copied from your last block",
+  "trainCountsLabel": "counts",
+  "trainDefaultRest": "Default rest",
+  "trainDragToReorder": "Drag to reorder",
+  "trainDuplicateSession": "Duplicate this session",
+  "trainEditBlock": "Edit block",
+  "trainEditExercise": "Edit exercise",
+  "trainEditThisBlock": "Edit this block",
+  "trainCopyBlock": "Copy it for the next block",
+  "trainEquipment": "Equipment",
+  "trainEquipmentBarbell": "Barbell",
+  "trainEquipmentBodyweight": "Bodyweight",
+  "trainEquipmentCable": "Cable",
+  "trainEquipmentDumbbell": "Dumbbell",
+  "trainEquipmentMachine": "Machine",
+  "trainEquipmentOther": "Other",
+  "trainEquipmentSmith": "Smith",
+  "trainExerciseName": "Name",
+  "trainExercises": "Exercises",
+  "trainFewerReps": "Fewer reps",
+  "trainMoreReps": "More reps",
+  "trainFewerSets": "Fewer sets",
+  "trainMoreSets": "More sets",
+  "trainFewerWeeks": "Fewer weeks",
+  "trainMoreWeeks": "More weeks",
+  "trainHowCounted": "How weight is counted",
+  "trainHowSetLooks": "How a set will look",
+  "trainLessRest": "Less rest",
+  "trainMoreRest": "More rest",
+  "trainMuscles": "Muscles",
+  "trainMusclesHint": "Tap once for a muscle it mainly works, twice for one it also works, again to clear.",
+  "trainNameNeeded": "Give the exercise a name.",
+  "trainNewBlock": "New block",
+  "trainNewBlockName": "New block",
+  "trainNewExercise": "New exercise",
+  "trainNoExercises": "No exercises match.",
+  "trainNoMuscles": "No muscles yet",
+  "trainNotes": "Notes",
+  "trainPrimary": "main",
+  "trainSecondary": "also",
+  "trainRecountTitle": "Recount past sets?",
+  "trainRecountBody": "The weight rule has changed. Recount the sets you’ve already logged under the new rule, or keep them as they were counted?",
+  "trainRecountNo": "Keep as counted",
+  "trainRecountYes": "Recount",
+  "trainRemove": "Remove",
+  "trainRemoveTitle": "Remove this exercise?",
+  "trainRemoveBody": "If you’ve logged it, it’s archived instead, so your history and reports stay as they are.",
+  "trainRemoveSession": "Remove this session",
+  "trainRenameSession": "Rename this session",
+  "trainRepsFrom": "Reps from",
+  "trainRepsTo": "Reps to",
+  "trainRest": "Rest",
+  "trainRestDefault": "the exercise’s rest",
+  "trainReview": "Review",
+  "trainSaveExercise": "Save exercise",
+  "trainSearchExercises": "Search exercises",
+  "trainSeconds15": "15 s steps",
+  "trainSetsRange": "Sets (1–6)",
+  "trainSetsUnit": "sets",
+  "trainWeeks": "Weeks",
+  "trainWeeksUnit": "weeks",
+  "trainWeightStep": "Weight step",
+  "trainAllCount": "All · {count}",
+  "@trainAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainCountsAs": "Weight counts {rule}",
+  "@trainCountsAs": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "trainItemSummary": "{sets} sets · {min}–{max} reps · rest {rest} s",
+  "@trainItemSummary": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "int"
+      }
+    }
+  },
+  "trainSaveBlock": "Save block · {sessions} sessions × {weeks} weeks",
+  "@trainSaveBlock": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "trainSessionN": "Session {number}",
+  "@trainSessionN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "trainSessionOptions": "{session}: rename, duplicate or remove",
+  "@trainSessionOptions": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      }
+    }
+  },
+  "trainStepKg": "step {step} kg",
+  "@trainStepKg": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "trainToReview": "{count} exercises are proposals. Check their muscles, rule and step once.",
+  "@trainToReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

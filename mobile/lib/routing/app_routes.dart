@@ -22,6 +22,13 @@ abstract final class AppRoutes {
   static String trainSession(String id) => '/train-session/$id';
   static String trainSummary(String id) => '/train-summary/$id';
 
+  /// The exercise library and the block builder (FR-TRN-01, FR-TRN-04).
+  static const trainLibrary = '/training/exercises';
+  static const trainExerciseNew = '/training/exercises/new';
+  static String trainExercise(String id) => '/training/exercises/$id';
+  static const trainBlockNew = '/training/blocks/new';
+  static String trainBlock(String id) => '/training/blocks/$id';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';
