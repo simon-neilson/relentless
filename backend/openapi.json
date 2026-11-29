@@ -336,6 +336,7 @@
           "type": {
             "enum": [
               "STATUS",
+              "DELTA",
               "TEXT",
               "APPLIED",
               "QUESTION",

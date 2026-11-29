@@ -2,6 +2,7 @@
 
 enum AgentEventType {
   status("STATUS"),
+  delta("DELTA"),
   text("TEXT"),
   applied("APPLIED"),
   question("QUESTION"),

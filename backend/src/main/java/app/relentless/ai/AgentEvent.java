@@ -30,8 +30,14 @@ public record AgentEvent(
         /**
          * Working ("escalated" when moved to a stronger model), or "continued" when the conversation
          * carries on in a new one, whose id is in {@code conversationId}: send later messages there.
+         * After "escalated" or "reset", drop any text streamed so far: it wasn't the reply.
          */
         STATUS,
+        /**
+         * More of the reply as it's written (NFR-UX-02), streamed only; TEXT then carries the reply
+         * whole. Never in a JSON result.
+         */
+        DELTA,
         /** The coach's reply. */
         TEXT,
         /** Something was done, such as entries logged; offer Undo. */
@@ -102,6 +108,24 @@ public record AgentEvent(
     /** The conversation carries on in a new one; send later messages to its id. */
     public static AgentEvent continued(UUID conversationId) {
         return new AgentEvent(Type.STATUS, "continued", null, null, null, null, conversationId);
+    }
+
+    /** More of the reply as it's written. */
+    public static AgentEvent delta(String text) {
+        return new AgentEvent(Type.DELTA, text, null, null, null, null, null);
+    }
+
+    /** The text streamed so far led to a tool call rather than being the reply: drop it. */
+    public static AgentEvent reset() {
+        return status(RESET);
+    }
+
+    /** The STATUS text of {@link #reset()}. */
+    public static final String RESET = "reset";
+
+    /** Only for streaming: a delta, or a reset of the deltas so far. */
+    public boolean streamingOnly() {
+        return type == Type.DELTA || (type == Type.STATUS && RESET.equals(text));
     }
 
     public static AgentEvent text(String text) {

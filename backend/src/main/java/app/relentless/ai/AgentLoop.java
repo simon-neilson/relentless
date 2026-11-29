@@ -385,9 +385,23 @@ public class AgentLoop {
             budget.ifAvailable(guard -> guard.check(userId));
             Message response;
             long started = System.nanoTime();
+            boolean streamed = false;
             try {
-                response = claude.create(
-                        params(s, model, system, withPhotos(userId, store.history(userId, conversation.id()))), left);
+                MessageCreateParams request =
+                        params(s, model, system, withPhotos(userId, store.history(userId, conversation.id())));
+                // Text streams as it's written (NFR-UX-02), except on models with Anthropic's server-side
+                // fallback: a stream refused part-way carries the partial and a fallback block that the
+                // history would have to echo specially, while a plain call leaves the partial out.
+                if (models.get(model).serverFallback()) {
+                    response = claude.create(request, left);
+                } else {
+                    boolean[] any = {false};
+                    response = claude.stream(request, left, text -> {
+                        any[0] = true;
+                        sink.accept(AgentEvent.delta(text));
+                    });
+                    streamed = any[0];
+                }
             } catch (AnthropicException e) {
                 log.warn(
                         "Claude call failed for conversation {} on {}: {}",
@@ -408,6 +422,7 @@ public class AgentLoop {
                 record(userId, conversation, s, model, response, latencyMs, escalated, 0);
                 if (!escalated && s.escalation() != null) {
                     log.info("Escalating conversation {} from {} after {}", conversation.id(), model, stop);
+                    // "escalated" also tells the app to drop the text streamed so far.
                     model = s.escalation();
                     escalated = true;
                     sink.accept(AgentEvent.status("escalated"));
@@ -445,6 +460,11 @@ public class AgentLoop {
                 }
                 sink.accept(AgentEvent.done("ACTIVE"));
                 return;
+            }
+
+            if (streamed) {
+                // What streamed before the tool calls wasn't the reply.
+                sink.accept(AgentEvent.reset());
             }
 
             // Run the tools: questions and confirmations last, and one at a time.

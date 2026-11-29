@@ -258,6 +258,39 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         String stream = result.getResponse().getContentAsString();
         assertThat(stream).contains("event:APPLIED").contains("event:TEXT").contains("event:DONE");
         assertThat(stream.indexOf("event:APPLIED")).isLessThan(stream.indexOf("event:DONE"));
+        // The reply streams as it's written (NFR-UX-02), then comes whole.
+        assertThat(stream.indexOf("event:DELTA")).isGreaterThan(stream.indexOf("event:APPLIED"));
+        assertThat(stream.indexOf("event:DELTA")).isLessThan(stream.indexOf("event:TEXT"));
+        assertThat(stream).doesNotContain("\"reset\"");
+    }
+
+    @Test
+    void textStreamedBeforeAToolCallIsDroppedAndNeverInTheJsonResult() throws Exception {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        claude.enqueue("preamble_tool_use", "logged_reply");
+
+        String stream = mvc.post()
+                .uri("/api/v1/conversations/" + conversation + "/messages")
+                .header("Authorization", "Bearer " + user.accessToken())
+                .accept(org.springframework.http.MediaType.TEXT_EVENT_STREAM)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("text", "a flat white")))
+                .exchange()
+                .getResponse()
+                .getContentAsString();
+        int preamble = stream.indexOf("Let me log that.");
+        int reset = stream.indexOf("\"reset\"");
+        assertThat(preamble).isPositive();
+        assertThat(reset).isGreaterThan(preamble);
+        assertThat(stream.indexOf("event:APPLIED")).isGreaterThan(reset);
+
+        claude.enqueue("preamble_tool_use", "logged_reply");
+        JsonNode turn = send(user, conversation, "another flat white");
+        assertThat(turn.get("events").valueStream().map(e -> e.get("type").stringValue()))
+                .doesNotContain("DELTA")
+                .contains("APPLIED", "TEXT", "DONE");
+        assertThat(turn.toString()).doesNotContain("Let me log that.").doesNotContain("\"reset\"");
     }
 
     @Test

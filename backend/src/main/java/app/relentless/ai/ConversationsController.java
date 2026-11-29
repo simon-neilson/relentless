@@ -153,7 +153,8 @@ class ConversationsController {
                 .map(AgentEvent::text)
                 .reduce((a, b) -> b)
                 .orElse("ACTIVE");
-        return new ConversationsApi.TurnResult(id, status, events);
+        return new ConversationsApi.TurnResult(
+                id, status, events.stream().filter(e -> !e.streamingOnly()).toList());
     }
 
     private SseEmitter stream(Consumer<Consumer<AgentEvent>> turn) {

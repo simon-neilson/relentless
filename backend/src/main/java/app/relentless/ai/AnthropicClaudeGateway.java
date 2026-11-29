@@ -2,9 +2,13 @@ package app.relentless.ai;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.RequestOptions;
+import com.anthropic.core.http.StreamResponse;
+import com.anthropic.helpers.MessageAccumulator;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
+import com.anthropic.models.messages.RawMessageStreamEvent;
 import java.time.Duration;
+import java.util.function.Consumer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -26,5 +30,21 @@ class AnthropicClaudeGateway implements ClaudeGateway {
         return client.getObject()
                 .messages()
                 .create(params, RequestOptions.builder().timeout(timeout).build());
+    }
+
+    @Override
+    public Message stream(MessageCreateParams params, Duration timeout, Consumer<String> onText) {
+        MessageAccumulator accumulator = MessageAccumulator.create();
+        try (StreamResponse<RawMessageStreamEvent> events = client.getObject()
+                .messages()
+                .createStreaming(
+                        params, RequestOptions.builder().timeout(timeout).build())) {
+            events.stream()
+                    .map(accumulator::accumulate)
+                    .flatMap(event -> event.contentBlockDelta().stream())
+                    .flatMap(delta -> delta.delta().text().stream())
+                    .forEach(text -> onText.accept(text.text()));
+        }
+        return accumulator.message();
     }
 }
