@@ -910,8 +910,10 @@ class AssistantTools {
     AiTool updateSettingsTool() {
         return new Tool(
                 "update_settings",
-                "Change the person's settings, such as undo.seconds or day.cutoffHour. They see the change and tap"
-                        + " to confirm. Values are JSON, such as 20, true or \"logged\".",
+                "Change the person's settings, such as undo.seconds or day.cutoffHour. Reminders are settings too:"
+                        + " reminders.<morning|evening|measurements|unlogged>.enabled and .minuteOfDay (minutes"
+                        + " after midnight). They see the change and tap to confirm. Values are JSON, such as 20,"
+                        + " true or \"logged\".",
                 object(
                         properties(prop(
                                 "changes",
@@ -960,7 +962,6 @@ class AssistantTools {
                 });
     }
 
-    // INTEGRATION(M9): a set_reminder tool, once reminders have a setting the phone schedules from.
     @Bean
     AiTool proposeContextEditTool() {
         return new Tool(

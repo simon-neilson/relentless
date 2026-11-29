@@ -23,8 +23,8 @@ import org.springframework.stereotype.Component;
  * edge. That drops location and every other piece of metadata, even if the phone didn't, and keeps
  * requests small. The stored conversation holds only a placeholder for each photo.
  */
-// INTEGRATION(M9): photos.retention 30d/forever would keep the re-encoded JPEG in Cloud Storage;
-// until then photos are never stored, whatever the setting says.
+// Photos are never stored, whatever photos.retention says. Keeping them for 30 days or for good
+// needs Cloud Storage and a bucket lifecycle rule (docs/integration-pass.md, Deferred).
 @Component
 public class PhotoStore {
 

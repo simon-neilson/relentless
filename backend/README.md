@@ -81,7 +81,7 @@ The phone reads Health Connect and sends batches. Each record is matched on its 
 
 Device entries are written through `EntryService` (`LoggedEntries`), so they get source `HEALTH_CONNECT`, provenance precise and the app and device they came from. A batch's entry changes go in together, as a few changesets with origin sync, and its sleep sessions as one more (`SleepRevisionStore`), so a sync can be undone from the history. Entries have no columns for total calories, floors or how active calories were worked out, so those go in the entry's assumptions. `RegistryCheck` stops start-up if the registry names a measurement type `logging/measurement-types.yml` doesn't have.
 
-Workouts (M7) and Estimated BMR (M6) are reached through the small interfaces in `sync/seams`, each with a stand-in tagged `INTEGRATION(Mx)` to replace with the real one. Tests use an in-memory stand-in for workouts (`src/test/.../sync/FakeWorkouts`); everything else is real.
+Workouts and Estimated BMR are reached through the small interfaces in `sync/seams`, so sync doesn't depend on training or the engine. `training.TrainingWorkouts` and `stats.EngineEstimatedBmr` implement them, and tests use the real ones.
 
 ### How the engine gets its data
 
