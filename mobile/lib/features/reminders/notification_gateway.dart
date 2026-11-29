@@ -18,6 +18,7 @@ class ScheduledReminder {
     required this.firstAt,
     required this.exact,
     required this.showOnLockScreen,
+    this.repeats = true,
   });
 
   final int id;
@@ -29,9 +30,11 @@ class ScheduledReminder {
   /// Handed back when the reminder is tapped.
   final String payload;
 
-  /// The first showing. It then repeats every day at the same time on the
-  /// clock in [firstAt]'s timezone.
+  /// The first showing. If it [repeats], it comes back every day at the same
+  /// time on the clock in [firstAt]'s timezone.
   final tz.TZDateTime firstAt;
+
+  final bool repeats;
 
   /// At the minute, or roughly then if Android won't allow exact alarms.
   final bool exact;
@@ -149,7 +152,9 @@ class LocalNotificationGateway implements NotificationGateway {
         payload: reminder.payload,
         scheduledDate: reminder.firstAt,
         // Every day at the same time on the clock, across daylight saving.
-        matchDateTimeComponents: DateTimeComponents.time,
+        matchDateTimeComponents: reminder.repeats
+            ? DateTimeComponents.time
+            : null,
         androidScheduleMode: reminder.exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,

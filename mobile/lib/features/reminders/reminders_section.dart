@@ -12,7 +12,9 @@ import 'reminder_settings.dart';
 import 'reminders.dart';
 
 /// The reminders part of Settings (FR-NOT-01, FR-NOT-02, FR-SET-01): a switch
-/// and a time for each reminder, and whether notifications may show details.
+/// and a time for each reminder (morning briefing, evening nudge,
+/// measurements, days with nothing logged), and whether notifications may
+/// show details.
 ///
 /// It also says so when Android is in the way: notifications not allowed, or
 /// exact alarms not allowed, so reminders may run late.
@@ -99,6 +101,52 @@ class RemindersSection extends ConsumerWidget {
                   onChanged: (minute) => _save(
                     context,
                     () => controller.change(eveningMinute: minute),
+                  ),
+                ),
+              const Divider(height: 1),
+              SwitchListTile(
+                value: settings.measurementsEnabled,
+                onChanged: (on) => _switch(
+                  context,
+                  ref,
+                  on,
+                  () => controller.change(measurementsEnabled: on),
+                ),
+                secondary: const Icon(LucideIcons.ruler),
+                title: Text(l10n.reminderMeasurements),
+                subtitle: Text(l10n.reminderMeasurementsBody),
+              ),
+              if (settings.measurementsEnabled)
+                _TimeTile(
+                  key: const ValueKey('reminders.measurements.time'),
+                  minuteOfDay: settings.measurementsMinute,
+                  helpText: l10n.reminderMeasurementsTimeHelp,
+                  onChanged: (minute) => _save(
+                    context,
+                    () => controller.change(measurementsMinute: minute),
+                  ),
+                ),
+              const Divider(height: 1),
+              SwitchListTile(
+                value: settings.unloggedEnabled,
+                onChanged: (on) => _switch(
+                  context,
+                  ref,
+                  on,
+                  () => controller.change(unloggedEnabled: on),
+                ),
+                secondary: const Icon(LucideIcons.calendarX),
+                title: Text(l10n.reminderUnlogged),
+                subtitle: Text(l10n.reminderUnloggedBody),
+              ),
+              if (settings.unloggedEnabled)
+                _TimeTile(
+                  key: const ValueKey('reminders.unlogged.time'),
+                  minuteOfDay: settings.unloggedMinute,
+                  helpText: l10n.reminderUnloggedTimeHelp,
+                  onChanged: (minute) => _save(
+                    context,
+                    () => controller.change(unloggedMinute: minute),
                   ),
                 ),
               const Divider(height: 1),
