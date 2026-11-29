@@ -20,6 +20,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/privacy/` | Data & privacy: the consents on record and withdrawing them, the data export, and deleting the account | FR-DATA-01, FR-DATA-03, FR-DATA-04 |
 | `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
 | `lib/features/settings/` | Settings: the app lock, the tour again, sign out | FR-SET-01 |
+| `lib/features/coach/` | Your coach: context sections, the guided interview, uploads, derived targets and refresh suggestions. Parts still being finished sit behind switches in `coach_features.dart` | §4.2, §4.3 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.

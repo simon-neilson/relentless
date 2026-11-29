@@ -16,8 +16,10 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import 'coach_features.dart';
 import 'context_sections.dart';
 import 'coverage.dart';
+import 'in_progress.dart';
 import 'section_settings.dart';
 
 /// Your coach, from Profile (SPEC §7.4, FR-CTX-10): every context section as a
@@ -65,6 +67,14 @@ class YourCoachScreen extends ConsumerWidget {
             onPressed: context.pop,
           ),
           title: Text(l10n.profileYourCoach),
+          actions: [
+            if (CoachFeatures.upload)
+              IconButton(
+                icon: const Icon(LucideIcons.clipboardPaste),
+                tooltip: l10n.uploadAction,
+                onPressed: () => context.push(AppRoutes.coachUploadNew),
+              ),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -79,6 +89,7 @@ class YourCoachScreen extends ConsumerWidget {
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             ),
             const SizedBox(height: TokenSpace.s16),
+            const InProgress(),
             ...switch (sections) {
               AsyncData(:final value) => [
                 for (final section in value) ...[

@@ -28,6 +28,16 @@ abstract final class AppRoutes {
   static String coachSectionEdit(String id) => '$yourCoach/$id/edit';
   static String coachSectionHistory(String id) => '$yourCoach/$id/history';
 
+  /// The guided interview of a section, or of one item in it (FR-INT-02).
+  static String coachInterview(String sectionId, {String? itemKey}) =>
+      itemKey == null
+      ? '$yourCoach/$sectionId/interview'
+      : '$yourCoach/$sectionId/interview?item=${Uri.encodeQueryComponent(itemKey)}';
+
+  /// Upload or paste to your coach, and review what it found (FR-INT-07).
+  static const coachUploadNew = '$yourCoach/uploads/new';
+  static String coachUpload(String id) => '$yourCoach/uploads/$id';
+
   /// The Quick profile again, from Profile (FR-ACC-04).
   static const profileDetails = '/profile/details';
 
