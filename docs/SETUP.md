@@ -34,7 +34,7 @@ These let me act through your accounts from this Mac. You can revoke any of them
 
 ## 3. Paste one API key (about 2 minutes)
 
-1. In the Claude Console, create a workspace and an API key, both called `health-coach`, and copy the key.
+1. In the Claude Console, create a workspace and an API key, both called `relentless`, and copy the key.
 2. I open a hidden prompt in your Terminal panel. Paste the key and press Enter.
 
 The key goes straight into Google Secret Manager. It never shows on screen or in our chat. The backend reads it from there, both in the cloud and on your Mac.
