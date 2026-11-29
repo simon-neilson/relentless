@@ -2,6 +2,7 @@ package app.relentless.training;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,7 @@ public class StubExerciseProposer implements ExerciseProposer {
     private final List<List<Named>> asked = new CopyOnWriteArrayList<>();
 
     @Override
-    public List<Proposal> propose(List<Named> exercises, List<String> muscleKeys) {
+    public List<Proposal> propose(UUID userId, List<Named> exercises, List<String> muscleKeys) {
         asked.add(List.copyOf(exercises));
         return new ArrayList<>(proposals);
     }

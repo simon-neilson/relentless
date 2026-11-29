@@ -9,12 +9,10 @@ import tools.jackson.databind.JsonNode;
  * interview, uploads and derived targets all go through it, and tests replace it with scripted
  * answers, so no test ever calls Claude (SPEC §8.3).
  *
- * <p>INTEGRATION(M4): this stands in for the AI core, which isn't on main yet. When it is, the
- * implementation should call Claude through {@code ai.ClaudeGateway}, take each task's model,
- * effort, escalation model, output length and timeout from {@code ai.AiSettingsService}
- * (FR-AI-01), and write every call to {@code ai.usage.UsageLedger} (§6.8). The interview should
- * then move onto {@code ai.AgentLoop} with {@code ask_user} and {@code update_coverage} tools and
- * its conversation in {@code ai.ConversationStore} (§6.4, §6.5).
+ * <p>{@code ClaudeContextModel} calls Claude through {@code ai.ClaudeGateway}, with each task's
+ * model, effort, escalation model, output length and timeout from {@code ai.AiSettingsService}
+ * (FR-AI-01), and writes every call to {@code ai.usage.UsageLedger} (§6.8). The interview runs
+ * one request per step rather than on {@code ai.AgentLoop}; see docs/integration-pass.md, Deferred.
  *
  * <p>Each call checks the monthly budget first (FR-SET-04), and answers 429 when it's used up.
  */

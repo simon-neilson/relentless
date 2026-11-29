@@ -4,8 +4,9 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
- * Records a call to Claude in M4's usage ledger, for callers outside M4's agent loop: the coach's
- * own loop and the context model. {@link LedgerUsageRecorder} writes it.
+ * Records one of the coach's calls to Claude in the AI core's usage ledger. M4's agent loop records
+ * its own calls; the coach's loop runs apart from it, so it records through this.
+ * {@link LedgerUsageRecorder} writes it.
  */
 public interface UsageRecorder {
 

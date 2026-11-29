@@ -5,12 +5,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
-/**
- * Records the coach's calls to Claude, and the context model's, in M4's usage ledger, so the budget
- * and the usage screen count them with every other AI task.
- */
-// INTEGRATION(M4): once coaching runs on M4's AgentLoop, which records its own calls, only the
-// context model (M3) still needs this.
+/** Records the coach's calls to Claude in the AI core's usage ledger, so the budget and the usage screen count them with every other AI task. */
 @Component
 class LedgerUsageRecorder implements UsageRecorder {
 

@@ -9,11 +9,10 @@ import java.util.Map;
  * so each result gets a reference id that the coaching text cites and the app can open
  * (FR-COACH-06).
  *
- * <p>This is the coach's seam onto M4's tool registry: when that lands, the registry's tools are
- * adapted to this interface, or this interface gives way to the registry's.
+ * <p>Other features' tools reach the coach through {@link ConnectedTools}, which adapts the AI core's
+ * {@code ai.AiTool}s (and the engine's and training's read tools) to this interface, keeping
+ * {@link #citable()} so their figures get stat refs.
  */
-// INTEGRATION(M4): adapt to M4's AiTool registry (app.relentless.ai), or register each CoachTool as an
-// AiTool with the coach task keys, keeping citable() so results get stat refs.
 public interface CoachTool {
 
     /** The name Claude calls it by, such as {@code get_stats}. */

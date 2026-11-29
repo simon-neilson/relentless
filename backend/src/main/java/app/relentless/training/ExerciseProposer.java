@@ -2,6 +2,7 @@ package app.relentless.training;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Proposes equipment, muscles, a weight rule and a weight step for exercises named in a gym log
@@ -10,11 +11,12 @@ import java.util.List;
 public interface ExerciseProposer {
 
     /**
+     * @param userId whose import this is, for their AI settings, budget and usage ledger
      * @param exercises the names to propose for, with the session each came from
      * @param muscleKeys the muscle keys a proposal may use
      * @return one proposal per name it could place; names left out get plain defaults
      */
-    List<Proposal> propose(List<Named> exercises, List<String> muscleKeys);
+    List<Proposal> propose(UUID userId, List<Named> exercises, List<String> muscleKeys);
 
     record Named(String name, String session) {}
 
