@@ -17,7 +17,7 @@ I'll ask in the chat at the moment each step is needed. When a command is involv
 
 | Account | Where | What to do |
 |---|---|---|
-| GitHub | github.com | Sign up, if you haven't already. Optional: GitHub Pro (US$4 a month) makes the branch rules enforced instead of by convention. |
+| GitHub | github.com | Sign up, if you haven't already. The repo is public, so branch protection is enforced on the free plan. |
 | Google Cloud | cloud.google.com | Sign up and add a billing account in AUD. That's all: I create the project and the budget alerts. |
 | Claude Console | platform.claude.com | Sign up, add a payment method, buy US$25 of credit, and set a monthly spend limit (e.g. US$60) under Limits. |
 | Neon | neon.com | Sign up. That's all: I create the database. |
@@ -52,7 +52,7 @@ The key goes straight into Google Secret Manager. It never shows on screen or in
 
 ### Installing a build without the cable
 
-Every change to the app that's merged is built by GitHub and published as `relentless.apk` on a pre-release called `latest-android` (the **Android APK** workflow). It takes about ten minutes after the merge. The repo is private, so the phone has to be signed in to GitHub.
+Every change to the app that's merged is built by GitHub and published as `relentless.apk` on a pre-release called `latest-android` (the **Android APK** workflow). It takes about ten minutes after the merge. The repo is public, so the phone doesn't need to be signed in to GitHub.
 
 **The first time**
 
@@ -107,7 +107,7 @@ Claude Code also asks before running commands. You can approve each one, or allo
 ## What I set up
 
 - **Tools.** Everything installed and checked with `flutter doctor`.
-- **GitHub.** A private repo with the project structure, branch rules, issue and pull-request templates, milestones M0–M9, Dependabot, and CI checks.
+- **GitHub.** A public repo with the project structure, branch rules, issue and pull-request templates, milestones M0–M9, Dependabot, and CI checks.
 - **Google Cloud.** In Sydney:
   - the project and budget alerts at A$10 and A$20
   - Cloud Run, Artifact Registry, Secret Manager, KMS and Storage buckets

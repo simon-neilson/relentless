@@ -1504,7 +1504,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 7. Whether to add a nutrition reference database later, for barcode scanning.
 8. GitHub Pro for enforced branch protection, or GitHub Free with protection by convention (SETUP.md §1).
 9. Confirm the seeded measurement definitions, starting with waist (just below the navel) and hip.
-10. Your starting BMR for the Start BMR line (`bmr.startKcal`; your sheet used 2,200).
+10. Your starting BMR for the Start BMR line (`bmr.startKcal`), set in the app rather than here.
 11. Welcome tour (FR-ACC-08): are the eight draft steps the right features, in the right order, or should it be shorter? Final wording is settled in M1.
 
 ---

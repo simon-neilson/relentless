@@ -189,18 +189,9 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 
 ---
 
-## 8. Still to design (rest of M1)
+## 8. Screens designed with their milestones
 
-These screens are designed in this style before or alongside their milestones:
-
-- Train
-- Coach
-- Your coach: the context viewer and editor, plus the guided interview
-- Onboarding
-- The Show the working sheet
-- History, undo and revert
-- Settings
-- ~~The app icon~~: done, see §9
+After M1, these screens were built in this style alongside their milestones (M3 to M8): Train, Coach, Your coach (the context viewer and editor, plus the guided interview), Onboarding, the Show the working sheet, History with undo and revert, and Settings. The app icon is in §9.
 
 ---
 
