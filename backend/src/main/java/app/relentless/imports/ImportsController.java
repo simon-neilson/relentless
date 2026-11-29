@@ -4,16 +4,12 @@ import app.relentless.common.web.CurrentUser;
 import app.relentless.common.web.Problems;
 import app.relentless.imports.ImportsApi.ImportView;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,18 +38,9 @@ class ImportsController {
             operationId = "uploadImport",
             summary = "Upload a CSV, XLSX or text file to import",
             description = "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet"
-                    + " is recognised from its headers. Uploading the same file again returns the same import.",
-            responses = {
-                @ApiResponse(
-                        responseCode = "201",
-                        description = "A new import",
-                        content = @Content(schema = @Schema(implementation = ImportView.class))),
-                @ApiResponse(
-                        responseCode = "200",
-                        description = "The import made when the same file was uploaded before",
-                        content = @Content(schema = @Schema(implementation = ImportView.class)))
-            })
-    ResponseEntity<ImportView> upload(CurrentUser user, @RequestPart("file") MultipartFile file) {
+                    + " is recognised from its headers. Uploading the same file again returns the same import,"
+                    + " with the same 200, so a client needs only one success status.")
+    ImportView upload(CurrentUser user, @RequestPart("file") MultipartFile file) {
         if (file.getSize() > ImportService.MAX_BYTES) {
             throw Problems.of(HttpStatus.CONTENT_TOO_LARGE, "A file can be at most 10 MB.");
         }
@@ -63,9 +50,7 @@ class ImportsController {
         } catch (IOException e) {
             throw Problems.badRequest("The file couldn't be read.");
         }
-        ImportService.Uploaded uploaded = imports.upload(user.id(), file.getOriginalFilename(), content);
-        return ResponseEntity.status(uploaded.created() ? HttpStatus.CREATED : HttpStatus.OK)
-                .body(uploaded.view());
+        return imports.upload(user.id(), file.getOriginalFilename(), content);
     }
 
     @GetMapping

@@ -136,13 +136,11 @@ public class ImportService {
     /** While itemising: the days, and the items Claude has proposed so far. */
     record Staged(List<StagedDay> days, List<NewItem> items) {}
 
-    /** @param created false when the same file had already been uploaded */
-    public record Uploaded(ImportView view, boolean created) {}
-
     // --- Uploading ---
 
+    /** Parses and keeps an upload, or returns the import made when the same file was uploaded before. */
     @Transactional
-    public Uploaded upload(UUID userId, String fileName, byte[] content) {
+    public ImportView upload(UUID userId, String fileName, byte[] content) {
         rowLevelSecurity.bindUser(userId);
         if (!consents.isCurrent(userId, ConsentKind.HEALTH_DATA)) {
             throw Problems.of(HttpStatus.FORBIDDEN, "Agree to storing your health information first.");
@@ -159,7 +157,7 @@ public class ImportService {
         Optional<ImportJob> existing = jobs.findByUserIdAndSha256(userId, sha256);
         if (existing.isPresent()) {
             log.info("Import {} uploaded again", existing.get().getId());
-            return new Uploaded(view(userId, existing.get()), false);
+            return view(userId, existing.get());
         }
 
         FileParser.Parsed parsed = FileParser.parse(kind, content);
@@ -237,7 +235,7 @@ public class ImportService {
                 sheets.size(),
                 rows.values().stream().mapToInt(List::size).sum(),
                 detected == null ? "needed" : "detected");
-        return new Uploaded(view(userId, job), true);
+        return view(userId, job);
     }
 
     @Transactional(readOnly = true)
