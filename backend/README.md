@@ -41,6 +41,17 @@ Sign-in has to find a user before it knows who they are. A few `security definer
 
 [`RowLevelSecurityIntegrationTest`](src/test/java/app/relentless/common/db/RowLevelSecurityIntegrationTest.java) proves that one user can't read or change another's rows, even with no `WHERE` clause.
 
+### Table grants
+
+The app role gets only the privileges it uses on each table, so append-only tables (revisions, versions, messages, the usage ledger, data keys) can't be changed or deleted even through a bug. The database's default privileges give the app role full DML on every new table, so a migration that creates a table starts it from nothing and grants what it needs:
+
+```sql
+revoke all on my_table from ${app_role};
+grant select, insert on my_table to ${app_role};
+```
+
+Then add the table to [`AppRoleGrantsIntegrationTest`](src/test/java/app/relentless/common/db/AppRoleGrantsIntegrationTest.java), which fails for any table whose privileges aren't listed there, or that has no row-level security.
+
 ### How sensitive fields are encrypted
 
 The sensitive health class (Health & medical context, medications, conditions, blood pressure) gets field-level encryption on top of the database's own (SPEC §9.2). It's envelope encryption:

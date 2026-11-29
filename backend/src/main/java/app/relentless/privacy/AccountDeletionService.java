@@ -1,5 +1,6 @@
 package app.relentless.privacy;
 
+import app.relentless.auth.PasswordConfirmation;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
@@ -7,7 +8,6 @@ import app.relentless.user.UserNotFoundException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.ErrorResponseException;
@@ -24,27 +24,30 @@ import org.springframework.web.ErrorResponseException;
 public class AccountDeletionService {
 
     private final AppUserRepository users;
-    private final PasswordEncoder passwordEncoder;
+    private final PasswordConfirmation passwordConfirmation;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
 
     public AccountDeletionService(
             AppUserRepository users,
-            PasswordEncoder passwordEncoder,
+            PasswordConfirmation passwordConfirmation,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit) {
         this.users = users;
-        this.passwordEncoder = passwordEncoder;
+        this.passwordConfirmation = passwordConfirmation;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
     }
 
-    /** The password is asked for again to confirm the deletion. */
+    /**
+     * The password is asked for again to confirm the deletion. Wrong passwords count towards the
+     * sign-in limits, so this can't be used to guess the password.
+     */
     @Transactional
-    public void delete(UUID userId, String password) {
+    public void delete(UUID userId, String password, String clientAddress) {
         rowLevelSecurity.bindUser(userId);
         AppUser user = users.findById(userId).orElseThrow(UserNotFoundException::new);
-        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+        if (!passwordConfirmation.matches(user, password, clientAddress)) {
             throw new PasswordMismatchException();
         }
         users.delete(user);
