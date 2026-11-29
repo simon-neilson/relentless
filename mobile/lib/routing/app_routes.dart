@@ -42,12 +42,21 @@ abstract final class AppRoutes {
   static const trainGrid = '/training/grid';
   static const trainReports = '/training/reports';
 
+  /// The reports, open on one exercise's history: its id, name or an alias.
+  static String trainExerciseHistory(String exercise) =>
+      '$trainReports?exercise=${Uri.encodeQueryComponent(exercise)}';
+
   /// One metric's chart, under Trends (FR-TRD-02).
   static String trendsMetric(String metric) => '$trends/metric/$metric';
 
   /// One day of the log, and its history (FR-BACK-02, FR-HIST-02). Dates
   /// are written as the API writes them: 2026-11-29.
   static String logDay(String date) => '/log/day/$date';
+
+  /// The Log tab, starting something: [LogStart.measurement] readies the
+  /// composer for today's measurements, [LogStart.backfill] starts a
+  /// back-fill of the recent unlogged days.
+  static String logStart(String start) => '$log?start=$start';
   static String logDayHistory(String date) => '/log/day/$date/history';
 
   /// Drafts to review before saving: back-fills and imports (FR-BACK-03).
@@ -107,4 +116,10 @@ abstract final class AppRoutes {
 
   /// The only routes someone who isn't signed in can see.
   static const signedOut = {welcome, signIn, register};
+}
+
+/// What [AppRoutes.logStart] asks the Log tab to start.
+abstract final class LogStart {
+  static const measurement = 'measurement';
+  static const backfill = 'backfill';
 }

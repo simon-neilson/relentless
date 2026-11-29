@@ -21,8 +21,16 @@ void openCoachScreen(BuildContext context, CoachNavigation navigation) {
     context.go(tab);
     return;
   }
+  final route = coachScreenRoute(navigation);
+  if (route != null) context.push(route);
+}
+
+/// The route a `navigate` to a screen other than a tab opens, or null if the
+/// app doesn't have it.
+@visibleForTesting
+String? coachScreenRoute(CoachNavigation navigation) {
   final date = navigation.params['date'] ?? isoDate(DateTime.now());
-  final route = switch (navigation.screen) {
+  return switch (navigation.screen) {
     'settings' => AppRoutes.settings,
     'your_coach' => AppRoutes.yourCoach,
     'day' when LogFeatures.dayView => AppRoutes.logDay(date),
@@ -35,8 +43,11 @@ void openCoachScreen(BuildContext context, CoachNavigation navigation) {
     'measurement_types' when LogFeatures.library =>
       AppRoutes.logMeasurementTypes,
     'usage' => AppRoutes.usage,
-    // INTEGRATION(M7): exercise_history.
+    'exercise_history' => switch (navigation.params['exercise']) {
+      final exercise? when exercise.isNotEmpty =>
+        AppRoutes.trainExerciseHistory(exercise),
+      _ => AppRoutes.trainReports,
+    },
     _ => null,
   };
-  if (route != null) context.push(route);
 }

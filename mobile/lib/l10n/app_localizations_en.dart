@@ -3168,6 +3168,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gapsPrefill => 'Roughly: ';
 
   @override
+  String get logMeasurementPrefill => 'Measurements today: ';
+
+  @override
   String gapsRunPrefill(String from, String to) {
     return 'From $from to $to, ';
   }

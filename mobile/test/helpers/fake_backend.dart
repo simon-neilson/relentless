@@ -169,6 +169,10 @@ class FakeBackend implements HttpClientAdapter {
           ],
         });
       },
+      'GET /api/v1/days/gaps': (_) => json(200, {
+        'days': [...unloggedDates]..sort((a, b) => b.compareTo(a)),
+        'windowDays': 14,
+      }),
       'PATCH /api/v1/settings': (request) {
         _settings.addAll(request.body! as Map<String, Object?>);
         return json(200, _settingsBody());

@@ -39,7 +39,10 @@ import 'voice_widgets.dart';
 /// picks; what's saved comes back as cards you can edit or undo, and
 /// questions come as native controls.
 class LogScreen extends ConsumerStatefulWidget {
-  const LogScreen({super.key});
+  const LogScreen({super.key, this.start});
+
+  /// Something to start as the tab opens, from a reminder: a [LogStart].
+  final String? start;
 
   @override
   ConsumerState<LogScreen> createState() => _LogScreenState();
@@ -67,6 +70,42 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   void initState() {
     super.initState();
     _signals = _chat.signals.listen(_onSignal);
+    _startFrom(widget.start);
+  }
+
+  @override
+  void didUpdateWidget(LogScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.start != old.start) _startFrom(widget.start);
+  }
+
+  /// A reminder's tap (FR-NOT-01): the measurement reminder readies the
+  /// composer, the unlogged-day one offers the back-fill of those days.
+  void _startFrom(String? start) {
+    if (start == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      // Back to the plain tab, so the next reminder starts it again.
+      context.go(AppRoutes.log);
+      switch (start) {
+        case LogStart.measurement:
+          _text.text = AppLocalizations.of(context).logMeasurementPrefill;
+          _textFocus.requestFocus();
+        case LogStart.backfill:
+          final List<DateTime> days;
+          try {
+            days = newestGap(await ref.read(gapsProvider.future));
+          } on Object {
+            return;
+          }
+          if (!mounted) return;
+          if (days.length == 1) {
+            _fillDay(days.first);
+          } else if (days.isNotEmpty) {
+            await _fillRun(days);
+          }
+      }
+    });
   }
 
   @override
