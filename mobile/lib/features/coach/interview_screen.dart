@@ -56,6 +56,9 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
   @override
   void initState() {
     super.initState();
+    _body.addListener(() {
+      if (_interview?.status == InterviewViewStatus.review) setState(() {});
+    });
     _run(
       () => _api.postContextSectionsBySectionIdInterview(
         options: aiCall,
