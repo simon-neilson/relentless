@@ -1,0 +1,94 @@
+package app.relentless.common.crypto;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.UUID;
+import javax.crypto.Cipher;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import org.springframework.stereotype.Service;
+
+/**
+ * Field-level encryption for the sensitive health class (SPEC §9.2): Health & medical context,
+ * medications, conditions, blood pressure.
+ *
+ * <p>Envelope encryption. A value is encrypted with the user's own data key (AES-256-GCM), and
+ * that key is stored only in a form wrapped by Cloud KMS ({@link DataKeys}, {@link KeyWrapper}).
+ * So the database, or a backup of it, can't read these fields by itself.
+ *
+ * <p>Each value is bound to its user and to a field name. Moved to another user's row, or to
+ * another column, it no longer decrypts.
+ *
+ * <p>Call both methods inside a transaction already bound to the user (see {@link
+ * app.relentless.common.db.RowLevelSecurity}).
+ */
+@Service
+public class FieldCipher {
+
+    /** Marks the format, so it can change later without guessing what an old value is. */
+    private static final String VERSION = "v1.";
+
+    private static final int NONCE_BYTES = 12;
+    private static final int TAG_BITS = 128;
+
+    private final DataKeys dataKeys;
+    private final SecureRandom random = new SecureRandom();
+
+    FieldCipher(DataKeys dataKeys) {
+        this.dataKeys = dataKeys;
+    }
+
+    /**
+     * @param field where the value is stored, for example {@code context_section.body_md}
+     * @return text to store in place of the plaintext: {@code v1.} then Base64 of the nonce and
+     *     the ciphertext
+     */
+    public String encrypt(UUID userId, String field, String plaintext) {
+        byte[] nonce = new byte[NONCE_BYTES];
+        random.nextBytes(nonce);
+        try {
+            Cipher cipher = cipher(Cipher.ENCRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            byte[] ciphertext = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
+            ByteBuffer stored = ByteBuffer.allocate(nonce.length + ciphertext.length)
+                    .put(nonce)
+                    .put(ciphertext);
+            return VERSION + Base64.getEncoder().encodeToString(stored.array());
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Can't encrypt " + field, e);
+        }
+    }
+
+    /**
+     * @param field the same name the value was encrypted under
+     * @throws FieldDecryptionException if the value isn't one this user encrypted for this field
+     */
+    public String decrypt(UUID userId, String field, String stored) {
+        if (!stored.startsWith(VERSION)) {
+            throw new FieldDecryptionException("The stored " + field + " isn't in a known encrypted format", null);
+        }
+        try {
+            byte[] bytes = Base64.getDecoder().decode(stored.substring(VERSION.length()));
+            byte[] nonce = new byte[NONCE_BYTES];
+            ByteBuffer buffer = ByteBuffer.wrap(bytes).get(nonce);
+            byte[] ciphertext = new byte[buffer.remaining()];
+            buffer.get(ciphertext);
+
+            Cipher cipher = cipher(Cipher.DECRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            throw new FieldDecryptionException("The stored " + field + " can't be decrypted for this user", e);
+        }
+    }
+
+    private static Cipher cipher(int mode, SecretKey key, byte[] nonce, UUID userId, String field)
+            throws GeneralSecurityException {
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(mode, key, new GCMParameterSpec(TAG_BITS, nonce));
+        // Checked on decryption but not stored: ties the value to its user and field.
+        cipher.updateAAD((userId + "|" + field).getBytes(StandardCharsets.UTF_8));
+        return cipher;
+    }
+}

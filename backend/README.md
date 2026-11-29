@@ -12,7 +12,8 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `settings` | `GET` / `PATCH /api/v1/settings`, with defaults in [`settings/defaults.yml`](src/main/resources/settings/defaults.yml) | FR-SET-01, FR-SET-02, P1 |
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
 | `ai` | The Anthropic client bean. No AI features yet | §6.1 |
-| `common` | Database URLs, row-level security, JSON logging, errors, OpenAPI | §9.3, NFR-OBS-01 |
+| `context` | `GET /api/v1/context/sections` and `/{id}`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read-only so far | FR-CTX-01, FR-CTX-02, FR-CTX-05 |
+| `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 
 ### How user data is isolated
 
@@ -27,6 +28,20 @@ If a method forgets to bind, it fails closed: it sees no user rows at all. The a
 Sign-in has to find a user before it knows who they are. A few `security definer` functions handle this, and they return only an id or a yes/no.
 
 [`RowLevelSecurityIntegrationTest`](src/test/java/app/relentless/common/db/RowLevelSecurityIntegrationTest.java) proves that one user can't read or change another's rows, even with no `WHERE` clause.
+
+### How sensitive fields are encrypted
+
+The sensitive health class (Health & medical context, medications, conditions, blood pressure) gets field-level encryption on top of the database's own (SPEC §9.2). It's envelope encryption:
+
+1. Each user has one 256-bit data key. `FieldCipher.encrypt(userId, field, text)` encrypts a value with it (AES-256-GCM) and returns text to store in place of the plaintext.
+2. The data key is stored only in wrapped form, in `user_data_key`. A Cloud KMS key wraps and unwraps it (`KmsKeyWrapper`), and that key never leaves Google's key service.
+3. So the database, or a backup of it, can't read these fields by itself. Deleting an account deletes its data key.
+
+An unwrapped data key is kept in memory for five minutes (`relentless.encryption.data-key-cache`), so a run of requests calls Cloud KMS once. The cache saves only that call: every use still reads the user's wrapped key from the database, so row-level security decides who gets a key.
+
+Each value is bound to its user and to a field name, so it doesn't decrypt in another user's row or another column. Nothing uses `FieldCipher` yet: the section editor will, for the Health & medical section.
+
+Locally and in tests there's no Cloud KMS. The `local` and `test` profiles set `relentless.encryption.local-secret`, and data keys are wrapped with a key derived from that phrase (`LocalKeyWrapper`). In production the app won't start unless it can wrap and unwrap a key with Cloud KMS, so a deploy with a missing key or missing permission fails and the previous revision keeps serving.
 
 ## Run it locally
 
@@ -104,6 +119,8 @@ Settings live in [`application.yml`](src/main/resources/application.yml). Secret
 | `DB_URL_MIGRATOR` | `db-url-migrator` | `postgres://` URI for the owner role, using the direct endpoint. Used only by Flyway. |
 | `JWT_SIGNING_KEY` | `jwt-signing-key` | Base64 HMAC key of at least 64 bytes, for access tokens |
 | `ANTHROPIC_API_KEY` | `anthropic-api-key` | Claude API key |
+
+One more variable isn't a secret: `FIELD_ENCRYPTION_KMS_KEY`, the name of the Cloud KMS key that wraps users' data keys. `deploy.yml` sets it from the repository variable `GCP_KMS_KEY`.
 
 `DatabaseUrlEnvironmentPostProcessor` turns the two `postgres://` URIs into Spring's JDBC URL, user and password settings.
 

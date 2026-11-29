@@ -1,4 +1,7 @@
 relentless:
+  encryption:
+    # No Cloud KMS in tests: data keys are wrapped with a key derived from this phrase.
+    local-secret: tests-only
   auth:
     jwt:
       allow-ephemeral-key: true

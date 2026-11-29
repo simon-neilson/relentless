@@ -20,6 +20,7 @@
     <properties>
         <java.version>25</java.version>
         <anthropic-java.version>3.14.0</anthropic-java.version>
+        <google-cloud-kms.version>2.106.0</google-cloud-kms.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <springdoc.version>3.2.1</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
@@ -98,6 +99,13 @@
             <version>${anthropic-java.version}</version>
         </dependency>
 
+        <!-- Cloud KMS wraps each user's data key for field encryption (SPEC §9.2) -->
+        <dependency>
+            <groupId>com.google.cloud</groupId>
+            <artifactId>google-cloud-kms</artifactId>
+            <version>${google-cloud-kms.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-configuration-processor</artifactId>
@@ -105,6 +113,13 @@
         </dependency>
 
         <!-- Tests -->
+        <!-- Cloud KMS's gRPC service base class, for the in-process stand-in in KmsKeyWrapperTest -->
+        <dependency>
+            <groupId>com.google.api.grpc</groupId>
+            <artifactId>grpc-google-cloud-kms-v1</artifactId>
+            <version>${google-cloud-kms.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

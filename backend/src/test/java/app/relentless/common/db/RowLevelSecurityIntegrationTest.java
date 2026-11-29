@@ -3,6 +3,7 @@ package app.relentless.common.db;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.relentless.common.crypto.FieldCipher;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.util.List;
@@ -21,7 +22,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 class RowLevelSecurityIntegrationTest extends IntegrationTest {
 
-    private static final List<String> USER_OWNED_TABLES = List.of("refresh_token", "consent", "setting", "audit_event");
+    private static final List<String> USER_OWNED_TABLES =
+            List.of("refresh_token", "consent", "setting", "audit_event", "context_section", "user_data_key");
 
     /** Connects as the app role, like the app itself. */
     @Autowired
@@ -32,6 +34,9 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
 
     @Autowired
     private RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    private FieldCipher fieldCipher;
 
     private TestUser alice;
     private TestUser bob;
@@ -170,6 +175,12 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
                 user.accessToken(),
                 Map.of("decisions", List.of(Map.of("kind", "TERMS", "action", "GRANT", "version", 1))));
         api.patch("/api/v1/settings", user.accessToken(), Map.of("undo.seconds", 20));
+        api.get("/api/v1/context/sections", user.accessToken());
+        // Encrypting anything gives the user a data key.
+        transaction.executeWithoutResult(status -> {
+            rowLevelSecurity.bindUser(user.id());
+            fieldCipher.encrypt(user.id(), "test.field", "anything");
+        });
         return user;
     }
 }

@@ -93,6 +93,15 @@ relentless:
       health-data: 1
       ai-processing: 1
 
+  # Field encryption for sensitive health data (SPEC §9.2). On Cloud Run the Cloud KMS key
+  # named here wraps each user's data key. Local development and tests set local-secret
+  # instead (see application-local.yml).
+  encryption:
+    kms-key: ${FIELD_ENCRYPTION_KMS_KEY:}
+    local-secret: ""
+    # An unwrapped data key stays in memory this long, so a run of requests asks Cloud KMS once.
+    data-key-cache: 5m
+
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}
     timeout: 60s
