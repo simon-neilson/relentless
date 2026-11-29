@@ -1,0 +1,586 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
+import '../../core/clock.dart';
+import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/error_message.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/section_label.dart';
+import 'chat_item.dart';
+import 'chat_widgets.dart';
+import 'composer.dart';
+import 'draft_review_sheet.dart';
+import 'day_data.dart';
+import 'favourites.dart';
+import 'gaps.dart';
+import 'log_chat.dart';
+import 'log_date.dart';
+import 'log_features.dart';
+import 'log_navigation.dart';
+import 'log_settings.dart';
+import 'photos.dart';
+import 'speech.dart';
+import 'undo.dart';
+import 'voice_session.dart';
+import 'voice_widgets.dart';
+
+/// The Log tab: a chat with the coach (§7.4 Log, FR-NLI-01, FR-NLI-03,
+/// FR-NLI-06). Say what you had or did, for today or any day the date chip
+/// picks; what's saved comes back as cards you can edit or undo, and
+/// questions come as native controls.
+class LogScreen extends ConsumerStatefulWidget {
+  const LogScreen({super.key});
+
+  @override
+  ConsumerState<LogScreen> createState() => _LogScreenState();
+}
+
+class _LogScreenState extends ConsumerState<LogScreen> {
+  final _text = TextEditingController();
+  final _textFocus = FocusNode();
+  late final StreamSubscription<LogSignal> _signals;
+  late final _voice = VoiceSession(
+    recogniser: ref.read(speechRecogniserProvider),
+    pause: () => Duration(milliseconds: _settings.voicePauseMs),
+    onHeard: _heard,
+  );
+
+  /// Photos to send with the next message (FR-FOOD-04).
+  List<Uint8List> _photos = const [];
+
+  /// The unlogged day the person put the prompt away for.
+  DateTime? _gapDismissed;
+
+  LogChatController get _chat => ref.read(logChatProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    _signals = _chat.signals.listen(_onSignal);
+  }
+
+  @override
+  void dispose() {
+    _signals.cancel();
+    unawaited(_voice.cancel());
+    _voice.dispose();
+    _textFocus.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _onSignal(LogSignal signal) {
+    // Only while the Log tab is what's on screen. Elsewhere, the type-or-talk
+    // sheet shows the toast or opens the screen.
+    if (!mounted ||
+        !TickerMode.valuesOf(context).enabled ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    switch (signal) {
+      case Saved(:final applied, :final undoSeconds):
+        ref.read(entriesChangedProvider.notifier).changed();
+        unawaited(HapticFeedback.lightImpact());
+        showUndoToast(
+          context,
+          ref,
+          message: applied.summary,
+          changesetId: applied.changesetId,
+          seconds: undoSeconds ?? _settings.undoSeconds,
+        );
+      case OpenScreen(:final navigation):
+        openCoachScreen(context, navigation);
+      case OpenDraft(:final draftId):
+        unawaited(showDraftReview(context, draftId));
+    }
+  }
+
+  LogSettings get _settings =>
+      ref.read(logSettingsProvider).value ?? const LogSettings();
+
+  void _send(String text) {
+    if (ref.read(logChatProvider).sending) return;
+    if (_photos.isNotEmpty) {
+      final photos = _photos;
+      setState(() => _photos = const []);
+      _text.clear();
+      unawaited(_chat.sendPhotos(photos, text: text));
+      return;
+    }
+    if (text.trim().isEmpty) return;
+    _text.clear();
+    unawaited(_chat.send(text));
+  }
+
+  /// Takes a photo, or picks up to four from the gallery (FR-FOOD-04).
+  Future<void> _pickPhotos({required bool camera}) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final room = 4 - _photos.length;
+    if (room <= 0) return;
+    try {
+      final picked = await ref
+          .read(photoPickerProvider)
+          .pick(camera: camera, max: room);
+      if (!mounted || picked.isEmpty) return;
+      setState(() => _photos = [..._photos, ...picked].take(4).toList());
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.logPhotoFailed)));
+    }
+  }
+
+  /// An unlogged day: log to it, with the composer ready (FR-BACK-07).
+  void _fillDay(DateTime day) {
+    final l10n = AppLocalizations.of(context);
+    ref.read(logDateProvider.notifier).set(day);
+    _text.text = l10n.gapsPrefill;
+    _textFocus.requestFocus();
+  }
+
+  /// A run of unlogged days: start a back-fill and say what happened
+  /// (FR-BACK-03, FR-BACK-07).
+  Future<void> _fillRun(List<DateTime> days) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _chat.startBackfill();
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+      return;
+    }
+    final format = DateFormat('EEE d MMM');
+    _text.text = l10n.gapsRunPrefill(
+      format.format(days.first),
+      format.format(days.last),
+    );
+    _textFocus.requestFocus();
+  }
+
+  /// What was said: sent straight away, or put in the composer to edit
+  /// first when `voice.autoSend` is off (FR-NLI-07).
+  void _heard(String words) {
+    if (!mounted) return;
+    if (_settings.voiceAutoSend && !ref.read(logChatProvider).sending) {
+      voiceCue(sent: true);
+      _send(words);
+      return;
+    }
+    _text.value = TextEditingValue(
+      text: words,
+      selection: TextSelection.collapsed(offset: words.length),
+    );
+    _textFocus.requestFocus();
+  }
+
+  /// The date chip: see the day, or log to another one (FR-BACK-01,
+  /// FR-BACK-02).
+  Future<void> _dayChip() async {
+    if (!LogFeatures.dayView) return _pickDay();
+    final l10n = AppLocalizations.of(context);
+    final day = ref.read(logDateProvider);
+    final today = todayBy(ref.read(clockProvider));
+    final choice = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.calendarDays),
+              title: Text(l10n.logSeeDay(dayLabel(l10n, day, today))),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.calendar),
+              title: Text(l10n.logAnotherDay),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice) {
+      await context.push(AppRoutes.logDay(isoDate(day)));
+    } else {
+      await _pickDay();
+    }
+  }
+
+  Future<void> _pickDay() async {
+    final today = todayBy(ref.read(clockProvider));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: ref.read(logDateProvider),
+      firstDate: DateTime(today.year - 5),
+      lastDate: today,
+      helpText: AppLocalizations.of(context).logPickDayHelp,
+    );
+    if (picked != null) ref.read(logDateProvider.notifier).set(picked);
+  }
+
+  Future<void> _logFavourite(Favourite favourite) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final result = await favourite.log(
+        ref.read(apiProvider),
+        ref.read(logDateProvider),
+      );
+      _chat.logged(l10n.logLoggedFavourite(favourite.name), result);
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final chat = ref.watch(logChatProvider);
+    final day = ref.watch(logDateProvider);
+    final today = todayBy(ref.watch(clockProvider));
+    // Read early, so the undo time is there by the first save.
+    ref.watch(logSettingsProvider);
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          const _Header(),
+          if (LogFeatures.gaps && chat.side == null)
+            GapsCard(
+              dismissed: _gapDismissed,
+              onDay: _fillDay,
+              onRun: _fillRun,
+              onDismiss: (day) => setState(() => _gapDismissed = day),
+            ),
+          Expanded(child: _body(l10n, chat)),
+          if (chat.side case final side?)
+            _SideBanner(side: side, onStop: _chat.endSide),
+          if (LogFeatures.voice) ListeningPanel(session: _voice),
+          Composer(
+            controller: _text,
+            focusNode: _textFocus,
+            mic: LogFeatures.voice ? MicButton(session: _voice) : null,
+            onCamera: LogFeatures.photos
+                ? () => _pickPhotos(camera: true)
+                : null,
+            onGallery: LogFeatures.photos
+                ? () => _pickPhotos(camera: false)
+                : null,
+            canSendEmpty: _photos.isNotEmpty,
+            attachments: _photos.isEmpty
+                ? null
+                : _PhotoTray(
+                    photos: _photos,
+                    onRemove: (index) =>
+                        setState(() => _photos = [..._photos]..removeAt(index)),
+                  ),
+            dayLabel: dayLabel(l10n, day, today),
+            backDated: day != today,
+            onPickDay: _dayChip,
+            onSend: _send,
+            onFavourite: _logFavourite,
+            sending: chat.sending,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(AppLocalizations l10n, LogChatState chat) {
+    if (chat.loading && chat.items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (chat.loadError case final error? when chat.conversationId == null) {
+      return ListView(
+        padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
+        children: [
+          ErrorMessage(ApiProblem.from(error).message(l10n)),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: _chat.open,
+              child: Text(l10n.tryAgain),
+            ),
+          ),
+        ],
+      );
+    }
+    final items = chat.items;
+    if (items.isEmpty) return const _Welcome();
+    final children = [
+      for (final item in items)
+        ChatItemTile(key: ValueKey(item.key), item: item),
+      if (chat.sending) const CoachThinking(),
+    ];
+    // Reversed, so the newest stays at the bottom by the composer.
+    return ListView.separated(
+      reverse: true,
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s16,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s8,
+      ),
+      itemCount: children.length,
+      separatorBuilder: (_, _) => const SizedBox(height: TokenSpace.s12),
+      itemBuilder: (_, index) => children[children.length - 1 - index],
+    );
+  }
+}
+
+/// Says the chat is in a photo or back-fill conversation, with Stop.
+class _SideBanner extends StatelessWidget {
+  const _SideBanner({required this.side, required this.onStop});
+
+  final SideConversation side;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s4,
+        TokenSpace.s8,
+        0,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            side.task == SideTask.backfill
+                ? LucideIcons.history
+                : LucideIcons.camera,
+            size: 16,
+            color: TokenColors.accentLight,
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(
+            child: SectionLabel(
+              side.task == SideTask.backfill
+                  ? l10n.logBackfillBanner
+                  : l10n.logPhotoBanner,
+              color: TokenColors.accentLight,
+            ),
+          ),
+          TextButton(onPressed: onStop, child: Text(l10n.logSideStop)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The photos about to be sent, each with a cross to take it out.
+class _PhotoTray extends StatelessWidget {
+  const _PhotoTray({required this.photos, required this.onRemove});
+
+  final List<Uint8List> photos;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        0,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s8,
+      ),
+      child: Row(
+        children: [
+          for (final (index, photo) in photos.indexed)
+            Padding(
+              padding: const EdgeInsets.only(right: TokenSpace.s8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Semantics(
+                    image: true,
+                    label: l10n.logPhotoNumber(index + 1),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(TokenRadius.chip),
+                      child: Image.memory(
+                        photo,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 56,
+                          height: 56,
+                          color: TokenColors.surfacePill,
+                          child: const Icon(LucideIcons.image),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: -14,
+                    right: -14,
+                    child: IconButton(
+                      tooltip: l10n.logRemovePhoto,
+                      iconSize: 16,
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () => onRemove(index),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The tab's title, with the avatar that opens Profile (SPEC §7.3).
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    void openProfile() => context.push(AppRoutes.profile);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenLayout.screenPaddingTop,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s4,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              container: true,
+              header: true,
+              child: Text(l10n.tabLog, style: TokenText.displayL),
+            ),
+          ),
+          const LogMenu(),
+          Semantics(
+            container: true,
+            button: true,
+            label: l10n.openProfile,
+            onTap: openProfile,
+            excludeSemantics: true,
+            child: InkResponse(
+              onTap: openProfile,
+              radius: TokenLayout.minTouchTarget / 2,
+              child: Container(
+                width: TokenLayout.minTouchTarget,
+                height: TokenLayout.minTouchTarget,
+                decoration: BoxDecoration(
+                  color: TokenColors.surfacePill,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: TokenColors.borderGlass,
+                    width: TokenColors.borderGlassWidth,
+                  ),
+                ),
+                child: const Icon(
+                  LucideIcons.userRound,
+                  size: 22,
+                  color: TokenColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Log tab's other screens: drafts to review, importing a file, the
+/// library and measurement types.
+class LogMenu extends StatelessWidget {
+  const LogMenu({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final items = [
+      if (LogFeatures.drafts)
+        (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
+      if (LogFeatures.imports)
+        (LucideIcons.fileUp, l10n.importsTitle, AppRoutes.logImports),
+      if (LogFeatures.library) ...[
+        (LucideIcons.bookOpen, l10n.libraryTitle, AppRoutes.logLibrary),
+        (
+          LucideIcons.ruler,
+          l10n.measurementTitle,
+          AppRoutes.logMeasurementTypes,
+        ),
+      ],
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      tooltip: l10n.logMore,
+      icon: const Icon(LucideIcons.ellipsisVertical),
+      onSelected: (route) => context.push(route),
+      itemBuilder: (_) => [
+        for (final (icon, label, route) in items)
+          PopupMenuItem(
+            value: route,
+            child: Row(
+              children: [
+                Icon(icon, size: 20),
+                const SizedBox(width: TokenSpace.s12),
+                Text(label),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Before anything's been said today.
+class _Welcome extends StatelessWidget {
+  const _Welcome();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
+      children: [
+        GlassCard(
+          hero: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const CoachBadge(),
+                  const SizedBox(width: TokenSpace.s10),
+                  SectionLabel(l10n.logCoachLabel),
+                ],
+              ),
+              const SizedBox(height: TokenSpace.s10),
+              Text(l10n.logWelcome, style: TokenText.body),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
