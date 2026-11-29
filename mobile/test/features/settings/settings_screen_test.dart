@@ -86,6 +86,8 @@ void main() {
 
       await tester.tap(find.text('Next'));
       await tester.settle();
+      await tester.tap(find.text('Next'));
+      await tester.settle();
       await tester.tap(find.text('Done'));
       await tester.settle();
 

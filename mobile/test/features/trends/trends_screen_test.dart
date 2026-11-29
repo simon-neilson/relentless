@@ -1,0 +1,83 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/stats/show_working.dart';
+import 'package:relentless/features/trends/body_energy_chart.dart';
+import 'package:relentless/features/trends/metric_screen.dart';
+
+import '../../helpers/app_harness.dart';
+
+/// Trends (FR-TRD-02 to FR-TRD-05), laid out like the design canvas, with made-up figures.
+void main() {
+  Future<void> openTrends(WidgetTester tester) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp();
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.settle();
+  }
+
+  testWidgets('the body and energy chart comes first, with its headlines', (
+    tester,
+  ) async {
+    await openTrends(tester);
+
+    expect(find.text('Body and energy'), findsOneWidget);
+    expect(find.byType(BodyEnergyChart), findsOneWidget);
+    expect(find.text('84.6 kg', findRichText: true), findsOneWidget);
+    expect(find.text('−7.4 since 13 Dec'), findsOneWidget);
+    expect(find.text('89.7 cm', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Food logged on 71% of days'), findsOneWidget);
+    expect(find.textContaining('◆ reconstructed'), findsOneWidget);
+    expect(find.text('Leaning on your starting estimate'), findsOneWidget);
+  });
+
+  testWidgets('every line can be toggled', (tester) async {
+    await openTrends(tester);
+
+    await tester.tap(find.bySemanticsLabel('Waist'));
+    await tester.pump();
+
+    final chart = tester.widget<BodyEnergyChart>(find.byType(BodyEnergyChart));
+    expect(chart.lines, isNot(contains(ChartLine.waist)));
+    expect(chart.lines, contains(ChartLine.weight));
+  });
+
+  testWidgets('choosing a period asks for that window', (tester) async {
+    tester.usePhoneScreen();
+    final backend = await tester.pumpApp();
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.settle();
+
+    await tester.tap(find.text('30D'));
+    await tester.settle();
+
+    final windows = backend
+        .sentTo('GET /api/v1/trends/body-energy')
+        .map((r) => r.options.queryParameters['window']);
+    expect(windows, containsAllInOrder(['all', 'last:30']));
+    expect(find.text('30 days'), findsNothing);
+  });
+
+  testWidgets('the headline figures show their working', (tester) async {
+    await openTrends(tester);
+
+    await tester.tap(find.text('Est. BMR').last);
+    await tester.settle();
+
+    expect(find.byType(WorkingPanel), findsOneWidget);
+  });
+
+  testWidgets('more charts open a metric, and unavailable ones say so', (
+    tester,
+  ) async {
+    await openTrends(tester);
+
+    await tester.tapText('Hip');
+    expect(find.byType(MetricScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.settle();
+
+    await tester.tapText('Sleep');
+    expect(find.textContaining('No data from this source yet'), findsOneWidget);
+  });
+}

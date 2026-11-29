@@ -111,6 +111,18 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: TokenSpace.s24),
+            SectionLabel(l10n.settingsAdvanced),
+            const SizedBox(height: TokenSpace.s8),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(LucideIcons.calculator),
+                title: Text(l10n.calcTitle),
+                subtitle: Text(l10n.calcSettingsSubtitle),
+                onTap: () => context.push(AppRoutes.calculations),
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s24),
             SectionLabel(l10n.settingsAccount),
             const SizedBox(height: TokenSpace.s8),
             GlassCard(

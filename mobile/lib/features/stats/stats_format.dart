@@ -1,0 +1,55 @@
+import 'package:intl/intl.dart';
+
+/// Numbers as the app shows them (DESIGN.md §2: tabular figures, a true minus
+/// sign). Missing values show as an en dash, never as zero (P3).
+abstract final class StatsFormat {
+  static const missing = '–';
+
+  static final _whole = NumberFormat('#,##0', 'en_AU');
+  static final _oneDp = NumberFormat('#,##0.0', 'en_AU');
+  static final _twoDp = NumberFormat('#,##0.00', 'en_AU');
+
+  /// 1,954, or −1,052.
+  static String whole(num? value) =>
+      value == null ? missing : _minus(_whole.format(value.round()));
+
+  /// 100.3
+  static String oneDp(num? value) =>
+      value == null ? missing : _minus(_oneDp.format(value));
+
+  static String twoDp(num? value) =>
+      value == null ? missing : _minus(_twoDp.format(value));
+
+  /// +0.4 or −15.1: a change, with its sign.
+  static String change(num? value, {int places = 1}) {
+    if (value == null) return missing;
+    final text = places == 0
+        ? whole(value)
+        : places == 2
+        ? twoDp(value)
+        : oneDp(value);
+    return value > 0 ? '+$text' : text;
+  }
+
+  /// 64%
+  static String percent(num? share) =>
+      share == null ? missing : '${(share * 100).round()}%';
+
+  /// A value in the unit it's measured in: whole numbers for kcal and steps,
+  /// one decimal place for kg, cm and the rest.
+  static String inUnit(num? value, String? unit) => switch (unit) {
+    'kcal' || 'steps' || 'workouts' || 'days' => whole(value),
+    _ => oneDp(value),
+  };
+
+  static String _minus(String text) => text.replaceAll('-', '−');
+}
+
+/// Dates as the API sends them, yyyy-MM-dd.
+abstract final class ApiDate {
+  static final _format = DateFormat('yyyy-MM-dd');
+
+  static String of(DateTime date) => _format.format(date);
+
+  static DateTime parse(String text) => DateTime.parse(text);
+}

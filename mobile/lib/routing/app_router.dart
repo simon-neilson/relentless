@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/session.dart';
 import '../features/auth/sign_in_screen.dart';
+import '../features/calculations/calculations_screen.dart';
 import '../features/coach/section_editor_screen.dart';
 import '../features/coach/interview_screen.dart';
 import '../features/coach/section_history_screen.dart';
@@ -34,8 +35,11 @@ import '../features/shell/app_shell.dart';
 import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
+import '../features/today/today_screen.dart';
 import '../features/tour/tour_screen.dart';
 import '../features/tour/tour_seen.dart';
+import '../features/trends/metric_screen.dart';
+import '../features/trends/trends_screen.dart';
 import '../theme/tokens.g.dart';
 import 'app_routes.dart';
 
@@ -97,9 +101,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: tab.path,
                   builder: (_, _) => switch (tab) {
+                    AppTab.today => const TodayScreen(),
                     AppTab.log => const LogScreen(),
+                    AppTab.trends => const TrendsScreen(),
                     _ => PlaceholderTab(tab: tab),
                   },
+                  routes: [
+                    if (tab == AppTab.trends)
+                      GoRoute(
+                        path: 'metric/:metric',
+                        builder: (_, state) => MetricScreen(
+                          metric: state.pathParameters['metric']!,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -193,6 +208,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.healthConnect,
         builder: (_, _) => const HealthConnectScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.calculations,
+        builder: (_, _) => const CalculationsScreen(),
       ),
       GoRoute(
         path: AppRoutes.healthConnectProbe,

@@ -26,14 +26,54 @@ void main() {
     );
   });
 
+  // Today and Trends use FakeStats's made-up figures in the canvas's layout,
+  // on Monday 15 June as on the canvas.
+  final monday = DateTime(2026, 6, 15, 10);
+
   testWidgets('today tab', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
-    await tester.pumpApp();
+    await tester.pumpApp(
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
     await tester.skipSplash();
 
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/today.png'),
+    );
+  });
+
+  testWidgets('trends tab, body and energy chart', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp(
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.settle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/trends.png'),
+    );
+  });
+
+  testWidgets('show the working, Estimated BMR', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp(
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+    await tester.tap(find.text('Est. BMR'));
+    await tester.settle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/show_the_working.png'),
     );
   });
 
@@ -228,6 +268,8 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);
     await tester.skipSplash();
+    await tester.tap(find.text('Next'));
+    await tester.settle();
     await tester.tap(find.text('Next'));
     await tester.settle();
 

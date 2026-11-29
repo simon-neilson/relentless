@@ -1,0 +1,565 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/error_message.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/gradient_text.dart';
+import '../../ui/legend_chip.dart';
+import '../../ui/section_label.dart';
+import '../../ui/segmented.dart';
+import '../shell/tab_page.dart';
+import '../stats/show_working.dart';
+import '../stats/stats_format.dart';
+import 'body_energy_chart.dart';
+import 'trends_data.dart';
+
+/// Trends (SPEC §7.4, FR-TRD-02 to FR-TRD-05): the body and energy chart first,
+/// with its headline figures, each showing its working, then the other charts.
+class TrendsScreen extends ConsumerStatefulWidget {
+  const TrendsScreen({super.key});
+
+  @override
+  ConsumerState<TrendsScreen> createState() => _TrendsScreenState();
+}
+
+class _TrendsScreenState extends ConsumerState<TrendsScreen> {
+  final _lines = {...ChartLine.values};
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final range = ref.watch(trendRangeProvider);
+    final chart = ref.watch(bodyEnergyProvider(range.window));
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(bodyEnergyProvider(range.window));
+        await ref.read(bodyEnergyProvider(range.window).future);
+      },
+      child: TabPage(
+        title: l10n.tabTrends,
+        children: [
+          const PeriodPicker(),
+          ...switch (chart) {
+            AsyncData(:final value) => [
+              _ChartCard(
+                chart: value,
+                lines: _lines,
+                onToggle: (line, on) =>
+                    setState(() => on ? _lines.add(line) : _lines.remove(line)),
+              ),
+              _Headlines(chart: value),
+              const _MoreCharts(),
+            ],
+            AsyncError(:final error) => [
+              GlassCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ErrorMessage(ApiProblem.from(error).message(l10n)),
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(bodyEnergyProvider(range.window)),
+                      child: Text(l10n.tryAgain),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            _ => [
+              Container(
+                height: 340,
+                decoration: BoxDecoration(
+                  color: TokenColors.surfaceGlass,
+                  borderRadius: BorderRadius.circular(TokenRadius.card),
+                ),
+              ),
+            ],
+          },
+        ],
+      ),
+    );
+  }
+}
+
+/// 7D · 30D · 90D · 1Y · All, and a custom range (FR-TRD-02).
+class PeriodPicker extends ConsumerWidget {
+  const PeriodPicker({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final range = ref.watch(trendRangeProvider);
+    final notifier = ref.read(trendRangeProvider.notifier);
+    Future<void> pickCustom() async {
+      final now = DateTime.now();
+      final picked = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(now.year - 10),
+        lastDate: now,
+        initialDateRange: range.from == null
+            ? null
+            : DateTimeRange(start: range.from!, end: range.to!),
+      );
+      if (picked != null) notifier.custom(picked.start, picked.end);
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: Segmented<TrendPeriod>(
+            semanticLabel: l10n.periodLabel,
+            segments: [
+              for (final period in TrendPeriod.values)
+                if (period != TrendPeriod.custom)
+                  (period, periodLabel(l10n, period)),
+            ],
+            selected: range.period,
+            onSelected: notifier.choose,
+          ),
+        ),
+        const SizedBox(width: TokenSpace.s8),
+        Semantics(
+          button: true,
+          selected: range.period == TrendPeriod.custom,
+          label: l10n.periodCustom,
+          excludeSemantics: true,
+          child: InkResponse(
+            onTap: pickCustom,
+            radius: TokenLayout.minTouchTarget / 2,
+            child: Container(
+              width: TokenLayout.minTouchTarget,
+              height: TokenLayout.minTouchTarget,
+              decoration: BoxDecoration(
+                gradient: range.period == TrendPeriod.custom
+                    ? TokenGradients.brand
+                    : null,
+                color: range.period == TrendPeriod.custom
+                    ? null
+                    : TokenColors.surfacePill,
+                shape: BoxShape.circle,
+                border: Border.all(color: TokenColors.borderGlass),
+              ),
+              child: Icon(
+                LucideIcons.calendarRange,
+                size: 18,
+                color: range.period == TrendPeriod.custom
+                    ? TokenColors.textOnGradient
+                    : TokenColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({
+    required this.chart,
+    required this.lines,
+    required this.onToggle,
+  });
+
+  final ChartResponse chart;
+  final Set<ChartLine> lines;
+  final void Function(ChartLine line, bool on) onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final dates = DateFormat('d MMM', 'en_AU');
+    final window = chart.window;
+    final summary = chart.summary;
+    final coverage = chart.coverage;
+    final hasReconstructed = (chart.days ?? const <ChartDay>[]).any(
+      (d) => d.reconstructed ?? false,
+    );
+    return GlassCard(
+      hero: true,
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(l10n.bodyAndEnergy, style: TokenText.title),
+                  ),
+                ),
+                if (window != null)
+                  Text(
+                    '${dates.format(DateTime.parse(window.from!))} – ${dates.format(DateTime.parse(window.to!))}',
+                    style: TokenText.caption.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final line in ChartLine.values)
+                LegendChip(
+                  label: _lineLabel(l10n, line),
+                  style: chartStyles[line]!,
+                  on: lines.contains(line),
+                  onChanged: (on) => onToggle(line, on),
+                ),
+            ],
+          ),
+          BodyEnergyChart(
+            chart: chart,
+            lines: lines,
+            labels: ChartLabels(
+              leftUnit: l10n.chartLeftUnit,
+              rightUnit: l10n.kcal,
+              startBmr: l10n.startBmr,
+              newLow: l10n.newLow,
+            ),
+            semanticLabel: l10n.chartSemantics(
+              StatsFormat.oneDp(summary?.weightTrend),
+              StatsFormat.change(summary?.weightChange),
+              StatsFormat.oneDp(summary?.waistTrend),
+              StatsFormat.change(summary?.waistChange),
+              StatsFormat.whole(summary?.balanceSmoothed),
+              StatsFormat.whole(summary?.bmr),
+            ),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              [
+                l10n.coverageLine(
+                  StatsFormat.percent(coverage?.intake),
+                  StatsFormat.percent(coverage?.weight),
+                ),
+                l10n.shadedNotLogged,
+                if (hasReconstructed) l10n.reconstructedMarked,
+                l10n.newLowMarked,
+                l10n.pinchToZoom,
+              ].join(' · '),
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _lineLabel(AppLocalizations l10n, ChartLine line) =>
+      switch (line) {
+        ChartLine.weight => l10n.weight,
+        ChartLine.waist => l10n.waist,
+        ChartLine.deficit => l10n.deficit,
+        ChartLine.bmr => l10n.estimatedBmrShort,
+      };
+}
+
+class _Headlines extends StatelessWidget {
+  const _Headlines({required this.chart});
+
+  final ChartResponse chart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final summary = chart.summary;
+    final days = chart.days ?? const <ChartDay>[];
+    final end = days.isEmpty ? null : DateTime.parse(days.last.date!);
+    final from = chart.window?.from == null
+        ? null
+        : DateFormat(
+            'd MMM',
+            'en_AU',
+          ).format(DateTime.parse(chart.window!.from!));
+    final last = days.isEmpty ? null : days.last;
+    final leaning = last?.bmrLeaningOnPrior ?? false;
+    final lowConfidence = last?.bmrLowConfidence ?? false;
+    return Column(
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Headline(
+                  label: l10n.weightTrend,
+                  value: StatsFormat.oneDp(summary?.weightTrend),
+                  unit: l10n.kg,
+                  change: summary?.weightChange == null
+                      ? null
+                      : l10n.changeSince(
+                          StatsFormat.change(summary!.weightChange),
+                          from ?? '',
+                        ),
+                  onTap: summary?.weightTrend == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('weight.trend', on: end),
+                        ),
+                ),
+              ),
+              const SizedBox(width: TokenSpace.s10),
+              Expanded(
+                child: _Headline(
+                  label: l10n.waistTrend,
+                  value: StatsFormat.oneDp(summary?.waistTrend),
+                  unit: l10n.cm,
+                  change: summary?.waistChange == null
+                      ? null
+                      : l10n.changeSince(
+                          StatsFormat.change(summary!.waistChange),
+                          from ?? '',
+                        ),
+                  onTap: summary?.waistTrend == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('measurement.waist.trend', on: end),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s10),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Headline(
+                  label: l10n.smoothedDeficit,
+                  value: StatsFormat.whole(summary?.balanceSmoothed),
+                  unit: l10n.kcal,
+                  onTap: summary?.balanceSmoothed == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('energy.balanceSmoothed', on: end),
+                        ),
+                ),
+              ),
+              const SizedBox(width: TokenSpace.s10),
+              Expanded(
+                child: _Headline(
+                  label: l10n.estimatedBmrShort,
+                  value: StatsFormat.whole(summary?.bmr),
+                  unit: l10n.kcal,
+                  note: lowConfidence
+                      ? l10n.bmrLowConfidence
+                      : leaning
+                      ? l10n.bmrLeaningOnStart
+                      : null,
+                  warning: lowConfidence,
+                  onTap: summary?.bmr == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('bmr.estimate', on: end),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Headline extends StatelessWidget {
+  const _Headline({
+    required this.label,
+    required this.value,
+    required this.unit,
+    this.change,
+    this.note,
+    this.warning = false,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final String unit;
+  final String? change;
+  final String? note;
+  final bool warning;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(TokenRadius.tile));
+    return Semantics(
+      button: onTap != null,
+      child: Material(
+        color: TokenColors.surfaceGlass,
+        shape: const RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: TokenColors.borderGlass),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(TokenSpace.s14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ),
+                    if (onTap != null)
+                      const Icon(
+                        LucideIcons.info,
+                        size: 12,
+                        color: TokenColors.textMuted,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: TokenSpace.s4),
+                Text.rich(
+                  TextSpan(
+                    text: value,
+                    children: [
+                      TextSpan(
+                        text: ' $unit',
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: TokenText.displayM.copyWith(fontSize: 22),
+                ),
+                if (change != null) ...[
+                  const SizedBox(height: TokenSpace.s4),
+                  GradientText(
+                    change!,
+                    style: TokenText.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                if (note != null) ...[
+                  const SizedBox(height: TokenSpace.s4),
+                  Row(
+                    children: [
+                      if (warning) ...[
+                        const Icon(
+                          LucideIcons.triangleAlert,
+                          size: 12,
+                          color: TokenColors.statusWarning,
+                        ),
+                        const SizedBox(width: TokenSpace.s4),
+                      ],
+                      Expanded(
+                        child: Text(
+                          note!,
+                          style: TokenText.caption.copyWith(
+                            color: warning
+                                ? TokenColors.statusWarning
+                                : TokenColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The other charts (FR-TRD-02): intake, balance and protein, any measurement,
+/// sleep and heart rate, how often you work out and drink, and training volume.
+class _MoreCharts extends ConsumerWidget {
+  const _MoreCharts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final types = ref.watch(measurementTypesProvider).value ?? const [];
+    final metrics = [
+      ...chartMetrics(l10n),
+      for (final type in types)
+        if (type.key != 'weight' &&
+            type.key != 'waist' &&
+            type.archivedAt == null &&
+            type.valueKind != MeasurementTypeViewValueKind.text)
+          (
+            'measurement.${type.key}',
+            type.label ?? type.key!,
+            LucideIcons.ruler,
+          ),
+    ];
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 4),
+            child: SectionLabel(l10n.moreCharts),
+          ),
+          for (final (metric, label, icon) in metrics)
+            ListTile(
+              leading: Icon(icon, size: 20, color: TokenColors.textMuted),
+              title: Text(label, style: TokenText.bodyS),
+              trailing: const Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: TokenColors.textMuted,
+              ),
+              onTap: () => context.push(AppRoutes.trendsMetric(metric)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The charts listed under the body and energy chart, other than measurement
+/// types: metric, label and icon.
+List<(String, String, IconData)> chartMetrics(AppLocalizations l10n) => [
+  ('measurement.weight', l10n.weight, LucideIcons.scale),
+  ('measurement.waist', l10n.waist, LucideIcons.ruler),
+  ('intake.kcal', l10n.metricIntake, LucideIcons.utensils),
+  ('energy.balance', l10n.metricBalance, LucideIcons.flame),
+  ('intake.protein', l10n.protein, LucideIcons.beef),
+  ('sleep.duration', l10n.metricSleep, LucideIcons.moon),
+  ('heart.avg', l10n.metricHeart, LucideIcons.heartPulse),
+  ('workouts.count', l10n.metricWorkouts, LucideIcons.dumbbell),
+  ('alcohol.days', l10n.metricDrinking, LucideIcons.wine),
+  ('training.volume', l10n.metricTrainingVolume, LucideIcons.chartColumn),
+  ('activity.steps', l10n.steps, LucideIcons.footprints),
+];
