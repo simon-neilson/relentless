@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ system splash (NFR-UX-07): plain bg.base with no icon. The Flutter splash
-         brings the mark in itself, so an icon here would vanish and reappear at the handover. -->
+    <!-- Android 12+ system splash (NFR-UX-07, DESIGN.md §5): the mark inside the ring's track,
+         on bg.base. That is the Flutter splash's first frame, at the same size and in the same
+         place, so the handover has no visible cut. The launcher icon's drawn ring is left out on
+         purpose: the Flutter splash draws it. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowSplashScreenBackground">@color/bg_base</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
         <item name="android:windowBackground">@drawable/launch_background</item>
     </style>
 
