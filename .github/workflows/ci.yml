@@ -1,0 +1,82 @@
+# Checks every pull request (SPEC §11.3). All jobs must pass before merging.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Check formatting
+        run: ./mvnw -B -ntp spotless:check
+
+      # Unit and Testcontainers integration tests (Postgres 18), then SpotBugs with FindSecBugs.
+      - name: Build, test and analyse
+        run: ./mvnw -B -ntp verify -Dspotless.check.skip=true
+
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            backend/target/surefire-reports/
+            backend/target/spotbugsXml.xml
+          retention-days: 7
+
+  image:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Builds the image deploy.yml ships, including the AOT cache training run. Not pushed.
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: false
+          tags: relentless-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Scans the whole history, not just this change. Findings are redacted in the output.
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose --no-banner

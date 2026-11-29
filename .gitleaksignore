@@ -1,0 +1,5 @@
+# Known gitleaks false positives, by fingerprint (commit:file:rule:line).
+#
+# infra/README.md line 24 is the hidden prompt that reads the Claude API key, not a key:
+#   read -s "KEY?Paste your Claude API key: " && ...
+790449d734f3cba92b1eb9e881b500f397d9245e:infra/README.md:generic-api-key:24

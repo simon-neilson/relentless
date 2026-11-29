@@ -1,0 +1,35 @@
+# Weekly dependency updates (SPEC §9.3). Each opens a pull request that CI checks.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    labels: [type:chore, area:backend]
+    open-pull-requests-limit: 5
+    groups:
+      spring:
+        patterns: ["org.springframework*", "org.springdoc*"]
+      test:
+        patterns: ["org.testcontainers*", "org.assertj*", "org.junit*"]
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    labels: [type:chore, area:infra]
+
+  - package-ecosystem: docker-compose
+    directory: /backend
+    schedule:
+      interval: weekly
+    labels: [type:chore, area:backend]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [type:chore, area:infra]
+    groups:
+      actions:
+        patterns: ["*"]
