@@ -1,0 +1,64 @@
+package app.relentless.privacy;
+
+import app.relentless.common.web.CurrentUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.ZoneOffset;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/me")
+@Tag(name = "Privacy", description = "Data export and account deletion (FR-DATA-01, FR-DATA-03)")
+class PrivacyController {
+
+    private final ExportService exports;
+    private final AccountDeletionService deletions;
+
+    PrivacyController(ExportService exports, AccountDeletionService deletions) {
+        this.exports = exports;
+        this.deletions = deletions;
+    }
+
+    @PostMapping("/export")
+    @Operation(summary = "Export all of your data as JSON")
+    ResponseEntity<ExportBundle> export(CurrentUser user) {
+        ExportBundle bundle = exports.export(user.id());
+        String filename = "relentless-export-"
+                + bundle.exportedAt().atOffset(ZoneOffset.UTC).toLocalDate() + ".json";
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(filename)
+                                .build()
+                                .toString())
+                .body(bundle);
+    }
+
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete your account and all its data", description = "Asks for the password again.")
+    void delete(CurrentUser user, @Valid @RequestBody DeleteAccountRequest request) {
+        deletions.delete(user.id(), request.password());
+    }
+
+    record DeleteAccountRequest(@NotBlank @Size(max = 128) String password) {
+
+        @Override
+        public String toString() {
+            return "DeleteAccountRequest[password=***]";
+        }
+    }
+}

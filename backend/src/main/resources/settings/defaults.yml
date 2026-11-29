@@ -1,0 +1,293 @@
+# Default settings (SPEC P1, FR-SET-01, FR-SET-02, Appendix B).
+#
+# Users override individual keys; the database stores only what they change. Raise `version`
+# whenever a default changes. Loaded and checked at start-up by SettingsCatalog.
+#
+# Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
+# min, max, choices, nullable (may be unset) and description.
+
+version: 1
+
+settings:
+  # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
+
+  - key: appLock.enabled
+    type: boolean
+    default: true
+    description: Biometric app lock (FR-ACC-07)
+
+  - key: appLock.timeoutMinutes
+    type: integer
+    default: 5
+    min: 0
+    max: 60
+    description: Minutes of inactivity before the app locks again; 0 locks on every switch away
+
+  - key: feedback.postLog
+    type: boolean
+    default: true
+    description: A short reaction from the coach after each log (FR-COACH-02)
+
+  - key: photos.retention
+    type: choice
+    default: none
+    choices: [none, 30d, forever]
+    description: Whether food photos are kept after processing (SPEC §9.5)
+
+  # --- Engine (Appendix B) ---
+
+  - key: day.cutoffHour
+    type: integer
+    default: 3
+    min: 0
+    max: 12
+    description: >-
+      Entries logged after midnight but before this hour default to the previous day; open days
+      auto-close after this hour the next day
+
+  - key: trend.weightAlpha
+    type: decimal
+    default: 0.1
+    min: 0.01
+    max: 1
+    description: Smoothing for trend weight
+
+  - key: trend.method
+    type: choice
+    default: ewma
+    choices: [ewma, rollingMean]
+    description: Trend method for weight, waist and other measurements
+
+  - key: trend.windowDays
+    type: integer
+    default: 14
+    min: 2
+    max: 90
+    description: Window used by rollingMean
+
+  - key: bmr.method
+    type: choice
+    default: windowed
+    choices: [windowed]
+    description: Estimated BMR method (SPEC §5.3)
+
+  - key: bmr.windowDays
+    type: integer
+    default: 21
+    min: 7
+    max: 90
+    description: Window for Estimated BMR
+
+  - key: bmr.kcalPerKg
+    type: integer
+    default: 7700
+    min: 5000
+    max: 10000
+    description: Energy per kg of change in trend weight
+
+  - key: bmr.minCoverage
+    type: decimal
+    default: 0.7
+    min: 0
+    max: 1
+    description: Coverage needed to fully trust the observed value
+
+  - key: bmr.weightEstimated
+    type: decimal
+    default: 1.0
+    min: 0
+    max: 1
+    description: Weight given to estimated days
+
+  - key: bmr.weightReconstructed
+    type: decimal
+    default: 0.5
+    min: 0
+    max: 1
+    description: Weight given to reconstructed days
+
+  - key: bmr.smoothingBeta
+    type: decimal
+    default: 0.15
+    min: 0.01
+    max: 1
+    description: Smoothing for Estimated BMR
+
+  - key: bmr.startKcal
+    type: integer
+    default: null
+    nullable: true
+    min: 800
+    max: 6000
+    description: Your starting BMR estimate, also drawn as the Start BMR line
+
+  - key: bmr.priorFactor
+    type: decimal
+    default: 1.0
+    min: 0.5
+    max: 1.5
+    description: Multiplier on Mifflin–St Jeor when no starting estimate is set
+
+  - key: bmr.bandLow
+    type: decimal
+    default: 0.75
+    min: 0.1
+    max: 1
+    description: Lower edge of the plausible band, relative to the starting estimate (flagged, not clamped)
+
+  - key: bmr.bandHigh
+    type: decimal
+    default: 1.35
+    min: 1
+    max: 3
+    description: Upper edge of the plausible band, relative to the starting estimate (flagged, not clamped)
+
+  - key: energy.smoothingDays
+    type: integer
+    default: 14
+    min: 1
+    max: 90
+    description: Window for the smoothed deficit
+
+  - key: training.e1rmMaxReps
+    type: integer
+    default: 12
+    min: 1
+    max: 30
+    description: Highest rep count used for estimated one-rep max
+
+  - key: training.progression
+    type: choice
+    default: doubleProgression
+    choices: [doubleProgression]
+    description: Method for suggested next-set weights (SPEC §5.6)
+
+  - key: training.dropRepsThreshold
+    type: integer
+    default: 2
+    min: 0
+    max: 10
+    description: Reps below the target range that lower the next suggestion by one step
+
+  - key: training.fatigueRepDrop
+    type: integer
+    default: 2
+    min: 0
+    max: 10
+    description: Reps below today's suggestion that lower the next set by one step
+
+  - key: training.secondaryMuscleWeight
+    type: decimal
+    default: 0.5
+    min: 0
+    max: 1
+    description: Share of a set's volume credited to secondary muscles
+
+  - key: training.bodyweightSource
+    type: choice
+    default: dayWeighInElseTrend
+    choices: [dayWeighInElseTrend, trend]
+    description: Bodyweight for bodyweight-based weight rules
+
+  - key: training.defaultRestSeconds
+    type: integer
+    default: 90
+    min: 0
+    max: 900
+    description: Rest time for new exercises
+
+  - key: training.timerSound
+    type: boolean
+    default: true
+    description: Play a sound when rest ends
+
+  - key: training.keepScreenAwake
+    type: boolean
+    default: true
+    description: Keep the screen on during a session
+
+  - key: training.defaultKcalPerMin
+    type: decimal
+    default: 6
+    min: 1
+    max: 30
+    description: Session burn rate until one has been learned from your watch
+
+  - key: gaps.promptWindowDays
+    type: integer
+    default: 14
+    min: 0
+    max: 90
+    description: How far back prompts for unlogged days look
+
+  - key: interview.followUpBudget
+    type: integer
+    default: 3
+    min: 0
+    max: 10
+    description: Follow-up questions allowed per checklist item
+
+  - key: undo.seconds
+    type: integer
+    default: 10
+    min: 3
+    max: 60
+    description: Undo window after saving
+
+  - key: ai.monthlyBudgetAud
+    type: decimal
+    default: 80
+    min: 0
+    max: 1000
+    description: Monthly AI budget in A$ (FR-SET-04)
+
+  - key: ai.skipExactRepeats
+    type: boolean
+    default: false
+    description: Log an exact repeat of a confirmed phrase without calling Claude
+
+  - key: sync.backgroundIntervalMinutes
+    type: integer
+    default: 60
+    min: 15
+    max: 1440
+    description: Background sync interval (Android may delay it)
+
+  - key: sync.historyDays
+    type: integer
+    default: 90
+    min: 0
+    max: 3650
+    description: History back-filled on first connection
+
+  - key: sync.hrRawRetentionDays
+    type: integer
+    default: 30
+    min: 0
+    max: 365
+    description: How long raw heart-rate samples are kept
+
+  - key: sync.measurementMergeMinutes
+    type: integer
+    default: 30
+    min: 0
+    max: 240
+    description: Time window for merging a manual entry with a matching device reading
+
+  - key: activity.activeKcalSource
+    type: choice
+    default: deviceWhenAvailable
+    choices: [device, logged, deviceWhenAvailable]
+    description: Active-calorie source for the energy model
+
+  - key: voice.autoSend
+    type: boolean
+    default: true
+    description: Send automatically after a pause; off means you review the transcript first
+
+  - key: voice.pauseMs
+    type: integer
+    default: 1200
+    min: 300
+    max: 5000
+    description: Length of pause that ends a spoken input

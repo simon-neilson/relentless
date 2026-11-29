@@ -1,0 +1,11 @@
+# Local development against the Postgres in docker-compose.yml. Activate with
+# --spring.profiles.active=local (see backend/README.md).
+
+relentless:
+  database:
+    app-url: ${DB_URL_APP:postgres://relentless_app:relentless_app@localhost:5432/relentless}
+    migrator-url: ${DB_URL_MIGRATOR:postgres://relentless_owner:relentless_owner@localhost:5432/relentless}
+  auth:
+    jwt:
+      # Without JWT_SIGNING_KEY, use a random key; tokens stop working on restart.
+      allow-ephemeral-key: true

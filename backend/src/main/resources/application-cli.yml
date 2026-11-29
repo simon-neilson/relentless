@@ -1,0 +1,18 @@
+# One-off command-line runs, such as --mint-invite (see MintInviteCommand). They only need
+# DB_URL_APP: they issue no tokens, so need no JWT_SIGNING_KEY, and leave migrations to the
+# API's own start-up, so need no owner credentials.
+
+spring:
+  main:
+    banner-mode: off
+  flyway:
+    enabled: false
+
+relentless:
+  auth:
+    jwt:
+      allow-ephemeral-key: true
+
+logging:
+  level:
+    root: warn
