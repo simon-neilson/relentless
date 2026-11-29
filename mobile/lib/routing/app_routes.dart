@@ -28,6 +28,9 @@ abstract final class AppRoutes {
 
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
+
+  /// What the AI costs, by task, and the monthly budget (FR-AI-05, FR-SET-04).
+  static const usage = '/profile/usage';
   static const settings = '/settings';
 
   /// Your coach, from Profile (FR-CTX-10): every context section, then one.

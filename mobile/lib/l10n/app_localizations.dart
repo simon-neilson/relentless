@@ -2031,6 +2031,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{precise}% precise, {estimated}% estimated, {reconstructed}% reconstructed'**
   String coachStatMix(int precise, int estimated, int reconstructed);
+
+  /// No description provided for @usageBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This month\'s AI budget'**
+  String get usageBudgetTitle;
+
+  /// No description provided for @usageSpentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'A\${spent} of A\${limit}'**
+  String usageSpentOf(String spent, String limit);
+
+  /// No description provided for @usagePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the budget used'**
+  String usagePercent(int percent);
+
+  /// No description provided for @usageResets.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts again on {date}.'**
+  String usageResets(String date);
+
+  /// No description provided for @usagePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Used up: AI features are paused until {date}, or until you raise the budget.'**
+  String usagePaused(String date);
+
+  /// No description provided for @usageChangeBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Change budget'**
+  String get usageChangeBudget;
+
+  /// No description provided for @usageBudgetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Between A\$0 and A\$1,000 a month'**
+  String get usageBudgetHelp;
+
+  /// No description provided for @usageThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get usageThisMonth;
+
+  /// No description provided for @usageLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get usageLastMonth;
+
+  /// No description provided for @usageByTask.
+  ///
+  /// In en, this message translates to:
+  /// **'By task'**
+  String get usageByTask;
+
+  /// No description provided for @usageNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI use this month yet.'**
+  String get usageNone;
+
+  /// No description provided for @usageTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get usageTotal;
+
+  /// No description provided for @usageEstimates.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs are estimates from each call\'s tokens.'**
+  String get usageEstimates;
+
+  /// No description provided for @usageTaskFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions after logs'**
+  String get usageTaskFeedback;
+
+  /// No description provided for @usageTaskLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{calls, plural, =1{1 call} other{{calls} calls}} · {seconds} s each · {escalated}% escalated · {reused} reused'**
+  String usageTaskLine(int calls, String seconds, int escalated, int reused);
+
+  /// No description provided for @usageSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get usageSave;
 }
 
 class _AppLocalizationsDelegate

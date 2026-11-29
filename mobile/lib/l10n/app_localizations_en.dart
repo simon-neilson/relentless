@@ -1123,4 +1123,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String coachStatMix(int precise, int estimated, int reconstructed) {
     return '$precise% precise, $estimated% estimated, $reconstructed% reconstructed';
   }
+
+  @override
+  String get usageBudgetTitle => 'This month\'s AI budget';
+
+  @override
+  String usageSpentOf(String spent, String limit) {
+    return 'A\$$spent of A\$$limit';
+  }
+
+  @override
+  String usagePercent(int percent) {
+    return '$percent% of the budget used';
+  }
+
+  @override
+  String usageResets(String date) {
+    return 'Starts again on $date.';
+  }
+
+  @override
+  String usagePaused(String date) {
+    return 'Used up: AI features are paused until $date, or until you raise the budget.';
+  }
+
+  @override
+  String get usageChangeBudget => 'Change budget';
+
+  @override
+  String get usageBudgetHelp => 'Between A\$0 and A\$1,000 a month';
+
+  @override
+  String get usageThisMonth => 'This month';
+
+  @override
+  String get usageLastMonth => 'Last month';
+
+  @override
+  String get usageByTask => 'By task';
+
+  @override
+  String get usageNone => 'No AI use this month yet.';
+
+  @override
+  String get usageTotal => 'Total';
+
+  @override
+  String get usageEstimates => 'Costs are estimates from each call\'s tokens.';
+
+  @override
+  String get usageTaskFeedback => 'Reactions after logs';
+
+  @override
+  String usageTaskLine(int calls, String seconds, int escalated, int reused) {
+    String _temp0 = intl.Intl.pluralLogic(
+      calls,
+      locale: localeName,
+      other: '$calls calls',
+      one: '1 call',
+    );
+    return '$_temp0 · $seconds s each · $escalated% escalated · $reused reused';
+  }
+
+  @override
+  String get usageSave => 'Save';
 }
