@@ -11,6 +11,7 @@ import java.util.UUID;
  * every figure is null with coverage 0. The seeded measurement types' units are known, so charts can
  * label their axes.
  */
+// INTEGRATION(M4): replaced by EntryTables, which reads M4's tables (PR #35).
 public class NoEntries implements DailyEntries {
 
     private static final Map<String, String> SEEDED_UNITS = Map.of("weight", "kg", "waist", "cm");

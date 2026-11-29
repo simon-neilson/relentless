@@ -10,6 +10,8 @@ import java.util.UUID;
  *
  * <p>Implementations run inside the caller's transaction, which is already bound to the user.
  */
+// INTEGRATION(M5): provide heart.min|avg|max and sleep.duration|sleep.<stage> from hr_daily and sleep_session.
+// INTEGRATION(M7): provide training.volume[.<template>|.<exercise>] and training.e1rm.<exercise>.
 public interface MetricProvider {
 
     /** Whether this provider supplies the metric, such as {@code heart.avg}. */

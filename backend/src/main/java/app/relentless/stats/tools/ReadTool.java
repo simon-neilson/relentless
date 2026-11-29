@@ -8,6 +8,7 @@ import tools.jackson.databind.JsonNode;
  * (M4); until it's on main, the stats tools are offered through this minimal interface for it to
  * wrap.
  */
+// INTEGRATION(M4): register StatsTools.tools() in the ai tool registry, adapting this interface.
 public interface ReadTool {
 
     /** The tool's name, such as {@code get_stats}. */
