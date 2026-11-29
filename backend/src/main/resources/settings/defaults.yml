@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 1
+version: 2
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -255,7 +255,7 @@ settings:
 
   - key: sync.historyDays
     type: integer
-    default: 90
+    default: 365
     min: 0
     max: 3650
     description: History back-filled on first connection
