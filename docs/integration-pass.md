@@ -177,7 +177,7 @@ Filled in as PRs land. Each entry says why and where it's tracked.
 | The watch's heart rate on a workout (M5 ↔ M7) | Sync keeps the session's heart rate on the device record. Showing it on the workout is a new feature, not a stub. |
 | Coaching on `ai.AgentLoop` (`CoachAgent`, M8 ↔ M4) | `CoachAgent` is a complete loop, not a stub: one-off reports on the beta Messages API, with a citation check and a correction round. `AgentLoop` is built for conversations with pausing tools. They already share the budget, the ledger, the task settings and the tools (`ConnectedTools`). Merging the loops is a refactor with real regression risk for no user-visible change. |
 | Summarising conversations after 12 months (§9.5, M8) | The period ends in a Claude-written summary before the messages go. That's a scheduled AI job with its own budget and prompt, not a SQL rule. Until it lands, conversations are kept. |
-| Keeping photos for 30 days or for good (`photos.retention`, `PhotoStore`, M9) | Photos are processed in memory and discarded, which is §9.2's default. Keeping them needs Cloud Storage, a `photo` table and a bucket lifecycle rule for the 30-day option: new infrastructure, not a stub. |
+| ~~Keeping photos for 30 days or for good (`photos.retention`, `PhotoStore`, M9)~~ | **Dropped** (SPEC D25, 30 Nov 2026): photos are never stored. The `photos.retention` setting is left to remove when the settings are next changed. |
 | A retention period for unreviewed drafts (M4) | §9.5 sets none. A rule needs a period agreed first. |
 | A signed 24-hour export link (§9.5) | The export is returned directly as JSON. The link applies once it becomes a file in Cloud Storage. |
 
