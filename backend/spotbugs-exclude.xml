@@ -23,4 +23,13 @@
         <Class name="app.relentless.auth.Invite"/>
         <Bug pattern="URF_UNREAD_FIELD"/>
     </Match>
+    <!--
+      Context sections are inserted with SQL (ContextSectionRepository.insertIfMissing) and loaded
+      by Hibernate, which sets fields by reflection. No Java code writes the two date fields until
+      the editor arrives.
+    -->
+    <Match>
+        <Class name="app.relentless.context.ContextSection"/>
+        <Bug pattern="UWF_UNWRITTEN_FIELD"/>
+    </Match>
 </FindBugsFilter>
