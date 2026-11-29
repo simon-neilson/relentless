@@ -22,11 +22,15 @@ public record AgentEvent(
         @Schema(nullable = true) Applied applied,
         @Schema(nullable = true) Question question,
         @Schema(nullable = true) Navigation navigation,
-        @Schema(nullable = true) Handoff handoff) {
+        @Schema(nullable = true) Handoff handoff,
+        @Schema(nullable = true) UUID conversationId) {
 
     @Schema(name = "AgentEventType")
     public enum Type {
-        /** Working, or moved to a stronger model. */
+        /**
+         * Working ("escalated" when moved to a stronger model), or "continued" when the conversation
+         * carries on in a new one, whose id is in {@code conversationId}: send later messages there.
+         */
         STATUS,
         /** The coach's reply. */
         TEXT,
@@ -92,35 +96,46 @@ public record AgentEvent(
     public record Handoff(String task, String input) {}
 
     public static AgentEvent status(String text) {
-        return new AgentEvent(Type.STATUS, text, null, null, null, null);
+        return new AgentEvent(Type.STATUS, text, null, null, null, null, null);
+    }
+
+    /** The conversation carries on in a new one; send later messages to its id. */
+    public static AgentEvent continued(UUID conversationId) {
+        return new AgentEvent(Type.STATUS, "continued", null, null, null, null, conversationId);
     }
 
     public static AgentEvent text(String text) {
-        return new AgentEvent(Type.TEXT, text, null, null, null, null);
+        return new AgentEvent(Type.TEXT, text, null, null, null, null, null);
     }
 
     public static AgentEvent error(String text) {
-        return new AgentEvent(Type.ERROR, text, null, null, null, null);
+        return new AgentEvent(Type.ERROR, text, null, null, null, null, null);
     }
 
     public static AgentEvent done(String text) {
-        return new AgentEvent(Type.DONE, text, null, null, null, null);
+        return new AgentEvent(Type.DONE, text, null, null, null, null, null);
     }
 
     public static AgentEvent applied(Applied applied) {
-        return new AgentEvent(Type.APPLIED, null, applied, null, null, null);
+        return new AgentEvent(Type.APPLIED, null, applied, null, null, null, null);
     }
 
     public static AgentEvent question(Question question) {
         return new AgentEvent(
-                "confirm".equals(question.type()) ? Type.CONFIRM : Type.QUESTION, null, null, question, null, null);
+                "confirm".equals(question.type()) ? Type.CONFIRM : Type.QUESTION,
+                null,
+                null,
+                question,
+                null,
+                null,
+                null);
     }
 
     public static AgentEvent navigate(Navigation navigation) {
-        return new AgentEvent(Type.NAVIGATE, null, null, null, navigation, null);
+        return new AgentEvent(Type.NAVIGATE, null, null, null, navigation, null, null);
     }
 
     public static AgentEvent handoff(Handoff handoff) {
-        return new AgentEvent(Type.HANDOFF, null, null, null, null, handoff);
+        return new AgentEvent(Type.HANDOFF, null, null, null, null, handoff, null);
     }
 }

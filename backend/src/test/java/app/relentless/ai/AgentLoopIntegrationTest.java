@@ -149,6 +149,32 @@ class AgentLoopIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aTurnThatEndsWithoutAReplyCarriesOnInANewConversation() {
+        TestUser user = Consents.consentedUser(api);
+        api.patch("/api/v1/ai/tasks/assistant", user.accessToken(), Map.of("escalation", "none"));
+        String conversation = start(user);
+        claude.enqueue("haiku_refusal");
+
+        JsonNode declined = send(user, conversation, "something declined");
+        assertThat(types(declined.get("events"))).containsExactly("ERROR", "DONE");
+
+        claude.enqueue("off_topic_reply");
+        JsonNode next = send(user, conversation, "who won the footy?");
+
+        String continued = next.get("conversationId").stringValue();
+        assertThat(continued).isNotEqualTo(conversation);
+        assertThat(next.get("events").get(0).get("text").stringValue()).isEqualTo("continued");
+        assertThat(next.get("events").get(0).get("conversationId").stringValue())
+                .isEqualTo(continued);
+        JsonNode sent = body(claude.requests().get(1)).get("messages");
+        assertThat(sent.get(0).get("content").get(0).get("text").stringValue())
+                .contains("<earlier_today>")
+                .contains("something declined");
+        assertThat(sent.get(1).get("role").stringValue()).isEqualTo("system");
+        assertThat(start(user)).isEqualTo(continued);
+    }
+
+    @Test
     void twoInvalidToolInputsEscalate() {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user);

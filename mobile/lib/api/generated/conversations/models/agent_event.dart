@@ -9,6 +9,7 @@ import 'agent_event_type.dart';
 class AgentEvent {
   const AgentEvent({
     this.applied,
+    this.conversationId,
     this.handoff,
     this.navigation,
     this.question,
@@ -24,6 +25,9 @@ class AgentEvent {
               : AgentEventApplied.fromJson(
                   json["applied"] as Map<String, Object?>,
                 )
+        : null,
+    conversationId: json.containsKey("conversationId")
+        ? json["conversationId"] as String?
         : null,
     handoff: json.containsKey("handoff")
         ? json["handoff"] == null
@@ -58,6 +62,8 @@ class AgentEvent {
 
   final AgentEventApplied? applied;
 
+  final String? conversationId;
+
   final AgentEventHandoff? handoff;
 
   final AgentEventNavigation? navigation;
@@ -70,6 +76,7 @@ class AgentEvent {
 
   static const _knownKeys = <String>{
     "applied",
+    "conversationId",
     "handoff",
     "navigation",
     "question",
@@ -83,6 +90,7 @@ class AgentEvent {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.applied != null) "applied": this.applied?.toJson(),
+    if (this.conversationId != null) "conversationId": this.conversationId,
     if (this.handoff != null) "handoff": this.handoff?.toJson(),
     if (this.navigation != null) "navigation": this.navigation?.toJson(),
     if (this.question != null) "question": this.question?.toJson(),

@@ -159,8 +159,13 @@ public class AgentLoop {
     // --- Turns ---
 
     /** Runs a turn for something the person typed or said. Events go to {@code sink} as they happen. */
-    public void message(UUID userId, UUID conversationId, String text, JsonNode screen, Consumer<AgentEvent> sink) {
-        Snapshot conversation = store.load(userId, conversationId);
+    public void message(UUID userId, UUID requested, String text, JsonNode screen, Consumer<AgentEvent> sink) {
+        exclusive(requested, () -> messageTurn(userId, usable(userId, requested, sink), text, screen, sink));
+    }
+
+    private void messageTurn(
+            UUID userId, Snapshot conversation, String text, JsonNode screen, Consumer<AgentEvent> sink) {
+        UUID conversationId = conversation.id();
         Turn turn = context(userId, conversation.task());
         List<ContentBlockParam> content = new ArrayList<>();
         List<AgentEvent> pendingEvents = List.of();
@@ -219,13 +224,18 @@ public class AgentLoop {
      * photos are sent with the text; the stored conversation keeps a placeholder for each.
      */
     public void photos(
+            UUID userId, UUID requested, List<UUID> photoIds, String text, JsonNode screen, Consumer<AgentEvent> sink) {
+        exclusive(requested, () -> photosTurn(userId, usable(userId, requested, sink), photoIds, text, screen, sink));
+    }
+
+    private void photosTurn(
             UUID userId,
-            UUID conversationId,
+            Snapshot conversation,
             List<UUID> photoIds,
             String text,
             JsonNode screen,
             Consumer<AgentEvent> sink) {
-        Snapshot conversation = store.load(userId, conversationId);
+        UUID conversationId = conversation.id();
         Turn turn = context(userId, conversation.task());
         if (!models.get(turn.settings().model()).images()) {
             throw Problems.conflict("This task's model doesn't read photos. Choose another in AI settings.");
@@ -258,6 +268,11 @@ public class AgentLoop {
 
     /** Continues a paused turn with the person's answer, or their confirmation. */
     public void answer(
+            UUID userId, UUID conversationId, ConversationsApi.AnswerRequest answer, Consumer<AgentEvent> sink) {
+        exclusive(conversationId, () -> answerTurn(userId, conversationId, answer, sink));
+    }
+
+    private void answerTurn(
             UUID userId, UUID conversationId, ConversationsApi.AnswerRequest answer, Consumer<AgentEvent> sink) {
         Snapshot conversation = store.load(userId, conversationId);
         Pending pending = conversation.pending();
@@ -310,6 +325,37 @@ public class AgentLoop {
                 null);
         appendNow(userId, conversationId, turn, pending.screen());
         run(userId, conversation, turn, pending.model(), pending.escalated(), pending.screen(), sink);
+    }
+
+    /** Conversations with a turn running; a second message waits for the first to finish. */
+    private final java.util.Set<UUID> running = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private void exclusive(UUID conversationId, Runnable turn) {
+        if (!running.add(conversationId)) {
+            throw Problems.conflict("Still working on your last message.");
+        }
+        try {
+            turn.run();
+        } finally {
+            running.remove(conversationId);
+        }
+    }
+
+    /**
+     * The conversation a new message goes to. A conversation whose last turn ended without a reply
+     * (a refusal, a failure or a timeout) can't take another message, because its history ends on
+     * a system message. It continues in a new one, seeded with a summary, rather than having its
+     * history edited (§6.5). The app hears of the new id in a STATUS event.
+     */
+    private Snapshot usable(UUID userId, UUID requested, Consumer<AgentEvent> sink) {
+        Snapshot conversation = store.load(userId, requested);
+        if (conversation.status() == Conversation.Status.CLOSED || store.endsWithoutReply(userId, requested)) {
+            Snapshot next = store.continueFrom(userId, conversation);
+            log.info("Conversation {} continues in {}", requested, next.id());
+            sink.accept(AgentEvent.continued(next.id()));
+            return next;
+        }
+        return conversation;
     }
 
     // --- The loop ---

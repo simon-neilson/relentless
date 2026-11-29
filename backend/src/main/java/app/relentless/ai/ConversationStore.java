@@ -81,6 +81,25 @@ class ConversationStore {
                         conversations.saveAndFlush(new Conversation(UUID.randomUUID(), userId, task, day, null))));
     }
 
+    /** Whether the stored history ends on the app's system message, with no reply after it. */
+    boolean endsWithoutReply(UUID userId, UUID conversationId) {
+        return bound(userId, () -> {
+            List<ConversationMessage> all = messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId);
+            return !all.isEmpty() && all.getLast().getRole() == ConversationMessage.Role.SYSTEM;
+        });
+    }
+
+    /** Closes a conversation and opens the one that continues it, for the same task and day. */
+    Snapshot continueFrom(UUID userId, Snapshot previous) {
+        return bound(userId, () -> {
+            Conversation old = find(userId, previous.id());
+            old.setStatus(Conversation.Status.CLOSED);
+            old.setPending(null);
+            return snapshot(conversations.saveAndFlush(
+                    new Conversation(UUID.randomUUID(), userId, previous.task(), previous.day(), previous.id())));
+        });
+    }
+
     Snapshot load(UUID userId, UUID conversationId) {
         return bound(userId, () -> snapshot(find(userId, conversationId)));
     }

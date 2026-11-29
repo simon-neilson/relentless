@@ -308,6 +308,13 @@
             "$ref": "#/components/schemas/AgentApplied",
             "type": "null"
           },
+          "conversationId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "handoff": {
             "$ref": "#/components/schemas/AgentHandoff",
             "type": "null"

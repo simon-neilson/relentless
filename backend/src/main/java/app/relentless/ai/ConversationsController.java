@@ -142,7 +142,12 @@ class ConversationsController {
         return stream(sink -> loop.answer(user.id(), id, request, sink));
     }
 
-    private static ConversationsApi.TurnResult result(UUID id, List<AgentEvent> events) {
+    private static ConversationsApi.TurnResult result(UUID requested, List<AgentEvent> events) {
+        UUID id = events.stream()
+                .map(AgentEvent::conversationId)
+                .filter(java.util.Objects::nonNull)
+                .reduce((a, b) -> b)
+                .orElse(requested);
         String status = events.stream()
                 .filter(e -> e.type() == AgentEvent.Type.DONE)
                 .map(AgentEvent::text)
