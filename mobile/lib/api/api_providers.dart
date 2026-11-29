@@ -7,7 +7,6 @@ import '../features/auth/token_store.dart';
 import 'api_config.dart';
 import 'auth_interceptor.dart';
 import 'generated/relentless_api.dart';
-import 'null_fields_interceptor.dart';
 
 final tokenStoreProvider = Provider<TokenStore>(
   (ref) => TokenStore(const FlutterSecureStorage()),
@@ -37,10 +36,9 @@ Dio buildDio({
     ),
   );
   if (adapter != null) dio.httpClientAdapter = adapter;
-  dio.interceptors.addAll([
-    NullFieldsInterceptor(),
+  dio.interceptors.add(
     AuthInterceptor(dio: dio, tokens: tokens, onSessionEnded: onSessionEnded),
-  ]);
+  );
   return dio;
 }
 

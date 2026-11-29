@@ -42,11 +42,17 @@
           },
           "grantedAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "grantedVersion": {
             "format": "int32",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "kind": {
             "enum": [
@@ -59,7 +65,10 @@
           },
           "withdrawnAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -136,27 +145,40 @@
           },
           "dob": {
             "format": "date",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "email": {
             "type": "string"
           },
           "heightCm": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "id": {
             "format": "uuid",
             "type": "string"
           },
           "preferredName": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "sex": {
             "enum": [
               "FEMALE",
-              "MALE"
+              "MALE",
+              null
             ],
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "timezone": {
             "type": "string"
@@ -265,10 +287,16 @@
             "type": "string"
           },
           "max": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "min": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "nullable": {
             "type": "boolean"

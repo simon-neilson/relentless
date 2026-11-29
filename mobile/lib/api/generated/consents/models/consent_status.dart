@@ -19,16 +19,20 @@ class ConsentStatus {
         ? json["currentVersion"] as int
         : null,
     grantedAt: json.containsKey("grantedAt")
-        ? DateTime.parse(json["grantedAt"] as String).toUtc()
+        ? json["grantedAt"] == null
+              ? null
+              : DateTime.parse(json["grantedAt"] as String).toUtc()
         : null,
     grantedVersion: json.containsKey("grantedVersion")
-        ? json["grantedVersion"] as int
+        ? json["grantedVersion"] as int?
         : null,
     kind: json.containsKey("kind")
         ? ConsentStatusKind.fromJson(json["kind"])
         : null,
     withdrawnAt: json.containsKey("withdrawnAt")
-        ? DateTime.parse(json["withdrawnAt"] as String).toUtc()
+        ? json["withdrawnAt"] == null
+              ? null
+              : DateTime.parse(json["withdrawnAt"] as String).toUtc()
         : null,
     additionalProperties: {
       for (final entry in json.entries)

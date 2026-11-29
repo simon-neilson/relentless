@@ -19,35 +19,36 @@ class ProfileResponse {
     this.additionalProperties = const {},
   });
 
-  factory ProfileResponse.fromJson(Map<String, Object?> json) =>
-      ProfileResponse(
-        createdAt: json.containsKey("createdAt")
-            ? DateTime.parse(json["createdAt"] as String).toUtc()
-            : null,
-        dob: json.containsKey("dob") ? json["dob"] as String : null,
-        email: json.containsKey("email") ? json["email"] as String : null,
-        heightCm: json.containsKey("heightCm") ? json["heightCm"] as num : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        preferredName: json.containsKey("preferredName")
-            ? json["preferredName"] as String
-            : null,
-        sex: json.containsKey("sex")
-            ? ProfileResponseSex.fromJson(json["sex"])
-            : null,
-        timezone: json.containsKey("timezone")
-            ? json["timezone"] as String
-            : null,
-        units: json.containsKey("units")
-            ? ProfileResponseUnits.fromJson(json["units"])
-            : null,
-        weekStart: json.containsKey("weekStart")
-            ? ProfileResponseWeekStart.fromJson(json["weekStart"])
-            : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory ProfileResponse.fromJson(
+    Map<String, Object?> json,
+  ) => ProfileResponse(
+    createdAt: json.containsKey("createdAt")
+        ? DateTime.parse(json["createdAt"] as String).toUtc()
+        : null,
+    dob: json.containsKey("dob") ? json["dob"] as String? : null,
+    email: json.containsKey("email") ? json["email"] as String : null,
+    heightCm: json.containsKey("heightCm") ? json["heightCm"] as num? : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    preferredName: json.containsKey("preferredName")
+        ? json["preferredName"] as String?
+        : null,
+    sex: json.containsKey("sex")
+        ? json["sex"] == null
+              ? null
+              : ProfileResponseSex.fromJson(json["sex"])
+        : null,
+    timezone: json.containsKey("timezone") ? json["timezone"] as String : null,
+    units: json.containsKey("units")
+        ? ProfileResponseUnits.fromJson(json["units"])
+        : null,
+    weekStart: json.containsKey("weekStart")
+        ? ProfileResponseWeekStart.fromJson(json["weekStart"])
+        : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
   final DateTime? createdAt;
 

@@ -5,7 +5,10 @@ import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.models.media.Schema;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -24,5 +27,31 @@ class OpenApiConfig {
     static {
         // CurrentUser comes from the access token, not from the request.
         SpringDocUtils.getConfig().addRequestWrapperToIgnore(CurrentUser.class);
+    }
+
+    /**
+     * Adds {@code null} to the values of every enum property that may be null.
+     *
+     * <p>{@code @Schema(nullable = true)} gives a property the type {@code ["string", "null"]}, but in
+     * JSON Schema an enum allows only the values it lists. Without {@code null} in that list the
+     * generated Flutter client rejects a null enum, such as a profile with no sex set.
+     */
+    @Bean
+    OpenApiCustomizer nullableEnumsListNull() {
+        return openApi -> {
+            for (Schema<?> schema : openApi.getComponents().getSchemas().values()) {
+                if (schema.getProperties() == null) {
+                    continue;
+                }
+                for (Schema<?> property : schema.getProperties().values()) {
+                    boolean nullableEnum = property.getEnum() != null
+                            && property.getTypes() != null
+                            && property.getTypes().contains("null");
+                    if (nullableEnum && !property.getEnum().contains(null)) {
+                        property.addEnumItemObject(null);
+                    }
+                }
+            }
+        };
     }
 }

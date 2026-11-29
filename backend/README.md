@@ -84,6 +84,8 @@ This runs everything CI runs on the backend:
 
 [`OpenApiSpecIntegrationTest`](src/test/java/app/relentless/OpenApiSpecIntegrationTest.java) fetches `/v3/api-docs`, writes it in a stable form (keys sorted, two-space indents), and fails if the result differs from the committed file. It always saves what the code produces to `target/openapi.json`, so you can diff the two.
 
+Mark every response field that can be null with `@Schema(nullable = true)`. The API writes empty fields as `null`, and the Flutter client generated from the spec rejects a null it wasn't told to expect. Enums need nothing more: `OpenApiConfig` adds `null` to a nullable enum's values, as JSON Schema requires. Fields with no type, like a setting's `value`, already allow null.
+
 When you change the API on purpose, regenerate the file and commit it with your change:
 
 ```bash

@@ -15,7 +15,12 @@ public final class SettingsApi {
      */
     public record SettingsResponse(int version, List<SettingValue> settings) {}
 
-    /** @param overridden whether the user has changed it from the default */
+    /**
+     * {@code value} and {@code defaultValue} have no type in the spec, so they may already be any JSON
+     * value, null included.
+     *
+     * @param overridden whether the user has changed it from the default
+     */
     public record SettingValue(
             String key,
             SettingType type,
@@ -27,8 +32,8 @@ public final class SettingsApi {
             Object defaultValue,
 
             boolean overridden,
-            BigDecimal min,
-            BigDecimal max,
+            @Schema(nullable = true) BigDecimal min,
+            @Schema(nullable = true) BigDecimal max,
             List<String> choices,
             boolean nullable,
             String description) {}
