@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 /** Exports every training session with its sets and records (FR-DATA-01). */
 @Component
-@Order(62)
+@Order(72)
 class WorkoutExportContributor implements ExportContributor {
 
     private final WorkoutService workouts;

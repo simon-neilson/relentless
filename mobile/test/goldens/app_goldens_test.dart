@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
+import 'package:material_ui/material_ui.dart' show Scrollable;
 import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
@@ -74,6 +75,11 @@ void main() {
       'status': 'ACTIVE',
       'updatedAt': '2026-11-20T02:00:00Z',
     });
+    final goals = backend.checklists[backend.sections[1]['id']]!;
+    goals[0]['status'] = 'COVERED';
+    goals[1]['status'] = 'COVERED';
+    goals[2]['status'] = 'PARTIAL';
+    backend.staleSections.add(backend.sections[1]['id']! as String);
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
@@ -114,6 +120,40 @@ void main() {
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/section_reading.png'),
+    );
+  });
+
+  testWidgets("a section's checklist", skip: skipGoldens, (tester) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    final goals = backend.checklists[backend.sections[1]['id']]!;
+    goals[0].addAll({
+      'status': 'COVERED',
+      'note': 'Lose fat while keeping strength.',
+    });
+    goals[1]['status'] = 'COVERED';
+    goals[2]['status'] = 'PARTIAL';
+    goals[5]['status'] = 'SKIPPED';
+    goals[6]['status'] = 'NOT_RELEVANT';
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your coach'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Goals & phases'));
+    await tester.pumpAndSettle();
+    // The whole checklist, down to its last item.
+    await tester.scrollUntilVisible(
+      find.text("Non-negotiables: things you won't give up"),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/section_checklist.png'),
     );
   });
 
