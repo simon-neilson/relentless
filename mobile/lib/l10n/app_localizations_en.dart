@@ -1884,4 +1884,287 @@ class AppLocalizationsEn extends AppLocalizations {
   String gapsRunPrefill(String from, String to) {
     return 'From $from to $to, ';
   }
+
+  @override
+  String get importsTitle => 'Import a file';
+
+  @override
+  String get importsIntro =>
+      'Bring in past days from a CSV, an XLSX workbook or text such as diary notes, up to 10 MB. Your old Diet sheet is recognised as it is. Nothing is saved until you\'ve checked each day in the draft.';
+
+  @override
+  String get importsChoose => 'Choose a file';
+
+  @override
+  String get importsEarlier => 'Earlier imports';
+
+  @override
+  String get importChooseFailed =>
+      'That file couldn\'t be opened. Try choosing it again.';
+
+  @override
+  String get importTooLarge =>
+      'That file is over 10 MB. Split it, or export fewer rows.';
+
+  @override
+  String get importStatusNeedsMapping => 'Needs mapping';
+
+  @override
+  String get importStatusMapped => 'Ready to run';
+
+  @override
+  String get importStatusQueued => 'Waiting to start';
+
+  @override
+  String get importStatusRunning => 'Itemising';
+
+  @override
+  String get importStatusReady => 'Draft ready';
+
+  @override
+  String get importStatusFailed => 'Stopped';
+
+  @override
+  String get importTitle => 'Import';
+
+  @override
+  String importRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importNeedsMapping =>
+      'Which column is which? Claude can propose it from the headers and a few rows, or you can map it yourself.';
+
+  @override
+  String get importPropose => 'Ask Claude to map it';
+
+  @override
+  String get importMapMyself => 'Map it myself';
+
+  @override
+  String get importMappingSection => 'Mapping';
+
+  @override
+  String get importEditMapping => 'Change the mapping';
+
+  @override
+  String get importSourceDetected => 'Recognised as your old Diet sheet.';
+
+  @override
+  String get importSourceText =>
+      'Each passage that starts with a date is read as that day\'s notes.';
+
+  @override
+  String get importSourceAi =>
+      'Proposed by Claude. Check it against the preview before you run it.';
+
+  @override
+  String get importSourceUser => 'Mapped by you.';
+
+  @override
+  String get importFieldSheet => 'Sheet';
+
+  @override
+  String get importFieldDate => 'Date';
+
+  @override
+  String get importFieldDateFormat => 'Date format';
+
+  @override
+  String get importFieldDateFormatHint =>
+      'Leave it blank to read dates day first.';
+
+  @override
+  String get importFieldKcal => 'Calories';
+
+  @override
+  String get importFieldProtein => 'Protein (g)';
+
+  @override
+  String get importFieldCarbs => 'Carbs (g)';
+
+  @override
+  String get importFieldFat => 'Fat (g)';
+
+  @override
+  String get importFieldSugar => 'Sugar (g)';
+
+  @override
+  String get importFieldFibre => 'Fibre (g)';
+
+  @override
+  String get importFieldAlcohol => 'Alcohol';
+
+  @override
+  String get importFieldAlcoholMark => 'Alcohol (a mark)';
+
+  @override
+  String get importFieldAlcoholDrinks => 'Alcohol (standard drinks)';
+
+  @override
+  String get importFieldNotes => 'Notes';
+
+  @override
+  String importFieldActivity(String type) {
+    return 'Activity: $type';
+  }
+
+  @override
+  String get importFieldProvenance => 'The numbers are';
+
+  @override
+  String get importProvenancePrecise => 'Precise: weighed or from labels';
+
+  @override
+  String get importProvenanceEstimated => 'Estimated at the time';
+
+  @override
+  String get importProvenanceReconstructed => 'Reconstructed later from memory';
+
+  @override
+  String get importModeSection => 'How the days come in';
+
+  @override
+  String get importModeTotals => 'Daily totals, notes kept';
+
+  @override
+  String get importModeTotalsHint =>
+      'One entry a day from the sheet\'s numbers. No AI, so no cost.';
+
+  @override
+  String get importModeTotalsNeeds =>
+      'Needs a calories, measurement or activity column.';
+
+  @override
+  String get importModeItemised => 'Itemised by Claude';
+
+  @override
+  String get importModeItemisedHint =>
+      'Claude reads each day\'s notes and lists what was eaten and done.';
+
+  @override
+  String importModeItemisedCost(String cost, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Claude reads each day\'s notes and lists what was eaten and done. About $cost for $_temp0.';
+  }
+
+  @override
+  String get importModeItemisedNeeds =>
+      'Needs a notes column for Claude to read.';
+
+  @override
+  String get importCostUnderACent => 'under 1c';
+
+  @override
+  String get importRun => 'Run the import';
+
+  @override
+  String importRunCosting(String cost) {
+    return 'Run it, about $cost';
+  }
+
+  @override
+  String get importItemising => 'Itemising';
+
+  @override
+  String get importQueued => 'Starting…';
+
+  @override
+  String importProgress(int done, int total) {
+    return '$done of $total days';
+  }
+
+  @override
+  String get importCarriesOn =>
+      'You can leave this screen. The import carries on, and its draft waits under Drafts to review.';
+
+  @override
+  String get importReady =>
+      'The draft is ready. Check each day before it\'s saved.';
+
+  @override
+  String get importNothingNew =>
+      'Nothing new to import: every day in this file is already saved or waiting in a draft.';
+
+  @override
+  String get importReview => 'Review the draft';
+
+  @override
+  String get importPreviewSection => 'The first rows';
+
+  @override
+  String get importMappingTitle => 'Which column is which';
+
+  @override
+  String get importMappingBody =>
+      'Pick the column for each thing the file holds. Leave the rest as none.';
+
+  @override
+  String get importMappingNeedsDate => 'Choose the date column.';
+
+  @override
+  String get importMappingBadActivity =>
+      'An activity type is a word or two, such as workout or golf.';
+
+  @override
+  String get importColumnChoose => 'Choose a column';
+
+  @override
+  String get importColumnNone => 'None';
+
+  @override
+  String get importAlcoholMark => 'A mark';
+
+  @override
+  String get importAlcoholDrinks => 'Standard drinks';
+
+  @override
+  String get importMeasurementsSection => 'Measurements';
+
+  @override
+  String get importActivitiesSection => 'Activities';
+
+  @override
+  String get importFieldColumn => 'Column';
+
+  @override
+  String get importFieldMeasurement => 'Measurement';
+
+  @override
+  String get importFieldUnit => 'Unit';
+
+  @override
+  String get importFieldUnitHint =>
+      'Only if it\'s not the measurement\'s own, such as lb.';
+
+  @override
+  String get importFieldActivityType => 'Activity type';
+
+  @override
+  String get importFieldActivityTypeHint =>
+      'A mark in this column means the activity happened that day.';
+
+  @override
+  String get importAddMeasurement => 'Add a measurement column';
+
+  @override
+  String get importAddActivity => 'Add an activity column';
+
+  @override
+  String get importRemoveColumn => 'Take this column out';
+
+  @override
+  String get importMappingSave => 'Use this mapping';
 }

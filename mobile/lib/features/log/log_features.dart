@@ -21,6 +21,10 @@ abstract final class LogFeatures {
   /// menu (FR-BACK-03, FR-BACK-06).
   static const drafts = true;
 
+  /// Importing a CSV, XLSX or text file: map it, run it, then review its
+  /// draft (FR-BACK-06).
+  static const imports = true;
+
   /// The library (foods, meals, activities and suggestions) and measurement
   /// types with their definitions, from the Log tab's menu (FR-FOOD-05,
   /// FR-ACT-04, FR-MEAS-04, FR-MEAS-05).
