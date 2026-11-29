@@ -31,7 +31,12 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
             "context_section",
             "user_data_key",
             "coverage_template",
-            "coverage_state");
+            "coverage_state",
+            "external_ref",
+            "sleep_session",
+            "hr_daily",
+            "hr_sample",
+            "health_sync_state");
 
     /** Connects as the app role, like the app itself. */
     @Autowired
@@ -175,7 +180,10 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> rowLevelSecurity.bindUser(alice.id())).isInstanceOf(IllegalStateException.class);
     }
 
-    /** A user with rows in every user-owned table: tokens, consents, a setting, audit events, context and coverage. */
+    /**
+     * A user with rows in every user-owned table: tokens, consents, a setting, audit events, context,
+     * coverage and device data.
+     */
     private TestUser userWithData() {
         TestUser user = api.registerUser();
         api.post(
@@ -197,6 +205,31 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
         assertThat(api.post(items, user.accessToken(), Map.of("label", "Shift pattern", "importance", "USEFUL")))
                 .hasStatus(HttpStatus.CREATED);
         assertThat(api.put(items + "/age_sex_height", user.accessToken(), Map.of("status", "COVERED")))
+                .hasStatusOk();
+        // Device data: a sleep session (and its external_ref), a day of heart rate with a raw sample,
+        // and where syncing stands.
+        java.time.Instant now = java.time.Instant.now();
+        assertThat(api.post(
+                        "/api/v1/sync/health-connect",
+                        user.accessToken(),
+                        Map.of(
+                                "sleep",
+                                List.of(Map.of(
+                                        "externalId",
+                                        "sleep-" + user.id(),
+                                        "version",
+                                        "1",
+                                        "startAt",
+                                        now.minusSeconds(30_000).toString(),
+                                        "endAt",
+                                        now.minusSeconds(3_000).toString())),
+                                "heartRateDays",
+                                List.of(Map.of(
+                                        "date", java.time.LocalDate.now().toString(), "avgBpm", 70.0, "samples", 10)),
+                                "heartRateSamples",
+                                List.of(Map.of("at", now.minusSeconds(600).toString(), "bpm", 70)),
+                                "types",
+                                List.of(Map.of("recordType", "sleep", "changeToken", "t")))))
                 .hasStatusOk();
         // Encrypting anything gives the user a data key.
         transaction.executeWithoutResult(status -> {

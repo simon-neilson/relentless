@@ -1,0 +1,68 @@
+package app.relentless.sync;
+
+import app.relentless.common.web.CurrentUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/sync")
+@Tag(name = "Device sync")
+class SyncController {
+
+    private final SyncIngestService ingest;
+    private final SyncStatusService status;
+    private final SyncDisconnectService disconnect;
+
+    SyncController(SyncIngestService ingest, SyncStatusService status, SyncDisconnectService disconnect) {
+        this.ingest = ingest;
+        this.status = status;
+        this.disconnect = disconnect;
+    }
+
+    @PostMapping("/health-connect")
+    @Operation(
+            operationId = "syncHealthConnect",
+            summary = "Send a batch of Health Connect records",
+            description = "Idempotent: every record is matched on its Health Connect id, unchanged records are"
+                    + " skipped, changed ones update in place and deletions carry through. Needs health-data consent.")
+    SyncApi.SyncBatchResponse sync(CurrentUser user, @Valid @RequestBody SyncApi.SyncBatchRequest request) {
+        return ingest.ingest(user.id(), request);
+    }
+
+    @GetMapping("/status")
+    @Operation(
+            operationId = "getSyncStatus",
+            summary = "Where syncing stands",
+            description = "Each data type from the registry, whether it's on, when it last synced and arrived,"
+                    + " counts, errors and the changes token to read from next.")
+    SyncApi.SyncStatus status(CurrentUser user) {
+        return status.status(user.id());
+    }
+
+    @PatchMapping("/types/{key}")
+    @Operation(operationId = "updateSyncType", summary = "Switch a data type on or off")
+    SyncApi.SyncStatus updateType(
+            CurrentUser user, @PathVariable String key, @RequestBody SyncApi.UpdateTypeRequest request) {
+        return status.updateType(user.id(), key, request);
+    }
+
+    @DeleteMapping("/health-connect")
+    @Operation(
+            operationId = "disconnectHealthConnect",
+            summary = "Disconnect Health Connect",
+            description = "Forgets where syncing had got to. With deleteData=true, also deletes everything"
+                    + " Health Connect brought in; measurements logged by hand are kept.")
+    SyncApi.DisconnectResponse disconnect(CurrentUser user, @RequestParam(defaultValue = "false") boolean deleteData) {
+        return disconnect.disconnect(user.id(), deleteData);
+    }
+}

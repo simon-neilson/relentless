@@ -194,6 +194,74 @@
         ],
         "type": "object"
       },
+      "DayTotals": {
+        "properties": {
+          "activeKcal": {
+            "format": "double",
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dataOrigins": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "distanceM": {
+            "format": "double",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "floors": {
+            "format": "double",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "steps": {
+            "format": "int32",
+            "maximum": 200000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stepsByHour": {
+            "items": {
+              "format": "int32",
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 24,
+            "minItems": 24,
+            "type": "array"
+          },
+          "totalKcal": {
+            "format": "double",
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "asOf",
+          "date"
+        ],
+        "type": "object"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -204,6 +272,117 @@
         },
         "required": [
           "password"
+        ],
+        "type": "object"
+      },
+      "Deletion": {
+        "properties": {
+          "externalId": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "externalId"
+        ],
+        "type": "object"
+      },
+      "DisconnectResponse": {
+        "properties": {
+          "dataDeleted": {
+            "type": "boolean"
+          },
+          "deletedRecords": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseRecord": {
+        "properties": {
+          "activeKcal": {
+            "format": "double",
+            "maximum": 20000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "avgHeartRate": {
+            "format": "double",
+            "maximum": 260,
+            "minimum": 20,
+            "type": "number"
+          },
+          "dataOrigin": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "device": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "distanceM": {
+            "format": "double",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "endAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "exerciseType": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "externalId": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxHeartRate": {
+            "format": "int32",
+            "maximum": 260,
+            "minimum": 20,
+            "type": "integer"
+          },
+          "minHeartRate": {
+            "format": "int32",
+            "maximum": 260,
+            "minimum": 20,
+            "type": "integer"
+          },
+          "startAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "totalKcal": {
+            "format": "double",
+            "maximum": 20000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "version": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "endAt",
+          "exerciseType",
+          "externalId",
+          "startAt",
+          "version"
         ],
         "type": "object"
       },
@@ -224,6 +403,63 @@
         },
         "type": "object"
       },
+      "HeartRateDay": {
+        "properties": {
+          "avgBpm": {
+            "format": "double",
+            "maximum": 260,
+            "minimum": 20,
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "lastSampleAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "maxBpm": {
+            "format": "int32",
+            "maximum": 260,
+            "minimum": 20,
+            "type": "integer"
+          },
+          "minBpm": {
+            "format": "int32",
+            "maximum": 260,
+            "minimum": 20,
+            "type": "integer"
+          },
+          "samples": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "type": "object"
+      },
+      "HeartRateSample": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "bpm": {
+            "format": "int32",
+            "maximum": 260,
+            "minimum": 20,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "type": "object"
+      },
       "JsonNode": {},
       "LoginRequest": {
         "properties": {
@@ -241,6 +477,58 @@
         "required": [
           "email",
           "password"
+        ],
+        "type": "object"
+      },
+      "MeasurementRecord": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dataOrigin": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "device": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "externalId": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "recordType": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9]{0,39}$",
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "maximum": 100000,
+            "minimum": -100,
+            "type": "number"
+          },
+          "value2": {
+            "format": "double",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "version": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "externalId",
+          "recordType",
+          "value",
+          "version"
         ],
         "type": "object"
       },
@@ -664,6 +952,223 @@
         },
         "type": "object"
       },
+      "SleepRecord": {
+        "properties": {
+          "dataOrigin": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "device": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "endAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "externalId": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/SleepStage"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          },
+          "startAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "endAt",
+          "externalId",
+          "startAt",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SleepStage": {
+        "properties": {
+          "endAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stage": {
+            "pattern": "^(awake|light|deep|rem|sleeping|outOfBed|awakeInBed|unknown)$",
+            "type": "string"
+          },
+          "startAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endAt",
+          "stage",
+          "startAt"
+        ],
+        "type": "object"
+      },
+      "SyncBatchRequest": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayTotals"
+            },
+            "maxItems": 2000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "deletions": {
+            "items": {
+              "$ref": "#/components/schemas/Deletion"
+            },
+            "maxItems": 2000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseRecord"
+            },
+            "maxItems": 2000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "heartRateDays": {
+            "items": {
+              "$ref": "#/components/schemas/HeartRateDay"
+            },
+            "maxItems": 2000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "heartRateSamples": {
+            "items": {
+              "$ref": "#/components/schemas/HeartRateSample"
+            },
+            "maxItems": 20000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementRecord"
+            },
+            "maxItems": 2000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "sleep": {
+            "items": {
+              "$ref": "#/components/schemas/SleepRecord"
+            },
+            "maxItems": 2000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/TypeReport"
+            },
+            "maxItems": 40,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SyncBatchResponse": {
+        "properties": {
+          "attached": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "created": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "deferredTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "deleted": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "merged": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "skipped": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unchanged": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updated": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SyncStatus": {
+        "properties": {
+          "backgroundIntervalMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "historyDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "hrRawRetentionDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastSyncedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "registryVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "syncedMeasurementTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/TypeStatus"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "TokenResponse": {
         "properties": {
           "accessToken": {
@@ -682,6 +1187,148 @@
           },
           "tokenType": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TypeReport": {
+        "properties": {
+          "changeToken": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "error": {
+            "pattern": "^[a-z][a-z0-9_]{0,59}$",
+            "type": "string"
+          },
+          "recordType": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9]{0,39}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordType"
+        ],
+        "type": "object"
+      },
+      "TypeStatus": {
+        "properties": {
+          "aggregation": {
+            "enum": [
+              "SUM",
+              "SESSIONS",
+              "MIN_AVG_MAX",
+              "LATEST",
+              "MEAN",
+              "NONE"
+            ],
+            "type": "string"
+          },
+          "changeToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claudeSees": {
+            "type": "boolean"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "countLast7Days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "defaultState": {
+            "enum": [
+              "ENABLED",
+              "IF_SHARED",
+              "DISABLED"
+            ],
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "health": {
+            "enum": [
+              "OFF",
+              "OK",
+              "WAITING",
+              "NO_DATA",
+              "STALE",
+              "ERROR"
+            ],
+            "type": "string"
+          },
+          "importable": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "lastArrivedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastErrorAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "measurementType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record": {
+            "type": "string"
+          },
+          "retentionDays": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "storedAs": {
+            "enum": [
+              "DAILY_ACTIVITY",
+              "EXERCISE",
+              "MEASUREMENT",
+              "SLEEP",
+              "HEART_RATE",
+              "NOT_IMPORTED"
+            ],
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -775,6 +1422,14 @@
         "required": [
           "expectedVersion"
         ],
+        "type": "object"
+      },
+      "UpdateTypeRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "Validity": {
@@ -1515,6 +2170,132 @@
         "summary": "Change settings",
         "tags": [
           "Settings"
+        ]
+      }
+    },
+    "/api/v1/sync/health-connect": {
+      "delete": {
+        "description": "Forgets where syncing had got to. With deleteData=true, also deletes everything Health Connect brought in; measurements logged by hand are kept.",
+        "operationId": "disconnectHealthConnect",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deleteData",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisconnectResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Disconnect Health Connect",
+        "tags": [
+          "Device sync"
+        ]
+      },
+      "post": {
+        "description": "Idempotent: every record is matched on its Health Connect id, unchanged records are skipped, changed ones update in place and deletions carry through. Needs health-data consent.",
+        "operationId": "syncHealthConnect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncBatchResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Send a batch of Health Connect records",
+        "tags": [
+          "Device sync"
+        ]
+      }
+    },
+    "/api/v1/sync/status": {
+      "get": {
+        "description": "Each data type from the registry, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next.",
+        "operationId": "getSyncStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Where syncing stands",
+        "tags": [
+          "Device sync"
+        ]
+      }
+    },
+    "/api/v1/sync/types/{key}": {
+      "patch": {
+        "operationId": "updateSyncType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Switch a data type on or off",
+        "tags": [
+          "Device sync"
         ]
       }
     }

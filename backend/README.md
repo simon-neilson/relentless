@@ -13,6 +13,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
 | `ai` | The Anthropic client bean. No AI features yet | §6.1 |
 | `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
+| `sync` | Health Connect sync: `POST /api/v1/sync/health-connect` (idempotent batches from the phone), `GET /api/v1/sync/status`, `PATCH /api/v1/sync/types/{key}`, `DELETE /api/v1/sync/health-connect`. The data-type registry is [`sync/health-connect-types.yml`](src/main/resources/sync/health-connect-types.yml). See below | FR-DEV-01 to FR-DEV-09, FR-HIST-04 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 
 ### How user data is isolated
@@ -42,6 +43,19 @@ An unwrapped data key is kept in memory for five minutes (`relentless.encryption
 Each value is bound to its user and to a field name, so it doesn't decrypt in another user's row or another column. `ContextService` uses it for sections whose template says `sensitive: true` (Health & medical), and records a `SENSITIVE_CONTEXT_READ` audit event each time one is decrypted and returned.
 
 Locally and in tests there's no Cloud KMS. The `local` and `test` profiles set `relentless.encryption.local-secret`, and data keys are wrapped with a key derived from that phrase (`LocalKeyWrapper`). In production the app won't start unless it can wrap and unwrap a key with Cloud KMS, so a deploy with a missing key or missing permission fails and the previous revision keeps serving.
+
+### How device data comes in (`sync`)
+
+The phone reads Health Connect and sends batches. Each record is matched on its Health Connect id in `external_ref`: an unchanged version is skipped, a changed one updates what it became **in place** (so overrides pointing at it survive), and a deletion deletes it. Daily totals (steps, calories, distance, floors) come from Health Connect's own aggregates, which remove overlap between apps, keyed by type and date.
+
+- **Steps, calories, distance, floors** become one device activity entry per day. Active calories are total minus basal where no app shares them (`ActiveEnergy`): the BMR record in force, else the engine's Estimated BMR.
+- **Exercise** that overlaps a logged workout for at least half of the shorter one attaches to it (`OverlapRules.sameSession`); otherwise it's an activity entry.
+- **Measurements** that match one logged by hand (same type, within the registry's tolerance, within `sync.measurementMergeMinutes`) merge with it instead of adding a second reading.
+- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample` (raw samples kept for `sync.hrRawRetentionDays`).
+- `DeviceDayService` gives a day's **effective** steps and active calories: override, else device, else logged, with `activity.activeKcalSource` choosing the calorie source.
+- `GetSyncStatusTool` is the `get_sync_status()` tool contract for the coach.
+
+Entries, changesets, overrides, workouts and Estimated BMR belong to other milestones, so `sync` reaches them through the small interfaces in `sync/seams`, each with a stand-in. Until entries exist, types that become entries wait: they're reported as `entries_unavailable` and their changes tokens aren't kept, so the next sync reads them again. Tests use in-memory stand-ins (`src/test/.../sync/Fake*`).
 
 ## Run it locally
 
