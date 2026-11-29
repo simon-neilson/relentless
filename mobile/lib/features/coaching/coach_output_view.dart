@@ -1,0 +1,249 @@
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/section_label.dart';
+import 'coach_markdown.dart';
+
+/// A finished output: any prompt to seek care first (FR-COACH-08), then the
+/// text with a tappable reference after every figure (FR-COACH-06) and its
+/// charts.
+class CoachOutputView extends StatelessWidget {
+  const CoachOutputView({super.key, required this.output});
+
+  final CoachOutput output;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final stats = output.stats ?? const <StatRef>[];
+    final uncited = output.uncitedFigures ?? const <String>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final alert in output.alerts ?? const <MedicalAlert>[]) ...[
+          MedicalAlertCard(alert: alert),
+          const SizedBox(height: TokenSpace.s12),
+        ],
+        CoachMarkdown(
+          output.bodyMd ?? '',
+          statNumber: (id) {
+            final index = stats.indexWhere((stat) => stat.id == id);
+            return index < 0 ? 0 : index + 1;
+          },
+          onStat: (ids) => showStats(
+            context,
+            [for (final stat in stats) if (ids.contains(stat.id)) stat],
+          ),
+          chartBuilder: (chart) => ChartEmbed(chart: chart),
+        ),
+        if (uncited.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s12),
+          Text(
+            l10n.coachUncited(uncited.length),
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A clear prompt to seek medical care, with the standard words for its level.
+class MedicalAlertCard extends StatelessWidget {
+  const MedicalAlertCard({super.key, required this.alert});
+
+  final MedicalAlert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final urgent = alert.level == MedicalAlertLevel.urgent;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(TokenSpace.s16),
+        decoration: BoxDecoration(
+          color: TokenColors.statusError.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(TokenRadius.tile),
+          border: Border.all(
+            color: urgent ? TokenColors.statusError : TokenColors.statusWarning,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              LucideIcons.triangleAlert,
+              color: urgent ? TokenColors.statusError : TokenColors.statusWarning,
+            ),
+            const SizedBox(width: TokenSpace.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    urgent ? l10n.coachAlertUrgent : l10n.coachAlertSoon,
+                    style: TokenText.body.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  if ((alert.signs ?? '').isNotEmpty)
+                    Text(alert.signs!, style: TokenText.bodyS),
+                  if ((alert.advice ?? '').isNotEmpty) ...[
+                    const SizedBox(height: TokenSpace.s4),
+                    Text(alert.advice!, style: TokenText.body),
+                  ],
+                  if ((alert.careLine ?? '').isNotEmpty) ...[
+                    const SizedBox(height: TokenSpace.s8),
+                    Text(
+                      alert.careLine!,
+                      style: TokenText.body.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A chart the coaching text embeds.
+///
+/// INTEGRATION(M6): draw the live body and energy chart (FR-TRD-05) here for
+/// kind `body-energy`, over [ChartMarker.from] to [ChartMarker.to], once M6's
+/// chart widget is on main. Until then it names the chart and opens Trends.
+class ChartEmbed extends StatelessWidget {
+  const ChartEmbed({super.key, required this.chart});
+
+  final ChartMarker chart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final title = chart.kind == 'body-energy'
+        ? l10n.coachChartBodyEnergy
+        : chart.kind;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.chartLine,
+                size: 20,
+                color: TokenColors.accentLight,
+              ),
+              const SizedBox(width: TokenSpace.s8),
+              Expanded(child: Text(title, style: TokenText.title)),
+            ],
+          ),
+          if (chart.from != null && chart.to != null) ...[
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              l10n.coachChartPeriod(chart.from!, chart.to!),
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
+          const SizedBox(height: TokenSpace.s8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => context.go(AppRoutes.trends),
+              child: Text(l10n.coachChartOpenTrends),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows where cited figures come from (FR-COACH-06): what was asked for, the
+/// value, the window, and how much data stood behind it.
+Future<void> showStats(BuildContext context, List<StatRef> stats) {
+  final l10n = AppLocalizations.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: TokenColors.bgDeep,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(
+          TokenLayout.screenPaddingX,
+          0,
+          TokenLayout.screenPaddingX,
+          TokenSpace.s24,
+        ),
+        children: [
+          SectionLabel(l10n.coachStatsTitle),
+          const SizedBox(height: TokenSpace.s12),
+          if (stats.isEmpty) Text(l10n.coachStatsMissing, style: TokenText.body),
+          for (final stat in stats) ...[
+            _StatDetail(stat: stat),
+            const SizedBox(height: TokenSpace.s16),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _StatDetail extends StatelessWidget {
+  const _StatDetail({required this.stat});
+
+  final StatRef stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final value = stat.value;
+    final coverage = stat.coverage;
+    final mix = stat.provenanceMix?.toJson() ?? const <String, Object?>{};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(stat.label ?? stat.tool ?? '', style: TokenText.bodyS),
+        if (value != null)
+          Text(
+            '${_number(value)} ${stat.unit ?? ''}'.trim(),
+            style: TokenText.displayM,
+          ),
+        if (stat.from != null && stat.to != null)
+          Text(
+            l10n.coachStatWindow(stat.from!, stat.to!),
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        if (coverage != null)
+          Text(
+            l10n.coachStatCoverage((coverage * 100).round()),
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        if (mix.isNotEmpty)
+          Text(
+            l10n.coachStatMix(
+              _percent(mix['precise']),
+              _percent(mix['estimated']),
+              _percent(mix['reconstructed']),
+            ),
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+      ],
+    );
+  }
+
+  static String _number(num value) =>
+      value == value.roundToDouble() ? value.toInt().toString() : '$value';
+
+  static int _percent(Object? share) =>
+      share is num ? (share * 100).round() : 0;
+}
