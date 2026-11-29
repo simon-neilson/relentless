@@ -30,5 +30,5 @@ public record StatRef(
         @Schema(nullable = true) LocalDate from,
         @Schema(nullable = true) LocalDate to,
         @Schema(nullable = true) Double coverage,
-        @Schema(nullable = true) JsonNode provenanceMix,
+        @Schema(nullable = true) java.util.Map<String, Double> provenanceMix,
         JsonNode result) {}

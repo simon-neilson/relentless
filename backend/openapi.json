@@ -2420,8 +2420,14 @@
             "type": "string"
           },
           "provenanceMix": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "result": {
             "$ref": "#/components/schemas/JsonNode"

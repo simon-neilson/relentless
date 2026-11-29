@@ -44,7 +44,7 @@ public final class StatRefs {
                         result.hasNonNull("coverage") && result.get("coverage").isNumber()
                                 ? result.get("coverage").doubleValue()
                                 : null,
-                        result.get("provenanceMix"),
+                        provenanceMix(result.get("provenanceMix")),
                         compact));
         ObjectNode seen = result.objectNode();
         seen.put("ref", id);
@@ -67,6 +67,20 @@ public final class StatRefs {
     /** Only the references the text cites, in the order they were fetched. */
     public synchronized List<StatRef> cited(java.util.Collection<String> ids) {
         return byId.values().stream().filter(ref -> ids.contains(ref.id())).toList();
+    }
+
+    /** Shares of precise, estimated and reconstructed data, or null if the result has none. */
+    private static Map<String, Double> provenanceMix(JsonNode node) {
+        if (node == null || !node.isObject()) {
+            return null;
+        }
+        Map<String, Double> mix = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonNode> share : node.properties()) {
+            if (share.getValue().isNumber()) {
+                mix.put(share.getKey(), share.getValue().doubleValue());
+            }
+        }
+        return mix;
     }
 
     private static Optional<BigDecimal> decimal(JsonNode node) {
