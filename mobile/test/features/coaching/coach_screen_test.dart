@@ -175,6 +175,8 @@ void main() {
       };
 
       await openCoach(tester, backend);
+      await tester.ensureVisible(find.byType(TextField).first);
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Are eggs OK?');
       await tester.tap(find.byTooltip('Send'));
       await tester.pumpAndSettle();

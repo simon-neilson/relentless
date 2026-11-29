@@ -1187,4 +1187,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usageSave => 'Save';
+
+  @override
+  String get proposalsTitle => 'Suggested changes';
+
+  @override
+  String get proposalsNone =>
+      'Nothing waiting. When your coach suggests a change to your context, it shows here.';
+
+  @override
+  String proposalsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your coach has suggested $count changes to your context.',
+      one: 'Your coach has suggested a change to your context.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposalsReview => 'Review';
+
+  @override
+  String get proposalsReviewOne => 'Review the suggested change';
+
+  @override
+  String get proposalsAccept => 'Accept';
+
+  @override
+  String get proposalsAcceptSome => 'Accept the ticked changes';
+
+  @override
+  String get proposalsReject => 'Reject';
+
+  @override
+  String get proposalsAccepted => 'Saved as a new version of the section.';
+
+  @override
+  String get proposalsRejected => 'Left as it was.';
+
+  @override
+  String get proposalsStale =>
+      'You\'ve changed this section since the coach suggested this, so it can only be rejected.';
+
+  @override
+  String proposalsAdded(String line) {
+    return 'Added: $line';
+  }
+
+  @override
+  String proposalsRemoved(String line) {
+    return 'Removed: $line';
+  }
 }

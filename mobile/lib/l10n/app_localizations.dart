@@ -2127,6 +2127,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get usageSave;
+
+  /// No description provided for @proposalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested changes'**
+  String get proposalsTitle;
+
+  /// No description provided for @proposalsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting. When your coach suggests a change to your context, it shows here.'**
+  String get proposalsNone;
+
+  /// No description provided for @proposalsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your coach has suggested a change to your context.} other{Your coach has suggested {count} changes to your context.}}'**
+  String proposalsWaiting(int count);
+
+  /// No description provided for @proposalsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get proposalsReview;
+
+  /// No description provided for @proposalsReviewOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the suggested change'**
+  String get proposalsReviewOne;
+
+  /// No description provided for @proposalsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get proposalsAccept;
+
+  /// No description provided for @proposalsAcceptSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the ticked changes'**
+  String get proposalsAcceptSome;
+
+  /// No description provided for @proposalsReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get proposalsReject;
+
+  /// No description provided for @proposalsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a new version of the section.'**
+  String get proposalsAccepted;
+
+  /// No description provided for @proposalsRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Left as it was.'**
+  String get proposalsRejected;
+
+  /// No description provided for @proposalsStale.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve changed this section since the coach suggested this, so it can only be rejected.'**
+  String get proposalsStale;
+
+  /// No description provided for @proposalsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {line}'**
+  String proposalsAdded(String line);
+
+  /// No description provided for @proposalsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed: {line}'**
+  String proposalsRemoved(String line);
 }
 
 class _AppLocalizationsDelegate

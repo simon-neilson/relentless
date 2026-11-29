@@ -42,6 +42,17 @@ class CoachOutputView extends StatelessWidget {
           ]),
           chartBuilder: (chart) => ChartEmbed(chart: chart),
         ),
+        if ((output.proposals ?? const []).isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.push(AppRoutes.coachProposals),
+              icon: const Icon(LucideIcons.filePen),
+              label: Text(AppLocalizations.of(context).proposalsReviewOne),
+            ),
+          ),
+        ],
         if (uncited.isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s12),
           Text(

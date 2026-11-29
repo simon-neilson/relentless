@@ -5,6 +5,7 @@ import 'ask_screen.dart';
 import 'coach_data.dart';
 import 'coach_screen.dart';
 import 'output_screen.dart';
+import 'proposals_screen.dart';
 
 /// The Coach tab and the screens it opens, which keep the bottom bar.
 GoRoute coachRoute() => GoRoute(
@@ -31,5 +32,6 @@ GoRoute coachRoute() => GoRoute(
       ),
     ),
     GoRoute(path: 'weekly', builder: (_, _) => const WeeklyReviewScreen()),
+    GoRoute(path: 'proposals', builder: (_, _) => const ProposalsScreen()),
   ],
 );

@@ -528,5 +528,21 @@
   "usageTaskFeedback": "Reactions after logs",
   "usageTaskLine": "{calls, plural, =1{1 call} other{{calls} calls}} · {seconds} s each · {escalated}% escalated · {reused} reused",
   "@usageTaskLine": {"placeholders": {"calls": {"type": "int"}, "seconds": {"type": "String"}, "escalated": {"type": "int"}, "reused": {"type": "int"}}},
-  "usageSave": "Save"
+  "usageSave": "Save",
+  "proposalsTitle": "Suggested changes",
+  "proposalsNone": "Nothing waiting. When your coach suggests a change to your context, it shows here.",
+  "proposalsWaiting": "{count, plural, =1{Your coach has suggested a change to your context.} other{Your coach has suggested {count} changes to your context.}}",
+  "@proposalsWaiting": {"placeholders": {"count": {"type": "int"}}},
+  "proposalsReview": "Review",
+  "proposalsReviewOne": "Review the suggested change",
+  "proposalsAccept": "Accept",
+  "proposalsAcceptSome": "Accept the ticked changes",
+  "proposalsReject": "Reject",
+  "proposalsAccepted": "Saved as a new version of the section.",
+  "proposalsRejected": "Left as it was.",
+  "proposalsStale": "You've changed this section since the coach suggested this, so it can only be rejected.",
+  "proposalsAdded": "Added: {line}",
+  "@proposalsAdded": {"placeholders": {"line": {"type": "String"}}},
+  "proposalsRemoved": "Removed: {line}",
+  "@proposalsRemoved": {"placeholders": {"line": {"type": "String"}}}
 }

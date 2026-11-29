@@ -17,6 +17,7 @@ import '../shell/tab_page.dart';
 import 'coach_data.dart';
 import 'coach_output_view.dart';
 import 'live_run.dart';
+import 'proposals_screen.dart';
 
 /// The Coach tab (SPEC §7.4): today's briefing, written on the first open of
 /// the day (FR-COACH-01), then ask anything (FR-COACH-05), the weekly review
@@ -33,6 +34,7 @@ class CoachScreen extends ConsumerWidget {
       children: [
         if (today.value?.budget case final budget?)
           if (budget.state == BudgetStatusState.warning) _BudgetWarning(budget),
+        const _SuggestedChanges(),
         const BriefingCard(),
         const _AskCard(),
         const _WeeklyCard(),
@@ -138,6 +140,33 @@ class _BriefingCardState extends ConsumerState<BriefingCard> {
       ),
       _ => _Retry(message: l10n.coachBriefingFailed, onRetry: _write),
     };
+  }
+}
+
+/// Changes the coach has suggested to your context (FR-CTX-08), when there are any.
+class _SuggestedChanges extends ConsumerWidget {
+  const _SuggestedChanges();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final count = ref.watch(pendingEditsProvider).value?.length ?? 0;
+    if (count == 0) return const SizedBox.shrink();
+    return GlassCard(
+      child: Row(
+        children: [
+          const Icon(LucideIcons.filePen, color: TokenColors.accentLight),
+          const SizedBox(width: TokenSpace.s12),
+          Expanded(
+            child: Text(l10n.proposalsWaiting(count), style: TokenText.body),
+          ),
+          TextButton(
+            onPressed: () => context.push(AppRoutes.coachProposals),
+            child: Text(l10n.proposalsReview),
+          ),
+        ],
+      ),
+    );
   }
 }
 

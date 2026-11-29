@@ -25,6 +25,7 @@ abstract final class AppRoutes {
   static String coachReview(String id) => '$coach/reviews/$id';
   static String coachAnswer(String id) => '$coach/answers/$id';
   static const coachWeekly = '$coach/weekly';
+  static const coachProposals = '$coach/proposals';
 
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
