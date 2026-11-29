@@ -7,6 +7,7 @@ import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 
 import '../helpers/app_harness.dart';
+import '../helpers/fake_backend.dart';
 import '../helpers/fake_health_connect.dart';
 import '../helpers/goldens.dart';
 
@@ -60,6 +61,29 @@ void main() {
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/data_privacy.png'),
+    );
+  });
+
+  testWidgets('your coach, one section written', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    backend.sections[1].addAll({
+      'bodyMd': 'Reach 92 kg by the end of June, and keep my strength.',
+      'status': 'ACTIVE',
+      'updatedAt': '2026-11-20T02:00:00Z',
+    });
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your coach'));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_coach.png'),
     );
   });
 

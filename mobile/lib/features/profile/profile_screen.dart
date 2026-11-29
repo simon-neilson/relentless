@@ -28,8 +28,8 @@ class ProfileScreen extends StatelessWidget {
       (
         LucideIcons.sparkles,
         l10n.profileYourCoach,
-        route: null,
-        milestone: 'M3',
+        route: AppRoutes.yourCoach,
+        milestone: null,
       ),
       (
         LucideIcons.settings,

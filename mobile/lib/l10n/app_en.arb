@@ -297,5 +297,53 @@
   "hcBodyTemperature": "Body temperature",
   "hcVo2Max": "VO2 max",
   "hcBloodGlucose": "Blood glucose",
-  "hcHydration": "Hydration"
+  "hcHydration": "Hydration",
+  "coachIntro": "What your coach knows about you, one section at a time.",
+  "coachSectionNotStarted": "Not started",
+  "coachSectionDraft": "Draft",
+  "coachSectionActive": "Active",
+  "coachSectionArchived": "Archived",
+  "coachSectionUpdated": "Updated {date}",
+  "@coachSectionUpdated": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "coachSectionEmptyTitle": "Nothing here yet",
+  "coachSectionEmptyBody": "You'll be able to write this section, or build it in a guided interview, in a coming update.",
+  "coachSectionCoversHeading": "What goes here",
+  "coachSectionUsedForHeading": "Used for",
+  "coachSectionUsedForNone": "Nothing yet",
+  "coachSectionDatesHeading": "Active dates",
+  "coachSectionDatesAlways": "Always",
+  "coachSectionDatesFrom": "From {from}",
+  "@coachSectionDatesFrom": {
+    "placeholders": {
+      "from": {"type": "String"}
+    }
+  },
+  "coachSectionDatesUntil": "Until {to}",
+  "@coachSectionDatesUntil": {
+    "placeholders": {
+      "to": {"type": "String"}
+    }
+  },
+  "coachSectionDatesRange": "{from} to {to}",
+  "@coachSectionDatesRange": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "coachSectionMissing": "This section isn't available any more.",
+  "coachTaskAssistant": "Logging by chat or voice",
+  "coachTaskPhoto": "Photo logging",
+  "coachTaskBackfill": "Filling in past days",
+  "coachTaskImportMap": "File imports",
+  "coachTaskInterview": "Guided interview",
+  "coachTaskContextExtract": "Reading your uploads",
+  "coachTaskBriefing": "Daily briefing",
+  "coachTaskSessionReview": "Session reviews",
+  "coachTaskWeeklyReview": "Weekly review",
+  "coachTaskAsk": "Your questions"
 }

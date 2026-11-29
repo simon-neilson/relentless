@@ -1155,6 +1155,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hydration'**
   String get hcHydration;
+
+  /// No description provided for @coachIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What your coach knows about you, one section at a time.'**
+  String get coachIntro;
+
+  /// No description provided for @coachSectionNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get coachSectionNotStarted;
+
+  /// No description provided for @coachSectionDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get coachSectionDraft;
+
+  /// No description provided for @coachSectionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get coachSectionActive;
+
+  /// No description provided for @coachSectionArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get coachSectionArchived;
+
+  /// No description provided for @coachSectionUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {date}'**
+  String coachSectionUpdated(String date);
+
+  /// No description provided for @coachSectionEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get coachSectionEmptyTitle;
+
+  /// No description provided for @coachSectionEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll be able to write this section, or build it in a guided interview, in a coming update.'**
+  String get coachSectionEmptyBody;
+
+  /// No description provided for @coachSectionCoversHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What goes here'**
+  String get coachSectionCoversHeading;
+
+  /// No description provided for @coachSectionUsedForHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for'**
+  String get coachSectionUsedForHeading;
+
+  /// No description provided for @coachSectionUsedForNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet'**
+  String get coachSectionUsedForNone;
+
+  /// No description provided for @coachSectionDatesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Active dates'**
+  String get coachSectionDatesHeading;
+
+  /// No description provided for @coachSectionDatesAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get coachSectionDatesAlways;
+
+  /// No description provided for @coachSectionDatesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from}'**
+  String coachSectionDatesFrom(String from);
+
+  /// No description provided for @coachSectionDatesUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {to}'**
+  String coachSectionDatesUntil(String to);
+
+  /// No description provided for @coachSectionDatesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String coachSectionDatesRange(String from, String to);
+
+  /// No description provided for @coachSectionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This section isn\'t available any more.'**
+  String get coachSectionMissing;
+
+  /// No description provided for @coachTaskAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging by chat or voice'**
+  String get coachTaskAssistant;
+
+  /// No description provided for @coachTaskPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo logging'**
+  String get coachTaskPhoto;
+
+  /// No description provided for @coachTaskBackfill.
+  ///
+  /// In en, this message translates to:
+  /// **'Filling in past days'**
+  String get coachTaskBackfill;
+
+  /// No description provided for @coachTaskImportMap.
+  ///
+  /// In en, this message translates to:
+  /// **'File imports'**
+  String get coachTaskImportMap;
+
+  /// No description provided for @coachTaskInterview.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided interview'**
+  String get coachTaskInterview;
+
+  /// No description provided for @coachTaskContextExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your uploads'**
+  String get coachTaskContextExtract;
+
+  /// No description provided for @coachTaskBriefing.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily briefing'**
+  String get coachTaskBriefing;
+
+  /// No description provided for @coachTaskSessionReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Session reviews'**
+  String get coachTaskSessionReview;
+
+  /// No description provided for @coachTaskWeeklyReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly review'**
+  String get coachTaskWeeklyReview;
+
+  /// No description provided for @coachTaskAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Your questions'**
+  String get coachTaskAsk;
 }
 
 class _AppLocalizationsDelegate
