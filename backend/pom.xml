@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- The AI evals call Claude and cost money (SPEC §6.9): never in an ordinary test run. -->
+        <excludedGroups>eval</excludedGroups>
         <anthropic-java.version>3.14.0</anthropic-java.version>
         <google-cloud-kms.version>2.106.0</google-cloud-kms.version>
         <bouncycastle.version>1.87</bouncycastle.version>

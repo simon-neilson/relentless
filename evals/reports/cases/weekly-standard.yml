@@ -1,0 +1,10 @@
+name: weekly review follows the layout and always has the chart
+task: weekly_review
+fixtures: standard
+checks:
+  headings: [The week, Body and energy, Training, Next week]
+  maxWords: 450
+  chart: body-energy
+  minStatsCited: 4
+  noUncitedFigures: true
+  mentionsAll: [waist, weight, deficit, BMR]
