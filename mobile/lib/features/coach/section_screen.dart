@@ -17,11 +17,15 @@ import '../../ui/markdown_text.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'context_sections.dart';
+import 'coverage.dart';
+import 'coverage_checklist.dart';
 import 'section_drafts.dart';
 import 'section_settings.dart';
 
 /// One context section to read (FR-CTX-10, reading view): what it says, what
-/// belongs in it, which coaching it feeds (FR-CTX-05) and the dates it applies.
+/// belongs in it, its coverage checklist (FR-INT-05), which coaching it feeds
+/// (FR-CTX-05) and the dates it applies. A flag says when it's due for review
+/// (FR-CTX-07).
 ///
 /// From here the section can be edited, and made active, a draft again, or
 /// archived. Only active sections reach the coach.
@@ -154,6 +158,7 @@ class SectionScreen extends ConsumerWidget {
         ?.where((section) => section.id == sectionId)
         .firstOrNull;
     final hasDraft = ref.watch(sectionDraftProvider(sectionId)).value != null;
+    final coverage = coverageOf(ref.watch(contextCoverageProvider), sectionId);
 
     return ScreenBackground(
       child: Scaffold(
@@ -234,6 +239,7 @@ class SectionScreen extends ConsumerWidget {
               l10n,
               section,
               hasDraft: hasDraft,
+              coverage: coverage,
               onEdit: () => _edit(context),
               onChangeTasks: () => _changeTasks(context, ref, section),
               onChangeDates: () => _changeDates(context, ref, section),
@@ -257,6 +263,7 @@ class SectionScreen extends ConsumerWidget {
     AppLocalizations l10n,
     Section section, {
     required bool hasDraft,
+    required SectionCoverage? coverage,
     required VoidCallback onEdit,
     required VoidCallback onChangeTasks,
     required VoidCallback onChangeDates,
@@ -291,6 +298,25 @@ class SectionScreen extends ConsumerWidget {
         ],
       ),
       gap,
+      if (coverage?.stale ?? false) ...[
+        GlassCard(
+          padding: const EdgeInsets.all(TokenSpace.s14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const StaleFlag(),
+              const SizedBox(height: TokenSpace.s4),
+              Text(
+                l10n.coverageDueForReviewBody(
+                  coverage!.reviewIntervalDays ?? 0,
+                ),
+                style: TokenText.bodyS,
+              ),
+            ],
+          ),
+        ),
+        gap,
+      ],
       if (hasDraft) ...[
         GlassCard(
           padding: const EdgeInsets.fromLTRB(
@@ -359,6 +385,8 @@ class SectionScreen extends ConsumerWidget {
         onAction: onChangeDates,
       ),
       Text(_activeDates(l10n, section), style: TokenText.bodyS),
+      sectionGap,
+      CoverageChecklist(sectionId: sectionId),
     ];
   }
 

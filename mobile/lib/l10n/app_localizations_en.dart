@@ -895,4 +895,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachDatesOrder => 'The first day is after the last day.';
+
+  @override
+  String get coverageHeading => 'Checklist';
+
+  @override
+  String get coverageAddItem => 'Add item';
+
+  @override
+  String get coverageAddItemTitle => 'Add a checklist item';
+
+  @override
+  String get coverageItemLabel => 'What should this section cover?';
+
+  @override
+  String get coverageItemHint =>
+      'A hint for yourself and the interview (optional)';
+
+  @override
+  String get coverageItemCore => 'Core';
+
+  @override
+  String get coverageItemCoreHint => 'The section isn\'t complete without it';
+
+  @override
+  String get coverageNoItems =>
+      'This section has no checklist yet. Add the things it should cover.';
+
+  @override
+  String get coverageCantLoad => 'The checklist couldn\'t be loaded.';
+
+  @override
+  String get coverageCovered => 'Covered';
+
+  @override
+  String get coveragePartial => 'Partly covered';
+
+  @override
+  String get coverageSkipped => 'Skipped';
+
+  @override
+  String get coverageNotRelevant => 'Not relevant';
+
+  @override
+  String get coverageNotCovered => 'Not yet covered';
+
+  @override
+  String get coverageCore1 => 'Core';
+
+  @override
+  String get coverageUseful => 'Useful';
+
+  @override
+  String get coverageNote => 'Note (optional)';
+
+  @override
+  String get coverageSave => 'Save';
+
+  @override
+  String get coverageRemoveItem => 'Remove item';
+
+  @override
+  String get coverageDueForReview => 'Due for review';
+
+  @override
+  String coverageDueForReviewBody(int days) {
+    return 'This section hasn\'t changed in over $days days. Check it\'s still right, and update anything that has changed.';
+  }
+
+  @override
+  String coveragePercent(int percent) {
+    return '$percent% covered';
+  }
+
+  @override
+  String coverageCore(int covered, int total) {
+    return '$covered of $total core';
+  }
+
+  @override
+  String profileCoverage(int percent) {
+    return '$percent% of your context covered';
+  }
 }
