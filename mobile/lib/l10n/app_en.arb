@@ -79,7 +79,7 @@
   "privacyExport": "Export my data",
   "privacyExportBody": "A copy of everything Relentless holds about you, as a JSON file to save or send.",
   "privacyDelete": "Delete my account",
-  "privacyDeleteBody": "Removes your account and everything in it.",
+  "privacyDeleteBody": "Removes your account and its data.",
   "privacyDeleteTitle": "Delete your account?",
   "privacyDeleteWarning": "This deletes your account and all of its data for good. It can't be undone. Export your data first if you want a copy.\n\nEnter your password to confirm.",
   "privacyDeleteConfirm": "Delete account",

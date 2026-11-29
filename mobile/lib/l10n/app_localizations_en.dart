@@ -134,7 +134,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyDelete => 'Delete my account';
 
   @override
-  String get privacyDeleteBody => 'Removes your account and everything in it.';
+  String get privacyDeleteBody => 'Removes your account and its data.';
 
   @override
   String get privacyDeleteTitle => 'Delete your account?';

@@ -313,7 +313,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyDeleteBody.
   ///
   /// In en, this message translates to:
-  /// **'Removes your account and everything in it.'**
+  /// **'Removes your account and its data.'**
   String get privacyDeleteBody;
 
   /// No description provided for @privacyDeleteTitle.
