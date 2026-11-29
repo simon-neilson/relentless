@@ -72,7 +72,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     void theDietSheetComesInAsDailyTotalsThatCanBeSavedAndUndone() {
         TestUser user = Consents.consentedUser(api);
 
-        JsonNode job = upload(user, "diet.csv", DIET_CSV, HttpStatus.CREATED);
+        JsonNode job = upload(user, "diet.csv", DIET_CSV, HttpStatus.OK);
         assertThat(job.get("kind").stringValue()).isEqualTo("CSV");
         assertThat(job.get("status").stringValue()).isEqualTo("MAPPED");
         assertThat(job.get("mappingSource").stringValue()).isEqualTo("DETECTED");
@@ -161,7 +161,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     @Test
     void uploadingTheSameFileAgainReturnsTheSameImport() {
         TestUser user = Consents.consentedUser(api);
-        JsonNode first = upload(user, "diet.csv", DIET_CSV, HttpStatus.CREATED);
+        JsonNode first = upload(user, "diet.csv", DIET_CSV, HttpStatus.OK);
         JsonNode again = upload(user, "diet copy.csv", DIET_CSV, HttpStatus.OK);
 
         assertThat(id(again)).isEqualTo(id(first));
@@ -172,7 +172,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     @Test
     void reRunningAnImportAfterSavingItAddsNothing() {
         TestUser user = Consents.consentedUser(api);
-        JsonNode job = upload(user, "diet.csv", DIET_CSV, HttpStatus.CREATED);
+        JsonNode job = upload(user, "diet.csv", DIET_CSV, HttpStatus.OK);
         setMapping(user, job, "DAILY_TOTALS");
         JsonNode ready = run(user, id(job));
         api.post("/api/v1/drafts/" + ready.get("draftId").stringValue() + "/commit", user.accessToken(), null);
@@ -186,7 +186,7 @@ class ImportsIntegrationTest extends IntegrationTest {
 
         // A newer export of the same sheet brings in only the new day.
         String newer = DIET_CSV + "6/03/2025,2050,155,200,75,Muesli; burrito bowl; roast lamb,,,91.6,\n";
-        JsonNode next = upload(user, "diet-newer.csv", newer, HttpStatus.CREATED);
+        JsonNode next = upload(user, "diet-newer.csv", newer, HttpStatus.OK);
         setMapping(user, next, "DAILY_TOTALS");
         JsonNode draft = draft(user, run(user, id(next)));
         assertThat(draft.get("days")).hasSize(1);
@@ -200,7 +200,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     void anXlsxWorkbookIsReadAndItsGymGridIsLeftForTrain() throws IOException {
         TestUser user = Consents.consentedUser(api);
 
-        JsonNode job = upload(user, "Diet.xlsx", dietWorkbook(), HttpStatus.CREATED);
+        JsonNode job = upload(user, "Diet.xlsx", dietWorkbook(), HttpStatus.OK);
         assertThat(job.get("kind").stringValue()).isEqualTo("XLSX");
         assertThat(job.get("sheet").stringValue()).isEqualTo("Diet");
         assertThat(job.get("sheets").findValuesAsString("name")).containsExactly("Diet", "Gym");
@@ -229,7 +229,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     @Test
     void claudeProposesAMappingFromTheHeadersAndSamples() {
         TestUser user = Consents.consentedUser(api);
-        JsonNode job = upload(user, "my-food-log.csv", OTHER_CSV, HttpStatus.CREATED);
+        JsonNode job = upload(user, "my-food-log.csv", OTHER_CSV, HttpStatus.OK);
         assertThat(job.get("status").stringValue()).isEqualTo("NEEDS_MAPPING");
         assertThat(job.get("mapping").isNull()).isTrue();
 
@@ -286,7 +286,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     @Test
     void itemisingShowsTheCostFirstThenClaudeItemisesInTheBackground() {
         TestUser user = Consents.consentedUser(api);
-        JsonNode job = upload(user, "diet.csv", DIET_CSV, HttpStatus.CREATED);
+        JsonNode job = upload(user, "diet.csv", DIET_CSV, HttpStatus.OK);
 
         JsonNode mapped = setMapping(user, job, "ITEMISED");
         JsonNode estimate = mapped.get("estimate");
@@ -351,7 +351,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     @Test
     void textDiaryNotesAreReadAsDatedDaysAndItemised() {
         TestUser user = Consents.consentedUser(api);
-        JsonNode job = upload(user, "diary.txt", DIARY, HttpStatus.CREATED);
+        JsonNode job = upload(user, "diary.txt", DIARY, HttpStatus.OK);
         assertThat(job.get("kind").stringValue()).isEqualTo("TEXT");
         assertThat(job.get("status").stringValue()).isEqualTo("MAPPED");
         assertThat(job.get("headers").valueStream().map(JsonNode::stringValue)).containsExactly("Date", "Notes");
@@ -383,7 +383,7 @@ class ImportsIntegrationTest extends IntegrationTest {
     void anImportIsOnlyItsOwnersAndAnotherUserGetsTheirOwn() {
         TestUser owner = Consents.consentedUser(api);
         TestUser other = Consents.consentedUser(api);
-        JsonNode job = upload(owner, "diet.csv", DIET_CSV, HttpStatus.CREATED);
+        JsonNode job = upload(owner, "diet.csv", DIET_CSV, HttpStatus.OK);
 
         assertThat(api.get("/api/v1/imports/" + id(job), other.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(api.post(
@@ -396,7 +396,7 @@ class ImportsIntegrationTest extends IntegrationTest {
         assertThat(api.body(api.get("/api/v1/imports", other.accessToken())).get("imports"))
                 .isEmpty();
 
-        JsonNode theirs = upload(other, "diet.csv", DIET_CSV, HttpStatus.CREATED);
+        JsonNode theirs = upload(other, "diet.csv", DIET_CSV, HttpStatus.OK);
         assertThat(id(theirs)).isNotEqualTo(id(job));
         assertThat(ownerJdbc()
                         .queryForObject(

@@ -49,7 +49,7 @@ class ImportsClient {
 
   /// Upload a CSV, XLSX or text file to import
   ///
-  /// Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import.
+  /// Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import, with the same 200, so a client needs only one success status.
   Future<models.ImportView> postImports({
     Map<String, Object?> extra = const {
       "openapi.servers": [
