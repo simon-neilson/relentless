@@ -87,6 +87,12 @@ class SectionScreen extends ConsumerWidget {
                 tooltip: l10n.coachSectionEdit,
                 onPressed: () => _edit(context),
               ),
+              IconButton(
+                icon: const Icon(LucideIcons.history),
+                tooltip: l10n.coachSectionHistory,
+                onPressed: () =>
+                    context.push(AppRoutes.coachSectionHistory(sectionId)),
+              ),
               PopupMenuButton<UpdateSectionRequestStatus>(
                 icon: const Icon(LucideIcons.ellipsisVertical),
                 tooltip: l10n.coachSectionMoreActions,

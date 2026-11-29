@@ -786,4 +786,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachEditorTableSecond => 'Detail';
+
+  @override
+  String get coachSectionHistory => 'History';
+
+  @override
+  String get coachHistoryTitle => 'History';
+
+  @override
+  String coachHistoryVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get coachHistoryCurrent => 'Current';
+
+  @override
+  String get coachHistoryByYou => 'You';
+
+  @override
+  String get coachHistoryByCoach => 'Your coach, approved by you';
+
+  @override
+  String get coachHistoryRestore => 'Restore';
+
+  @override
+  String coachHistoryRestored(int version) {
+    return 'Restored as version $version';
+  }
+
+  @override
+  String get coachHistoryFirst => 'Where this section started.';
+
+  @override
+  String get coachHistoryNoTextChange => 'The text didn\'t change.';
+
+  @override
+  String coachHistoryTitleChange(String before, String after) {
+    return 'Title: $before → $after';
+  }
+
+  @override
+  String coachHistoryUnchanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines unchanged',
+      one: '1 line unchanged',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachHistoryAdded => 'Added:';
+
+  @override
+  String get coachHistoryRemoved => 'Removed:';
 }

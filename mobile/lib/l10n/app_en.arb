@@ -374,5 +374,40 @@
   "coachEditorTable": "Table",
   "coachEditorDate": "Insert a date",
   "coachEditorTableFirst": "Item",
-  "coachEditorTableSecond": "Detail"
+  "coachEditorTableSecond": "Detail",
+  "coachSectionHistory": "History",
+  "coachHistoryTitle": "History",
+  "coachHistoryVersion": "Version {version}",
+  "@coachHistoryVersion": {
+    "placeholders": {
+      "version": {"type": "int"}
+    }
+  },
+  "coachHistoryCurrent": "Current",
+  "coachHistoryByYou": "You",
+  "coachHistoryByCoach": "Your coach, approved by you",
+  "coachHistoryRestore": "Restore",
+  "coachHistoryRestored": "Restored as version {version}",
+  "@coachHistoryRestored": {
+    "placeholders": {
+      "version": {"type": "int"}
+    }
+  },
+  "coachHistoryFirst": "Where this section started.",
+  "coachHistoryNoTextChange": "The text didn't change.",
+  "coachHistoryTitleChange": "Title: {before} → {after}",
+  "@coachHistoryTitleChange": {
+    "placeholders": {
+      "before": {"type": "String"},
+      "after": {"type": "String"}
+    }
+  },
+  "coachHistoryUnchanged": "{count, plural, =1{1 line unchanged} other{{count} lines unchanged}}",
+  "@coachHistoryUnchanged": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "coachHistoryAdded": "Added:",
+  "coachHistoryRemoved": "Removed:"
 }

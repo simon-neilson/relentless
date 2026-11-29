@@ -1461,6 +1461,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Detail'**
   String get coachEditorTableSecond;
+
+  /// No description provided for @coachSectionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get coachSectionHistory;
+
+  /// No description provided for @coachHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get coachHistoryTitle;
+
+  /// No description provided for @coachHistoryVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String coachHistoryVersion(int version);
+
+  /// No description provided for @coachHistoryCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get coachHistoryCurrent;
+
+  /// No description provided for @coachHistoryByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get coachHistoryByYou;
+
+  /// No description provided for @coachHistoryByCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach, approved by you'**
+  String get coachHistoryByCoach;
+
+  /// No description provided for @coachHistoryRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get coachHistoryRestore;
+
+  /// No description provided for @coachHistoryRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored as version {version}'**
+  String coachHistoryRestored(int version);
+
+  /// No description provided for @coachHistoryFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Where this section started.'**
+  String get coachHistoryFirst;
+
+  /// No description provided for @coachHistoryNoTextChange.
+  ///
+  /// In en, this message translates to:
+  /// **'The text didn\'t change.'**
+  String get coachHistoryNoTextChange;
+
+  /// No description provided for @coachHistoryTitleChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Title: {before} → {after}'**
+  String coachHistoryTitleChange(String before, String after);
+
+  /// No description provided for @coachHistoryUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line unchanged} other{{count} lines unchanged}}'**
+  String coachHistoryUnchanged(int count);
+
+  /// No description provided for @coachHistoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added:'**
+  String get coachHistoryAdded;
+
+  /// No description provided for @coachHistoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed:'**
+  String get coachHistoryRemoved;
 }
 
 class _AppLocalizationsDelegate
