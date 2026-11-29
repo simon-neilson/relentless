@@ -9,12 +9,13 @@ import java.util.UUID;
  * Where a finished session's calories go: an activity entry for the day, so it feeds the energy
  * balance straight away (FR-TRN-14).
  *
- * <p><b>Seam to M4.</b> M4 owns the entries model and {@code activity_entry}. Until its service is on
- * {@code main}, {@link UnwiredTrainingActivities} stands in and records nothing; replace that bean
- * with an adapter over M4's activity service. Calls run inside a transaction already bound to the
- * user.
+ * <p>{@link LoggedTrainingActivities} writes it through the entries service. Calls run inside a
+ * transaction already bound to the user.
  */
 public interface TrainingActivities {
+
+    /** The activity type a gym session is logged as. */
+    String GYM = "gym";
 
     /**
      * Records or replaces the activity entry for a session. Idempotent on {@code sessionId}.

@@ -6,6 +6,7 @@ import app.relentless.consent.ConsentService;
 import app.relentless.history.ChangeOrigin;
 import app.relentless.history.Changeset;
 import app.relentless.history.ChangesetService;
+import app.relentless.library.LibraryService;
 import app.relentless.settings.SettingsService;
 import app.relentless.sync.SyncApi.DeviceDayTotals;
 import app.relentless.sync.SyncApi.ExerciseRecord;
@@ -98,6 +99,7 @@ public class SyncIngestService {
     private final ChangesetService changesets;
     private final WorkoutSessions workouts;
     private final EstimatedBmr estimatedBmr;
+    private final LibraryService library;
     private final SettingsService settings;
     private final ConsentService consents;
     private final ProfileService profiles;
@@ -119,6 +121,7 @@ public class SyncIngestService {
             ChangesetService changesets,
             WorkoutSessions workouts,
             EstimatedBmr estimatedBmr,
+            LibraryService library,
             SettingsService settings,
             ConsentService consents,
             ProfileService profiles,
@@ -138,6 +141,7 @@ public class SyncIngestService {
         this.changesets = changesets;
         this.workouts = workouts;
         this.estimatedBmr = estimatedBmr;
+        this.library = library;
         this.settings = settings;
         this.consents = consents;
         this.profiles = profiles;
@@ -472,15 +476,15 @@ public class SyncIngestService {
                 new DeviceProvenance(record.dataOrigin(), record.device()));
 
         ExternalRef ref = existing.orElseGet(() -> new ExternalRef(batch.userId, type.key(), record.externalId()));
+        ref.setActiveKcal(exercise.activeKcal());
         if (existing.isPresent() && ref.getLink() == RefLink.ATTACHED) {
             workouts.attach(batch.userId, ref.getEntityId(), exercise);
             pointExercise(ref, WORKOUT, ref.getEntityId(), RefLink.ATTACHED, record);
             batch.updated++;
             return;
         }
-        // INTEGRATION(M7): a workout finished after its watch session synced isn't linked here, as the
-        // record comes again only if it changes. When a workout finishes, look for an external_ref of
-        // type exercise, link own, that OverlapRules.sameSession matches, and move it onto the workout.
+        // A workout that finishes after its watch session synced takes the session over then
+        // (WatchWorkoutLinks.claim), since the record comes again only if it changes.
         Optional<LoggedWorkout> workout = workouts.overlapping(batch.userId, record.startAt(), record.endAt()).stream()
                 .filter(w -> OverlapRules.sameSession(w.startedAt(), w.endedAt(), record.startAt(), record.endAt()))
                 .findFirst();
@@ -499,6 +503,17 @@ public class SyncIngestService {
         } else {
             batch.create(exercise, id -> pointExercise(ref, ACTIVITY_ENTRY, id, RefLink.OWN, record));
             batch.created++;
+            // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
+            Double activeKcal = exercise.activeKcal();
+            if (activeKcal != null) {
+                library.observeMatching(
+                        batch.userId,
+                        LoggedEntries.exerciseName(exercise),
+                        LoggedEntries.activityType(exercise.exerciseType()),
+                        BigDecimal.valueOf(activeKcal),
+                        BigDecimal.valueOf(exercise.durationMinutes()),
+                        true);
+            }
         }
     }
 

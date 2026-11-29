@@ -34,9 +34,6 @@ class SyncIntegrationTest extends IntegrationTest {
     private static final String SAMSUNG = "com.sec.android.app.shealth";
 
     @Autowired
-    private FakeWorkouts workouts;
-
-    @Autowired
     private GetSyncStatusTool tool;
 
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
@@ -338,13 +335,8 @@ class SyncIntegrationTest extends IntegrationTest {
     void aWatchSessionOverlappingALoggedWorkoutAttachesToIt() {
         TestUser user = consentedUser();
         Instant start = now.minus(Duration.ofHours(3));
-        UUID workout = workouts.log(user.id(), start, start.plus(Duration.ofMinutes(60)));
-        sync(
-                user,
-                batch(
-                        "measurements",
-                        List.of(measurement(
-                                "basalMetabolicRate", "b-1", "v1", start.minus(Duration.ofDays(1)), 2400))));
+        String workout = workout(user, start, start.plus(Duration.ofMinutes(60)));
+        sync(user, bmr(start));
 
         JsonNode result = sync(
                 user,
@@ -365,10 +357,13 @@ class SyncIntegrationTest extends IntegrationTest {
 
         assertThat(result.get("attached").intValue()).isEqualTo(1);
         assertThat(result.get("created").intValue()).isEqualTo(1);
-        // 400 total over an hour, less an hour's basal (100 of 2,400 a day).
-        assertThat(workouts.attachedTo(workout).activeKcal()).isEqualTo(300.0);
-        assertThat(workouts.attachedTo(workout).avgHeartRate()).isEqualTo(128.0);
-        assertThat(entries(user).stream().filter(e -> !"measurement".equals(kindOf(e))))
+        // 400 total over an hour, less an hour's basal (100 of 2,400 a day), on the workout and its entry.
+        JsonNode summary = workoutSummary(user, workout);
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(300);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
+        assertThat(gymEntry(user).get("activity").get("activeKcal").intValue()).isEqualTo(300);
+        assertThat(gymEntry(user).get("provenance").stringValue()).isEqualTo("PRECISE");
+        assertThat(entries(user).stream().filter(e -> !"measurement".equals(kindOf(e)) && !isWorkout(e)))
                 .singleElement()
                 .satisfies(e -> {
                     assertThat(e.get("description").stringValue()).isEqualTo("Strength training");
@@ -378,11 +373,51 @@ class SyncIntegrationTest extends IntegrationTest {
                             .contains("Heart rate average 128, range 70 to 161 bpm");
                 });
 
+        // The watch session deleted: the workout goes back to an estimate.
         sync(user, batch("deletions", List.of(Map.of("externalId", "e-gym"))));
-        assertThat(workouts.attachedTo(workout)).isNull();
+        assertThat(workoutSummary(user, workout).get("kcalSource").stringValue())
+                .isEqualTo("DEFAULT");
     }
 
-    // --- The registry's switches (FR-DEV-02) ---
+    @Test
+    void aWorkoutFinishedAfterItsWatchSessionSyncedTakesItOver() {
+        TestUser user = consentedUser();
+        Instant start = now.minus(Duration.ofHours(3));
+        sync(user, bmr(start));
+        String workout = startWorkout(user, start);
+        Map<String, Object> gym =
+                exercise("e-gym", "v1", start.plus(Duration.ofMinutes(5)), start.plus(Duration.ofMinutes(65)));
+
+        // Synced while the workout was still going: an activity of its own, for now.
+        assertThat(sync(user, batch("exercises", List.of(gym))).get("created").intValue())
+                .isEqualTo(1);
+        assertThat(entries(user).stream()
+                        .filter(e ->
+                                "Strength training".equals(e.get("description").stringValue())))
+                .hasSize(1);
+
+        finishWorkout(user, workout, start.plus(Duration.ofMinutes(60)));
+
+        // The workout took it over: its calories, and no second activity.
+        JsonNode summary = workoutSummary(user, workout);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(300);
+        assertThat(entries(user).stream().filter(e -> !"measurement".equals(kindOf(e))))
+                .singleElement()
+                .satisfies(e -> assertThat(isWorkout(e)).isTrue());
+        // The same record again changes nothing, and a new version updates the workout.
+        assertThat(sync(user, batch("exercises", List.of(gym))).get("unchanged").intValue())
+                .isEqualTo(1);
+        Map<String, Object> longer = new java.util.HashMap<>(gym);
+        longer.put("version", "v2");
+        longer.put("totalKcal", 500.0);
+        assertThat(sync(user, batch("exercises", List.of(longer)))
+                        .get("updated")
+                        .intValue())
+                .isEqualTo(1);
+        assertThat(workoutSummary(user, workout).get("activeKcal").intValue()).isEqualTo(400);
+        assertThat(gymEntry(user).get("activity").get("activeKcal").intValue()).isEqualTo(400);
+    }
 
     @Test
     void typesSwitchedOffAreSkippedAndNutritionIsNeverImported() {
@@ -718,6 +753,54 @@ class SyncIntegrationTest extends IntegrationTest {
 
     private TestUser consentedUser() {
         return Consents.consentedUser(api);
+    }
+
+    /** A Health Connect BMR for the day before, so the device's total less the BMR share is the active burn. */
+    private static Map<String, Object> bmr(Instant start) {
+        return batch(
+                "measurements",
+                List.of(measurement("basalMetabolicRate", "b-1", "v1", start.minus(Duration.ofDays(1)), 2400)));
+    }
+
+    private String startWorkout(TestUser user, Instant start) {
+        MvcTestResult started = api.post(
+                "/api/v1/workouts",
+                user.accessToken(),
+                Map.of("id", UUID.randomUUID().toString(), "name", "Gym", "startedAt", start.toString()));
+        assertThat(started).hasStatus(HttpStatus.CREATED);
+        return api.body(started).get("id").stringValue();
+    }
+
+    private void finishWorkout(TestUser user, String workout, Instant end) {
+        assertThat(api.post(
+                        "/api/v1/workouts/" + workout + "/finish",
+                        user.accessToken(),
+                        Map.of("endedAt", end.toString())))
+                .hasStatusOk();
+    }
+
+    /** A workout logged in the app, from start to end. */
+    private String workout(TestUser user, Instant start, Instant end) {
+        String id = startWorkout(user, start);
+        finishWorkout(user, id, end);
+        return id;
+    }
+
+    private JsonNode workoutSummary(TestUser user, String workout) {
+        return api.body(api.get("/api/v1/workouts/" + workout, user.accessToken()))
+                .get("summary");
+    }
+
+    /** The finished workout's own activity entry. */
+    private JsonNode gymEntry(TestUser user) {
+        return entries(user).stream()
+                .filter(SyncIntegrationTest::isWorkout)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static boolean isWorkout(JsonNode entry) {
+        return "WORKOUT".equals(entry.get("source").stringValue());
     }
 
     /** Every entry that isn't deleted, from the last 300 days to tomorrow. */

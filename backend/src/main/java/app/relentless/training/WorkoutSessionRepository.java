@@ -29,4 +29,8 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
 
     /** Whether the user has a session of this name, ignoring case, at any time. */
     boolean existsByUserIdAndNameIgnoreCase(UUID userId, String name);
+
+    /** Sessions of a status that started before {@code to} and ended after {@code from}. */
+    List<WorkoutSession> findByUserIdAndStatusAndStartedAtBeforeAndEndedAtAfter(
+            UUID userId, WorkoutStatus status, Instant to, Instant from);
 }

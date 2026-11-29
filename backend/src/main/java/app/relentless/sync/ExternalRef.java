@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -53,6 +54,9 @@ public class ExternalRef extends AbstractEntity {
     private @Nullable String dataOrigin;
 
     private @Nullable String device;
+
+    /** A watch exercise session's active kcal; null for other records. */
+    private @Nullable BigDecimal activeKcal;
 
     protected ExternalRef() {}
 
@@ -129,5 +133,13 @@ public class ExternalRef extends AbstractEntity {
 
     public @Nullable String getDevice() {
         return device;
+    }
+
+    public @Nullable BigDecimal getActiveKcal() {
+        return activeKcal;
+    }
+
+    void setActiveKcal(@Nullable Double kcal) {
+        this.activeKcal = kcal == null ? null : BigDecimal.valueOf(kcal);
     }
 }

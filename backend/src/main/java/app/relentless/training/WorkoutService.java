@@ -6,6 +6,7 @@ import static app.relentless.training.TrainingProblems.problem;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
+import app.relentless.library.LibraryService;
 import app.relentless.settings.SettingsService;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -50,6 +51,7 @@ public class WorkoutService {
     private final Bodyweights bodyweights;
     private final WatchSessions watch;
     private final TrainingActivities activities;
+    private final LibraryService library;
     private final SettingsService settings;
     private final ConsentService consents;
     private final RowLevelSecurity rowLevelSecurity;
@@ -69,6 +71,7 @@ public class WorkoutService {
             Bodyweights bodyweights,
             WatchSessions watch,
             TrainingActivities activities,
+            LibraryService library,
             SettingsService settings,
             ConsentService consents,
             RowLevelSecurity rowLevelSecurity,
@@ -86,6 +89,7 @@ public class WorkoutService {
         this.bodyweights = bodyweights;
         this.watch = watch;
         this.activities = activities;
+        this.library = library;
         this.settings = settings;
         this.consents = consents;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -633,34 +637,46 @@ public class WorkoutService {
     }
 
     private void recordCalories(UUID userId, WorkoutSession session) {
+        recordCalories(userId, session, true);
+    }
+
+    /**
+     * The session's active kcal (FR-TRN-14): the watch's, when a watch session overlaps it, or else
+     * an estimate from its length, as its activity entry for the day.
+     *
+     * @param fromWatch false to leave the watch out, when its session was taken off
+     */
+    private void recordCalories(UUID userId, WorkoutSession session, boolean fromWatch) {
         long minutes =
                 Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
-        Optional<Integer> fromWatch = watch.overlappingActiveKcal(userId, session.getStartedAt(), session.getEndedAt());
-        int kcal;
-        KcalSource source;
-        if (fromWatch.isPresent()) {
-            kcal = fromWatch.get();
-            source = KcalSource.WATCH;
-        } else {
-            List<SessionCalories.Recorded> recorded =
-                    history.finishedBefore(userId, session.getStartedAt(), session.getId()).stream()
-                            .filter(s -> s.getKcalSource() == KcalSource.WATCH
-                                    && s.getActiveKcal() != null
-                                    && s.getEndedAt() != null)
-                            .filter(s -> ExerciseService.normal(s.getName())
-                                    .equals(ExerciseService.normal(session.getName())))
-                            .map(s -> new SessionCalories.Recorded(
-                                    Duration.between(s.getStartedAt(), s.getEndedAt())
-                                            .toMinutes(),
-                                    s.getActiveKcal()))
-                            .toList();
-            BigDecimal learned = SessionCalories.learnedRate(recorded);
-            source = learned == null ? KcalSource.DEFAULT : KcalSource.LEARNED;
-            BigDecimal rate = learned != null
-                    ? learned
-                    : settings.value(userId, "training.defaultKcalPerMin").decimalValue();
-            kcal = SessionCalories.estimate(minutes, rate);
+        Optional<Integer> watched = fromWatch
+                ? watch.claim(userId, session.getId(), session.getStartedAt(), session.getEndedAt())
+                : Optional.empty();
+        if (watched.isPresent()) {
+            saveCalories(userId, session, minutes, watched.get(), KcalSource.WATCH);
+            return;
         }
+        List<SessionCalories.Recorded> recorded =
+                history.finishedBefore(userId, session.getStartedAt(), session.getId()).stream()
+                        .filter(s -> s.getKcalSource() == KcalSource.WATCH
+                                && s.getActiveKcal() != null
+                                && s.getEndedAt() != null)
+                        .filter(s ->
+                                ExerciseService.normal(s.getName()).equals(ExerciseService.normal(session.getName())))
+                        .map(s -> new SessionCalories.Recorded(
+                                Duration.between(s.getStartedAt(), s.getEndedAt())
+                                        .toMinutes(),
+                                s.getActiveKcal()))
+                        .toList();
+        BigDecimal learned = SessionCalories.learnedRate(recorded);
+        KcalSource source = learned == null ? KcalSource.DEFAULT : KcalSource.LEARNED;
+        BigDecimal rate = learned != null
+                ? learned
+                : settings.value(userId, "training.defaultKcalPerMin").decimalValue();
+        saveCalories(userId, session, minutes, SessionCalories.estimate(minutes, rate), source);
+    }
+
+    private void saveCalories(UUID userId, WorkoutSession session, long minutes, int kcal, KcalSource source) {
         UUID entry = activities
                 .record(
                         userId,
@@ -677,6 +693,34 @@ public class WorkoutService {
                 .orElse(null);
         session.setCalories(kcal, source, entry);
         sessions.saveAndFlush(session);
+        if (source == KcalSource.WATCH) {
+            // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
+            library.observeMatching(
+                    userId,
+                    session.getName(),
+                    TrainingActivities.GYM,
+                    BigDecimal.valueOf(kcal),
+                    BigDecimal.valueOf(minutes),
+                    true);
+        }
+    }
+
+    /** A watch session synced after the workout finished: its calories replace the estimate. */
+    void attachWatch(UUID userId, UUID workoutId, Double activeKcal) {
+        WorkoutSession session = load(userId, workoutId);
+        if (!session.isFinished() || activeKcal == null) {
+            return;
+        }
+        long minutes =
+                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
+        saveCalories(userId, session, minutes, (int) Math.round(activeKcal), KcalSource.WATCH);
+    }
+
+    /** The watch session was deleted or its data removed: back to an estimate. */
+    void detachWatch(UUID userId, UUID workoutId) {
+        sessions.findByIdAndUserId(workoutId, userId)
+                .filter(WorkoutSession::isFinished)
+                .ifPresent(session -> recordCalories(userId, session, false));
     }
 
     // --- The overview ---
