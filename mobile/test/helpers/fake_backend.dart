@@ -57,12 +57,30 @@ class FakeBackend implements HttpClientAdapter {
           'custom': false,
         },
     ];
-    for (final section in sections) {
-      handlers['PATCH /api/v1/context/sections/${section['id']}'] = (request) =>
-          _changeSection(section, request);
-    }
+    sections.forEach(_serveSection);
     handlers.addAll({
       'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
+      'POST /api/v1/context/sections': (request) {
+        final section = <String, Object?>{
+          'id':
+              '5e0c7a10-0000-4000-8000-${'${sections.length}'.padLeft(12, '0')}',
+          'type': 'custom_${sections.length}',
+          'title': ((request.body! as Map)['title'] as String).trim(),
+          'covers': null,
+          'bodyMd': '',
+          'status': 'DRAFT',
+          'validFrom': null,
+          'validTo': null,
+          'taskScope': <String>[],
+          'version': 1,
+          'updatedAt': '2026-11-29T02:00:00Z',
+          'sensitive': false,
+          'custom': true,
+        };
+        sections.add(section);
+        _serveSection(section);
+        return json(201, section);
+      },
       'GET /api/v1/me': (_) => json(200, profile),
       'PATCH /api/v1/me': (request) {
         profile.addAll(request.body! as Map<String, Object?>);
@@ -176,6 +194,7 @@ class FakeBackend implements HttpClientAdapter {
   /// The signed-in user's profile, as `GET /api/v1/me` returns it.
   late Map<String, Object?> profile;
   late Map<String, Object?> _settings;
+  final _history = <String, List<Map<String, Object?>>>{};
   int _issued = 0;
 
   /// Requests sent to [key], such as `POST /api/v1/auth/refresh`.
@@ -211,6 +230,26 @@ class FakeBackend implements HttpClientAdapter {
     };
   }
 
+  /// Answers the requests about one section: change, history, restore, delete.
+  void _serveSection(Map<String, Object?> section) {
+    final path = '/api/v1/context/sections/${section['id']}';
+    handlers['PATCH $path'] = (request) => _changeSection(section, request);
+    handlers['GET $path/versions'] = (_) =>
+        json(200, {'versions': _versionsOf(section).reversed.toList()});
+    // A handful of versions is plenty for a test to restore from.
+    for (var version = 1; version <= 9; version++) {
+      handlers['POST $path/versions/$version/restore'] = (_) =>
+          _restoreSection(section, version);
+    }
+    handlers['DELETE $path'] = (_) {
+      if (section['custom'] != true) {
+        return problem(409, 'A default section can be archived, not deleted.');
+      }
+      sections.remove(section);
+      return ResponseBody.fromString('', 204);
+    };
+  }
+
   /// Saves a change to a section as the backend does: only from the current
   /// version, as a new version, and never active with nothing in it.
   ResponseBody _changeSection(
@@ -229,14 +268,76 @@ class FakeBackend implements HttpClientAdapter {
         body.trim().isEmpty) {
       return problem(400, 'Write something before making the section active.');
     }
+    _versionsOf(section);
     section.addAll({
-      for (final key in ['title', 'bodyMd', 'status'])
+      for (final key in ['title', 'bodyMd', 'status', 'taskScope'])
         if (changes[key] != null) key: changes[key],
+      // Both dates are set together; one left out is cleared.
+      if (changes['validity'] case final Map<String, Object?> validity) ...{
+        'validFrom': validity['from'],
+        'validTo': validity['to'],
+      },
       'version': (section['version']! as int) + 1,
       'updatedAt': '2026-11-29T03:00:00Z',
     });
+    _versionsOf(section).add(_snapshot(section));
     return json(200, section);
   }
+
+  /// Saves new text to the section at [index], as the app's editor would:
+  /// for tests that need a section with some history.
+  void saveSection(int index, String bodyMd) {
+    final section = sections[index];
+    _changeSection(
+      section,
+      FakeRequest(
+        RequestOptions(
+          method: 'PATCH',
+          path: '/api/v1/context/sections/${section['id']}',
+          data: {'expectedVersion': section['version'], 'bodyMd': bodyMd},
+        ),
+      ),
+    );
+  }
+
+  /// Brings an earlier version's title and text back as a new version.
+  ResponseBody _restoreSection(Map<String, Object?> section, int version) {
+    final earlier = _versionsOf(section)
+        .where((snapshot) => snapshot['version'] == version)
+        .firstOrNull;
+    if (earlier == null) return problem(404, 'No such version');
+    section.addAll({
+      'title': earlier['title'],
+      'bodyMd': earlier['bodyMd'],
+      'version': (section['version']! as int) + 1,
+      'updatedAt': '2026-11-29T04:00:00Z',
+    });
+    _versionsOf(section).add(_snapshot(section));
+    return json(200, section);
+  }
+
+  /// The section's history, oldest first. It starts with the section as it is
+  /// when first asked, as the backend's does.
+  List<Map<String, Object?>> _versionsOf(Map<String, Object?> section) =>
+      _history.putIfAbsent(
+        section['id']! as String,
+        () => [_snapshot(section)],
+      );
+
+  static Map<String, Object?> _snapshot(Map<String, Object?> section) => {
+    for (final key in [
+      'version',
+      'title',
+      'bodyMd',
+      'status',
+      'validFrom',
+      'validTo',
+      'taskScope',
+    ])
+      key: section[key],
+    'changedBy': 'USER',
+    'changedAt': section['updatedAt'],
+  };
 
   Map<String, Object?> _consents() => {
     'complete': consents.every((consent) => consent['current'] == true),

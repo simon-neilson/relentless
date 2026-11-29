@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
@@ -17,6 +18,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'context_sections.dart';
 import 'section_drafts.dart';
+import 'section_settings.dart';
 
 /// One context section to read (FR-CTX-10, reading view): what it says, what
 /// belongs in it, which coaching it feeds (FR-CTX-05) and the dates it applies.
@@ -29,15 +31,16 @@ class SectionScreen extends ConsumerWidget {
   final String sectionId;
 
   static final _shownDate = DateFormat('d MMM yyyy');
+  static final _isoDate = DateFormat('yyyy-MM-dd');
 
   void _edit(BuildContext context) =>
       context.push(AppRoutes.coachSectionEdit(sectionId));
 
-  Future<void> _setStatus(
+  /// Saves a change to the section, and says why in a snackbar if it fails.
+  Future<void> _save(
     BuildContext context,
     WidgetRef ref,
-    Section section,
-    UpdateSectionRequestStatus status,
+    UpdateSectionRequest change,
   ) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -45,13 +48,95 @@ class SectionScreen extends ConsumerWidget {
       await ref
           .read(apiProvider)
           .context
-          .patchContextSectionsById(
-            id: sectionId,
-            body: UpdateSectionRequest(
-              expectedVersion: section.version ?? 1,
-              status: status,
-            ),
-          );
+          .patchContextSectionsById(id: sectionId, body: change);
+      ref.invalidate(contextSectionsProvider);
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
+  Future<void> _changeTasks(
+    BuildContext context,
+    WidgetRef ref,
+    Section section,
+  ) async {
+    final tasks = await showTaskScopeDialog(
+      context,
+      current: section.taskScope ?? const [],
+    );
+    if (tasks == null || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      UpdateSectionRequest(
+        expectedVersion: section.version ?? 1,
+        taskScope: tasks,
+      ),
+    );
+  }
+
+  Future<void> _changeDates(
+    BuildContext context,
+    WidgetRef ref,
+    Section section,
+  ) async {
+    DateTime? parsed(String? isoDate) =>
+        isoDate == null ? null : DateTime.parse(isoDate);
+    String? sent(DateTime? date) => date == null ? null : _isoDate.format(date);
+
+    final dates = await showActiveDatesDialog(
+      context,
+      current: (from: parsed(section.validFrom), to: parsed(section.validTo)),
+      today: DateUtils.dateOnly(ref.read(clockProvider)()),
+    );
+    if (dates == null || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      UpdateSectionRequest(
+        expectedVersion: section.version ?? 1,
+        // Both dates are sent together; one left out is cleared.
+        validity: Validity(from: sent(dates.from), to: sent(dates.to)),
+      ),
+    );
+  }
+
+  /// Deletes a section of the user's own, once they confirm.
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    Section section,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.coachSectionDelete),
+        content: Text(l10n.coachSectionDeleteBody(section.title ?? '')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.coachSectionDeleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref
+          .read(apiProvider)
+          .context
+          .deleteContextSectionsById(id: sectionId);
+      await ref.read(sectionDraftStoreProvider).clear(sectionId);
+      router.pop();
       ref.invalidate(contextSectionsProvider);
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -87,28 +172,52 @@ class SectionScreen extends ConsumerWidget {
                 tooltip: l10n.coachSectionEdit,
                 onPressed: () => _edit(context),
               ),
-              PopupMenuButton<UpdateSectionRequestStatus>(
+              IconButton(
+                icon: const Icon(LucideIcons.history),
+                tooltip: l10n.coachSectionHistory,
+                onPressed: () =>
+                    context.push(AppRoutes.coachSectionHistory(sectionId)),
+              ),
+              PopupMenuButton<VoidCallback>(
                 icon: const Icon(LucideIcons.ellipsisVertical),
                 tooltip: l10n.coachSectionMoreActions,
-                onSelected: (status) =>
-                    _setStatus(context, ref, section, status),
-                itemBuilder: (_) => [
-                  if (section.status != SectionStatus.active)
-                    PopupMenuItem(
-                      value: UpdateSectionRequestStatus.active,
-                      child: Text(l10n.coachSectionMakeActive),
+                onSelected: (action) => action(),
+                itemBuilder: (_) {
+                  void setStatus(UpdateSectionRequestStatus status) => _save(
+                    context,
+                    ref,
+                    UpdateSectionRequest(
+                      expectedVersion: section.version ?? 1,
+                      status: status,
                     ),
-                  if (section.status != SectionStatus.draft)
-                    PopupMenuItem(
-                      value: UpdateSectionRequestStatus.draft,
-                      child: Text(l10n.coachSectionMakeDraft),
-                    ),
-                  if (section.status != SectionStatus.archived)
-                    PopupMenuItem(
-                      value: UpdateSectionRequestStatus.archived,
-                      child: Text(l10n.coachSectionArchive),
-                    ),
-                ],
+                  );
+                  return [
+                    if (section.status != SectionStatus.active)
+                      PopupMenuItem(
+                        value: () =>
+                            setStatus(UpdateSectionRequestStatus.active),
+                        child: Text(l10n.coachSectionMakeActive),
+                      ),
+                    if (section.status != SectionStatus.draft)
+                      PopupMenuItem(
+                        value: () =>
+                            setStatus(UpdateSectionRequestStatus.draft),
+                        child: Text(l10n.coachSectionMakeDraft),
+                      ),
+                    if (section.status != SectionStatus.archived)
+                      PopupMenuItem(
+                        value: () =>
+                            setStatus(UpdateSectionRequestStatus.archived),
+                        child: Text(l10n.coachSectionArchive),
+                      ),
+                    // Default sections can be archived, not deleted.
+                    if (section.custom ?? false)
+                      PopupMenuItem(
+                        value: () => _delete(context, ref, section),
+                        child: Text(l10n.coachSectionDelete),
+                      ),
+                  ];
+                },
               ),
             ],
           ],
@@ -126,6 +235,8 @@ class SectionScreen extends ConsumerWidget {
               section,
               hasDraft: hasDraft,
               onEdit: () => _edit(context),
+              onChangeTasks: () => _changeTasks(context, ref, section),
+              onChangeDates: () => _changeDates(context, ref, section),
             ),
             AsyncData() => [ErrorMessage(l10n.coachSectionMissing)],
             AsyncError(:final error) => [
@@ -147,6 +258,8 @@ class SectionScreen extends ConsumerWidget {
     Section section, {
     required bool hasDraft,
     required VoidCallback onEdit,
+    required VoidCallback onChangeTasks,
+    required VoidCallback onChangeDates,
   }) {
     const gap = SizedBox(height: TokenSpace.s10);
     const sectionGap = SizedBox(height: TokenSpace.s24);
@@ -226,8 +339,11 @@ class SectionScreen extends ConsumerWidget {
         Text(covers, style: TokenText.bodyS),
       ],
       sectionGap,
-      SectionLabel(l10n.coachSectionUsedForHeading),
-      gap,
+      _Heading(
+        l10n.coachSectionUsedForHeading,
+        action: l10n.coachSectionChangeTasks,
+        onAction: onChangeTasks,
+      ),
       if (tasks.isEmpty)
         Text(l10n.coachSectionUsedForNone, style: muted)
       else
@@ -237,8 +353,11 @@ class SectionScreen extends ConsumerWidget {
           children: [for (final task in tasks) _Pill(taskLabel(l10n, task))],
         ),
       sectionGap,
-      SectionLabel(l10n.coachSectionDatesHeading),
-      gap,
+      _Heading(
+        l10n.coachSectionDatesHeading,
+        action: l10n.coachSectionChangeDates,
+        onAction: onChangeDates,
+      ),
       Text(_activeDates(l10n, section), style: TokenText.bodyS),
     ];
   }
@@ -254,6 +373,25 @@ class SectionScreen extends ConsumerWidget {
       (null, final to?) => l10n.coachSectionDatesUntil(to),
       (null, null) => l10n.coachSectionDatesAlways,
     };
+  }
+}
+
+/// A section label with a button at the end of its line.
+class _Heading extends StatelessWidget {
+  const _Heading(this.label, {required this.action, required this.onAction});
+
+  final String label;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: SectionLabel(label)),
+        TextButton(onPressed: onAction, child: Text(action)),
+      ],
+    );
   }
 }
 

@@ -1461,6 +1461,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Detail'**
   String get coachEditorTableSecond;
+
+  /// No description provided for @coachSectionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get coachSectionHistory;
+
+  /// No description provided for @coachHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get coachHistoryTitle;
+
+  /// No description provided for @coachHistoryVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String coachHistoryVersion(int version);
+
+  /// No description provided for @coachHistoryCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get coachHistoryCurrent;
+
+  /// No description provided for @coachHistoryByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get coachHistoryByYou;
+
+  /// No description provided for @coachHistoryByCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach, approved by you'**
+  String get coachHistoryByCoach;
+
+  /// No description provided for @coachHistoryRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get coachHistoryRestore;
+
+  /// No description provided for @coachHistoryRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored as version {version}'**
+  String coachHistoryRestored(int version);
+
+  /// No description provided for @coachHistoryFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Where this section started.'**
+  String get coachHistoryFirst;
+
+  /// No description provided for @coachHistoryNoTextChange.
+  ///
+  /// In en, this message translates to:
+  /// **'The text didn\'t change.'**
+  String get coachHistoryNoTextChange;
+
+  /// No description provided for @coachHistoryTitleChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Title: {before} → {after}'**
+  String coachHistoryTitleChange(String before, String after);
+
+  /// No description provided for @coachHistoryUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line unchanged} other{{count} lines unchanged}}'**
+  String coachHistoryUnchanged(int count);
+
+  /// No description provided for @coachHistoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added:'**
+  String get coachHistoryAdded;
+
+  /// No description provided for @coachHistoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed:'**
+  String get coachHistoryRemoved;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @coachAddSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a section of your own'**
+  String get coachAddSection;
+
+  /// No description provided for @coachAddSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New section'**
+  String get coachAddSectionTitle;
+
+  /// No description provided for @coachAddSectionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get coachAddSectionAdd;
+
+  /// No description provided for @coachSectionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete section'**
+  String get coachSectionDelete;
+
+  /// No description provided for @coachSectionDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes “{title}” and its history for good.'**
+  String coachSectionDeleteBody(String title);
+
+  /// No description provided for @coachSectionDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get coachSectionDeleteConfirm;
+
+  /// No description provided for @coachSectionChangeTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Change tasks'**
+  String get coachSectionChangeTasks;
+
+  /// No description provided for @coachSectionChangeDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Change dates'**
+  String get coachSectionChangeDates;
+
+  /// No description provided for @coachDatesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'First day'**
+  String get coachDatesFrom;
+
+  /// No description provided for @coachDatesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day'**
+  String get coachDatesTo;
+
+  /// No description provided for @coachDatesNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get coachDatesNotSet;
+
+  /// No description provided for @coachDatesPickFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the first day'**
+  String get coachDatesPickFrom;
+
+  /// No description provided for @coachDatesPickTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the last day'**
+  String get coachDatesPickTo;
+
+  /// No description provided for @coachDatesClearFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the first day'**
+  String get coachDatesClearFrom;
+
+  /// No description provided for @coachDatesClearTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the last day'**
+  String get coachDatesClearTo;
+
+  /// No description provided for @coachDatesOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'The first day is after the last day.'**
+  String get coachDatesOrder;
 }
 
 class _AppLocalizationsDelegate

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -5,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -14,12 +17,34 @@ import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'context_sections.dart';
+import 'section_settings.dart';
 
 /// Your coach, from Profile (SPEC §7.4, FR-CTX-10): every context section as a
 /// card. Tapping one opens its reading view. Coverage meters and the stale
 /// flag join the cards when coverage checklists arrive.
 class YourCoachScreen extends ConsumerWidget {
   const YourCoachScreen({super.key});
+
+  /// Asks for a title, adds the section (FR-CTX-02), and opens it.
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final title = await showNewSectionDialog(context);
+    if (title == null) return;
+    try {
+      final created = await ref
+          .read(apiProvider)
+          .context
+          .postContextSections(body: CreateSectionRequest(title: title));
+      ref.invalidate(contextSectionsProvider);
+      unawaited(router.push(AppRoutes.coachSection(created.id!)));
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,6 +81,14 @@ class YourCoachScreen extends ConsumerWidget {
                   _SectionCard(section: section),
                   const SizedBox(height: TokenLayout.cardGap),
                 ],
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(LucideIcons.plus),
+                    label: Text(l10n.coachAddSection),
+                    onPressed: () => _add(context, ref),
+                  ),
+                ),
               ],
               AsyncError(:final error) => [
                 ErrorMessage(ApiProblem.from(error).message(l10n)),

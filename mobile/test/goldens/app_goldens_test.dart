@@ -149,6 +149,30 @@ void main() {
     );
   });
 
+  testWidgets('section history, with changes', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend()
+      ..saveSection(1, 'Reach 95 kg\nKeep my strength')
+      ..saveSection(1, 'Reach 92 kg\nKeep my strength\nSleep 8 hours');
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your coach'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Goals & phases'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('History'));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/section_history.png'),
+    );
+  });
+
   testWidgets('welcome tour, first step', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);

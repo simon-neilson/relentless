@@ -374,5 +374,62 @@
   "coachEditorTable": "Table",
   "coachEditorDate": "Insert a date",
   "coachEditorTableFirst": "Item",
-  "coachEditorTableSecond": "Detail"
+  "coachEditorTableSecond": "Detail",
+  "coachSectionHistory": "History",
+  "coachHistoryTitle": "History",
+  "coachHistoryVersion": "Version {version}",
+  "@coachHistoryVersion": {
+    "placeholders": {
+      "version": {"type": "int"}
+    }
+  },
+  "coachHistoryCurrent": "Current",
+  "coachHistoryByYou": "You",
+  "coachHistoryByCoach": "Your coach, approved by you",
+  "coachHistoryRestore": "Restore",
+  "coachHistoryRestored": "Restored as version {version}",
+  "@coachHistoryRestored": {
+    "placeholders": {
+      "version": {"type": "int"}
+    }
+  },
+  "coachHistoryFirst": "Where this section started.",
+  "coachHistoryNoTextChange": "The text didn't change.",
+  "coachHistoryTitleChange": "Title: {before} → {after}",
+  "@coachHistoryTitleChange": {
+    "placeholders": {
+      "before": {"type": "String"},
+      "after": {"type": "String"}
+    }
+  },
+  "coachHistoryUnchanged": "{count, plural, =1{1 line unchanged} other{{count} lines unchanged}}",
+  "@coachHistoryUnchanged": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "coachHistoryAdded": "Added:",
+  "coachHistoryRemoved": "Removed:",
+  "cancel": "Cancel",
+  "coachAddSection": "Add a section of your own",
+  "coachAddSectionTitle": "New section",
+  "coachAddSectionAdd": "Add",
+  "coachSectionDelete": "Delete section",
+  "coachSectionDeleteBody": "This deletes “{title}” and its history for good.",
+  "@coachSectionDeleteBody": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "coachSectionDeleteConfirm": "Delete",
+  "coachSectionChangeTasks": "Change tasks",
+  "coachSectionChangeDates": "Change dates",
+  "coachDatesFrom": "First day",
+  "coachDatesTo": "Last day",
+  "coachDatesNotSet": "Not set",
+  "coachDatesPickFrom": "Choose the first day",
+  "coachDatesPickTo": "Choose the last day",
+  "coachDatesClearFrom": "Clear the first day",
+  "coachDatesClearTo": "Clear the last day",
+  "coachDatesOrder": "The first day is after the last day."
 }

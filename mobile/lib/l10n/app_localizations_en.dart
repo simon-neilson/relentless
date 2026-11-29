@@ -786,4 +786,113 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachEditorTableSecond => 'Detail';
+
+  @override
+  String get coachSectionHistory => 'History';
+
+  @override
+  String get coachHistoryTitle => 'History';
+
+  @override
+  String coachHistoryVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get coachHistoryCurrent => 'Current';
+
+  @override
+  String get coachHistoryByYou => 'You';
+
+  @override
+  String get coachHistoryByCoach => 'Your coach, approved by you';
+
+  @override
+  String get coachHistoryRestore => 'Restore';
+
+  @override
+  String coachHistoryRestored(int version) {
+    return 'Restored as version $version';
+  }
+
+  @override
+  String get coachHistoryFirst => 'Where this section started.';
+
+  @override
+  String get coachHistoryNoTextChange => 'The text didn\'t change.';
+
+  @override
+  String coachHistoryTitleChange(String before, String after) {
+    return 'Title: $before → $after';
+  }
+
+  @override
+  String coachHistoryUnchanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines unchanged',
+      one: '1 line unchanged',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachHistoryAdded => 'Added:';
+
+  @override
+  String get coachHistoryRemoved => 'Removed:';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get coachAddSection => 'Add a section of your own';
+
+  @override
+  String get coachAddSectionTitle => 'New section';
+
+  @override
+  String get coachAddSectionAdd => 'Add';
+
+  @override
+  String get coachSectionDelete => 'Delete section';
+
+  @override
+  String coachSectionDeleteBody(String title) {
+    return 'This deletes “$title” and its history for good.';
+  }
+
+  @override
+  String get coachSectionDeleteConfirm => 'Delete';
+
+  @override
+  String get coachSectionChangeTasks => 'Change tasks';
+
+  @override
+  String get coachSectionChangeDates => 'Change dates';
+
+  @override
+  String get coachDatesFrom => 'First day';
+
+  @override
+  String get coachDatesTo => 'Last day';
+
+  @override
+  String get coachDatesNotSet => 'Not set';
+
+  @override
+  String get coachDatesPickFrom => 'Choose the first day';
+
+  @override
+  String get coachDatesPickTo => 'Choose the last day';
+
+  @override
+  String get coachDatesClearFrom => 'Clear the first day';
+
+  @override
+  String get coachDatesClearTo => 'Clear the last day';
+
+  @override
+  String get coachDatesOrder => 'The first day is after the last day.';
 }
