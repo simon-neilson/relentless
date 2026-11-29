@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,13 +19,16 @@ import '../../ui/section_label.dart';
 import 'chat_item.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
+import 'draft_review_sheet.dart';
 import 'day_data.dart';
 import 'favourites.dart';
+import 'gaps.dart';
 import 'log_chat.dart';
 import 'log_date.dart';
 import 'log_features.dart';
 import 'log_navigation.dart';
 import 'log_settings.dart';
+import 'photos.dart';
 import 'speech.dart';
 import 'undo.dart';
 import 'voice_session.dart';
@@ -50,6 +54,12 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     pause: () => Duration(milliseconds: _settings.voicePauseMs),
     onHeard: _heard,
   );
+
+  /// Photos to send with the next message (FR-FOOD-04).
+  List<Uint8List> _photos = const [];
+
+  /// The unlogged day the person put the prompt away for.
+  DateTime? _gapDismissed;
 
   LogChatController get _chat => ref.read(logChatProvider.notifier);
 
@@ -90,6 +100,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         );
       case OpenScreen(:final navigation):
         openCoachScreen(context, navigation);
+      case OpenDraft(:final draftId):
+        unawaited(showDraftReview(context, draftId));
     }
   }
 
@@ -97,9 +109,63 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       ref.read(logSettingsProvider).value ?? const LogSettings();
 
   void _send(String text) {
-    if (text.trim().isEmpty || ref.read(logChatProvider).sending) return;
+    if (ref.read(logChatProvider).sending) return;
+    if (_photos.isNotEmpty) {
+      final photos = _photos;
+      setState(() => _photos = const []);
+      _text.clear();
+      unawaited(_chat.sendPhotos(photos, text: text));
+      return;
+    }
+    if (text.trim().isEmpty) return;
     _text.clear();
     unawaited(_chat.send(text));
+  }
+
+  /// Takes a photo, or picks up to four from the gallery (FR-FOOD-04).
+  Future<void> _pickPhotos({required bool camera}) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final room = 4 - _photos.length;
+    if (room <= 0) return;
+    try {
+      final picked = await ref
+          .read(photoPickerProvider)
+          .pick(camera: camera, max: room);
+      if (!mounted || picked.isEmpty) return;
+      setState(() => _photos = [..._photos, ...picked].take(4).toList());
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.logPhotoFailed)));
+    }
+  }
+
+  /// An unlogged day: log to it, with the composer ready (FR-BACK-07).
+  void _fillDay(DateTime day) {
+    final l10n = AppLocalizations.of(context);
+    ref.read(logDateProvider.notifier).set(day);
+    _text.text = l10n.gapsPrefill;
+    _textFocus.requestFocus();
+  }
+
+  /// A run of unlogged days: start a back-fill and say what happened
+  /// (FR-BACK-03, FR-BACK-07).
+  Future<void> _fillRun(List<DateTime> days) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _chat.startBackfill();
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+      return;
+    }
+    final format = DateFormat('EEE d MMM');
+    _text.text = l10n.gapsRunPrefill(
+      format.format(days.first),
+      format.format(days.last),
+    );
+    _textFocus.requestFocus();
   }
 
   /// What was said: sent straight away, or put in the composer to edit
@@ -195,12 +261,35 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       child: Column(
         children: [
           const _Header(),
+          if (LogFeatures.gaps && chat.side == null)
+            GapsCard(
+              dismissed: _gapDismissed,
+              onDay: _fillDay,
+              onRun: _fillRun,
+              onDismiss: (day) => setState(() => _gapDismissed = day),
+            ),
           Expanded(child: _body(l10n, chat)),
+          if (chat.side case final side?)
+            _SideBanner(side: side, onStop: _chat.endSide),
           if (LogFeatures.voice) ListeningPanel(session: _voice),
           Composer(
             controller: _text,
             focusNode: _textFocus,
             mic: LogFeatures.voice ? MicButton(session: _voice) : null,
+            onCamera: LogFeatures.photos
+                ? () => _pickPhotos(camera: true)
+                : null,
+            onGallery: LogFeatures.photos
+                ? () => _pickPhotos(camera: false)
+                : null,
+            canSendEmpty: _photos.isNotEmpty,
+            attachments: _photos.isEmpty
+                ? null
+                : _PhotoTray(
+                    photos: _photos,
+                    onRemove: (index) =>
+                        setState(() => _photos = [..._photos]..removeAt(index)),
+                  ),
             dayLabel: dayLabel(l10n, day, today),
             backDated: day != today,
             onPickDay: _dayChip,
@@ -251,6 +340,112 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       itemCount: children.length,
       separatorBuilder: (_, _) => const SizedBox(height: TokenSpace.s12),
       itemBuilder: (_, index) => children[children.length - 1 - index],
+    );
+  }
+}
+
+/// Says the chat is in a photo or back-fill conversation, with Stop.
+class _SideBanner extends StatelessWidget {
+  const _SideBanner({required this.side, required this.onStop});
+
+  final SideConversation side;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s4,
+        TokenSpace.s8,
+        0,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            side.task == SideTask.backfill
+                ? LucideIcons.history
+                : LucideIcons.camera,
+            size: 16,
+            color: TokenColors.accentLight,
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(
+            child: SectionLabel(
+              side.task == SideTask.backfill
+                  ? l10n.logBackfillBanner
+                  : l10n.logPhotoBanner,
+              color: TokenColors.accentLight,
+            ),
+          ),
+          TextButton(onPressed: onStop, child: Text(l10n.logSideStop)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The photos about to be sent, each with a cross to take it out.
+class _PhotoTray extends StatelessWidget {
+  const _PhotoTray({required this.photos, required this.onRemove});
+
+  final List<Uint8List> photos;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        0,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s8,
+      ),
+      child: Row(
+        children: [
+          for (final (index, photo) in photos.indexed)
+            Padding(
+              padding: const EdgeInsets.only(right: TokenSpace.s8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Semantics(
+                    image: true,
+                    label: l10n.logPhotoNumber(index + 1),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(TokenRadius.chip),
+                      child: Image.memory(
+                        photo,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 56,
+                          height: 56,
+                          color: TokenColors.surfacePill,
+                          child: const Icon(LucideIcons.image),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: -14,
+                    right: -14,
+                    child: IconButton(
+                      tooltip: l10n.logRemovePhoto,
+                      iconSize: 16,
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () => onRemove(index),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

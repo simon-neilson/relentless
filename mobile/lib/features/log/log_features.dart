@@ -29,4 +29,11 @@ abstract final class LogFeatures {
   /// a compact composer (FR-NLI-01, FR-NLI-04). Off until it's been tried
   /// on the phone over the other tabs' screens.
   static const universalInput = false;
+
+  /// The composer's camera and gallery: photos of a meal or a label, then
+  /// the draft to confirm (FR-FOOD-04).
+  static const photos = true;
+
+  /// The card for recent days with nothing logged (FR-BACK-07).
+  static const gaps = true;
 }

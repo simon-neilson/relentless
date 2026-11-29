@@ -20,6 +20,10 @@ class Composer extends StatelessWidget {
     this.sending = false,
     this.mic,
     this.focusNode,
+    this.onCamera,
+    this.onGallery,
+    this.attachments,
+    this.canSendEmpty = false,
   });
 
   final TextEditingController controller;
@@ -43,6 +47,16 @@ class Composer extends StatelessWidget {
 
   /// The voice button, shown in place of Send while nothing is typed.
   final Widget? mic;
+
+  /// Take a photo, or pick some from the gallery (FR-FOOD-04, §7.4 Log).
+  final VoidCallback? onCamera;
+  final VoidCallback? onGallery;
+
+  /// Shown above the pill, such as the photos about to be sent.
+  final Widget? attachments;
+
+  /// Send works with nothing typed, as with photos attached.
+  final bool canSendEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +90,18 @@ class Composer extends StatelessWidget {
                       semanticLabel: l10n.logDayChipSemantics(dayLabel),
                       onTap: onPickDay,
                     ),
+                  if (onCamera case final onCamera?)
+                    IconButton(
+                      tooltip: l10n.logTakePhoto,
+                      icon: const Icon(LucideIcons.camera),
+                      onPressed: sending ? null : onCamera,
+                    ),
+                  if (onGallery case final onGallery?)
+                    IconButton(
+                      tooltip: l10n.logPickPhotos,
+                      icon: const Icon(LucideIcons.image),
+                      onPressed: sending ? null : onGallery,
+                    ),
                   if (onFavourite case final onFavourite?)
                     Expanded(child: FavouritesRow(onTap: onFavourite))
                   else
@@ -84,6 +110,7 @@ class Composer extends StatelessWidget {
               ),
               const SizedBox(height: TokenSpace.s8),
             ],
+            ?attachments,
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: TokenLayout.screenPaddingX,
@@ -93,7 +120,8 @@ class Composer extends StatelessWidget {
                 focusNode: focusNode,
                 onSend: onSend,
                 sending: sending,
-                mic: mic,
+                mic: canSendEmpty ? null : mic,
+                canSendEmpty: canSendEmpty,
               ),
             ),
           ],
@@ -165,6 +193,7 @@ class _InputPill extends StatelessWidget {
     required this.onSend,
     required this.sending,
     required this.mic,
+    this.canSendEmpty = false,
   });
 
   final TextEditingController controller;
@@ -172,6 +201,7 @@ class _InputPill extends StatelessWidget {
   final ValueChanged<String> onSend;
   final bool sending;
   final Widget? mic;
+  final bool canSendEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -216,7 +246,7 @@ class _InputPill extends StatelessWidget {
           ValueListenableBuilder(
             valueListenable: controller,
             builder: (context, value, _) {
-              final empty = value.text.trim().isEmpty;
+              final empty = value.text.trim().isEmpty && !canSendEmpty;
               if (empty && mic != null) return mic!;
               return RoundGradientButton(
                 icon: LucideIcons.sendHorizontal,

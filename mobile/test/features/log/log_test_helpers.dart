@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/log/photos.dart';
 import 'package:relentless/features/log/speech.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_log_backend.dart';
+import '../../helpers/fake_photos.dart';
 import '../../helpers/fake_speech.dart';
 
 /// 10 am on Sunday 29 November 2026, the day the tests log to.
@@ -19,6 +21,7 @@ Future<FakeLogBackend> startApp(
   WidgetTester tester, {
   void Function(FakeLogBackend log)? prepare,
   FakeSpeechRecogniser? speech,
+  FakePhotoPicker? photos,
   List<Override> overrides = const [],
 }) async {
   tester.usePhoneScreen();
@@ -32,6 +35,7 @@ Future<FakeLogBackend> startApp(
       speechRecogniserProvider.overrideWithValue(
         speech ?? FakeSpeechRecogniser(),
       ),
+      photoPickerProvider.overrideWithValue(photos ?? FakePhotoPicker()),
       ...overrides,
     ],
   );
@@ -44,12 +48,14 @@ Future<FakeLogBackend> openLog(
   WidgetTester tester, {
   void Function(FakeLogBackend log)? prepare,
   FakeSpeechRecogniser? speech,
+  FakePhotoPicker? photos,
   List<Override> overrides = const [],
 }) async {
   final log = await startApp(
     tester,
     prepare: prepare,
     speech: speech,
+    photos: photos,
     overrides: overrides,
   );
   await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -48,7 +49,25 @@ final class QuestionAsked extends ChatItem {
   final bool open;
 }
 
-enum NoticeKind { handoff, error }
+/// Photos sent to the coach, with what was said about them (FR-FOOD-04).
+final class PhotosSent extends ChatItem {
+  const PhotosSent(super.key, this.photos, {this.text, this.failed});
+
+  final List<Uint8List> photos;
+  final String? text;
+  final Object? failed;
+}
+
+/// A draft the coach proposed, to review before saving (FR-FOOD-04,
+/// FR-BACK-03).
+final class DraftProposed extends ChatItem {
+  const DraftProposed(super.key, this.draftId, this.summary);
+
+  final String draftId;
+  final String summary;
+}
+
+enum NoticeKind { handoff, error, backfill }
 
 /// A line from the app rather than the coach, such as an error.
 final class Notice extends ChatItem {
@@ -58,6 +77,18 @@ final class Notice extends ChatItem {
   final String? text;
 }
 
+/// What a conversation besides today's assistant chat is for.
+enum SideTask { photo, backfill }
+
+/// A photo or back-fill conversation going on inside the Log chat, until its
+/// draft is proposed. Messages and answers go to it meanwhile.
+class SideConversation {
+  const SideConversation(this.task, this.id);
+
+  final SideTask task;
+  final String id;
+}
+
 class LogChatState {
   const LogChatState({
     this.conversationId,
@@ -65,9 +96,13 @@ class LogChatState {
     this.loading = true,
     this.loadError,
     this.sending = false,
+    this.side,
   });
 
   final String? conversationId;
+
+  /// The photo or back-fill conversation going on, if any.
+  final SideConversation? side;
   final List<ChatItem> items;
   final bool loading;
 
@@ -89,12 +124,15 @@ class LogChatState {
     bool? loading,
     Object? loadError,
     bool? sending,
+    SideConversation? side,
+    bool endSide = false,
   }) => LogChatState(
     conversationId: conversationId ?? this.conversationId,
     items: items ?? this.items,
     loading: loading ?? this.loading,
     loadError: loadError,
     sending: sending ?? this.sending,
+    side: endSide ? null : side ?? this.side,
   );
 }
 
@@ -117,6 +155,13 @@ final class OpenScreen extends LogSignal {
   const OpenScreen(this.navigation);
 
   final CoachNavigation navigation;
+}
+
+/// A draft was proposed: open its review (FR-FOOD-04, FR-BACK-03).
+final class OpenDraft extends LogSignal {
+  const OpenDraft(this.draftId);
+
+  final String draftId;
 }
 
 /// Today's chat with the coach (§7.4 Log). It lives as long as the app, so
@@ -176,7 +221,7 @@ class LogChatController extends Notifier<LogChatState> {
   /// tab and the day being logged.
   Future<void> send(String text, {Map<String, Object?>? screen}) async {
     final trimmed = text.trim();
-    final id = state.conversationId;
+    final id = state.side?.id ?? state.conversationId;
     // The API refuses a second message while a turn is running.
     if (trimmed.isEmpty || id == null || state.sending) return;
     final said = PersonSaid(_nextKey++, trimmed);
@@ -196,6 +241,81 @@ class LogChatController extends Notifier<LogChatState> {
       _replace(said, PersonSaid(said.key, trimmed, failed: error));
     } finally {
       state = state.copyWith(sending: false);
+    }
+    await _handOn();
+  }
+
+  /// Starts filling in past days (FR-BACK-03): a back-fill conversation that
+  /// carries on in this chat, marked as such, until its draft is proposed.
+  /// [input] is sent as its first message, when there is one.
+  Future<void> startBackfill({String? input}) async {
+    if (state.sending) return;
+    state = state.copyWith(sending: true);
+    try {
+      final conversation = await _api.start('backfill', fresh: true);
+      state = state.copyWith(
+        side: SideConversation(SideTask.backfill, conversation.id),
+        items: [...state.items, Notice(_nextKey++, NoticeKind.backfill)],
+      );
+    } on Object catch (error) {
+      _add([Notice(_nextKey++, NoticeKind.error, text: null)]);
+      state = state.copyWith(sending: false);
+      Error.throwWithStackTrace(error, StackTrace.current);
+    }
+    state = state.copyWith(sending: false);
+    if (input != null && input.trim().isNotEmpty) await send(input);
+  }
+
+  /// Leaves the photo or back-fill conversation; later messages go to the
+  /// assistant again.
+  void endSide() => state = state.copyWith(endSide: true);
+
+  /// Sends photos of a meal or a label, with an optional description
+  /// (FR-FOOD-04), in a new photo conversation that carries on in this chat
+  /// until its draft is proposed.
+  Future<void> sendPhotos(List<Uint8List> photos, {String? text}) async {
+    if (photos.isEmpty || state.sending) return;
+    final sent = PhotosSent(_nextKey++, photos, text: text);
+    _closeQuestions();
+    state = state.copyWith(items: [...state.items, sent], sending: true);
+    try {
+      final conversation = await _api.start('photo', fresh: true);
+      state = state.copyWith(
+        side: SideConversation(SideTask.photo, conversation.id),
+      );
+      final turn = await _api.sendPhotos(conversation.id, photos, text: text);
+      _follow(turn);
+      _add(_itemsFor(turn.events, live: true));
+    } on Object catch (error) {
+      _replace(sent, PhotosSent(sent.key, photos, text: text, failed: error));
+      state = state.copyWith(endSide: true);
+    } finally {
+      state = state.copyWith(sending: false);
+    }
+  }
+
+  /// Sends photos that didn't get through again.
+  Future<void> retryPhotos(PhotosSent failed) async {
+    state = state.copyWith(
+      items: [
+        for (final item in state.items)
+          if (item.key != failed.key) item,
+      ],
+    );
+    await sendPhotos(failed.photos, text: failed.text);
+  }
+
+  /// A back-fill the assistant handed on in the last turn, to start now.
+  String? _handoff;
+
+  Future<void> _handOn() async {
+    final input = _handoff;
+    _handoff = null;
+    if (input == null) return;
+    try {
+      await startBackfill(input: input);
+    } on Object {
+      // Said in the chat already.
     }
   }
 
@@ -219,7 +339,7 @@ class LogChatController extends Notifier<LogChatState> {
     bool? skipped,
     bool? confirmed,
   }) async {
-    final id = state.conversationId;
+    final id = state.side?.id ?? state.conversationId;
     if (id == null || !asked.open || state.sending) return;
     _replace(asked, QuestionAsked(asked.key, asked.question, open: false));
     final said = PersonSaid(_nextKey++, shown);
@@ -241,6 +361,7 @@ class LogChatController extends Notifier<LogChatState> {
     } finally {
       state = state.copyWith(sending: false);
     }
+    await _handOn();
   }
 
   /// Something logged without the coach, such as a favourite (FR-FOOD-09).
@@ -306,6 +427,15 @@ class LogChatController extends Notifier<LogChatState> {
         case CoachEventType.applied:
           final applied = event.applied;
           if (applied == null) continue;
+          if (applied.draftId case final draftId?) {
+            items.add(DraftProposed(_nextKey++, draftId, applied.summary));
+            if (live) {
+              // The photo or back-fill has done its job.
+              state = state.copyWith(endSide: true);
+              _signals.add(OpenDraft(draftId));
+            }
+            continue;
+          }
           items.add(AppliedCard(_nextKey++, applied));
           if (live) _signals.add(Saved(applied));
         case CoachEventType.question || CoachEventType.confirm:
@@ -318,6 +448,11 @@ class LogChatController extends Notifier<LogChatState> {
           final navigation = event.navigation;
           if (navigation != null && live) _signals.add(OpenScreen(navigation));
         case CoachEventType.handoff:
+          if (event.handoffTask == 'backfill' && live) {
+            // Carried on here once the turn is over.
+            _handoff = event.handoffInput ?? '';
+            continue;
+          }
           items.add(Notice(_nextKey++, NoticeKind.handoff));
         case CoachEventType.error:
           items.add(Notice(_nextKey++, NoticeKind.error, text: event.text));
@@ -344,6 +479,13 @@ class LogChatController extends Notifier<LogChatState> {
         .lastOrNull
         ?.conversationId;
     final id = continued ?? turn.conversationId;
+    final side = state.side;
+    if (side != null) {
+      if (id != null && id != side.id) {
+        state = state.copyWith(side: SideConversation(side.task, id));
+      }
+      return;
+    }
     if (id != null && id != state.conversationId) {
       state = state.copyWith(conversationId: id);
     }

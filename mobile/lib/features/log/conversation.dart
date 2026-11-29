@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,13 +34,49 @@ class ConversationApi {
   );
 
   /// Today's assistant conversation, with what's been said so far.
-  Future<ConversationSnapshot> open() async {
+  Future<ConversationSnapshot> open() => start('assistant');
+
+  /// A conversation for [task]: `assistant`, `photo` or `backfill`. [fresh]
+  /// starts a new one even if today's is open.
+  Future<ConversationSnapshot> start(String task, {bool fresh = false}) async {
     final response = await _dio.post<Map<String, Object?>>(
       _base,
-      data: {'task': 'assistant'},
+      data: {'task': task, if (fresh) 'fresh': true},
       options: _secured,
     );
     return ConversationSnapshot.fromJson(response.data!);
+  }
+
+  /// Sends 1 to 4 photos of a meal or a label, with an optional description,
+  /// to a photo conversation (FR-FOOD-04).
+  Future<Turn> sendPhotos(
+    String conversationId,
+    List<Uint8List> photos, {
+    String? text,
+  }) async {
+    final form = FormData()
+      ..files.addAll([
+        for (final (index, photo) in photos.indexed)
+          MapEntry(
+            'photos',
+            MultipartFile.fromBytes(
+              photo,
+              filename: 'photo-${index + 1}.jpg',
+              contentType: DioMediaType('image', 'jpeg'),
+            ),
+          ),
+      ]);
+    if (text != null && text.trim().isNotEmpty) {
+      form.fields.add(MapEntry('text', text.trim()));
+    }
+    final response = await _dio.post<Map<String, Object?>>(
+      '$_base/${Uri.encodeComponent(conversationId)}/photos',
+      data: form,
+      options: _secured.copyWith(
+        contentType: Headers.multipartFormDataContentType,
+      ),
+    );
+    return Turn.fromJson(response.data!);
   }
 
   /// Sends what the person typed or said, with what's on screen (FR-NLI-04).
@@ -167,6 +205,7 @@ class CoachEvent {
     this.question,
     this.navigation,
     this.handoffTask,
+    this.handoffInput,
     this.conversationId,
   });
 
@@ -192,6 +231,10 @@ class CoachEvent {
       {'task': final String task} => task,
       _ => null,
     },
+    handoffInput: switch (json['handoff']) {
+      {'input': final String input} => input,
+      _ => null,
+    },
   );
 
   final CoachEventType type;
@@ -200,6 +243,9 @@ class CoachEvent {
   final CoachQuestion? question;
   final CoachNavigation? navigation;
   final String? handoffTask;
+
+  /// The request handed on, in the person's words.
+  final String? handoffInput;
 
   /// On a STATUS of `continued`: the new conversation the chat moved to.
   final String? conversationId;
@@ -232,9 +278,14 @@ class CoachApplied {
     required this.summary,
     this.changesetId,
     this.entries = const [],
+    this.draftId,
   });
 
   factory CoachApplied.fromJson(Map<String, Object?> json) => CoachApplied(
+    draftId: switch (json['detail']) {
+      {'draftId': final String id} => id,
+      _ => null,
+    },
     kind: json['kind'] as String? ?? '',
     summary: json['summary'] as String? ?? '',
     changesetId: json['changesetId'] as String?,
@@ -257,6 +308,9 @@ class CoachApplied {
   final String summary;
   final String? changesetId;
   final List<Entry> entries;
+
+  /// For `draft_proposed`: the draft to review (FR-FOOD-04, FR-BACK-03).
+  final String? draftId;
 }
 
 /// A question to answer with native controls, or a change to confirm

@@ -21,7 +21,13 @@ typedef Json = Map<String, Object?>;
 class FakeLogBackend {
   FakeLogBackend(this.backend) {
     backend.handlers.addAll({
-      'POST /api/v1/conversations': (_) => FakeBackend.json(201, _view()),
+      'POST /api/v1/conversations': (request) {
+        final task = (request.body! as Json)['task'];
+        if (task == 'assistant') return FakeBackend.json(201, _view());
+        return FakeBackend.json(201, _startSide(task! as String));
+      },
+      'GET /api/v1/days/gaps': (_) =>
+          FakeBackend.json(200, {'days': gaps, 'windowDays': 14}),
       'GET $_conversation': (_) => FakeBackend.json(200, _view()),
       'POST $_conversation/messages': (request) {
         final body = request.body! as Json;
@@ -139,7 +145,87 @@ class FakeLogBackend {
   String _id(String prefix) =>
       '$prefix-0000-4000-8000-${'${++_ids}'.padLeft(12, '0')}';
 
+  /// Unlogged days, newest first, as `GET /days/gaps` returns them.
+  final gaps = <String>[];
+
+  /// Photo and back-fill conversations started, by id, with their task.
+  final sideConversations = <String, String>{};
+
+  /// What the coach does with a message in a photo or back-fill
+  /// conversation: the events, without DONE.
+  List<Json> Function(String task, String text) onSideMessage = (_, _) => [
+    text('Got it.'),
+  ];
+
+  /// What the coach does with photos: how many came, and what was said.
+  List<Json> Function(int photos, String? text) onPhotos = (_, _) => [
+    text('Looks good.'),
+  ];
+
+  /// The photos each `POST /photos` carried, and the text with them.
+  final photoUploads = <({int photos, String? text, List<String> types})>[];
+
+  Json _startSide(String task) {
+    final id = _id('c1000000');
+    sideConversations[id] = task;
+    final path = '/api/v1/conversations/$id';
+    backend.handlers['POST $path/messages'] = (request) {
+      final text = (request.body! as Json)['text']! as String;
+      return _turn(onSideMessage(task, text), conversationId: id);
+    };
+    backend.handlers['POST $path/answers'] = (request) {
+      final body = request.body! as Json;
+      if (pendingQuestion?['toolUseId'] != body['toolUseId']) {
+        return FakeBackend.problem(
+          409,
+          'That question has already been answered.',
+        );
+      }
+      pendingQuestion = null;
+      return _turn(onAnswer(body), conversationId: id);
+    };
+    backend.handlers['POST $path/photos'] = (request) {
+      final form = request.options.data as FormData;
+      final text = form.fields
+          .where((field) => field.key == 'text')
+          .map((field) => field.value)
+          .firstOrNull;
+      final files = form.files.where((file) => file.key == 'photos').toList();
+      photoUploads.add((
+        photos: files.length,
+        text: text,
+        types: [for (final file in files) '${file.value.contentType}'],
+      ));
+      return _turn(onPhotos(files.length, text), conversationId: id);
+    };
+    return {
+      'id': id,
+      'task': task,
+      'status': 'ACTIVE',
+      'day': '2026-11-29',
+      'pendingQuestion': null,
+      'messages': <Json>[],
+    };
+  }
+
+  /// The id of the photo or back-fill conversation started last.
+  String get lastSide => sideConversations.keys.last;
+
   // --- Events ---
+
+  /// The APPLIED event for a proposed draft (FR-FOOD-04, FR-BACK-03).
+  static Json draftProposed(
+    String draftId, {
+    String summary = 'Draft: 2 items to review',
+  }) => {
+    'type': 'APPLIED',
+    'applied': {
+      'kind': 'draft_proposed',
+      'summary': summary,
+      'changesetId': null,
+      'detail': {'draftId': draftId},
+    },
+  };
 
   static Json text(String text) => {'type': 'TEXT', 'text': text};
 
@@ -828,21 +914,24 @@ class FakeLogBackend {
     ],
   };
 
-  ResponseBody _turn(List<Json> events) {
+  ResponseBody _turn(List<Json> events, {String? conversationId}) {
     final waiting = pendingQuestion != null;
-    messages.add({
-      'from': 'coach',
-      'text': events
-          .where((event) => event['type'] == 'TEXT')
-          .map((event) => event['text'])
-          .join('\n'),
-      'events': [
-        for (final event in events)
-          if (event['type'] == 'APPLIED') event,
-      ],
-    });
+    // Only the assistant's turns are in its history.
+    if (conversationId == null) {
+      messages.add({
+        'from': 'coach',
+        'text': events
+            .where((event) => event['type'] == 'TEXT')
+            .map((event) => event['text'])
+            .join('\n'),
+        'events': [
+          for (final event in events)
+            if (event['type'] == 'APPLIED') event,
+        ],
+      });
+    }
     return FakeBackend.json(200, {
-      'conversationId': conversationId,
+      'conversationId': conversationId ?? FakeLogBackend.conversationId,
       'status': waiting ? 'WAITING' : 'ACTIVE',
       'events': [
         ...events,

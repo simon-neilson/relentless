@@ -14,6 +14,7 @@ import 'chat_item.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
 import 'day_data.dart';
+import 'draft_review_sheet.dart';
 import 'log_chat.dart';
 import 'log_date.dart';
 import 'log_features.dart';
@@ -280,6 +281,8 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
         );
       case OpenScreen():
         Navigator.of(context).pop(OpenCoachScreen(signal));
+      case OpenDraft(:final draftId):
+        unawaited(showDraftReview(context, draftId));
     }
   }
 

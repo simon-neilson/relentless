@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import 'chat_widgets.dart';
 import 'day_data.dart';
+import 'draft_review_sheet.dart';
 import 'entry_sheet.dart';
 import 'log_chat.dart';
 import 'log_settings.dart';
@@ -70,6 +71,21 @@ class ChatItemTile extends ConsumerWidget {
           skipped: answer.skipped,
           confirmed: answer.confirmed,
         ),
+      ),
+      PhotosSent(:final photos, :final text, :final failed) => PhotoBubble(
+        photos: photos,
+        text: text,
+        failed: failed,
+        onRetry: () => chat.retryPhotos(item),
+      ),
+      DraftProposed(:final draftId, :final summary) => DraftProposedCard(
+        summary: summary,
+        onReview: () => showDraftReview(context, draftId),
+      ),
+      Notice(kind: NoticeKind.backfill) => NoticeLine(
+        icon: LucideIcons.history,
+        text: l10n.logBackfilling,
+        color: TokenColors.accentLight,
       ),
       Notice(kind: NoticeKind.handoff) => NoticeLine(
         icon: LucideIcons.sparkles,

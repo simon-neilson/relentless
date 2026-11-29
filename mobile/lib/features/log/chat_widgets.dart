@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -301,6 +302,104 @@ class _UndoPill extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Photos the person sent, as thumbnails on their side of the chat, with
+/// what they said about them.
+class PhotoBubble extends StatelessWidget {
+  const PhotoBubble({
+    super.key,
+    required this.photos,
+    this.text,
+    this.failed,
+    this.onRetry,
+  });
+
+  final List<Uint8List> photos;
+  final String? text;
+  final Object? failed;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = this.text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Semantics(
+          label: l10n.logPhotosSemantics(photos.length),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: TokenSpace.s8,
+            runSpacing: TokenSpace.s8,
+            children: [
+              for (final photo in photos)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(TokenRadius.tile),
+                  child: Image.memory(
+                    photo,
+                    width: 96,
+                    height: 96,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => Container(
+                      width: 96,
+                      height: 96,
+                      color: TokenColors.surfacePill,
+                      child: const Icon(LucideIcons.image),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if ((text != null && text.isNotEmpty) || failed != null) ...[
+          const SizedBox(height: TokenSpace.s8),
+          PersonBubble(text: text ?? '', failed: failed, onRetry: onRetry),
+        ],
+      ],
+    );
+  }
+}
+
+/// A draft the coach proposed from a photo or a back-fill, with Review
+/// (FR-FOOD-04, FR-BACK-03).
+class DraftProposedCard extends StatelessWidget {
+  const DraftProposedCard({
+    super.key,
+    required this.summary,
+    required this.onReview,
+  });
+
+  final String summary;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(
+        TokenSpace.s16,
+        TokenSpace.s10,
+        TokenSpace.s8,
+        TokenSpace.s10,
+      ),
+      child: Row(
+        children: [
+          const CoachBadge(icon: LucideIcons.listChecks),
+          const SizedBox(width: TokenSpace.s10),
+          Expanded(
+            child: Text(
+              summary,
+              style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(onPressed: onReview, child: Text(l10n.logReviewDraft)),
+        ],
       ),
     );
   }

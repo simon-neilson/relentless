@@ -1817,4 +1817,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickLogOpenInLog => 'Open in Log';
+
+  @override
+  String get logTakePhoto => 'Take a photo';
+
+  @override
+  String get logPickPhotos => 'Pick photos';
+
+  @override
+  String get logPhotoFailed => 'That photo couldn\'t be read. Try another.';
+
+  @override
+  String logPhotoNumber(int number) {
+    return 'Photo $number';
+  }
+
+  @override
+  String get logRemovePhoto => 'Remove photo';
+
+  @override
+  String logPhotosSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get logReviewDraft => 'Review';
+
+  @override
+  String get logBackfilling => 'Filling in past days…';
+
+  @override
+  String get logBackfillBanner => 'Filling in past days';
+
+  @override
+  String get logPhotoBanner => 'Logging from a photo';
+
+  @override
+  String get logSideStop => 'Stop';
+
+  @override
+  String get draftReviewTitle => 'Check before saving';
+
+  @override
+  String gapsOneDay(String day) {
+    return 'Nothing logged on $day. Tell me roughly what happened?';
+  }
+
+  @override
+  String gapsDays(String from, String to) {
+    return 'Nothing logged from $from to $to. Tell me roughly what happened?';
+  }
+
+  @override
+  String get gapsDismiss => 'Not now';
+
+  @override
+  String get gapsPrefill => 'Roughly: ';
+
+  @override
+  String gapsRunPrefill(String from, String to) {
+    return 'From $from to $to, ';
+  }
 }

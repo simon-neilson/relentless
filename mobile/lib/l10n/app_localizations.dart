@@ -3219,6 +3219,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in Log'**
   String get quickLogOpenInLog;
+
+  /// No description provided for @logTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get logTakePhoto;
+
+  /// No description provided for @logPickPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick photos'**
+  String get logPickPhotos;
+
+  /// No description provided for @logPhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo couldn\'t be read. Try another.'**
+  String get logPhotoFailed;
+
+  /// No description provided for @logPhotoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String logPhotoNumber(int number);
+
+  /// No description provided for @logRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get logRemovePhoto;
+
+  /// No description provided for @logPhotosSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String logPhotosSemantics(int count);
+
+  /// No description provided for @logReviewDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get logReviewDraft;
+
+  /// No description provided for @logBackfilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Filling in past days…'**
+  String get logBackfilling;
+
+  /// No description provided for @logBackfillBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Filling in past days'**
+  String get logBackfillBanner;
+
+  /// No description provided for @logPhotoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging from a photo'**
+  String get logPhotoBanner;
+
+  /// No description provided for @logSideStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get logSideStop;
+
+  /// No description provided for @draftReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check before saving'**
+  String get draftReviewTitle;
+
+  /// No description provided for @gapsOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged on {day}. Tell me roughly what happened?'**
+  String gapsOneDay(String day);
+
+  /// No description provided for @gapsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged from {from} to {to}. Tell me roughly what happened?'**
+  String gapsDays(String from, String to);
+
+  /// No description provided for @gapsDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get gapsDismiss;
+
+  /// No description provided for @gapsPrefill.
+  ///
+  /// In en, this message translates to:
+  /// **'Roughly: '**
+  String get gapsPrefill;
+
+  /// No description provided for @gapsRunPrefill.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}, '**
+  String gapsRunPrefill(String from, String to);
 }
 
 class _AppLocalizationsDelegate
