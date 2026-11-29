@@ -3531,6 +3531,28 @@
         },
         "type": "object"
       },
+      "SeriesWeek": {
+        "properties": {
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SessionInput": {
         "properties": {
           "exercises": {
@@ -3648,16 +3670,9 @@
           "name": {
             "type": "string"
           },
-          "percentChanges": {
+          "weeks": {
             "items": {
-              "format": "double",
-              "type": "number"
-            },
-            "type": "array"
-          },
-          "volumes": {
-            "items": {
-              "type": "number"
+              "$ref": "#/components/schemas/SeriesWeek"
             },
             "type": "array"
           }
