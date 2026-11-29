@@ -618,4 +618,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hcHydration => 'Hydration';
+
+  @override
+  String get coachIntro =>
+      'What your coach knows about you, one section at a time.';
+
+  @override
+  String get coachSectionNotStarted => 'Not started';
+
+  @override
+  String get coachSectionDraft => 'Draft';
+
+  @override
+  String get coachSectionActive => 'Active';
+
+  @override
+  String get coachSectionArchived => 'Archived';
+
+  @override
+  String coachSectionUpdated(String date) {
+    return 'Updated $date';
+  }
+
+  @override
+  String get coachSectionEmptyTitle => 'Nothing here yet';
+
+  @override
+  String get coachSectionEmptyBody =>
+      'You\'ll be able to write this section, or build it in a guided interview, in a coming update.';
+
+  @override
+  String get coachSectionCoversHeading => 'What goes here';
+
+  @override
+  String get coachSectionUsedForHeading => 'Used for';
+
+  @override
+  String get coachSectionUsedForNone => 'Nothing yet';
+
+  @override
+  String get coachSectionDatesHeading => 'Active dates';
+
+  @override
+  String get coachSectionDatesAlways => 'Always';
+
+  @override
+  String coachSectionDatesFrom(String from) {
+    return 'From $from';
+  }
+
+  @override
+  String coachSectionDatesUntil(String to) {
+    return 'Until $to';
+  }
+
+  @override
+  String coachSectionDatesRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get coachSectionMissing => 'This section isn\'t available any more.';
+
+  @override
+  String get coachTaskAssistant => 'Logging by chat or voice';
+
+  @override
+  String get coachTaskPhoto => 'Photo logging';
+
+  @override
+  String get coachTaskBackfill => 'Filling in past days';
+
+  @override
+  String get coachTaskImportMap => 'File imports';
+
+  @override
+  String get coachTaskInterview => 'Guided interview';
+
+  @override
+  String get coachTaskContextExtract => 'Reading your uploads';
+
+  @override
+  String get coachTaskBriefing => 'Daily briefing';
+
+  @override
+  String get coachTaskSessionReview => 'Session reviews';
+
+  @override
+  String get coachTaskWeeklyReview => 'Weekly review';
+
+  @override
+  String get coachTaskAsk => 'Your questions';
 }

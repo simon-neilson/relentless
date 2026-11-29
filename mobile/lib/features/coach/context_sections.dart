@@ -1,0 +1,46 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+
+/// The user's context sections in display order (FR-CTX-01, FR-CTX-02). The
+/// server adds an empty draft of each default type on the first read.
+///
+/// Riverpod would retry a failure by itself for about 40 seconds, showing a
+/// spinner all the while. The screens have a Try again button instead.
+final contextSectionsProvider = FutureProvider.autoDispose<List<Section>>((
+  ref,
+) async {
+  final response = await ref.watch(apiProvider).context.getContextSections();
+  return response.sections ?? const [];
+}, retry: (_, _) => null);
+
+extension SectionCopy on Section {
+  /// Nothing has been written in the section yet.
+  bool get isEmpty => (bodyMd ?? '').trim().isEmpty;
+
+  /// The status in words. A draft with nothing in it reads "Not started".
+  String statusLabel(AppLocalizations l10n) => switch (status) {
+    SectionStatus.active => l10n.coachSectionActive,
+    SectionStatus.archived => l10n.coachSectionArchived,
+    _ when isEmpty => l10n.coachSectionNotStarted,
+    _ => l10n.coachSectionDraft,
+  };
+}
+
+/// What the app calls an AI task of SPEC §6.2. A key this build doesn't know
+/// is shown as it is.
+String taskLabel(AppLocalizations l10n, String task) => switch (task) {
+  'assistant' => l10n.coachTaskAssistant,
+  'photo' => l10n.coachTaskPhoto,
+  'backfill' => l10n.coachTaskBackfill,
+  'import_map' => l10n.coachTaskImportMap,
+  'interview' => l10n.coachTaskInterview,
+  'context_extract' => l10n.coachTaskContextExtract,
+  'briefing' => l10n.coachTaskBriefing,
+  'session_review' => l10n.coachTaskSessionReview,
+  'weekly_review' => l10n.coachTaskWeeklyReview,
+  'ask' => l10n.coachTaskAsk,
+  _ => task,
+};

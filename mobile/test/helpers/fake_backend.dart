@@ -39,7 +39,24 @@ class FakeBackend implements HttpClientAdapter {
       'heightCm': profileComplete ? 170.5 : null,
       'createdAt': '2026-11-01T00:00:00Z',
     };
+    sections = [
+      for (final (index, (type, title, covers)) in _defaultSections.indexed)
+        {
+          'id': '5e0c7a10-0000-4000-8000-${'$index'.padLeft(12, '0')}',
+          'type': type,
+          'title': title,
+          'covers': covers,
+          'bodyMd': '',
+          'status': 'DRAFT',
+          'validFrom': null,
+          'validTo': null,
+          'taskScope': ['briefing', 'weekly_review', 'ask'],
+          'version': 1,
+          'updatedAt': '2026-11-29T01:00:00Z',
+        },
+    ];
     handlers.addAll({
+      'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
       'GET /api/v1/me': (_) => json(200, profile),
       'PATCH /api/v1/me': (request) {
         profile.addAll(request.body! as Map<String, Object?>);
@@ -95,6 +112,48 @@ class FakeBackend implements HttpClientAdapter {
     });
   }
 
+  /// The default section types (SPEC FR-CTX-02): type, title, what it covers.
+  static const _defaultSections = [
+    ('profile', 'Profile', 'Age, build, background, lifestyle, work pattern'),
+    (
+      'goals_phases',
+      'Goals & phases',
+      'Targets, dates, priorities, why they matter, phase definitions',
+    ),
+    (
+      'health_medical',
+      'Health & medical',
+      'Conditions, medications and timing, clearances, injuries, warning signs',
+    ),
+    (
+      'training',
+      'Training',
+      'Program philosophy and structure, progression and deload rules',
+    ),
+    (
+      'nutrition',
+      'Nutrition',
+      'Targets, preferred foods, foods to limit, rules of thumb',
+    ),
+    (
+      'lifestyle_social',
+      'Lifestyle & social',
+      'Alcohol approach, social eating, sleep, stress',
+    ),
+    ('events', 'Events', 'Travel, illness, holidays, with dates'),
+    (
+      'coach_persona',
+      'Coach persona',
+      'Voice, tone, directness, what to avoid',
+    ),
+    (
+      'logging_style',
+      'Logging style',
+      'How much to ask, what to assume, estimation rules',
+    ),
+    ('reports', 'Reports', 'What each briefing and review contains'),
+  ];
+
   static const goodPassword = 'correct-horse-battery';
   static const goodInviteCode = 'GOOD-CODE';
 
@@ -103,6 +162,10 @@ class FakeBackend implements HttpClientAdapter {
 
   /// Each consent, as `GET /api/v1/me/consents` returns it.
   late List<Map<String, Object?>> consents;
+
+  /// The context sections, as `GET /api/v1/context/sections` returns them:
+  /// an empty draft of each default type until a test writes one.
+  late List<Map<String, Object?>> sections;
 
   /// The signed-in user's profile, as `GET /api/v1/me` returns it.
   late Map<String, Object?> profile;

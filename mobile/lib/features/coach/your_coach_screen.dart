@@ -1,0 +1,144 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/error_message.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/screen_background.dart';
+import '../../ui/section_label.dart';
+import 'context_sections.dart';
+
+/// Your coach, from Profile (SPEC §7.4, FR-CTX-10): every context section as a
+/// card. Tapping one opens its reading view. Coverage meters and the stale
+/// flag join the cards when coverage checklists arrive.
+class YourCoachScreen extends ConsumerWidget {
+  const YourCoachScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final sections = ref.watch(contextSectionsProvider);
+
+    return ScreenBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: context.pop,
+          ),
+          title: Text(l10n.profileYourCoach),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            TokenLayout.screenPaddingX,
+            TokenSpace.s8,
+            TokenLayout.screenPaddingX,
+            TokenSpace.s24,
+          ),
+          children: [
+            Text(
+              l10n.coachIntro,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+            const SizedBox(height: TokenSpace.s16),
+            ...switch (sections) {
+              AsyncData(:final value) => [
+                for (final section in value) ...[
+                  _SectionCard(section: section),
+                  const SizedBox(height: TokenLayout.cardGap),
+                ],
+              ],
+              AsyncError(:final error) => [
+                ErrorMessage(ApiProblem.from(error).message(l10n)),
+                TextButton(
+                  onPressed: () => ref.invalidate(contextSectionsProvider),
+                  child: Text(l10n.tryAgain),
+                ),
+              ],
+              _ => [const Center(child: CircularProgressIndicator())],
+            },
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One section on the overview: its status, title, and either what it says or,
+/// while it's empty, what belongs in it.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.section});
+
+  final Section section;
+
+  static final _shownDate = DateFormat('d MMM yyyy');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    final updatedAt = section.updatedAt;
+
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.coachSection(section.id!)),
+        child: Padding(
+          padding: const EdgeInsets.all(TokenSpace.s18),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SectionLabel(
+                      section.statusLabel(l10n),
+                      color: section.status == SectionStatus.active
+                          ? TokenColors.accentLight
+                          : TokenColors.textMuted,
+                    ),
+                    const SizedBox(height: TokenSpace.s4),
+                    Text(section.title ?? '', style: TokenText.title),
+                    const SizedBox(height: TokenSpace.s4),
+                    Text(
+                      section.isEmpty
+                          ? section.covers ?? ''
+                          : section.bodyMd!.trim(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                    // A section nobody has written in was only "updated" when
+                    // the server created it, which isn't worth showing.
+                    if (!section.isEmpty && updatedAt != null) ...[
+                      const SizedBox(height: TokenSpace.s8),
+                      Text(
+                        l10n.coachSectionUpdated(
+                          _shownDate.format(updatedAt.toLocal()),
+                        ),
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: TokenSpace.s12),
+              const Icon(LucideIcons.chevronRight),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

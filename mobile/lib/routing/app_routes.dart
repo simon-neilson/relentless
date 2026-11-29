@@ -22,6 +22,10 @@ abstract final class AppRoutes {
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';
 
+  /// Your coach, from Profile (FR-CTX-10): every context section, then one.
+  static const yourCoach = '/profile/coach';
+  static String coachSection(String id) => '$yourCoach/$id';
+
   /// The Quick profile again, from Profile (FR-ACC-04).
   static const profileDetails = '/profile/details';
 
