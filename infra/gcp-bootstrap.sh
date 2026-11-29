@@ -54,12 +54,22 @@ gcloud services enable \
   clouderrorreporting.googleapis.com billingbudgets.googleapis.com cloudresourcemanager.googleapis.com
 
 step "Budget: A\$20 a month, alerts at 50%, 90%, 100% and forecast 100%"
-if ! gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='value(displayName)' | grep -qx "$BUDGET_NAME"; then
+# A newly enabled billing API can take a few minutes to accept calls, so retry for up to 3 minutes.
+budget_exists() {
+  gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='value(displayName)' 2>/dev/null \
+    | grep -qx "$BUDGET_NAME"
+}
+for attempt in $(seq 1 12); do
+  budget_exists && break
   gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" --display-name="$BUDGET_NAME" \
     --budget-amount=20AUD --filter-projects="projects/$PROJECT_ID" \
     --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 \
-    --threshold-rule=percent=1.0,basis=forecasted-spend >/dev/null
-fi
+    --threshold-rule=percent=1.0,basis=forecasted-spend >/dev/null 2>&1 && break
+  echo "  billing API not ready yet (attempt $attempt of 12), retrying in 15 s"
+  sleep 15
+done
+budget_exists || { echo "Could not create the budget; re-run this script in a few minutes." >&2; exit 1; }
+echo "budget in place"
 
 step "Artifact Registry"
 exists gcloud artifacts repositories describe "$AR_REPO" --location="$REGION" || \
