@@ -37,7 +37,15 @@ class PrivacyIntegrationTest extends IntegrationTest {
         JsonNode sections = export.get("sections");
         assertThat(sections.propertyNames())
                 .containsExactly(
-                        "profile", "consents", "settings", "context", "coverage", "logging", "history", "auditEvents");
+                        "profile",
+                        "consents",
+                        "settings",
+                        "context",
+                        "coverage",
+                        "targets",
+                        "logging",
+                        "history",
+                        "auditEvents");
         assertThat(sections.get("profile").get("preferredName").stringValue()).isEqualTo("Sam");
         assertThat(sections.get("consents").get(0).get("kind").stringValue()).isEqualTo("TERMS");
         assertThat(sections.get("settings").get("undo.seconds").intValue()).isEqualTo(20);

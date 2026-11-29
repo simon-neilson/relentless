@@ -99,6 +99,117 @@ public class ContextService {
         return read(load(userId, sectionId));
     }
 
+    /**
+     * One section with its text in the clear, for the parts of "Your coach" that work from it: the
+     * interview, uploads and derived targets. For callers already inside a transaction bound to the
+     * user. Decrypting a sensitive section is audited, as any read of one is.
+     */
+    public SectionText textBound(UUID userId, UUID sectionId) {
+        ContextSection section = load(userId, sectionId);
+        if (section.isBodyEncrypted() && !section.getBodyMd().isEmpty()) {
+            auditSensitiveRead(userId, sectionId);
+        }
+        return text(section);
+    }
+
+    /** Every section the user has, in display order, texts in the clear. See {@link #textBound}. */
+    public List<SectionText> textsBound(UUID userId) {
+        return sectionsWithDefaults(userId).stream()
+                .map(section -> textBound(userId, section.getId()))
+                .toList();
+    }
+
+    /** A section without its text, so nothing is decrypted. For callers inside a bound transaction. */
+    public SectionRef refBound(UUID userId, UUID sectionId) {
+        return ref(load(userId, sectionId));
+    }
+
+    /** Every section the user has now, in display order, without their texts. */
+    public List<SectionRef> refsBound(UUID userId) {
+        return existingSections(userId).stream().map(this::ref).toList();
+    }
+
+    /** @param sensitive the section's text is of the sensitive health class (SPEC §9.2) */
+    public record SectionRef(
+            UUID id,
+            String type,
+            String title,
+            SectionStatus status,
+            LocalDate validFrom,
+            LocalDate validTo,
+            int version,
+            boolean sensitive) {}
+
+    private SectionRef ref(ContextSection section) {
+        return new SectionRef(
+                section.getId(),
+                section.getType(),
+                section.getTitle(),
+                section.getStatus(),
+                section.getValidFrom(),
+                section.getValidTo(),
+                section.getVersion(),
+                isSensitive(section));
+    }
+
+    /**
+     * Replaces a section's text with one the user has approved, as a new version (FR-CTX-03), and
+     * optionally makes the section active. For callers already inside a transaction bound to the
+     * user.
+     *
+     * @param by how the text came about, for the history
+     */
+    public ContextApi.Section replaceBodyBound(
+            UUID userId, UUID sectionId, String body, boolean activate, ChangedBy by) {
+        requireHealthDataConsent(userId);
+        ContextSection section = load(userId, sectionId);
+        if (body.length() > ContextApi.MAX_BODY) {
+            throw problem(HttpStatus.BAD_REQUEST, "That's too long for one section.");
+        }
+        Content wanted = new Content(
+                section.getTitle(),
+                body,
+                activate && !body.isBlank() ? SectionStatus.ACTIVE : section.getStatus(),
+                section.getValidFrom(),
+                section.getValidTo(),
+                section.getTaskScope());
+        return change(section, plainBody(section), wanted, AuditAction.CONTEXT_SECTION_UPDATED, by);
+    }
+
+    /**
+     * A section as the rest of "Your coach" needs it.
+     *
+     * @param covers a one-line hint of what belongs in the section; null for a type the user added
+     * @param sensitive the section's text is of the sensitive health class (SPEC §9.2)
+     */
+    public record SectionText(
+            UUID id,
+            String type,
+            String title,
+            String covers,
+            String bodyMd,
+            SectionStatus status,
+            LocalDate validFrom,
+            LocalDate validTo,
+            int version,
+            boolean sensitive,
+            Instant updatedAt) {}
+
+    private SectionText text(ContextSection section) {
+        return new SectionText(
+                section.getId(),
+                section.getType(),
+                section.getTitle(),
+                templates.find(section.getType()).map(SectionTemplate::covers).orElse(null),
+                plainBody(section),
+                section.getStatus(),
+                section.getValidFrom(),
+                section.getValidTo(),
+                section.getVersion(),
+                isSensitive(section),
+                section.getUpdatedAt());
+    }
+
     /** Adds an empty draft section of the user's own (FR-CTX-02). */
     @Transactional
     public ContextApi.Section create(UUID userId, ContextApi.CreateSectionRequest request) {
@@ -135,7 +246,7 @@ public class ContextService {
                 request.taskScope() == null
                         ? section.getTaskScope()
                         : request.taskScope().stream().distinct().toList());
-        return change(section, body, wanted, AuditAction.CONTEXT_SECTION_UPDATED);
+        return change(section, body, wanted, AuditAction.CONTEXT_SECTION_UPDATED, ChangedBy.USER);
     }
 
     /**
@@ -161,7 +272,7 @@ public class ContextService {
                 earlier.getValidFrom(),
                 earlier.getValidTo(),
                 earlier.getTaskScope());
-        return change(section, plainBody(section), wanted, AuditAction.CONTEXT_SECTION_RESTORED);
+        return change(section, plainBody(section), wanted, AuditAction.CONTEXT_SECTION_RESTORED, ChangedBy.USER);
     }
 
     /** Deletes one of the user's own sections and its history. Default sections can only be archived. */
@@ -239,7 +350,8 @@ public class ContextService {
             List<String> taskScope) {}
 
     /** Checks the wanted content and, if it differs from the section, saves it as a new version. */
-    private ContextApi.Section change(ContextSection section, String currentBody, Content wanted, AuditAction action) {
+    private ContextApi.Section change(
+            ContextSection section, String currentBody, Content wanted, AuditAction action, ChangedBy by) {
         check(wanted);
         boolean same = wanted.title().equals(section.getTitle())
                 && wanted.body().equals(currentBody)
@@ -267,7 +379,7 @@ public class ContextService {
         } catch (OptimisticLockingFailureException e) {
             throw new SectionChangedException(null);
         }
-        versions.save(ContextSectionVersion.of(section, ChangedBy.USER, clock.instant()));
+        versions.save(ContextSectionVersion.of(section, by, clock.instant()));
         audit.record(userId, AuditActor.USER, action, "context_section", section.getId());
         return toApi(section, wanted.body());
     }
@@ -290,7 +402,7 @@ public class ContextService {
     }
 
     /** Health text may only be stored with the user's consent (SPEC §9.4). */
-    void requireHealthDataConsent(UUID userId) {
+    public void requireHealthDataConsent(UUID userId) {
         if (!consents.isCurrent(userId, ConsentKind.HEALTH_DATA)) {
             throw problem(HttpStatus.FORBIDDEN, "Agree to storing your health information first.");
         }
