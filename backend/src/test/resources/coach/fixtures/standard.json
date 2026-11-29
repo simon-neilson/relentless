@@ -1,0 +1,103 @@
+[
+  {
+    "tool": "get_stats",
+    "match": {"metric": "weight.trend", "aggregation": "delta", "window": {"days": 7}},
+    "result": {"metric": "weight.trend", "aggregation": "delta", "value": -0.6, "unit": "kg",
+               "window": {"from": "2026-11-22", "to": "2026-11-28"}, "coverage": 0.86, "daysUsed": 6,
+               "provenanceMix": {"precise": 1.0, "estimated": 0.0, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "weight.trend", "aggregation": "delta", "window": {"days": 28}},
+    "result": {"metric": "weight.trend", "aggregation": "delta", "value": -2.1, "unit": "kg",
+               "window": {"from": "2026-11-01", "to": "2026-11-28"}, "coverage": 0.82, "daysUsed": 23,
+               "provenanceMix": {"precise": 1.0, "estimated": 0.0, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "measurement.waist", "aggregation": "delta", "window": {"days": 7}},
+    "result": {"metric": "measurement.waist", "aggregation": "delta", "value": -0.8, "unit": "cm",
+               "window": {"from": "2026-11-22", "to": "2026-11-28"}, "coverage": 0.43, "daysUsed": 3,
+               "provenanceMix": {"precise": 1.0, "estimated": 0.0, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "energy.balanceSmoothed", "aggregation": "last"},
+    "result": {"metric": "energy.balanceSmoothed", "aggregation": "last", "value": -540, "unit": "kcal",
+               "window": {"from": "2026-11-15", "to": "2026-11-28"}, "coverage": 0.93, "daysUsed": 13,
+               "provenanceMix": {"precise": 0.31, "estimated": 0.62, "reconstructed": 0.07}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "energy.balanceSmoothed", "aggregation": "mean"},
+    "result": {"metric": "energy.balanceSmoothed", "aggregation": "mean", "value": -560, "unit": "kcal",
+               "window": {"from": "2026-11-22", "to": "2026-11-28"}, "coverage": 1.0, "daysUsed": 7,
+               "provenanceMix": {"precise": 0.30, "estimated": 0.70, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "bmr.estimate", "aggregation": "last"},
+    "result": {"metric": "bmr.estimate", "aggregation": "last", "value": 2180, "unit": "kcal",
+               "window": {"from": "2026-11-08", "to": "2026-11-28"}, "coverage": 0.88, "daysUsed": 18,
+               "provenanceMix": {"precise": 0.32, "estimated": 0.61, "reconstructed": 0.07}, "lowConfidence": false}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "intake.kcal", "aggregation": "sum", "window": {"days": 1}},
+    "result": {"metric": "intake.kcal", "aggregation": "sum", "value": 2140, "unit": "kcal",
+               "window": {"from": "2026-11-28", "to": "2026-11-28"}, "coverage": 1.0, "daysUsed": 1,
+               "provenanceMix": {"precise": 0.2, "estimated": 0.8, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "intake.protein", "aggregation": "sum", "window": {"days": 1}},
+    "result": {"metric": "intake.protein", "aggregation": "sum", "value": 176, "unit": "g",
+               "window": {"from": "2026-11-28", "to": "2026-11-28"}, "coverage": 1.0, "daysUsed": 1,
+               "provenanceMix": {"precise": 0.2, "estimated": 0.8, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "intake.protein", "aggregation": "mean", "window": {"days": 7}},
+    "result": {"metric": "intake.protein", "aggregation": "mean", "value": 171, "unit": "g",
+               "window": {"from": "2026-11-22", "to": "2026-11-28"}, "coverage": 0.86, "daysUsed": 6,
+               "provenanceMix": {"precise": 0.25, "estimated": 0.75, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "workouts.count", "aggregation": "count", "window": {"days": 7}},
+    "result": {"metric": "workouts.count", "aggregation": "count", "value": 4, "unit": "sessions",
+               "window": {"from": "2026-11-22", "to": "2026-11-28"}, "coverage": 1.0, "daysUsed": 7,
+               "provenanceMix": {"precise": 1.0, "estimated": 0.0, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_stats",
+    "match": {"metric": "alcohol.stdDrinks", "aggregation": "sum", "window": {"days": 7}},
+    "result": {"metric": "alcohol.stdDrinks", "aggregation": "sum", "value": 3, "unit": "standard drinks",
+               "window": {"from": "2026-11-22", "to": "2026-11-28"}, "coverage": 0.86, "daysUsed": 6,
+               "provenanceMix": {"precise": 0.0, "estimated": 1.0, "reconstructed": 0.0}}
+  },
+  {
+    "tool": "get_program",
+    "result": {"block": "Hypertrophy block 2", "week": 3, "weeks": 4,
+               "sessionsDoneThisWeek": 1, "sessionsPlannedThisWeek": 5,
+               "nextSession": {"template": "Push", "volumeToBeat": 5202, "unit": "kg"}}
+  },
+  {
+    "tool": "get_session",
+    "result": {"id": "5f0c2a8e-1b7d-4c55-9b0e-0d6f1e6a2c11", "date": "2026-11-29", "template": "Push",
+               "week": 3, "durationMin": 58, "volume": 5486, "previousVolume": 5202, "unit": "kg",
+               "volumeChangePercent": 5.5, "pacePercent": 15.3,
+               "personalRecords": [
+                 {"exercise": "Unilateral Bench Machine", "kind": "mostRepsAtLoad", "load": 98.2, "reps": 8},
+                 {"exercise": "Incline smith press", "kind": "bestE1rm", "value": 55.3, "unit": "kg"}
+               ],
+               "exercises": [
+                 {"name": "Unilateral Bench Machine", "volume": 2284, "changePercent": 5.6},
+                 {"name": "Incline smith press", "volume": 1218, "changePercent": 4.1},
+                 {"name": "Cable flies flat", "volume": 640, "changePercent": 5.3},
+                 {"name": "OH tricep cable extensions", "volume": 663, "changePercent": 5.2},
+                 {"name": "Cable tricep pulldowns", "volume": 681, "changePercent": 8.0}
+               ],
+               "activeKcal": 512, "kcalSource": "Galaxy Watch"}
+  }
+]

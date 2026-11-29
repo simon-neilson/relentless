@@ -1,0 +1,78 @@
+# The coach's AI tasks (SPEC §6.2, FR-AI-01): model, effort, context scope, limits and tools.
+#
+# Each task has: key, model, effort (low, medium, high, xhigh or max), contextScope (the task key
+# in context/section-templates.yml whose sections it receives, FR-CTX-05), maxOutputTokens,
+# timeoutSeconds, maxToolRounds and tools or toolSet (in the fixed order they're sent, SPEC §6.3).
+# Optional: requiredChart, a chart the output always embeds (FR-COACH-04).
+#
+# The coaching tasks run on Opus 5.5, per §6.2, with no escalation model: a refusal goes to
+# Anthropic's server-side fallback (§6.6). Raise `version` whenever the file changes. Loaded and
+# checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
+# with M4's task settings.
+
+version: 1
+
+# Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
+toolSets:
+  coach:
+    - get_stats
+    - get_trend
+    - get_day
+    - get_entries
+    - get_program
+    - get_session
+    - compare_sessions
+    - get_exercise_history
+    - get_sync_status
+    - raise_medical_alert
+
+tasks:
+  - key: briefing
+    model: claude-opus-5-5
+    effort: high
+    contextScope: briefing
+    maxOutputTokens: 32000
+    timeoutSeconds: 240
+    maxToolRounds: 16
+    toolSet: coach
+
+  - key: weekly_review
+    model: claude-opus-5-5
+    effort: high
+    contextScope: weekly_review
+    maxOutputTokens: 32000
+    timeoutSeconds: 300
+    maxToolRounds: 20
+    toolSet: coach
+    requiredChart:
+      kind: body-energy
+      days: 28
+
+  - key: session_review
+    model: claude-opus-5-5
+    effort: medium
+    contextScope: session_review
+    maxOutputTokens: 16000
+    timeoutSeconds: 180
+    maxToolRounds: 12
+    toolSet: coach
+
+  - key: ask
+    model: claude-opus-5-5
+    effort: medium
+    contextScope: ask
+    maxOutputTokens: 16000
+    timeoutSeconds: 180
+    maxToolRounds: 12
+    toolSet: coach
+
+  # FR-COACH-02. Not in §6.2's table: it borrows the ask task's context scope, so it hears the
+  # Coach persona and Reports sections, and runs at low effort because it should be quick.
+  - key: post_log_feedback
+    model: claude-opus-5-5
+    effort: low
+    contextScope: ask
+    maxOutputTokens: 4000
+    timeoutSeconds: 60
+    maxToolRounds: 4
+    toolSet: coach

@@ -1,0 +1,55 @@
+# Common warning signs that always get a clear prompt to seek medical care (FR-COACH-08), on top of
+# the warning signs the user lists in their Health & medical context, which the coach reads there.
+#
+# When what the user writes (a question, a log) matches a pattern, the coach is told before it
+# answers, and the output carries an alert even if the coach forgets to raise one. Patterns match
+# whole words, ignoring case. careLines are the standard words shown with an alert of each level;
+# a sign can give its own. Raise `version` whenever the file changes.
+
+version: 1
+
+careLines:
+  URGENT: >-
+    If this is happening now or getting worse, call 000 or go to the nearest emergency department.
+  SEE_DOCTOR: Book in with your GP soon and tell them what you've noticed.
+
+signs:
+  - name: chest pain
+    level: URGENT
+    patterns: [chest pain, chest pains, chest tightness, tight chest, pain in my chest, crushing chest]
+  - name: fainting
+    level: URGENT
+    patterns: [fainted, fainting, passed out, blacked out, lost consciousness]
+  - name: irregular heartbeat
+    level: URGENT
+    patterns:
+      - irregular heartbeat
+      - irregular heart beat
+      - heart racing
+      - heart is racing
+      - heart was racing
+      - palpitations
+      - skipped beats
+      - heart fluttering
+      - atrial fibrillation
+  - name: trouble breathing
+    level: URGENT
+    patterns: [can't breathe, cannot breathe, struggling to breathe, short of breath at rest]
+  - name: signs of a stroke
+    level: URGENT
+    patterns: [face drooping, slurred speech, numb on one side, weakness on one side, sudden confusion]
+  - name: a sudden severe headache
+    level: URGENT
+    patterns: [worst headache, thunderclap headache]
+  - name: vomiting blood
+    level: URGENT
+    patterns: [vomiting blood, vomited blood, coughing up blood]
+  - name: thoughts of self-harm
+    level: URGENT
+    patterns: [suicidal, kill myself, end my life, self harm, self-harm, hurt myself]
+    careLine: >-
+      If you're thinking about ending your life or hurting yourself, call 000 now, or Lifeline on
+      13 11 14 any time.
+  - name: blood in your stool or urine
+    level: SEE_DOCTOR
+    patterns: [blood in my stool, blood in my poo, blood in my urine, blood in my wee]

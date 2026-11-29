@@ -64,6 +64,121 @@
         },
         "type": "object"
       },
+      "Chart": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CoachOutput": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/MedicalAlert"
+            },
+            "type": "array"
+          },
+          "bodyMd": {
+            "type": "string"
+          },
+          "charts": {
+            "items": {
+              "$ref": "#/components/schemas/Chart"
+            },
+            "type": "array"
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "periodEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "proposals": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "question": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stats": {
+            "items": {
+              "$ref": "#/components/schemas/StatRef"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "GENERATING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "task": {
+            "enum": [
+              "briefing",
+              "weekly_review",
+              "session_review",
+              "ask",
+              "post_log_feedback"
+            ],
+            "type": "string"
+          },
+          "uncitedFigures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -273,6 +388,27 @@
           "email",
           "password"
         ],
+        "type": "object"
+      },
+      "MedicalAlert": {
+        "properties": {
+          "advice": {
+            "type": "string"
+          },
+          "careLine": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "URGENT",
+              "SEE_DOCTOR"
+            ],
+            "type": "string"
+          },
+          "signs": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ProfileResponse": {
@@ -695,6 +831,63 @@
         },
         "type": "object"
       },
+      "StatRef": {
+        "properties": {
+          "coverage": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "from": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "label": {
+            "type": "string"
+          },
+          "provenanceMix": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          },
+          "result": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "to": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "TaskSpend": {
         "properties": {
           "averageLatencyMs": {
@@ -721,6 +914,30 @@
             "type": "integer"
           },
           "task": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TodayBriefing": {
+        "properties": {
+          "availability": {
+            "enum": [
+              "AVAILABLE",
+              "AI_CONSENT_NEEDED",
+              "BUDGET_PAUSED"
+            ],
+            "type": "string"
+          },
+          "briefing": {
+            "$ref": "#/components/schemas/CoachOutput",
+            "type": "null"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "date": {
+            "format": "date",
             "type": "string"
           }
         },
@@ -1013,6 +1230,92 @@
         "summary": "Create an account with an invite code, and sign in",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/briefings/today": {
+      "get": {
+        "description": "The newest briefing for today in your timezone: ready, being written or failed. If there's none yet (briefing is null) and availability is AVAILABLE, the app asks for one with POST, so the briefing is written on the first open of the day (FR-COACH-01).",
+        "operationId": "getTodaysBriefing",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayBriefing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Today's briefing",
+        "tags": [
+          "Coach"
+        ]
+      },
+      "post": {
+        "description": "Server-Sent Events: phase, text (a delta), reset, then done (the CoachOutput) or error ({code, message}). If today's briefing is already written, only done is sent, unless regenerate is true. 403 AI_CONSENT_NEEDED, 429 BUDGET_PAUSED, 409 ALREADY_GENERATING.",
+        "operationId": "writeTodaysBriefing",
+        "parameters": [
+          {
+            "description": "Write a new one even if today's is ready (on demand, FR-COACH-01)",
+            "in": "query",
+            "name": "regenerate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Write today's briefing, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/briefings/{id}": {
+      "get": {
+        "operationId": "getBriefing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One briefing, by id",
+        "tags": [
+          "Coach"
         ]
       }
     },
@@ -1649,6 +1952,10 @@
     {
       "description": "Registration and sign-in (FR-ACC-01, FR-ACC-02)",
       "name": "Auth"
+    },
+    {
+      "description": "Briefings, reviews and answers from your coach (SPEC §4.9)",
+      "name": "Coach"
     },
     {
       "description": "First-run and ongoing consent (FR-ACC-03, FR-DATA-04)",

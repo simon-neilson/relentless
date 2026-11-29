@@ -13,6 +13,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
 | `ai` | The Anthropic client bean. No AI features yet | §6.1 |
 | `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
+| `coach` | The coach (SPEC §4.9). `GET` / `POST /api/v1/briefings/today` writes the daily briefing on the first open of the day and streams it over Server-Sent Events. Prompts are assembled from the versioned instructions in [`coach/prompts/`](src/main/resources/coach/prompts) and the user's in-scope context, with the default [Reports template](src/main/resources/coach/reports-default.md) until they write their own. Tasks run on Opus 5.5 per [`coach/tasks.yml`](src/main/resources/coach/tasks.yml), with Anthropic's server-side refusal fallback. Every figure must cite a tool result (`{{stat:s1}}`), and warning signs from [`coach/red-flags.yml`](src/main/resources/coach/red-flags.yml) always get an alert. Outputs are stored encrypted in `coach_output`. See [How the coach works](#how-the-coach-works) | FR-COACH-01, FR-COACH-06 to FR-COACH-08, §6.3, §6.6 |
 | `coach.usage` | The monthly AI budget (warn at 80%, pause at 100%, from the `ai.monthlyBudgetAud` setting) and `GET /api/v1/usage`, spend by task. It reads the usage ledger through an interface shaped like M4's `ai.usage.UsageLedger`; until that lands, an in-memory stand-in costs calls with [`coach/model-prices.yml`](src/main/resources/coach/model-prices.yml) and forgets them on restart | FR-SET-04, FR-AI-05, §6.8 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 
@@ -43,6 +44,19 @@ An unwrapped data key is kept in memory for five minutes (`relentless.encryption
 Each value is bound to its user and to a field name, so it doesn't decrypt in another user's row or another column. `ContextService` uses it for sections whose template says `sensitive: true` (Health & medical), and records a `SENSITIVE_CONTEXT_READ` audit event each time one is decrypted and returned.
 
 Locally and in tests there's no Cloud KMS. The `local` and `test` profiles set `relentless.encryption.local-secret`, and data keys are wrapped with a key derived from that phrase (`LocalKeyWrapper`). In production the app won't start unless it can wrap and unwrap a key with Cloud KMS, so a deploy with a missing key or missing permission fails and the previous revision keeps serving.
+
+### How the coach works
+
+A coaching run starts with a quick check (consent to AI processing, the monthly budget, and no other run of the same output in progress), which answers 403, 429 or 409 straight away. The output is then recorded as being written, and the run happens off the request thread:
+
+1. **The prompt** (SPEC §6.3) is the task's base instructions, then the user's profile and their active context sections in the task's scope, wrapped as data, with the cache breakpoint on that block. The local time and the period covered go in a system message after it, so the cached part stays the same.
+2. **The loop** (`CoachAgent`) streams each answer, records the call, runs the tools Claude asks for and sends everything back unchanged, thinking blocks included.
+3. **Tools** are `CoachTool`s. The ones other milestones provide (stats, days, training, sync status) are stand-ins from [`coach/pending-tools.yml`](src/main/resources/coach/pending-tools.yml) that answer "not connected yet" until a real tool of the same name replaces them. A citable tool's result gets a reference id (`s1`, `s2`…), which the text cites and the app opens.
+4. **Checks.** `ReportMarkup` finds every figure without a citation. If there are any, the coach is asked once to fix them; anything still uncited is kept in `uncitedFigures` for the app to mark. A required chart is added if the coach left it out, and a warning sign in what the user wrote always gets an alert.
+
+The coach's loop is a stand-in for M4's agent loop and tool registry. When those land, coaching runs on them instead.
+
+**In tests**, `CoachTestConfig` replaces Claude with `RecordedClaudeGateway`, which plays back Messages API responses from `src/test/resources/coach/recorded/`. It also adds fixture tools that answer from `src/test/resources/coach/fixtures/`. No test calls Claude.
 
 ## Run it locally
 

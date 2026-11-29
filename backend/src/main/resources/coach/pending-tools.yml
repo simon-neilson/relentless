@@ -1,0 +1,183 @@
+# Tools the coach needs that other milestones provide (SPEC §6.4). Until each lands, the coach
+# offers Claude this stand-in: the real name, description and input schema, but every call answers
+# that the data isn't connected yet, so the coach says so instead of guessing.
+#
+# When a milestone registers a real tool of the same name, it replaces the stand-in here; then
+# delete its entry. `owner` is the milestone that provides it. `citable` tools return figures the
+# coach may quote (FR-COACH-06).
+
+version: 1
+
+# Wherever a property is given as "$window", this schema is used.
+windowSchema:
+  type: object
+  description: >-
+    The days to cover. kind lastDays needs days (and optionally endingOn); range needs from and to;
+    calendarWeek and calendarMonth need date (any day in it); since needs from; allTime needs
+    nothing.
+  properties:
+    kind:
+      type: string
+      enum: [lastDays, range, calendarWeek, calendarMonth, since, allTime]
+    days:
+      type: integer
+      minimum: 1
+      maximum: 3650
+    endingOn:
+      type: string
+      format: date
+    from:
+      type: string
+      format: date
+    to:
+      type: string
+      format: date
+    date:
+      type: string
+      format: date
+  required: [kind]
+
+tools:
+  - name: get_stats
+    owner: M6
+    citable: true
+    description: >-
+      One figure from the calculation engine: a metric aggregated over a window. Metrics include
+      intake.kcal, intake.protein, intake.carbs, intake.fat, intake.sugar, intake.fibre,
+      alcohol.stdDrinks, alcohol.days, activity.activeKcal, activity.steps, workouts.count,
+      measurement.<key> (such as measurement.waist), weight.trend, bmr.estimate, energy.out,
+      energy.balance, energy.balanceSmoothed, training.volume, training.volume.<sessionTemplate>,
+      training.e1rm.<exercise>, heart.min, heart.avg, heart.max, sleep.duration. Returns the value
+      and unit, the resolved window, coverage (share of days with data) and provenanceMix. A null
+      value with coverage 0 means there's no data, never zero.
+    inputSchema:
+      type: object
+      properties:
+        metric:
+          type: string
+        window: $window
+        aggregation:
+          type: string
+          enum: [sum, mean, median, min, max, count, first, last, delta, perWeek, slope]
+        series:
+          type: boolean
+          description: Also return the daily values. Only ask when you need the shape of the period.
+      required: [metric, window, aggregation]
+
+  - name: get_trend
+    owner: M6
+    citable: true
+    description: >-
+      A smoothed trend for a metric over a window, such as weight.trend or measurement.waist, with
+      its start, end and change, coverage and provenanceMix.
+    inputSchema:
+      type: object
+      properties:
+        metric:
+          type: string
+        window: $window
+      required: [metric, window]
+
+  - name: get_day
+    owner: M4
+    citable: true
+    description: >-
+      One day: its status (open, closed, unlogged or reconstructed), totals, and its entries with
+      their times, meal slots and provenance.
+    inputSchema:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+      required: [date]
+
+  - name: get_entries
+    owner: M4
+    citable: true
+    description: Logged entries between two dates, optionally only some types.
+    inputSchema:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        types:
+          type: array
+          items:
+            type: string
+            enum: [food, activity, measurement, workout]
+      required: [from, to]
+
+  - name: get_program
+    owner: M7
+    citable: true
+    description: >-
+      The active training block: its session templates, which week it's in, sessions done against
+      the plan, and the next session.
+    inputSchema:
+      type: object
+      properties: {}
+      required: []
+
+  - name: get_session
+    owner: M7
+    citable: true
+    description: >-
+      One gym session, by id or by date: its exercises and sets, volume against the previous same
+      session, pace, personal records and calories.
+    inputSchema:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+      required: []
+
+  - name: compare_sessions
+    owner: M7
+    citable: true
+    description: One session template's volume and sets compared between two weeks of the block.
+    inputSchema:
+      type: object
+      properties:
+        template:
+          type: string
+        weekA:
+          type: integer
+          minimum: 1
+        weekB:
+          type: integer
+          minimum: 1
+      required: [template, weekA, weekB]
+
+  - name: get_exercise_history
+    owner: M7
+    citable: true
+    description: >-
+      One exercise's history over a window: best sets, estimated one-rep max, volume, personal
+      records and stalls.
+    inputSchema:
+      type: object
+      properties:
+        exercise:
+          type: string
+        window: $window
+      required: [exercise, window]
+
+  - name: get_sync_status
+    owner: M5
+    citable: false
+    description: >-
+      When each kind of device data (steps, sleep, heart rate, weight) last arrived from Health
+      Connect, so you can tell missing data from no activity.
+    inputSchema:
+      type: object
+      properties: {}
+      required: []

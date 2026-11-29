@@ -32,4 +32,13 @@
         <Class name="app.relentless.common.crypto.UserDataKey"/>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
+    <!--
+      The coach's system prompt wraps the user's context in tags so Claude can tell data from
+      instructions (SPEC §6.7). It's text sent to Claude, never parsed as XML, and every piece of
+      user text in it is escaped by PromptAssembler.escape and escapeBody.
+    -->
+    <Match>
+        <Class name="app.relentless.coach.prompt.PromptAssembler"/>
+        <Bug pattern="POTENTIAL_XML_INJECTION"/>
+    </Match>
 </FindBugsFilter>

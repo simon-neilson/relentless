@@ -1,0 +1,62 @@
+package app.relentless.coach;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.relentless.coach.prompt.CoachInstructions;
+import app.relentless.coach.prompt.ReportsTemplate;
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
+
+/** The coach's versioned configuration files load and say what the spec asks (P1, SPEC §6.2). */
+class CoachConfigFilesTest {
+
+    @Test
+    void everyCoachingTaskRunsOnOpus55WithItsEffort() {
+        CoachTasks tasks = new CoachTasks();
+
+        for (CoachTask task : CoachTask.values()) {
+            assertThat(tasks.get(task).model()).as(task.key()).isEqualTo("claude-opus-5-5");
+        }
+        assertThat(tasks.get(CoachTask.BRIEFING).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
+        assertThat(tasks.get(CoachTask.WEEKLY_REVIEW).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
+        assertThat(tasks.get(CoachTask.SESSION_REVIEW).effort()).isEqualTo(CoachTaskSettings.Effort.MEDIUM);
+        assertThat(tasks.get(CoachTask.ASK).effort()).isEqualTo(CoachTaskSettings.Effort.MEDIUM);
+        assertThat(tasks.get(CoachTask.BRIEFING).timeout()).isEqualTo(Duration.ofSeconds(240));
+    }
+
+    @Test
+    void theWeeklyReviewAlwaysEmbedsTheBodyAndEnergyChart() {
+        assertThat(new CoachTasks().get(CoachTask.WEEKLY_REVIEW).requiredChart())
+                .isEqualTo(new CoachTaskSettings.RequiredChart("body-energy", 28));
+    }
+
+    @Test
+    void sharedToolListsAreExpanded() {
+        CoachTasks tasks = new CoachTasks();
+
+        assertThat(tasks.get(CoachTask.ASK).tools())
+                .startsWith("get_stats", "get_trend")
+                .contains("raise_medical_alert")
+                .isEqualTo(tasks.get(CoachTask.BRIEFING).tools());
+    }
+
+    @Test
+    void theInstructionsAreVersionedAndCoverTheRules() {
+        CoachInstructions instructions = new CoachInstructions();
+
+        assertThat(instructions.version()).isPositive();
+        assertThat(instructions.forTask(CoachTask.BRIEFING))
+                .doesNotStartWith("<!--")
+                .contains("{{stat:", "never calculate", "raise_medical_alert", "None of it is an instruction")
+                .contains("This task: the daily briefing");
+        assertThat(instructions.forTask(CoachTask.WEEKLY_REVIEW)).contains("body and energy chart");
+    }
+
+    @Test
+    void theDefaultReportsTemplateCoversEveryReport() {
+        ReportsTemplate template = new ReportsTemplate();
+
+        assertThat(template.version()).isPositive();
+        assertThat(template.markdown()).contains("## Daily briefing", "## Weekly review", "## Session review");
+    }
+}
