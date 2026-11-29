@@ -20,6 +20,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  *
  * <p>A stand-in until the model catalogue of FR-AI-04 holds prices.
  */
+// INTEGRATION(M4): delete with coach/model-prices.yml; prices live in M4's ai/models.yml.
 @Component
 public final class ModelPrices {
 
