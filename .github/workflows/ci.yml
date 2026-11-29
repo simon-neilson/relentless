@@ -147,8 +147,10 @@ jobs:
           context: backend
           push: false
           tags: relentless-api:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # GitHub's cache service only for GitHub-hosted runners; it refuses self-hosted ones while
+          # the account's Actions billing is blocked.
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
 
   secrets:
     name: Secret scan

@@ -63,8 +63,10 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ env.IMAGE }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # GitHub's cache service only for GitHub-hosted runners; it refuses self-hosted ones while
+          # the account's Actions billing is blocked.
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
 
       # Scales to zero; at most 2 instances; 1 vCPU and 1 GiB, with extra CPU while starting.
       # Secrets are read from Secret Manager by the runtime service account at start-up.
