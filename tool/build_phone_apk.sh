@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+#
+# Builds the release APK for the owner's phone from the current checkout, and with --publish
+# uploads it to the rolling GitHub pre-release the phone downloads from (docs/SETUP.md §4).
+#
+#   tool/build_phone_apk.sh              build, then print the APK's path and size
+#   tool/build_phone_apk.sh --publish    build, then replace relentless.apk on `latest-android`
+#   tool/build_phone_apk.sh --no-minify  build without R8, to rule it out if a release build
+#                                        misbehaves and a debug build doesn't
+#
+# The build:
+#   - talks to the deployed API. Set API_BASE_URL to use another one (HTTPS only: release builds
+#     refuse plain HTTP).
+#   - gets a new versionCode every time: minutes since 1970 (UTC), so a later build always
+#     installs over an earlier one. Set BUILD_NUMBER to choose it yourself.
+#   - is for 64-bit ARM, which every current Galaxy phone is. That keeps the APK small.
+#   - is signed with this Mac's debug key (~/.android/debug.keystore) until there's a release
+#     key. Android only updates an app from the same key, so always build on the same Mac.
+#
+# Needs Flutter and the Android SDK; --publish also needs the GitHub CLI, signed in.
+
+set -euo pipefail
+
+readonly RELEASE_TAG="latest-android"
+readonly ASSET_NAME="relentless.apk"
+readonly DEFAULT_API_BASE_URL="https://relentless-api-t6hxkpnk5a-ts.a.run.app"
+readonly NOTES_COMMITS=15
+
+publish=false
+minify=true
+for arg in "$@"; do
+  case "$arg" in
+    --publish) publish=true ;;
+    --no-minify) minify=false ;;
+    -h | --help)
+      sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg (try --help)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root/mobile"
+
+api_base_url="${API_BASE_URL:-$DEFAULT_API_BASE_URL}"
+if [[ "$api_base_url" != https://* ]]; then
+  echo "API_BASE_URL must start with https:// (release builds refuse plain HTTP)." >&2
+  exit 2
+fi
+
+build_number="${BUILD_NUMBER:-$(($(date -u +%s) / 60))}"
+if ! [[ "$build_number" =~ ^[0-9]+$ ]] || ((build_number < 1 || build_number > 2100000000)); then
+  echo "BUILD_NUMBER must be a whole number from 1 to 2100000000." >&2
+  exit 2
+fi
+
+commit="$(git rev-parse --short HEAD)"
+branch="$(git rev-parse --abbrev-ref HEAD)"
+dirty=""
+if [[ -n "$(git status --porcelain)" ]]; then
+  dirty=" plus uncommitted changes"
+fi
+
+if $publish; then
+  # Fail before the build, not after it.
+  command -v gh >/dev/null || { echo "--publish needs the GitHub CLI (gh)." >&2; exit 1; }
+  gh auth status >/dev/null 2>&1 || { echo "--publish needs gh signed in: gh auth login" >&2; exit 1; }
+fi
+
+echo "Building $commit$dirty ($branch), versionCode $build_number, API $api_base_url"
+
+if ! $minify; then
+  echo "R8 is off for this build (--no-minify)."
+  # Read by Flutter's Gradle plugin as the project property `shrink`.
+  export ORG_GRADLE_PROJECT_shrink=false
+fi
+
+flutter build apk --release \
+  --target-platform android-arm64 \
+  --build-number "$build_number" \
+  --dart-define "API_BASE_URL=$api_base_url"
+
+built="build/app/outputs/flutter-apk/app-release.apk"
+[[ -f "$built" ]] || { echo "The build finished but $built isn't there." >&2; exit 1; }
+
+# Under the name the release asset has, so the upload needs no renaming.
+out_dir="$repo_root/mobile/build/phone"
+mkdir -p "$out_dir"
+apk="$out_dir/$ASSET_NAME"
+cp "$built" "$apk"
+
+bytes="$(wc -c <"$apk" | tr -d ' ')"
+size="$(awk -v b="$bytes" 'BEGIN { printf "%.1f MB", b / 1048576 }')"
+echo
+echo "APK:  $apk"
+echo "Size: $size ($bytes bytes)"
+
+if ! $publish; then
+  exit 0
+fi
+
+built_at="$(date -u '+%Y-%m-%d %H:%M UTC')"
+title="Relentless for Android: $commit ($built_at)"
+notes="$(mktemp)"
+trap 'rm -f "$notes"' EXIT
+{
+  echo "Built from \`$commit\`$dirty on \`$branch\`, $built_at. versionCode $build_number, $size."
+  if ! $minify; then
+    echo "Built without R8 (--no-minify)."
+  fi
+  echo
+  echo "Install or update: download **$ASSET_NAME** below on the phone and open it (docs/SETUP.md §4)."
+  echo
+  echo "Latest changes:"
+  echo
+  git log "-$NOTES_COMMITS" --pretty='- %h %s'
+  echo
+  echo "The \`$RELEASE_TAG\` tag only anchors this rolling pre-release. The commit above is what was built."
+} >"$notes"
+
+echo
+if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+  echo "Replacing $ASSET_NAME on the $RELEASE_TAG pre-release"
+  gh release upload "$RELEASE_TAG" "$apk" --clobber
+  gh release edit "$RELEASE_TAG" --title "$title" --notes-file "$notes" --prerelease
+else
+  echo "Creating the $RELEASE_TAG pre-release"
+  gh release create "$RELEASE_TAG" "$apk" --title "$title" --notes-file "$notes" --prerelease
+fi
+
+echo "Published: $(gh release view "$RELEASE_TAG" --json url --jq .url)"

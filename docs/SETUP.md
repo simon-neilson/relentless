@@ -50,6 +50,30 @@ The key goes straight into Google Secret Manager. It never shows on screen or in
    - Galaxy Watch blood pressure needs a one-off calibration against a cuff in Samsung Health Monitor.
 5. The first time you tap the microphone, allow microphone access. If Android offers to download the English (Australia) speech pack, accept it. Speech is then recognised on the phone, even offline.
 
+### Installing a build without the cable
+
+I publish each build as `relentless.apk` on a GitHub pre-release called `latest-android` (`tool/build_phone_apk.sh --publish`). The repo is private, so the phone has to be signed in to GitHub.
+
+**The first time**
+
+1. On the phone, open Chrome and sign in at github.com.
+2. Go to <https://github.com/simon-neilson/relentless/releases/tag/latest-android>. In the GitHub app it's the repo, then **Releases**, then **latest-android**.
+3. Under **Assets**, tap **relentless.apk**. If Chrome says the file might be harmful, tap **Download anyway**.
+4. Open the download. Android stops you once, because the app isn't from the Play Store:
+   - **Auto Blocker.** If Samsung says Auto Blocker stopped the install, go to **Settings → Security and privacy → Auto Blocker** and turn it off. You can turn it back on afterwards, and off again for each update.
+   - **Install unknown apps.** Tap **Settings** on the prompt and turn on **Allow from this source** for Chrome (or for whichever app opened the file).
+   - **Play Protect.** If it offers to scan the app, let it. If it says the developer is unknown, tap **More details → Install anyway**.
+5. Tap **Install**, then **Open**.
+6. The app asks for an invite code to create your account. Tell me when you're there: making one needs your OK ([backend/README.md](../backend/README.md), "First deploy: the owner's account").
+
+**Updating**
+
+Download `relentless.apk` from the same page again, open it and tap **Update**. You stay signed in and nothing is lost. The release notes say which build it is.
+
+If Android says the app can't be installed because it conflicts with an existing package, the copy on the phone was signed on a different computer. Uninstall Relentless, install the new one and sign in again. Your data is on the server, so it comes back.
+
+For now these builds are signed with the debug key on my Mac. A proper release key is a later step, and I'll ask before creating it.
+
 ## 5. Quick approvals as we go
 
 I'll ask before each of these, and you answer in the chat:
