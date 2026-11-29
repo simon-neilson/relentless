@@ -1,0 +1,256 @@
+# Seeded measurement types (FR-MEAS-01, FR-MEAS-04; SPEC §8.4).
+#
+# Each user gets their own copy on first use. The definitions are starting suggestions: the user
+# confirms or edits each one (SPEC §15 question 9). Raise `version` whenever this file changes.
+# Loaded and checked at start-up by MeasurementTypeCatalog.
+#
+# Each type has: key, label, unit, kind (NUMBER, PAIR or TEXT), optionally aliases (words that
+# mean this type, which Claude also uses), sensitive (stored with field-level encryption, SPEC
+# §9.2), units it can be entered in (converted to `unit`), and a definition with what (what and
+# where), how, timing (when) and equipment.
+
+version: 2
+
+types:
+  - key: weight
+    label: Weight
+    unit: kg
+    kind: NUMBER
+    aliases: [weigh-in, body weight, scale]
+    accepts: [kg, lb]
+    definition:
+      what: Body weight
+      how: Minimal clothing, standing still in the middle of the scale
+      timing: Morning, after the toilet, before food or drink
+      equipment: The same scale each time, on a hard floor
+
+  - key: waist
+    label: Waist
+    unit: cm
+    kind: NUMBER
+    aliases: [belly, stomach, tummy]
+    accepts: [cm, in]
+    definition:
+      what: Around the belly, just below the navel
+      how: Tape level and snug but not compressing, measured after a relaxed breath out
+      timing: Morning, after the toilet, before food or drink
+      equipment: A flexible tape measure
+
+  - key: hip
+    label: Hip
+    unit: cm
+    kind: NUMBER
+    aliases: [hips, glutes, butt]
+    accepts: [cm, in]
+    definition:
+      what: Around the widest part of the buttocks
+      how: Feet together, tape level and snug but not compressing
+      timing: Morning, before food or drink
+      equipment: A flexible tape measure
+
+  - key: chest
+    label: Chest
+    unit: cm
+    kind: NUMBER
+    aliases: [pecs]
+    accepts: [cm, in]
+    definition:
+      what: Around the chest at nipple height
+      how: Arms relaxed at the sides, tape level, after a relaxed breath out
+      timing: Morning, before training
+      equipment: A flexible tape measure
+
+  - key: arm
+    label: Arm
+    unit: cm
+    kind: NUMBER
+    aliases: [bicep, biceps, upper arm]
+    accepts: [cm, in]
+    definition:
+      what: Around the upper arm at the widest point of the biceps
+      how: Right arm, relaxed and hanging at the side
+      timing: Morning, before training
+      equipment: A flexible tape measure
+
+  - key: thigh
+    label: Thigh
+    unit: cm
+    kind: NUMBER
+    aliases: [quad, quads, leg]
+    accepts: [cm, in]
+    definition:
+      what: Around the thigh, halfway between the hip crease and the top of the kneecap
+      how: Right leg, standing with weight on both feet, muscles relaxed
+      timing: Morning, before training
+      equipment: A flexible tape measure
+
+  - key: neck
+    label: Neck
+    unit: cm
+    kind: NUMBER
+    accepts: [cm, in]
+    definition:
+      what: Around the neck, just below the Adam's apple
+      how: Looking straight ahead, shoulders down, tape snug
+      timing: Morning
+      equipment: A flexible tape measure
+
+  - key: visceral_fat_area
+    label: Visceral fat area
+    unit: cm²
+    kind: NUMBER
+    aliases: [visceral fat, vfa]
+    definition:
+      what: Visceral fat area as reported by a body composition scan
+      how: As the device instructs, barefoot and with dry hands and feet
+      timing: Morning, after the toilet, before food or drink
+      equipment: The same body composition device each time
+
+  - key: blood_pressure
+    label: Blood pressure
+    unit: mmHg
+    kind: PAIR
+    aliases: [bp]
+    sensitive: true
+    definition:
+      what: Systolic over diastolic pressure, left arm
+      how: Seated with back supported and feet flat, arm resting at heart height, after 5 minutes' rest
+      timing: Morning, before caffeine or exercise
+      equipment: An upper-arm cuff, not the watch
+
+  - key: resting_hr
+    label: Resting heart rate
+    unit: bpm
+    kind: NUMBER
+    aliases: [rhr, resting heart rate, resting pulse]
+    definition:
+      what: Heart rate at rest
+      how: Lying or seated quietly for 5 minutes
+      timing: On waking, before getting up
+      equipment: The watch, or a chest strap
+
+  - key: hrv
+    label: Heart rate variability
+    unit: ms
+    kind: NUMBER
+    aliases: [heart rate variability]
+    definition:
+      what: Heart rate variability (RMSSD)
+      how: As the device measures it
+      timing: Overnight or on waking
+      equipment: The same watch or strap each time
+
+  - key: spo2
+    label: SpO2
+    unit: "%"
+    kind: NUMBER
+    aliases: [oxygen, oxygen saturation, blood oxygen]
+    definition:
+      what: Blood oxygen saturation
+      how: At rest, hand still
+      timing: At rest, any time of day
+      equipment: The watch or a fingertip oximeter
+
+  - key: body_fat_pct
+    label: Body fat
+    unit: "%"
+    kind: NUMBER
+    aliases: [body fat, bf, fat percentage]
+    definition:
+      what: Body fat as a share of body weight
+      how: As the device instructs, barefoot and with dry hands and feet
+      timing: Morning, after the toilet, before food or drink
+      equipment: The same body composition device each time
+
+  - key: skeletal_muscle_mass
+    label: Skeletal muscle mass
+    unit: kg
+    kind: NUMBER
+    aliases: [muscle mass, smm]
+    accepts: [kg, lb]
+    definition:
+      what: Skeletal muscle mass as reported by a body composition scan
+      how: As the device instructs, barefoot and with dry hands and feet
+      timing: Morning, after the toilet, before food or drink
+      equipment: The same body composition device each time
+
+  # Types that usually arrive from a device through Health Connect (SPEC §4.14), so the registry in
+  # sync/health-connect-types.yml has somewhere to put them.
+
+  - key: basal_metabolic_rate
+    label: Basal metabolic rate
+    unit: kcal/day
+    kind: NUMBER
+    aliases: [bmr, basal metabolic rate]
+    definition:
+      what: Energy used at complete rest, as the device or scale estimates it
+      how: As the device calculates it
+      timing: As reported
+      equipment: The same body composition device or watch each time
+
+  - key: lean_body_mass
+    label: Lean body mass
+    unit: kg
+    kind: NUMBER
+    aliases: [lean mass, lbm, fat-free mass]
+    accepts: [kg, lb]
+    definition:
+      what: Body weight less fat, as a body composition scan reports it
+      how: As the device instructs, barefoot and with dry hands and feet
+      timing: Morning, after the toilet, before food or drink
+      equipment: The same body composition device each time
+
+  - key: respiratory_rate
+    label: Respiratory rate
+    unit: breaths/min
+    kind: NUMBER
+    aliases: [breathing rate]
+    definition:
+      what: Breaths a minute at rest
+      how: As the device measures it
+      timing: Overnight or at rest
+      equipment: The watch
+
+  - key: body_temperature
+    label: Body temperature
+    unit: °C
+    kind: NUMBER
+    aliases: [temperature, temp]
+    definition:
+      what: Core body temperature
+      how: As the thermometer instructs
+      timing: At rest
+      equipment: The same thermometer each time
+
+  - key: vo2_max
+    label: VO2 max
+    unit: mL/kg/min
+    kind: NUMBER
+    aliases: [vo2, cardio fitness]
+    definition:
+      what: Estimated maximum oxygen uptake
+      how: As the device estimates it, from runs or walks
+      timing: As reported
+      equipment: The watch
+
+  - key: blood_glucose
+    label: Blood glucose
+    unit: mmol/L
+    kind: NUMBER
+    aliases: [glucose, blood sugar, bgl]
+    definition:
+      what: Blood glucose concentration
+      how: As the meter instructs
+      timing: Note whether fasting or after food
+      equipment: The same meter or sensor each time
+
+  - key: hydration
+    label: Hydration
+    unit: L
+    kind: NUMBER
+    aliases: [water]
+    definition:
+      what: A drink of water
+      how: As logged in the app that recorded it
+      timing: As drunk
+      equipment: None

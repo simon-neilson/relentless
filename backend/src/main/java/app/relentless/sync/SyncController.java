@@ -52,7 +52,7 @@ class SyncController {
     @PatchMapping("/types/{key}")
     @Operation(operationId = "updateSyncType", summary = "Switch a data type on or off")
     SyncApi.SyncStatus updateType(
-            CurrentUser user, @PathVariable String key, @RequestBody SyncApi.UpdateTypeRequest request) {
+            CurrentUser user, @PathVariable String key, @RequestBody SyncApi.UpdateSyncTypeRequest request) {
         return status.updateType(user.id(), key, request);
     }
 

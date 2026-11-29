@@ -25,7 +25,8 @@ public record DeviceExercise(
         @Nullable Integer minHeartRate,
         @Nullable Double avgHeartRate,
         @Nullable Integer maxHeartRate,
-        DeviceProvenance provenance) {
+        DeviceProvenance provenance)
+        implements DeviceEntry {
 
     public long durationMinutes() {
         return java.time.Duration.between(startAt, endAt).toMinutes();

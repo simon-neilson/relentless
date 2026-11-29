@@ -16,4 +16,5 @@ public record DeviceMeasurement(
         Instant at,
         double value,
         @Nullable Double value2,
-        DeviceProvenance provenance) {}
+        DeviceProvenance provenance)
+        implements DeviceEntry {}

@@ -1,6 +1,7 @@
 # The Health Connect data-type registry (SPEC §4.14, FR-DEV-02): which record types the app reads,
 # what each becomes, and how. Configuration, not code (P1). Loaded and checked at start-up by
-# HealthConnectTypes; the app's own list of types (lib/features/health_connect/sync/) must use the
+# HealthConnectTypes and RegistryCheck. Measurement types are keys from logging/measurement-types.yml.
+# The app's own list of types (mobile/lib/features/health_connect/sync/sync_types.dart) uses the
 # same keys.
 #
 # Each type has:
@@ -92,7 +93,7 @@ types:
   - key: restingHeartRate
     record: RestingHeartRateRecord
     storedAs: measurement
-    measurementType: resting_heart_rate
+    measurementType: resting_hr
     aggregation: latest
     default: enabled
     claudeSees: true
@@ -153,7 +154,7 @@ types:
   - key: bodyFat
     record: BodyFatRecord
     storedAs: measurement
-    measurementType: body_fat
+    measurementType: body_fat_pct
     aggregation: latest
     default: enabled
     claudeSees: true

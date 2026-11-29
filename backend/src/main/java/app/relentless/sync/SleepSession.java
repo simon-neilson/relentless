@@ -46,7 +46,11 @@ public class SleepSession extends AbstractEntity {
     protected SleepSession() {}
 
     SleepSession(UUID userId, String externalId) {
-        super(UUID.randomUUID());
+        this(UUID.randomUUID(), userId, externalId);
+    }
+
+    SleepSession(UUID id, UUID userId, String externalId) {
+        super(id);
         this.userId = userId;
         this.externalId = externalId;
         this.source = ExternalRef.HEALTH_CONNECT;

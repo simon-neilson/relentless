@@ -73,7 +73,7 @@ public class SyncStatusService {
 
     /** Switches a type on or off; null puts it back to the registry's default. */
     @Transactional
-    public SyncApi.SyncStatus updateType(UUID userId, String key, SyncApi.UpdateTypeRequest request) {
+    public SyncApi.SyncStatus updateType(UUID userId, String key, SyncApi.UpdateSyncTypeRequest request) {
         rowLevelSecurity.bindUser(userId);
         DataType type = types.find(key).orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such data type"));
         if (Boolean.TRUE.equals(request.enabled()) && !type.importable()) {

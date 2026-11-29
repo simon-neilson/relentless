@@ -4,7 +4,6 @@ class SyncBatchResponse {
   const SyncBatchResponse({
     this.attached,
     this.created,
-    this.deferredTypes,
     this.deleted,
     this.merged,
     this.skipped,
@@ -17,11 +16,6 @@ class SyncBatchResponse {
       SyncBatchResponse(
         attached: json.containsKey("attached") ? json["attached"] as int : null,
         created: json.containsKey("created") ? json["created"] as int : null,
-        deferredTypes: json.containsKey("deferredTypes")
-            ? (json["deferredTypes"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
         deleted: json.containsKey("deleted") ? json["deleted"] as int : null,
         merged: json.containsKey("merged") ? json["merged"] as int : null,
         skipped: json.containsKey("skipped") ? json["skipped"] as int : null,
@@ -39,8 +33,6 @@ class SyncBatchResponse {
 
   final int? created;
 
-  final List<String>? deferredTypes;
-
   final int? deleted;
 
   final int? merged;
@@ -54,7 +46,6 @@ class SyncBatchResponse {
   static const _knownKeys = <String>{
     "attached",
     "created",
-    "deferredTypes",
     "deleted",
     "merged",
     "skipped",
@@ -69,8 +60,6 @@ class SyncBatchResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.attached != null) "attached": this.attached,
     if (this.created != null) "created": this.created,
-    if (this.deferredTypes != null)
-      "deferredTypes": this.deferredTypes?.map((item) => item).toList(),
     if (this.deleted != null) "deleted": this.deleted,
     if (this.merged != null) "merged": this.merged,
     if (this.skipped != null) "skipped": this.skipped,

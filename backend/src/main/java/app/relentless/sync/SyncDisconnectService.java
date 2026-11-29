@@ -1,13 +1,17 @@
 package app.relentless.sync;
 
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.history.ChangeOrigin;
+import app.relentless.history.Changeset;
+import app.relentless.history.ChangesetService;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
 import app.relentless.sync.seams.DeviceEntryWriter;
+import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
-import app.relentless.sync.seams.SyncChangesets;
 import app.relentless.sync.seams.WorkoutSessions;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,37 +24,41 @@ import org.springframework.transaction.annotation.Transactional;
  * is forgotten, so connecting again reads the history again (and dedupe stops it duplicating
  * anything kept). The user's choice of types is kept.
  *
- * <p>With {@code deleteData}, everything Health Connect brought in goes too: its entries, sleep and
- * heart rate, and its figures on workouts. Measurements logged by hand that a reading merged with
- * stay: they were the user's own.
+ * <p>With {@code deleteData}, everything Health Connect brought in goes too: its entries (soft
+ * deleted, in a changeset that can be undone), its sleep (also in the history), heart rate, and its
+ * figures on workouts. Measurements logged by hand that a reading merged with stay: they were the
+ * user's own.
  */
 @Service
 public class SyncDisconnectService {
 
     private final ExternalRefRepository refs;
     private final SleepSessionRepository sleeps;
+    private final SleepRevisionStore sleepRevisions;
     private final HrDailyRepository heartRateDays;
     private final HrSamples heartRateSamples;
     private final HealthSyncStateRepository states;
     private final DeviceEntryWriter entries;
     private final WorkoutSessions workouts;
-    private final SyncChangesets changesets;
+    private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
 
     SyncDisconnectService(
             ExternalRefRepository refs,
             SleepSessionRepository sleeps,
+            SleepRevisionStore sleepRevisions,
             HrDailyRepository heartRateDays,
             HrSamples heartRateSamples,
             HealthSyncStateRepository states,
             DeviceEntryWriter entries,
             WorkoutSessions workouts,
-            SyncChangesets changesets,
+            ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit) {
         this.refs = refs;
         this.sleeps = sleeps;
+        this.sleepRevisions = sleepRevisions;
         this.heartRateDays = heartRateDays;
         this.heartRateSamples = heartRateSamples;
         this.states = states;
@@ -71,7 +79,6 @@ public class SyncDisconnectService {
         }
 
         List<ExternalRef> all = refs.findByUserIdOrderByRecordTypeAscRecordStartAtAsc(userId);
-        UUID changeset = all.isEmpty() ? null : changesets.open(userId, "Health Connect data deleted");
         // Daily totals of several types share one entry, so each entry is deleted once.
         Set<UUID> activities = new LinkedHashSet<>();
         Set<UUID> measurements = new LinkedHashSet<>();
@@ -81,17 +88,34 @@ public class SyncDisconnectService {
                 case ATTACHED -> workouts.detach(userId, ref.getEntityId(), ref.getExternalId());
                 case OWN -> {
                     switch (ref.getEntityType()) {
-                        case "activity_entry" -> activities.add(ref.getEntityId());
-                        case "measurement" -> measurements.add(ref.getEntityId());
-                        default -> {} // sleep sessions go below, all at once
+                        case SyncIngestService.ACTIVITY_ENTRY -> activities.add(ref.getEntityId());
+                        case SyncIngestService.MEASUREMENT -> measurements.add(ref.getEntityId());
+                        default -> {} // sleep goes below
                     }
                 }
             }
         }
-        activities.forEach(id -> entries.delete(userId, changeset, EntryKind.ACTIVITY, id));
-        measurements.forEach(id -> entries.delete(userId, changeset, EntryKind.MEASUREMENT, id));
+        List<EntryChanges.Delete> deletes = new ArrayList<>();
+        activities.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.ACTIVITY, id)));
+        measurements.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.MEASUREMENT, id)));
+        if (!deletes.isEmpty()) {
+            entries.apply(userId, new EntryChanges(List.of(), List.of(), deletes));
+        }
+        List<SleepSession> sleep = sleeps.findByUserIdOrderByStartAtAsc(userId);
+        if (!sleep.isEmpty()) {
+            Changeset changeset =
+                    changesets.open(userId, ChangeOrigin.SYNC, "Health Connect data deleted: sleep", null, null);
+            for (SleepSession session : sleep) {
+                changesets.record(
+                        changeset,
+                        SleepRevisionStore.ENTITY_TYPE,
+                        session.getId(),
+                        sleepRevisions.state(session),
+                        null);
+            }
+            sleeps.deleteAllInBatch(sleep);
+        }
         refs.deleteAllInBatch(all);
-        sleeps.deleteAllOf(userId);
         int days = heartRateDays.deleteAllOf(userId);
         heartRateSamples.deleteAll(userId);
         audit.record(userId, AuditActor.USER, AuditAction.DEVICE_DATA_DELETED, null, null);

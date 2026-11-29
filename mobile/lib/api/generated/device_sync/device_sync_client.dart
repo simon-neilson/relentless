@@ -8,7 +8,9 @@ import 'models/disconnect_response.dart' as models show DisconnectResponse;
 import 'models/sync_batch_request.dart' as models show SyncBatchRequest;
 import 'models/sync_batch_response.dart' as models show SyncBatchResponse;
 import 'models/sync_status.dart' as models show SyncStatus;
-import 'models/update_type_request.dart' as models show UpdateTypeRequest;
+import 'models/update_sync_type_request.dart'
+    as models
+    show UpdateSyncTypeRequest;
 
 class DeviceSyncClient {
   DeviceSyncClient(this._transport);
@@ -146,7 +148,7 @@ class DeviceSyncClient {
     CancelToken? cancelToken,
     Options? options,
     required String key,
-    required models.UpdateTypeRequest body,
+    required models.UpdateSyncTypeRequest body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
       throw ArgumentError('Invalid path segment.');

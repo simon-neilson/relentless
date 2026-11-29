@@ -21,6 +21,8 @@ public enum AuditAction {
     CONTEXT_SECTION_DELETED,
     /** A section of the sensitive health class was decrypted and returned (SPEC §9.2). */
     SENSITIVE_CONTEXT_READ,
+    /** Measurements of a sensitive type, such as blood pressure, were decrypted and returned (SPEC §9.2). */
+    SENSITIVE_MEASUREMENT_READ,
     /** Health Connect was disconnected, keeping the data it brought in (FR-DEV-08). */
     HEALTH_CONNECT_DISCONNECTED,
     /** Health Connect was disconnected and the data it brought in deleted (FR-DEV-08). */

@@ -25,4 +25,5 @@ public record DeviceDay(
         @Nullable Double distanceM,
         @Nullable Double floors,
         Instant asOf,
-        DeviceProvenance provenance) {}
+        DeviceProvenance provenance)
+        implements DeviceEntry {}

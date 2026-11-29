@@ -37,7 +37,7 @@ public final class SyncApi {
      * @param types where each type's read got to: its new changes token, or the error that stopped it
      */
     public record SyncBatchRequest(
-            @Size(max = MAX_RECORDS) List<@Valid @NotNull DayTotals> days,
+            @Size(max = MAX_RECORDS) List<@Valid @NotNull DeviceDayTotals> days,
             @Size(max = MAX_RECORDS) List<@Valid @NotNull ExerciseRecord> exercises,
             @Size(max = MAX_RECORDS) List<@Valid @NotNull MeasurementRecord> measurements,
             @Size(max = MAX_RECORDS) List<@Valid @NotNull SleepRecord> sleep,
@@ -46,7 +46,7 @@ public final class SyncApi {
             @Size(max = MAX_RECORDS) List<@Valid @NotNull Deletion> deletions,
             @Size(max = 40) List<@Valid @NotNull TypeReport> types) {
 
-        List<DayTotals> daysOrEmpty() {
+        List<DeviceDayTotals> daysOrEmpty() {
             return days == null ? List.of() : days;
         }
 
@@ -89,7 +89,7 @@ public final class SyncApi {
      *     and worked out from total minus basal
      * @param dataOrigins the apps that contributed
      */
-    public record DayTotals(
+    public record DeviceDayTotals(
             @NotNull LocalDate date,
             @NotNull Instant asOf,
             @Min(0) @Max(200_000) Integer steps,
@@ -193,18 +193,9 @@ public final class SyncApi {
      * @param merged device readings merged with a measurement logged by hand
      * @param attached watch sessions attached to a workout logged in the app
      * @param skipped records of types that are off or not imported
-     * @param deferredTypes types left for a later sync because what they become isn't available yet;
-     *     their changes tokens weren't kept, so the next sync reads them again
      */
     public record SyncBatchResponse(
-            int created,
-            int updated,
-            int unchanged,
-            int deleted,
-            int merged,
-            int attached,
-            int skipped,
-            List<String> deferredTypes) {}
+            int created, int updated, int unchanged, int deleted, int merged, int attached, int skipped) {}
 
     /**
      * Where syncing stands (FR-DEV-07).
@@ -257,7 +248,7 @@ public final class SyncApi {
             @Schema(nullable = true) String changeToken) {}
 
     /** @param enabled null puts the type back to its default */
-    public record UpdateTypeRequest(Boolean enabled) {}
+    public record UpdateSyncTypeRequest(Boolean enabled) {}
 
     /**
      * What disconnecting removed (FR-DEV-08).
