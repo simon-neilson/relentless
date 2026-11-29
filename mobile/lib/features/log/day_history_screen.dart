@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
@@ -14,14 +12,14 @@ import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
-import '../../ui/section_label.dart';
 import 'day_data.dart';
 import 'log_date.dart';
+import 'revert.dart';
 import 'undo.dart';
 
 /// A day's history (FR-HIST-01 to FR-HIST-03): every change, newest first,
-/// each with Undo, and "put this day back as it was at…", which shows what
-/// would change before it does.
+/// each with Undo, and "put this day back as it was at…" (or a range of
+/// days), which shows what would change before it does.
 class DayHistoryScreen extends ConsumerWidget {
   const DayHistoryScreen({super.key, required this.date});
 
@@ -29,7 +27,6 @@ class DayHistoryScreen extends ConsumerWidget {
 
   Future<void> _revert(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final now = ref.read(clockProvider)();
     final picked = await showTimePicker(
       context: context,
@@ -46,56 +43,73 @@ class DayHistoryScreen extends ConsumerWidget {
     );
     // The day as it is now is already "as it was"; anything later is too.
     if (at.isAfter(now)) at = now;
-    final history = ref.read(apiProvider).history;
-    RevertRequest request({
-      required bool dryRun,
-      RevertRequestConflictMode? mode,
-    }) => RevertRequest(
+    await putBack(
+      context,
+      ref,
       scope: RevertScope(
         kind: RevertScopeKind.range,
         from: isoDate(date),
         to: isoDate(date),
       ),
       at: at,
-      dryRun: dryRun,
-      conflictMode: mode,
+      title: l10n.historyRevertTitle(
+        DateFormat('h:mm a').format(at).toLowerCase(),
+      ),
+      nothing: l10n.historyRevertNothing,
+      done: l10n.historyReverted,
     );
-    try {
-      final preview = await history.postRevert(body: request(dryRun: true));
-      if (!context.mounted) return;
-      final changes = preview.changes ?? const [];
-      if (changes.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.historyRevertNothing)),
-        );
-        return;
-      }
-      final mode = await showDialog<RevertRequestConflictMode>(
-        context: context,
-        builder: (_) => _RevertPreview(
-          at: at,
-          changes: changes,
-          conflicts: preview.conflicts ?? const [],
-        ),
-      );
-      if (mode == null) return;
-      final result = await history.postRevert(
-        body: request(dryRun: false, mode: mode),
-      );
-      ref.read(entriesChangedProvider.notifier).changed();
-      if (!context.mounted) return;
-      showUndoToast(
-        context,
-        ref,
-        message: l10n.historyReverted,
-        changesetId: result.changeset?.id,
-        seconds: 10,
-      );
-    } on DioException catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
-      );
-    }
+  }
+
+  /// Puts a range of days back as they were at a chosen moment (FR-HIST-03).
+  Future<void> _revertRange(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.read(clockProvider)();
+    final today = DateTime(now.year, now.month, now.day);
+    final shown = date.isAfter(today) ? today : date;
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(today.year - 10),
+      lastDate: today,
+      initialDateRange: DateTimeRange(start: shown, end: shown),
+      helpText: l10n.historyRangePickDays,
+    );
+    if (range == null || !context.mounted) return;
+    final day = await showDatePicker(
+      context: context,
+      firstDate: range.start,
+      lastDate: today,
+      initialDate: today,
+      helpText: l10n.historyRangePickWhen,
+    );
+    if (day == null || !context.mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now),
+      helpText: l10n.historyRevertPickTime,
+    );
+    if (time == null || !context.mounted) return;
+    var at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (at.isAfter(now)) at = now;
+    final days = DateFormat('d MMM');
+    await putBack(
+      context,
+      ref,
+      scope: RevertScope(
+        kind: RevertScopeKind.range,
+        from: isoDate(range.start),
+        to: isoDate(range.end),
+      ),
+      at: at,
+      title: l10n.historyRangeTitle(
+        range.start == range.end
+            ? days.format(range.start)
+            : '${days.format(range.start)} – ${days.format(range.end)}',
+        '${DateFormat('EEE d MMM').format(at)}, '
+        '${DateFormat('h:mm a').format(at).toLowerCase()}',
+      ),
+      nothing: l10n.historyRangeNothing,
+      done: l10n.historyRangeReverted,
+    );
   }
 
   @override
@@ -127,6 +141,13 @@ class DayHistoryScreen extends ConsumerWidget {
               onPressed: () => _revert(context, ref),
               icon: const Icon(LucideIcons.rotateCcw),
               label: Text(l10n.historyRevert),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => _revertRange(context, ref),
+                child: Text(l10n.historyRange),
+              ),
             ),
             const SizedBox(height: TokenLayout.cardGap),
             ...switch (history) {
@@ -215,7 +236,7 @@ class _ChangesetCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: TokenSpace.s4),
               child: Text(
-                '${_action(l10n, change.action)} ${change.description ?? ''}',
+                '${changeActionLabel(l10n, change.action)} ${change.description ?? ''}',
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ),
@@ -238,88 +259,4 @@ class _ChangesetCard extends StatelessWidget {
         ChangesetViewOrigin.revert => l10n.historyFromRevert,
         null => '',
       };
-}
-
-String _action(AppLocalizations l10n, EntityChangeAction? action) =>
-    switch (action) {
-      EntityChangeAction.created => l10n.logActionAdded,
-      EntityChangeAction.changed => l10n.logActionChanged,
-      EntityChangeAction.deleted => l10n.logActionRemoved,
-      EntityChangeAction.restored => l10n.logActionRestored,
-      null => '',
-    };
-
-/// What putting the day back would change, before it does (FR-HIST-03).
-/// When later edits touched the same entries, it asks whether to keep them.
-class _RevertPreview extends StatelessWidget {
-  const _RevertPreview({
-    required this.at,
-    required this.changes,
-    required this.conflicts,
-  });
-
-  final DateTime at;
-  final List<EntityChange> changes;
-  final List<EntityChange> conflicts;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    void choose(RevertRequestConflictMode mode) =>
-        Navigator.of(context).pop(mode);
-    return AlertDialog(
-      title: Text(
-        l10n.historyRevertTitle(DateFormat('h:mm a').format(at).toLowerCase()),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final change in changes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: TokenSpace.s4),
-                child: Text(
-                  '${_action(l10n, change.action)} ${change.description ?? ''}',
-                  style: TokenText.bodyS,
-                ),
-              ),
-            if (conflicts.isNotEmpty) ...[
-              const SizedBox(height: TokenSpace.s10),
-              SectionLabel(
-                l10n.logConflictTitle,
-                color: TokenColors.statusWarning,
-              ),
-              const SizedBox(height: TokenSpace.s4),
-              Text(l10n.logConflictBody, style: muted),
-              for (final conflict in conflicts)
-                Text('• ${conflict.description ?? ''}', style: muted),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        if (conflicts.isEmpty)
-          TextButton(
-            onPressed: () => choose(RevertRequestConflictMode.discardLater),
-            child: Text(l10n.historyRevertApply),
-          )
-        else ...[
-          TextButton(
-            onPressed: () => choose(RevertRequestConflictMode.discardLater),
-            child: Text(l10n.logConflictDiscard),
-          ),
-          TextButton(
-            onPressed: () => choose(RevertRequestConflictMode.keepLater),
-            child: Text(l10n.logConflictKeep),
-          ),
-        ],
-      ],
-    );
-  }
 }

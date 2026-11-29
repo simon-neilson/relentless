@@ -2214,4 +2214,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importGymPlain =>
       'The new ones have plain defaults. Add their muscles and equipment in Train.';
+
+  @override
+  String get historyRange => 'Put a range of days back…';
+
+  @override
+  String get historyRangePickDays => 'Which days';
+
+  @override
+  String get historyRangePickWhen => 'Back to how they were on';
+
+  @override
+  String historyRangeTitle(String days, String when) {
+    return 'Put $days back as they were at $when?';
+  }
+
+  @override
+  String get historyRangeNothing =>
+      'Nothing to change: those days were already like this then.';
+
+  @override
+  String get historyRangeReverted => 'Days put back';
+
+  @override
+  String get importPutBack => 'Put back as before this import';
+
+  @override
+  String get importPutBackHint =>
+      'Takes out what this import saved. You\'ll see what changes first, and it can be undone.';
+
+  @override
+  String get importPutBackTitle =>
+      'Put things back as they were before this import?';
+
+  @override
+  String get importPutBackNothing =>
+      'Nothing to change: what this import saved is already gone.';
+
+  @override
+  String get importPutBackDone => 'Import put back';
 }

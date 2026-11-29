@@ -20,6 +20,7 @@ import '../../ui/section_label.dart';
 import 'import_gym_grid.dart';
 import 'import_mapping_sheet.dart';
 import 'imports_screen.dart';
+import 'revert.dart';
 
 /// What the screen is waiting on, so only that button spins.
 enum _Busy { propose, mapping, mode, run }
@@ -33,6 +34,7 @@ enum _Busy { propose, mapping, mode, run }
 /// - the run, with progress while Claude itemises in the background
 /// - the draft, reviewed day by day before anything is saved
 /// - a gym grid's exercises, added to Train's exercise library
+/// - once saved, everything it saved put back in one go
 class ImportScreen extends ConsumerStatefulWidget {
   const ImportScreen({super.key, required this.importId});
 
@@ -49,6 +51,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   static final _aud = NumberFormat.currency(symbol: r'A$', decimalDigits: 2);
 
   ImportView? _job;
+
+  /// The changesets the import's draft was saved in, once it has been.
+  List<ChangesetRef> _saved = const [];
   Object? _loadError;
   String? _error;
   _Busy? _busy;
@@ -87,6 +92,43 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         job.status == ImportViewStatus.running) {
       _poll = Timer(ImportScreen.pollEvery, _load);
     }
+    if (job.draftId case final draftId?) _loadSaved(draftId);
+  }
+
+  Future<void> _loadSaved(String draftId) async {
+    try {
+      final draft = await ref
+          .read(apiProvider)
+          .drafts
+          .getDraftsById(id: draftId);
+      if (mounted) {
+        setState(() => _saved = draft.changesets ?? const <ChangesetRef>[]);
+      }
+    } on Exception {
+      // Without them there's just no "put back" button; the day history
+      // still has each batch's Undo.
+    }
+  }
+
+  /// Puts back everything the import saved, as it was just before its first
+  /// batch (FR-HIST-03).
+  Future<void> _putBack(List<ChangesetRef> saved) async {
+    final l10n = AppLocalizations.of(context);
+    final first = saved
+        .map((changeset) => changeset.createdAt!)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    await putBack(
+      context,
+      ref,
+      scope: RevertScope(
+        kind: RevertScopeKind.changesets,
+        changesetIds: [for (final changeset in saved) changeset.id!],
+      ),
+      at: first.subtract(const Duration(milliseconds: 1)),
+      title: l10n.importPutBackTitle,
+      nothing: l10n.importPutBackNothing,
+      done: l10n.importPutBackDone,
+    );
   }
 
   Future<void> _act(_Busy busy, Future<ImportView> Function() call) async {
@@ -276,6 +318,27 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           GradientButton(
             label: l10n.importReview,
             onPressed: () => _review(draftId),
+          ),
+        ],
+        if (_saved.any(
+          (changeset) =>
+              changeset.revertedAt == null && changeset.createdAt != null,
+        )) ...[
+          const SizedBox(height: TokenSpace.s20),
+          Text(
+            l10n.importPutBackHint,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              icon: const Icon(LucideIcons.rotateCcw, size: 18),
+              onPressed: () => _putBack([
+                for (final changeset in _saved)
+                  if (changeset.createdAt != null) changeset,
+              ]),
+              label: Text(l10n.importPutBack),
+            ),
           ),
         ],
       ],

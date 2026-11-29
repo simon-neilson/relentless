@@ -855,5 +855,17 @@
   "importGymExisting": "{count, plural, =1{1 was already there.} other{{count} were already there.}}",
   "@importGymExisting": {"placeholders": {"count": {"type": "int"}}},
   "importGymReview": "The coach proposed muscles, equipment and weight steps for the new ones. Check them in Train.",
-  "importGymPlain": "The new ones have plain defaults. Add their muscles and equipment in Train."
+  "importGymPlain": "The new ones have plain defaults. Add their muscles and equipment in Train.",
+  "historyRange": "Put a range of days back…",
+  "historyRangePickDays": "Which days",
+  "historyRangePickWhen": "Back to how they were on",
+  "historyRangeTitle": "Put {days} back as they were at {when}?",
+  "@historyRangeTitle": {"placeholders": {"days": {"type": "String"}, "when": {"type": "String"}}},
+  "historyRangeNothing": "Nothing to change: those days were already like this then.",
+  "historyRangeReverted": "Days put back",
+  "importPutBack": "Put back as before this import",
+  "importPutBackHint": "Takes out what this import saved. You'll see what changes first, and it can be undone.",
+  "importPutBackTitle": "Put things back as they were before this import?",
+  "importPutBackNothing": "Nothing to change: what this import saved is already gone.",
+  "importPutBackDone": "Import put back"
 }

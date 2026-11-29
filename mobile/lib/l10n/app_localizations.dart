@@ -3843,6 +3843,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The new ones have plain defaults. Add their muscles and equipment in Train.'**
   String get importGymPlain;
+
+  /// No description provided for @historyRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a range of days back…'**
+  String get historyRange;
+
+  /// No description provided for @historyRangePickDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Which days'**
+  String get historyRangePickDays;
+
+  /// No description provided for @historyRangePickWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how they were on'**
+  String get historyRangePickWhen;
+
+  /// No description provided for @historyRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {days} back as they were at {when}?'**
+  String historyRangeTitle(String days, String when);
+
+  /// No description provided for @historyRangeNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to change: those days were already like this then.'**
+  String get historyRangeNothing;
+
+  /// No description provided for @historyRangeReverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Days put back'**
+  String get historyRangeReverted;
+
+  /// No description provided for @importPutBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back as before this import'**
+  String get importPutBack;
+
+  /// No description provided for @importPutBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes out what this import saved. You\'ll see what changes first, and it can be undone.'**
+  String get importPutBackHint;
+
+  /// No description provided for @importPutBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put things back as they were before this import?'**
+  String get importPutBackTitle;
+
+  /// No description provided for @importPutBackNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to change: what this import saved is already gone.'**
+  String get importPutBackNothing;
+
+  /// No description provided for @importPutBackDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Import put back'**
+  String get importPutBackDone;
 }
 
 class _AppLocalizationsDelegate

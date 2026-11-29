@@ -292,6 +292,68 @@ void main() {
       expect(find.text('Add its 3 exercises to Train'), findsNothing);
     });
 
+    testWidgets('a saved import can be put back as it was before it '
+        '(FR-HIST-03)', (tester) async {
+      const first = 'c1000000-0000-4000-8000-000000000001';
+      const second = 'c1000000-0000-4000-8000-000000000002';
+      final log = await openImports(
+        tester,
+        prepare: (imports) {
+          final draftId = imports.log.addDraft('Diet.xlsx', {
+            '2026-03-02': [('Daily total', 2100)],
+          });
+          imports.log.drafts[draftId]!
+            ..['status'] = 'COMMITTED'
+            ..['changesets'] = [
+              {'id': first, 'createdAt': '2026-11-29T02:00:00Z'},
+              {'id': second, 'createdAt': '2026-11-29T02:05:00Z'},
+            ];
+          imports.log.revertChanges = [
+            {
+              'entityType': 'entry',
+              'entityId': 'a0000000-0000-4000-8000-000000000001',
+              'action': 'DELETED',
+              'description': 'Daily total',
+              'occurredOn': '2026-03-02',
+            },
+          ];
+          imports.add(
+            FakeImportBackend.dietSheet()
+              ..['fileName'] = 'Diet.xlsx'
+              ..['status'] = 'READY'
+              ..['draftId'] = draftId,
+          );
+        },
+      );
+      await tester.tap(find.text('Diet.xlsx'));
+      await tester.settle();
+
+      await tapOnImport(tester, 'Put back as before this import');
+
+      final dryRun =
+          log.backend.sentTo('POST /api/v1/revert').single.body! as Json;
+      expect(dryRun['dryRun'], true);
+      expect(dryRun['scope'], {
+        'kind': 'CHANGESETS',
+        'changesetIds': [first, second],
+      });
+      expect(
+        DateTime.parse(dryRun['at']! as String)
+            .isAtSameMomentAs(DateTime.utc(2026, 11, 29, 1, 59, 59, 999)),
+        isTrue,
+        reason: 'just before the first batch',
+      );
+      expect(
+        find.text('Put things back as they were before this import?'),
+        findsOneWidget,
+      );
+      expect(find.text('Remove Daily total'), findsOneWidget);
+
+      await tester.tap(find.text('Put it back'));
+      await tester.settle();
+      expect(find.text('Import put back'), findsOneWidget);
+    });
+
     testWidgets('earlier imports are listed, and open where they left off', (
       tester,
     ) async {
