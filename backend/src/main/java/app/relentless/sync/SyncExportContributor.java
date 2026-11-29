@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
  * device data became are exported with the other entries.
  */
 @Component
-@Order(70)
+@Order(75)
 class SyncExportContributor implements ExportContributor {
 
     private final HealthSyncStateRepository states;
