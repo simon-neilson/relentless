@@ -1,0 +1,108 @@
+package app.relentless.ai;
+
+import app.relentless.common.web.Problems;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.Optional;
+import java.util.UUID;
+import javax.imageio.ImageIO;
+import org.springframework.stereotype.Component;
+
+/**
+ * Photos for the {@code photo} task (FR-FOOD-04), held in memory only while their conversation is
+ * likely to need them, then forgotten (SPEC §9.2: processed in memory and discarded by default).
+ *
+ * <p>Each photo is decoded and re-encoded as a JPEG no larger than {@link #MAX_EDGE} on its long
+ * edge. That drops location and every other piece of metadata, even if the phone didn't, and keeps
+ * requests small. The stored conversation holds only a placeholder for each photo.
+ */
+// INTEGRATION(M9): photos.retention 30d/forever would keep the re-encoded JPEG in Cloud Storage;
+// until then photos are never stored, whatever the setting says.
+@Component
+public class PhotoStore {
+
+    static final int MAX_EDGE = 1568;
+    static final int MAX_BYTES = 8 * 1024 * 1024;
+    static final int MAX_PHOTOS = 4;
+    static final Duration KEEP = Duration.ofMinutes(30);
+
+    private final Cache<UUID, Photo> photos =
+            Caffeine.newBuilder().expireAfterAccess(KEEP).maximumSize(200).build();
+
+    /** A photo ready to send: a JPEG with no metadata. */
+    public record Photo(UUID id, UUID userId, String base64Jpeg) {}
+
+    /** Checks, cleans and keeps a photo for a while; returns its id. */
+    public UUID put(UUID userId, byte[] bytes) {
+        if (bytes.length == 0 || bytes.length > MAX_BYTES) {
+            throw Problems.badRequest("Each photo must be under 8 MB.");
+        }
+        BufferedImage image;
+        try {
+            image = ImageIO.read(new ByteArrayInputStream(bytes));
+        } catch (IOException e) {
+            image = null;
+        }
+        if (image == null) {
+            throw Problems.badRequest("Send photos as JPEG or PNG.");
+        }
+        UUID id = UUID.randomUUID();
+        photos.put(id, new Photo(id, userId, Base64.getEncoder().encodeToString(jpeg(shrink(image)))));
+        return id;
+    }
+
+    /** The photo, if it's still held and belongs to this user. */
+    public Optional<Photo> get(UUID userId, UUID id) {
+        return Optional.ofNullable(photos.getIfPresent(id))
+                .filter(p -> p.userId().equals(userId));
+    }
+
+    static String placeholder(UUID id) {
+        return "[[photo:" + id + "]]";
+    }
+
+    static Optional<UUID> fromPlaceholder(String text) {
+        if (text.startsWith("[[photo:") && text.endsWith("]]")) {
+            try {
+                return Optional.of(UUID.fromString(text.substring(8, text.length() - 2)));
+            } catch (IllegalArgumentException e) {
+                return Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static BufferedImage shrink(BufferedImage image) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        double scale = Math.min(1.0, (double) MAX_EDGE / Math.max(w, h));
+        int nw = Math.max(1, (int) Math.round(w * scale));
+        int nh = Math.max(1, (int) Math.round(h * scale));
+        BufferedImage out = new BufferedImage(nw, nh, BufferedImage.TYPE_INT_RGB);
+        var g = out.createGraphics();
+        try {
+            g.drawImage(scale < 1.0 ? image.getScaledInstance(nw, nh, Image.SCALE_SMOOTH) : image, 0, 0, nw, nh, null);
+        } finally {
+            g.dispose();
+        }
+        return out;
+    }
+
+    private static byte[] jpeg(BufferedImage image) {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            if (!ImageIO.write(image, "jpg", out)) {
+                throw new IllegalStateException("No JPEG writer");
+            }
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException("Couldn't encode a photo", e);
+        }
+    }
+}

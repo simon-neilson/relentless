@@ -1,0 +1,13 @@
+{
+  "id": "msg_override_steps",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {"type": "tool_use", "id": "toolu_o1", "name": "set_override", "input": {
+      "date": null, "metric": "steps", "mode": "add", "value": 4000, "reason": "The watch was in the golf bag", "targetEntryId": null}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 900, "output_tokens": 120, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 2400}
+}

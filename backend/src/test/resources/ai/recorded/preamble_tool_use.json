@@ -1,0 +1,29 @@
+{
+  "id": "msg_test_01_preamble",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Let me log that."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_test_01",
+      "name": "test_log_food",
+      "input": {
+        "description": "Flat white",
+        "kcal": 120
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1800,
+    "output_tokens": 90,
+    "cache_creation_input_tokens": 1500,
+    "cache_read_input_tokens": 0
+  }
+}

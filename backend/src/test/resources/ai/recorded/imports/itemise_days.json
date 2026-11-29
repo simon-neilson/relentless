@@ -1,0 +1,33 @@
+{
+  "id": "msg_import_itemise_days",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+    {"type": "tool_use", "id": "toolu_ii1", "name": "add_import_items", "input": {"items": [
+      {"date": "{{day1}}", "kind": "food", "description": "Porridge with berries", "mealSlot": "breakfast", "time": null,
+       "quantity": 1, "unit": "bowl", "kcal": 350, "proteinG": 12, "carbsG": 55, "fatG": 8, "sugarG": 14, "fibreG": 7,
+       "alcoholStd": null, "activityType": null, "durationMin": null, "activeKcal": null,
+       "confidence": 0.6, "assumptions": ["Rolled oats with milk", "A handful of berries"]},
+      {"date": "{{day1}}", "kind": "food", "description": "Chicken salad", "mealSlot": "lunch", "time": null,
+       "quantity": 1, "unit": "bowl", "kcal": 520, "proteinG": 45, "carbsG": 20, "fatG": 28, "sugarG": 6, "fibreG": 5,
+       "alcoholStd": null, "activityType": null, "durationMin": null, "activeKcal": null,
+       "confidence": 0.5, "assumptions": ["150 g chicken breast with dressing"]},
+      {"date": "{{day1}}", "kind": "food", "description": "Beer", "mealSlot": "drink", "time": null,
+       "quantity": 1, "unit": "schooner", "kcal": 150, "proteinG": 1, "carbsG": 12, "fatG": 0, "sugarG": 0, "fibreG": 0,
+       "alcoholStd": 1.2, "activityType": null, "durationMin": null, "activeKcal": null,
+       "confidence": 0.6, "assumptions": ["A schooner of mid-strength"]},
+      {"date": "{{day2}}", "kind": "food", "description": "Eggs on toast", "mealSlot": "breakfast", "time": null,
+       "quantity": 1, "unit": "serve", "kcal": 420, "proteinG": 22, "carbsG": 35, "fatG": 20, "sugarG": 3, "fibreG": 3,
+       "alcoholStd": null, "activityType": null, "durationMin": null, "activeKcal": null,
+       "confidence": 0.6, "assumptions": ["Two eggs on two slices"]},
+      {"date": "{{day2}}", "kind": "activity", "description": "Walk", "mealSlot": null, "time": null,
+       "quantity": null, "unit": null, "kcal": null, "proteinG": null, "carbsG": null, "fatG": null, "sugarG": null,
+       "fibreG": null, "alcoholStd": null, "activityType": "walk", "durationMin": 40, "activeKcal": 150,
+       "confidence": 0.5, "assumptions": ["Brisk pace"]}
+    ]}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 2400, "output_tokens": 900, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+}

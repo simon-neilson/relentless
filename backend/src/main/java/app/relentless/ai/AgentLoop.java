@@ -1,0 +1,755 @@
+package app.relentless.ai;
+
+import app.relentless.ai.ConversationStore.Pending;
+import app.relentless.ai.ConversationStore.PendingResult;
+import app.relentless.ai.ConversationStore.Snapshot;
+import app.relentless.ai.usage.UsageLedger;
+import app.relentless.ai.usage.UsageRecord;
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.web.Problems;
+import app.relentless.consent.ConsentKind;
+import app.relentless.consent.ConsentService;
+import app.relentless.logging.DayService;
+import app.relentless.logging.EntryService;
+import app.relentless.user.AppUserRepository;
+import com.anthropic.core.JsonValue;
+import com.anthropic.core.ObjectMappers;
+import com.anthropic.errors.AnthropicException;
+import com.anthropic.models.messages.ContentBlockParam;
+import com.anthropic.models.messages.Message;
+import com.anthropic.models.messages.MessageCreateParams;
+import com.anthropic.models.messages.MessageParam;
+import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.messages.StopReason;
+import com.anthropic.models.messages.TextBlockParam;
+import com.anthropic.models.messages.ToolResultBlockParam;
+import com.anthropic.models.messages.ToolUseBlock;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.ErrorResponseException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The agent loop (SPEC §6.1, D4): the Messages API with tool use, run in the app so every tool and
+ * all health data stay here.
+ *
+ * <p>Each turn appends the person's message and a mid-conversation system message with the local
+ * time, then calls Claude and runs the tools it asks for until it ends its turn. Along the way:
+ *
+ * <ul>
+ *   <li>The stop reason is checked before reading content (§6.6). A refusal, a cut-off answer, a
+ *       tool input that fails validation twice, or Claude calling {@code escalate}, moves the rest
+ *       of the turn to the task's escalation model, once (FR-AI-03). Sonnet and Opus also use
+ *       Anthropic's server-side fallback on a refusal.
+ *   <li>Each tool call is its own transaction bound to the user, with an idempotency key, so a
+ *       retried loop never writes twice and a stuck one leaves nothing half-saved (§6.6).
+ *   <li>A tool can pause the loop on a question or a confirmation; the answer becomes its result.
+ *   <li>Every call goes in the usage ledger (§6.8), after the budget check (FR-SET-04).
+ * </ul>
+ *
+ * Logs carry ids and counts only, never prompt or health content (NFR-OBS-01).
+ */
+@Service
+public class AgentLoop {
+
+    static final int MAX_STEPS = 12;
+    private static final Logger log = LoggerFactory.getLogger(AgentLoop.class);
+    private static final com.fasterxml.jackson.databind.json.JsonMapper SDK_JSON = ObjectMappers.jsonMapper();
+
+    static final String FAILED =
+            "Sorry, something went wrong on my side. Anything I hadn't saved wasn't saved;" + " try again in a moment.";
+    static final String TOO_LONG = "That took too long, so I stopped. Anything already saved is in your history.";
+    static final String DECLINED = "I can't help with that one.";
+
+    private final ClaudeGateway claude;
+    private final ConversationStore store;
+    private final PromptAssembler prompts;
+    private final ToolRegistry tools;
+    private final AiSettingsService settings;
+    private final ModelCatalogue models;
+    private final UsageLedger ledger;
+    private final ObjectProvider<BudgetGuard> budget;
+    private final List<InputShortcut> shortcuts;
+    private final PhotoStore photos;
+    private final ConsentService consents;
+    private final EntryService entries;
+    private final DayService days;
+    private final AppUserRepository users;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final TransactionTemplate transactions;
+    private final JsonMapper json;
+    private final Clock clock;
+
+    AgentLoop(
+            ClaudeGateway claude,
+            ConversationStore store,
+            PromptAssembler prompts,
+            ToolRegistry tools,
+            AiSettingsService settings,
+            ModelCatalogue models,
+            UsageLedger ledger,
+            ObjectProvider<BudgetGuard> budget,
+            List<InputShortcut> shortcuts,
+            PhotoStore photos,
+            ConsentService consents,
+            EntryService entries,
+            DayService days,
+            AppUserRepository users,
+            RowLevelSecurity rowLevelSecurity,
+            TransactionTemplate transactions,
+            JsonMapper json,
+            Clock clock) {
+        this.claude = claude;
+        this.store = store;
+        this.prompts = prompts;
+        this.tools = tools;
+        this.settings = settings;
+        this.models = models;
+        this.ledger = ledger;
+        this.budget = budget;
+        this.shortcuts = List.copyOf(shortcuts);
+        this.photos = photos;
+        this.consents = consents;
+        this.entries = entries;
+        this.days = days;
+        this.users = users;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.transactions = transactions;
+        this.json = json;
+        this.clock = clock;
+    }
+
+    // --- Starting ---
+
+    /** The conversation for a task: today's open one, or a new one (§6.5). */
+    public UUID start(UUID userId, String task, boolean fresh) {
+        Turn turn = context(userId, task);
+        Snapshot conversation = fresh || !"assistant".equals(task)
+                ? store.create(userId, task, turn.day())
+                : store.forDay(userId, task, turn.day());
+        return conversation.id();
+    }
+
+    /**
+     * Checks that a turn can run: AI consent (FR-DATA-04), the task is on, and the budget
+     * (FR-SET-04). Throws a problem if not, before anything streams.
+     */
+    public void checkCanRun(UUID userId, UUID conversationId) {
+        Snapshot conversation = store.load(userId, conversationId);
+        context(userId, conversation.task());
+        budget.ifAvailable(guard -> guard.check(userId));
+    }
+
+    // --- Turns ---
+
+    /** Runs a turn for something the person typed or said. Events go to {@code sink} as they happen. */
+    public void message(UUID userId, UUID requested, String text, JsonNode screen, Consumer<AgentEvent> sink) {
+        exclusive(requested, () -> messageTurn(userId, usable(userId, requested, sink), text, screen, sink));
+    }
+
+    private void messageTurn(
+            UUID userId, Snapshot conversation, String text, JsonNode screen, Consumer<AgentEvent> sink) {
+        UUID conversationId = conversation.id();
+        Turn turn = context(userId, conversation.task());
+        List<ContentBlockParam> content = new ArrayList<>();
+        List<AgentEvent> pendingEvents = List.of();
+        Pending pending = conversation.pending();
+        if (pending != null) {
+            // The person wrote instead of answering: close the open tool calls first.
+            content.addAll(pendingResults(pending));
+            content.add(toolResult(pending.toolUseId(), "The person didn't answer and wrote instead.", false));
+            store.setState(userId, conversationId, Conversation.Status.ACTIVE, null);
+            pendingEvents = pending.events();
+        }
+        if (pending == null) {
+            Optional<InputShortcut.Handled> handled = bound(
+                    userId,
+                    () -> shortcuts.stream()
+                            .map(s -> s.handle(userId, conversationId, conversation.task(), text, turn.day()))
+                            .flatMap(Optional::stream)
+                            .findFirst());
+            if (handled.isPresent()) {
+                // Kept in the history so Claude knows next time, as a note on the person's turn.
+                store.append(
+                        userId,
+                        conversationId,
+                        ConversationMessage.Role.USER,
+                        MessageParam.ofUser("(Logged again from a confirmed estimate, without you: " + text + ")"),
+                        text,
+                        handled.get().events(),
+                        null);
+                handled.get().events().forEach(sink);
+                sink.accept(AgentEvent.done("ACTIVE"));
+                return;
+            }
+        }
+        if (conversation.continues() != null
+                && store.history(userId, conversationId).isEmpty()) {
+            content.add(ContentBlockParam.ofText(TextBlockParam.builder()
+                    .text("<earlier_today>\n" + PromptAssembler.escape(store.summary(userId, conversation.continues()))
+                            + "\n</earlier_today>")
+                    .build()));
+        }
+        content.add(ContentBlockParam.ofText(TextBlockParam.builder().text(text).build()));
+        store.append(
+                userId,
+                conversationId,
+                ConversationMessage.Role.USER,
+                MessageParam.ofUserOfContentBlockParams(content),
+                text,
+                pendingEvents,
+                null);
+        appendNow(userId, conversationId, turn, screen);
+        run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
+    }
+
+    /**
+     * Runs a turn for photos of a meal or a label, with or without a description (FR-FOOD-04). The
+     * photos are sent with the text; the stored conversation keeps a placeholder for each.
+     */
+    public void photos(
+            UUID userId, UUID requested, List<UUID> photoIds, String text, JsonNode screen, Consumer<AgentEvent> sink) {
+        exclusive(requested, () -> photosTurn(userId, usable(userId, requested, sink), photoIds, text, screen, sink));
+    }
+
+    private void photosTurn(
+            UUID userId,
+            Snapshot conversation,
+            List<UUID> photoIds,
+            String text,
+            JsonNode screen,
+            Consumer<AgentEvent> sink) {
+        UUID conversationId = conversation.id();
+        Turn turn = context(userId, conversation.task());
+        if (!models.get(turn.settings().model()).images()) {
+            throw Problems.conflict("This task's model doesn't read photos. Choose another in AI settings.");
+        }
+        if (conversation.pending() != null) {
+            throw Problems.conflict("Answer the question first.");
+        }
+        List<ContentBlockParam> content = new ArrayList<>();
+        for (UUID id : photoIds) {
+            content.add(ContentBlockParam.ofText(
+                    TextBlockParam.builder().text(PhotoStore.placeholder(id)).build()));
+        }
+        String said = text == null || text.isBlank() ? "(No description: just the photos.)" : text;
+        content.add(ContentBlockParam.ofText(TextBlockParam.builder()
+                .text("<person_said>\n" + PromptAssembler.escape(said) + "\n</person_said>")
+                .build()));
+        store.append(
+                userId,
+                conversationId,
+                ConversationMessage.Role.USER,
+                MessageParam.ofUserOfContentBlockParams(content),
+                photoIds.size()
+                        + (photoIds.size() == 1 ? " photo" : " photos")
+                        + (text == null || text.isBlank() ? "" : ": " + text),
+                null,
+                null);
+        appendNow(userId, conversationId, turn, screen);
+        run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
+    }
+
+    /** Continues a paused turn with the person's answer, or their confirmation. */
+    public void answer(
+            UUID userId, UUID conversationId, ConversationsApi.AnswerRequest answer, Consumer<AgentEvent> sink) {
+        exclusive(conversationId, () -> answerTurn(userId, conversationId, answer, sink));
+    }
+
+    private void answerTurn(
+            UUID userId, UUID conversationId, ConversationsApi.AnswerRequest answer, Consumer<AgentEvent> sink) {
+        Snapshot conversation = store.load(userId, conversationId);
+        Pending pending = conversation.pending();
+        if (conversation.status() != Conversation.Status.WAITING || pending == null) {
+            throw Problems.conflict("Nothing is waiting for an answer.");
+        }
+        if (!pending.toolUseId().equals(answer.toolUseId())) {
+            throw Problems.conflict("That question has already been answered.");
+        }
+        Turn turn = context(userId, conversation.task());
+        List<ContentBlockParam> content = new ArrayList<>(pendingResults(pending));
+        List<AgentEvent> events = new ArrayList<>(pending.events());
+        String display;
+        if ("confirm".equals(pending.question().type())) {
+            if (Boolean.TRUE.equals(answer.confirmed())) {
+                ToolResult result = runTool(
+                        userId,
+                        conversation,
+                        turn,
+                        pending.toolUseId(),
+                        pending.toolName(),
+                        pending.input(),
+                        pending.screen(),
+                        true);
+                events.addAll(result.events());
+                events.forEach(sink);
+                content.add(toolResult(pending.toolUseId(), json.writeValueAsString(result.content()), result.error()));
+                display = "Confirmed";
+            } else {
+                content.add(toolResult(pending.toolUseId(), "The person cancelled. Nothing was changed.", false));
+                display = "Cancelled";
+            }
+        } else if (Boolean.TRUE.equals(answer.skipped())) {
+            content.add(toolResult(pending.toolUseId(), "The person skipped this question.", false));
+            display = "Skipped";
+        } else {
+            JsonNode value = answer.value() == null ? json.nullNode() : answer.value();
+            content.add(
+                    toolResult(pending.toolUseId(), json.writeValueAsString(java.util.Map.of("answer", value)), false));
+            display = value.isString() ? value.asString() : value.toString();
+        }
+        store.setState(userId, conversationId, Conversation.Status.ACTIVE, null);
+        store.append(
+                userId,
+                conversationId,
+                ConversationMessage.Role.USER,
+                MessageParam.ofUserOfContentBlockParams(content),
+                display,
+                events,
+                null);
+        appendNow(userId, conversationId, turn, pending.screen());
+        run(userId, conversation, turn, pending.model(), pending.escalated(), pending.screen(), sink);
+    }
+
+    /** Conversations with a turn running; a second message waits for the first to finish. */
+    private final java.util.Set<UUID> running = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private void exclusive(UUID conversationId, Runnable turn) {
+        if (!running.add(conversationId)) {
+            throw Problems.conflict("Still working on your last message.");
+        }
+        try {
+            turn.run();
+        } finally {
+            running.remove(conversationId);
+        }
+    }
+
+    /**
+     * The conversation a new message goes to. A conversation whose last turn ended without a reply
+     * (a refusal, a failure or a timeout) can't take another message, because its history ends on
+     * a system message. It continues in a new one, seeded with a summary, rather than having its
+     * history edited (§6.5). The app hears of the new id in a STATUS event.
+     */
+    private Snapshot usable(UUID userId, UUID requested, Consumer<AgentEvent> sink) {
+        Snapshot conversation = store.load(userId, requested);
+        if (conversation.status() == Conversation.Status.CLOSED || store.endsWithoutReply(userId, requested)) {
+            Snapshot next = store.continueFrom(userId, conversation);
+            log.info("Conversation {} continues in {}", requested, next.id());
+            sink.accept(AgentEvent.continued(next.id()));
+            return next;
+        }
+        return conversation;
+    }
+
+    // --- The loop ---
+
+    private void run(
+            UUID userId,
+            Snapshot conversation,
+            Turn turn,
+            String startModel,
+            boolean startEscalated,
+            JsonNode screen,
+            Consumer<AgentEvent> sink) {
+        TaskSettings s = turn.settings();
+        Instant deadline = clock.instant().plusSeconds(s.timeoutSeconds());
+        String model = startModel;
+        boolean escalated = startEscalated;
+        int validationFailures = 0;
+        List<com.anthropic.models.messages.TextBlockParam> system =
+                bound(userId, () -> prompts.system(userId, s, turn.day()));
+
+        for (int step = 0; step < MAX_STEPS; step++) {
+            Duration left = Duration.between(clock.instant(), deadline);
+            if (left.isNegative() || left.isZero()) {
+                finish(userId, conversation.id(), TOO_LONG, sink);
+                return;
+            }
+            budget.ifAvailable(guard -> guard.check(userId));
+            Message response;
+            long started = System.nanoTime();
+            boolean streamed = false;
+            try {
+                MessageCreateParams request =
+                        params(s, model, system, withPhotos(userId, store.history(userId, conversation.id())));
+                // Text streams as it's written (NFR-UX-02), except on models with Anthropic's server-side
+                // fallback: a stream refused part-way carries the partial and a fallback block that the
+                // history would have to echo specially, while a plain call leaves the partial out.
+                if (models.get(model).serverFallback()) {
+                    response = claude.create(request, left);
+                } else {
+                    boolean[] any = {false};
+                    response = claude.stream(request, left, text -> {
+                        any[0] = true;
+                        sink.accept(AgentEvent.delta(text));
+                    });
+                    streamed = any[0];
+                }
+            } catch (AnthropicException e) {
+                log.warn(
+                        "Claude call failed for conversation {} on {}: {}",
+                        conversation.id(),
+                        model,
+                        e.getClass().getSimpleName());
+                finish(userId, conversation.id(), FAILED, sink);
+                return;
+            }
+            long latencyMs = (System.nanoTime() - started) / 1_000_000;
+            StopReason stop = response.stopReason().orElse(StopReason.END_TURN);
+            int reused = 0;
+
+            // A refusal or a cut-off answer isn't kept: the request is retried once on the escalation model.
+            if (stop.equals(StopReason.REFUSAL)
+                    || stop.equals(StopReason.MAX_TOKENS)
+                    || stop.equals(StopReason.MODEL_CONTEXT_WINDOW_EXCEEDED)) {
+                record(userId, conversation, s, model, response, latencyMs, escalated, 0);
+                if (!escalated && s.escalation() != null) {
+                    log.info("Escalating conversation {} from {} after {}", conversation.id(), model, stop);
+                    // "escalated" also tells the app to drop the text streamed so far.
+                    model = s.escalation();
+                    escalated = true;
+                    sink.accept(AgentEvent.status("escalated"));
+                    continue;
+                }
+                finish(userId, conversation.id(), stop.equals(StopReason.REFUSAL) ? DECLINED : FAILED, sink);
+                return;
+            }
+
+            List<ToolUseBlock> calls = response.content().stream()
+                    .flatMap(b -> b.toolUse().stream())
+                    .toList();
+            String reply = response.content().stream()
+                    .flatMap(b -> b.text().stream())
+                    .map(t -> t.text())
+                    .collect(Collectors.joining("\n"))
+                    .strip();
+            boolean ends = calls.isEmpty() || !stop.equals(StopReason.TOOL_USE);
+            store.append(
+                    userId,
+                    conversation.id(),
+                    ConversationMessage.Role.ASSISTANT,
+                    response.toParam(),
+                    ends && !reply.isEmpty() ? reply : null,
+                    null,
+                    model);
+
+            if (ends) {
+                record(userId, conversation, s, model, response, latencyMs, escalated, 0);
+                if (stop.equals(StopReason.PAUSE_TURN)) {
+                    continue;
+                }
+                if (!reply.isEmpty()) {
+                    sink.accept(AgentEvent.text(reply));
+                }
+                sink.accept(AgentEvent.done("ACTIVE"));
+                return;
+            }
+
+            if (streamed) {
+                // What streamed before the tool calls wasn't the reply.
+                sink.accept(AgentEvent.reset());
+            }
+
+            // Run the tools: questions and confirmations last, and one at a time.
+            List<ContentBlockParam> results = new ArrayList<>();
+            List<AgentEvent> applied = new ArrayList<>();
+            List<ToolUseBlock> ordered = new ArrayList<>(calls);
+            ordered.sort((a, b) -> Boolean.compare(pauses(conversation.task(), a), pauses(conversation.task(), b)));
+            Pending pause = null;
+            boolean escalateNow = false;
+            for (ToolUseBlock call : ordered) {
+                if (pause != null) {
+                    results.add(
+                            toolResult(call.id(), "Ask one question at a time; ask this one after the answer.", true));
+                    continue;
+                }
+                JsonNode input = input(call);
+                ToolResult result = runTool(userId, conversation, turn, call.id(), call.name(), input, screen, false);
+                reused += result.estimatesReused();
+                if (result.pause() != null) {
+                    pause = new Pending(
+                            call.id(),
+                            call.name(),
+                            input,
+                            result.pause(),
+                            List.of(),
+                            List.of(),
+                            model,
+                            escalated,
+                            screen);
+                    continue;
+                }
+                if (result.escalate()) {
+                    escalateNow = true;
+                }
+                if (result.error() && result.content().path("invalid").asBoolean(false)) {
+                    validationFailures++;
+                }
+                result.events().forEach(sink);
+                applied.addAll(result.events());
+                results.add(toolResult(call.id(), json.writeValueAsString(result.content()), result.error()));
+            }
+            record(userId, conversation, s, model, response, latencyMs, escalated, reused);
+
+            if (pause != null) {
+                List<PendingResult> done = new ArrayList<>();
+                for (ContentBlockParam r : results) {
+                    ToolResultBlockParam t = r.asToolResult();
+                    done.add(new PendingResult(
+                            t.toolUseId(),
+                            t.content().map(c -> c.asString()).orElse(""),
+                            t.isError().orElse(false)));
+                }
+                // What was done so far goes on the chat record with the answer, alongside these results.
+                Pending waiting = new Pending(
+                        pause.toolUseId(),
+                        pause.toolName(),
+                        pause.input(),
+                        pause.question(),
+                        done,
+                        applied,
+                        model,
+                        escalated,
+                        screen);
+                store.setState(userId, conversation.id(), Conversation.Status.WAITING, waiting);
+                sink.accept(AgentEvent.question(pause.question()));
+                sink.accept(AgentEvent.done("WAITING"));
+                return;
+            }
+
+            store.append(
+                    userId,
+                    conversation.id(),
+                    ConversationMessage.Role.USER,
+                    MessageParam.ofUserOfContentBlockParams(results),
+                    null,
+                    applied,
+                    null);
+            if ((escalateNow || validationFailures >= 2) && !escalated && s.escalation() != null) {
+                log.info("Escalating conversation {} from {}", conversation.id(), model);
+                model = s.escalation();
+                escalated = true;
+                sink.accept(AgentEvent.status("escalated"));
+            }
+        }
+        finish(userId, conversation.id(), TOO_LONG, sink);
+    }
+
+    /** Runs one tool call in its own transaction bound to the user (§6.6). */
+    private ToolResult runTool(
+            UUID userId,
+            Snapshot conversation,
+            Turn turn,
+            String toolUseId,
+            String name,
+            JsonNode input,
+            JsonNode screen,
+            boolean confirmed) {
+        Optional<AiTool> tool = tools.find(conversation.task(), name);
+        if (tool.isEmpty()) {
+            return ToolResult.error("There's no tool called " + name + ".");
+        }
+        ToolCall call = new ToolCall(
+                userId,
+                conversation.id(),
+                conversation.task(),
+                toolUseId,
+                input,
+                turn.day(),
+                turn.zone(),
+                screen,
+                confirmed);
+        try {
+            return transactions.execute(status -> {
+                rowLevelSecurity.bindUser(userId);
+                return tool.get().run(call);
+            });
+        } catch (ErrorResponseException e) {
+            String detail = e.getBody().getDetail() == null
+                    ? "That didn't work."
+                    : e.getBody().getDetail();
+            var content = ToolResult.message(detail);
+            content.put("invalid", e.getStatusCode().value() == HttpStatus.BAD_REQUEST.value());
+            return new ToolResult(content, true, List.of(), null, 0, false);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Tool {} failed in conversation {}: {}",
+                    name,
+                    conversation.id(),
+                    e.getClass().getSimpleName());
+            return ToolResult.error("The tool failed. Tell the person it didn't work, and don't retry it.");
+        }
+    }
+
+    /**
+     * Puts each photo back in place of its placeholder. A photo no longer held (after {@link
+     * PhotoStore#KEEP}) is sent as a note saying so.
+     */
+    private List<MessageParam> withPhotos(UUID userId, List<MessageParam> history) {
+        List<MessageParam> out = new ArrayList<>(history.size());
+        for (MessageParam message : history) {
+            Optional<List<ContentBlockParam>> blocks =
+                    message.user().flatMap(u -> u.content().contentBlockParams());
+            if (blocks.isEmpty() || blocks.get().stream().noneMatch(AgentLoop::isPlaceholder)) {
+                out.add(message);
+                continue;
+            }
+            List<ContentBlockParam> expanded = new ArrayList<>();
+            for (ContentBlockParam block : blocks.get()) {
+                Optional<UUID> id = block.text().flatMap(t -> PhotoStore.fromPlaceholder(t.text()));
+                if (id.isEmpty()) {
+                    expanded.add(block);
+                    continue;
+                }
+                expanded.add(photos.get(userId, id.get())
+                        .map(p -> ContentBlockParam.ofImage(com.anthropic.models.messages.ImageBlockParam.builder()
+                                .source(com.anthropic.models.messages.Base64ImageSource.builder()
+                                        .data(p.base64Jpeg())
+                                        .mediaType(com.anthropic.models.messages.Base64ImageSource.MediaType.IMAGE_JPEG)
+                                        .build())
+                                .build()))
+                        .orElseGet(() -> ContentBlockParam.ofText(TextBlockParam.builder()
+                                .text("(A photo was here; it's no longer kept.)")
+                                .build())));
+            }
+            out.add(MessageParam.ofUserOfContentBlockParams(expanded));
+        }
+        return out;
+    }
+
+    private static boolean isPlaceholder(ContentBlockParam block) {
+        return block.text().flatMap(t -> PhotoStore.fromPlaceholder(t.text())).isPresent();
+    }
+
+    private MessageCreateParams params(
+            TaskSettings s, String model, List<TextBlockParam> system, List<MessageParam> history) {
+        ModelCatalogue.Model info = models.get(model);
+        MessageCreateParams.Builder params = MessageCreateParams.builder()
+                .model(model)
+                .maxTokens(s.maxOutputTokens())
+                .systemOfTextBlockParams(system)
+                .tools(tools.sdkTools(s.task()))
+                .messages(history);
+        String effort = info.efforts().contains(s.effort()) ? s.effort() : null;
+        if (effort != null) {
+            params.outputConfig(OutputConfig.builder()
+                    .effort(OutputConfig.Effort.of(effort))
+                    .build());
+        }
+        if (info.serverFallback()) {
+            params.putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01");
+            params.putAdditionalBodyProperty("fallbacks", JsonValue.from("default"));
+        }
+        return params.build();
+    }
+
+    private void record(
+            UUID userId,
+            Snapshot conversation,
+            TaskSettings s,
+            String model,
+            Message response,
+            long latencyMs,
+            boolean escalated,
+            int reused) {
+        var usage = response.usage();
+        ledger.record(new UsageRecord(
+                userId,
+                s.task(),
+                model,
+                conversation.id(),
+                usage.inputTokens(),
+                usage.outputTokens(),
+                usage.cacheReadInputTokens().orElse(0L),
+                usage.cacheCreationInputTokens().orElse(0L),
+                latencyMs,
+                escalated,
+                reused,
+                response.stopReason().map(Object::toString).orElse(null)));
+    }
+
+    private void finish(UUID userId, UUID conversationId, String message, Consumer<AgentEvent> sink) {
+        sink.accept(AgentEvent.error(message));
+        sink.accept(AgentEvent.done("ACTIVE"));
+    }
+
+    private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen) {
+        String now = prompts.now(clock.instant(), turn.zone(), turn.day(), turn.dayStatus(), screen);
+        store.append(
+                userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);
+    }
+
+    private boolean pauses(String task, ToolUseBlock call) {
+        return tools.find(task, call.name()).map(t -> t instanceof PausingTool).orElse(false);
+    }
+
+    private static List<ContentBlockParam> pendingResults(Pending pending) {
+        return pending.results().stream()
+                .map(r -> toolResult(r.toolUseId(), r.content(), r.error()))
+                .toList();
+    }
+
+    private static ContentBlockParam toolResult(String toolUseId, String content, boolean error) {
+        return ContentBlockParam.ofToolResult(ToolResultBlockParam.builder()
+                .toolUseId(toolUseId)
+                .content(content)
+                .isError(error)
+                .build());
+    }
+
+    private JsonNode input(ToolUseBlock call) {
+        try {
+            return json.readTree(SDK_JSON.writeValueAsString(call._input()));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return json.createObjectNode();
+        }
+    }
+
+    /** What a turn needs to know: the task's settings, the person's timezone and current day. */
+    private record Turn(TaskSettings settings, ZoneId zone, LocalDate day, String dayStatus) {}
+
+    private Turn context(UUID userId, String task) {
+        return bound(userId, () -> {
+            if (!consents.isCurrent(userId, ConsentKind.AI_PROCESSING)) {
+                throw Problems.of(HttpStatus.FORBIDDEN, "AI features are off because AI processing isn't agreed to.");
+            }
+            TaskSettings s;
+            try {
+                s = settings.settings(userId, task);
+            } catch (IllegalArgumentException e) {
+                throw Problems.notFound("No such task");
+            }
+            if (!s.enabled()) {
+                throw Problems.conflict("That AI task is turned off in your settings.");
+            }
+            ZoneId zone = ZoneId.of(users.findById(userId).orElseThrow().getTimezone());
+            LocalDate day = entries.currentDay(userId);
+            String status = days.statuses(userId, day, day).get(day).name();
+            return new Turn(s, zone, day, status);
+        });
+    }
+
+    private <T> T bound(UUID userId, java.util.function.Supplier<T> work) {
+        return transactions.execute(status -> {
+            rowLevelSecurity.bindUser(userId);
+            return work.get();
+        });
+    }
+}

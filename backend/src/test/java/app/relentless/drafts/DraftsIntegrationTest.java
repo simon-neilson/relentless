@@ -9,6 +9,7 @@ import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +74,49 @@ class DraftsIntegrationTest extends IntegrationTest {
         // The batch is one change, and undoing it removes the day's entries.
         api.post("/api/v1/changesets/" + first.get("changesetId").stringValue() + "/undo", user.accessToken(), null);
         assertThat(entries(user, "2026-02-08")).isEmpty();
+    }
+
+    @Test
+    void aSavedDraftListsItsChangesetsAndCanBePutBackWhole() {
+        TestUser user = Consents.consentedUser(api);
+        UUID id = backfill(user);
+        assertThat(api.body(api.get("/api/v1/drafts/" + id, user.accessToken())).get("changesets"))
+                .isEmpty();
+
+        JsonNode first = api.body(api.post(
+                "/api/v1/drafts/" + id + "/commit", user.accessToken(), Map.of("dates", List.of("2026-02-08"))));
+        JsonNode rest = api.body(api.post("/api/v1/drafts/" + id + "/commit", user.accessToken(), null));
+
+        JsonNode changesets = rest.get("draft").get("changesets");
+        assertThat(changesets.valueStream().map(c -> c.get("id").stringValue()))
+                .containsExactly(
+                        first.get("changesetId").stringValue(),
+                        rest.get("changesetId").stringValue());
+        assertThat(changesets.get(0).get("revertedAt").isNull()).isTrue();
+
+        // Put back as it was just before the first batch: both days' entries go.
+        Instant before =
+                Instant.parse(changesets.get(0).get("createdAt").stringValue()).minusMillis(1);
+        JsonNode reverted = api.body(api.post(
+                "/api/v1/revert",
+                user.accessToken(),
+                Map.of(
+                        "scope",
+                        Map.of(
+                                "kind",
+                                "CHANGESETS",
+                                "changesetIds",
+                                changesets
+                                        .valueStream()
+                                        .map(c -> c.get("id").stringValue())
+                                        .toList()),
+                        "at",
+                        before.toString(),
+                        "dryRun",
+                        false)));
+        assertThat(reverted.get("changes")).hasSize(3);
+        assertThat(entries(user, "2026-02-08")).isEmpty();
+        assertThat(entries(user, "2026-02-09")).isEmpty();
     }
 
     @Test

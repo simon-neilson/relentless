@@ -4,8 +4,8 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import 'models/commit_request.dart' as models show CommitRequest;
-import 'models/commit_result.dart' as models show CommitResult;
+import 'models/draft_commit_request.dart' as models show DraftCommitRequest;
+import 'models/draft_commit_result.dart' as models show DraftCommitResult;
 import 'models/draft_view.dart' as models show DraftView;
 import 'models/drafts_response.dart' as models show DraftsResponse;
 import 'models/update_draft_request.dart' as models show UpdateDraftRequest;
@@ -165,7 +165,7 @@ class DraftsClient {
   /// Save a draft's days
   ///
   /// Saves the included items on the days given (all when left out) as one change, which can be undone as a batch.
-  Future<models.CommitResult> postDraftsByIdCommit({
+  Future<models.DraftCommitResult> postDraftsByIdCommit({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -180,7 +180,7 @@ class DraftsClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
-    models.CommitRequest? body,
+    models.DraftCommitRequest? body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -204,6 +204,8 @@ class DraftsClient {
       data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.CommitResult.fromJson(response.data as Map<String, Object?>);
+    return models.DraftCommitResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 }
