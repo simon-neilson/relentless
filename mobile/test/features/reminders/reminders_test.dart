@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/lock/lock_screen.dart';
+import 'package:relentless/features/log/log_screen.dart';
 import 'package:relentless/features/settings/settings_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/features/shell/placeholder_tab.dart';
@@ -15,11 +16,16 @@ const morning = 9101;
 const evening = 9102;
 
 void main() {
-  /// The tab on screen.
-  AppTab currentTab(WidgetTester tester) => tester
-      .widgetList<PlaceholderTab>(find.byType(PlaceholderTab).hitTestable())
-      .single
-      .tab;
+  /// The tab on screen: the Log tab's own screen, or a placeholder's tab.
+  AppTab currentTab(WidgetTester tester) {
+    if (find.byType(LogScreen).hitTestable().evaluate().isNotEmpty) {
+      return AppTab.log;
+    }
+    return tester
+        .widgetList<PlaceholderTab>(find.byType(PlaceholderTab).hitTestable())
+        .single
+        .tab;
+  }
 
   Future<void> openSettings(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Profile'));

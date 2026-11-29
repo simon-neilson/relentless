@@ -12,6 +12,7 @@ import '../features/coach/your_coach_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
+import '../features/log/log_screen.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -80,7 +81,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: tab.path,
-                  builder: (_, _) => PlaceholderTab(tab: tab),
+                  builder: (_, _) => switch (tab) {
+                    AppTab.log => const LogScreen(),
+                    _ => PlaceholderTab(tab: tab),
+                  },
                 ),
               ],
             ),

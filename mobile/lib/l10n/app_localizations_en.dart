@@ -1052,4 +1052,223 @@ class AppLocalizationsEn extends AppLocalizations {
   String profileCoverage(int percent) {
     return '$percent% of your context covered';
   }
+
+  @override
+  String get logToday => 'Today';
+
+  @override
+  String get logYesterday => 'Yesterday';
+
+  @override
+  String get logComposerHint => 'Say what you had or did';
+
+  @override
+  String get logSend => 'Send';
+
+  @override
+  String logDayChipSemantics(String day) {
+    return 'Logging to $day. Change the day';
+  }
+
+  @override
+  String get logPickDayHelp => 'Log to which day?';
+
+  @override
+  String get logCoachLabel => 'Coach';
+
+  @override
+  String get logWelcome =>
+      'What did you have, or do? Tell me in your own words, like \"two flat whites and a banana\" or \"weight 101.4\". Tap the date to log another day.';
+
+  @override
+  String get logThinking => 'Working on it…';
+
+  @override
+  String get logHandoff => 'Passing this on…';
+
+  @override
+  String get logCoachError =>
+      'Sorry, something went wrong there and nothing was saved. Try again in a moment.';
+
+  @override
+  String get logUndo => 'Undo';
+
+  @override
+  String get logUndone => 'Undone';
+
+  @override
+  String get logUndoneLabel => 'Undone';
+
+  @override
+  String logLoggedFavourite(String name) {
+    return 'Logged $name';
+  }
+
+  @override
+  String get logEntrySaved => 'Entry saved';
+
+  @override
+  String get logEntryDeleted => 'Entry deleted';
+
+  @override
+  String get logConflictTitle => 'Keep later changes?';
+
+  @override
+  String get logConflictBody =>
+      'Some of these entries were changed again afterwards:';
+
+  @override
+  String get logConflictKeep => 'Keep them';
+
+  @override
+  String get logConflictDiscard => 'Undo them too';
+
+  @override
+  String logKcal(String kcal) {
+    return '$kcal kcal';
+  }
+
+  @override
+  String logKcalBurned(String kcal) {
+    return '$kcal kcal burned';
+  }
+
+  @override
+  String logSteps(String steps) {
+    return '$steps steps';
+  }
+
+  @override
+  String logMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get logKcalUnit => 'kcal';
+
+  @override
+  String get logPrecise => 'Precise';
+
+  @override
+  String get logEstimated => 'Estimated';
+
+  @override
+  String get logReconstructed => 'Reconstructed';
+
+  @override
+  String get logEditEntry => 'Edit entry';
+
+  @override
+  String get logDescription => 'What it was';
+
+  @override
+  String get logEnergy => 'Energy';
+
+  @override
+  String get logActiveEnergy => 'Active energy';
+
+  @override
+  String get logValue => 'Value';
+
+  @override
+  String get logTime => 'Time';
+
+  @override
+  String get logNoTime => 'No time';
+
+  @override
+  String get logClearTime => 'Clear the time';
+
+  @override
+  String get logAssumptions => 'Assumed';
+
+  @override
+  String get logSave => 'Save';
+
+  @override
+  String get logDeleteEntry => 'Delete entry';
+
+  @override
+  String get logSkip => 'Skip';
+
+  @override
+  String get logSkipped => 'Skipped';
+
+  @override
+  String get logYes => 'Yes';
+
+  @override
+  String get logNo => 'No';
+
+  @override
+  String get logDone => 'Done';
+
+  @override
+  String get logPickDate => 'Pick a date';
+
+  @override
+  String get logPickDates => 'Pick the dates';
+
+  @override
+  String get logNumberHint => 'Number';
+
+  @override
+  String get logNumberNeeded => 'Enter a number';
+
+  @override
+  String logAtLeast(String min) {
+    return 'At least $min';
+  }
+
+  @override
+  String logAtMost(String max) {
+    return 'At most $max';
+  }
+
+  @override
+  String get logRangeBackwards =>
+      'The first number can\'t be more than the second';
+
+  @override
+  String get logFrom => 'From';
+
+  @override
+  String get logTo => 'To';
+
+  @override
+  String get logSendAnswer => 'Send';
+
+  @override
+  String get logAnswerHint => 'Your answer';
+
+  @override
+  String get logConfirm => 'Confirm';
+
+  @override
+  String get logConfirmed => 'Confirmed';
+
+  @override
+  String get logCancelled => 'Cancelled';
+
+  @override
+  String logPreviewAddTo(String section) {
+    return 'Add to $section:';
+  }
+
+  @override
+  String logPreviewMore(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get logActionAdded => 'Add';
+
+  @override
+  String get logActionChanged => 'Change';
+
+  @override
+  String get logActionRemoved => 'Remove';
+
+  @override
+  String get logActionRestored => 'Restore';
 }

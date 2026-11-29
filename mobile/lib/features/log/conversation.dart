@@ -1,0 +1,352 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+
+/// The assistant conversation (§4.16, §8.5), called by hand rather than
+/// through the generated client.
+///
+/// The backend types a few fields as free-form JSON (`MessageRequest.screen`,
+/// `AnswerRequest.value`, `Applied.detail` and `Question.preview`), and the
+/// generator turns those into classes that only hold null. So a TurnResult
+/// with entries in it can't be read, and the screen context can't be sent.
+// INTEGRATION(M4): use the generated ConversationsClient once the spec gives
+// those fields an object schema.
+class ConversationApi {
+  ConversationApi(this._dio);
+
+  final Dio _dio;
+
+  static const _base = '/api/v1/conversations';
+
+  /// Marks a call as needing the access token, as the generated client does.
+  static final _secured = Options(
+    extra: {
+      'openapi.security': [
+        {'bearer': <String>[]},
+      ],
+    },
+    contentType: Headers.jsonContentType,
+    responseType: ResponseType.json,
+  );
+
+  /// Today's assistant conversation, with what's been said so far.
+  Future<ConversationSnapshot> open() async {
+    final response = await _dio.post<Map<String, Object?>>(
+      _base,
+      data: {'task': 'assistant'},
+      options: _secured,
+    );
+    return ConversationSnapshot.fromJson(response.data!);
+  }
+
+  /// Sends what the person typed or said, with what's on screen (FR-NLI-04).
+  Future<Turn> send(
+    String conversationId,
+    String text, {
+    required Map<String, Object?> screen,
+  }) async {
+    final response = await _dio.post<Map<String, Object?>>(
+      '$_base/${Uri.encodeComponent(conversationId)}/messages',
+      data: {'text': text, 'screen': screen},
+      options: _secured,
+    );
+    return Turn.fromJson(response.data!);
+  }
+
+  /// Answers a question, skips it, or confirms or cancels a change.
+  Future<Turn> answer(
+    String conversationId,
+    String toolUseId, {
+    Object? value,
+    bool? skipped,
+    bool? confirmed,
+  }) async {
+    final response = await _dio.post<Map<String, Object?>>(
+      '$_base/${Uri.encodeComponent(conversationId)}/answers',
+      data: {
+        'toolUseId': toolUseId,
+        'value': ?value,
+        'skipped': ?skipped,
+        'confirmed': ?confirmed,
+      },
+      options: _secured,
+    );
+    return Turn.fromJson(response.data!);
+  }
+}
+
+final conversationApiProvider = Provider<ConversationApi>(
+  (ref) => ConversationApi(ref.watch(dioProvider)),
+);
+
+/// A conversation as the chat shows it.
+class ConversationSnapshot {
+  const ConversationSnapshot({
+    required this.id,
+    required this.messages,
+    this.pendingQuestion,
+  });
+
+  factory ConversationSnapshot.fromJson(Map<String, Object?> json) =>
+      ConversationSnapshot(
+        id: json['id']! as String,
+        messages: [
+          for (final message in _maps(json['messages']))
+            ConversationMessage.fromJson(message),
+        ],
+        pendingQuestion: switch (json['pendingQuestion']) {
+          final Map<String, Object?> question => CoachQuestion.fromJson(
+            question,
+          ),
+          _ => null,
+        },
+      );
+
+  final String id;
+  final List<ConversationMessage> messages;
+
+  /// The question waiting for an answer, if any.
+  final CoachQuestion? pendingQuestion;
+}
+
+/// One message in the history: what someone said, and what came of it.
+class ConversationMessage {
+  const ConversationMessage({
+    required this.fromPerson,
+    this.text,
+    this.events = const [],
+  });
+
+  factory ConversationMessage.fromJson(Map<String, Object?> json) =>
+      ConversationMessage(
+        fromPerson: json['from'] == 'person',
+        text: json['text'] as String?,
+        events: [
+          for (final event in _maps(json['events'])) CoachEvent.fromJson(event),
+        ],
+      );
+
+  final bool fromPerson;
+  final String? text;
+  final List<CoachEvent> events;
+}
+
+/// What came of a message or an answer.
+class Turn {
+  const Turn({
+    required this.waiting,
+    required this.events,
+    this.conversationId,
+  });
+
+  factory Turn.fromJson(Map<String, Object?> json) => Turn(
+    conversationId: json['conversationId'] as String?,
+    waiting: json['status'] == 'WAITING',
+    events: [
+      for (final event in _maps(json['events'])) CoachEvent.fromJson(event),
+    ],
+  );
+
+  /// Where later messages go. When a turn ended with no reply, the next
+  /// message carries on in a new conversation, and this is its id.
+  final String? conversationId;
+
+  /// A question needs an answer before the coach carries on.
+  final bool waiting;
+  final List<CoachEvent> events;
+}
+
+/// One AgentEvent (§6.6). The field for its [type] is set.
+class CoachEvent {
+  const CoachEvent({
+    required this.type,
+    this.text,
+    this.applied,
+    this.question,
+    this.navigation,
+    this.handoffTask,
+    this.conversationId,
+  });
+
+  factory CoachEvent.fromJson(Map<String, Object?> json) => CoachEvent(
+    type: CoachEventType.from(json['type']),
+    text: json['text'] as String?,
+    conversationId: json['conversationId'] as String?,
+    applied: switch (json['applied']) {
+      final Map<String, Object?> applied => CoachApplied.fromJson(applied),
+      _ => null,
+    },
+    question: switch (json['question']) {
+      final Map<String, Object?> question => CoachQuestion.fromJson(question),
+      _ => null,
+    },
+    navigation: switch (json['navigation']) {
+      final Map<String, Object?> navigation => CoachNavigation.fromJson(
+        navigation,
+      ),
+      _ => null,
+    },
+    handoffTask: switch (json['handoff']) {
+      {'task': final String task} => task,
+      _ => null,
+    },
+  );
+
+  final CoachEventType type;
+  final String? text;
+  final CoachApplied? applied;
+  final CoachQuestion? question;
+  final CoachNavigation? navigation;
+  final String? handoffTask;
+
+  /// On a STATUS of `continued`: the new conversation the chat moved to.
+  final String? conversationId;
+}
+
+enum CoachEventType {
+  status,
+  text,
+  applied,
+  question,
+  confirm,
+  navigate,
+  handoff,
+  error,
+  done,
+
+  /// A type this version of the app doesn't know. Ignored.
+  unknown;
+
+  static CoachEventType from(Object? json) => values.firstWhere(
+    (type) => type.name.toUpperCase() == json,
+    orElse: () => unknown,
+  );
+}
+
+/// Something the coach did, with Undo when [changesetId] is set.
+class CoachApplied {
+  const CoachApplied({
+    required this.kind,
+    required this.summary,
+    this.changesetId,
+    this.entries = const [],
+  });
+
+  factory CoachApplied.fromJson(Map<String, Object?> json) => CoachApplied(
+    kind: json['kind'] as String? ?? '',
+    summary: json['summary'] as String? ?? '',
+    changesetId: json['changesetId'] as String?,
+    // For logged and changed entries, the detail is the entries themselves.
+    entries: switch (json['detail']) {
+      final List<Object?> detail => [
+        for (final item in detail)
+          if (item case final Map<String, Object?> entry
+              when entry.containsKey('kind') && entry.containsKey('id'))
+            Entry.fromJson(entry),
+      ],
+      _ => const [],
+    },
+  );
+
+  /// Such as `entries_logged`, `entries_changed` or `undone`.
+  final String kind;
+
+  /// One line, like "Logged 2 flat whites at 9:10 am".
+  final String summary;
+  final String? changesetId;
+  final List<Entry> entries;
+}
+
+/// A question to answer with native controls, or a change to confirm
+/// (FR-NLI-06).
+class CoachQuestion {
+  const CoachQuestion({
+    required this.toolUseId,
+    required this.type,
+    required this.prompt,
+    this.options = const [],
+    this.unit,
+    this.min,
+    this.max,
+    this.allowSkip = true,
+    this.why,
+    this.preview,
+  });
+
+  factory CoachQuestion.fromJson(Map<String, Object?> json) => CoachQuestion(
+    toolUseId: json['toolUseId']! as String,
+    type: QuestionType.from(json['type']),
+    prompt: json['prompt'] as String? ?? '',
+    options: [
+      for (final option in _maps(json['options']))
+        (
+          value: option['value'] as String? ?? '',
+          label: option['label'] as String? ?? '',
+        ),
+    ],
+    unit: json['unit'] as String?,
+    min: json['min'] as num?,
+    max: json['max'] as num?,
+    allowSkip: json['allowSkip'] as bool? ?? false,
+    why: json['why'] as String?,
+    preview: json['preview'],
+  );
+
+  final String toolUseId;
+  final QuestionType type;
+  final String prompt;
+  final List<({String value, String label})> options;
+  final String? unit;
+  final num? min;
+  final num? max;
+  final bool allowSkip;
+  final String? why;
+
+  /// For a confirmation, what will change, as the tool described it.
+  final Object? preview;
+}
+
+enum QuestionType {
+  singleChoice('single_choice'),
+  multipleChoice('multiple_choice'),
+  number('number'),
+  range('range'),
+  date('date'),
+  dateRange('date_range'),
+  yesNo('yes_no'),
+  shortText('short_text'),
+  longText('long_text'),
+  confirm('confirm');
+
+  const QuestionType(this.value);
+
+  final String value;
+
+  /// An unknown type is asked as short text, which can answer anything.
+  static QuestionType from(Object? json) =>
+      values.firstWhere((type) => type.value == json, orElse: () => shortText);
+}
+
+/// A screen the coach wants to open (FR-NLI-02).
+class CoachNavigation {
+  const CoachNavigation({required this.screen, this.params = const {}});
+
+  factory CoachNavigation.fromJson(
+    Map<String, Object?> json,
+  ) => CoachNavigation(
+    screen: json['screen'] as String? ?? '',
+    params: {
+      for (final MapEntry(:key, :value)
+          in ((json['params'] as Map<String, Object?>?) ?? const {}).entries)
+        if (value is String) key: value,
+    },
+  );
+
+  final String screen;
+  final Map<String, String> params;
+}
+
+Iterable<Map<String, Object?>> _maps(Object? list) =>
+    (list as List<Object?>? ?? const []).whereType<Map<String, Object?>>();

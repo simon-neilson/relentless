@@ -1,0 +1,384 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../api/generated/relentless_api.dart';
+import 'conversation.dart';
+import 'log_date.dart';
+
+/// One thing in the chat, oldest first. [key] is stable, so a card keeps its
+/// state as the list grows.
+sealed class ChatItem {
+  const ChatItem(this.key);
+
+  final int key;
+}
+
+/// What the person typed, said or answered. [failed] is why it didn't reach
+/// the coach, if it didn't.
+final class PersonSaid extends ChatItem {
+  const PersonSaid(super.key, this.text, {this.failed});
+
+  final String text;
+  final Object? failed;
+}
+
+final class CoachSaid extends ChatItem {
+  const CoachSaid(super.key, this.text);
+
+  final String text;
+}
+
+/// Something saved, shown as a confirmation card with Undo (FR-NLI-06).
+final class AppliedCard extends ChatItem {
+  const AppliedCard(super.key, this.applied, {this.undone = false});
+
+  final CoachApplied applied;
+  final bool undone;
+
+  AppliedCard copyWith({CoachApplied? applied, bool? undone}) =>
+      AppliedCard(key, applied ?? this.applied, undone: undone ?? this.undone);
+}
+
+/// A question or a confirmation. Only the [open] one can be answered.
+final class QuestionAsked extends ChatItem {
+  const QuestionAsked(super.key, this.question, {this.open = true});
+
+  final CoachQuestion question;
+  final bool open;
+}
+
+enum NoticeKind { handoff, error }
+
+/// A line from the app rather than the coach, such as an error.
+final class Notice extends ChatItem {
+  const Notice(super.key, this.kind, {this.text});
+
+  final NoticeKind kind;
+  final String? text;
+}
+
+class LogChatState {
+  const LogChatState({
+    this.conversationId,
+    this.items = const [],
+    this.loading = true,
+    this.loadError,
+    this.sending = false,
+  });
+
+  final String? conversationId;
+  final List<ChatItem> items;
+  final bool loading;
+
+  /// Why today's conversation couldn't be opened.
+  final Object? loadError;
+
+  /// A message or answer is with the coach.
+  final bool sending;
+
+  /// The question waiting for an answer, if any.
+  QuestionAsked? get openQuestion => items.reversed
+      .whereType<QuestionAsked>()
+      .where((item) => item.open)
+      .firstOrNull;
+
+  LogChatState copyWith({
+    String? conversationId,
+    List<ChatItem>? items,
+    bool? loading,
+    Object? loadError,
+    bool? sending,
+  }) => LogChatState(
+    conversationId: conversationId ?? this.conversationId,
+    items: items ?? this.items,
+    loading: loading ?? this.loading,
+    loadError: loadError,
+    sending: sending ?? this.sending,
+  );
+}
+
+/// Something the screen acts on once: a toast or a screen to open.
+sealed class LogSignal {
+  const LogSignal();
+}
+
+/// A save: show the toast with Undo (FR-HIST-02).
+final class Saved extends LogSignal {
+  const Saved(this.applied, {this.undoSeconds});
+
+  final CoachApplied applied;
+
+  /// From the save itself, when it says; otherwise the `undo.seconds` setting.
+  final int? undoSeconds;
+}
+
+final class OpenScreen extends LogSignal {
+  const OpenScreen(this.navigation);
+
+  final CoachNavigation navigation;
+}
+
+/// Today's chat with the coach (§7.4 Log). It lives as long as the app, so
+/// the chat is still there after switching tabs.
+final logChatProvider = NotifierProvider<LogChatController, LogChatState>(
+  LogChatController.new,
+);
+
+class LogChatController extends Notifier<LogChatState> {
+  final _signals = StreamController<LogSignal>.broadcast();
+  int _nextKey = 0;
+
+  /// Toasts and screens to open, for the screen to act on.
+  Stream<LogSignal> get signals => _signals.stream;
+
+  ConversationApi get _api => ref.read(conversationApiProvider);
+
+  @override
+  LogChatState build() {
+    ref.onDispose(_signals.close);
+    Future.microtask(open);
+    return const LogChatState();
+  }
+
+  /// Opens today's conversation and shows what's been said in it.
+  Future<void> open() async {
+    state = state.copyWith(loading: true);
+    try {
+      final conversation = await _api.open();
+      final items = <ChatItem>[];
+      for (final message in conversation.messages) {
+        final text = message.text;
+        if (text != null && text.isNotEmpty) {
+          items.add(
+            message.fromPerson
+                ? PersonSaid(_nextKey++, text)
+                : CoachSaid(_nextKey++, text),
+          );
+        }
+        items.addAll(_itemsFor(message.events, live: false));
+      }
+      final pending = conversation.pendingQuestion;
+      if (pending != null) {
+        items.add(QuestionAsked(_nextKey++, pending));
+      }
+      state = LogChatState(
+        conversationId: conversation.id,
+        items: items,
+        loading: false,
+      );
+    } on Object catch (error) {
+      state = LogChatState(loading: false, loadError: error);
+    }
+  }
+
+  /// Sends a message, with the day being logged as screen context
+  /// (FR-NLI-04).
+  Future<void> send(String text) async {
+    final trimmed = text.trim();
+    final id = state.conversationId;
+    // The API refuses a second message while a turn is running.
+    if (trimmed.isEmpty || id == null || state.sending) return;
+    final said = PersonSaid(_nextKey++, trimmed);
+    _closeQuestions();
+    state = state.copyWith(items: [...state.items, said], sending: true);
+    try {
+      final turn = await _api.send(
+        id,
+        trimmed,
+        screen: {'screen': 'log', 'date': isoDate(ref.read(logDateProvider))},
+      );
+      _follow(turn);
+      _add(_itemsFor(turn.events, live: true));
+    } on Object catch (error) {
+      _replace(said, PersonSaid(said.key, trimmed, failed: error));
+    } finally {
+      state = state.copyWith(sending: false);
+    }
+  }
+
+  /// Sends a message that didn't get through again.
+  Future<void> retry(PersonSaid failed) async {
+    state = state.copyWith(
+      items: [
+        for (final item in state.items)
+          if (item.key != failed.key) item,
+      ],
+    );
+    await send(failed.text);
+  }
+
+  /// Answers the open question. [shown] is the answer in words, for the
+  /// person's side of the chat.
+  Future<void> answer(
+    QuestionAsked asked, {
+    required String shown,
+    Object? value,
+    bool? skipped,
+    bool? confirmed,
+  }) async {
+    final id = state.conversationId;
+    if (id == null || !asked.open || state.sending) return;
+    _replace(asked, QuestionAsked(asked.key, asked.question, open: false));
+    final said = PersonSaid(_nextKey++, shown);
+    state = state.copyWith(items: [...state.items, said], sending: true);
+    try {
+      final turn = await _api.answer(
+        id,
+        asked.question.toolUseId,
+        value: value,
+        skipped: skipped,
+        confirmed: confirmed,
+      );
+      _follow(turn);
+      _add(_itemsFor(turn.events, live: true));
+    } on Object catch (error) {
+      // Put the question back, so it can be answered again.
+      _replace(said, PersonSaid(said.key, shown, failed: error));
+      _replace(asked, QuestionAsked(asked.key, asked.question));
+    } finally {
+      state = state.copyWith(sending: false);
+    }
+  }
+
+  /// Something logged without the coach, such as a favourite (FR-FOOD-09).
+  void logged(String summary, EntryChangeResult result) {
+    final applied = CoachApplied(
+      kind: 'entries_logged',
+      summary: summary,
+      changesetId: result.changesetId,
+      entries: result.entries ?? const [],
+    );
+    _add([AppliedCard(_nextKey++, applied)]);
+    _signals.add(Saved(applied, undoSeconds: result.undoSeconds));
+  }
+
+  /// The change was undone: its card says so and loses its Undo.
+  void undone(String changesetId) => _updateCards(
+    (card) => card.applied.changesetId == changesetId
+        ? card.copyWith(undone: true)
+        : card,
+  );
+
+  /// An entry on a card was edited.
+  void entryChanged(Entry changed) => _updateCards(
+    (card) => card.copyWith(
+      applied: CoachApplied(
+        kind: card.applied.kind,
+        summary: card.applied.summary,
+        changesetId: card.applied.changesetId,
+        entries: [
+          for (final entry in card.applied.entries)
+            entry.id == changed.id ? changed : entry,
+        ],
+      ),
+    ),
+  );
+
+  /// An entry on a card was deleted.
+  void entryDeleted(String entryId) => _updateCards(
+    (card) => card.copyWith(
+      applied: CoachApplied(
+        kind: card.applied.kind,
+        summary: card.applied.summary,
+        changesetId: card.applied.changesetId,
+        entries: [
+          for (final entry in card.applied.entries)
+            if (entry.id != entryId) entry,
+        ],
+      ),
+    ),
+  );
+
+  /// The chat items for some events. [live] events also show a toast or open
+  /// a screen; ones from the history don't.
+  List<ChatItem> _itemsFor(List<CoachEvent> events, {required bool live}) {
+    final items = <ChatItem>[];
+    for (final event in events) {
+      switch (event.type) {
+        case CoachEventType.text:
+          final text = event.text;
+          if (text != null && text.isNotEmpty) {
+            items.add(CoachSaid(_nextKey++, text));
+          }
+        case CoachEventType.applied:
+          final applied = event.applied;
+          if (applied == null) continue;
+          items.add(AppliedCard(_nextKey++, applied));
+          if (live) _signals.add(Saved(applied));
+        case CoachEventType.question || CoachEventType.confirm:
+          final question = event.question;
+          // From the history, only the pending question is still open; it's
+          // added separately.
+          if (question == null || !live) continue;
+          items.add(QuestionAsked(_nextKey++, question));
+        case CoachEventType.navigate:
+          final navigation = event.navigation;
+          if (navigation != null && live) _signals.add(OpenScreen(navigation));
+        case CoachEventType.handoff:
+          items.add(Notice(_nextKey++, NoticeKind.handoff));
+        case CoachEventType.error:
+          items.add(Notice(_nextKey++, NoticeKind.error, text: event.text));
+        case CoachEventType.status ||
+            CoachEventType.done ||
+            CoachEventType.unknown:
+          break;
+      }
+    }
+    return items;
+  }
+
+  /// Keeps the conversation the turn ended in: after a turn with no reply,
+  /// the next one carries on in a new conversation, which a STATUS of
+  /// `continued` announces.
+  void _follow(Turn turn) {
+    final continued = turn.events
+        .where(
+          (event) =>
+              event.type == CoachEventType.status &&
+              event.text == 'continued' &&
+              event.conversationId != null,
+        )
+        .lastOrNull
+        ?.conversationId;
+    final id = continued ?? turn.conversationId;
+    if (id != null && id != state.conversationId) {
+      state = state.copyWith(conversationId: id);
+    }
+  }
+
+  void _add(List<ChatItem> items) {
+    if (items.isEmpty) return;
+    state = state.copyWith(items: [...state.items, ...items]);
+  }
+
+  void _replace(ChatItem old, ChatItem replacement) {
+    state = state.copyWith(
+      items: [
+        for (final item in state.items)
+          item.key == old.key ? replacement : item,
+      ],
+    );
+  }
+
+  void _updateCards(AppliedCard Function(AppliedCard card) update) {
+    state = state.copyWith(
+      items: [
+        for (final item in state.items)
+          item is AppliedCard ? update(item) : item,
+      ],
+    );
+  }
+
+  /// A new message moves on from any question still open.
+  void _closeQuestions() {
+    state = state.copyWith(
+      items: [
+        for (final item in state.items)
+          item is QuestionAsked && item.open
+              ? QuestionAsked(item.key, item.question, open: false)
+              : item,
+      ],
+    );
+  }
+}

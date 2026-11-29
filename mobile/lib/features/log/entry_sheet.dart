@@ -1,0 +1,269 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/error_message.dart';
+import '../../ui/gradient_button.dart';
+import '../../ui/section_label.dart';
+import 'entry_view.dart';
+import 'log_date.dart';
+
+/// What came of the entry sheet: the entry as saved, or deleted, with the
+/// change to undo.
+class EntryEdit {
+  const EntryEdit({required this.result, this.changed, this.deletedId});
+
+  final EntryChangeResult result;
+  final Entry? changed;
+  final String? deletedId;
+}
+
+/// Opens an entry to edit or delete it (FR-FOOD-06). Null when nothing
+/// changed.
+Future<EntryEdit?> editEntry(BuildContext context, Entry entry) {
+  // A toast from the last save would sit over the sheet's buttons.
+  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  return showModalBottomSheet<EntryEdit>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => EntrySheet(entry: entry),
+  );
+}
+
+/// The form for one entry: what it was, its amount and its time.
+class EntrySheet extends ConsumerStatefulWidget {
+  const EntrySheet({super.key, required this.entry});
+
+  final Entry entry;
+
+  @override
+  ConsumerState<EntrySheet> createState() => _EntrySheetState();
+}
+
+class _EntrySheetState extends ConsumerState<EntrySheet> {
+  late final _description = TextEditingController(
+    text: widget.entry.description ?? '',
+  );
+  late final _amount = TextEditingController(text: _amountText());
+  late String? _time = widget.entry.time;
+  bool _busy = false;
+  Object? _error;
+
+  Entry get _entry => widget.entry;
+
+  /// The number the form edits: kcal for food, active kcal for activity, the
+  /// value for a measurement.
+  num? get _currentAmount => switch (_entry.kind) {
+    EntryKind.food => _entry.food?.kcal,
+    EntryKind.activity => _entry.activity?.activeKcal,
+    EntryKind.measurement => _entry.measurement?.value,
+    null => null,
+  };
+
+  String _amountText() {
+    final amount = _currentAmount;
+    return amount == null ? '' : shownNumber(amount).replaceAll(',', '');
+  }
+
+  @override
+  void dispose() {
+    _description.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickTime() async {
+    final current = _time;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current == null
+          ? TimeOfDay.now()
+          : TimeOfDay(
+              hour: int.parse(current.substring(0, 2)),
+              minute: int.parse(current.substring(3, 5)),
+            ),
+    );
+    if (picked == null) return;
+    setState(
+      () => _time =
+          '${'${picked.hour}'.padLeft(2, '0')}:'
+          '${'${picked.minute}'.padLeft(2, '0')}:00',
+    );
+  }
+
+  Future<void> _save() async {
+    final description = _description.text.trim();
+    final amount = num.tryParse(_amount.text.trim());
+    final amountChanged = amount != null && amount != _currentAmount;
+    final patch = EntryPatch(
+      description: description.isNotEmpty && description != _entry.description
+          ? description
+          : null,
+      time: _time != _entry.time ? _time : null,
+      clearTime: _time == null && _entry.time != null ? true : null,
+      food: amountChanged && _entry.kind == EntryKind.food
+          ? EntryPatchFood(kcal: amount)
+          : null,
+      activity: amountChanged && _entry.kind == EntryKind.activity
+          ? EntryPatchActivity(activeKcal: amount)
+          : null,
+      measurement: amountChanged && _entry.kind == EntryKind.measurement
+          ? EntryPatchMeasurement(value: amount)
+          : null,
+    );
+    if (patch.toJson().isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _run(
+      () => ref
+          .read(apiProvider)
+          .entries
+          .patchEntriesById(id: _entry.id!, body: patch),
+      deleted: false,
+    );
+  }
+
+  Future<void> _delete() => _run(
+    () => ref.read(apiProvider).entries.deleteEntriesById(id: _entry.id!),
+    deleted: true,
+  );
+
+  Future<void> _run(
+    Future<EntryChangeResult> Function() change, {
+    required bool deleted,
+  }) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await change();
+      unawaited(HapticFeedback.lightImpact());
+      if (!mounted) return;
+      Navigator.of(context).pop(
+        EntryEdit(
+          result: result,
+          changed: deleted ? null : result.entries?.firstOrNull,
+          deletedId: deleted ? _entry.id : null,
+        ),
+      );
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = error;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final unit = switch (_entry.kind) {
+      EntryKind.measurement => _entry.measurement?.unit ?? '',
+      _ => l10n.logKcalUnit,
+    };
+    final amountLabel = switch (_entry.kind) {
+      EntryKind.food => l10n.logEnergy,
+      EntryKind.activity => l10n.logActiveEnergy,
+      _ => _entry.measurement?.label ?? l10n.logValue,
+    };
+    final error = _error;
+    final time = shownTime(_time);
+    final assumptions = _entry.assumptions ?? const [];
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(
+          TokenLayout.screenPaddingX,
+          TokenSpace.s20,
+          TokenLayout.screenPaddingX,
+          TokenSpace.s24,
+        ),
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(l10n.logEditEntry, style: TokenText.title)),
+              ProvenanceBadge(_entry.provenance),
+            ],
+          ),
+          const SizedBox(height: TokenSpace.s16),
+          TextField(
+            controller: _description,
+            maxLength: 200,
+            decoration: InputDecoration(labelText: l10n.logDescription),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          if (_entry.kind != EntryKind.measurement ||
+              _entry.measurement?.value != null)
+            TextField(
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: amountLabel,
+                suffixText: unit,
+              ),
+            ),
+          const SizedBox(height: TokenSpace.s8),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(LucideIcons.clock),
+            title: Text(time ?? l10n.logNoTime),
+            subtitle: Text(l10n.logTime),
+            onTap: _pickTime,
+            trailing: _time == null
+                ? null
+                : IconButton(
+                    tooltip: l10n.logClearTime,
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () => setState(() => _time = null),
+                  ),
+          ),
+          if (assumptions.isNotEmpty) ...[
+            const SizedBox(height: TokenSpace.s8),
+            SectionLabel(l10n.logAssumptions),
+            const SizedBox(height: TokenSpace.s4),
+            for (final assumption in assumptions)
+              Text(
+                '• $assumption',
+                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+              ),
+          ],
+          if (error != null) ...[
+            const SizedBox(height: TokenSpace.s12),
+            ErrorMessage(ApiProblem.from(error).message(l10n)),
+          ],
+          const SizedBox(height: TokenSpace.s20),
+          GradientButton(label: l10n.logSave, busy: _busy, onPressed: _save),
+          const SizedBox(height: TokenSpace.s8),
+          TextButton.icon(
+            onPressed: _busy ? null : _delete,
+            icon: const Icon(
+              LucideIcons.trash2,
+              color: TokenColors.statusError,
+            ),
+            label: Text(
+              l10n.logDeleteEntry,
+              style: const TextStyle(color: TokenColors.statusError),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
