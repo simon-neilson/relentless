@@ -36,6 +36,12 @@ class FakeImportBackend {
   /// What was uploaded: each file's name and size.
   final uploads = <({String name, int length})>[];
 
+  /// The sheets sent to `POST /imports/{id}/gym-grid`.
+  final gymGridRequests = <String>[];
+
+  /// Exercise names in Train's library, as the gym-grid import adds them.
+  final library = <String>{};
+
   /// The bodies sent to `POST /imports/{id}/mapping`.
   final mappingRequests = <Json>[];
 
@@ -80,9 +86,19 @@ class FakeImportBackend {
       },
       {
         'name': 'Gym',
-        'headers': ['Exercise', 'W1 S1'],
+        'headers': <String>[],
         'rows': 12,
         'gymGrid': true,
+        'sessions': [
+          {
+            'name': 'Push',
+            'exercises': ['Machine decline press', 'Cable flies flat'],
+          },
+          {
+            'name': 'Pull',
+            'exercises': ['Iso lateral row'],
+          },
+        ],
       },
     ],
     'sheet': 'Diet',
@@ -105,8 +121,9 @@ class FakeImportBackend {
     },
     'mappingSource': 'DETECTED',
     'notes': [
-      'The sheet "Gym" looks like a gym-block grid. The gym grid is imported '
-          "from Train, so it's left out here.",
+      'The sheet "Gym" is a gym-block grid with 3 exercises in 2 sessions. '
+          "It isn't logged here, but its exercises can start Train's exercise "
+          'library.',
     ],
   };
 
@@ -183,6 +200,32 @@ class FakeImportBackend {
         ..['status'] = 'MAPPED'
         ..['estimate'] = mapping['notes'] == null ? null : estimate;
       return FakeBackend.json(200, job);
+    };
+    backend.handlers['POST $path/gym-grid'] = (request) {
+      final sheet = (request.body! as Json)['sheet'];
+      gymGridRequests.add(sheet! as String);
+      final names = <String>{
+        for (final view in (job['sheets']! as List).cast<Json>())
+          if (view['name'] == sheet)
+            for (final session
+                in (view['sessions'] as List? ?? const []).cast<Json>())
+              ...(session['exercises']! as List).cast<String>(),
+      };
+      final created = [
+        for (final name in names)
+          if (!library.contains(name)) name,
+      ];
+      library.addAll(names);
+      return FakeBackend.json(200, {
+        'created': [
+          for (final name in created) {'id': 'e-$name', 'name': name},
+        ],
+        'existing': [
+          for (final name in names)
+            if (!created.contains(name)) {'id': 'e-$name', 'name': name},
+        ],
+        'proposedByCoach': true,
+      });
     };
     backend.handlers['POST $path/run'] = (_) {
       if (runProblem case (final status, final detail)) {

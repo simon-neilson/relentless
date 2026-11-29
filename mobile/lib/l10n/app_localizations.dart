@@ -3705,6 +3705,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use this mapping'**
   String get importMappingSave;
+
+  /// No description provided for @importGymTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym grid: {sheet}'**
+  String importGymTitle(String sheet);
+
+  /// No description provided for @importGymAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add its exercise to Train} other{Add its {count} exercises to Train}}'**
+  String importGymAdd(int count);
+
+  /// No description provided for @importGymAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new: every exercise was already in Train\'s library.} =1{Added 1 exercise to Train\'s library.} other{Added {count} exercises to Train\'s library.}}'**
+  String importGymAdded(int count);
+
+  /// No description provided for @importGymExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 was already there.} other{{count} were already there.}}'**
+  String importGymExisting(int count);
+
+  /// No description provided for @importGymReview.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach proposed muscles, equipment and weight steps for the new ones. Check them in Train.'**
+  String get importGymReview;
+
+  /// No description provided for @importGymPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'The new ones have plain defaults. Add their muscles and equipment in Train.'**
+  String get importGymPlain;
 }
 
 class _AppLocalizationsDelegate

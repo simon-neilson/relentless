@@ -823,5 +823,15 @@
   "importAddMeasurement": "Add a measurement column",
   "importAddActivity": "Add an activity column",
   "importRemoveColumn": "Take this column out",
-  "importMappingSave": "Use this mapping"
+  "importMappingSave": "Use this mapping",
+  "importGymTitle": "Gym grid: {sheet}",
+  "@importGymTitle": {"placeholders": {"sheet": {"type": "String"}}},
+  "importGymAdd": "{count, plural, =1{Add its exercise to Train} other{Add its {count} exercises to Train}}",
+  "@importGymAdd": {"placeholders": {"count": {"type": "int"}}},
+  "importGymAdded": "{count, plural, =0{Nothing new: every exercise was already in Train's library.} =1{Added 1 exercise to Train's library.} other{Added {count} exercises to Train's library.}}",
+  "@importGymAdded": {"placeholders": {"count": {"type": "int"}}},
+  "importGymExisting": "{count, plural, =1{1 was already there.} other{{count} were already there.}}",
+  "@importGymExisting": {"placeholders": {"count": {"type": "int"}}},
+  "importGymReview": "The coach proposed muscles, equipment and weight steps for the new ones. Check them in Train.",
+  "importGymPlain": "The new ones have plain defaults. Add their muscles and equipment in Train."
 }
