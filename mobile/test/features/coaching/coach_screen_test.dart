@@ -1,0 +1,208 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:relentless/features/coaching/ask_screen.dart';
+import 'package:relentless/features/coaching/coach_markdown.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+import 'coach_fixtures.dart';
+
+void main() {
+  Future<void> openCoach(WidgetTester tester, FakeBackend backend) async {
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Coach, tab 5 of 5'));
+    await tester.pumpAndSettle();
+  }
+
+  group('the daily briefing (FR-COACH-01)', () {
+    testWidgets('on the first open of the day it is written and streams in', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      serveCoach(backend);
+      backend.handlers['POST /api/v1/briefings/today'] = (_) {
+        // Once written, today's briefing is there to read.
+        serveCoach(backend, today: todayBriefing(briefing: coachOutput()));
+        return sse([
+          ('phase', {'phase': 'CHECKING_DATA'}),
+          ('text', {'delta': '## Headline\nTrend weight is down'}),
+          ('done', coachOutput()),
+        ]);
+      };
+
+      await openCoach(tester, backend);
+
+      expect(backend.sentTo('POST /api/v1/briefings/today'), hasLength(1));
+      expect(find.text('Headline'), findsOneWidget);
+      expect(
+        find.textContaining('Trend weight is down 0.6 kg'),
+        findsOneWidget,
+      );
+      expect(find.text('Body and energy'), findsOneWidget);
+      expect(find.text('2026-11-01 to 2026-11-28'), findsOneWidget);
+    });
+
+    testWidgets('a figure opens the stat behind it (FR-COACH-06)', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      serveCoach(backend, today: todayBriefing(briefing: coachOutput()));
+
+      await openCoach(tester, backend);
+      expect(backend.sentTo('POST /api/v1/briefings/today'), isEmpty);
+      // The reference after the figure shows its number: the first stat cited.
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('weight.trend · delta · last 7 days'), findsOneWidget);
+      expect(find.text('-0.6 kg'), findsOneWidget);
+      expect(find.text('Data on 86% of days'), findsOneWidget);
+      expect(
+        find.text('100% precise, 0% estimated, 0% reconstructed'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without consent to AI processing it says what to do', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      serveCoach(
+        backend,
+        today: todayBriefing(availability: 'AI_CONSENT_NEEDED'),
+      );
+
+      await openCoach(tester, backend);
+
+      expect(find.textContaining('agreement to AI processing'), findsOneWidget);
+      expect(find.text('Open Data & privacy'), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/briefings/today'), isEmpty);
+    });
+
+    testWidgets('a paused budget says when the coach is back (FR-SET-04)', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      serveCoach(backend, today: todayBriefing(availability: 'BUDGET_PAUSED'));
+
+      await openCoach(tester, backend);
+
+      expect(find.textContaining('paused until 2026-12-01'), findsOneWidget);
+    });
+
+    testWidgets('at 80% of the budget the user is warned', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(
+        backend,
+        today: todayBriefing(briefing: coachOutput(), budgetState: 'WARNING'),
+      );
+
+      await openCoach(tester, backend);
+
+      expect(
+        find.text("You've used 82% of this month's AI budget."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a medical alert comes first (FR-COACH-08)', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(
+        backend,
+        today: todayBriefing(
+          briefing: coachOutput(
+            alerts: [
+              {
+                'level': 'URGENT',
+                'signs': 'chest pain',
+                'advice': 'Get checked before you train.',
+                'careLine': 'If this is happening now, call 000.',
+              },
+            ],
+          ),
+        ),
+      );
+
+      await openCoach(tester, backend);
+
+      expect(find.text('Get medical help'), findsOneWidget);
+      expect(find.text('If this is happening now, call 000.'), findsOneWidget);
+      final alertTop = tester.getTopLeft(find.text('Get medical help')).dy;
+      final textTop = tester.getTopLeft(find.text('Headline')).dy;
+      expect(alertTop, lessThan(textTop));
+    });
+
+    testWidgets('a failed stream offers to try again', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(backend);
+      backend.handlers['POST /api/v1/briefings/today'] = (_) => sse([
+        (
+          'error',
+          {'code': 'TIMEOUT', 'message': 'The coach took too long. Try again.'},
+        ),
+      ]);
+
+      await openCoach(tester, backend);
+
+      expect(find.text('The coach took too long. Try again.'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+  });
+
+  group('ask anything (FR-COACH-05)', () {
+    testWidgets('a question is answered, and a follow-up carries on', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      serveCoach(backend, today: todayBriefing(briefing: coachOutput()));
+      var asked = 0;
+      backend.handlers['POST /api/v1/coach/questions'] = (_) {
+        asked++;
+        return sse([
+          (
+            'done',
+            coachOutput(
+              id: '7c0d1f00-0000-4000-8000-00000000000$asked',
+              task: 'ask',
+              question: 'Are eggs OK?',
+              body: asked == 1
+                  ? 'Yes, eggs suit your plan.'
+                  : 'Two or three a day.',
+            ),
+          ),
+        ]);
+      };
+
+      await openCoach(tester, backend);
+      await tester.enterText(find.byType(TextField).first, 'Are eggs OK?');
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AskScreen), findsOneWidget);
+      expect(find.text('Are eggs OK?'), findsOneWidget);
+      expect(find.text('Yes, eggs suit your plan.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, 'How many?');
+      await tester.tap(find.byTooltip('Send').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Two or three a day.'), findsOneWidget);
+      final followUp = backend.sentTo('POST /api/v1/coach/questions').last;
+      expect(followUp.options.data, {
+        'question': 'How many?',
+        'followUpOf': '7c0d1f00-0000-4000-8000-000000000001',
+      });
+    });
+  });
+
+  test('chart lines are split out of the text', () {
+    final parts = CoachMarkdown.parts(
+      'Intro.\n\n{{chart:body-energy from=2026-11-01 to=2026-11-28}}\n\nAfter.',
+    );
+
+    expect(parts, hasLength(3));
+    expect((parts[1] as ChartMarker).from, '2026-11-01');
+    expect(parts[2], 'After.');
+  });
+}

@@ -18,6 +18,14 @@ abstract final class AppRoutes {
   static const trends = '/trends';
   static const coach = '/coach';
 
+  /// The Coach tab's screens (SPEC §4.9): a question, a review, an answer,
+  /// and writing the weekly review.
+  static String coachAsk(String question) =>
+      Uri(path: '$coach/ask', queryParameters: {'q': question}).toString();
+  static String coachReview(String id) => '$coach/reviews/$id';
+  static String coachAnswer(String id) => '$coach/answers/$id';
+  static const coachWeekly = '$coach/weekly';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';

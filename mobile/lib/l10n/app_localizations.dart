@@ -1791,6 +1791,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% of your context covered'**
   String profileCoverage(int percent);
+
+  /// No description provided for @coachBriefingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s briefing'**
+  String get coachBriefingTitle;
+
+  /// No description provided for @coachBriefingLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting today\'s briefing…'**
+  String get coachBriefingLoading;
+
+  /// No description provided for @coachBriefingWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach is writing today\'s briefing…'**
+  String get coachBriefingWriting;
+
+  /// No description provided for @coachBriefingElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach is still writing today\'s briefing.'**
+  String get coachBriefingElsewhere;
+
+  /// No description provided for @coachBriefingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s briefing couldn\'t be written.'**
+  String get coachBriefingFailed;
+
+  /// No description provided for @coachRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get coachRefresh;
+
+  /// No description provided for @coachWriteAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Write again'**
+  String get coachWriteAgain;
+
+  /// No description provided for @coachNeedsConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach needs your agreement to AI processing before it can write anything.'**
+  String get coachNeedsConsent;
+
+  /// No description provided for @coachOpenPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Data & privacy'**
+  String get coachOpenPrivacy;
+
+  /// No description provided for @coachBudgetPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'This month\'s AI budget is used up, so your coach is paused until {date}. You can raise the budget in Settings.'**
+  String coachBudgetPaused(String date);
+
+  /// No description provided for @coachBudgetWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used {percent}% of this month\'s AI budget.'**
+  String coachBudgetWarning(int percent);
+
+  /// No description provided for @coachAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything'**
+  String get coachAskTitle;
+
+  /// No description provided for @coachAskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your coach about your data, training or food'**
+  String get coachAskHint;
+
+  /// No description provided for @coachFollowUpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a follow-up'**
+  String get coachFollowUpHint;
+
+  /// No description provided for @coachAskSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get coachAskSend;
+
+  /// No description provided for @coachWeeklyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly review'**
+  String get coachWeeklyTitle;
+
+  /// No description provided for @coachWeeklyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No weekly review yet.'**
+  String get coachWeeklyNone;
+
+  /// No description provided for @coachWeeklyWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Review last week'**
+  String get coachWeeklyWrite;
+
+  /// No description provided for @coachWeekOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {date}'**
+  String coachWeekOf(String date);
+
+  /// No description provided for @coachReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get coachReviewTitle;
+
+  /// No description provided for @coachRecentQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent questions'**
+  String get coachRecentQuestions;
+
+  /// No description provided for @coachPhaseThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get coachPhaseThinking;
+
+  /// No description provided for @coachPhaseData.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your data…'**
+  String get coachPhaseData;
+
+  /// No description provided for @coachPhaseRevising.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-checking the figures…'**
+  String get coachPhaseRevising;
+
+  /// No description provided for @coachFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach couldn\'t finish this. Try again.'**
+  String get coachFailed;
+
+  /// No description provided for @coachBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach is already writing this. Give it a moment.'**
+  String get coachBusy;
+
+  /// No description provided for @coachStatReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Where this figure comes from'**
+  String get coachStatReference;
+
+  /// No description provided for @coachContextReference.
+  ///
+  /// In en, this message translates to:
+  /// **'From what you\'ve told your coach'**
+  String get coachContextReference;
+
+  /// No description provided for @coachContextChip.
+  ///
+  /// In en, this message translates to:
+  /// **'yours'**
+  String get coachContextChip;
+
+  /// No description provided for @coachUncited.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One figure here couldn\'t be checked against your data.} other{{count} figures here couldn\'t be checked against your data.}}'**
+  String coachUncited(int count);
+
+  /// No description provided for @coachAlertUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Get medical help'**
+  String get coachAlertUrgent;
+
+  /// No description provided for @coachAlertSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'See a doctor soon'**
+  String get coachAlertSoon;
+
+  /// No description provided for @coachChartBodyEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Body and energy'**
+  String get coachChartBodyEnergy;
+
+  /// No description provided for @coachChartPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String coachChartPeriod(String from, String to);
+
+  /// No description provided for @coachChartOpenTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Trends'**
+  String get coachChartOpenTrends;
+
+  /// No description provided for @coachStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the figures come from'**
+  String get coachStatsTitle;
+
+  /// No description provided for @coachStatsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The details of this figure aren\'t available.'**
+  String get coachStatsMissing;
+
+  /// No description provided for @coachStatWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String coachStatWindow(String from, String to);
+
+  /// No description provided for @coachStatCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Data on {percent}% of days'**
+  String coachStatCoverage(int percent);
+
+  /// No description provided for @coachStatMix.
+  ///
+  /// In en, this message translates to:
+  /// **'{precise}% precise, {estimated}% estimated, {reconstructed}% reconstructed'**
+  String coachStatMix(int precise, int estimated, int reconstructed);
 }
 
 class _AppLocalizationsDelegate

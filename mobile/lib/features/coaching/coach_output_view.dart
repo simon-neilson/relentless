@@ -36,10 +36,10 @@ class CoachOutputView extends StatelessWidget {
             final index = stats.indexWhere((stat) => stat.id == id);
             return index < 0 ? 0 : index + 1;
           },
-          onStat: (ids) => showStats(
-            context,
-            [for (final stat in stats) if (ids.contains(stat.id)) stat],
-          ),
+          onStat: (ids) => showStats(context, [
+            for (final stat in stats)
+              if (ids.contains(stat.id)) stat,
+          ]),
           chartBuilder: (chart) => ChartEmbed(chart: chart),
         ),
         if (uncited.isNotEmpty) ...[
@@ -81,7 +81,9 @@ class MedicalAlertCard extends StatelessWidget {
           children: [
             Icon(
               LucideIcons.triangleAlert,
-              color: urgent ? TokenColors.statusError : TokenColors.statusWarning,
+              color: urgent
+                  ? TokenColors.statusError
+                  : TokenColors.statusWarning,
             ),
             const SizedBox(width: TokenSpace.s12),
             Expanded(
@@ -102,7 +104,9 @@ class MedicalAlertCard extends StatelessWidget {
                     const SizedBox(height: TokenSpace.s8),
                     Text(
                       alert.careLine!,
-                      style: TokenText.body.copyWith(fontWeight: FontWeight.w600),
+                      style: TokenText.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ],
@@ -187,7 +191,8 @@ Future<void> showStats(BuildContext context, List<StatRef> stats) {
         children: [
           SectionLabel(l10n.coachStatsTitle),
           const SizedBox(height: TokenSpace.s12),
-          if (stats.isEmpty) Text(l10n.coachStatsMissing, style: TokenText.body),
+          if (stats.isEmpty)
+            Text(l10n.coachStatsMissing, style: TokenText.body),
           for (final stat in stats) ...[
             _StatDetail(stat: stat),
             const SizedBox(height: TokenSpace.s16),
@@ -208,7 +213,7 @@ class _StatDetail extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final value = stat.value;
     final coverage = stat.coverage;
-    final mix = stat.provenanceMix?.toJson() ?? const <String, Object?>{};
+    final mix = stat.provenanceMix ?? const <String, num>{};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

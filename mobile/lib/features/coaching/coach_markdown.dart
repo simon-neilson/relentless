@@ -111,13 +111,19 @@ class _ContextSyntax extends md.InlineSyntax {
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
-    parser.addNode(md.Element.empty('ctx')..attributes['type'] = match.group(1)!);
+    parser.addNode(
+      md.Element.empty('ctx')..attributes['type'] = match.group(1)!,
+    );
     return true;
   }
 }
 
 class _Renderer {
-  _Renderer({required this.onStat, required this.statNumber, required this.l10n});
+  _Renderer({
+    required this.onStat,
+    required this.statNumber,
+    required this.l10n,
+  });
 
   final void Function(List<String> ids) onStat;
   final int Function(String id)? statNumber;
@@ -218,7 +224,10 @@ class _Renderer {
       }
     }
     endRun();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: parts);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: parts,
+    );
   }
 
   TextSpan _inline(List<md.Node> nodes) =>
@@ -245,13 +254,18 @@ class _Renderer {
         style: const TextStyle(fontFamily: 'monospace'),
       ),
       'br' => const TextSpan(text: '\n'),
-      _ => TextSpan(children: children, text: children.isEmpty ? node.textContent : null),
+      _ => TextSpan(
+        children: children,
+        text: children.isEmpty ? node.textContent : null,
+      ),
     };
   }
 
   InlineSpan _statChip(List<String> ids) {
     final label = ids
-        .map((id) => statNumber?.call(id).toString() ?? id.replaceFirst('s', ''))
+        .map(
+          (id) => statNumber?.call(id).toString() ?? id.replaceFirst('s', ''),
+        )
         .join(',');
     return WidgetSpan(
       alignment: PlaceholderAlignment.middle,
@@ -276,7 +290,9 @@ class _Renderer {
               ),
               child: Text(
                 label,
-                style: TokenText.caption.copyWith(color: TokenColors.accentLight),
+                style: TokenText.caption.copyWith(
+                  color: TokenColors.accentLight,
+                ),
               ),
             ),
           ),

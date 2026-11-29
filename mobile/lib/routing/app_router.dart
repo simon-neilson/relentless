@@ -9,6 +9,7 @@ import '../features/coach/section_editor_screen.dart';
 import '../features/coach/section_history_screen.dart';
 import '../features/coach/section_screen.dart';
 import '../features/coach/your_coach_screen.dart';
+import '../features/coaching/coach_routes.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
@@ -78,10 +79,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           for (final tab in AppTab.values)
             StatefulShellBranch(
               routes: [
-                GoRoute(
-                  path: tab.path,
-                  builder: (_, _) => PlaceholderTab(tab: tab),
-                ),
+                if (tab == AppTab.coach)
+                  coachRoute()
+                else
+                  GoRoute(
+                    path: tab.path,
+                    builder: (_, _) => PlaceholderTab(tab: tab),
+                  ),
               ],
             ),
         ],

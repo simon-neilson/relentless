@@ -977,4 +977,150 @@ class AppLocalizationsEn extends AppLocalizations {
   String profileCoverage(int percent) {
     return '$percent% of your context covered';
   }
+
+  @override
+  String get coachBriefingTitle => 'Today\'s briefing';
+
+  @override
+  String get coachBriefingLoading => 'Getting today\'s briefing…';
+
+  @override
+  String get coachBriefingWriting => 'Your coach is writing today\'s briefing…';
+
+  @override
+  String get coachBriefingElsewhere =>
+      'Your coach is still writing today\'s briefing.';
+
+  @override
+  String get coachBriefingFailed => 'Today\'s briefing couldn\'t be written.';
+
+  @override
+  String get coachRefresh => 'Refresh';
+
+  @override
+  String get coachWriteAgain => 'Write again';
+
+  @override
+  String get coachNeedsConsent =>
+      'Your coach needs your agreement to AI processing before it can write anything.';
+
+  @override
+  String get coachOpenPrivacy => 'Open Data & privacy';
+
+  @override
+  String coachBudgetPaused(String date) {
+    return 'This month\'s AI budget is used up, so your coach is paused until $date. You can raise the budget in Settings.';
+  }
+
+  @override
+  String coachBudgetWarning(int percent) {
+    return 'You\'ve used $percent% of this month\'s AI budget.';
+  }
+
+  @override
+  String get coachAskTitle => 'Ask anything';
+
+  @override
+  String get coachAskHint => 'Ask your coach about your data, training or food';
+
+  @override
+  String get coachFollowUpHint => 'Ask a follow-up';
+
+  @override
+  String get coachAskSend => 'Send';
+
+  @override
+  String get coachWeeklyTitle => 'Weekly review';
+
+  @override
+  String get coachWeeklyNone => 'No weekly review yet.';
+
+  @override
+  String get coachWeeklyWrite => 'Review last week';
+
+  @override
+  String coachWeekOf(String date) {
+    return 'Week of $date';
+  }
+
+  @override
+  String get coachReviewTitle => 'Review';
+
+  @override
+  String get coachRecentQuestions => 'Recent questions';
+
+  @override
+  String get coachPhaseThinking => 'Thinking…';
+
+  @override
+  String get coachPhaseData => 'Checking your data…';
+
+  @override
+  String get coachPhaseRevising => 'Double-checking the figures…';
+
+  @override
+  String get coachFailed => 'Your coach couldn\'t finish this. Try again.';
+
+  @override
+  String get coachBusy =>
+      'Your coach is already writing this. Give it a moment.';
+
+  @override
+  String get coachStatReference => 'Where this figure comes from';
+
+  @override
+  String get coachContextReference => 'From what you\'ve told your coach';
+
+  @override
+  String get coachContextChip => 'yours';
+
+  @override
+  String coachUncited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count figures here couldn\'t be checked against your data.',
+      one: 'One figure here couldn\'t be checked against your data.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachAlertUrgent => 'Get medical help';
+
+  @override
+  String get coachAlertSoon => 'See a doctor soon';
+
+  @override
+  String get coachChartBodyEnergy => 'Body and energy';
+
+  @override
+  String coachChartPeriod(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get coachChartOpenTrends => 'Open in Trends';
+
+  @override
+  String get coachStatsTitle => 'Where the figures come from';
+
+  @override
+  String get coachStatsMissing =>
+      'The details of this figure aren\'t available.';
+
+  @override
+  String coachStatWindow(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String coachStatCoverage(int percent) {
+    return 'Data on $percent% of days';
+  }
+
+  @override
+  String coachStatMix(int precise, int estimated, int reconstructed) {
+    return '$precise% precise, $estimated% estimated, $reconstructed% reconstructed';
+  }
 }
