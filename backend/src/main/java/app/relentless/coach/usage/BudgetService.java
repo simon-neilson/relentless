@@ -1,0 +1,139 @@
+package app.relentless.coach.usage;
+
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.settings.SettingsService;
+import app.relentless.user.ProfileService;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
+
+/**
+ * The monthly AI budget (FR-SET-04).
+ *
+ * <p>The budget is the {@code ai.monthlyBudgetAud} setting, in A$, and a month is a calendar month
+ * in the user's timezone. From 80% the user is warned; from 100% AI features pause until the next
+ * month, or until the user raises the setting. Manual logging and charts keep working.
+ */
+@Service
+public class BudgetService {
+
+    static final String BUDGET_SETTING = "ai.monthlyBudgetAud";
+    /** FR-SET-04: the user is warned at 80% of the budget. */
+    static final int WARN_AT_PERCENT = 80;
+
+    private final UsageLedger ledger;
+    private final SettingsService settings;
+    private final ProfileService profiles;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final Clock clock;
+
+    BudgetService(
+            UsageLedger ledger,
+            SettingsService settings,
+            ProfileService profiles,
+            RowLevelSecurity rowLevelSecurity,
+            Clock clock) {
+        this.ledger = ledger;
+        this.settings = settings;
+        this.profiles = profiles;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.clock = clock;
+    }
+
+    /** Where this month's budget stands. */
+    @Transactional(readOnly = true)
+    public UsageApi.BudgetStatus status(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        ZoneId zone = zone(userId);
+        return status(userId, YearMonth.now(clock.withZone(zone)), zone);
+    }
+
+    /**
+     * Stops an AI feature before it calls Claude once the month's budget is used up.
+     *
+     * @return the budget's status, for the caller to pass on (it may be a warning)
+     * @throws BudgetPausedException with status 429 if AI features are paused
+     */
+    @Transactional(readOnly = true)
+    public UsageApi.BudgetStatus requireAvailable(UUID userId) {
+        UsageApi.BudgetStatus status = status(userId);
+        if (status.state() == UsageApi.BudgetState.PAUSED) {
+            throw new BudgetPausedException(status);
+        }
+        return status;
+    }
+
+    /** A month of usage by task, with this month's budget. */
+    @Transactional(readOnly = true)
+    public UsageApi.UsageResponse usage(UUID userId, YearMonth month) {
+        rowLevelSecurity.bindUser(userId);
+        ZoneId zone = zone(userId);
+        YearMonth wanted = month == null ? YearMonth.now(clock.withZone(zone)) : month;
+        Instant from = wanted.atDay(1).atStartOfDay(zone).toInstant();
+        Instant to = wanted.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
+        BigDecimal total = ledger.spentAud(userId, from, to).setScale(2, RoundingMode.HALF_UP);
+        return new UsageApi.UsageResponse(
+                wanted.toString(),
+                total,
+                status(userId, YearMonth.now(clock.withZone(zone)), zone),
+                ledger.byTask(userId, from, to));
+    }
+
+    private UsageApi.BudgetStatus status(UUID userId, YearMonth month, ZoneId zone) {
+        LocalDate start = month.atDay(1);
+        LocalDate next = month.plusMonths(1).atDay(1);
+        BigDecimal spent = ledger.spentAud(
+                userId,
+                start.atStartOfDay(zone).toInstant(),
+                next.atStartOfDay(zone).toInstant());
+        BigDecimal limit = settings.value(userId, BUDGET_SETTING).decimalValue();
+        int percent = limit.signum() <= 0
+                ? 100
+                : spent.multiply(BigDecimal.valueOf(100))
+                        .divide(limit, 0, RoundingMode.FLOOR)
+                        .intValueExact();
+        boolean exhausted = spent.compareTo(limit) >= 0;
+        UsageApi.BudgetState state = exhausted
+                ? UsageApi.BudgetState.PAUSED
+                : percent >= WARN_AT_PERCENT ? UsageApi.BudgetState.WARNING : UsageApi.BudgetState.OK;
+        return new UsageApi.BudgetStatus(
+                limit.setScale(2, RoundingMode.HALF_UP),
+                spent.setScale(2, RoundingMode.HALF_UP),
+                percent,
+                state,
+                start,
+                next);
+    }
+
+    private ZoneId zone(UUID userId) {
+        return ZoneId.of(profiles.get(userId).timezone());
+    }
+
+    /** AI features are paused for the rest of the month (FR-SET-04): 429, with when they resume. */
+    public static class BudgetPausedException extends ErrorResponseException {
+
+        public static final String CODE = "BUDGET_PAUSED";
+
+        public BudgetPausedException(UsageApi.BudgetStatus status) {
+            super(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    ProblemDetail.forStatusAndDetail(
+                            HttpStatus.TOO_MANY_REQUESTS,
+                            "This month's AI budget is used up. AI features start again on " + status.resetsOn()
+                                    + ", or raise the budget in Settings."),
+                    null);
+            getBody().setProperty("code", CODE);
+            getBody().setProperty("resetsOn", status.resetsOn().toString());
+        }
+    }
+}

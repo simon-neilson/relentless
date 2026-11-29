@@ -52,3 +52,8 @@ export 'settings/models/setting_value.dart';
 export 'settings/models/setting_value_type.dart';
 export 'settings/models/settings_response.dart';
 export 'settings/settings_client.dart';
+export 'usage/models/budget_status.dart';
+export 'usage/models/budget_status_state.dart';
+export 'usage/models/task_usage.dart';
+export 'usage/models/usage_response.dart';
+export 'usage/usage_client.dart';

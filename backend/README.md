@@ -13,6 +13,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
 | `ai` | The Anthropic client bean. No AI features yet | §6.1 |
 | `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
+| `coach.usage` | The usage ledger (every call to Claude, with its tokens and estimated A$ cost from [`coach/model-prices.yml`](src/main/resources/coach/model-prices.yml)), the monthly AI budget (warn at 80%, pause at 100%) and `GET /api/v1/usage`, spend by task. Lives here until the `ai` package takes the ledger over | FR-SET-04, FR-AI-05, §6.8 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 
 ### How user data is isolated
