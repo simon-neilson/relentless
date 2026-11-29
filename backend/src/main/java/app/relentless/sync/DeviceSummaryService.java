@@ -72,8 +72,8 @@ public class DeviceSummaryService {
      *
      * @param forCoach leave out types the registry says Claude doesn't see
      */
-    // INTEGRATION(M4): the day tool (get_day) includes these summaries, with forCoach true. The stats
-    // metrics heart.* and sleep.* read from here (DeviceMetrics).
+    // The day tool (get_day) shows these with forCoach true; the stats metrics heart.* and sleep.*
+    // read them with false (DeviceMetrics).
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public SyncApi.DeviceDailySummaries dailyBound(UUID userId, LocalDate from, LocalDate to, boolean forCoach) {
         if (to.isBefore(from) || from.plusDays(MAX_DAYS).isBefore(to)) {

@@ -87,15 +87,15 @@ Done in `SyncIntegrationTest` (both orders, a re-sync and a new version) and `Li
 
 | ✓ | Where | Owner | What to wire |
 |---|---|---|---|
-| [ ] | `stats/tools/ReadTool.java:11` | M4 | Adapt `StatsTools.tools()` (`get_stats`, `get_trend`) to `ai.AiTool`, with the coach and assistant task keys |
-| [ ] | `sync/GetSyncStatusTool.java:19` | M4 | Register `get_sync_status` as an `AiTool` |
-| [ ] | `sync/DeviceSummaryService.java:75` | M4 | `get_day` and `get_stats` include the device summaries, with `forCoach` true |
-| [ ] | `training/TrainingTool.java:7` | M4 | Register `get_block_grid`, `get_exercise_history`, `get_muscle_volume` as `AiTool`s |
-| [ ] | `coach/tools/CoachTool.java:15` (#94) | M4 | Adapt `CoachTool` to `AiTool`, keeping `citable()` for stat refs |
-| [ ] | `coach/agent/CoachAgent.java:57` (#94) | M4 | Coaching runs on `ai.AgentLoop`; keep the citation check, `StatRefs` and `RunNotes` by wrapping the loop. Then delete `CoachAgent`, its `ClaudeGateway` and `StreamingClaudeGateway` |
-| [ ] | `coach/agent/ClaudeGateway.java:13` (#94) | M4 | Delete with `CoachAgent` (M4's `ai.ClaudeGateway` replaces it) |
-| [ ] | `coach/tools/PendingTools.java:19` (#94) | M4–M7 | Delete each `coach/pending-tools.yml` entry as its real tool is registered: `get_stats`, `get_trend` (M6), `get_day`, `get_entries` (M4), `get_sync_status` (M5), `get_exercise_history`, `get_program`, `get_session`, `compare_sessions` (M7) |
-| [ ] | `coach/pending-tools.yml:6` (#94) | M4–M7 | Same. **Gap:** M7 has no `get_program`, `get_session` or `compare_sessions`; build them in `training` (or map `get_program` to `get_block_grid`) |
+| [x] | `stats/tools/ReadTool.java:11` | M4 | `StatsAiTools` registers `get_stats` and `get_trend` as `ai.ReadOnlyTool`s for the assistant |
+| [x] | `sync/GetSyncStatusTool.java:19` | M4 | `SyncAiTools` registers `get_sync_status` |
+| [x] | `sync/DeviceSummaryService.java:75` | M4 | `get_day` includes the day's sleep, heart rate and steps by hour, with `forCoach` true. `get_stats` reads them through `DeviceMetrics` (PR B) |
+| [x] | `training/TrainingTool.java:7` | M4 | `TrainingAiTools` registers all six training tools. `ToolSchemas.strict` drops the bounds strict tool use doesn't take and closes every object |
+| [x] | `coach/tools/CoachTool.java:15` (#94) | M4 | Kept for the coach's own loop (see Deferred: the coach on `AgentLoop`). `ConnectedTools` now takes every real tool from the registry |
+| [x] | `coach/agent/CoachAgent.java:57` (#94) | M4 | **Deferred**: the coach on `AgentLoop` (see Deferred) |
+| [x] | `coach/agent/ClaudeGateway.java:13` (#94) | M4 | **Deferred** with `CoachAgent` |
+| [x] | `coach/tools/PendingTools.java:19` (#94) | M4–M7 | Every stand-in now has a real tool. The stand-ins stay as the fallback |
+| [x] | `coach/pending-tools.yml:6` (#94) | M4–M7 | Built `get_program`, `get_session` and `compare_sessions` in `training` |
 
 Also from #94's body, not tagged:
 - `CoachTestConfig`'s fixture tools named `get_stats`, `get_trend`, `get_day`, `get_session` and `get_program` clash with the real ones. Rename them or drop them for the real tools.
@@ -103,6 +103,13 @@ Also from #94's body, not tagged:
 - Post-log feedback: call `PostLogFeedback.react(...)` after each save (backend) or `POST /api/v1/coach/feedback` (app).
 
 Tests: a recorded briefing that calls the real `get_stats` and cites it; a tool called for one user can't read another's data.
+
+Done:
+- `CoachTestConfig`'s fixtures are switched off by the profile `real-tools`. `RealToolsBriefingIntegrationTest` runs a briefing against the real `get_stats`, `get_program` and `get_sync_status`. It checks the cited figure and the `paramsHash` in the stored ref, and that a second user's identical calls see none of the first user's data.
+- `stats_refs` already holds the whole tool result, `paramsHash` included, so the API needs no new field.
+- `ReportsIntegrationTest` covers the three new training tools, including another user's session id.
+- `ReadToolsIntegrationTest` checks that every assistant tool schema is strict.
+- Post-log feedback is in group F (the app calls `POST /api/v1/coach/feedback`).
 
 ## E. Context edits and targets for the coach
 

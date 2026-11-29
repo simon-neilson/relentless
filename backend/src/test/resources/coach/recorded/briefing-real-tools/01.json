@@ -1,0 +1,16 @@
+{
+  "id": "msg_rec_briefing_real_01",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {"type": "thinking", "thinking": "", "signature": "rec-sig-briefing-real-01"},
+    {"type": "tool_use", "id": "toolu_rec_r1", "name": "get_stats",
+     "input": {"metric": "measurement.waist", "window": "last:7", "aggregation": "last"}},
+    {"type": "tool_use", "id": "toolu_rec_r2", "name": "get_program", "input": {}},
+    {"type": "tool_use", "id": "toolu_rec_r3", "name": "get_sync_status", "input": {}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 402, "output_tokens": 120, "cache_creation_input_tokens": 5120, "cache_read_input_tokens": 0}
+}

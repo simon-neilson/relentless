@@ -1,0 +1,13 @@
+{
+  "id": "msg_rec_briefing_real_02",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {"type": "thinking", "thinking": "", "signature": "rec-sig-briefing-real-02"},
+    {"type": "text", "text": "## Headline\nYour waist measured 92.5 cm {{stat:s1}} this week.\n\n## Today\nThere's no training block running {{stat:s2}}, so pick a session you enjoy.\n\n## Focus\n- Keep logging meals."}
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 760, "output_tokens": 90, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 5120}
+}

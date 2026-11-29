@@ -278,7 +278,13 @@ class ReportsIntegrationTest extends IntegrationTest {
 
         assertThat(tools)
                 .extracting(TrainingTool::name)
-                .contains("get_block_grid", "get_exercise_history", "get_muscle_volume");
+                .contains(
+                        "get_program",
+                        "get_session",
+                        "compare_sessions",
+                        "get_block_grid",
+                        "get_exercise_history",
+                        "get_muscle_volume");
         ReportApi.BlockGrid grid =
                 (ReportApi.BlockGrid) tool("get_block_grid").call(f.user.id(), input(Map.of("block", "current")));
         assertThat(grid.weekTotals().get(1).volume()).isEqualByComparingTo("5202.2");
@@ -297,10 +303,55 @@ class ReportsIntegrationTest extends IntegrationTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(tool("get_muscle_volume").inputSchema()).containsEntry("additionalProperties", false);
 
+        GetProgramTool.Program program =
+                (GetProgramTool.Program) tool("get_program").call(f.user.id(), input(Map.of()));
+        assertThat(program.active()).isTrue();
+        assertThat(program.block().name()).isEqualTo("Block 4");
+        assertThat(program.sessionsDone()).isEqualTo(1);
+        assertThat(program.next().name()).isNotBlank();
+        GetSessionTool.Sessions byDate = (GetSessionTool.Sessions)
+                tool("get_session").call(f.user.id(), input(nulls("id", null, "date", day.toString())));
+        assertThat(byDate.sessions()).singleElement().satisfies(s -> {
+            assertThat(s.id().toString()).isEqualTo(done.get("id").stringValue());
+            assertThat(s.volume()).isEqualByComparingTo("5202.2");
+        });
+        GetSessionTool.Sessions byId = (GetSessionTool.Sessions) tool("get_session")
+                .call(f.user.id(), input(nulls("id", done.get("id").stringValue(), "date", null)));
+        assertThat(byId.sessions()).hasSize(1);
+        CompareSessionsTool.Comparison compared = (CompareSessionsTool.Comparison)
+                tool("compare_sessions").call(f.user.id(), input(Map.of("template", "push", "weekA", 1, "weekB", 2)));
+        assertThat(compared.weekA().volume()).isNull();
+        assertThat(compared.weekB().volume()).isEqualByComparingTo("5202.2");
+        assertThat(compared.weekB().exercises())
+                .anySatisfy(e -> assertThat(e.name()).isEqualTo("Incline smith press"));
+        assertThatThrownBy(() -> tool("compare_sessions")
+                        .call(f.user.id(), input(Map.of("template", "Legs day", "weekA", 1, "weekB", 2))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("The block has no session called \"Legs day\"");
+        assertThatThrownBy(() -> tool("compare_sessions")
+                        .call(f.user.id(), input(Map.of("template", "push", "weekA", 1, "weekB", 9))))
+                .isInstanceOf(IllegalArgumentException.class);
+
         // Another user's tools see nothing of this user's.
         TrainingFixture other = TrainingFixture.library(api);
         assertThat(stats.volume(other.user.id(), day.minusDays(7), day, null, null))
                 .isEmpty();
+        assertThatThrownBy(() -> tool("get_session")
+                        .call(other.user.id(), input(nulls("id", done.get("id").stringValue(), "date", null))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("There's no session with that id.");
+        assertThatThrownBy(() ->
+                        tool("get_session").call(other.user.id(), input(nulls("id", null, "date", day.toString()))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(((GetProgramTool.Program) tool("get_program").call(other.user.id(), input(Map.of()))).active())
+                .isFalse();
+    }
+
+    private static Map<String, Object> nulls(String k1, Object v1, String k2, Object v2) {
+        Map<String, Object> map = new java.util.HashMap<>();
+        map.put(k1, v1);
+        map.put(k2, v2);
+        return map;
     }
 
     private TrainingTool tool(String name) {

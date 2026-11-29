@@ -2,14 +2,10 @@
 # offers Claude this stand-in: the real name, description and input schema, but every call answers
 # that the data isn't connected yet, so the coach says so instead of guessing.
 #
-# The owner's real tool takes over from its stand-in (coach.tools.ConnectedTools): M4's get_day and
-# get_entries, M6's get_stats and get_trend, M5's get_sync_status and M7's get_exercise_history
-# already have. Keep the entries:
-# `citable` says which tools return figures the coach may quote (FR-COACH-06), and a stand-in is
-# what the coach falls back to if its tool goes. `owner` is the milestone that provides it.
-# INTEGRATION(M7): get_program, get_session and compare_sessions are still stand-ins. M7's
-# TrainingTool beans of those names will connect on their own. M7's get_block_grid and
-# get_muscle_volume could join the coach's tool set too.
+# Every one now has a real tool in the AI core's registry, which takes over from its stand-in
+# (coach.tools.ConnectedTools). Keep the entries: `citable` says which tools return figures the
+# coach may quote (FR-COACH-06), and a stand-in is what the coach falls back to if its tool goes.
+# `owner` is the milestone that provides it.
 
 version: 1
 

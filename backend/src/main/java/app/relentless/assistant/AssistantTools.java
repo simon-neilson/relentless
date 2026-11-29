@@ -42,6 +42,7 @@ import app.relentless.logging.OverrideService;
 import app.relentless.logging.OverridesApi;
 import app.relentless.logging.Provenance;
 import app.relentless.settings.SettingsService;
+import app.relentless.sync.DeviceSummaryService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -91,6 +92,7 @@ class AssistantTools {
     private final OverrideService overrides;
     private final SettingsService settings;
     private final ContextService context;
+    private final DeviceSummaryService device;
     private final JsonMapper json;
 
     AssistantTools(
@@ -103,6 +105,7 @@ class AssistantTools {
             OverrideService overrides,
             SettingsService settings,
             ContextService context,
+            DeviceSummaryService device,
             JsonMapper json) {
         this.entries = entries;
         this.days = days;
@@ -113,6 +116,7 @@ class AssistantTools {
         this.overrides = overrides;
         this.settings = settings;
         this.context = context;
+        this.device = device;
         this.json = json;
     }
 
@@ -137,7 +141,9 @@ class AssistantTools {
     AiTool getDayTool() {
         return new Tool(
                 "get_day",
-                "A day's status, totals and entries with their ids. Use it before correcting or deleting entries.",
+                "A day's status, totals and entries with their ids, and the watch's sleep, heart rate and steps"
+                        + " by hour where they synced (device, null if none). Use it before correcting or deleting"
+                        + " entries.",
                 object(properties(prop("date", string("YYYY-MM-DD"))), List.of("date")),
                 READERS,
                 call -> {
@@ -148,6 +154,13 @@ class AssistantTools {
                     out.put("status", day.status().name().toLowerCase(Locale.ROOT));
                     out.set("totals", json.valueToTree(day.totals()));
                     out.set("entries", brief(day.entries()));
+                    // Only the types the registry lets Claude see (FR-DEV-02).
+                    out.set(
+                            "device",
+                            device.dailyBound(call.userId(), date, date, true).days().stream()
+                                    .findFirst()
+                                    .<JsonNode>map(json::valueToTree)
+                                    .orElse(json.nullNode()));
                     return ToolResult.ok(out);
                 });
     }
