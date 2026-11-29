@@ -21,4 +21,21 @@ Relentless is a personal AI health coach for Android. It logs food, training and
 
 ## Status
 
-M0 is complete: the spec is approved. Next come M1 (design) and M2 (foundations).
+Updated 30 Nov 2026. Milestones are defined in [SPEC §13](docs/SPEC.md).
+
+| Milestone | Status |
+|---|---|
+| M0 Spec | Done |
+| M1 Design | Done: Midnight Glass design system, splash and tour. The app icon is merged; some screens are still to design (DESIGN.md §8). |
+| M2 Foundations | Done: CI/CD, Cloud Run and Neon, auth, consent, settings, audit and privacy, the Flutter shell and the Health Connect probe |
+| M3 Your coach | Context sections, editor, versions, history and coverage checklists merged. Derived targets, the guided interview, upload and their screens are in review (#47, #56, #60, #67, #74). |
+| M4 Logging | Entries, changesets with undo and revert, and overrides and drafts merged. The AI core, assistant tools, log screens, voice, photo, back-fill and imports are in review (#43, #46, #51 and #55, plus #63–#87). |
+| M5 Device data | Health Connect sync (backend and app), daily summaries and device overrides are in review (#31, #48, #53, #75) |
+| M6 Engine and trends | Trend weight, Estimated BMR and energy balance merged. Stats, Show the working, calculation profiles and the Trends screens are in review (#33, #35, #37, #49, #52, #76). |
+| M7 Training | Exercise library merged. Blocks, live sessions, reports, the mobile builder and live session screens are in review (#34, #38, #50, #58, #65, #80, #81). |
+| M8 Coaching | AI budget and usage merged. Briefing, reviews, coach screens, context proposals, evals and the usage screen are in review (#36, #40, #54, #59, #62, #64, #70). |
+| M9 Polish | Morning and evening reminders, nightly encrypted backup and the app icon merged. Reminder triggers are in review (#61). |
+
+The phone build is published as `relentless.apk` on the `latest-android` pre-release (see [SETUP.md](docs/SETUP.md)). It's rebuilt from `main` whenever the app changes.
+
+After M4–M8 merge, an integration pass replaces each `INTEGRATION(Mx)` stub with the real feature.
