@@ -166,4 +166,4 @@ gh variable set GCP_KMS_KEY      --repo "$GITHUB_REPO" --body "projects/$PROJECT
 step "Done"
 echo "Project:        $PROJECT_ID ($PROJECT_NUMBER)"
 echo "Region:         $REGION"
-echo "Next:           infra/neon-bootstrap.sh $PROJECT_ID, then add the Claude API key (infra/README.md)"
+echo "Next:           infra/neon-bootstrap.sh $PROJECT_ID, add the Claude API key, then infra/monitoring-bootstrap.sh (infra/README.md)"
