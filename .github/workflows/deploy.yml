@@ -71,6 +71,7 @@ jobs:
           image: ${{ env.IMAGE }}
           env_vars: |-
             SPRING_PROFILES_ACTIVE=prod
+            FIELD_ENCRYPTION_KMS_KEY=${{ vars.GCP_KMS_KEY }}
           secrets: |-
             ANTHROPIC_API_KEY=anthropic-api-key:latest
             DB_URL_APP=db-url-app:latest
