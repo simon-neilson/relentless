@@ -1,0 +1,643 @@
+package app.relentless.library;
+
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.web.Problems;
+import app.relentless.history.ChangeOrigin;
+import app.relentless.library.LibraryApi.ActivityItemInput;
+import app.relentless.library.LibraryApi.ActivityItemView;
+import app.relentless.library.LibraryApi.FoodItemInput;
+import app.relentless.library.LibraryApi.FoodItemView;
+import app.relentless.library.LibraryApi.MealItem;
+import app.relentless.library.LibraryApi.MealTemplateInput;
+import app.relentless.library.LibraryApi.MealTemplateView;
+import app.relentless.logging.ChangeMeta;
+import app.relentless.logging.EntriesApi;
+import app.relentless.logging.EntriesApi.EntryInput;
+import app.relentless.logging.EntryKind;
+import app.relentless.logging.EntryService;
+import app.relentless.logging.MealSlot;
+import app.relentless.logging.Provenance;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The personal food and activity libraries (FR-FOOD-05, FR-ACT-04). Library items hold numbers per
+ * unit, so any quantity scales in code (P2), and tapping one logs it with no AI call (FR-FOOD-09).
+ */
+@Service
+public class LibraryService {
+
+    private static final int MAX_ITEMS = 1000;
+    private static final int SUGGEST_AFTER = 3;
+    private static final int SUGGEST_DAYS = 60;
+
+    private final FoodItemRepository foods;
+    private final MealTemplateRepository meals;
+    private final ActivityItemRepository activities;
+    private final EntryService entries;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final JsonMapper json;
+    private final Clock clock;
+
+    LibraryService(
+            FoodItemRepository foods,
+            MealTemplateRepository meals,
+            ActivityItemRepository activities,
+            EntryService entries,
+            RowLevelSecurity rowLevelSecurity,
+            JsonMapper json,
+            Clock clock) {
+        this.foods = foods;
+        this.meals = meals;
+        this.activities = activities;
+        this.entries = entries;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.json = json;
+        this.clock = clock;
+    }
+
+    // --- Foods ---
+
+    @Transactional(readOnly = true)
+    public LibraryApi.FoodsResponse foods(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        return new LibraryApi.FoodsResponse(
+                foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                        .map(this::view)
+                        .toList());
+    }
+
+    @Transactional
+    public FoodItemView createFood(UUID userId, FoodItemInput input) {
+        rowLevelSecurity.bindUser(userId);
+        return saveFoodBound(userId, input);
+    }
+
+    /** Saves a food to the library, for Claude's {@code save_food_to_library} tool too. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public FoodItemView saveFoodBound(UUID userId, FoodItemInput input) {
+        if (foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId)
+                        .size()
+                >= MAX_ITEMS) {
+            throw Problems.conflict("The library holds at most " + MAX_ITEMS + " foods.");
+        }
+        return view(foods.saveAndFlush(new FoodItem(UUID.randomUUID(), userId, input)));
+    }
+
+    @Transactional
+    public FoodItemView updateFood(UUID userId, UUID id, FoodItemInput input) {
+        rowLevelSecurity.bindUser(userId);
+        FoodItem item = food(userId, id);
+        item.set(input);
+        foods.flush();
+        return view(item);
+    }
+
+    /** Archives a food: entries logged from it keep their numbers. */
+    @Transactional
+    public void archiveFood(UUID userId, UUID id) {
+        rowLevelSecurity.bindUser(userId);
+        food(userId, id).setArchivedAt(clock.instant());
+    }
+
+    @Transactional
+    public EntriesApi.ChangeResult logFood(
+            UUID userId, UUID id, LibraryApi.LogFoodRequest request, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        LocalDate day = request.occurredOn() == null ? entries.currentDay(userId) : request.occurredOn();
+        EntryInput input =
+                foodEntry(userId, id, request.quantity(), request.unit(), day, request.time(), request.mealSlot());
+        return entries.logBound(userId, List.of(input), ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey));
+    }
+
+    /**
+     * An entry for a quantity of a library food, its numbers scaled in code. Counts as a use, for
+     * ordering the chips.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public EntryInput foodEntry(
+            UUID userId, UUID id, BigDecimal quantity, String unit, LocalDate day, LocalTime time, MealSlot slot) {
+        FoodItem item = food(userId, id);
+        if (item.getArchivedAt() != null) {
+            throw Problems.badRequest("That library food is archived.");
+        }
+        BigDecimal factor = Library.factor(item.getBasis(), quantity, unit);
+        item.used(clock.instant());
+        String description = describe(item, quantity, unit);
+        return new EntryInput(
+                EntryKind.FOOD,
+                day,
+                time,
+                description,
+                item.getProvenance(),
+                item.getProvenance() == Provenance.PRECISE ? BigDecimal.ONE : new BigDecimal("0.80"),
+                List.of(),
+                new EntriesApi.FoodFields(
+                        slot,
+                        quantity == null ? BigDecimal.ONE : quantity,
+                        quantity == null ? servingUnit(item.getBasis()) : unitOrDefault(item.getBasis(), unit),
+                        Library.times(item.getKcal(), factor, 1),
+                        Library.times(item.getProteinG(), factor, 1),
+                        Library.times(item.getCarbsG(), factor, 1),
+                        Library.times(item.getFatG(), factor, 1),
+                        Library.times(item.getSugarG(), factor, 1),
+                        Library.times(item.getFibreG(), factor, 1),
+                        Library.times(item.getAlcoholStd(), factor, 2),
+                        item.getId()),
+                null,
+                null);
+    }
+
+    // --- Meals ---
+
+    @Transactional(readOnly = true)
+    public LibraryApi.MealsResponse meals(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        return new LibraryApi.MealsResponse(
+                meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                        .map(m -> view(userId, m))
+                        .toList());
+    }
+
+    @Transactional
+    public MealTemplateView createMeal(UUID userId, MealTemplateInput input) {
+        rowLevelSecurity.bindUser(userId);
+        check(userId, input.items());
+        MealTemplate meal = meals.saveAndFlush(new MealTemplate(
+                UUID.randomUUID(), userId, input.name(), json.writeValueAsString(input.items()), input.mealSlot()));
+        return view(userId, meal);
+    }
+
+    @Transactional
+    public MealTemplateView updateMeal(UUID userId, UUID id, MealTemplateInput input) {
+        rowLevelSecurity.bindUser(userId);
+        check(userId, input.items());
+        MealTemplate meal = meal(userId, id);
+        meal.set(input.name(), json.writeValueAsString(input.items()), input.mealSlot());
+        meals.flush();
+        return view(userId, meal);
+    }
+
+    @Transactional
+    public void archiveMeal(UUID userId, UUID id) {
+        rowLevelSecurity.bindUser(userId);
+        meal(userId, id).setArchivedAt(clock.instant());
+    }
+
+    /** Logs a whole meal template as one change, with no AI call. */
+    @Transactional
+    public EntriesApi.ChangeResult logMeal(
+            UUID userId, UUID id, LibraryApi.LogMealRequest request, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        LocalDate day = request.occurredOn() == null ? entries.currentDay(userId) : request.occurredOn();
+        MealTemplate meal = meal(userId, id);
+        List<EntryInput> inputs = mealEntries(userId, meal, day, request.time(), request.mealSlot());
+        meal.used(clock.instant());
+        return entries.logBound(
+                userId,
+                inputs,
+                ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey).withDescription("Logged " + meal.getName()));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<EntryInput> mealEntriesBound(UUID userId, UUID mealId, LocalDate day, LocalTime time, MealSlot slot) {
+        MealTemplate meal = meal(userId, mealId);
+        meal.used(clock.instant());
+        return mealEntries(userId, meal, day, time, slot);
+    }
+
+    private List<EntryInput> mealEntries(UUID userId, MealTemplate meal, LocalDate day, LocalTime time, MealSlot slot) {
+        MealSlot mealSlot = slot != null ? slot : meal.getMealSlot();
+        List<EntryInput> inputs = new ArrayList<>();
+        for (MealItem item : items(meal)) {
+            if (item.foodItemId() != null) {
+                inputs.add(foodEntry(userId, item.foodItemId(), item.quantity(), item.unit(), day, time, mealSlot));
+            } else {
+                inputs.add(new EntryInput(
+                        EntryKind.FOOD,
+                        day,
+                        time,
+                        item.description(),
+                        Provenance.ESTIMATED,
+                        new BigDecimal("0.80"),
+                        List.of(),
+                        new EntriesApi.FoodFields(
+                                mealSlot,
+                                item.quantity(),
+                                item.unit(),
+                                item.kcal(),
+                                item.proteinG(),
+                                item.carbsG(),
+                                item.fatG(),
+                                item.sugarG(),
+                                item.fibreG(),
+                                item.alcoholStd(),
+                                null),
+                        null,
+                        null));
+            }
+        }
+        return inputs;
+    }
+
+    // --- Activities ---
+
+    @Transactional(readOnly = true)
+    public LibraryApi.ActivitiesResponse activities(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        return new LibraryApi.ActivitiesResponse(
+                activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                        .map(this::view)
+                        .toList());
+    }
+
+    @Transactional
+    public ActivityItemView createActivity(UUID userId, ActivityItemInput input) {
+        rowLevelSecurity.bindUser(userId);
+        return saveActivityBound(userId, input, LearnedFrom.EDITED);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ActivityItemView saveActivityBound(UUID userId, ActivityItemInput input, LearnedFrom from) {
+        return view(activities.saveAndFlush(new ActivityItem(UUID.randomUUID(), userId, input, from)));
+    }
+
+    @Transactional
+    public ActivityItemView updateActivity(UUID userId, UUID id, ActivityItemInput input) {
+        rowLevelSecurity.bindUser(userId);
+        ActivityItem item = activity(userId, id);
+        item.edited(input);
+        activities.flush();
+        return view(item);
+    }
+
+    @Transactional
+    public void archiveActivity(UUID userId, UUID id) {
+        rowLevelSecurity.bindUser(userId);
+        activity(userId, id).setArchivedAt(clock.instant());
+    }
+
+    @Transactional
+    public EntriesApi.ChangeResult logActivity(
+            UUID userId, UUID id, LibraryApi.LogActivityRequest request, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        LocalDate day = request.occurredOn() == null ? entries.currentDay(userId) : request.occurredOn();
+        EntryInput input = activityEntry(userId, id, request.durationMin(), day, request.time());
+        return entries.logBound(userId, List.of(input), ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey));
+    }
+
+    /** An entry for a library activity, its burn scaled by duration for per-hour activities. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public EntryInput activityEntry(UUID userId, UUID id, BigDecimal durationMin, LocalDate day, LocalTime time) {
+        ActivityItem item = activity(userId, id);
+        BigDecimal duration = durationMin != null ? durationMin : item.getTypicalDurationMin();
+        BigDecimal kcal;
+        if (item.getBasis() == ActivityBasis.PER_HOUR) {
+            if (duration == null) {
+                throw Problems.badRequest("Say how long, for " + item.getName() + ".");
+            }
+            kcal = item.getTypicalActiveKcal()
+                    .multiply(duration)
+                    .divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP);
+        } else {
+            kcal = item.getTypicalActiveKcal();
+        }
+        item.used(clock.instant());
+        return new EntryInput(
+                EntryKind.ACTIVITY,
+                day,
+                time,
+                item.getName(),
+                Provenance.ESTIMATED,
+                item.getLearnedFrom() == LearnedFrom.DEVICE ? new BigDecimal("0.85") : new BigDecimal("0.75"),
+                List.of("Typical burn from your activity library"),
+                null,
+                new EntriesApi.ActivityFields(item.getType(), duration, null, null, kcal, item.getId()),
+                null);
+    }
+
+    /**
+     * Learns an activity's typical burn from one more observation (FR-ACT-04): from watch data
+     * where it exists (M5, M7), otherwise from estimates the person confirmed.
+     */
+    // INTEGRATION(M5): call with fromDevice=true when a watch session matches a library activity.
+    // INTEGRATION(M7): call for a finished workout's library activity.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void observeActivity(
+            UUID userId, UUID id, BigDecimal activeKcal, BigDecimal durationMin, boolean fromDevice) {
+        if (activeKcal == null) {
+            return;
+        }
+        activities.findByIdAndUserId(id, userId).ifPresent(item -> item.observe(activeKcal, durationMin, fromDevice));
+    }
+
+    // --- Chips and suggestions ---
+
+    /** The one-tap chips, most used first; meals for the given slot come first (FR-FOOD-05). */
+    @Transactional(readOnly = true)
+    public LibraryApi.ChipsResponse chips(UUID userId, MealSlot slot) {
+        rowLevelSecurity.bindUser(userId);
+        List<MealTemplateView> mealViews =
+                meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                        .sorted(Comparator.comparing(
+                                (MealTemplate m) -> slot != null && slot == m.getMealSlot() ? 0 : 1))
+                        .limit(12)
+                        .map(m -> view(userId, m))
+                        .toList();
+        return new LibraryApi.ChipsResponse(
+                foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                        .limit(20)
+                        .map(this::view)
+                        .toList(),
+                mealViews,
+                activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                        .limit(12)
+                        .map(this::view)
+                        .toList());
+    }
+
+    /**
+     * Foods logged at least three times in the last 60 days that aren't in the library, and foods
+     * logged together on several days that aren't a meal template, offered for saving (FR-FOOD-05).
+     */
+    @Transactional
+    public LibraryApi.SuggestionsResponse suggestions(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        LocalDate today = entries.currentDay(userId);
+        List<EntriesApi.Entry> food =
+                entries.entriesBound(userId, today.minusDays(SUGGEST_DAYS), today, Set.of(EntryKind.FOOD), false);
+        Set<String> known = new HashSet<>();
+        foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).forEach(f -> {
+            known.add(Library.normalise(f.getName()));
+            f.getAliases().forEach(a -> known.add(Library.normalise(a)));
+        });
+        Map<String, List<EntriesApi.Entry>> byName = new LinkedHashMap<>();
+        food.stream()
+                .filter(e -> e.food().foodItemId() == null)
+                .forEach(e -> byName.computeIfAbsent(Library.normalise(e.description()), k -> new ArrayList<>())
+                        .add(e));
+        List<LibraryApi.FoodSuggestion> foodSuggestions = byName.entrySet().stream()
+                .filter(e -> e.getValue().size() >= SUGGEST_AFTER && !known.contains(e.getKey()))
+                .sorted(Comparator.comparing((Map.Entry<String, List<EntriesApi.Entry>> e) ->
+                        -e.getValue().size()))
+                .limit(10)
+                .map(e -> {
+                    EntriesApi.Entry latest = e.getValue().getLast();
+                    return new LibraryApi.FoodSuggestion(
+                            latest.description(), e.getValue().size(), asInput(latest));
+                })
+                .toList();
+
+        Set<Set<String>> templates = meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                .map(m -> items(m).stream()
+                        .map(i -> Library.normalise(i.description()))
+                        .collect(Collectors.toSet()))
+                .collect(Collectors.toSet());
+        Map<Set<String>, Integer> together = new HashMap<>();
+        Map<Set<String>, MealSlot> slots = new HashMap<>();
+        food.stream()
+                .collect(Collectors.groupingBy(
+                        e -> e.occurredOn() + "|" + e.food().mealSlot()))
+                .values()
+                .forEach(group -> {
+                    Set<String> names = group.stream()
+                            .map(e -> Library.normalise(e.description()))
+                            .collect(Collectors.toCollection(TreeSet::new));
+                    if (names.size() >= 2) {
+                        together.merge(names, 1, Integer::sum);
+                        slots.put(names, group.getFirst().food().mealSlot());
+                    }
+                });
+        List<LibraryApi.MealSuggestion> mealSuggestions = together.entrySet().stream()
+                .filter(e -> e.getValue() >= SUGGEST_AFTER && !templates.contains(e.getKey()))
+                .sorted(Comparator.comparing((Map.Entry<Set<String>, Integer> e) -> -e.getValue()))
+                .limit(5)
+                .map(e -> new LibraryApi.MealSuggestion(List.copyOf(e.getKey()), e.getValue(), slots.get(e.getKey())))
+                .toList();
+        return new LibraryApi.SuggestionsResponse(foodSuggestions, mealSuggestions);
+    }
+
+    // --- Search, for Claude's tools ---
+
+    /** Library foods whose name or an alias contains any word of the query. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<FoodItemView> searchFoods(UUID userId, String query) {
+        Set<String> words = words(query);
+        return foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                .filter(f -> matches(words, f.getName(), f.getAliases()))
+                .limit(10)
+                .map(this::view)
+                .toList();
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<MealTemplateView> searchMeals(UUID userId, String query) {
+        Set<String> words = words(query);
+        return meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                .filter(m -> matches(words, m.getName(), List.of()))
+                .limit(5)
+                .map(m -> view(userId, m))
+                .toList();
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<ActivityItemView> searchActivities(UUID userId, String query) {
+        Set<String> words = words(query);
+        return activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+                .filter(a -> matches(words, a.getName(), a.getAliases()) || words.contains(a.getType()))
+                .limit(10)
+                .map(this::view)
+                .toList();
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Map<String, Object> export(UUID userId) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put(
+                "foods",
+                foods.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                        .map(this::view)
+                        .toList());
+        out.put(
+                "meals",
+                meals.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                        .map(m -> view(userId, m))
+                        .toList());
+        out.put(
+                "activities",
+                activities.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                        .map(this::view)
+                        .toList());
+        return out;
+    }
+
+    // --- Internals ---
+
+    private static Set<String> words(String query) {
+        return Set.of(Library.normalise(query == null ? "" : query).split(" ")).stream()
+                .filter(w -> w.length() >= 2)
+                .collect(Collectors.toSet());
+    }
+
+    private static boolean matches(Set<String> words, String name, List<String> aliases) {
+        if (words.isEmpty()) {
+            return true;
+        }
+        String haystack = (Library.normalise(name) + " " + String.join(" ", aliases)).toLowerCase(Locale.ROOT);
+        return words.stream().anyMatch(haystack::contains);
+    }
+
+    private void check(UUID userId, List<MealItem> items) {
+        for (MealItem item : items) {
+            if (item.foodItemId() == null) {
+                if (item.kcal() == null) {
+                    throw Problems.badRequest("A meal item that isn't a library food needs its kcal.");
+                }
+            } else {
+                FoodItem food = food(userId, item.foodItemId());
+                Library.factor(food.getBasis(), item.quantity(), item.unit());
+            }
+        }
+    }
+
+    private List<MealItem> items(MealTemplate meal) {
+        return json.readValue(meal.getItems(), new TypeReference<List<MealItem>>() {});
+    }
+
+    private static String describe(FoodItem item, BigDecimal quantity, String unit) {
+        if (quantity == null) {
+            return item.getName();
+        }
+        String u = unitOrDefault(item.getBasis(), unit);
+        return switch (item.getBasis()) {
+            case PER_100G, PER_100ML -> item.getName() + ", " + Library.plain(quantity) + " " + u;
+            case PER_PIECE, PER_SERVING ->
+                quantity.compareTo(BigDecimal.ONE) == 0
+                        ? item.getName()
+                        : Library.plain(quantity) + " × " + item.getName();
+        };
+    }
+
+    private static String unitOrDefault(FoodBasis basis, String unit) {
+        if (unit != null && !unit.isBlank()) {
+            return unit.strip();
+        }
+        return servingUnit(basis);
+    }
+
+    private static String servingUnit(FoodBasis basis) {
+        return switch (basis) {
+            case PER_100G -> "g";
+            case PER_100ML -> "ml";
+            case PER_PIECE -> "piece";
+            case PER_SERVING -> "serving";
+        };
+    }
+
+    private static EntryInput asInput(EntriesApi.Entry e) {
+        return new EntryInput(
+                EntryKind.FOOD,
+                null,
+                null,
+                e.description(),
+                e.provenance(),
+                e.confidence(),
+                e.assumptions(),
+                e.food(),
+                null,
+                null);
+    }
+
+    private FoodItem food(UUID userId, UUID id) {
+        return foods.findByIdAndUserId(id, userId).orElseThrow(() -> Problems.notFound("No such library food"));
+    }
+
+    private MealTemplate meal(UUID userId, UUID id) {
+        return meals.findByIdAndUserId(id, userId).orElseThrow(() -> Problems.notFound("No such meal"));
+    }
+
+    private ActivityItem activity(UUID userId, UUID id) {
+        return activities
+                .findByIdAndUserId(id, userId)
+                .orElseThrow(() -> Problems.notFound("No such library activity"));
+    }
+
+    FoodItemView view(FoodItem f) {
+        return new FoodItemView(
+                f.getId(),
+                f.getName(),
+                List.copyOf(f.getAliases()),
+                f.getBasis(),
+                f.getServingNote(),
+                Library.plain(f.getKcal()),
+                Library.plain(f.getProteinG()),
+                Library.plain(f.getCarbsG()),
+                Library.plain(f.getFatG()),
+                Library.plain(f.getSugarG()),
+                Library.plain(f.getFibreG()),
+                Library.plain(f.getAlcoholStd()),
+                f.getProvenance(),
+                f.getUseCount(),
+                f.getLastUsedAt());
+    }
+
+    private MealTemplateView view(UUID userId, MealTemplate m) {
+        List<MealItem> items = items(m);
+        BigDecimal kcal = BigDecimal.ZERO;
+        for (MealItem item : items) {
+            if (item.foodItemId() != null) {
+                FoodItem food =
+                        foods.findByIdAndUserId(item.foodItemId(), userId).orElse(null);
+                if (food != null) {
+                    kcal = kcal.add(Library.times(
+                            food.getKcal(), Library.factor(food.getBasis(), item.quantity(), item.unit()), 1));
+                }
+            } else if (item.kcal() != null) {
+                kcal = kcal.add(item.kcal());
+            }
+        }
+        return new MealTemplateView(
+                m.getId(),
+                m.getName(),
+                m.getMealSlot(),
+                items,
+                Library.plain(kcal),
+                m.getUseCount(),
+                m.getLastUsedAt());
+    }
+
+    ActivityItemView view(ActivityItem a) {
+        return new ActivityItemView(
+                a.getId(),
+                a.getName(),
+                List.copyOf(a.getAliases()),
+                a.getType(),
+                a.getBasis(),
+                Library.plain(a.getTypicalActiveKcal()),
+                Library.plain(a.getTypicalDurationMin()),
+                a.getLearnedFrom(),
+                a.getSamples(),
+                a.getUseCount(),
+                a.getLastUsedAt());
+    }
+}

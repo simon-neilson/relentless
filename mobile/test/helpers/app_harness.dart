@@ -104,7 +104,8 @@ extension AppHarness on WidgetTester {
   /// is the phone's memory of the Quick profile step, when it differs from
   /// what the server has ([profileComplete]). Notifications are allowed, and
   /// nothing is scheduled yet. The real start-up runs, unless [startup] stands
-  /// in for it.
+  /// in for it. Pass the [store] from an earlier run to start the app again on
+  /// the same phone.
   Future<FakeBackend> pumpApp({
     bool tourSeen = true,
     bool signedIn = true,
@@ -115,6 +116,7 @@ extension AppHarness on WidgetTester {
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
     FakeNotificationGateway? notifications,
+    SharedPreferencesWithCache? store,
     Future<String>? startup,
     List<Override> overrides = const [],
   }) async {
@@ -125,17 +127,19 @@ extension AppHarness on WidgetTester {
           profileComplete: profileComplete,
           lockEnabled: lockEnabled,
         );
-    final store = await phoneStorage(
-      tourSeen: tourSeen,
-      signedIn: signedIn,
-      consentsComplete: consentsComplete,
-      profileSetupDone: profileSetupDone ?? profileComplete,
-    );
-    if (lockEnabled) await store.setBool(DeviceKeys.appLockEnabled, true);
+    final phone =
+        store ??
+        await phoneStorage(
+          tourSeen: tourSeen,
+          signedIn: signedIn,
+          consentsComplete: consentsComplete,
+          profileSetupDone: profileSetupDone ?? profileComplete,
+        );
+    if (lockEnabled) await phone.setBool(DeviceKeys.appLockEnabled, true);
     await pumpWidget(
       ProviderScope(
         overrides: fakeOverrides(
-          store: store,
+          store: phone,
           backend: fake,
           deviceAuth: deviceAuth ?? FakeDeviceAuth(),
           notifications: notifications,

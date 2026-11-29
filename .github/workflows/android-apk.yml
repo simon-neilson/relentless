@@ -14,8 +14,11 @@ name: Android APK
 on:
   push:
     branches: [main]
+    # Not for changes to tests or docs alone, which don't change the app.
     paths:
       - "mobile/**"
+      - "!mobile/test/**"
+      - "!mobile/**/*.md"
       - "tool/build_phone_apk.sh"
       - ".github/workflows/android-apk.yml"
   pull_request:

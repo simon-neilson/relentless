@@ -1,21 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import 'coach_features.dart';
 import 'coverage.dart';
 
 /// A section's coverage checklist in its reading view (FR-INT-01, FR-INT-05):
 /// each item with its status in an icon and in words. Tapping an item sets its
 /// status and note; items of your own can be added and removed.
 ///
-/// The guided interview will set statuses as it goes; until then the user
-/// does.
+/// The guided interview sets statuses as it goes, and an item can be
+/// interviewed on its own from its sheet (FR-INT-09).
 class CoverageChecklist extends ConsumerWidget {
   const CoverageChecklist({super.key, required this.sectionId});
 
@@ -50,6 +54,12 @@ class CoverageChecklist extends ConsumerWidget {
       builder: (_) => _ItemSheet(item: item),
     );
     if (choice == null || !context.mounted) return;
+    if (choice.interview) {
+      await context.push(
+        AppRoutes.coachInterview(sectionId, itemKey: item.key),
+      );
+      return;
+    }
     await _send(
       context,
       ref,
@@ -182,7 +192,12 @@ class _ItemRow extends StatelessWidget {
 }
 
 /// What the user chose in the item sheet.
-typedef _ItemChoice = ({CoverageItemStatus status, String note, bool remove});
+typedef _ItemChoice = ({
+  CoverageItemStatus status,
+  String note,
+  bool remove,
+  bool interview,
+});
 
 /// Sets an item's status and note, or removes an item of the user's own.
 class _ItemSheet extends StatefulWidget {
@@ -241,6 +256,20 @@ class _ItemSheetState extends State<_ItemSheet> {
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
               ],
+              if (CoachFeatures.interview)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(LucideIcons.messagesSquare),
+                    label: Text(l10n.interviewAboutItem),
+                    onPressed: () => Navigator.pop<_ItemChoice>(context, (
+                      status: _status,
+                      note: '',
+                      remove: false,
+                      interview: true,
+                    )),
+                  ),
+                ),
               const SizedBox(height: TokenSpace.s12),
               RadioGroup<CoverageItemStatus>(
                 groupValue: _status,
@@ -275,6 +304,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                         status: _status,
                         note: '',
                         remove: true,
+                        interview: false,
                       )),
                       child: Text(l10n.coverageRemoveItem),
                     ),
@@ -288,6 +318,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                       status: _status,
                       note: cleared ? '' : _note.text.trim(),
                       remove: false,
+                      interview: false,
                     )),
                     child: Text(l10n.coverageSave),
                   ),

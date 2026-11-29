@@ -4,11 +4,11 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import 'models/apply_result.dart' as models show ApplyResult;
+import 'models/changeset_undo_request.dart' as models show ChangesetUndoRequest;
 import 'models/changeset_view.dart' as models show ChangesetView;
+import 'models/history_apply_result.dart' as models show HistoryApplyResult;
 import 'models/history_response.dart' as models show HistoryResponse;
 import 'models/revert_request.dart' as models show RevertRequest;
-import 'models/undo_request.dart' as models show UndoRequest;
 
 class HistoryClient {
   HistoryClient(this._transport);
@@ -16,7 +16,7 @@ class HistoryClient {
   final Dio _transport;
 
   /// Undo your most recent change
-  Future<models.ApplyResult> postChangesetsLastUndo({
+  Future<models.HistoryApplyResult> postChangesetsLastUndo({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -30,7 +30,7 @@ class HistoryClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    models.UndoRequest? body,
+    models.ChangesetUndoRequest? body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
@@ -51,7 +51,9 @@ class HistoryClient {
       data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.ApplyResult.fromJson(response.data as Map<String, Object?>);
+    return models.HistoryApplyResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// One change and what it touched
@@ -92,7 +94,7 @@ class HistoryClient {
   /// Undo a change
   ///
   /// Puts everything it touched back as it was. If later changes touched the same entries, answers 409 with the conflicts unless conflictMode says what to do.
-  Future<models.ApplyResult> postChangesetsByIdUndo({
+  Future<models.HistoryApplyResult> postChangesetsByIdUndo({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -107,7 +109,7 @@ class HistoryClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
-    models.UndoRequest? body,
+    models.ChangesetUndoRequest? body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -131,7 +133,9 @@ class HistoryClient {
       data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.ApplyResult.fromJson(response.data as Map<String, Object?>);
+    return models.HistoryApplyResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Changes, newest first
@@ -178,7 +182,7 @@ class HistoryClient {
   /// Put a day, range or import back as it was
   ///
   /// With dryRun, only shows what would change (FR-HIST-03).
-  Future<models.ApplyResult> postRevert({
+  Future<models.HistoryApplyResult> postRevert({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -213,6 +217,8 @@ class HistoryClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.ApplyResult.fromJson(response.data as Map<String, Object?>);
+    return models.HistoryApplyResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 }

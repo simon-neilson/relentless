@@ -1,0 +1,14 @@
+{
+  "id": "msg_multi_lookup",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {"type": "thinking", "thinking": "", "signature": "sig-multi"},
+    {"type": "tool_use", "id": "toolu_m1", "name": "search_food_library", "input": {"query": "flat white"}},
+    {"type": "tool_use", "id": "toolu_m2", "name": "get_day", "input": {"date": "{{yesterday}}"}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 900, "output_tokens": 120, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 2400}
+}

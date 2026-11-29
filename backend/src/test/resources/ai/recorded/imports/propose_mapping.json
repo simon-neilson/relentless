@@ -1,0 +1,29 @@
+{
+  "id": "msg_import_propose_mapping",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+    {"type": "tool_use", "id": "toolu_im1", "name": "propose_import_mapping", "input": {
+      "sheet": null,
+      "dateColumn": "Logged on",
+      "dateFormat": "yyyy/MM/dd",
+      "kcal": "Energy",
+      "proteinG": null,
+      "carbsG": null,
+      "fatG": null,
+      "sugarG": null,
+      "fibreG": null,
+      "alcohol": null,
+      "alcoholAs": null,
+      "notes": "What I ate",
+      "measurements": [{"column": "Body mass (kg)", "typeKey": "weight", "unit": null}],
+      "activities": [{"column": "Moved", "type": "walk"}],
+      "provenance": "estimated",
+      "explanation": "Each row is a day: Energy looks like calories, What I ate is the notes, and Body mass is your weight in kg."
+    }}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1800, "output_tokens": 260, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+}

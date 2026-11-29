@@ -4,7 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import 'models/json_node.dart' as models show JsonNode;
+import '../ai_settings/models/json_node.dart' as models show JsonNode;
 import 'models/settings_response.dart' as models show SettingsResponse;
 
 class SettingsClient {

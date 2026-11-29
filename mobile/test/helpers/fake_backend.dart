@@ -34,6 +34,11 @@ class FakeBackend implements HttpClientAdapter {
       'reminders.morning.minuteOfDay': 420,
       'reminders.evening.enabled': true,
       'reminders.evening.minuteOfDay': 1230,
+      'reminders.measurements.enabled': true,
+      'reminders.measurements.minuteOfDay': 435,
+      'reminders.unlogged.enabled': true,
+      'reminders.unlogged.minuteOfDay': 720,
+      'gaps.promptWindowDays': 14,
       'reminders.lockScreenDetails': false,
       ...settings,
     };
@@ -130,6 +135,40 @@ class FakeBackend implements HttpClientAdapter {
           ? ResponseBody.fromString('', 204)
           : problem(403, 'The password is incorrect.'),
       'GET /api/v1/settings': (_) => json(200, _settingsBody()),
+      'GET /api/v1/entries': (request) {
+        final from = request.options.queryParameters['from'] as String;
+        final to = request.options.queryParameters['to'] as String?;
+        return json(200, {
+          'entries': [
+            for (final entry in entries)
+              if ((entry['occurredOn']! as String).compareTo(from) >= 0 &&
+                  (to == null ||
+                      (entry['occurredOn']! as String).compareTo(to) <= 0))
+                entry,
+          ],
+        });
+      },
+      'GET /api/v1/days': (request) {
+        final from = request.options.queryParameters['from'] as String;
+        final to = request.options.queryParameters['to'] as String;
+        return json(200, {
+          'days': [
+            for (
+              var day = DateTime.parse(from);
+              !day.isAfter(DateTime.parse(to));
+              day = day.add(const Duration(days: 1))
+            )
+              {
+                'date': _date(day),
+                'status': unloggedDates.contains(_date(day))
+                    ? 'UNLOGGED'
+                    : 'CLOSED',
+                'kcal': 0,
+                'entryCount': unloggedDates.contains(_date(day)) ? 0 : 1,
+              },
+          ],
+        });
+      },
       'PATCH /api/v1/settings': (request) {
         _settings.addAll(request.body! as Map<String, Object?>);
         return json(200, _settingsBody());
@@ -144,6 +183,21 @@ class FakeBackend implements HttpClientAdapter {
           : problem(400, 'The invite code is invalid or has expired.'),
       'POST /api/v1/auth/refresh': (_) => json(200, tokens()),
       'POST /api/v1/auth/logout': (_) => ResponseBody.fromString('', 204),
+      // Your coach: nothing in progress and no targets, until a test says so.
+      'GET /api/v1/context/interviews': (_) =>
+          json(200, {'interviews': <Object?>[]}),
+      'GET /api/v1/context/uploads': (_) => json(200, {'uploads': <Object?>[]}),
+      'GET /api/v1/context/refresh': (_) =>
+          json(200, {'suggestions': <Object?>[]}),
+      'GET /api/v1/context/targets': (request) => json(200, {
+        'targets': [
+          for (final target in targets)
+            if (request.options.queryParameters['sectionId'] == null ||
+                target['sectionId'] ==
+                    request.options.queryParameters['sectionId'])
+              target,
+        ],
+      }),
     });
     stats.install(this);
   }
@@ -212,6 +266,35 @@ class FakeBackend implements HttpClientAdapter {
 
   /// The signed-in user's profile, as `GET /api/v1/me` returns it.
   late Map<String, Object?> profile;
+
+  /// Derived targets, as `GET /api/v1/context/targets` returns them.
+  final targets = <Map<String, Object?>>[];
+
+  /// Entries, as `GET /api/v1/entries` returns them. See [measurement].
+  final entries = <Map<String, Object?>>[];
+
+  /// Dates, such as `2026-11-27`, that `GET /api/v1/days` says are unlogged.
+  /// Every other day is closed.
+  final unloggedDates = <String>{};
+
+  /// Adds a measurement entry, logged by hand unless [fromDevice].
+  void measurement(
+    String typeKey,
+    String label,
+    DateTime on, {
+    bool fromDevice = false,
+  }) => entries.add({
+    'id': 'entry-${entries.length}',
+    'kind': 'MEASUREMENT',
+    'occurredOn': _date(on),
+    'source': fromDevice ? 'HEALTH_CONNECT' : 'CHAT',
+    'deleted': false,
+    'measurement': {'typeKey': typeKey, 'label': label, 'value': 1},
+  });
+
+  static String _date(DateTime day) =>
+      '${day.year}-${day.month.toString().padLeft(2, '0')}-'
+      '${day.day.toString().padLeft(2, '0')}';
   late Map<String, Object?> _settings;
   final _history = <String, List<Map<String, Object?>>>{};
   int _issued = 0;

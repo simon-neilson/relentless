@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/device_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_router.dart';
@@ -12,6 +13,7 @@ import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../profile/profile_setup.dart';
 import 'notification_gateway.dart';
+import 'reminder_facts.dart';
 import 'reminder_scheduler.dart';
 import 'reminder_settings.dart';
 import 'reminder_spec.dart';
@@ -68,7 +70,8 @@ final _remindersActiveProvider = Provider<bool>(
 /// The app watches this, which keeps its listeners live. Start-up calls
 /// [Reminders.refresh] once the session is restored. From then on it follows
 /// signing in and out, changes to the settings, and the app coming back to the
-/// front, when the timezone or a permission may have changed.
+/// front, when the timezone or a permission may have changed, and the
+/// measurement and unlogged-day reminders may need working out again.
 final remindersProvider = Provider<Reminders>((ref) {
   final reminders = Reminders(ref);
   ref.onDispose(reminders.dispose);
@@ -102,6 +105,14 @@ class Reminders {
   /// What this run of the app last scheduled, to skip a change that isn't one.
   List<ReminderSpec>? _applied;
 
+  /// What the measurement and unlogged-day reminders were last worked out
+  /// from, and when. Null until the API has answered in this run of the app.
+  ReminderFacts? _facts;
+  DateTime? _factsAt;
+
+  /// How long [_facts] are good for when the app comes back to the front.
+  static const factsFresh = Duration(minutes: 30);
+
   NotificationGateway get _gateway => _ref.read(notificationGatewayProvider);
   ReminderScheduler get _scheduler => _ref.read(reminderSchedulerProvider);
   bool get _active => _ref.read(_remindersActiveProvider);
@@ -128,9 +139,22 @@ class Reminders {
     } on Object {
       // Offline. What's on the phone will do.
     }
+    await _loadFacts();
     await _apply();
     await _askOnce();
   }
+
+  /// Works the measurement and unlogged-day reminders out again, after
+  /// entries have been logged, changed or deleted.
+  ///
+  /// INTEGRATION(M4): call this after a log, an undo or a back-fill is saved,
+  /// so a measurement logged today moves that reminder to tomorrow and a
+  /// back-filled day stops the unlogged-day prompt.
+  Future<void> entriesChanged() => _enqueue(() async {
+    if (!_active) return;
+    await _loadFacts();
+    await _apply();
+  });
 
   /// Where the reminder that started the app wants to go, if one did.
   Future<String?> launchRoute() async {
@@ -155,14 +179,49 @@ class Reminders {
   }
 
   Future<void> _reapply() => _enqueue(() async {
-    if (_active) await _apply();
+    if (!_active) return;
+    // A reminder just switched on may need facts the last load skipped.
+    await _loadFacts();
+    await _apply();
   });
 
+  /// Leaves [_facts] as they were if the API can't be reached.
+  Future<void> _loadFacts() async {
+    final now = _ref.read(clockProvider)();
+    try {
+      _facts = await _ref
+          .read(reminderFactsSourceProvider)
+          .load(_ref.read(reminderSettingsProvider), now);
+      _factsAt = now;
+    } on Object {
+      // Offline: keep what there was.
+    }
+  }
+
+  bool get _factsStale {
+    final at = _factsAt;
+    if (at == null) return true;
+    final now = _ref.read(clockProvider)();
+    return now.difference(at) >= factsFresh ||
+        (now.year, now.month, now.day) != (at.year, at.month, at.day);
+  }
+
   Future<void> _apply() async {
+    final settings = _ref.read(reminderSettingsProvider);
+    final facts = _facts;
     final specs = buildReminderSpecs(
-      _ref.read(reminderSettingsProvider),
+      settings,
       _ref.read(reminderStringsProvider),
+      facts: facts,
     );
+    if (facts == null) {
+      // Never heard from the API in this run: keep the measurement and
+      // unlogged-day reminders scheduled last time, if they're still on.
+      specs.addAll([
+        for (final spec in _scheduler.storedSpecs)
+          if (spec.kind.needsFacts && _stillOn(spec.kind, settings)) spec,
+      ]);
+    }
     if (listEquals(specs, _applied)) return;
     await ready;
     await _scheduler.apply(specs);
@@ -191,12 +250,27 @@ class Reminders {
     await requestNotifications();
   }
 
+  static bool _stillOn(ReminderKind kind, ReminderSettings settings) =>
+      switch (kind) {
+        ReminderKind.morning => settings.morningEnabled,
+        ReminderKind.evening => settings.eveningEnabled,
+        ReminderKind.measurements => settings.measurementsEnabled,
+        ReminderKind.unlogged => settings.unloggedEnabled,
+      };
+
   void _resumed() {
     _ref.invalidate(reminderPermissionsProvider);
     _enqueue(() async {
       if (!_active) return;
       await ready;
-      await _scheduler.rescheduleIfStale();
+      if (_factsStale) {
+        await _loadFacts();
+        // Schedules everything again, in today's timezone.
+        _applied = null;
+        await _apply();
+      } else {
+        await _scheduler.rescheduleIfStale();
+      }
     }).ignore();
   }
 

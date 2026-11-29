@@ -103,6 +103,51 @@ public class CoverageService {
         return one(section, own);
     }
 
+    /**
+     * One section's checklist and coverage, for callers already inside a transaction bound to the
+     * user: the interview and uploads, which show coverage as it changes (FR-INT-05).
+     */
+    public CoverageApi.SectionCoverage sectionBound(UUID userId, UUID sectionId) {
+        ContextSection section = context.load(userId, sectionId);
+        return one(section, ownItems.findBySectionIdAndUserIdOrderByCreatedAtAscItemKeyAsc(sectionId, userId));
+    }
+
+    /**
+     * Sets where an item stands from the interview or an upload. An item the checklist doesn't have
+     * is ignored, since the key came from Claude. For callers already inside a transaction bound to
+     * the user.
+     *
+     * @param note null keeps whatever note the item has
+     * @return whether the checklist has the item
+     */
+    public boolean setItemBound(UUID userId, UUID sectionId, String itemKey, CoverageStatus status, String note) {
+        ContextSection section = context.load(userId, sectionId);
+        List<UserChecklistItem> own = ownItems.findBySectionIdAndUserIdOrderByCreatedAtAscItemKeyAsc(sectionId, userId);
+        if (items(section, own).stream().noneMatch(item -> item.key().equals(itemKey))) {
+            return false;
+        }
+        Optional<CoverageState> existing = states.findBySectionIdAndUserIdAndItemKey(sectionId, userId, itemKey);
+        if (status == CoverageStatus.NOT_COVERED) {
+            existing.ifPresent(states::delete);
+        } else {
+            CoverageState state =
+                    existing.orElseGet(() -> new CoverageState(UUID.randomUUID(), userId, sectionId, itemKey));
+            if (note == null) {
+                state.set(status, state.getNote(), state.isNoteEncrypted());
+            } else {
+                String trimmed = note.strip();
+                if (trimmed.length() > CoverageApi.MAX_NOTE) {
+                    trimmed = trimmed.substring(0, CoverageApi.MAX_NOTE);
+                }
+                boolean encrypt = !trimmed.isEmpty() && context.isSensitive(section);
+                state.set(status, encrypt ? cipher.encrypt(userId, NOTE_FIELD, trimmed) : trimmed, encrypt);
+            }
+            states.save(state);
+        }
+        states.flush();
+        return true;
+    }
+
     /** Adds a checklist item of the user's own to a section (FR-INT-01). */
     @Transactional
     public CoverageApi.SectionCoverage addItem(
@@ -151,6 +196,16 @@ public class CoverageService {
     public CoverageApi.CoverageResponse export(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         return all(userId, context.existingSections(userId), false);
+    }
+
+    /**
+     * The sections due for review (FR-CTX-07), without decrypting any notes for the caller. For
+     * callers already inside a transaction bound to the user.
+     */
+    public List<CoverageApi.SectionCoverage> staleBound(UUID userId) {
+        return all(userId, context.existingSections(userId), false).sections().stream()
+                .filter(CoverageApi.SectionCoverage::stale)
+                .toList();
     }
 
     private CoverageApi.CoverageResponse all(UUID userId, List<ContextSection> sections, boolean auditReads) {

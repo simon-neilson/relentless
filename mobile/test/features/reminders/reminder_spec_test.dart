@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/reminders/reminder_facts.dart';
 import 'package:relentless/features/reminders/reminder_settings.dart';
 import 'package:relentless/features/reminders/reminder_spec.dart';
 import 'package:relentless/l10n/app_localizations.dart';
@@ -57,9 +58,93 @@ void main() {
     );
   });
 
+  group('measurements and unlogged days', () {
+    const facts = ReminderFacts(
+      dueMeasurements: ['Weight', 'Waist'],
+      unloggedDays: 3,
+    );
+    const neither = ReminderSettings(
+      morningEnabled: false,
+      eveningEnabled: false,
+    );
+
+    test('need facts: without them, they are left out', () {
+      expect(buildReminderSpecs(neither, l10n), isEmpty);
+    });
+
+    test('a measurement reminder when something is due', () {
+      final spec = buildReminderSpecs(neither, l10n, facts: facts).first;
+
+      expect(spec.kind, ReminderKind.measurements);
+      expect(spec.minuteOfDay, 435);
+      expect(spec.repeats, isTrue);
+      expect(spec.skipToday, isFalse);
+    });
+
+    test('none when nothing is due, and tomorrow once it is all done', () {
+      expect(
+        buildReminderSpecs(
+          neither,
+          l10n,
+          facts: const ReminderFacts(unloggedDays: 0),
+        ),
+        isEmpty,
+      );
+      expect(
+        buildReminderSpecs(
+          neither,
+          l10n,
+          facts: const ReminderFacts(
+            dueMeasurements: ['Weight'],
+            measuredToday: true,
+          ),
+        ).single.skipToday,
+        isTrue,
+      );
+    });
+
+    test('the unlogged-day prompt shows once', () {
+      final spec = buildReminderSpecs(neither, l10n, facts: facts).last;
+
+      expect(spec.kind, ReminderKind.unlogged);
+      expect(spec.minuteOfDay, 720);
+      expect(spec.repeats, isFalse);
+    });
+
+    test('no health details unless the user opts in (FR-NOT-02)', () {
+      final private = buildReminderSpecs(neither, l10n, facts: facts);
+      expect(private.map((spec) => spec.body), [
+        "Tap to log today's measurements.",
+        'Tell your coach roughly what happened.',
+      ]);
+      for (final spec in private) {
+        expect(spec.title, isNot(contains('Weight')));
+        expect(spec.body, isNot(contains('Weight')));
+        expect(spec.body, isNot(contains('3')));
+      }
+
+      final detailed = buildReminderSpecs(
+        const ReminderSettings(
+          morningEnabled: false,
+          eveningEnabled: false,
+          lockScreenDetails: true,
+        ),
+        l10n,
+        facts: facts,
+      );
+      expect(detailed.map((spec) => spec.body), [
+        'Due today: Weight, Waist.',
+        '3 recent days have nothing logged. Tell your coach roughly what '
+            'happened.',
+      ]);
+    });
+  });
+
   test('the morning reminder opens the briefing, the evening one the log', () {
     expect(ReminderKind.morning.route, AppRoutes.coach);
     expect(ReminderKind.evening.route, AppRoutes.log);
+    expect(ReminderKind.measurements.route, AppRoutes.log);
+    expect(ReminderKind.unlogged.route, AppRoutes.log);
     expect(ReminderKind.fromPayload('evening'), ReminderKind.evening);
     expect(ReminderKind.fromPayload('something else'), isNull);
     expect(ReminderKind.fromPayload(null), isNull);

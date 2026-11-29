@@ -20,7 +20,7 @@ class SettingsIntegrationTest extends IntegrationTest {
 
         JsonNode response = api.body(api.get("/api/v1/settings", user.accessToken()));
 
-        assertThat(response.get("version").intValue()).isEqualTo(3);
+        assertThat(response.get("version").intValue()).isEqualTo(4);
         JsonNode cutoff = setting(response, "day.cutoffHour");
         assertThat(cutoff.get("value").intValue()).isEqualTo(3);
         assertThat(cutoff.get("defaultValue").intValue()).isEqualTo(3);
@@ -91,6 +91,12 @@ class SettingsIntegrationTest extends IntegrationTest {
                         .get("value")
                         .intValue())
                 .isEqualTo(1230);
+        assertThat(setting(defaults, "reminders.measurements.minuteOfDay")
+                        .get("value")
+                        .intValue())
+                .isEqualTo(435);
+        assertThat(setting(defaults, "reminders.unlogged.enabled").get("value").booleanValue())
+                .isTrue();
         assertThat(setting(defaults, "reminders.lockScreenDetails").get("value").booleanValue())
                 .isFalse();
 

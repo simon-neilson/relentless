@@ -1,7 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:relentless/app.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/lock/lock_screen.dart';
+import 'package:relentless/features/reminders/reminder_scheduler.dart';
+import 'package:relentless/features/reminders/reminder_spec.dart';
+import 'package:relentless/features/reminders/reminders.dart';
 import 'package:relentless/features/settings/settings_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/ui/bottom_nav.dart';
@@ -13,9 +18,18 @@ import '../../helpers/fake_notifications.dart';
 
 const morning = 9101;
 const evening = 9102;
+const measurements = 9103;
+const unlogged = 9104;
+
+/// Every reminder switched off.
+const allOff = {
+  'reminders.morning.enabled': false,
+  'reminders.evening.enabled': false,
+  'reminders.measurements.enabled': false,
+  'reminders.unlogged.enabled': false,
+};
 
 void main() {
-  /// The tab on screen.
   // The tab the bottom bar shows as current, whether or not it's still a
   // placeholder.
   AppTab currentTab(WidgetTester tester) =>
@@ -173,12 +187,7 @@ void main() {
       final notifications = FakeNotificationGateway(allowed: false);
       await tester.pumpApp(
         notifications: notifications,
-        backend: FakeBackend(
-          settings: {
-            'reminders.morning.enabled': false,
-            'reminders.evening.enabled': false,
-          },
-        ),
+        backend: FakeBackend(settings: allOff),
       );
       await tester.skipSplash();
 
@@ -228,12 +237,7 @@ void main() {
       );
       await tester.pumpApp(
         notifications: notifications,
-        backend: FakeBackend(
-          settings: {
-            'reminders.morning.enabled': false,
-            'reminders.evening.enabled': false,
-          },
-        ),
+        backend: FakeBackend(settings: allOff),
       );
       await tester.skipSplash();
       await openSettings(tester);
@@ -369,6 +373,152 @@ void main() {
     });
   });
 
+  group('measurements and unlogged days', () {
+    final today = DateUtils.dateOnly(DateTime.now());
+    DateTime daysAgo(int days) => today.subtract(Duration(days: days));
+    String date(DateTime day) =>
+        '${day.year}-${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
+
+    testWidgets('a measurement reminder for types taken by hand, none for '
+        'ones a device syncs', (tester) async {
+      final notifications = FakeNotificationGateway();
+      final backend = FakeBackend()
+        ..measurement('waist', 'Waist', daysAgo(2))
+        ..measurement('weight', 'Weight', daysAgo(1), fromDevice: true);
+      await tester.pumpApp(notifications: notifications, backend: backend);
+      await tester.skipSplash();
+
+      expect(notifications.scheduled.keys, [morning, evening, measurements]);
+      expect(timeOf(notifications, measurements), (7, 15));
+      expect(notifications.scheduled[measurements]!.repeats, isTrue);
+      expect(
+        notifications.scheduled[measurements]!.body,
+        "Tap to log today's measurements.",
+      );
+    });
+
+    testWidgets('no measurement reminder when only a device sends them', (
+      tester,
+    ) async {
+      final notifications = FakeNotificationGateway();
+      final backend = FakeBackend()
+        ..measurement('weight', 'Weight', daysAgo(1), fromDevice: true);
+      await tester.pumpApp(notifications: notifications, backend: backend);
+      await tester.skipSplash();
+
+      expect(notifications.scheduled.keys, [morning, evening]);
+    });
+
+    testWidgets('a prompt, shown once, when recent days have nothing logged', (
+      tester,
+    ) async {
+      final notifications = FakeNotificationGateway();
+      final backend = FakeBackend(
+        settings: {'reminders.lockScreenDetails': true},
+      );
+      backend.profile['createdAt'] = '2026-01-01T00:00:00Z';
+      backend.unloggedDates.addAll([date(daysAgo(1)), date(daysAgo(3))]);
+      await tester.pumpApp(notifications: notifications, backend: backend);
+      await tester.skipSplash();
+
+      final prompt = notifications.scheduled[unlogged]!;
+      expect(prompt.repeats, isFalse);
+      expect((prompt.firstAt.hour, prompt.firstAt.minute), (12, 0));
+      expect(
+        prompt.body,
+        '2 recent days have nothing logged. Tell your coach roughly what '
+        'happened.',
+      );
+      expect(prompt.showOnLockScreen, isTrue);
+    });
+
+    testWidgets('logging moves them on (via entriesChanged)', (tester) async {
+      final notifications = FakeNotificationGateway();
+      final backend = FakeBackend()..measurement('waist', 'Waist', daysAgo(2));
+      backend.profile['createdAt'] = '2026-01-01T00:00:00Z';
+      backend.unloggedDates.add(date(daysAgo(1)));
+      final container = await _pumpWithContainer(
+        tester,
+        notifications: notifications,
+        backend: backend,
+      );
+      expect(notifications.scheduled.keys, contains(unlogged));
+
+      // Today's waist, and yesterday back-filled.
+      backend
+        ..measurement('waist', 'Waist', today)
+        ..unloggedDates.clear();
+      // Not awaited: the test's clock is fake, so the settle drives it.
+      container.read(remindersProvider).entriesChanged().ignore();
+      await tester.settle();
+
+      expect(notifications.scheduled.keys, [morning, evening, measurements]);
+      // Done for today: it starts again tomorrow.
+      final stored = container.read(reminderSchedulerProvider).storedSpecs;
+      expect(
+        stored
+            .singleWhere((spec) => spec.kind == ReminderKind.measurements)
+            .skipToday,
+        isTrue,
+      );
+    });
+
+    testWidgets('offline, the ones scheduled last time are kept', (
+      tester,
+    ) async {
+      final notifications = FakeNotificationGateway();
+      final backend = FakeBackend()..measurement('waist', 'Waist', daysAgo(2));
+      final store = await phoneStorage();
+      await tester.pumpApp(
+        notifications: notifications,
+        backend: backend,
+        store: store,
+      );
+      await tester.skipSplash();
+      expect(notifications.scheduled.keys, contains(measurements));
+
+      // The next start, with no API.
+      final offline = FakeBackend();
+      offline.handlers['GET /api/v1/entries'] = (_) =>
+          FakeBackend.problem(503, 'Unavailable');
+      offline.handlers['GET /api/v1/settings'] = (_) =>
+          FakeBackend.problem(503, 'Unavailable');
+      final fresh = FakeNotificationGateway();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpApp(
+        notifications: fresh,
+        backend: offline,
+        store: store,
+      );
+      await tester.skipSplash();
+
+      expect(fresh.scheduled.keys, [morning, evening, measurements]);
+    });
+
+    testWidgets('each has a switch and a time in Settings', (tester) async {
+      final notifications = FakeNotificationGateway();
+      final backend = FakeBackend()..measurement('waist', 'Waist', daysAgo(2));
+      await tester.pumpApp(notifications: notifications, backend: backend);
+      await tester.skipSplash();
+      await openSettings(tester);
+
+      expect(find.text('7:15 AM'), findsOneWidget);
+      await tester.tapText('Measurements');
+
+      expect(backend.sentTo('PATCH /api/v1/settings').single.body, {
+        'reminders.measurements.enabled': false,
+      });
+      expect(notifications.scheduled.keys, [morning, evening]);
+      expect(find.text('7:15 AM'), findsNothing);
+
+      await tester.tapText('Days with nothing logged');
+      expect(backend.sentTo('PATCH /api/v1/settings').last.body, {
+        'reminders.unlogged.enabled': false,
+      });
+    });
+  });
+
   group('tapping a reminder', () {
     testWidgets('the morning one opens the briefing', (tester) async {
       final notifications = FakeNotificationGateway();
@@ -405,4 +555,15 @@ void main() {
       expect(currentTab(tester), AppTab.today);
     });
   });
+}
+
+/// Like [AppHarness.pumpApp], past the splash, handing back the providers.
+Future<ProviderContainer> _pumpWithContainer(
+  WidgetTester tester, {
+  required FakeNotificationGateway notifications,
+  required FakeBackend backend,
+}) async {
+  await tester.pumpApp(notifications: notifications, backend: backend);
+  await tester.skipSplash();
+  return ProviderScope.containerOf(tester.element(find.byType(RelentlessApp)));
 }

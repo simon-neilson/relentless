@@ -1,10 +1,12 @@
-# Weekly dependency updates (SPEC §9.3). Each opens a pull request that CI checks.
+# Monthly dependency updates (SPEC §9.3), to save Actions minutes. Each opens a pull request
+# that CI checks. Security fixes don't wait for this: Dependabot opens those as soon as an alert
+# appears.
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
     labels: [type:chore, area:backend]
     open-pull-requests-limit: 5
     groups:
@@ -16,26 +18,26 @@ updates:
   - package-ecosystem: docker
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
     labels: [type:chore, area:infra]
 
   - package-ecosystem: docker-compose
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
     labels: [type:chore, area:backend]
 
   - package-ecosystem: pub
     directory: /mobile
     schedule:
-      interval: weekly
+      interval: monthly
     labels: [type:chore, area:mobile]
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     labels: [type:chore, area:infra]
     groups:
       actions:

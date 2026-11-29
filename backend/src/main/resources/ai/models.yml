@@ -1,0 +1,47 @@
+# The model catalogue (FR-AI-04): the models tasks can use, with prices for the usage ledger and
+# their capabilities. Adding a model is a change to this file, not to code. At start-up it's
+# checked against Anthropic's Models API, when an API key is set (ModelCatalogueCheck).
+#
+# Prices are US$ per million tokens, from the Claude API pricing page. Cache writes are for the
+# 5-minute cache (1.25 × input); cache reads are 0.1 × input unless stated. Raise `version` when
+# this file changes.
+
+version: 1
+
+# Converts the ledger's US$ prices to A$ (SPEC §12 uses about A$1.55 per US$1).
+audPerUsd: 1.55
+
+models:
+  - id: claude-haiku-5-5
+    label: Claude Haiku 5.5
+    prices:
+      input: 0.10
+      output: 0.50
+      cacheWrite: 0.125
+      cacheRead: 0.01
+    images: true
+    efforts: [low, medium, high, xhigh, max]
+    # Haiku has no server-side refusal fallback; a refusal escalates instead (§6.6).
+    serverFallback: false
+
+  - id: claude-sonnet-5-5
+    label: Claude Sonnet 5.5
+    prices:
+      input: 2.00
+      output: 10.00
+      cacheWrite: 2.50
+      cacheRead: 0.10
+    images: true
+    efforts: [low, medium, high, xhigh, max]
+    serverFallback: true
+
+  - id: claude-opus-5-5
+    label: Claude Opus 5.5
+    prices:
+      input: 4.00
+      output: 20.00
+      cacheWrite: 5.00
+      cacheRead: 0.20
+    images: true
+    efforts: [low, medium, high, xhigh, max]
+    serverFallback: true

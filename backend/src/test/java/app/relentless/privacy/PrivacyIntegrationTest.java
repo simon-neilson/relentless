@@ -42,10 +42,16 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "settings",
                         "context",
                         "coverage",
+                        "targets",
+                        "interviews",
+                        "uploads",
                         "logging",
+                        "library",
+                        "imports",
                         "history",
                         "calcProfiles",
                         "exercises",
+                        "ai",
                         "auditEvents");
         assertThat(sections.get("profile").get("preferredName").stringValue()).isEqualTo("Sam");
         assertThat(sections.get("consents").get(0).get("kind").stringValue()).isEqualTo("TERMS");

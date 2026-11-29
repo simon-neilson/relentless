@@ -1,0 +1,10 @@
+{
+  "id": "msg_multi_reply",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [{"type": "text", "text": "Logged a flat white and a banana at 8:15 am, weight 101.2 kg, and removed last night's beer."}],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 900, "output_tokens": 120, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 2400}
+}
