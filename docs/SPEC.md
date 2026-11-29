@@ -951,7 +951,7 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
 - **Theme:** dark is the primary theme. A light theme is optional.
 - **Typography:** confident and modern, with tabular numbers for data.
 - **Surfaces:** generous spacing, soft glows instead of hard shadows, and subtle glass layers for sheets and cards.
-- **Choosing:** the design milestone (M1) produces two or three variations within this style, and you choose one.
+- **Chosen: A · Midnight Glass** (29 Nov 2026). Deep midnight, frosted glass cards and a soft blue glow, with Space Grotesk numbers. The tokens and components are in [design/DESIGN.md](design/DESIGN.md), and a machine-readable version in [design/tokens.json](design/tokens.json).
 
 ### 7.2 Splash screen
 
@@ -1470,6 +1470,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D15 | Every change goes into a changeset, so undo and revert work everywhere | Back-dating and bulk loads must be safe to undo |
 | D16 | All typed and spoken input goes through Claude's intent handling; speech is recognised on the phone | Natural interaction, and audio stays on the phone |
 | D17 | The app is called **Relentless**. Technical identifiers use `relentless`: the GitHub repo, the Google Cloud project (`relentless-prod-…`), the Neon project and database, the Claude Console workspace and key, and the Android app ID. | Your choice of name; consistent identifiers everywhere |
+| D18 | Design direction A, Midnight Glass, defined as tokens in `docs/design/tokens.json` that generate the Flutter theme | Your choice; one source of truth for colour, type, shape and motion |
 | D19 | Training is built around blocks of session templates × weeks, with 1–6 sets per exercise; the exercise library is seeded from your own log | Matches how you train and your spreadsheet |
 | D20 | In a session, beating last time's volume is the headline motivator; the rest timer starts automatically; next-set weights are suggested by a tunable double-progression method | Your request; the patterns proven by leading gym loggers |
 | D21 | Volume counts towards muscles: primary fully, secondary at half (a setting) | Gives reports by muscle and group without double counting |
@@ -1480,7 +1481,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 ## 15. Open questions
 
 1. App icon, for the design milestone. The name is settled: **Relentless**.
-2. Design direction (M1).
+2. Design direction: settled, A · Midnight Glass (see [design/DESIGN.md](design/DESIGN.md)).
 3. The hour that ends a day (`day.cutoffHour`): is the proposed 03:00 right?
 4. Default photo retention. Proposed: don't store photos.
 5. Conversation retention. Proposed: 12 months.
