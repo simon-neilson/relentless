@@ -189,3 +189,8 @@ export 'targets/models/update_target_request_cadence.dart';
 export 'targets/models/update_target_request_comparator.dart';
 export 'targets/models/update_target_request_status.dart';
 export 'targets/targets_client.dart';
+export 'usage/models/budget_status.dart';
+export 'usage/models/budget_status_state.dart';
+export 'usage/models/task_spend.dart';
+export 'usage/models/usage_response.dart';
+export 'usage/usage_client.dart';
