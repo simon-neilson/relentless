@@ -456,6 +456,90 @@ class SyncIntegrationTest extends IntegrationTest {
         assertThat(count("hr_sample", user)).isZero();
     }
 
+    @Test
+    void sleepAndHeartRateComeBackAsDailySummaries() {
+        TestUser user = consentedUser();
+        LocalDate today = LocalDate.now(SYDNEY);
+        Instant bed = today.minusDays(1).atTime(22, 0).atZone(SYDNEY).toInstant();
+        Map<String, Object> night = batch(
+                "externalId",
+                "s-1",
+                "version",
+                "v1",
+                "startAt",
+                bed.toString(),
+                "endAt",
+                bed.plus(Duration.ofHours(8)).toString(),
+                "stages",
+                List.of(
+                        stage("light", bed, 180),
+                        stage("deep", bed.plus(Duration.ofMinutes(180)), 90),
+                        stage("awake", bed.plus(Duration.ofMinutes(270)), 30),
+                        stage("rem", bed.plus(Duration.ofMinutes(300)), 180)));
+        sync(
+                user,
+                batch(
+                        "sleep", List.of(night),
+                        "heartRateDays",
+                                List.of(Map.of(
+                                        "date",
+                                        today.toString(),
+                                        "minBpm",
+                                        51,
+                                        "avgBpm",
+                                        68.4,
+                                        "maxBpm",
+                                        150,
+                                        "samples",
+                                        900)),
+                        "heartRateSamples",
+                                List.of(Map.of(
+                                        "at", now.minus(Duration.ofHours(1)).toString(), "bpm", 72)),
+                        "measurements",
+                                List.of(measurement(
+                                        "restingHeartRate", "r-1", "v1", now.minus(Duration.ofHours(3)), 53))));
+
+        MvcTestResult result =
+                api.get("/api/v1/sync/daily?from=" + today.minusDays(3) + "&to=" + today, user.accessToken());
+        assertThat(result).hasStatusOk();
+        JsonNode day = api.body(result).get("days").get(0);
+
+        assertThat(day.get("date").stringValue()).isEqualTo(today.toString());
+        JsonNode sleep = day.get("sleep");
+        assertThat(sleep.get("sessions").intValue()).isEqualTo(1);
+        assertThat(sleep.get("inBedMinutes").intValue()).isEqualTo(480);
+        // Everything but the half hour awake.
+        assertThat(sleep.get("asleepMinutes").intValue()).isEqualTo(450);
+        assertThat(sleep.get("deepMinutes").intValue()).isEqualTo(90);
+        assertThat(sleep.get("remMinutes").intValue()).isEqualTo(180);
+        assertThat(sleep.get("awakeMinutes").intValue()).isEqualTo(30);
+        JsonNode heart = day.get("heartRate");
+        assertThat(heart.get("avgBpm").doubleValue()).isEqualTo(68.4);
+        assertThat(heart.get("restingBpm").intValue()).isEqualTo(53);
+        // Summaries only: no raw samples.
+        assertThat(api.text(result)).doesNotContain("\"bpm\"");
+
+        // Switched off, sleep isn't shown.
+        api.patch("/api/v1/sync/types/sleep", user.accessToken(), Map.of("enabled", false));
+        JsonNode off = api.body(
+                        api.get("/api/v1/sync/daily?from=" + today.minusDays(3) + "&to=" + today, user.accessToken()))
+                .get("days")
+                .get(0);
+        assertThat(off.get("sleep").isNull()).isTrue();
+        assertThat(api.get("/api/v1/sync/daily?from=" + today + "&to=" + today.minusDays(1), user.accessToken()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private static Map<String, Object> stage(String stage, Instant start, int minutes) {
+        return Map.of(
+                "stage",
+                stage,
+                "startAt",
+                start.toString(),
+                "endAt",
+                start.plus(Duration.ofMinutes(minutes)).toString());
+    }
+
     // --- Sync status (FR-DEV-07, FR-DEV-09) ---
 
     @Test

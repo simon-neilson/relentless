@@ -23,10 +23,28 @@ class SyncController {
     private final SyncStatusService status;
     private final SyncDisconnectService disconnect;
 
-    SyncController(SyncIngestService ingest, SyncStatusService status, SyncDisconnectService disconnect) {
+    private final DeviceSummaryService summaries;
+
+    SyncController(
+            SyncIngestService ingest,
+            SyncStatusService status,
+            SyncDisconnectService disconnect,
+            DeviceSummaryService summaries) {
         this.ingest = ingest;
         this.status = status;
         this.disconnect = disconnect;
+        this.summaries = summaries;
+    }
+
+    @GetMapping("/daily")
+    @Operation(
+            operationId = "getDeviceDailySummaries",
+            summary = "Each day's sleep and heart rate",
+            description = "Daily summaries from Health Connect, never raw samples: the sleep that ended each day,"
+                    + " with its stages, and the day's heart rate. Days with neither are left out. At most a year.")
+    SyncApi.DeviceDailySummaries daily(
+            CurrentUser user, @RequestParam java.time.LocalDate from, @RequestParam java.time.LocalDate to) {
+        return summaries.daily(user.id(), from, to);
     }
 
     @PostMapping("/health-connect")

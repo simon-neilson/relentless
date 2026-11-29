@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/device_daily_summaries.dart' as models show DeviceDailySummaries;
 import 'models/disconnect_response.dart' as models show DisconnectResponse;
 import 'models/sync_batch_request.dart' as models show SyncBatchRequest;
 import 'models/sync_batch_response.dart' as models show SyncBatchResponse;
@@ -16,6 +17,44 @@ class DeviceSyncClient {
   DeviceSyncClient(this._transport);
 
   final Dio _transport;
+
+  /// Each day's sleep and heart rate
+  ///
+  /// Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, and the day's heart rate. Days with neither are left out. At most a year.
+  Future<models.DeviceDailySummaries> getSyncDaily({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String from,
+    required String to,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/sync/daily",
+      options: _options,
+      queryParameters: <String, Object?>{"from": from, "to": to},
+      cancelToken: cancelToken,
+    );
+    return models.DeviceDailySummaries.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
 
   /// Send a batch of Health Connect records
   ///
