@@ -100,6 +100,7 @@ extension AppHarness on WidgetTester {
     bool profileComplete = true,
     bool? profileSetupDone,
     bool lockEnabled = false,
+    bool healthConnected = false,
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
     Future<String>? startup,
@@ -119,6 +120,9 @@ extension AppHarness on WidgetTester {
       profileSetupDone: profileSetupDone ?? profileComplete,
     );
     if (lockEnabled) await store.setBool(DeviceKeys.appLockEnabled, true);
+    if (healthConnected) {
+      await store.setBool(DeviceKeys.healthConnectConnected, true);
+    }
     await pumpWidget(
       ProviderScope(
         overrides: fakeOverrides(

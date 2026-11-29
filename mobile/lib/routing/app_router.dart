@@ -12,6 +12,7 @@ import '../features/coach/your_coach_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
+import '../features/health_connect/sync/health_connect_screen.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -120,6 +121,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.healthConnect,
+        builder: (_, _) => const HealthConnectScreen(),
       ),
       GoRoute(
         path: AppRoutes.healthConnectProbe,

@@ -1,5 +1,6 @@
 import 'package:health/health.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../probe_types.dart';
 
 /// How a registry type is read and sent (the backend's `storedAs`).
@@ -61,6 +62,33 @@ enum SyncType {
 
   /// The probe's entry for the same type: its label.
   ProbeType get probe => ProbeType.values.byName(name);
+
+  String label(AppLocalizations l10n) => probe.label(l10n);
+
+  /// Why the app wants it, for the connect screen (FR-DEV-01).
+  String why(AppLocalizations l10n) => switch (this) {
+    steps => l10n.syncWhySteps,
+    exercise => l10n.syncWhyExercise,
+    totalCalories => l10n.syncWhyTotalCalories,
+    activeCalories => l10n.syncWhyActiveCalories,
+    distance => l10n.syncWhyDistance,
+    floors => l10n.syncWhyFloors,
+    heartRate => l10n.syncWhyHeartRate,
+    restingHeartRate => l10n.syncWhyRestingHeartRate,
+    heartRateVariability => l10n.syncWhyHeartRateVariability,
+    bloodPressure => l10n.syncWhyBloodPressure,
+    oxygenSaturation => l10n.syncWhyOxygenSaturation,
+    sleep => l10n.syncWhySleep,
+    weight => l10n.syncWhyWeight,
+    bodyFat => l10n.syncWhyBodyFat,
+    basalMetabolicRate => l10n.syncWhyBasalMetabolicRate,
+    leanMass => l10n.syncWhyLeanMass,
+    respiratoryRate => l10n.syncWhyRespiratoryRate,
+    bodyTemperature => l10n.syncWhyBodyTemperature,
+    vo2Max => l10n.syncWhyVo2Max,
+    bloodGlucose => l10n.syncWhyBloodGlucose,
+    hydration => l10n.syncWhyHydration,
+  };
 
   /// The type for a registry key, or null for one the app doesn't read (such
   /// as nutrition).

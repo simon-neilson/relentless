@@ -19,12 +19,17 @@ abstract final class DeviceKeys {
   static const appLockEnabled = 'appLock.enabled';
   static const appLockTimeoutMinutes = 'appLock.timeoutMinutes';
 
+  /// Health Connect was connected on this phone, so it syncs on opening and
+  /// in the background (FR-DEV-01, FR-DEV-03).
+  static const healthConnectConnected = 'healthConnect.connected';
+
   static const all = {
     tourSeen,
     consentsComplete,
     profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,
+    healthConnectConnected,
   };
 }
 

@@ -1,5 +1,6 @@
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
+import 'package:relentless/features/health_connect/sync/background_sync.dart';
 import 'package:relentless/features/health_connect/sync/hc_records.dart';
 import 'package:relentless/features/health_connect/sync/health_sync_source.dart';
 import 'package:relentless/features/health_connect/sync/sync_backend.dart';
@@ -199,4 +200,22 @@ class FakeSyncBackend implements SyncBackend {
   List<T> all<T>(List<T>? Function(SyncBatchRequest) list) => [
     for (final batch in sent) ...?list(batch),
   ];
+}
+
+/// Background sync, recorded instead of handed to WorkManager.
+class FakeSyncScheduler implements BackgroundSyncScheduler {
+  Duration? scheduled;
+  bool cancelled = false;
+
+  @override
+  Future<void> schedule(Duration every) async {
+    scheduled = every;
+    cancelled = false;
+  }
+
+  @override
+  Future<void> cancel() async {
+    scheduled = null;
+    cancelled = true;
+  }
 }

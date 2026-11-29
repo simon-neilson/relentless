@@ -11,6 +11,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../auth/session.dart';
+import '../health_connect/sync/health_sync_controller.dart';
 import '../lock/app_lock_settings.dart';
 import '../lock/device_auth.dart';
 
@@ -19,7 +20,8 @@ final _canLockProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(deviceAuthProvider).isAvailable(),
 );
 
-/// Settings (FR-SET-01). For now: the app lock, the tour replay and signing out.
+/// Settings (FR-SET-01). For now: the app lock, Health Connect, the tour replay
+/// and signing out.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -86,6 +88,23 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                 ],
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s24),
+            SectionLabel(l10n.settingsDeviceData),
+            const SizedBox(height: TokenSpace.s8),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(LucideIcons.heartPulse),
+                title: Text(l10n.settingsHealthConnect),
+                subtitle: Text(
+                  ref.watch(healthSyncProvider).connected
+                      ? l10n.settingsHealthConnectOn
+                      : l10n.settingsHealthConnectOff,
+                ),
+                trailing: const Icon(LucideIcons.chevronRight),
+                onTap: () => context.push(AppRoutes.healthConnect),
               ),
             ),
             const SizedBox(height: TokenSpace.s24),
