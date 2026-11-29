@@ -21,6 +21,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
 | `lib/features/settings/` | Settings: the app lock, reminders, the tour again, sign out | FR-SET-01 |
 | `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing, the evening nudge, measurements you take by hand and days with nothing logged, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
+| `lib/features/coach/` | Your coach: context sections, the guided interview, uploads, derived targets and refresh suggestions. Parts still being finished sit behind switches in `coach_features.dart` | §4.2, §4.3 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
 | `lib/features/health_connect/sync/` | Health Connect sync: the phone's side of the data-type registry, the sync engine, background sync with WorkManager, syncing when the app opens, and Settings → Health Connect (connect, status, Sync now, types on and off, disconnect) | FR-DEV-01 to FR-DEV-09 |
 

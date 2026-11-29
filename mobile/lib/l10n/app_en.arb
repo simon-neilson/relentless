@@ -56,14 +56,20 @@
   "privacyConsentAgreed": "Version {version} · agreed {date}",
   "@privacyConsentAgreed": {
     "placeholders": {
-      "version": {"type": "int"},
-      "date": {"type": "String"}
+      "version": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "privacyConsentWithdrawn": "Withdrawn {date}",
   "@privacyConsentWithdrawn": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "privacyConsentNotAgreed": "Not agreed",
@@ -366,11 +372,13 @@
   "coachSectionUpdated": "Updated {date}",
   "@coachSectionUpdated": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "coachSectionEmptyTitle": "Nothing here yet",
-  "coachSectionEmptyBody": "Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.",
+  "coachSectionEmptyBody": "Tap the pencil to write this section, or let your coach interview you and draft it.",
   "coachSectionCoversHeading": "What goes here",
   "coachSectionUsedForHeading": "Used for",
   "coachSectionUsedForNone": "Nothing yet",
@@ -379,20 +387,28 @@
   "coachSectionDatesFrom": "From {from}",
   "@coachSectionDatesFrom": {
     "placeholders": {
-      "from": {"type": "String"}
+      "from": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDatesUntil": "Until {to}",
   "@coachSectionDatesUntil": {
     "placeholders": {
-      "to": {"type": "String"}
+      "to": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDatesRange": "{from} to {to}",
   "@coachSectionDatesRange": {
     "placeholders": {
-      "from": {"type": "String"},
-      "to": {"type": "String"}
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
     }
   },
   "coachSectionMissing": "This section isn't available any more.",
@@ -420,7 +436,9 @@
   "coachEditorSaved": "Saved as version {version}",
   "@coachEditorSaved": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachEditorTitleLabel": "Title",
@@ -440,7 +458,9 @@
   "coachHistoryVersion": "Version {version}",
   "@coachHistoryVersion": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryCurrent": "Current",
@@ -450,7 +470,9 @@
   "coachHistoryRestored": "Restored as version {version}",
   "@coachHistoryRestored": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryFirst": "Where this section started.",
@@ -458,14 +480,20 @@
   "coachHistoryTitleChange": "Title: {before} → {after}",
   "@coachHistoryTitleChange": {
     "placeholders": {
-      "before": {"type": "String"},
-      "after": {"type": "String"}
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
     }
   },
   "coachHistoryUnchanged": "{count, plural, =1{1 line unchanged} other{{count} lines unchanged}}",
   "@coachHistoryUnchanged": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryAdded": "Added:",
@@ -478,7 +506,9 @@
   "coachSectionDeleteBody": "This deletes “{title}” and its history for good.",
   "@coachSectionDeleteBody": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDeleteConfirm": "Delete",
@@ -513,109 +543,194 @@
   "coverageRemoveItem": "Remove item",
   "coverageDueForReview": "Due for review",
   "coverageDueForReviewBody": "This section hasn't changed in over {days} days. Check it's still right, and update anything that has changed.",
-  "@coverageDueForReviewBody": {"placeholders": {"days": {"type": "int"}}},
+  "@coverageDueForReviewBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "coveragePercent": "{percent}% covered",
-  "@coveragePercent": {"placeholders": {"percent": {"type": "int"}}},
+  "@coveragePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "coverageCore": "{covered} of {total} core",
-  "@coverageCore": {"placeholders": {"covered": {"type": "int"}, "total": {"type": "int"}}},
+  "@coverageCore": {
+    "placeholders": {
+      "covered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "profileCoverage": "{percent}% of your context covered",
-  "@profileCoverage": {"placeholders": {"percent": {"type": "int"}}},
-  "settingsDeviceData": "Device data",
-  "settingsHealthConnect": "Health Connect",
-  "settingsHealthConnectOn": "Connected: steps, sleep, heart rate and more",
-  "settingsHealthConnectOff": "Bring in watch and phone data",
-  "syncTitle": "Health Connect",
-  "syncIntro": "Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.",
-  "syncWhatAndWhy": "What it reads, and why",
-  "syncConnect": "Connect Health Connect",
-  "syncConnectDeclined": "Health Connect didn't give access. You can allow it in Health Connect's own settings.",
-  "syncNow": "Sync now",
-  "syncLastSynced": "Last synced {when}",
-  "@syncLastSynced": {"placeholders": {"when": {"type": "String"}}},
-  "syncNeverSynced": "Not synced yet",
-  "syncRunDone": "{created} new and {updated} changed in the last sync",
-  "@syncRunDone": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}}},
-  "syncRunFailed": "The last sync didn't finish. It'll try again.",
-  "syncRunUnavailable": "Health Connect isn't available on this phone.",
-  "syncStale": "{types} usually arrive but haven't lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.",
-  "@syncStale": {"placeholders": {"types": {"type": "String"}}},
-  "syncTypes": "Data types",
-  "syncHealthOk": "Arriving",
-  "syncHealthStale": "Not arriving lately",
-  "syncHealthWaiting": "Waiting for an app to share it",
-  "syncHealthNoData": "No data yet",
-  "syncHealthError": "Couldn't read it ({code})",
-  "@syncHealthError": {"placeholders": {"code": {"type": "String"}}},
-  "syncHealthOff": "Off",
-  "syncCounts": "{count} synced, {recent} this week",
-  "@syncCounts": {"placeholders": {"count": {"type": "int"}, "recent": {"type": "int"}}},
-  "syncLastArrived": "latest {when}",
-  "@syncLastArrived": {"placeholders": {"when": {"type": "String"}}},
-  "syncDisconnect": "Disconnect Health Connect",
-  "syncDisconnectTitle": "Disconnect Health Connect?",
-  "syncDisconnectBody": "Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept.",
-  "syncDisconnectKeep": "Disconnect, keep the data",
-  "syncDisconnectDelete": "Disconnect and delete it",
-  "syncDisconnected": "Health Connect is disconnected.",
-  "syncWhySteps": "Your daily steps, for activity and the energy model",
-  "syncWhyExercise": "Workouts, matched to the sessions you log",
-  "syncWhyTotalCalories": "Calories burned, to work out active calories",
-  "syncWhyActiveCalories": "Active calories, where an app shares them",
-  "syncWhyDistance": "How far you walked or ran",
-  "syncWhyFloors": "Floors climbed",
-  "syncWhyHeartRate": "Daily heart rate, and heart rate in workouts",
-  "syncWhyRestingHeartRate": "Resting heart rate, a sign of fitness and recovery",
-  "syncWhyHeartRateVariability": "Heart rate variability, for recovery",
-  "syncWhyBloodPressure": "Blood pressure readings",
-  "syncWhyOxygenSaturation": "Blood oxygen",
-  "syncWhySleep": "Sleep and its stages",
-  "syncWhyWeight": "Weigh-ins from a connected scale",
-  "syncWhyBodyFat": "Body fat from a connected scale",
-  "syncWhyBasalMetabolicRate": "Basal metabolic rate, to work out active calories",
-  "syncWhyLeanMass": "Lean body mass from a connected scale",
-  "syncWhyRespiratoryRate": "Breathing rate",
-  "syncWhyBodyTemperature": "Body temperature",
-  "syncWhyVo2Max": "VO2 max, an estimate of cardio fitness",
-  "syncWhyBloodGlucose": "Blood glucose readings",
-  "syncWhyHydration": "Water you log in other apps",
-  "syncRecentDays": "Recent days",
-  "syncRecentDaysHint": "Tap a day to correct what the watch recorded. Corrections stay when it syncs again.",
-  "syncDaySteps": "{value} steps",
-  "@syncDaySteps": {"placeholders": {"value": {"type": "String"}}},
-  "syncDayActive": "{value} active kcal",
-  "@syncDayActive": {"placeholders": {"value": {"type": "String"}}},
-  "syncDayAdjusted": "adjusted",
-  "adjustTitle": "Adjust {date}",
-  "@adjustTitle": {"placeholders": {"date": {"type": "String"}}},
-  "adjustSteps": "Steps",
-  "adjustActiveKcal": "Active calories",
-  "adjustInEffect": "In effect: {value}",
-  "@adjustInEffect": {"placeholders": {"value": {"type": "String"}}},
-  "adjustFromWatch": "From the watch: {value}",
-  "@adjustFromWatch": {"placeholders": {"value": {"type": "String"}}},
-  "adjustLogged": "Logged by hand: {value}",
-  "@adjustLogged": {"placeholders": {"value": {"type": "String"}}},
-  "adjustNothing": "none",
-  "adjustModeReplace": "Replace",
-  "adjustModeAdd": "Add to it",
-  "adjustModeExclude": "Ignore the watch",
-  "adjustValue": "New value",
-  "adjustAmount": "Amount to add",
-  "adjustReason": "Reason",
-  "adjustReasonHint": "For example, the watch was in the golf bag",
-  "adjustSave": "Save",
-  "adjustYours": "Your adjustments",
-  "adjustRemove": "Remove",
-  "adjustReplaced": "Replaced with {value}: {reason}",
-  "@adjustReplaced": {"placeholders": {"value": {"type": "String"}, "reason": {"type": "String"}}},
-  "adjustAdded": "Added {value}: {reason}",
-  "@adjustAdded": {"placeholders": {"value": {"type": "String"}, "reason": {"type": "String"}}},
-  "adjustExcluded": "Watch value ignored: {reason}",
-  "@adjustExcluded": {"placeholders": {"reason": {"type": "String"}}},
-  "adjustValueNeeded": "Enter a number",
-  "adjustReasonNeeded": "Say why",
-  "adjustSaved": "Adjusted. It stays when the watch syncs again.",
-  "adjustRemoved": "Removed. The watch's value is back.",
+  "@profileCoverage": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "interviewStart": "Interview me",
+  "interviewResume": "Carry on with the interview",
+  "interviewCardTitle": "Build this with your coach",
+  "interviewCardBody": "A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.",
+  "interviewAboutItem": "Interview me about this",
+  "interviewTitle": "Interview: {section}",
+  "@interviewTitle": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewFocusTitle": "Just: {item}",
+  "@interviewFocusTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewStarting": "Your coach is getting the first question ready.",
+  "interviewThinking": "Thinking about your answer",
+  "interviewNext": "Next",
+  "interviewSkip": "Skip",
+  "interviewNotRelevant": "Not relevant",
+  "interviewEnough": "That's enough",
+  "interviewBack": "Back",
+  "interviewPause": "Pause",
+  "interviewPaused": "Paused. Pick it up any time from Your coach.",
+  "interviewDraftNow": "Draft the section now",
+  "interviewDiscard": "Throw this interview away",
+  "interviewFollowUp": "Follow-up",
+  "interviewWhy": "Why: {why}",
+  "@interviewWhy": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewYes": "Yes",
+  "interviewNo": "No",
+  "interviewAddDetail": "Add detail (optional)",
+  "interviewYourAnswer": "Your answer",
+  "interviewFrom": "From",
+  "interviewTo": "To",
+  "interviewPickDate": "Pick a date",
+  "interviewAddRow": "Add another",
+  "interviewRemoveRow": "Remove",
+  "interviewDoneTitle": "That's everything for now",
+  "interviewDoneBody": "Your coach has what it needs. Next it drafts the section for you to check.",
+  "interviewDraftIt": "Draft my section",
+  "interviewDrafting": "Drafting your section",
+  "interviewReviewTitle": "Check your draft",
+  "interviewReviewBody": "Edit anything that isn't right. Nothing is saved until you tap Save.",
+  "interviewCovered": "Covered",
+  "interviewMissing": "Still missing",
+  "interviewTargets": "Targets it suggests",
+  "interviewTargetsBody": "Ticked targets are added for you to confirm.",
+  "interviewActivate": "Use this section for coaching now",
+  "interviewSave": "Save to section",
+  "interviewSaved": "Saved to {section}",
+  "@interviewSaved": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewAnswered": "{count, plural, =1{1 answer so far} other{{count} answers so far}}",
+  "@interviewAnswered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "interviewOpenHeading": "Interviews in progress",
+  "interviewPausedLabel": "Paused",
+  "interviewReviewLabel": "Draft ready",
+  "interviewActiveLabel": "In progress",
+  "uploadAction": "Upload or paste",
+  "uploadTitle": "Upload to your coach",
+  "uploadIntro": "Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn't kept.",
+  "uploadPasteLabel": "Paste text",
+  "uploadSend": "Sort it into my sections",
+  "uploadReading": "Reading it. This can take up to a minute.",
+  "uploadNothing": "Your coach didn't find anything for your sections in that.",
+  "uploadUnmapped": "Left out: {what}",
+  "@uploadUnmapped": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadReviewTitle": "What your coach found",
+  "uploadAppend": "Add to the section",
+  "uploadReplace": "Replace the section's text",
+  "uploadAccept": "Accept",
+  "uploadDismiss": "Leave out",
+  "uploadApplied": "Added",
+  "uploadDismissed": "Left out",
+  "uploadCovers": "Covers: {items}",
+  "@uploadCovers": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadFillGaps": "Interview me about the gaps",
+  "uploadPending": "Upload waiting for review",
+  "targetsHeading": "Targets",
+  "targetsNone": "No targets yet. Ask your coach which ones this section implies, or add your own.",
+  "targetsSuggest": "Suggest targets",
+  "targetsSuggesting": "Looking for targets",
+  "targetsNoneFound": "Your coach found no new targets in this section.",
+  "targetsAdd": "Add a target",
+  "targetProposed": "Suggested",
+  "targetConfirmed": "Confirmed",
+  "targetRejected": "Rejected",
+  "targetRetired": "Retired",
+  "targetSourceChanged": "The section has changed since. Check this still fits.",
+  "targetConfirm": "Confirm",
+  "targetReject": "Reject",
+  "targetRetire": "Retire",
+  "targetDelete": "Delete",
+  "targetEdit": "Edit",
+  "targetName": "Name",
+  "targetMetric": "What's measured",
+  "targetComparator": "Rule",
+  "targetAtLeast": "At least",
+  "targetAtMost": "At most",
+  "targetEqual": "Exactly",
+  "targetBetween": "Between",
+  "targetValue": "Value",
+  "targetValueHigh": "Up to",
+  "targetUnit": "Unit",
+  "targetCadence": "How often",
+  "targetDaily": "Every day",
+  "targetWeekly": "Every week",
+  "targetByDate": "By a date",
+  "targetOngoing": "Ongoing",
+  "targetDueDate": "Due date",
+  "targetSave": "Save",
+  "targetHistory": "History",
+  "refreshHeading": "Worth a look",
+  "uploadChooseFile": "Choose a file",
+  "uploadFileHint": "PDF, Word, Markdown or text, up to 10 MB",
+  "uploadFileTooBig": "That file is over 10 MB. Try a smaller one, or paste the part that matters.",
+  "uploadFileType": "Choose a PDF, Word, Markdown or text file.",
+  "uploadOr": "or",
   "logToday": "Today",
   "logYesterday": "Yesterday",
   "logComposerHint": "Say what you had or did",
@@ -1020,5 +1135,101 @@
   "logSlotLunch": "Lunch",
   "logSlotDinner": "Dinner",
   "logSlotSnack": "Snack",
-  "logSlotDrink": "Drink"
+  "logSlotDrink": "Drink",
+  "settingsDeviceData": "Device data",
+  "settingsHealthConnect": "Health Connect",
+  "settingsHealthConnectOn": "Connected: steps, sleep, heart rate and more",
+  "settingsHealthConnectOff": "Bring in watch and phone data",
+  "syncTitle": "Health Connect",
+  "syncIntro": "Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.",
+  "syncWhatAndWhy": "What it reads, and why",
+  "syncConnect": "Connect Health Connect",
+  "syncConnectDeclined": "Health Connect didn't give access. You can allow it in Health Connect's own settings.",
+  "syncNow": "Sync now",
+  "syncLastSynced": "Last synced {when}",
+  "@syncLastSynced": {"placeholders": {"when": {"type": "String"}}},
+  "syncNeverSynced": "Not synced yet",
+  "syncRunDone": "{created} new and {updated} changed in the last sync",
+  "@syncRunDone": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}}},
+  "syncRunFailed": "The last sync didn't finish. It'll try again.",
+  "syncRunUnavailable": "Health Connect isn't available on this phone.",
+  "syncStale": "{types} usually arrive but haven't lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.",
+  "@syncStale": {"placeholders": {"types": {"type": "String"}}},
+  "syncTypes": "Data types",
+  "syncHealthOk": "Arriving",
+  "syncHealthStale": "Not arriving lately",
+  "syncHealthWaiting": "Waiting for an app to share it",
+  "syncHealthNoData": "No data yet",
+  "syncHealthError": "Couldn't read it ({code})",
+  "@syncHealthError": {"placeholders": {"code": {"type": "String"}}},
+  "syncHealthOff": "Off",
+  "syncCounts": "{count} synced, {recent} this week",
+  "@syncCounts": {"placeholders": {"count": {"type": "int"}, "recent": {"type": "int"}}},
+  "syncLastArrived": "latest {when}",
+  "@syncLastArrived": {"placeholders": {"when": {"type": "String"}}},
+  "syncDisconnect": "Disconnect Health Connect",
+  "syncDisconnectTitle": "Disconnect Health Connect?",
+  "syncDisconnectBody": "Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept.",
+  "syncDisconnectKeep": "Disconnect, keep the data",
+  "syncDisconnectDelete": "Disconnect and delete it",
+  "syncDisconnected": "Health Connect is disconnected.",
+  "syncWhySteps": "Your daily steps, for activity and the energy model",
+  "syncWhyExercise": "Workouts, matched to the sessions you log",
+  "syncWhyTotalCalories": "Calories burned, to work out active calories",
+  "syncWhyActiveCalories": "Active calories, where an app shares them",
+  "syncWhyDistance": "How far you walked or ran",
+  "syncWhyFloors": "Floors climbed",
+  "syncWhyHeartRate": "Daily heart rate, and heart rate in workouts",
+  "syncWhyRestingHeartRate": "Resting heart rate, a sign of fitness and recovery",
+  "syncWhyHeartRateVariability": "Heart rate variability, for recovery",
+  "syncWhyBloodPressure": "Blood pressure readings",
+  "syncWhyOxygenSaturation": "Blood oxygen",
+  "syncWhySleep": "Sleep and its stages",
+  "syncWhyWeight": "Weigh-ins from a connected scale",
+  "syncWhyBodyFat": "Body fat from a connected scale",
+  "syncWhyBasalMetabolicRate": "Basal metabolic rate, to work out active calories",
+  "syncWhyLeanMass": "Lean body mass from a connected scale",
+  "syncWhyRespiratoryRate": "Breathing rate",
+  "syncWhyBodyTemperature": "Body temperature",
+  "syncWhyVo2Max": "VO2 max, an estimate of cardio fitness",
+  "syncWhyBloodGlucose": "Blood glucose readings",
+  "syncWhyHydration": "Water you log in other apps",
+  "syncRecentDays": "Recent days",
+  "syncRecentDaysHint": "Tap a day to correct what the watch recorded. Corrections stay when it syncs again.",
+  "syncDaySteps": "{value} steps",
+  "@syncDaySteps": {"placeholders": {"value": {"type": "String"}}},
+  "syncDayActive": "{value} active kcal",
+  "@syncDayActive": {"placeholders": {"value": {"type": "String"}}},
+  "syncDayAdjusted": "adjusted",
+  "adjustTitle": "Adjust {date}",
+  "@adjustTitle": {"placeholders": {"date": {"type": "String"}}},
+  "adjustSteps": "Steps",
+  "adjustActiveKcal": "Active calories",
+  "adjustInEffect": "In effect: {value}",
+  "@adjustInEffect": {"placeholders": {"value": {"type": "String"}}},
+  "adjustFromWatch": "From the watch: {value}",
+  "@adjustFromWatch": {"placeholders": {"value": {"type": "String"}}},
+  "adjustLogged": "Logged by hand: {value}",
+  "@adjustLogged": {"placeholders": {"value": {"type": "String"}}},
+  "adjustNothing": "none",
+  "adjustModeReplace": "Replace",
+  "adjustModeAdd": "Add to it",
+  "adjustModeExclude": "Ignore the watch",
+  "adjustValue": "New value",
+  "adjustAmount": "Amount to add",
+  "adjustReason": "Reason",
+  "adjustReasonHint": "For example, the watch was in the golf bag",
+  "adjustSave": "Save",
+  "adjustYours": "Your adjustments",
+  "adjustRemove": "Remove",
+  "adjustReplaced": "Replaced with {value}: {reason}",
+  "@adjustReplaced": {"placeholders": {"value": {"type": "String"}, "reason": {"type": "String"}}},
+  "adjustAdded": "Added {value}: {reason}",
+  "@adjustAdded": {"placeholders": {"value": {"type": "String"}, "reason": {"type": "String"}}},
+  "adjustExcluded": "Watch value ignored: {reason}",
+  "@adjustExcluded": {"placeholders": {"reason": {"type": "String"}}},
+  "adjustValueNeeded": "Enter a number",
+  "adjustReasonNeeded": "Say why",
+  "adjustSaved": "Adjusted. It stays when the watch syncs again.",
+  "adjustRemoved": "Removed. The watch's value is back."
 }

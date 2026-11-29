@@ -5,10 +5,9 @@ import java.util.UUID;
 
 /**
  * The person's confirmed derived targets (FR-CTX-06), which follow their context in the prompt
- * (§6.3). Derived targets belong to "Your coach" (M3) and aren't built yet; until they are, there
- * are none. M3 provides an implementation as a bean.
+ * (§6.3). "Your coach" provides the bean ({@code context.targets.TargetPromptSource}); without one,
+ * there are none.
  */
-// INTEGRATION(M3): provide a TargetSource bean that returns confirmed derived targets (FR-CTX-06).
 public interface TargetSource {
 
     /** One line per confirmed target, such as "Protein at least 180 g a day (from Nutrition)". */

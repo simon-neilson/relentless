@@ -1423,7 +1423,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.'**
+  /// **'Tap the pencil to write this section, or let your coach interview you and draft it.'**
   String get coachSectionEmptyBody;
 
   /// No description provided for @coachSectionCoversHeading.
@@ -2014,491 +2014,635 @@ abstract class AppLocalizations {
   /// **'{percent}% of your context covered'**
   String profileCoverage(int percent);
 
-  /// No description provided for @settingsDeviceData.
+  /// No description provided for @interviewStart.
   ///
   /// In en, this message translates to:
-  /// **'Device data'**
-  String get settingsDeviceData;
+  /// **'Interview me'**
+  String get interviewStart;
 
-  /// No description provided for @settingsHealthConnect.
+  /// No description provided for @interviewResume.
   ///
   /// In en, this message translates to:
-  /// **'Health Connect'**
-  String get settingsHealthConnect;
+  /// **'Carry on with the interview'**
+  String get interviewResume;
 
-  /// No description provided for @settingsHealthConnectOn.
+  /// No description provided for @interviewCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Connected: steps, sleep, heart rate and more'**
-  String get settingsHealthConnectOn;
+  /// **'Build this with your coach'**
+  String get interviewCardTitle;
 
-  /// No description provided for @settingsHealthConnectOff.
+  /// No description provided for @interviewCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Bring in watch and phone data'**
-  String get settingsHealthConnectOff;
+  /// **'A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.'**
+  String get interviewCardBody;
 
-  /// No description provided for @syncTitle.
+  /// No description provided for @interviewAboutItem.
   ///
   /// In en, this message translates to:
-  /// **'Health Connect'**
-  String get syncTitle;
+  /// **'Interview me about this'**
+  String get interviewAboutItem;
 
-  /// No description provided for @syncIntro.
+  /// No description provided for @interviewTitle.
   ///
   /// In en, this message translates to:
-  /// **'Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.'**
-  String get syncIntro;
+  /// **'Interview: {section}'**
+  String interviewTitle(String section);
 
-  /// No description provided for @syncWhatAndWhy.
+  /// No description provided for @interviewFocusTitle.
   ///
   /// In en, this message translates to:
-  /// **'What it reads, and why'**
-  String get syncWhatAndWhy;
+  /// **'Just: {item}'**
+  String interviewFocusTitle(String item);
 
-  /// No description provided for @syncConnect.
+  /// No description provided for @interviewStarting.
   ///
   /// In en, this message translates to:
-  /// **'Connect Health Connect'**
-  String get syncConnect;
+  /// **'Your coach is getting the first question ready.'**
+  String get interviewStarting;
 
-  /// No description provided for @syncConnectDeclined.
+  /// No description provided for @interviewThinking.
   ///
   /// In en, this message translates to:
-  /// **'Health Connect didn\'t give access. You can allow it in Health Connect\'s own settings.'**
-  String get syncConnectDeclined;
+  /// **'Thinking about your answer'**
+  String get interviewThinking;
 
-  /// No description provided for @syncNow.
+  /// No description provided for @interviewNext.
   ///
   /// In en, this message translates to:
-  /// **'Sync now'**
-  String get syncNow;
+  /// **'Next'**
+  String get interviewNext;
 
-  /// No description provided for @syncLastSynced.
+  /// No description provided for @interviewSkip.
   ///
   /// In en, this message translates to:
-  /// **'Last synced {when}'**
-  String syncLastSynced(String when);
+  /// **'Skip'**
+  String get interviewSkip;
 
-  /// No description provided for @syncNeverSynced.
+  /// No description provided for @interviewNotRelevant.
   ///
   /// In en, this message translates to:
-  /// **'Not synced yet'**
-  String get syncNeverSynced;
+  /// **'Not relevant'**
+  String get interviewNotRelevant;
 
-  /// No description provided for @syncRunDone.
+  /// No description provided for @interviewEnough.
   ///
   /// In en, this message translates to:
-  /// **'{created} new and {updated} changed in the last sync'**
-  String syncRunDone(int created, int updated);
+  /// **'That\'s enough'**
+  String get interviewEnough;
 
-  /// No description provided for @syncRunFailed.
+  /// No description provided for @interviewBack.
   ///
   /// In en, this message translates to:
-  /// **'The last sync didn\'t finish. It\'ll try again.'**
-  String get syncRunFailed;
+  /// **'Back'**
+  String get interviewBack;
 
-  /// No description provided for @syncRunUnavailable.
+  /// No description provided for @interviewPause.
   ///
   /// In en, this message translates to:
-  /// **'Health Connect isn\'t available on this phone.'**
-  String get syncRunUnavailable;
+  /// **'Pause'**
+  String get interviewPause;
 
-  /// No description provided for @syncStale.
+  /// No description provided for @interviewPaused.
   ///
   /// In en, this message translates to:
-  /// **'{types} usually arrive but haven\'t lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.'**
-  String syncStale(String types);
+  /// **'Paused. Pick it up any time from Your coach.'**
+  String get interviewPaused;
 
-  /// No description provided for @syncTypes.
+  /// No description provided for @interviewDraftNow.
   ///
   /// In en, this message translates to:
-  /// **'Data types'**
-  String get syncTypes;
+  /// **'Draft the section now'**
+  String get interviewDraftNow;
 
-  /// No description provided for @syncHealthOk.
+  /// No description provided for @interviewDiscard.
   ///
   /// In en, this message translates to:
-  /// **'Arriving'**
-  String get syncHealthOk;
+  /// **'Throw this interview away'**
+  String get interviewDiscard;
 
-  /// No description provided for @syncHealthStale.
+  /// No description provided for @interviewFollowUp.
   ///
   /// In en, this message translates to:
-  /// **'Not arriving lately'**
-  String get syncHealthStale;
+  /// **'Follow-up'**
+  String get interviewFollowUp;
 
-  /// No description provided for @syncHealthWaiting.
+  /// No description provided for @interviewWhy.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for an app to share it'**
-  String get syncHealthWaiting;
+  /// **'Why: {why}'**
+  String interviewWhy(String why);
 
-  /// No description provided for @syncHealthNoData.
+  /// No description provided for @interviewYes.
   ///
   /// In en, this message translates to:
-  /// **'No data yet'**
-  String get syncHealthNoData;
+  /// **'Yes'**
+  String get interviewYes;
 
-  /// No description provided for @syncHealthError.
+  /// No description provided for @interviewNo.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t read it ({code})'**
-  String syncHealthError(String code);
+  /// **'No'**
+  String get interviewNo;
 
-  /// No description provided for @syncHealthOff.
+  /// No description provided for @interviewAddDetail.
   ///
   /// In en, this message translates to:
-  /// **'Off'**
-  String get syncHealthOff;
+  /// **'Add detail (optional)'**
+  String get interviewAddDetail;
 
-  /// No description provided for @syncCounts.
+  /// No description provided for @interviewYourAnswer.
   ///
   /// In en, this message translates to:
-  /// **'{count} synced, {recent} this week'**
-  String syncCounts(int count, int recent);
+  /// **'Your answer'**
+  String get interviewYourAnswer;
 
-  /// No description provided for @syncLastArrived.
+  /// No description provided for @interviewFrom.
   ///
   /// In en, this message translates to:
-  /// **'latest {when}'**
-  String syncLastArrived(String when);
+  /// **'From'**
+  String get interviewFrom;
 
-  /// No description provided for @syncDisconnect.
+  /// No description provided for @interviewTo.
   ///
   /// In en, this message translates to:
-  /// **'Disconnect Health Connect'**
-  String get syncDisconnect;
+  /// **'To'**
+  String get interviewTo;
 
-  /// No description provided for @syncDisconnectTitle.
+  /// No description provided for @interviewPickDate.
   ///
   /// In en, this message translates to:
-  /// **'Disconnect Health Connect?'**
-  String get syncDisconnectTitle;
+  /// **'Pick a date'**
+  String get interviewPickDate;
 
-  /// No description provided for @syncDisconnectBody.
+  /// No description provided for @interviewAddRow.
   ///
   /// In en, this message translates to:
-  /// **'Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept.'**
-  String get syncDisconnectBody;
+  /// **'Add another'**
+  String get interviewAddRow;
 
-  /// No description provided for @syncDisconnectKeep.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect, keep the data'**
-  String get syncDisconnectKeep;
-
-  /// No description provided for @syncDisconnectDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect and delete it'**
-  String get syncDisconnectDelete;
-
-  /// No description provided for @syncDisconnected.
-  ///
-  /// In en, this message translates to:
-  /// **'Health Connect is disconnected.'**
-  String get syncDisconnected;
-
-  /// No description provided for @syncWhySteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Your daily steps, for activity and the energy model'**
-  String get syncWhySteps;
-
-  /// No description provided for @syncWhyExercise.
-  ///
-  /// In en, this message translates to:
-  /// **'Workouts, matched to the sessions you log'**
-  String get syncWhyExercise;
-
-  /// No description provided for @syncWhyTotalCalories.
-  ///
-  /// In en, this message translates to:
-  /// **'Calories burned, to work out active calories'**
-  String get syncWhyTotalCalories;
-
-  /// No description provided for @syncWhyActiveCalories.
-  ///
-  /// In en, this message translates to:
-  /// **'Active calories, where an app shares them'**
-  String get syncWhyActiveCalories;
-
-  /// No description provided for @syncWhyDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'How far you walked or ran'**
-  String get syncWhyDistance;
-
-  /// No description provided for @syncWhyFloors.
-  ///
-  /// In en, this message translates to:
-  /// **'Floors climbed'**
-  String get syncWhyFloors;
-
-  /// No description provided for @syncWhyHeartRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily heart rate, and heart rate in workouts'**
-  String get syncWhyHeartRate;
-
-  /// No description provided for @syncWhyRestingHeartRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Resting heart rate, a sign of fitness and recovery'**
-  String get syncWhyRestingHeartRate;
-
-  /// No description provided for @syncWhyHeartRateVariability.
-  ///
-  /// In en, this message translates to:
-  /// **'Heart rate variability, for recovery'**
-  String get syncWhyHeartRateVariability;
-
-  /// No description provided for @syncWhyBloodPressure.
-  ///
-  /// In en, this message translates to:
-  /// **'Blood pressure readings'**
-  String get syncWhyBloodPressure;
-
-  /// No description provided for @syncWhyOxygenSaturation.
-  ///
-  /// In en, this message translates to:
-  /// **'Blood oxygen'**
-  String get syncWhyOxygenSaturation;
-
-  /// No description provided for @syncWhySleep.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep and its stages'**
-  String get syncWhySleep;
-
-  /// No description provided for @syncWhyWeight.
-  ///
-  /// In en, this message translates to:
-  /// **'Weigh-ins from a connected scale'**
-  String get syncWhyWeight;
-
-  /// No description provided for @syncWhyBodyFat.
-  ///
-  /// In en, this message translates to:
-  /// **'Body fat from a connected scale'**
-  String get syncWhyBodyFat;
-
-  /// No description provided for @syncWhyBasalMetabolicRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Basal metabolic rate, to work out active calories'**
-  String get syncWhyBasalMetabolicRate;
-
-  /// No description provided for @syncWhyLeanMass.
-  ///
-  /// In en, this message translates to:
-  /// **'Lean body mass from a connected scale'**
-  String get syncWhyLeanMass;
-
-  /// No description provided for @syncWhyRespiratoryRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Breathing rate'**
-  String get syncWhyRespiratoryRate;
-
-  /// No description provided for @syncWhyBodyTemperature.
-  ///
-  /// In en, this message translates to:
-  /// **'Body temperature'**
-  String get syncWhyBodyTemperature;
-
-  /// No description provided for @syncWhyVo2Max.
-  ///
-  /// In en, this message translates to:
-  /// **'VO2 max, an estimate of cardio fitness'**
-  String get syncWhyVo2Max;
-
-  /// No description provided for @syncWhyBloodGlucose.
-  ///
-  /// In en, this message translates to:
-  /// **'Blood glucose readings'**
-  String get syncWhyBloodGlucose;
-
-  /// No description provided for @syncWhyHydration.
-  ///
-  /// In en, this message translates to:
-  /// **'Water you log in other apps'**
-  String get syncWhyHydration;
-
-  /// No description provided for @syncRecentDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent days'**
-  String get syncRecentDays;
-
-  /// No description provided for @syncRecentDaysHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a day to correct what the watch recorded. Corrections stay when it syncs again.'**
-  String get syncRecentDaysHint;
-
-  /// No description provided for @syncDaySteps.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} steps'**
-  String syncDaySteps(String value);
-
-  /// No description provided for @syncDayActive.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} active kcal'**
-  String syncDayActive(String value);
-
-  /// No description provided for @syncDayAdjusted.
-  ///
-  /// In en, this message translates to:
-  /// **'adjusted'**
-  String get syncDayAdjusted;
-
-  /// No description provided for @adjustTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Adjust {date}'**
-  String adjustTitle(String date);
-
-  /// No description provided for @adjustSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps'**
-  String get adjustSteps;
-
-  /// No description provided for @adjustActiveKcal.
-  ///
-  /// In en, this message translates to:
-  /// **'Active calories'**
-  String get adjustActiveKcal;
-
-  /// No description provided for @adjustInEffect.
-  ///
-  /// In en, this message translates to:
-  /// **'In effect: {value}'**
-  String adjustInEffect(String value);
-
-  /// No description provided for @adjustFromWatch.
-  ///
-  /// In en, this message translates to:
-  /// **'From the watch: {value}'**
-  String adjustFromWatch(String value);
-
-  /// No description provided for @adjustLogged.
-  ///
-  /// In en, this message translates to:
-  /// **'Logged by hand: {value}'**
-  String adjustLogged(String value);
-
-  /// No description provided for @adjustNothing.
-  ///
-  /// In en, this message translates to:
-  /// **'none'**
-  String get adjustNothing;
-
-  /// No description provided for @adjustModeReplace.
-  ///
-  /// In en, this message translates to:
-  /// **'Replace'**
-  String get adjustModeReplace;
-
-  /// No description provided for @adjustModeAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to it'**
-  String get adjustModeAdd;
-
-  /// No description provided for @adjustModeExclude.
-  ///
-  /// In en, this message translates to:
-  /// **'Ignore the watch'**
-  String get adjustModeExclude;
-
-  /// No description provided for @adjustValue.
-  ///
-  /// In en, this message translates to:
-  /// **'New value'**
-  String get adjustValue;
-
-  /// No description provided for @adjustAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Amount to add'**
-  String get adjustAmount;
-
-  /// No description provided for @adjustReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Reason'**
-  String get adjustReason;
-
-  /// No description provided for @adjustReasonHint.
-  ///
-  /// In en, this message translates to:
-  /// **'For example, the watch was in the golf bag'**
-  String get adjustReasonHint;
-
-  /// No description provided for @adjustSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get adjustSave;
-
-  /// No description provided for @adjustYours.
-  ///
-  /// In en, this message translates to:
-  /// **'Your adjustments'**
-  String get adjustYours;
-
-  /// No description provided for @adjustRemove.
+  /// No description provided for @interviewRemoveRow.
   ///
   /// In en, this message translates to:
   /// **'Remove'**
-  String get adjustRemove;
+  String get interviewRemoveRow;
 
-  /// No description provided for @adjustReplaced.
+  /// No description provided for @interviewDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'Replaced with {value}: {reason}'**
-  String adjustReplaced(String value, String reason);
+  /// **'That\'s everything for now'**
+  String get interviewDoneTitle;
 
-  /// No description provided for @adjustAdded.
+  /// No description provided for @interviewDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Added {value}: {reason}'**
-  String adjustAdded(String value, String reason);
+  /// **'Your coach has what it needs. Next it drafts the section for you to check.'**
+  String get interviewDoneBody;
 
-  /// No description provided for @adjustExcluded.
+  /// No description provided for @interviewDraftIt.
   ///
   /// In en, this message translates to:
-  /// **'Watch value ignored: {reason}'**
-  String adjustExcluded(String reason);
+  /// **'Draft my section'**
+  String get interviewDraftIt;
 
-  /// No description provided for @adjustValueNeeded.
+  /// No description provided for @interviewDrafting.
   ///
   /// In en, this message translates to:
-  /// **'Enter a number'**
-  String get adjustValueNeeded;
+  /// **'Drafting your section'**
+  String get interviewDrafting;
 
-  /// No description provided for @adjustReasonNeeded.
+  /// No description provided for @interviewReviewTitle.
   ///
   /// In en, this message translates to:
-  /// **'Say why'**
-  String get adjustReasonNeeded;
+  /// **'Check your draft'**
+  String get interviewReviewTitle;
 
-  /// No description provided for @adjustSaved.
+  /// No description provided for @interviewReviewBody.
   ///
   /// In en, this message translates to:
-  /// **'Adjusted. It stays when the watch syncs again.'**
-  String get adjustSaved;
+  /// **'Edit anything that isn\'t right. Nothing is saved until you tap Save.'**
+  String get interviewReviewBody;
 
-  /// No description provided for @adjustRemoved.
+  /// No description provided for @interviewCovered.
   ///
   /// In en, this message translates to:
-  /// **'Removed. The watch\'s value is back.'**
-  String get adjustRemoved;
+  /// **'Covered'**
+  String get interviewCovered;
+
+  /// No description provided for @interviewMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Still missing'**
+  String get interviewMissing;
+
+  /// No description provided for @interviewTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets it suggests'**
+  String get interviewTargets;
+
+  /// No description provided for @interviewTargetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked targets are added for you to confirm.'**
+  String get interviewTargetsBody;
+
+  /// No description provided for @interviewActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this section for coaching now'**
+  String get interviewActivate;
+
+  /// No description provided for @interviewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to section'**
+  String get interviewSave;
+
+  /// No description provided for @interviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {section}'**
+  String interviewSaved(String section);
+
+  /// No description provided for @interviewAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 answer so far} other{{count} answers so far}}'**
+  String interviewAnswered(int count);
+
+  /// No description provided for @interviewOpenHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Interviews in progress'**
+  String get interviewOpenHeading;
+
+  /// No description provided for @interviewPausedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get interviewPausedLabel;
+
+  /// No description provided for @interviewReviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft ready'**
+  String get interviewReviewLabel;
+
+  /// No description provided for @interviewActiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get interviewActiveLabel;
+
+  /// No description provided for @uploadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload or paste'**
+  String get uploadAction;
+
+  /// No description provided for @uploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to your coach'**
+  String get uploadTitle;
+
+  /// No description provided for @uploadIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn\'t kept.'**
+  String get uploadIntro;
+
+  /// No description provided for @uploadPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste text'**
+  String get uploadPasteLabel;
+
+  /// No description provided for @uploadSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort it into my sections'**
+  String get uploadSend;
+
+  /// No description provided for @uploadReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading it. This can take up to a minute.'**
+  String get uploadReading;
+
+  /// No description provided for @uploadNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach didn\'t find anything for your sections in that.'**
+  String get uploadNothing;
+
+  /// No description provided for @uploadUnmapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out: {what}'**
+  String uploadUnmapped(String what);
+
+  /// No description provided for @uploadReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What your coach found'**
+  String get uploadReviewTitle;
+
+  /// No description provided for @uploadAppend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the section'**
+  String get uploadAppend;
+
+  /// No description provided for @uploadReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the section\'s text'**
+  String get uploadReplace;
+
+  /// No description provided for @uploadAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get uploadAccept;
+
+  /// No description provided for @uploadDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get uploadDismiss;
+
+  /// No description provided for @uploadApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get uploadApplied;
+
+  /// No description provided for @uploadDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get uploadDismissed;
+
+  /// No description provided for @uploadCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers: {items}'**
+  String uploadCovers(String items);
+
+  /// No description provided for @uploadFillGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview me about the gaps'**
+  String get uploadFillGaps;
+
+  /// No description provided for @uploadPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload waiting for review'**
+  String get uploadPending;
+
+  /// No description provided for @targetsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get targetsHeading;
+
+  /// No description provided for @targetsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No targets yet. Ask your coach which ones this section implies, or add your own.'**
+  String get targetsNone;
+
+  /// No description provided for @targetsSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest targets'**
+  String get targetsSuggest;
+
+  /// No description provided for @targetsSuggesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for targets'**
+  String get targetsSuggesting;
+
+  /// No description provided for @targetsNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach found no new targets in this section.'**
+  String get targetsNoneFound;
+
+  /// No description provided for @targetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a target'**
+  String get targetsAdd;
+
+  /// No description provided for @targetProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get targetProposed;
+
+  /// No description provided for @targetConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get targetConfirmed;
+
+  /// No description provided for @targetRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get targetRejected;
+
+  /// No description provided for @targetRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get targetRetired;
+
+  /// No description provided for @targetSourceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The section has changed since. Check this still fits.'**
+  String get targetSourceChanged;
+
+  /// No description provided for @targetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get targetConfirm;
+
+  /// No description provided for @targetReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get targetReject;
+
+  /// No description provided for @targetRetire.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get targetRetire;
+
+  /// No description provided for @targetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get targetDelete;
+
+  /// No description provided for @targetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get targetEdit;
+
+  /// No description provided for @targetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get targetName;
+
+  /// No description provided for @targetMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s measured'**
+  String get targetMetric;
+
+  /// No description provided for @targetComparator.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule'**
+  String get targetComparator;
+
+  /// No description provided for @targetAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get targetAtLeast;
+
+  /// No description provided for @targetAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get targetAtMost;
+
+  /// No description provided for @targetEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly'**
+  String get targetEqual;
+
+  /// No description provided for @targetBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'Between'**
+  String get targetBetween;
+
+  /// No description provided for @targetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get targetValue;
+
+  /// No description provided for @targetValueHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to'**
+  String get targetValueHigh;
+
+  /// No description provided for @targetUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get targetUnit;
+
+  /// No description provided for @targetCadence.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get targetCadence;
+
+  /// No description provided for @targetDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get targetDaily;
+
+  /// No description provided for @targetWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get targetWeekly;
+
+  /// No description provided for @targetByDate.
+  ///
+  /// In en, this message translates to:
+  /// **'By a date'**
+  String get targetByDate;
+
+  /// No description provided for @targetOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get targetOngoing;
+
+  /// No description provided for @targetDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get targetDueDate;
+
+  /// No description provided for @targetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get targetSave;
+
+  /// No description provided for @targetHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get targetHistory;
+
+  /// No description provided for @refreshHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth a look'**
+  String get refreshHeading;
+
+  /// No description provided for @uploadChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get uploadChooseFile;
+
+  /// No description provided for @uploadFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, Word, Markdown or text, up to 10 MB'**
+  String get uploadFileHint;
+
+  /// No description provided for @uploadFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 10 MB. Try a smaller one, or paste the part that matters.'**
+  String get uploadFileTooBig;
+
+  /// No description provided for @uploadFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF, Word, Markdown or text file.'**
+  String get uploadFileType;
+
+  /// No description provided for @uploadOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get uploadOr;
 
   /// No description provided for @logToday.
   ///
@@ -4635,6 +4779,492 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drink'**
   String get logSlotDrink;
+
+  /// No description provided for @settingsDeviceData.
+  ///
+  /// In en, this message translates to:
+  /// **'Device data'**
+  String get settingsDeviceData;
+
+  /// No description provided for @settingsHealthConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect'**
+  String get settingsHealthConnect;
+
+  /// No description provided for @settingsHealthConnectOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: steps, sleep, heart rate and more'**
+  String get settingsHealthConnectOn;
+
+  /// No description provided for @settingsHealthConnectOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in watch and phone data'**
+  String get settingsHealthConnectOff;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect'**
+  String get syncTitle;
+
+  /// No description provided for @syncIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.'**
+  String get syncIntro;
+
+  /// No description provided for @syncWhatAndWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'What it reads, and why'**
+  String get syncWhatAndWhy;
+
+  /// No description provided for @syncConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Health Connect'**
+  String get syncConnect;
+
+  /// No description provided for @syncConnectDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect didn\'t give access. You can allow it in Health Connect\'s own settings.'**
+  String get syncConnectDeclined;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {when}'**
+  String syncLastSynced(String when);
+
+  /// No description provided for @syncNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncNeverSynced;
+
+  /// No description provided for @syncRunDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{created} new and {updated} changed in the last sync'**
+  String syncRunDone(int created, int updated);
+
+  /// No description provided for @syncRunFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync didn\'t finish. It\'ll try again.'**
+  String get syncRunFailed;
+
+  /// No description provided for @syncRunUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect isn\'t available on this phone.'**
+  String get syncRunUnavailable;
+
+  /// No description provided for @syncStale.
+  ///
+  /// In en, this message translates to:
+  /// **'{types} usually arrive but haven\'t lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.'**
+  String syncStale(String types);
+
+  /// No description provided for @syncTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Data types'**
+  String get syncTypes;
+
+  /// No description provided for @syncHealthOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Arriving'**
+  String get syncHealthOk;
+
+  /// No description provided for @syncHealthStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Not arriving lately'**
+  String get syncHealthStale;
+
+  /// No description provided for @syncHealthWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an app to share it'**
+  String get syncHealthWaiting;
+
+  /// No description provided for @syncHealthNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get syncHealthNoData;
+
+  /// No description provided for @syncHealthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read it ({code})'**
+  String syncHealthError(String code);
+
+  /// No description provided for @syncHealthOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get syncHealthOff;
+
+  /// No description provided for @syncCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} synced, {recent} this week'**
+  String syncCounts(int count, int recent);
+
+  /// No description provided for @syncLastArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'latest {when}'**
+  String syncLastArrived(String when);
+
+  /// No description provided for @syncDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Health Connect'**
+  String get syncDisconnect;
+
+  /// No description provided for @syncDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Health Connect?'**
+  String get syncDisconnectTitle;
+
+  /// No description provided for @syncDisconnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept.'**
+  String get syncDisconnectBody;
+
+  /// No description provided for @syncDisconnectKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect, keep the data'**
+  String get syncDisconnectKeep;
+
+  /// No description provided for @syncDisconnectDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect and delete it'**
+  String get syncDisconnectDelete;
+
+  /// No description provided for @syncDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect is disconnected.'**
+  String get syncDisconnected;
+
+  /// No description provided for @syncWhySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily steps, for activity and the energy model'**
+  String get syncWhySteps;
+
+  /// No description provided for @syncWhyExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts, matched to the sessions you log'**
+  String get syncWhyExercise;
+
+  /// No description provided for @syncWhyTotalCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories burned, to work out active calories'**
+  String get syncWhyTotalCalories;
+
+  /// No description provided for @syncWhyActiveCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Active calories, where an app shares them'**
+  String get syncWhyActiveCalories;
+
+  /// No description provided for @syncWhyDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'How far you walked or ran'**
+  String get syncWhyDistance;
+
+  /// No description provided for @syncWhyFloors.
+  ///
+  /// In en, this message translates to:
+  /// **'Floors climbed'**
+  String get syncWhyFloors;
+
+  /// No description provided for @syncWhyHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily heart rate, and heart rate in workouts'**
+  String get syncWhyHeartRate;
+
+  /// No description provided for @syncWhyRestingHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting heart rate, a sign of fitness and recovery'**
+  String get syncWhyRestingHeartRate;
+
+  /// No description provided for @syncWhyHeartRateVariability.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate variability, for recovery'**
+  String get syncWhyHeartRateVariability;
+
+  /// No description provided for @syncWhyBloodPressure.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood pressure readings'**
+  String get syncWhyBloodPressure;
+
+  /// No description provided for @syncWhyOxygenSaturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood oxygen'**
+  String get syncWhyOxygenSaturation;
+
+  /// No description provided for @syncWhySleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep and its stages'**
+  String get syncWhySleep;
+
+  /// No description provided for @syncWhyWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weigh-ins from a connected scale'**
+  String get syncWhyWeight;
+
+  /// No description provided for @syncWhyBodyFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat from a connected scale'**
+  String get syncWhyBodyFat;
+
+  /// No description provided for @syncWhyBasalMetabolicRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Basal metabolic rate, to work out active calories'**
+  String get syncWhyBasalMetabolicRate;
+
+  /// No description provided for @syncWhyLeanMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Lean body mass from a connected scale'**
+  String get syncWhyLeanMass;
+
+  /// No description provided for @syncWhyRespiratoryRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing rate'**
+  String get syncWhyRespiratoryRate;
+
+  /// No description provided for @syncWhyBodyTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Body temperature'**
+  String get syncWhyBodyTemperature;
+
+  /// No description provided for @syncWhyVo2Max.
+  ///
+  /// In en, this message translates to:
+  /// **'VO2 max, an estimate of cardio fitness'**
+  String get syncWhyVo2Max;
+
+  /// No description provided for @syncWhyBloodGlucose.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood glucose readings'**
+  String get syncWhyBloodGlucose;
+
+  /// No description provided for @syncWhyHydration.
+  ///
+  /// In en, this message translates to:
+  /// **'Water you log in other apps'**
+  String get syncWhyHydration;
+
+  /// No description provided for @syncRecentDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent days'**
+  String get syncRecentDays;
+
+  /// No description provided for @syncRecentDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a day to correct what the watch recorded. Corrections stay when it syncs again.'**
+  String get syncRecentDaysHint;
+
+  /// No description provided for @syncDaySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} steps'**
+  String syncDaySteps(String value);
+
+  /// No description provided for @syncDayActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} active kcal'**
+  String syncDayActive(String value);
+
+  /// No description provided for @syncDayAdjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'adjusted'**
+  String get syncDayAdjusted;
+
+  /// No description provided for @adjustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust {date}'**
+  String adjustTitle(String date);
+
+  /// No description provided for @adjustSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get adjustSteps;
+
+  /// No description provided for @adjustActiveKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Active calories'**
+  String get adjustActiveKcal;
+
+  /// No description provided for @adjustInEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect: {value}'**
+  String adjustInEffect(String value);
+
+  /// No description provided for @adjustFromWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'From the watch: {value}'**
+  String adjustFromWatch(String value);
+
+  /// No description provided for @adjustLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged by hand: {value}'**
+  String adjustLogged(String value);
+
+  /// No description provided for @adjustNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get adjustNothing;
+
+  /// No description provided for @adjustModeReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get adjustModeReplace;
+
+  /// No description provided for @adjustModeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to it'**
+  String get adjustModeAdd;
+
+  /// No description provided for @adjustModeExclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore the watch'**
+  String get adjustModeExclude;
+
+  /// No description provided for @adjustValue.
+  ///
+  /// In en, this message translates to:
+  /// **'New value'**
+  String get adjustValue;
+
+  /// No description provided for @adjustAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to add'**
+  String get adjustAmount;
+
+  /// No description provided for @adjustReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get adjustReason;
+
+  /// No description provided for @adjustReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, the watch was in the golf bag'**
+  String get adjustReasonHint;
+
+  /// No description provided for @adjustSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get adjustSave;
+
+  /// No description provided for @adjustYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your adjustments'**
+  String get adjustYours;
+
+  /// No description provided for @adjustRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get adjustRemove;
+
+  /// No description provided for @adjustReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced with {value}: {reason}'**
+  String adjustReplaced(String value, String reason);
+
+  /// No description provided for @adjustAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {value}: {reason}'**
+  String adjustAdded(String value, String reason);
+
+  /// No description provided for @adjustExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch value ignored: {reason}'**
+  String adjustExcluded(String reason);
+
+  /// No description provided for @adjustValueNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get adjustValueNeeded;
+
+  /// No description provided for @adjustReasonNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Say why'**
+  String get adjustReasonNeeded;
+
+  /// No description provided for @adjustSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted. It stays when the watch syncs again.'**
+  String get adjustSaved;
+
+  /// No description provided for @adjustRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed. The watch\'s value is back.'**
+  String get adjustRemoved;
 }
 
 class _AppLocalizationsDelegate
