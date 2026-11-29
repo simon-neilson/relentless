@@ -11,6 +11,7 @@ import 'exports.dart'
         ConsentsClient,
         ContextClient,
         ConversationsClient,
+        DeviceSyncClient,
         DraftsClient,
         EntriesClient,
         HistoryClient,
@@ -53,6 +54,9 @@ final class RelentlessApi {
   late final clients.ContextClient context = clients.ContextClient(_client);
   late final clients.ConversationsClient conversations =
       clients.ConversationsClient(_client);
+  late final clients.DeviceSyncClient deviceSync = clients.DeviceSyncClient(
+    _client,
+  );
   late final clients.DraftsClient drafts = clients.DraftsClient(_client);
   late final clients.EntriesClient entries = clients.EntriesClient(_client);
   late final clients.HistoryClient history = clients.HistoryClient(_client);

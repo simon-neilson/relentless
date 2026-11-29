@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../health_connect/sync/health_sync_controller.dart';
+import '../health_connect/sync/health_synced_measurements.dart';
 import 'reminder_settings.dart';
 
 /// What the measurement and unlogged-day reminders need to know about the
@@ -47,10 +49,7 @@ abstract interface class DeviceSyncedMeasurements {
   Future<Set<String>> typeKeys();
 }
 
-/// INTEGRATION(M5): replace with the Health Connect sync's own answer: the
-/// measurement types it has permission for and has synced. Until then only
-/// readings that came in through Health Connect mark a type as synced (see
-/// [ApiReminderFacts]).
+/// No device types. For tests; the app uses the Health Connect sync's answer.
 class UnwiredDeviceSyncedMeasurements implements DeviceSyncedMeasurements {
   const UnwiredDeviceSyncedMeasurements();
 
@@ -58,8 +57,9 @@ class UnwiredDeviceSyncedMeasurements implements DeviceSyncedMeasurements {
   Future<Set<String>> typeKeys() async => const {};
 }
 
+/// The Health Connect sync's answer: the types it has turned on and synced.
 final deviceSyncedMeasurementsProvider = Provider<DeviceSyncedMeasurements>(
-  (ref) => const UnwiredDeviceSyncedMeasurements(),
+  (ref) => HealthSyncedMeasurements(ref.watch(syncBackendProvider)),
 );
 
 /// Gathers [ReminderFacts], for the dates on the phone's calendar.

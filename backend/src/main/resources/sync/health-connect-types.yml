@@ -1,0 +1,241 @@
+# The Health Connect data-type registry (SPEC §4.14, FR-DEV-02): which record types the app reads,
+# what each becomes, and how. Configuration, not code (P1). Loaded and checked at start-up by
+# HealthConnectTypes and RegistryCheck. Measurement types are keys from logging/measurement-types.yml.
+# The app's own list of types (mobile/lib/features/health_connect/sync/sync_types.dart) uses the
+# same keys.
+#
+# Each type has:
+#   key              the name used in the API and in health_sync_state
+#   record           Health Connect's record type
+#   storedAs         dailyActivity  part of the day's activity entry (Health Connect's own daily
+#                                   total, which removes overlap between apps: FR-DEV-06)
+#                    exercise       an activity entry, or attached to a workout it overlaps
+#                    measurement    a measurement of `measurementType`
+#                    sleep          a sleep_session
+#                    heartRate      hr_daily summaries, and raw samples for sync.hrRawRetentionDays
+#                    notImported    never read
+#   aggregation      how a day is summarised for the engine and for Claude, which only ever sees
+#                    daily summaries (FR-DEV-02): sum, sessions, minAvgMax, latest, mean or none
+#   default          enabled, ifShared (requested, but not counted as missing until records arrive)
+#                    or disabled
+#   claudeSees       whether the coach sees this type's daily summary
+#   retentionDays    how long records are kept; leave out to keep them. Raw heart-rate samples
+#                    follow the sync.hrRawRetentionDays setting instead.
+#   staleAfterHours  sync status warns when a type that usually arrives hasn't for this long
+#                    (FR-DEV-07); leave out for types that arrive irregularly
+#   unit             the unit values arrive in
+#   measurementType  for measurements: the measurement type's key
+#   mergeTolerance   for measurements: how close a reading logged by hand must be to merge with a
+#                    device reading, within sync.measurementMergeMinutes (FR-DEV-06). Leave out to
+#                    never merge.
+
+version: 1
+
+types:
+  - key: steps
+    record: StepsRecord
+    storedAs: dailyActivity
+    aggregation: sum
+    default: enabled
+    claudeSees: true
+    staleAfterHours: 36
+    unit: count
+
+  - key: exercise
+    record: ExerciseSessionRecord
+    storedAs: exercise
+    aggregation: sessions
+    default: enabled
+    claudeSees: true
+
+  - key: totalCalories
+    record: TotalCaloriesBurnedRecord
+    storedAs: dailyActivity
+    aggregation: sum
+    default: enabled
+    claudeSees: true
+    staleAfterHours: 36
+    unit: kcal
+
+  - key: activeCalories
+    record: ActiveCaloriesBurnedRecord
+    storedAs: dailyActivity
+    aggregation: sum
+    default: ifShared
+    claudeSees: true
+    unit: kcal
+
+  - key: distance
+    record: DistanceRecord
+    storedAs: dailyActivity
+    aggregation: sum
+    default: enabled
+    claudeSees: true
+    unit: m
+
+  - key: floors
+    record: FloorsClimbedRecord
+    storedAs: dailyActivity
+    aggregation: sum
+    default: ifShared
+    claudeSees: true
+    unit: count
+
+  - key: heartRate
+    record: HeartRateRecord
+    storedAs: heartRate
+    aggregation: minAvgMax
+    default: enabled
+    claudeSees: true
+    staleAfterHours: 36
+    unit: bpm
+
+  - key: restingHeartRate
+    record: RestingHeartRateRecord
+    storedAs: measurement
+    measurementType: resting_hr
+    aggregation: latest
+    default: enabled
+    claudeSees: true
+    staleAfterHours: 72
+    unit: bpm
+    mergeTolerance: 2
+
+  - key: heartRateVariability
+    record: HeartRateVariabilityRmssdRecord
+    storedAs: measurement
+    measurementType: hrv
+    aggregation: mean
+    default: ifShared
+    claudeSees: true
+    unit: ms
+    mergeTolerance: 3
+
+  # Readings stop when the watch's cuff calibration lapses (M2 probe), so a gap is worth a warning.
+  - key: bloodPressure
+    record: BloodPressureRecord
+    storedAs: measurement
+    measurementType: blood_pressure
+    aggregation: latest
+    default: enabled
+    claudeSees: true
+    staleAfterHours: 240
+    unit: mmHg
+    mergeTolerance: 3
+
+  - key: oxygenSaturation
+    record: OxygenSaturationRecord
+    storedAs: measurement
+    measurementType: spo2
+    aggregation: mean
+    default: enabled
+    claudeSees: true
+    unit: percent
+    mergeTolerance: 1
+
+  - key: sleep
+    record: SleepSessionRecord
+    storedAs: sleep
+    aggregation: sessions
+    default: enabled
+    claudeSees: true
+    staleAfterHours: 48
+
+  - key: weight
+    record: WeightRecord
+    storedAs: measurement
+    measurementType: weight
+    aggregation: latest
+    default: enabled
+    claudeSees: true
+    unit: kg
+    mergeTolerance: 0.2
+
+  - key: bodyFat
+    record: BodyFatRecord
+    storedAs: measurement
+    measurementType: body_fat_pct
+    aggregation: latest
+    default: enabled
+    claudeSees: true
+    unit: percent
+    mergeTolerance: 0.5
+
+  # Also what device active calories are worked out from: total minus basal (FR-DEV-06).
+  - key: basalMetabolicRate
+    record: BasalMetabolicRateRecord
+    storedAs: measurement
+    measurementType: basal_metabolic_rate
+    aggregation: latest
+    default: enabled
+    claudeSees: true
+    unit: kcal/day
+    mergeTolerance: 20
+
+  - key: leanMass
+    record: LeanBodyMassRecord
+    storedAs: measurement
+    measurementType: lean_body_mass
+    aggregation: latest
+    default: ifShared
+    claudeSees: true
+    unit: kg
+    mergeTolerance: 0.3
+
+  - key: respiratoryRate
+    record: RespiratoryRateRecord
+    storedAs: measurement
+    measurementType: respiratory_rate
+    aggregation: mean
+    default: disabled
+    claudeSees: true
+    unit: breaths/min
+    mergeTolerance: 1
+
+  - key: bodyTemperature
+    record: BodyTemperatureRecord
+    storedAs: measurement
+    measurementType: body_temperature
+    aggregation: latest
+    default: disabled
+    claudeSees: true
+    unit: degC
+    mergeTolerance: 0.2
+
+  - key: vo2Max
+    record: Vo2MaxRecord
+    storedAs: measurement
+    measurementType: vo2_max
+    aggregation: latest
+    default: disabled
+    claudeSees: true
+    unit: mL/kg/min
+    mergeTolerance: 1
+
+  - key: bloodGlucose
+    record: BloodGlucoseRecord
+    storedAs: measurement
+    measurementType: blood_glucose
+    aggregation: latest
+    default: disabled
+    claudeSees: true
+    unit: mmol/L
+    mergeTolerance: 0.2
+
+  # Each record is a drink, so readings never merge.
+  - key: hydration
+    record: HydrationRecord
+    storedAs: measurement
+    measurementType: hydration
+    aggregation: sum
+    default: disabled
+    claudeSees: true
+    unit: L
+
+  # Food comes from the app (FR-DEV-02).
+  - key: nutrition
+    record: NutritionRecord
+    storedAs: notImported
+    aggregation: none
+    default: disabled
+    claudeSees: false

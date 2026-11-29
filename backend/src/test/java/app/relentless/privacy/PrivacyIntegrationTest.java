@@ -54,6 +54,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "trainingBlocks",
                         "trainingSessions",
                         "ai",
+                        "deviceData",
                         "auditEvents");
         assertThat(sections.get("profile").get("preferredName").stringValue()).isEqualTo("Sam");
         assertThat(sections.get("consents").get(0).get("kind").stringValue()).isEqualTo("TERMS");

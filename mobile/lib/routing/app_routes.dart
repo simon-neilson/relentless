@@ -81,6 +81,9 @@ abstract final class AppRoutes {
   /// The Quick profile again, from Profile (FR-ACC-04).
   static const profileDetails = '/profile/details';
 
+  /// Health Connect: connecting, sync status and disconnecting (SPEC §4.14).
+  static const healthConnect = '/settings/health-connect';
+
   /// The M2 Health Connect probe (SPEC §4.14).
   static const healthConnectProbe = '/health-connect-probe';
 

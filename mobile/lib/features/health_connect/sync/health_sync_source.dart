@@ -1,0 +1,330 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:health/health.dart';
+
+import '../health_connect_gateway.dart';
+import 'hc_records.dart';
+import 'sync_types.dart';
+
+/// What the sync engine reads from Health Connect (SPEC §8.2). An interface,
+/// so tests run the engine against a fake Health Connect.
+abstract interface class HealthSyncSource {
+  Future<HealthConnectAvailability> availability();
+
+  /// Shows Health Connect's permission screen for [types] only (FR-DEV-01).
+  Future<bool> requestRead(List<SyncType> types);
+
+  Future<bool> canRead(SyncType type);
+
+  /// Records from before the 30 days ahead of granting access (FR-DEV-03).
+  Future<bool> historyGranted();
+  Future<bool> requestHistory();
+
+  /// Reading while the app isn't open, for background sync.
+  Future<bool> backgroundGranted();
+  Future<bool> requestBackground();
+
+  /// A token to read [type]'s changes from now on.
+  Future<String> changesToken(SyncType type);
+
+  /// What changed since [token]. Call again with [HcChanges.nextToken] while
+  /// [HcChanges.hasMore].
+  Future<HcChanges> changes(SyncType type, String token);
+
+  /// Every record of [type] that started between [from] and [to].
+  Future<HcRecords> read(SyncType type, DateTime from, DateTime to);
+
+  /// Health Connect's hourly totals of a daily-total type, which remove the
+  /// overlap between apps (FR-DEV-06). Hours with no data are left out.
+  Future<List<HcTotal>> hourlyTotals(SyncType type, DateTime from, DateTime to);
+
+  /// Health Connect's total of a daily-total type over one period, such as an
+  /// exercise session; null if there's no data.
+  Future<double?> total(SyncType type, DateTime from, DateTime to);
+
+  /// Takes back every permission the app was given (FR-DEV-08).
+  Future<void> revoke();
+}
+
+/// Health Connect through the `health` plugin.
+class PluginHealthSyncSource implements HealthSyncSource {
+  PluginHealthSyncSource(this._health, this._gateway);
+
+  final Health _health;
+  final HealthConnectGateway _gateway;
+  Future<Health>? _configured;
+
+  Future<Health> get _ready =>
+      _configured ??= _health.configure().then((_) => _health);
+
+  @override
+  Future<HealthConnectAvailability> availability() => _gateway.availability();
+
+  @override
+  Future<bool> requestRead(List<SyncType> types) async {
+    final healthTypes = [for (final type in types) ...type.healthTypes];
+    return (await _ready).requestAuthorization(
+      healthTypes,
+      permissions: [for (final _ in healthTypes) HealthDataAccess.READ],
+    );
+  }
+
+  @override
+  Future<bool> canRead(SyncType type) => _gateway.canRead(type.primary);
+
+  @override
+  Future<bool> historyGranted() => _gateway.historyGranted();
+
+  @override
+  Future<bool> requestHistory() => _gateway.requestHistory();
+
+  @override
+  Future<bool> backgroundGranted() async =>
+      (await _ready).isHealthDataInBackgroundAuthorized();
+
+  @override
+  Future<bool> requestBackground() async {
+    final health = await _ready;
+    if (!await health.isHealthDataInBackgroundAvailable()) return false;
+    return health.requestHealthDataInBackgroundAuthorization();
+  }
+
+  @override
+  Future<String> changesToken(SyncType type) async =>
+      await (await _ready).getChangesToken(types: type.healthTypes) ?? '';
+
+  @override
+  Future<HcChanges> changes(SyncType type, String token) async {
+    final response = await (await _ready).getChanges(changesToken: token);
+    if (response == null) {
+      return HcChanges(
+        records: const HcRecords(),
+        deletedIds: const [],
+        nextToken: token,
+        hasMore: false,
+        expired: true,
+      );
+    }
+    return HcChanges(
+      records: _records(type, response.upsertedDataPoints),
+      deletedIds: response.deletedRecordIds,
+      nextToken: response.nextChangesToken,
+      hasMore: response.hasMore,
+      expired: response.changesTokenExpired,
+    );
+  }
+
+  @override
+  Future<HcRecords> read(SyncType type, DateTime from, DateTime to) async {
+    final health = await _ready;
+    final points = <HealthDataPoint>[];
+    for (final healthType in type.healthTypes) {
+      await for (final page in health.getHealthDataPages(
+        types: [healthType],
+        startTime: from,
+        endTime: to,
+      )) {
+        points.addAll(page.points);
+        if (page.isLastPageForType) break;
+      }
+    }
+    return _records(type, points);
+  }
+
+  @override
+  Future<List<HcTotal>> hourlyTotals(
+    SyncType type,
+    DateTime from,
+    DateTime to,
+  ) async {
+    final health = await _ready;
+    if (type == SyncType.floors) {
+      // Health Connect's interval totals don't cover floors: add up the
+      // records an hour at a time.
+      final byHour = <DateTime, double>{};
+      for (final point in (await read(type, from, to)).readings) {
+        final hour = DateTime(
+          point.at.year,
+          point.at.month,
+          point.at.day,
+          point.at.hour,
+        );
+        byHour[hour] = (byHour[hour] ?? 0) + point.value;
+      }
+      return [for (final e in byHour.entries) HcTotal(e.key, e.value)];
+    }
+    final points = await health.getHealthIntervalDataFromTypes(
+      startDate: from,
+      endDate: to,
+      types: [type.primary],
+      interval: 3600,
+    );
+    return [
+      for (final point in points)
+        HcTotal(
+          point.dateFrom,
+          _number(point),
+          origins: point.sourceId.isEmpty ? const [] : [point.sourceId],
+        ),
+    ];
+  }
+
+  @override
+  Future<double?> total(SyncType type, DateTime from, DateTime to) async {
+    final seconds = to.difference(from).inSeconds;
+    if (seconds <= 0) return null;
+    final points = await (await _ready).getHealthIntervalDataFromTypes(
+      startDate: from,
+      endDate: to,
+      types: [type.primary],
+      interval: seconds,
+    );
+    if (points.isEmpty) return null;
+    return points.fold<double>(0, (sum, point) => sum + _number(point));
+  }
+
+  @override
+  Future<void> revoke() async => (await _ready).revokePermissions();
+
+  // --- Mapping the plugin's points ---
+
+  HcRecords _records(SyncType type, List<HealthDataPoint> points) {
+    final mine = [
+      for (final point in points)
+        if (type.healthTypes.contains(point.type)) point,
+    ];
+    return switch (type.kind) {
+      SyncKind.dailyTotal => HcRecords(
+        touched: [for (final point in mine) point.dateFrom],
+        readings: type == SyncType.floors
+            ? [for (final point in mine) _reading(type, point)]
+            : const [],
+      ),
+      SyncKind.measurement => HcRecords(readings: _readings(type, mine)),
+      SyncKind.exercise => HcRecords(
+        exercises: [for (final point in mine) _exercise(point)],
+      ),
+      SyncKind.sleep => HcRecords(sleep: _sleep(mine)),
+      SyncKind.heartRate => HcRecords(
+        samples: [
+          for (final point in mine)
+            HcSample(point.dateFrom, _number(point).round()),
+        ],
+        touched: [for (final point in mine) point.dateFrom],
+      ),
+    };
+  }
+
+  List<HcReading> _readings(SyncType type, List<HealthDataPoint> points) {
+    if (type != SyncType.bloodPressure) {
+      return [for (final point in points) _reading(type, point)];
+    }
+    // Systolic and diastolic come as two points of one record.
+    final byId = <String, List<HealthDataPoint>>{};
+    for (final point in points) {
+      byId.putIfAbsent(point.uuid, () => []).add(point);
+    }
+    return [
+      for (final pair in byId.values)
+        if (pair.any((p) => p.type == HealthDataType.BLOOD_PRESSURE_SYSTOLIC))
+          HcReading(
+            id: pair.first.uuid,
+            type: type.name,
+            at: pair.first.dateFrom,
+            value: _number(
+              pair.firstWhere(
+                (p) => p.type == HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
+              ),
+            ),
+            value2: pair
+                .where((p) => p.type == HealthDataType.BLOOD_PRESSURE_DIASTOLIC)
+                .map(_number)
+                .firstOrNull,
+            origin: _origin(pair.first),
+            device: pair.first.deviceModel,
+          ),
+    ];
+  }
+
+  HcReading _reading(SyncType type, HealthDataPoint point) {
+    var value = _number(point);
+    // The registry's units: oxygen saturation as a percentage, glucose in
+    // mmol/L.
+    if (type == SyncType.oxygenSaturation && value <= 1) value *= 100;
+    if (type == SyncType.bloodGlucose) value /= 18.0;
+    return HcReading(
+      id: point.uuid,
+      type: type.name,
+      at: point.dateFrom,
+      value: value,
+      origin: _origin(point),
+      device: point.deviceModel,
+    );
+  }
+
+  HcExercise _exercise(HealthDataPoint point) {
+    final value = point.value;
+    final workout = value is WorkoutHealthValue ? value : null;
+    return HcExercise(
+      id: point.uuid,
+      start: point.dateFrom,
+      end: point.dateTo,
+      exerciseType: workout?.workoutActivityType.name ?? 'OTHER',
+      distanceM: workout?.totalDistance?.toDouble(),
+      origin: _origin(point),
+      device: point.deviceModel,
+    );
+  }
+
+  /// Sessions, with their stages: the plugin gives each stage as a point with
+  /// its session's id.
+  List<HcSleep> _sleep(List<HealthDataPoint> points) {
+    final sessions = <String, HealthDataPoint>{};
+    final stages = <String, List<HcSleepStage>>{};
+    for (final point in points) {
+      if (point.type == HealthDataType.SLEEP_SESSION) {
+        sessions[point.uuid] = point;
+      } else {
+        stages
+            .putIfAbsent(point.uuid, () => [])
+            .add(
+              HcSleepStage(_stage(point.type), point.dateFrom, point.dateTo),
+            );
+      }
+    }
+    return [
+      for (final session in sessions.values)
+        HcSleep(
+          id: session.uuid,
+          start: session.dateFrom,
+          end: session.dateTo,
+          stages: stages[session.uuid] ?? const [],
+          origin: _origin(session),
+          device: session.deviceModel,
+        ),
+    ];
+  }
+
+  static String _stage(HealthDataType type) => switch (type) {
+    HealthDataType.SLEEP_AWAKE => 'awake',
+    HealthDataType.SLEEP_AWAKE_IN_BED => 'awakeInBed',
+    HealthDataType.SLEEP_LIGHT => 'light',
+    HealthDataType.SLEEP_DEEP => 'deep',
+    HealthDataType.SLEEP_REM => 'rem',
+    HealthDataType.SLEEP_ASLEEP => 'sleeping',
+    HealthDataType.SLEEP_OUT_OF_BED => 'outOfBed',
+    _ => 'unknown',
+  };
+
+  static double _number(HealthDataPoint point) {
+    final value = point.value;
+    return value is NumericHealthValue ? value.numericValue.toDouble() : 0;
+  }
+
+  static String? _origin(HealthDataPoint point) =>
+      point.sourceId.isEmpty ? null : point.sourceId;
+}
+
+final healthSyncSourceProvider = Provider<HealthSyncSource>(
+  (ref) =>
+      PluginHealthSyncSource(Health(), ref.watch(healthConnectGatewayProvider)),
+);

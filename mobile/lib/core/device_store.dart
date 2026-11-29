@@ -40,6 +40,10 @@ abstract final class DeviceKeys {
   /// The app has asked for permission to show notifications once already.
   static const notificationsAsked = 'reminders.notificationsAsked';
 
+  /// Health Connect was connected on this phone, so it syncs on opening and
+  /// in the background (FR-DEV-01, FR-DEV-03).
+  static const healthConnectConnected = 'healthConnect.connected';
+
   static const all = {
     tourSeen,
     consentsComplete,
@@ -53,6 +57,7 @@ abstract final class DeviceKeys {
     reminderSettings,
     reminderPlan,
     notificationsAsked,
+    healthConnectConnected,
   };
 }
 

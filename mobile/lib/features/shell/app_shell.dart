@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/bottom_nav.dart';
 import '../../ui/screen_background.dart';
+import '../health_connect/sync/health_sync_on_open.dart';
 import '../log/universal_input.dart';
 import '../train/rest_done_view.dart';
 import '../train/rest_pill.dart';
@@ -29,7 +30,7 @@ class AppShell extends StatelessWidget {
         // ends (FR-TRN-10).
         body: Stack(
           children: [
-            UniversalInput(child: shell),
+            HealthSyncOnOpen(child: UniversalInput(child: shell)),
             const FloatingRestPill(),
             const RestDoneOverlay(),
           ],
