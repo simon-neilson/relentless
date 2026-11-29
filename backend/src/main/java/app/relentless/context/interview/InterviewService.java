@@ -47,9 +47,10 @@ import tools.jackson.databind.json.JsonMapper;
  * a second, checking nobody else moved the interview on in between. If Claude fails, nothing is
  * saved and the person can try the same answer again (§6.6).
  *
- * <p>INTEGRATION(M4): once the AI core is on main, the steps should run on {@code ai.AgentLoop}
- * with {@code ask_user} and {@code update_coverage} tools, streaming each question over SSE
- * (§6.4, §6.6), and record usage in the ledger.
+ * <p>Each step is one request through {@link app.relentless.context.ai.ContextModel}, so it's in the
+ * usage ledger and the budget like any other call. Running the steps on {@code ai.AgentLoop}, with
+ * {@code ask_user} and {@code update_coverage} tools and each question streamed over SSE (§6.4,
+ * §6.6), is deferred: see docs/integration-pass.md.
  */
 @Service
 public class InterviewService {

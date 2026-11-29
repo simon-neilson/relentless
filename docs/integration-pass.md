@@ -30,21 +30,23 @@ After each backend PR that changes the API: regenerate `openapi.json` and the Da
 
 | ✓ | Where (file:line) | Owner | What to wire |
 |---|---|---|---|
-| [ ] | `ai/BudgetGuard.java:10` | M8 | `coach.usage.BudgetService` implements `ai.BudgetGuard`; `check(userId)` calls `requireAvailable(userId)` |
-| [ ] | `coach/usage/BudgetService.java:32` | M4 | Same seam, M8's side. Reads `ai.usage.UsageLedger` |
-| [ ] | `coach/usage/InMemoryUsageLedger.java:26` | M4 | Delete. The ledger is `ai.usage.UsageLedger` (table `usage_ledger`) |
-| [ ] | `coach/usage/UsageRecorder.java:12` | M4 | Delete. `AgentLoop` records its own calls; the other callers record through `UsageLedger.record` |
-| [ ] | `coach/usage/ModelPrices.java:23` | M4 | Delete, with `coach/model-prices.yml`. Prices come from `ai/models.yml` (`ModelCatalogue`) |
-| [ ] | `coach/usage/UsageLedger.java:17` | M4 | Delete; callers use `ai.usage.UsageLedger` (same `monthToDateAud`, `byTask`) |
-| [ ] | `coach/usage/TaskUsage.java:10` | M4 | Delete; use `ai.usage.TaskUsage` (same fields). Keep the DTO names unique for springdoc |
-| [ ] | `context/ai/ClaudeContextModel.java:106` | M4 | Budget check through `BudgetGuard` |
-| [ ] | `context/ai/ClaudeContextModel.java:152` | M4 | Record each attempt with `ai.usage.UsageLedger.record`; call Claude through `ai.ClaudeGateway`, so tests use recorded responses |
-| [ ] | `context/ai/ContextAiProperties.java:16` | M4 | Delete. Model, effort, escalation, output length and timeout come from `AiSettingsService` for the `interview` and `context_extract` tasks, which are already in `ai/tasks.yml`. Remove `relentless.context.ai.tasks` from config |
-| [ ] | `context/ai/ContextModel.java:12` | M4 | Implementation is on the gateway and the task settings (above). The interview's move onto `AgentLoop` is `InterviewService.java:50` |
-| [ ] | `context/interview/InterviewService.java:50` | M4 | Run interview steps on `ai.AgentLoop` with `ask_user` and `update_coverage` tools, streaming over SSE; the app streams questions. **Likely deferred** (see below) |
-| [ ] | `training/ClaudeExerciseProposer.java:17` | M4 | Through `ClaudeGateway`, with its own task key (for example `exercise_setup`) in `ai/tasks.yml`, the budget and the ledger. `TaskCatalogue` requires `tasks.yml` to match `context/section-templates.yml`, so the key goes there too, with no context sections |
+| [x] | `ai/BudgetGuard.java:10` | M8 | `coach.usage.BudgetService` implements `ai.BudgetGuard` (done in #94; tag removed here) |
+| [x] | `coach/usage/BudgetService.java:32` | M4 | Same seam, M8's side (#94) |
+| [x] | `coach/usage/InMemoryUsageLedger.java:26` | M4 | Deleted in #94; the ledger is `ai.usage.UsageLedger` |
+| [x] | `coach/usage/UsageRecorder.java:12` | M4 | Kept for the coach's own loop only, written by `LedgerUsageRecorder` into M4's ledger (see Deferred: the coach on `AgentLoop`) |
+| [x] | `coach/usage/ModelPrices.java:23` | M4 | Deleted in #94, with `coach/model-prices.yml` |
+| [x] | `coach/usage/UsageLedger.java:17` | M4 | Deleted in #94 |
+| [x] | `coach/usage/TaskUsage.java:10` | M4 | Deleted in #94 |
+| [x] | `context/ai/ClaudeContextModel.java:106` | M4 | Budget check through `BudgetGuard` |
+| [x] | `context/ai/ClaudeContextModel.java:152` | M4 | Calls Claude through `ai.ClaudeGateway` and records each attempt with `ai.usage.UsageLedger.record` |
+| [x] | `context/ai/ContextAiProperties.java:16` | M4 | Deleted. Settings come from `AiSettingsService` for `interview` and `context_extract`, and a task turned off answers 409. `relentless.context.ai` is gone from config |
+| [x] | `context/ai/ContextModel.java:12` | M4 | Done with the two rows above |
+| [x] | `context/interview/InterviewService.java:50` | M4 | **Deferred**: the interview on `AgentLoop` with SSE (see Deferred) |
+| [x] | `training/ClaudeExerciseProposer.java:17` | M4 | Through `ClaudeGateway` under the `import_map` task (an exercise import is part of importing a gym log, Sonnet by default per SPEC D5), with the budget and the ledger. A paused budget or the task turned off gives plain defaults. `relentless.training.proposal-model` is gone |
+| [x] | `coach/agent/CoachAgent.java:57`, `coach/agent/ClaudeGateway.java:13` (#94) | M4 | **Deferred**: the coach on `AgentLoop` (see Deferred) |
+| [x] | `coach/tools/CoachTool.java:15` (#94) | M4 | Done in #94: `ConnectedTools` adapts M4's `AiTool`s, M6's `ReadTool`s and M7's `TrainingTool`s to `CoachTool`, keeping `citable()` |
 
-Tests: the usage screen and `/usage` read the real ledger after a recorded interview call; the budget pauses the interview, an Ask and an exercise import; `ModelPrices` tests go.
+Tests: `ClaudeContextModelIntegrationTest` (task settings, ledger, usage screen, escalation, budget, task off) and `ClaudeExerciseProposerIntegrationTest` (import task, ledger, budget, task off).
 
 ## B. Engine and stats feeds
 
@@ -159,7 +161,8 @@ Filled in as PRs land. Each entry says why and where it's tracked.
 
 | Seam | Why |
 |---|---|
-| | |
+| The interview on `ai.AgentLoop`, streaming each question over SSE (`InterviewService`, M3 ↔ M4) | The interview already runs through the AI core (gateway, task settings, budget, ledger), one request per step. Moving it onto the conversation loop changes the interview API and M3's screens, a feature change rather than wiring a stub. Worth its own PR. |
+| Coaching on `ai.AgentLoop` (`CoachAgent`, M8 ↔ M4) | `CoachAgent` is a complete loop, not a stub: one-off reports on the beta Messages API, with a citation check and a correction round. `AgentLoop` is built for conversations with pausing tools. They already share the budget, the ledger, the task settings and the tools (`ConnectedTools`). Merging the loops is a refactor with real regression risk for no user-visible change. |
 
 ## Risks and questions
 

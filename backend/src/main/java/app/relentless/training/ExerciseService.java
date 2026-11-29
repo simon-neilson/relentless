@@ -305,8 +305,9 @@ public class ExerciseService {
                     lookup().keys());
         });
 
-        List<ExerciseProposer.Proposal> proposals =
-                plan.ask() && !plan.wanted().isEmpty() ? proposer.propose(plan.wanted(), plan.muscleKeys()) : List.of();
+        List<ExerciseProposer.Proposal> proposals = plan.ask() && !plan.wanted().isEmpty()
+                ? proposer.propose(userId, plan.wanted(), plan.muscleKeys())
+                : List.of();
         Map<String, ExerciseProposer.Proposal> byName = new LinkedHashMap<>();
         proposals.forEach(p -> {
             if (p.name() != null) {

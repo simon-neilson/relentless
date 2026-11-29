@@ -51,12 +51,12 @@ import tools.jackson.databind.json.JsonMapper;
  * (§6.6); a finished answer is checked once more, and sent back to be fixed if the check finds a
  * problem.
  *
- * <p>This is the coach's own loop until M4's agent loop is on {@code main}; then coaching runs on
- * that, and this class goes.
+ * <p>It runs apart from the AI core's conversational {@code ai.AgentLoop}: coaching is a one-off
+ * report with a citation check and a correction round, not a conversation with pausing tools. It
+ * shares the rest of the AI core: the budget ({@code ai.BudgetGuard}), the usage ledger, the task
+ * settings and the tools ({@link app.relentless.coach.tools.ConnectedTools}). Moving it onto the
+ * agent loop is deferred; see docs/integration-pass.md.
  */
-// INTEGRATION(M4): run coaching on M4's AgentLoop (app.relentless.ai) once it's on main, with the coach's
-// tools as AiTool beans whose tasks() are the coach task keys; keep the citation check, StatRefs and
-// RunNotes by wrapping the loop. Then delete this class, ClaudeGateway and StreamingClaudeGateway.
 @Component
 public class CoachAgent {
 
