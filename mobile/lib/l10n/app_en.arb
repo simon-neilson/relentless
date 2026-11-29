@@ -247,6 +247,34 @@
   },
   "reminderEveningNotificationBody": "Add anything you haven't logged yet.",
   "reminderEveningChannel": "Evening nudge",
+  "reminderMeasurements": "Measurements",
+  "reminderMeasurementsBody": "For the ones you take yourself. Ones a device syncs get no reminder.",
+  "reminderMeasurementsTimeHelp": "Measurement reminder",
+  "reminderUnlogged": "Days with nothing logged",
+  "reminderUnloggedBody": "A prompt to tell your coach roughly what happened.",
+  "reminderUnloggedTimeHelp": "Prompt for days with nothing logged",
+  "reminderMeasurementsNotificationTitle": "Time to measure",
+  "@reminderMeasurementsNotificationTitle": {
+    "description": "Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02)."
+  },
+  "reminderMeasurementsNotificationBody": "Tap to log today's measurements.",
+  "reminderMeasurementsNotificationDetails": "Due today: {types}.",
+  "@reminderMeasurementsNotificationDetails": {
+    "description": "Only used when the user has allowed details in notifications.",
+    "placeholders": {"types": {"type": "String", "example": "Weight, Waist"}}
+  },
+  "reminderMeasurementsChannel": "Measurements",
+  "reminderUnloggedNotificationTitle": "Fill in recent days",
+  "@reminderUnloggedNotificationTitle": {
+    "description": "Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02)."
+  },
+  "reminderUnloggedNotificationBody": "Tell your coach roughly what happened.",
+  "reminderUnloggedNotificationDetails": "{days, plural, =1{A recent day has nothing logged.} other{{days} recent days have nothing logged.}} Tell your coach roughly what happened.",
+  "@reminderUnloggedNotificationDetails": {
+    "description": "Only used when the user has allowed details in notifications.",
+    "placeholders": {"days": {"type": "int"}}
+  },
+  "reminderUnloggedChannel": "Days with nothing logged",
   "settingsTour": "Take the tour again",
   "settingsAccount": "Account",
   "settingsSecurity": "Security",

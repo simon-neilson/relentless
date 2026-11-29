@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 3
+version: 4
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -60,6 +60,34 @@ settings:
     min: 0
     max: 1439
     description: When the evening nudge arrives, in minutes after midnight
+
+  - key: reminders.measurements.enabled
+    type: boolean
+    default: true
+    description: >-
+      A reminder for the measurements you take, when none has been logged that day. Types that
+      sync from a device are left out (FR-DEV-09)
+
+  - key: reminders.measurements.minuteOfDay
+    type: integer
+    default: 435
+    min: 0
+    max: 1439
+    description: When the measurement reminder arrives, in minutes after midnight
+
+  - key: reminders.unlogged.enabled
+    type: boolean
+    default: true
+    description: >-
+      A prompt when recent days have nothing logged, to tell the coach roughly what happened
+      (FR-BACK-07). How far back it looks is gaps.promptWindowDays
+
+  - key: reminders.unlogged.minuteOfDay
+    type: integer
+    default: 720
+    min: 0
+    max: 1439
+    description: When the prompt for unlogged days arrives, in minutes after midnight
 
   - key: reminders.lockScreenDetails
     type: boolean
