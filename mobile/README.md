@@ -92,7 +92,7 @@ CI runs these, checks formatting and generated code, and builds a debug APK (`.g
 
 ## Generated code
 
-All three are checked in, and CI fails if they're out of date.
+All of these are checked in. CI fails if the tokens, strings or API client are out of date.
 
 - **Design tokens.** After changing `docs/design/tokens.json`:
 
@@ -101,6 +101,12 @@ All three are checked in, and CI fails if they're out of date.
   ```
 
   This writes `lib/theme/tokens.g.dart` and the Android colours in `android/app/src/main/res/values/tokens_colors.xml`, which the launcher icon and system splash use.
+
+- **App icon.** The launcher, splash and notification icons and their PNGs come from `tool/generate_icons.dart` and the mark's shape in `lib/ui/brand_geometry.dart` (DESIGN.md §9). After changing either, run this (it needs Chrome, to render the PNGs):
+
+  ```bash
+  tool/gen_icons.sh
+  ```
 
 - **Strings.** After changing `lib/l10n/app_en.arb`, run `flutter gen-l10n` (or any `flutter` command that builds).
 

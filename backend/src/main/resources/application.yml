@@ -17,6 +17,10 @@ spring:
   flyway:
     # url, user and password come from DB_URL_MIGRATOR: migrations run as the owner role,
     # forward-only, at start-up (SPEC §11.4).
+    # Versions are timestamps from parallel feature branches, so a branch can merge after a
+    # newer migration is already applied. Out-of-order lets that older one run instead of
+    # failing start-up.
+    out-of-order: true
     schemas: app
     default-schema: app
     placeholders:
@@ -106,3 +110,7 @@ relentless:
     api-key: ${ANTHROPIC_API_KEY:}
     timeout: 60s
     max-retries: 2
+
+  training:
+    # Imports use Sonnet (SPEC D5).
+    proposal-model: claude-sonnet-5-5
