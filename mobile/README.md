@@ -19,7 +19,8 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/consent/` | The four first-run consents | FR-ACC-03 |
 | `lib/features/privacy/` | Data & privacy: the consents on record and withdrawing them, the data export, and deleting the account | FR-DATA-01, FR-DATA-03, FR-DATA-04 |
 | `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
-| `lib/features/settings/` | Settings: the app lock, the tour again, sign out | FR-SET-01 |
+| `lib/features/settings/` | Settings: the app lock, reminders, the tour again, sign out | FR-SET-01 |
+| `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing and the evening nudge, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
@@ -48,6 +49,7 @@ The `health` plugin needs `compileSdk` 37, so the Android SDK needs platform 37 
 
 ## How it fits together
 
+- **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details.
 - **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen; then only the Quick profile, until it's saved or skipped. Screens never navigate after signing in or out: the redirect does it. Withdrawing health-data consent in Data & privacy brings the consent screen back; withdrawing AI processing doesn't, because the app keeps working without its AI features (FR-DATA-04).
 - **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent and the profile with the API and wakes it from a cold start, all while the animation plays.
 - **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
