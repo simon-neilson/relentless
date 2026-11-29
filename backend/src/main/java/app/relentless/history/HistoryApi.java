@@ -49,6 +49,12 @@ public final class HistoryApi {
             @Schema(nullable = true) UUID revertedBy,
             List<EntityChange> changes) {}
 
+    /** A changeset in brief, such as one a draft's items were saved in. */
+    public record ChangesetRef(
+            UUID id,
+            Instant createdAt,
+            @Schema(nullable = true) Instant revertedAt) {}
+
     /** @param changesets newest first */
     public record HistoryResponse(List<ChangesetView> changesets) {}
 

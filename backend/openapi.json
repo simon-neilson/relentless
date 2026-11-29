@@ -582,6 +582,26 @@
         },
         "type": "object"
       },
+      "ChangesetRef": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "revertedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ChangesetUndoRequest": {
         "properties": {
           "conflictMode": {
@@ -1474,6 +1494,12 @@
       },
       "DraftView": {
         "properties": {
+          "changesets": {
+            "items": {
+              "$ref": "#/components/schemas/ChangesetRef"
+            },
+            "type": "array"
+          },
           "conversationId": {
             "format": "uuid",
             "type": [

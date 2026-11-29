@@ -32,4 +32,14 @@ interface EntityRevisionRepository extends JpaRepository<EntityRevision, UUID> {
             """)
     List<UUID> changesetsTouching(
             @Param("userId") UUID userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** The changesets that created these entities, oldest first. */
+    @Query("""
+            select c from Changeset c
+            where c.userId = :userId and c.id in (
+              select r.changesetId from EntityRevision r
+              where r.userId = :userId and r.entityId in :ids and r.before is null)
+            order by c.createdAt
+            """)
+    List<Changeset> creating(@Param("userId") UUID userId, @Param("ids") Collection<UUID> ids);
 }
