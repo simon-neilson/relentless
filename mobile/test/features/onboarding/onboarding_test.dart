@@ -20,23 +20,30 @@ void main() {
 
       expect(find.byType(TourScreen), findsOneWidget);
       expect(find.text('Welcome to Relentless'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 1 of 2'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 1 of 3'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.settle();
+      expect(find.text('Numbers you can trust'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 2 of 3'), findsOneWidget);
 
       await tester.tap(find.text('Next'));
       await tester.settle();
       expect(find.text('Your data stays yours'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 2 of 2'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 3 of 3'), findsOneWidget);
 
       await tester.tap(find.text('Back'));
       await tester.settle();
-      expect(find.text('Welcome to Relentless'), findsOneWidget);
+      expect(find.text('Numbers you can trust'), findsOneWidget);
     });
 
     testWidgets('only shows the steps that are switched on', (tester) async {
       await tester.pumpApp(tourSeen: false, signedIn: false);
       await tester.skipSplash();
 
-      // Steps for later milestones are off in M2.
+      // Steps for milestones still to ship are off; M6's is on.
+      await tester.tap(find.text('Next'));
+      await tester.settle();
       await tester.tap(find.text('Next'));
       await tester.settle();
       expect(find.text('Get started'), findsOneWidget);
@@ -48,6 +55,8 @@ void main() {
       (tester) async {
         await tester.pumpApp(tourSeen: false, signedIn: false);
         await tester.skipSplash();
+        await tester.tap(find.text('Next'));
+        await tester.settle();
         await tester.tap(find.text('Next'));
         await tester.settle();
 
