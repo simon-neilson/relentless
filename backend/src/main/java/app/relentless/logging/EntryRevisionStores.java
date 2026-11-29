@@ -161,6 +161,50 @@ class EntryRevisionStores {
         };
     }
 
+    @Bean
+    RevisionStore overrideRevisionStore(OverrideRepository overrides, JsonMapper json, Clock clock) {
+        return new RevisionStore() {
+            @Override
+            public String entityType() {
+                return OverrideService.TYPE;
+            }
+
+            @Override
+            public Optional<JsonNode> current(UUID userId, UUID id) {
+                return overrides.findByIdAndUserId(id, userId).map(o -> json.valueToTree(o.state()));
+            }
+
+            @Override
+            public void apply(UUID userId, UUID id, JsonNode state) {
+                Optional<EntryOverride> found = overrides.findByIdAndUserId(id, userId);
+                if (state == null) {
+                    found.filter(o -> !o.isDeleted()).ifPresent(o -> o.markDeleted(now(clock)));
+                    return;
+                }
+                EntryOverride.State wanted = json.treeToValue(state, EntryOverride.State.class);
+                found.ifPresentOrElse(
+                        o -> o.apply(wanted), () -> overrides.save(new EntryOverride(id, userId, wanted)));
+                overrides.flush();
+            }
+
+            @Override
+            public boolean isDeleted(JsonNode state) {
+                return isDeletedState(state);
+            }
+
+            @Override
+            public Optional<LocalDate> occurredOn(JsonNode state) {
+                JsonNode day = state.path("date");
+                return day.isString() ? Optional.of(LocalDate.parse(day.asString())) : Optional.empty();
+            }
+
+            @Override
+            public String describe(UUID userId, JsonNode state) {
+                return "EntryOverride: " + state.path("reason").asString("");
+            }
+        };
+    }
+
     private static boolean isDeletedState(JsonNode state) {
         JsonNode deleted = state.path("deletedAt");
         return !deleted.isMissingNode() && !deleted.isNull();

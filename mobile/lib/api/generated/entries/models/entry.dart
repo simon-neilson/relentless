@@ -15,6 +15,7 @@ class Entry {
     this.createdAt,
     this.deleted,
     this.description,
+    this.excluded,
     this.food,
     this.id,
     this.kind,
@@ -47,6 +48,7 @@ class Entry {
     description: json.containsKey("description")
         ? json["description"] as String
         : null,
+    excluded: json.containsKey("excluded") ? json["excluded"] as bool : null,
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
@@ -91,6 +93,8 @@ class Entry {
 
   final String? description;
 
+  final bool? excluded;
+
   final EntryFood? food;
 
   final String? id;
@@ -114,6 +118,7 @@ class Entry {
     "createdAt",
     "deleted",
     "description",
+    "excluded",
     "food",
     "id",
     "kind",
@@ -137,6 +142,7 @@ class Entry {
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.deleted != null) "deleted": this.deleted,
     if (this.description != null) "description": this.description,
+    if (this.excluded != null) "excluded": this.excluded,
     if (this.food != null) "food": this.food?.toJson(),
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
