@@ -8,6 +8,7 @@ import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
 import 'token_store.dart';
+import '../coach/section_drafts.dart';
 
 enum SessionStatus { signedOut, signedIn }
 
@@ -112,6 +113,7 @@ class SessionController extends Notifier<SessionStatus> {
 
   Future<void> _end() async {
     await _tokens.clear();
+    await ref.read(sectionDraftStoreProvider).clearAll();
     await ref.read(consentsCompleteProvider.notifier).forget();
     await ref.read(profileSetupDoneProvider.notifier).forget();
     ref.read(appLockProvider.notifier).release();

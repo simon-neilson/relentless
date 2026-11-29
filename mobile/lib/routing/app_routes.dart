@@ -25,6 +25,7 @@ abstract final class AppRoutes {
   /// Your coach, from Profile (FR-CTX-10): every context section, then one.
   static const yourCoach = '/profile/coach';
   static String coachSection(String id) => '$yourCoach/$id';
+  static String coachSectionEdit(String id) => '$yourCoach/$id/edit';
 
   /// The Quick profile again, from Profile (FR-ACC-04).
   static const profileDetails = '/profile/details';

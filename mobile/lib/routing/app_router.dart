@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/session.dart';
 import '../features/auth/sign_in_screen.dart';
+import '../features/coach/section_editor_screen.dart';
 import '../features/coach/section_screen.dart';
 import '../features/coach/your_coach_screen.dart';
 import '../features/consent/consent_screen.dart';
@@ -104,6 +105,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.coachSection(':id'),
         builder: (_, state) =>
             SectionScreen(sectionId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.coachSectionEdit(':id'),
+        builder: (_, state) =>
+            SectionEditorScreen(sectionId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.settings,
