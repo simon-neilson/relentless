@@ -1,0 +1,39 @@
+# Working on Relentless
+
+Read this before changing anything. The specification is [docs/SPEC.md](docs/SPEC.md) and the design system is [docs/design/DESIGN.md](docs/design/DESIGN.md). The backend and app READMEs cover running, testing and generated code: [backend/README.md](backend/README.md), [mobile/README.md](mobile/README.md).
+
+## Principles
+
+- **Context is configuration.** A user's goals, health factors and preferences come from their context sections (SPEC §4.2). Never hardcode anything about a particular user.
+- **The repo is public.** Commit no personal data: no names, emails, real health figures, or exports of anyone's logs. Test fixtures use made-up figures.
+- **Health data stays out of logs**, and secrets are never printed or committed. Secrets live in Google Secret Manager.
+
+## Git and pull requests
+
+- GitHub Flow: one feature branch per slice, a pull request to `main`, squash merges. Never push to `main` or force-push a shared branch.
+- When several sessions work in parallel, a coordinator session merges pull requests once they're green and conflict-free. Don't merge your own unless the owner asks you to.
+- List any stub that stands in for another area's unfinished work in the pull request body, and tag it in code as `INTEGRATION(Mx): what to wire`.
+
+## Backend (Java 25, Spring Boot 4, Maven)
+
+- Package by feature under `app.relentless`.
+- **Flyway versions are timestamps**, `V{yyyyMMddHHmm}__description.sql`, so parallel branches don't collide. Out-of-order migrations are allowed.
+- **API types need unique simple class names.** springdoc names schemas by simple class name, so two `Proposal` records in different packages silently overwrite each other in the spec.
+- **After any API change**, regenerate `backend/openapi.json` (backend README, "The OpenAPI spec") and the app's client (`dart run swagger_parser` in `mobile/`). When merging main in, regenerate both rather than hand-merging them.
+- Mark nullable response fields with `@Schema(nullable = true)`.
+
+## App (Flutter)
+
+- Use the Midnight Glass tokens and components. Don't hard-code colours or sizes.
+- Golden tests are rendered on Linux, so CI checks them and a Mac skips them. Update goldens from CI's `goldens` artifact (mobile README).
+- Put anything half-built behind a switch, so no screen on `main` is broken.
+
+## Running things locally
+
+- With several sessions on one machine, run heavy commands (`mvn`, `./gradlew`, `flutter test`, Testcontainers) through `tool/heavy.sh <command>`. It lets three run at once at low priority. Prefer targeted tests locally and leave the full suite to CI.
+- Don't run `flutter build ... --release` or Android emulators locally. They trigger macOS permission prompts that stall unattended work. The release APK is built by the Android APK workflow.
+
+## CI and deploys
+
+- CI runs on GitHub's `ubuntu-latest` runners. Never add self-hosted runners: on a public repo, pull requests from forks could run code on them.
+- Merging to `main` deploys the API to Cloud Run (Sydney) and publishes the phone APK to the `latest-android` pre-release ([docs/SETUP.md](docs/SETUP.md)).
