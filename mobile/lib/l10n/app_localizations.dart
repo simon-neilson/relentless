@@ -2985,6 +2985,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} exercises are proposals. Check their muscles, rule and step once.'**
   String trainToReview(int count);
+
+  /// No description provided for @trainBlockGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Block grid'**
+  String get trainBlockGrid;
+
+  /// No description provided for @trainGridSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume (kg) · % vs the previous week'**
+  String get trainGridSubtitle;
+
+  /// No description provided for @trainColumnExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get trainColumnExercise;
+
+  /// No description provided for @trainBlockTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Block total'**
+  String get trainBlockTotal;
+
+  /// No description provided for @trainNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'not done'**
+  String get trainNotDone;
+
+  /// No description provided for @trainGridLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'▲ up on the previous week · ▼ down · week 1 compares with the last block. Scroll sideways for later weeks; tap a session for its exercises.'**
+  String get trainGridLegend;
+
+  /// No description provided for @trainReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get trainReports;
+
+  /// No description provided for @trainByExerciseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get trainByExerciseTab;
+
+  /// No description provided for @trainByMuscleTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles'**
+  String get trainByMuscleTab;
+
+  /// No description provided for @trainBySessionTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get trainBySessionTab;
+
+  /// No description provided for @trainExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get trainExercise;
+
+  /// No description provided for @trainOverTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Over time'**
+  String get trainOverTime;
+
+  /// No description provided for @trainE1rm.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. 1RM'**
+  String get trainE1rm;
+
+  /// No description provided for @trainVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get trainVolume;
+
+  /// No description provided for @trainRecordsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get trainRecordsLabel;
+
+  /// No description provided for @trainHeaviest.
+  ///
+  /// In en, this message translates to:
+  /// **'Heaviest'**
+  String get trainHeaviest;
+
+  /// No description provided for @trainBestE1rm.
+  ///
+  /// In en, this message translates to:
+  /// **'Best est. 1RM'**
+  String get trainBestE1rm;
+
+  /// No description provided for @trainBestVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Most volume in a session'**
+  String get trainBestVolume;
+
+  /// No description provided for @trainStalled.
+  ///
+  /// In en, this message translates to:
+  /// **'No new best for'**
+  String get trainStalled;
+
+  /// No description provided for @trainHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get trainHistory;
+
+  /// No description provided for @trainByGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'By group'**
+  String get trainByGroup;
+
+  /// No description provided for @trainByMuscle.
+  ///
+  /// In en, this message translates to:
+  /// **'By muscle'**
+  String get trainByMuscle;
+
+  /// No description provided for @trainBodyMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Body map'**
+  String get trainBodyMap;
+
+  /// No description provided for @trainBodyMapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Body map: no training in these weeks'**
+  String get trainBodyMapEmpty;
+
+  /// No description provided for @trainWeeklyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly average'**
+  String get trainWeeklyAverage;
+
+  /// No description provided for @trainSessionsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions done'**
+  String get trainSessionsDone;
+
+  /// No description provided for @trainBlockVolumeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Block volume'**
+  String get trainBlockVolumeLabel;
+
+  /// No description provided for @trainSessionsAcrossWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Each session across the weeks'**
+  String get trainSessionsAcrossWeeks;
+
+  /// No description provided for @trainStalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Stalls'**
+  String get trainStalls;
+
+  /// No description provided for @trainWeekShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Wk {week}'**
+  String trainWeekShort(int week);
+
+  /// No description provided for @trainSessionsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {planned}'**
+  String trainSessionsOf(int done, int planned);
+
+  /// No description provided for @trainBlockVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Block volume so far: {volume} kg'**
+  String trainBlockVolume(String volume);
+
+  /// No description provided for @trainBlockAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'Block volume {volume} kg against {previous} kg last block ({percent})'**
+  String trainBlockAgainst(String volume, String previous, String percent);
+
+  /// No description provided for @trainLiveProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'live · {percent}%'**
+  String trainLiveProgress(int percent);
+
+  /// No description provided for @trainChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated one-rep max and volume over {count} sessions'**
+  String trainChartSemantics(int count);
+
+  /// No description provided for @trainMostRepsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Most reps at {load} kg'**
+  String trainMostRepsAt(String load);
+
+  /// No description provided for @trainWeeksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} weeks'**
+  String trainWeeksCount(int count);
+
+  /// No description provided for @trainBodyMapSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Body map. Most work: {muscles}'**
+  String trainBodyMapSemantics(String muscles);
+
+  /// No description provided for @trainSetsAndVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} sets · {volume} kg'**
+  String trainSetsAndVolume(String sets, String volume);
+
+  /// No description provided for @trainSecondaryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Main muscles count fully; muscles it also works count {percent}%.'**
+  String trainSecondaryNote(String percent);
+
+  /// No description provided for @trainAgainstBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Against {block}'**
+  String trainAgainstBlock(String block);
+
+  /// No description provided for @trainNoStalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has gone {weeks} weeks without a new best.'**
+  String trainNoStalls(int weeks);
 }
 
 class _AppLocalizationsDelegate

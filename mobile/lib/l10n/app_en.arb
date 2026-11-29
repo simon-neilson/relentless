@@ -1169,5 +1169,150 @@
         "type": "int"
       }
     }
+  },
+  "trainBlockGrid": "Block grid",
+  "trainGridSubtitle": "Volume (kg) · % vs the previous week",
+  "trainColumnExercise": "Exercise",
+  "trainBlockTotal": "Block total",
+  "trainNotDone": "not done",
+  "trainGridLegend": "▲ up on the previous week · ▼ down · week 1 compares with the last block. Scroll sideways for later weeks; tap a session for its exercises.",
+  "trainReports": "Reports",
+  "trainByExerciseTab": "Exercise",
+  "trainByMuscleTab": "Muscles",
+  "trainBySessionTab": "Sessions",
+  "trainExercise": "Exercise",
+  "trainOverTime": "Over time",
+  "trainE1rm": "Est. 1RM",
+  "trainVolume": "Volume",
+  "trainRecordsLabel": "Records",
+  "trainHeaviest": "Heaviest",
+  "trainBestE1rm": "Best est. 1RM",
+  "trainBestVolume": "Most volume in a session",
+  "trainStalled": "No new best for",
+  "trainHistory": "History",
+  "trainByGroup": "By group",
+  "trainByMuscle": "By muscle",
+  "trainBodyMap": "Body map",
+  "trainBodyMapEmpty": "Body map: no training in these weeks",
+  "trainWeeklyAverage": "Weekly average",
+  "trainSessionsDone": "Sessions done",
+  "trainBlockVolumeLabel": "Block volume",
+  "trainSessionsAcrossWeeks": "Each session across the weeks",
+  "trainStalls": "Stalls",
+  "trainWeekShort": "Wk {week}",
+  "@trainWeekShort": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "trainSessionsOf": "{done} of {planned}",
+  "@trainSessionsOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "trainBlockVolume": "Block volume so far: {volume} kg",
+  "@trainBlockVolume": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainBlockAgainst": "Block volume {volume} kg against {previous} kg last block ({percent})",
+  "@trainBlockAgainst": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "trainLiveProgress": "live · {percent}%",
+  "@trainLiveProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "trainChartSemantics": "Estimated one-rep max and volume over {count} sessions",
+  "@trainChartSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainMostRepsAt": "Most reps at {load} kg",
+  "@trainMostRepsAt": {
+    "placeholders": {
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "trainWeeksCount": "{count} weeks",
+  "@trainWeeksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainBodyMapSemantics": "Body map. Most work: {muscles}",
+  "@trainBodyMapSemantics": {
+    "placeholders": {
+      "muscles": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetsAndVolume": "{sets} sets · {volume} kg",
+  "@trainSetsAndVolume": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSecondaryNote": "Main muscles count fully; muscles it also works count {percent}%.",
+  "@trainSecondaryNote": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "trainAgainstBlock": "Against {block}",
+  "@trainAgainstBlock": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "trainNoStalls": "Nothing has gone {weeks} weeks without a new best.",
+  "@trainNoStalls": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
   }
 }

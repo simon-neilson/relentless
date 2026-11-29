@@ -29,6 +29,10 @@ abstract final class AppRoutes {
   static const trainBlockNew = '/training/blocks/new';
   static String trainBlock(String id) => '/training/blocks/$id';
 
+  /// The block grid and reports (FR-TRN-16 to FR-TRN-19).
+  static const trainGrid = '/training/grid';
+  static const trainReports = '/training/reports';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';

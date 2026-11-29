@@ -23,9 +23,11 @@ import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
 import '../features/tour/tour_screen.dart';
 import '../features/train/block_builder_screen.dart';
+import '../features/train/block_grid_screen.dart';
 import '../features/train/exercise_edit_screen.dart';
 import '../features/train/exercise_library_screen.dart';
 import '../features/train/live_session_screen.dart';
+import '../features/train/reports_screen.dart';
 import '../features/train/session_summary_screen.dart';
 import '../features/train/train_screen.dart';
 import '../features/tour/tour_seen.dart';
@@ -117,6 +119,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.trainExercise(':id'),
         builder: (_, state) =>
             ExerciseEditScreen(exerciseId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.trainGrid,
+        builder: (_, _) => const BlockGridScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainReports,
+        builder: (_, _) => const ReportsScreen(),
       ),
       GoRoute(
         path: AppRoutes.trainBlockNew,

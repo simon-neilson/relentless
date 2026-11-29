@@ -314,3 +314,234 @@ extension FakeLibrary on FakeBackend {
     });
   }
 }
+
+extension FakeReports on FakeBackend {
+  /// The block grid and reports, with Push as the canvas's Block grid shows it.
+  void serveReports() {
+    Map<String, Object?> cell(
+      int week,
+      String status,
+      num? volume,
+      num? previous,
+      num? pct, {
+      num? progress,
+    }) => {
+      'week': week,
+      'status': status,
+      'workoutId': volume == null ? null : 'w-$week',
+      'occurredOn': volume == null ? null : '2026-11-1$week',
+      'volume': volume,
+      'previousVolume': previous,
+      'percentChange': pct,
+      'progress': progress,
+    };
+    Map<String, Object?> exCell(
+      int week,
+      num? volume,
+      num? pct,
+      List<(num, int)> sets,
+    ) => {
+      'week': week,
+      'volume': volume,
+      'previousVolume': null,
+      'percentChange': pct,
+      'sets': [
+        for (final (l, r) in sets)
+          {'loadEntered': l, 'reps': r, 'kind': 'WORKING'},
+      ],
+    };
+    handlers['GET /api/v1/training/block-grid'] = (_) => FakeBackend.json(200, {
+      'blockId': 'block-1',
+      'name': 'Block 4',
+      'weeks': 4,
+      'status': 'ACTIVE',
+      'sessions': [
+        {
+          'sessionTemplateId': 'push',
+          'name': 'Push',
+          'cells': [
+            cell(1, 'DONE', 5235, 4678, 11.9),
+            cell(2, 'DONE', 5202, 5235, -0.6),
+            cell(3, 'LIVE', 1403, 5202, null, progress: 0.2697),
+            cell(4, 'NOT_DONE', null, null, null),
+          ],
+          'exercises': [
+            {
+              'exerciseId': 'bench',
+              'name': 'Unilateral Bench Machine',
+              'cells': [
+                exCell(1, 2382, 8.9, const []),
+                exCell(2, 2163, -9.2, const [
+                  (98.2, 7),
+                  (88.2, 6),
+                  (78.2, 6),
+                  (68.2, 7),
+                ]),
+                exCell(3, 1403, null, const [(98.2, 8), (88.2, 7)]),
+                exCell(4, null, null, const []),
+              ],
+            },
+          ],
+        },
+        {
+          'sessionTemplateId': 'pull',
+          'name': 'Pull',
+          'cells': [
+            cell(1, 'DONE', 10967, 10308, 6.4),
+            cell(2, 'DONE', 10718, 10967, -2.3),
+            cell(3, 'NOT_DONE', null, null, null),
+            cell(4, 'NOT_DONE', null, null, null),
+          ],
+          'exercises': <Object?>[],
+        },
+      ],
+      'weekTotals': [
+        {
+          'week': 1,
+          'volume': 16202,
+          'previousVolume': null,
+          'percentChange': null,
+          'sessionsDone': 2,
+          'sessionsPlanned': 5,
+        },
+        {
+          'week': 2,
+          'volume': 15920,
+          'previousVolume': 16202,
+          'percentChange': -1.7,
+          'sessionsDone': 2,
+          'sessionsPlanned': 5,
+        },
+        {
+          'week': 3,
+          'volume': 1403,
+          'previousVolume': null,
+          'percentChange': null,
+          'sessionsDone': 0,
+          'sessionsPlanned': 5,
+        },
+        {
+          'week': 4,
+          'volume': 0,
+          'previousVolume': null,
+          'percentChange': null,
+          'sessionsDone': 0,
+          'sessionsPlanned': 5,
+        },
+      ],
+      'blockVolume': 33525,
+      'previousBlockId': null,
+      'previousBlockVolume': null,
+      'blockPercentChange': null,
+      'sessionsDone': 4,
+      'sessionsPlanned': 20,
+    });
+    handlers['GET /api/v1/training/reports/exercises/ex-bench'] = (_) =>
+        FakeBackend.json(200, {
+          'exerciseId': 'ex-bench',
+          'name': 'Unilateral Bench Machine',
+          'weightRule': 'AS_SHOWN',
+          'history': [
+            {
+              'workoutId': 'w-1',
+              'occurredOn': '2026-11-15',
+              'sessionName': 'Push',
+              'weekNo': 1,
+              'sets': [
+                {'loadEntered': 108.2, 'reps': 5, 'kind': 'WORKING'},
+              ],
+              'topLoad': 108.2,
+              'bestE1rm': 126.23,
+              'volume': 2382.4,
+            },
+            {
+              'workoutId': 'w-2',
+              'occurredOn': '2026-11-22',
+              'sessionName': 'Push',
+              'weekNo': 2,
+              'sets': [
+                {'loadEntered': 98.2, 'reps': 7, 'kind': 'WORKING'},
+              ],
+              'topLoad': 98.2,
+              'bestE1rm': 121.11,
+              'volume': 2163.2,
+            },
+          ],
+          'bestSets': <Object?>[],
+          'records': {
+            'heaviestLoad': 108.2,
+            'bestE1rm': 126.23,
+            'bestVolume': 2382.4,
+            'mostRepsAtLoad': [
+              {'load': 98.2, 'reps': 7, 'occurredOn': '2026-11-22'},
+            ],
+          },
+          'stallWeeks': 1,
+        });
+    Map<String, Object?> row(
+      String key,
+      String name,
+      String group,
+      num volume,
+    ) => {
+      'key': key,
+      'name': name,
+      'groupKey': group,
+      'sets': [4],
+      'volume': [volume],
+      'averageWeeklySets': 4,
+      'averageWeeklyVolume': volume,
+    };
+    handlers['GET /api/v1/training/reports/muscles'] = (request) {
+      final group = request.options.queryParameters['by'] == 'group';
+      return FakeBackend.json(200, {
+        'by': group ? 'group' : 'muscle',
+        'weeks': ['2026-11-23'],
+        'rows': group
+            ? [
+                row('chest', 'Chest', 'chest', 2163.2),
+                row('arms', 'Arms', 'arms', 1081.6),
+              ]
+            : [
+                row('mid_chest', 'Mid chest', 'chest', 2163.2),
+                row('triceps', 'Triceps', 'arms', 1081.6),
+              ],
+        'bodyMap': [
+          {'muscleKey': 'mid_chest', 'intensity': 1.0},
+          {'muscleKey': 'triceps', 'intensity': 0.5},
+        ],
+        'secondaryWeight': 0.5,
+      });
+    };
+    handlers['GET /api/v1/training/reports/sessions'] = (_) =>
+        FakeBackend.json(200, {
+          'blockId': 'block-1',
+          'blockName': 'Block 4',
+          'sessions': [
+            {
+              'name': 'Push',
+              'weeks': [
+                {'week': 1, 'volume': 5235, 'percentChange': 11.9},
+                {'week': 2, 'volume': 5202, 'percentChange': -0.6},
+                {'week': 3, 'volume': null, 'percentChange': null},
+              ],
+            },
+          ],
+          'blockVolume': 33525,
+          'previousBlockId': 'block-3',
+          'previousBlockName': 'Block 3',
+          'previousBlockVolume': 31000,
+          'blockPercentChange': 8.1,
+          'sessionsDone': 4,
+          'sessionsPlanned': 20,
+          'stallWeeks': 3,
+          'stalls': [
+            {
+              'exerciseId': 'ex-bench',
+              'name': 'Unilateral Bench Machine',
+              'weeks': 3,
+            },
+          ],
+        });
+  }
+}

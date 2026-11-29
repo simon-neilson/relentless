@@ -214,6 +214,16 @@ class TrainScreen extends ConsumerWidget {
                 ref.invalidate(nextSessionProvider);
               }),
               _Link(
+                LucideIcons.table,
+                l10n.trainBlockGrid,
+                () => context.push(AppRoutes.trainGrid),
+              ),
+              _Link(
+                LucideIcons.chartLine,
+                l10n.trainReports,
+                () => context.push(AppRoutes.trainReports),
+              ),
+              _Link(
                 LucideIcons.dumbbell,
                 l10n.trainExercises,
                 () => context.push(AppRoutes.trainLibrary),

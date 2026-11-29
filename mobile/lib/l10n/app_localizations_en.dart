@@ -1690,4 +1690,157 @@ class AppLocalizationsEn extends AppLocalizations {
   String trainToReview(int count) {
     return '$count exercises are proposals. Check their muscles, rule and step once.';
   }
+
+  @override
+  String get trainBlockGrid => 'Block grid';
+
+  @override
+  String get trainGridSubtitle => 'Volume (kg) · % vs the previous week';
+
+  @override
+  String get trainColumnExercise => 'Exercise';
+
+  @override
+  String get trainBlockTotal => 'Block total';
+
+  @override
+  String get trainNotDone => 'not done';
+
+  @override
+  String get trainGridLegend =>
+      '▲ up on the previous week · ▼ down · week 1 compares with the last block. Scroll sideways for later weeks; tap a session for its exercises.';
+
+  @override
+  String get trainReports => 'Reports';
+
+  @override
+  String get trainByExerciseTab => 'Exercise';
+
+  @override
+  String get trainByMuscleTab => 'Muscles';
+
+  @override
+  String get trainBySessionTab => 'Sessions';
+
+  @override
+  String get trainExercise => 'Exercise';
+
+  @override
+  String get trainOverTime => 'Over time';
+
+  @override
+  String get trainE1rm => 'Est. 1RM';
+
+  @override
+  String get trainVolume => 'Volume';
+
+  @override
+  String get trainRecordsLabel => 'Records';
+
+  @override
+  String get trainHeaviest => 'Heaviest';
+
+  @override
+  String get trainBestE1rm => 'Best est. 1RM';
+
+  @override
+  String get trainBestVolume => 'Most volume in a session';
+
+  @override
+  String get trainStalled => 'No new best for';
+
+  @override
+  String get trainHistory => 'History';
+
+  @override
+  String get trainByGroup => 'By group';
+
+  @override
+  String get trainByMuscle => 'By muscle';
+
+  @override
+  String get trainBodyMap => 'Body map';
+
+  @override
+  String get trainBodyMapEmpty => 'Body map: no training in these weeks';
+
+  @override
+  String get trainWeeklyAverage => 'Weekly average';
+
+  @override
+  String get trainSessionsDone => 'Sessions done';
+
+  @override
+  String get trainBlockVolumeLabel => 'Block volume';
+
+  @override
+  String get trainSessionsAcrossWeeks => 'Each session across the weeks';
+
+  @override
+  String get trainStalls => 'Stalls';
+
+  @override
+  String trainWeekShort(int week) {
+    return 'Wk $week';
+  }
+
+  @override
+  String trainSessionsOf(int done, int planned) {
+    return '$done of $planned';
+  }
+
+  @override
+  String trainBlockVolume(String volume) {
+    return 'Block volume so far: $volume kg';
+  }
+
+  @override
+  String trainBlockAgainst(String volume, String previous, String percent) {
+    return 'Block volume $volume kg against $previous kg last block ($percent)';
+  }
+
+  @override
+  String trainLiveProgress(int percent) {
+    return 'live · $percent%';
+  }
+
+  @override
+  String trainChartSemantics(int count) {
+    return 'Estimated one-rep max and volume over $count sessions';
+  }
+
+  @override
+  String trainMostRepsAt(String load) {
+    return 'Most reps at $load kg';
+  }
+
+  @override
+  String trainWeeksCount(int count) {
+    return '$count weeks';
+  }
+
+  @override
+  String trainBodyMapSemantics(String muscles) {
+    return 'Body map. Most work: $muscles';
+  }
+
+  @override
+  String trainSetsAndVolume(String sets, String volume) {
+    return '$sets sets · $volume kg';
+  }
+
+  @override
+  String trainSecondaryNote(String percent) {
+    return 'Main muscles count fully; muscles it also works count $percent%.';
+  }
+
+  @override
+  String trainAgainstBlock(String block) {
+    return 'Against $block';
+  }
+
+  @override
+  String trainNoStalls(int weeks) {
+    return 'Nothing has gone $weeks weeks without a new best.';
+  }
 }
