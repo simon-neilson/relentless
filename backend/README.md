@@ -76,6 +76,21 @@ This runs everything CI runs on the backend:
 - **Integration tests.** These start a real Postgres 18 in Docker (Testcontainers), set up by the same script as `docker compose`, and call the API through MockMvc with real tokens. They cover the auth flows (including refresh-token reuse), cross-user isolation, consents, settings, export, deletion, and a check that logs contain no personal data.
 - **Formatting**, with Spotless and Palantir Java Format. Run `./mvnw spotless:apply` to fix it.
 - **SpotBugs with FindSecBugs.** Accepted exceptions, each with its reason, are in [`spotbugs-exclude.xml`](spotbugs-exclude.xml).
+- **The OpenAPI spec check.** The code's spec must match the committed [`openapi.json`](openapi.json). See below.
+
+### The OpenAPI spec
+
+[`openapi.json`](openapi.json) is the API contract, committed so that every API change shows up in review as a diff. Generate the Flutter client from this file too, rather than from a copy, so there's only one spec.
+
+[`OpenApiSpecIntegrationTest`](src/test/java/app/relentless/OpenApiSpecIntegrationTest.java) fetches `/v3/api-docs`, writes it in a stable form (keys sorted, two-space indents), and fails if the result differs from the committed file. It always saves what the code produces to `target/openapi.json`, so you can diff the two.
+
+When you change the API on purpose, regenerate the file and commit it with your change:
+
+```bash
+./mvnw test -Dtest=OpenApiSpecIntegrationTest -Dopenapi.update=true
+```
+
+If two handler methods share a name (two `get` methods, say), give each an explicit `@Operation(operationId = ...)`. Otherwise springdoc numbers them in whatever order it finds them, and the names in the spec and the client change at random. `ApiSurfaceIntegrationTest` catches this.
 
 ## Configuration
 

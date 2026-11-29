@@ -3,6 +3,8 @@ package app.relentless;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.support.IntegrationTest;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
@@ -46,6 +48,22 @@ class ApiSurfaceIntegrationTest extends IntegrationTest {
                 .as("every request and response type has its own schema")
                 .contains("ConsentsResponse", "SettingsResponse", "SettingValue", "ProfileResponse", "TokenResponse");
         assertThat(api.text(result)).doesNotContain("CurrentUser");
+    }
+
+    @Test
+    void everyOperationHasItsOwnName() {
+        JsonNode paths = api.body(api.get("/v3/api-docs", null)).get("paths");
+        List<String> operationIds = new ArrayList<>();
+        paths.forEach(path -> path.forEach(
+                operation -> operationIds.add(operation.get("operationId").stringValue())));
+
+        // When two handler methods share a name, springdoc numbers them (get, get_1, get_2) in the
+        // order it finds them. The names would then change at random in openapi.json and in the
+        // Flutter client generated from it.
+        assertThat(operationIds)
+                .as("clashing method names need an explicit @Operation(operationId = ...)")
+                .doesNotHaveDuplicates()
+                .noneMatch(id -> id.matches(".*_\\d+"));
     }
 
     @Test
