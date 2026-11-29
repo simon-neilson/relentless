@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/health_connect/sync/health_connect_screen.dart';
+import 'package:relentless/features/log/measurement_types_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coach/section_screen.dart';
 import 'package:relentless/features/coach/your_coach_screen.dart';
@@ -162,5 +164,22 @@ void main() {
       expect(find.byType(YourCoachScreen), findsOneWidget);
       expect(backend.sentTo(_getSections), hasLength(1));
     });
+  });
+
+  testWidgets('measurement definitions and connected data open from here '
+      '(§7.4 Your coach)', (tester) async {
+    await openYourCoach(tester);
+
+    await tester.scrollUntilVisible(find.text('Connected data'), 200);
+    await tester.tap(find.text('Measurement definitions'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MeasurementTypesScreen), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Connected data'));
+    // Health Connect's screen keeps a progress spinner going.
+    await tester.settle();
+    expect(find.byType(HealthConnectScreen), findsOneWidget);
   });
 }

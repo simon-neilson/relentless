@@ -1176,6 +1176,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainDone => 'Done';
 
   @override
+  String get trainCoachReview => 'Coach\'s review';
+
+  @override
   String get trainDropSet => 'Drop set';
 
   @override
@@ -4349,6 +4352,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachBriefingTitle => 'Today\'s briefing';
+
+  @override
+  String get todayCoachRead => 'Read the briefing';
+
+  @override
+  String get todayCoachUnwritten =>
+      'Your coach writes today\'s briefing when you open Coach.';
+
+  @override
+  String get todayCoachOpen => 'Open Coach';
+
+  @override
+  String get coachMeasurementDefinitions => 'Measurement definitions';
+
+  @override
+  String get coachMeasurementDefinitionsDetail =>
+      'What each measurement is and how you take it';
+
+  @override
+  String get coachConnectedData => 'Connected data';
+
+  @override
+  String get coachConnectedDataDetail =>
+      'Health Connect permissions and sync status';
 
   @override
   String get coachBriefingLoading => 'Getting today\'s briefing…';

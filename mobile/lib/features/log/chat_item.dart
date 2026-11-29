@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../coaching/coach_output_view.dart';
 import 'chat_widgets.dart';
 import 'day_data.dart';
 import 'draft_review_sheet.dart';
@@ -55,6 +56,14 @@ class ChatItemTile extends ConsumerWidget {
         onRetry: () => chat.retry(item),
       ),
       CoachSaid(:final text) => CoachBubble(text: text),
+      CoachReacted(:final output) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CoachBadge(),
+          const SizedBox(width: TokenSpace.s10),
+          Expanded(child: CoachOutputView(output: output)),
+        ],
+      ),
       AppliedCard(:final applied, :final undone) => AppliedCardView(
         applied: applied,
         undone: undone,

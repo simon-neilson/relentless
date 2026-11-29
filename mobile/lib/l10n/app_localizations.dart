@@ -2134,6 +2134,12 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get trainDone;
 
+  /// No description provided for @trainCoachReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach\'s review'**
+  String get trainCoachReview;
+
   /// No description provided for @trainDropSet.
   ///
   /// In en, this message translates to:
@@ -7516,6 +7522,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today\'s briefing'**
   String get coachBriefingTitle;
+
+  /// No description provided for @todayCoachRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the briefing'**
+  String get todayCoachRead;
+
+  /// No description provided for @todayCoachUnwritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach writes today\'s briefing when you open Coach.'**
+  String get todayCoachUnwritten;
+
+  /// No description provided for @todayCoachOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Coach'**
+  String get todayCoachOpen;
+
+  /// No description provided for @coachMeasurementDefinitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement definitions'**
+  String get coachMeasurementDefinitions;
+
+  /// No description provided for @coachMeasurementDefinitionsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'What each measurement is and how you take it'**
+  String get coachMeasurementDefinitionsDetail;
+
+  /// No description provided for @coachConnectedData.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected data'**
+  String get coachConnectedData;
+
+  /// No description provided for @coachConnectedDataDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect permissions and sync status'**
+  String get coachConnectedDataDetail;
 
   /// No description provided for @coachBriefingLoading.
   ///

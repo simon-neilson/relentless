@@ -15,12 +15,13 @@ import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../coaching/live_run.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
 
 /// The finished session (FR-TRN-13, FR-TRN-14): volume against last time,
-/// duration, sets and calories, each exercise against last time, and the
-/// personal records.
+/// duration, sets and calories, each exercise against last time, the
+/// personal records, and the coach's review (FR-COACH-03).
 class SessionSummaryScreen extends ConsumerWidget {
   const SessionSummaryScreen({super.key, required this.workoutId});
 
@@ -333,6 +334,10 @@ class _Summary extends StatelessWidget {
                   ),
                 ),
               ],
+              if (workout.id case final id?) ...[
+                const SizedBox(height: 12),
+                _SessionReview(workoutId: id),
+              ],
             ],
           ),
         ),
@@ -511,6 +516,43 @@ class _Card extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [SectionLabel(label), ...children],
       ),
+    );
+  }
+}
+
+/// The coach's review of the session (FR-COACH-03), written as the summary
+/// opens and streamed in. Opening the summary again shows the same review.
+class _SessionReview extends ConsumerStatefulWidget {
+  const _SessionReview({required this.workoutId});
+
+  final String workoutId;
+
+  @override
+  ConsumerState<_SessionReview> createState() => _SessionReviewState();
+}
+
+class _SessionReviewState extends ConsumerState<_SessionReview> {
+  late Stream<CoachRun> _run = _start();
+
+  Stream<CoachRun> _start({bool regenerate = false}) => follow(
+    ref
+        .read(coachStreamsProvider)
+        .sessionReview(widget.workoutId, regenerate: regenerate),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _Card(
+      label: l10n.trainCoachReview,
+      children: [
+        const SizedBox(height: 8),
+        LiveRun(
+          key: ObjectKey(_run),
+          run: _run,
+          onRetry: () => setState(() => _run = _start()),
+        ),
+      ],
     );
   }
 }
