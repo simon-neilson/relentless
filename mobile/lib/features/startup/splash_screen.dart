@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/brand_mark.dart';
 import 'app_startup.dart';
+import 'splash_handover.dart';
 
 /// The animated splash on a cold start (NFR-UX-07, DESIGN.md §5).
 ///
@@ -32,6 +33,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   bool _handoverDue = false;
   bool _hapticDone = false;
   bool _left = false;
+  final _ringKey = GlobalKey();
 
   @override
   void initState() {
@@ -79,6 +81,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     if (_left || !_handoverDue || !mounted) return;
     if (ref.read(appStartupProvider) case AsyncData(:final value)) {
       _left = true;
+      // The welcome tour picks the ring up from here.
+      final ring = _ringKey.currentContext?.findRenderObject() as RenderBox?;
+      ref
+          .read(splashHandoverProvider.notifier)
+          .leave(
+            ring: ring == null
+                ? null
+                : ring.localToGlobal(Offset.zero) & ring.size,
+          );
       context.go(value);
     }
   }
@@ -110,6 +121,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SizedBox.square(
+                        key: _ringKey,
                         dimension: 132,
                         child: Stack(
                           alignment: Alignment.center,

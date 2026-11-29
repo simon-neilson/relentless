@@ -1,0 +1,264 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/auth/register_screen.dart';
+import 'package:relentless/features/auth/sign_in_screen.dart';
+import 'package:relentless/features/consent/consent_screen.dart';
+import 'package:relentless/features/shell/app_shell.dart';
+import 'package:relentless/features/tour/tour_screen.dart';
+import 'package:relentless/ui/gradient_button.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+
+void main() {
+  group('welcome tour (FR-ACC-08)', () {
+    testWidgets('shows on the first launch, one step at a time', (
+      tester,
+    ) async {
+      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+
+      expect(find.byType(TourScreen), findsOneWidget);
+      expect(find.text('Welcome to Relentless'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 1 of 2'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.settle();
+      expect(find.text('Your data stays yours'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 2 of 2'), findsOneWidget);
+
+      await tester.tap(find.text('Back'));
+      await tester.settle();
+      expect(find.text('Welcome to Relentless'), findsOneWidget);
+    });
+
+    testWidgets('only shows the steps that are switched on', (tester) async {
+      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+
+      // Steps for later milestones are off in M2.
+      await tester.tap(find.text('Next'));
+      await tester.settle();
+      expect(find.text('Get started'), findsOneWidget);
+      expect(find.text('I already have an account'), findsOneWidget);
+    });
+
+    testWidgets(
+      'Get started goes to registration, and the tour is not shown again',
+      (tester) async {
+        await tester.pumpApp(tourSeen: false, signedIn: false);
+        await tester.skipSplash();
+        await tester.tap(find.text('Next'));
+        await tester.settle();
+
+        await tester.tap(find.text('Get started'));
+        await tester.settle();
+
+        expect(find.byType(RegisterScreen), findsOneWidget);
+        await tester.tap(find.text('Already have an account? Sign in'));
+        await tester.settle();
+        expect(find.byType(SignInScreen), findsOneWidget);
+        expect(find.byType(TourScreen), findsNothing);
+      },
+    );
+
+    testWidgets('Skip ends it at once, from any step', (tester) async {
+      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Skip'));
+      await tester.settle();
+
+      expect(find.byType(RegisterScreen), findsOneWidget);
+    });
+
+    testWidgets('the first step has a Sign in link for returning users', (
+      tester,
+    ) async {
+      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Sign in'));
+      await tester.settle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('makes no network calls', (tester) async {
+      final backend = await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+      backend.requests.clear();
+
+      await tester.tap(find.text('Next'));
+      await tester.settle();
+      await tester.tap(find.text('Back'));
+      await tester.settle();
+
+      expect(backend.requests, isEmpty);
+    });
+  });
+
+  group('sign-in (FR-ACC-01, FR-ACC-02)', () {
+    testWidgets('a phone that has seen the tour opens at sign-in', (
+      tester,
+    ) async {
+      await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets("shows the server's reason when sign-in fails", (tester) async {
+      await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+
+      await tester.enterText(
+        find.bySemanticsLabel('Email'),
+        'someone@example.test',
+      );
+      await tester.enterText(
+        find.bySemanticsLabel('Password'),
+        'not-the-password',
+      );
+      await tester.tap(find.text('Sign in').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('The email or password is incorrect.'), findsOneWidget);
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('checks the fields before calling the server', (tester) async {
+      final backend = await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Sign in').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter your email address'), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/auth/login'), isEmpty);
+    });
+
+    testWidgets(
+      'signing in goes to consent, then to Today once all four are given',
+      (tester) async {
+        final backend = await tester.pumpApp(
+          signedIn: false,
+          consentsComplete: false,
+        );
+        await tester.skipSplash();
+
+        await tester.enterText(
+          find.bySemanticsLabel('Email'),
+          'someone@example.test',
+        );
+        await tester.enterText(
+          find.bySemanticsLabel('Password'),
+          FakeBackend.goodPassword,
+        );
+        await tester.tap(find.text('Sign in').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(ConsentScreen), findsOneWidget);
+
+        for (final consent in [
+          'Terms of use',
+          'Privacy notice',
+          'Store my health information',
+          'Use AI coaching from Anthropic',
+        ]) {
+          await tester.tapText(consent);
+        }
+        await tester.tapText('Agree and continue');
+
+        expect(find.byType(AppShell), findsOneWidget);
+        final decisions =
+            (backend.sentTo('POST /api/v1/me/consents').single.body!
+                    as Map)['decisions']
+                as List;
+        expect(decisions, [
+          for (final kind in [
+            'TERMS',
+            'PRIVACY',
+            'HEALTH_DATA',
+            'AI_PROCESSING',
+          ])
+            {'action': 'GRANT', 'kind': kind, 'version': 1},
+        ]);
+      },
+    );
+  });
+
+  group('registration (FR-ACC-01)', () {
+    Future<void> fillIn(
+      WidgetTester tester, {
+      required String inviteCode,
+    }) async {
+      await tester.enterText(find.bySemanticsLabel('Invite code'), inviteCode);
+      await tester.enterText(
+        find.bySemanticsLabel('Email'),
+        'someone@example.test',
+      );
+      await tester.enterText(
+        find.bySemanticsLabel('Password'),
+        'a-long-enough-password',
+      );
+      await tester.tapText('Create account');
+    }
+
+    testWidgets(
+      'sends the invite code and the phone’s timezone, then asks for consent',
+      (tester) async {
+        final backend = await tester.pumpApp(
+          tourSeen: false,
+          signedIn: false,
+          consentsComplete: false,
+        );
+        await tester.skipSplash();
+        await tester.tap(find.text('Skip'));
+        await tester.pumpAndSettle();
+
+        await fillIn(tester, inviteCode: FakeBackend.goodInviteCode);
+
+        expect(find.byType(ConsentScreen), findsOneWidget);
+        final sent =
+            backend.sentTo('POST /api/v1/auth/register').single.body! as Map;
+        expect(sent['inviteCode'], FakeBackend.goodInviteCode);
+        expect(sent['timezone'], 'Australia/Sydney');
+        expect(sent.containsKey('preferredName'), isFalse);
+      },
+    );
+
+    testWidgets('a bad invite code keeps you here with the reason', (
+      tester,
+    ) async {
+      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+      await tester.tap(find.text('Skip'));
+      await tester.settle();
+
+      await fillIn(tester, inviteCode: 'NOT-A-CODE');
+
+      expect(
+        find.text('The invite code is invalid or has expired.'),
+        findsOneWidget,
+      );
+      expect(find.byType(RegisterScreen), findsOneWidget);
+    });
+  });
+
+  testWidgets('consent waits until all four are ticked', (tester) async {
+    await tester.pumpApp(consentsComplete: false);
+    await tester.skipSplash();
+    expect(find.byType(ConsentScreen), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Agree and continue'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
+    GradientButton agree() => tester.widget(find.byType(GradientButton));
+    expect(agree().onPressed, isNull);
+
+    await tester.tapText('Terms of use');
+    expect(agree().onPressed, isNull);
+  });
+}

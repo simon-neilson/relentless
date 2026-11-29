@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
@@ -15,11 +16,32 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final rows = [
-      (LucideIcons.sparkles, l10n.profileYourCoach, 'M3'),
-      (LucideIcons.settings, l10n.profileSettings, 'M2'),
-      (LucideIcons.shieldCheck, l10n.profileDataPrivacy, 'M2'),
-      (LucideIcons.chartColumn, l10n.profileUsage, 'M8'),
+    // Each row opens its screen, or says which milestone builds it.
+    final rows = <(IconData, String, {String? route, String? milestone})>[
+      (
+        LucideIcons.sparkles,
+        l10n.profileYourCoach,
+        route: null,
+        milestone: 'M3',
+      ),
+      (
+        LucideIcons.settings,
+        l10n.profileSettingsTitle,
+        route: AppRoutes.settings,
+        milestone: null,
+      ),
+      (
+        LucideIcons.shieldCheck,
+        l10n.profileDataPrivacy,
+        route: null,
+        milestone: 'M2',
+      ),
+      (
+        LucideIcons.chartColumn,
+        l10n.profileUsage,
+        route: null,
+        milestone: 'M8',
+      ),
     ];
     return ScreenBackground(
       child: Scaffold(
@@ -44,19 +66,20 @@ class ProfileScreen extends StatelessWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  for (final (index, (icon, title, milestone))
+                  for (final (index, (icon, title, :route, :milestone))
                       in rows.indexed) ...[
                     if (index > 0) const Divider(height: 1),
                     ListTile(
-                      enabled: false,
-                      leading: Icon(icon, color: TokenColors.textMuted),
-                      title: Text(title, style: TokenText.title),
-                      subtitle: Text(
-                        l10n.comingIn(milestone),
-                        style: TokenText.bodyS.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
+                      enabled: route != null,
+                      onTap: route == null ? null : () => context.push(route),
+                      leading: Icon(icon),
+                      title: Text(title),
+                      subtitle: milestone == null
+                          ? null
+                          : Text(l10n.comingIn(milestone)),
+                      trailing: route == null
+                          ? null
+                          : const Icon(LucideIcons.chevronRight),
                     ),
                   ],
                 ],

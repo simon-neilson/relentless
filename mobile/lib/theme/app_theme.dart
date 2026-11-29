@@ -67,9 +67,89 @@ abstract final class AppTheme {
         color: TokenColors.borderGlass,
         thickness: TokenColors.borderGlassWidth,
       ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: TokenColors.surfacePill,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: TokenSpace.s16,
+          vertical: TokenSpace.s16,
+        ),
+        labelStyle: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        floatingLabelStyle: TokenText.bodyS.copyWith(
+          color: TokenColors.accentLight,
+        ),
+        hintStyle: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        helperStyle: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        errorStyle: TokenText.caption.copyWith(color: TokenColors.statusError),
+        border: _inputBorder(TokenColors.borderGlass),
+        enabledBorder: _inputBorder(TokenColors.borderGlass),
+        focusedBorder: _inputBorder(TokenColors.accentLight),
+        errorBorder: _inputBorder(TokenColors.statusError),
+        focusedErrorBorder: _inputBorder(TokenColors.statusError),
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: TokenColors.accentLight,
+        selectionColor: TokenColors.userBubbleFill,
+        selectionHandleColor: TokenColors.accentLight,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: TokenColors.accentLight,
+          textStyle: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
+          minimumSize: const Size.square(TokenLayout.minTouchTarget),
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? TokenColors.accentBlue
+              : Colors.transparent,
+        ),
+        checkColor: const WidgetStatePropertyAll(TokenColors.textPrimary),
+        side: const BorderSide(color: TokenColors.textMuted, width: 1.5),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? TokenColors.textPrimary
+              : TokenColors.textMuted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? TokenColors.accentBlue
+              : TokenColors.surfaceTrack,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(
+          TokenColors.borderGlass,
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: TokenColors.textMuted,
+        textColor: TokenColors.textPrimary,
+        titleTextStyle: TokenText.title,
+        subtitleTextStyle: TokenText.bodyS.copyWith(
+          color: TokenColors.textMuted,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: TokenColors.bgGlow,
+        contentTextStyle: TokenText.bodyS.copyWith(
+          color: TokenColors.textPrimary,
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: TokenColors.bgBase,
+        showDragHandle: true,
+      ),
       // Depth comes from glass and glow, not shadows (DESIGN.md §3).
       shadowColor: Colors.transparent,
       splashFactory: InkRipple.splashFactory,
     );
   }
+
+  static OutlineInputBorder _inputBorder(Color colour) => OutlineInputBorder(
+    borderRadius: const BorderRadius.all(Radius.circular(TokenRadius.tile)),
+    borderSide: BorderSide(color: colour, width: TokenColors.borderGlassWidth),
+  );
 }

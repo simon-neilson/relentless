@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'core/device_store.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Draw behind the status and navigation bars, with light icons on the dark theme.
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -18,5 +19,13 @@ void main() {
     ),
   );
 
-  runApp(const ProviderScope(child: RelentlessApp()));
+  // A few small flags, read before the first frame so routing never waits.
+  final deviceStore = await openDeviceStore();
+
+  runApp(
+    ProviderScope(
+      overrides: [deviceStoreProvider.overrideWithValue(deviceStore)],
+      child: const RelentlessApp(),
+    ),
+  );
 }

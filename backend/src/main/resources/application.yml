@@ -51,6 +51,8 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+  # Document responses as JSON instead of */*, so the generated Flutter client decodes them.
+  default-produces-media-type: application/json
   swagger-ui:
     path: /swagger-ui.html
 

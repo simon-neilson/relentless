@@ -17,8 +17,8 @@ android {
     defaultConfig {
         // SPEC D17.
         applicationId = "app.relentless"
-        // Android 8: Health Connect's minimum (SPEC §4.14), and adaptive icons.
-        minSdk = 26
+        // Android 9: the oldest Android that runs Health Connect (SPEC §4.14).
+        minSdk = 28
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

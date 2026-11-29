@@ -1,8 +1,80 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/api/api_providers.dart';
 import 'package:relentless/app.dart';
+import 'package:relentless/core/device_store.dart';
+import 'package:relentless/core/device_timezone.dart';
+import 'package:relentless/features/auth/session.dart';
+import 'package:relentless/features/auth/token_store.dart';
+import 'package:relentless/features/lock/device_auth.dart';
 import 'package:relentless/features/startup/app_startup.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'fake_backend.dart';
+import 'fake_device_auth.dart';
+
+/// Tokens as if someone signed in a moment ago.
+AuthTokens freshTokens({
+  String access = 'access-0',
+  String refresh = 'refresh-0',
+}) {
+  final now = DateTime.now();
+  return AuthTokens(
+    accessToken: access,
+    accessExpiresAt: now.add(const Duration(minutes: 15)),
+    refreshToken: refresh,
+    refreshExpiresAt: now.add(const Duration(days: 30)),
+  );
+}
+
+/// Sets up the phone's storage: the flags in shared preferences, and tokens
+/// in secure storage when [signedIn].
+Future<SharedPreferencesWithCache> phoneStorage({
+  bool tourSeen = true,
+  bool signedIn = true,
+  bool consentsComplete = true,
+}) async {
+  FlutterSecureStorage.setMockInitialValues({
+    if (signedIn) 'auth.tokens': jsonEncode(freshTokens().toJson()),
+  });
+  SharedPreferencesAsyncPlatform.instance =
+      InMemorySharedPreferencesAsync.withData({
+        if (tourSeen) DeviceKeys.tourSeen: true,
+        if (consentsComplete) DeviceKeys.consentsComplete: true,
+      });
+  return SharedPreferencesWithCache.create(
+    cacheOptions: const SharedPreferencesWithCacheOptions(
+      allowList: DeviceKeys.all,
+    ),
+  );
+}
+
+/// The app's providers, wired to the fakes.
+List<Override> fakeOverrides({
+  required SharedPreferencesWithCache store,
+  required FakeBackend backend,
+  required FakeDeviceAuth deviceAuth,
+  Future<String>? startup,
+}) => [
+  deviceStoreProvider.overrideWithValue(store),
+  dioProvider.overrideWith(
+    (ref) => buildDio(
+      tokens: ref.watch(tokenStoreProvider),
+      onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
+      adapter: backend,
+    ),
+  ),
+  deviceAuthProvider.overrideWithValue(deviceAuth),
+  deviceTimezoneProvider.overrideWith((ref) async => 'Australia/Sydney'),
+  if (startup != null) appStartupProvider.overrideWith((ref) => startup),
+];
 
 extension AppHarness on WidgetTester {
   /// A 393 × 851 point phone screen at 2×, about the size of a Galaxy S phone.
@@ -12,25 +84,71 @@ extension AppHarness on WidgetTester {
     addTearDown(view.reset);
   }
 
-  /// Starts the whole app at the splash. Start-up finishes with [startup], or
-  /// goes to the destination it gives straight away.
-  Future<void> pumpApp({Future<String>? startup, String? destination}) async {
+  /// Starts the whole app at the splash, against a fake backend.
+  ///
+  /// By default someone is signed in, has seen the tour and given every
+  /// consent, and the app lock is off. The real start-up runs, unless
+  /// [startup] stands in for it.
+  Future<FakeBackend> pumpApp({
+    bool tourSeen = true,
+    bool signedIn = true,
+    bool consentsComplete = true,
+    bool lockEnabled = false,
+    FakeBackend? backend,
+    FakeDeviceAuth? deviceAuth,
+    Future<String>? startup,
+  }) async {
+    final fake =
+        backend ??
+        FakeBackend(
+          consentsComplete: consentsComplete,
+          lockEnabled: lockEnabled,
+        );
+    final store = await phoneStorage(
+      tourSeen: tourSeen,
+      signedIn: signedIn,
+      consentsComplete: consentsComplete,
+    );
+    if (lockEnabled) await store.setBool(DeviceKeys.appLockEnabled, true);
     await pumpWidget(
       ProviderScope(
-        overrides: [
-          if (startup != null)
-            appStartupProvider.overrideWith((ref) => startup)
-          else if (destination != null)
-            appStartupProvider.overrideWith((ref) async => destination),
-        ],
+        overrides: fakeOverrides(
+          store: store,
+          backend: fake,
+          deviceAuth: deviceAuth ?? FakeDeviceAuth(),
+          startup: startup,
+        ),
         child: const RelentlessApp(),
       ),
     );
+    return fake;
   }
 
-  /// Taps the splash to skip it and waits for the app to appear.
+  /// Taps the splash to skip it and waits for what comes next.
   Future<void> skipSplash() async {
+    // Let start-up finish: it talks to the fake backend.
+    await pump();
     await tapAt(view.physicalSize.center(Offset.zero) / view.devicePixelRatio);
-    await pumpAndSettle();
+    await settle();
+  }
+
+  /// Lets transitions finish. Unlike pumpAndSettle, this copes with screens
+  /// that loop an animation, such as the welcome tour.
+  Future<void> settle() async {
+    for (var i = 0; i < 12; i++) {
+      await pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Scrolls the screen's list until [text] is built and visible, then taps it.
+  Future<void> tapText(String text) async {
+    final target = find.text(text);
+    await scrollUntilVisible(
+      target,
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tap(target);
+    await settle();
   }
 }

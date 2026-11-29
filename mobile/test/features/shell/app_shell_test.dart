@@ -1,12 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
-import 'package:relentless/routing/app_routes.dart';
 
 import '../../helpers/app_harness.dart';
 
 void main() {
   testWidgets('the bottom bar has the five tabs in order', (tester) async {
-    await tester.pumpApp(destination: AppRoutes.today);
+    await tester.pumpApp();
     await tester.skipSplash();
 
     final labels = ['Today', 'Log', 'Train', 'Trends', 'Coach'];
@@ -19,7 +18,7 @@ void main() {
   });
 
   testWidgets('tapping a tab shows it', (tester) async {
-    await tester.pumpApp(destination: AppRoutes.today);
+    await tester.pumpApp();
     await tester.skipSplash();
     expect(find.text('COMING IN M6'), findsOneWidget);
 
@@ -31,7 +30,7 @@ void main() {
   });
 
   testWidgets('the avatar opens Profile, and back returns', (tester) async {
-    await tester.pumpApp(destination: AppRoutes.today);
+    await tester.pumpApp();
     await tester.skipSplash();
 
     await tester.tap(find.bySemanticsLabel('Profile'));

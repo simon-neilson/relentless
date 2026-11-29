@@ -1,5 +1,7 @@
 package app.relentless
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// A FragmentActivity, because the biometric prompt (local_auth) and Health Connect's
+// permission screen both need one.
+class MainActivity : FlutterFragmentActivity()

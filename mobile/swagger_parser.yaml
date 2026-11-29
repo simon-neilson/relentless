@@ -1,0 +1,18 @@
+# Generates the API client in lib/api/generated/ from the backend's committed OpenAPI spec
+# (SPEC §8.2). Regenerate after the spec changes: dart run swagger_parser
+swagger_parser:
+  schema_path: ../backend/openapi.json
+  output_directory: lib/api/generated
+  generation:
+    root_api_class_name: RelentlessApi
+    # Plain Dio calls and plain model classes: no build_runner step.
+    http_client: dio
+    serializer: plain
+    # Name methods after the HTTP method and path, such as getMeConsents and postAuthLogin.
+    # Some operation ids (export, delete, record) are Dart keywords or too vague on their own.
+    use_path_for_method_names: true
+    naming:
+      replace_rules:
+        - target: methods
+          pattern: 'ApiV1'
+          replacement: ''

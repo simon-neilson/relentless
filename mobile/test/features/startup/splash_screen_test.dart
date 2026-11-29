@@ -12,16 +12,18 @@ import '../../helpers/app_harness.dart';
 
 void main() {
   testWidgets('shows the mark and wordmark on a cold start', (tester) async {
-    await tester.pumpApp(destination: AppRoutes.today);
+    await tester.pumpApp();
 
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.byType(BrandMark), findsOneWidget);
     expect(find.text('RELENTLESS'), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('hands over to the app after the animation', (tester) async {
-    await tester.pumpApp(destination: AppRoutes.today);
+    await tester.pumpApp();
 
+    await tester.pump(); // start-up talks to the fake backend
     await tester.pump(TokenSplash.total - const Duration(milliseconds: 100));
     expect(find.byType(AppShell), findsNothing);
 
@@ -32,7 +34,7 @@ void main() {
   });
 
   testWidgets('a tap skips the animation', (tester) async {
-    await tester.pumpApp(destination: AppRoutes.today);
+    await tester.pumpApp();
     await tester.pump(const Duration(milliseconds: 200));
 
     await tester.tap(find.byType(SplashScreen));
@@ -52,7 +54,7 @@ void main() {
 
     startup.complete(AppRoutes.today);
     await tester.pumpAndSettle();
-    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
   });
 
   testWidgets('fades in without movement when reduced motion is on', (

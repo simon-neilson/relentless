@@ -78,12 +78,14 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
-      # The theme comes from docs/design/tokens.json and the strings from lib/l10n/app_en.arb.
+      # The theme comes from docs/design/tokens.json, the strings from lib/l10n/app_en.arb, and
+      # the API client from backend/openapi.json.
       - name: Check generated code is up to date
         run: |
           dart run tool/generate_design_tokens.dart
           flutter gen-l10n
           git diff --exit-code -- .
+          dart run swagger_parser --check
 
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test tool

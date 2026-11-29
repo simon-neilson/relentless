@@ -1,0 +1,144 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+/// Stands in for the API: answers requests from canned handlers, in-process,
+/// and records what was sent. Handlers are keyed like `POST /api/v1/auth/login`.
+class FakeBackend implements HttpClientAdapter {
+  FakeBackend({
+    bool consentsComplete = true,
+    bool lockEnabled = false,
+    int lockTimeoutMinutes = 0,
+  }) {
+    _consentsComplete = consentsComplete;
+    _settings = {
+      'appLock.enabled': lockEnabled,
+      'appLock.timeoutMinutes': lockTimeoutMinutes,
+    };
+    handlers.addAll({
+      'GET /api/v1/me/consents': (_) => json(200, _consents()),
+      'POST /api/v1/me/consents': (request) {
+        _consentsComplete = true;
+        return json(200, _consents());
+      },
+      'GET /api/v1/settings': (_) => json(200, _settingsBody()),
+      'PATCH /api/v1/settings': (request) {
+        _settings.addAll(request.body! as Map<String, Object?>);
+        return json(200, _settingsBody());
+      },
+      'POST /api/v1/auth/login': (request) =>
+          (request.body! as Map)['password'] == goodPassword
+          ? json(200, tokens())
+          : problem(401, 'The email or password is incorrect.'),
+      'POST /api/v1/auth/register': (request) =>
+          (request.body! as Map)['inviteCode'] == goodInviteCode
+          ? json(201, tokens())
+          : problem(400, 'The invite code is invalid or has expired.'),
+      'POST /api/v1/auth/refresh': (_) => json(200, tokens()),
+      'POST /api/v1/auth/logout': (_) => ResponseBody.fromString('', 204),
+    });
+  }
+
+  static const goodPassword = 'correct-horse-battery';
+  static const goodInviteCode = 'GOOD-CODE';
+
+  final handlers = <String, ResponseBody Function(FakeRequest request)>{};
+  final requests = <FakeRequest>[];
+  late bool _consentsComplete;
+  late Map<String, Object?> _settings;
+  int _issued = 0;
+
+  /// Requests sent to [key], such as `POST /api/v1/auth/refresh`.
+  List<FakeRequest> sentTo(String key) => [
+    for (final request in requests)
+      if (request.key == key) request,
+  ];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final request = FakeRequest(options);
+    requests.add(request);
+    final handler = handlers[request.key];
+    return handler == null ? problem(404, 'Not found.') : handler(request);
+  }
+
+  @override
+  void close({bool force = false}) {}
+
+  /// A fresh pair of tokens, different every time.
+  Map<String, Object?> tokens({int expiresIn = 900}) {
+    _issued++;
+    return {
+      'accessToken': 'access-$_issued',
+      'tokenType': 'Bearer',
+      'expiresIn': expiresIn,
+      'refreshToken': 'refresh-$_issued',
+      'refreshTokenExpiresIn': 2592000,
+    };
+  }
+
+  Map<String, Object?> _consents() => {
+    'complete': _consentsComplete,
+    'consents': [
+      for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
+        {
+          'kind': kind,
+          'currentVersion': 1,
+          'grantedVersion': _consentsComplete ? 1 : null,
+          'grantedAt': null,
+          'withdrawnAt': null,
+          'current': _consentsComplete,
+        },
+    ],
+  };
+
+  Map<String, Object?> _settingsBody() => {
+    'version': 1,
+    'settings': [
+      for (final MapEntry(:key, :value) in _settings.entries)
+        {'key': key, 'value': value},
+    ],
+  };
+
+  static ResponseBody json(int status, Object body) => ResponseBody.fromString(
+    jsonEncode(body),
+    status,
+    headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    },
+  );
+
+  /// An RFC 9457 error, as the backend sends them.
+  static ResponseBody problem(
+    int status,
+    String detail, {
+    List<Map<String, String>>? errors,
+  }) => ResponseBody.fromString(
+    jsonEncode({'status': status, 'detail': detail, 'errors': ?errors}),
+    status,
+    headers: {
+      Headers.contentTypeHeader: ['application/problem+json'],
+    },
+  );
+}
+
+class FakeRequest {
+  FakeRequest(this.options);
+
+  final RequestOptions options;
+
+  String get key => '${options.method} ${options.path}';
+
+  String? get authorization => options.headers['Authorization'] as String?;
+
+  /// The decoded JSON body.
+  Object? get body => switch (options.data) {
+    final String text when text.isNotEmpty => jsonDecode(text),
+    _ => options.data,
+  };
+}

@@ -1,12 +1,13 @@
 {
   "@@locale": "en",
-
   "appTitle": "Relentless",
-  "@appTitle": { "description": "The app's name. Not translated." },
-
+  "@appTitle": {
+    "description": "The app's name. Not translated."
+  },
   "splashSkipHint": "skip the intro",
-  "@splashSkipHint": { "description": "Screen-reader hint on the splash: tapping anywhere skips it." },
-
+  "@splashSkipHint": {
+    "description": "Screen-reader hint on the splash: tapping anywhere skips it."
+  },
   "tabToday": "Today",
   "tabLog": "Log",
   "tabTrain": "Train",
@@ -16,29 +17,148 @@
   "@tabSemantics": {
     "description": "Screen-reader label for a bottom-bar tab.",
     "placeholders": {
-      "label": { "type": "String" },
-      "position": { "type": "int" },
-      "count": { "type": "int" }
+      "label": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
-
   "openProfile": "Profile",
-  "@openProfile": { "description": "Screen-reader label for the avatar button that opens Profile." },
-
+  "@openProfile": {
+    "description": "Screen-reader label for the avatar button that opens Profile."
+  },
   "comingIn": "Coming in {milestone}",
   "@comingIn": {
     "description": "Label on a placeholder card. The milestone is a code such as M6.",
-    "placeholders": { "milestone": { "type": "String", "example": "M6" } }
+    "placeholders": {
+      "milestone": {
+        "type": "String",
+        "example": "M6"
+      }
+    }
   },
   "todayPlaceholder": "Your energy ring, macros, timeline and watch metrics will live here.",
   "logPlaceholder": "Chat with your coach to log food, drink, activity and measurements, for any day.",
   "trainPlaceholder": "Your next session, live logging with the rest timer, and your training blocks.",
   "trendsPlaceholder": "Your body and energy chart, with the working behind every figure.",
   "coachPlaceholder": "Your morning briefing, weekly reviews, and anything you want to ask.",
-
   "profileTitle": "Profile",
   "profileYourCoach": "Your coach",
-  "profileSettings": "Settings",
   "profileDataPrivacy": "Data & privacy",
-  "profileUsage": "Usage"
+  "profileUsage": "Usage",
+  "errorOffline": "Couldn't reach Relentless. Check your connection and try again.",
+  "errorUnexpected": "Something went wrong. Try again.",
+  "tryAgain": "Try again",
+  "tourSkip": "Skip",
+  "tourNext": "Next",
+  "tourBack": "Back",
+  "tourDone": "Done",
+  "tourGetStarted": "Get started",
+  "tourHaveAccount": "I already have an account",
+  "tourSignIn": "Sign in",
+  "tourStepOf": "Step {step} of {count}",
+  "@tourStepOf": {
+    "description": "Screen-reader label for the tour dots.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tourWelcomeTitle": "Welcome to Relentless",
+  "tourWelcomeBody": "Your personal AI health coach. It keeps your numbers exact and coaches you the way you want to be coached.",
+  "tourLogTitle": "Log it in seconds",
+  "tourLogBody": "Just say or type what you had, like \"two flat whites and a banana\". Or snap a photo of your meal or the label, or tap a favourite.",
+  "tourNeverBlankTitle": "Never a blank day",
+  "tourNeverBlankBody": "Not sure of the details? The coach asks a quick question or makes a sensible estimate, and shows how sure it is. Missed a few days? Fill them in later.",
+  "tourTrainTitle": "Train to beat last time",
+  "tourTrainBody": "Every set sits next to last week's. Big + and − buttons, a rest timer that starts itself, and a bar that fills as you close in on last time's volume.",
+  "tourWatchTitle": "Your watch does the rest",
+  "tourWatchBody": "Connect Health Connect, and your steps, workouts, sleep and heart rate arrive on their own. If the watch missed something, just tell the coach.",
+  "tourNumbersTitle": "Numbers you can trust",
+  "tourNumbersBody": "The app does the maths, not the AI. Trend weight, energy balance and your daily burn come from tested formulas. Tap any number to see how it was worked out.",
+  "tourCoachTitle": "A coach built around you",
+  "tourCoachBody": "Tell it your goals, your health, your training rules and how blunt you like it. You get a morning briefing, session reviews and a weekly review, on your terms.",
+  "tourPrivacyTitle": "Your data stays yours",
+  "tourPrivacyBody": "It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree.",
+  "fieldEmail": "Email",
+  "fieldPassword": "Password",
+  "fieldInviteCode": "Invite code",
+  "fieldPreferredName": "What should your coach call you?",
+  "fieldOptional": "Optional",
+  "passwordHint": "12 to 128 characters",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "validationEmail": "Enter your email address",
+  "validationPassword": "Enter your password",
+  "validationPasswordLength": "Use 12 to 128 characters",
+  "validationInviteCode": "Enter your invite code",
+  "signInTitle": "Welcome back",
+  "signInButton": "Sign in",
+  "signInCreateAccount": "New here? Create an account",
+  "registerTitle": "Create your account",
+  "registerIntro": "Relentless is invite-only for now. Enter the code you were given.",
+  "registerButton": "Create account",
+  "registerHaveAccount": "Already have an account? Sign in",
+  "registerTimezone": "Timezone: {timezone}",
+  "@registerTimezone": {
+    "description": "Shown under the form. The timezone is an IANA name such as Australia/Sydney.",
+    "placeholders": {
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
+  "consentTitle": "Before we start",
+  "consentIntro": "Relentless needs your agreement to these four things. Nothing about your health is stored until you agree.",
+  "consentTermsTitle": "Terms of use",
+  "consentTermsBody": "How Relentless works and the rules for using it. It's a coach, not a doctor: it never diagnoses or changes medication, and it defers to your clinicians.",
+  "consentPrivacyTitle": "Privacy notice",
+  "consentPrivacyBody": "What's collected and why, where it's kept, who processes it, and your right to export or delete it at any time.",
+  "consentHealthTitle": "Store my health information",
+  "consentHealthBody": "Your food, training, body measurements and watch data, encrypted and kept for you alone. Never sold or used for ads.",
+  "consentAiTitle": "Use AI coaching from Anthropic",
+  "consentAiBody": "To coach you, Relentless sends what each task needs to Claude, Anthropic's AI. Anthropic processes it outside Australia, in the United States.",
+  "consentVersion": "Version {version}",
+  "@consentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "consentAgree": "Agree and continue",
+  "signOut": "Sign out",
+  "lockTitle": "Relentless is locked",
+  "lockUnlock": "Unlock",
+  "lockReason": "Unlock Relentless",
+  "@lockReason": {
+    "description": "Shown in the system fingerprint or face prompt."
+  },
+  "lockFailed": "Couldn't confirm it's you. Try again.",
+  "profileSettingsTitle": "Settings",
+  "settingsAppLock": "App lock",
+  "settingsAppLockBody": "Ask for your fingerprint, face or screen lock when you come back to Relentless.",
+  "settingsAppLockUnavailable": "Set up a fingerprint, face or screen lock on your phone to use app lock.",
+  "settingsLockAfter": "Lock after",
+  "lockAfterImmediately": "Immediately",
+  "lockAfterMinutes": "{minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@lockAfterMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTour": "Take the tour again",
+  "settingsAccount": "Account",
+  "settingsSecurity": "Security"
 }

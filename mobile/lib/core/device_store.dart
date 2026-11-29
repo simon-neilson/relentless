@@ -1,0 +1,36 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Small, non-secret facts the app keeps on the phone, with their keys in one
+/// place. Tokens are not here: they go in secure storage (`TokenStore`).
+abstract final class DeviceKeys {
+  /// The welcome tour was finished or skipped on this phone (FR-ACC-08).
+  static const tourSeen = 'tour.seen';
+
+  /// The signed-in user has every consent at its current version (FR-ACC-03).
+  static const consentsComplete = 'consents.complete';
+
+  /// Copies of the user's app-lock settings, so the lock works offline and
+  /// before the API answers (FR-ACC-07).
+  static const appLockEnabled = 'appLock.enabled';
+  static const appLockTimeoutMinutes = 'appLock.timeoutMinutes';
+
+  static const all = {
+    tourSeen,
+    consentsComplete,
+    appLockEnabled,
+    appLockTimeoutMinutes,
+  };
+}
+
+/// Loaded in `main()` before the app starts, then read synchronously.
+final deviceStoreProvider = Provider<SharedPreferencesWithCache>(
+  (ref) => throw UnimplementedError('Overridden in main()'),
+);
+
+Future<SharedPreferencesWithCache> openDeviceStore() =>
+    SharedPreferencesWithCache.create(
+      cacheOptions: const SharedPreferencesWithCacheOptions(
+        allowList: DeviceKeys.all,
+      ),
+    );
