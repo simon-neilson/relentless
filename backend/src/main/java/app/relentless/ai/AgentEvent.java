@@ -1,0 +1,118 @@
+package app.relentless.ai;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Something the app shows while Claude works on a message: progress, the reply, what was done (with
+ * undo), a question with native controls, a confirmation, a screen to open or a hand-off. Sent as
+ * Server-Sent Events, the event name being {@link #type} (§6.6, NFR-UX-02).
+ *
+ * <p>The field for the event's type is set; the others are null.
+ */
+public record AgentEvent(
+        Type type,
+        @Schema(nullable = true) String text,
+        @Schema(nullable = true) Applied applied,
+        @Schema(nullable = true) Question question,
+        @Schema(nullable = true) Navigation navigation,
+        @Schema(nullable = true) Handoff handoff) {
+
+    public enum Type {
+        /** Working, or moved to a stronger model. */
+        STATUS,
+        /** The coach's reply. */
+        TEXT,
+        /** Something was done, such as entries logged; offer Undo. */
+        APPLIED,
+        /** A question to answer with native controls (FR-NLI-06). */
+        QUESTION,
+        /** A preview of a wide-reaching change, which needs a tap to confirm (FR-NLI-06). */
+        CONFIRM,
+        /** Open a screen (FR-NLI-02). */
+        NAVIGATE,
+        /** Continue in another task, such as a question for {@code ask} or a back-fill (FR-AI-03). */
+        HANDOFF,
+        /** The turn failed; nothing half-saved (§6.6). */
+        ERROR,
+        /** The turn ended; it may be waiting for an answer. */
+        DONE
+    }
+
+    /**
+     * @param kind what was done, such as {@code entries_logged}, {@code entries_changed}, {@code undone}
+     * @param summary one line saying what was done, like "Logged 2 flat whites at 9:10 am"
+     * @param changesetId undo it with {@code POST /changesets/{id}/undo}; null when there's nothing to undo
+     * @param detail what was saved, such as the entries, for confirmation cards
+     */
+    public record Applied(
+            String kind,
+            String summary,
+            @Schema(nullable = true) UUID changesetId,
+            @Schema(nullable = true) JsonNode detail) {}
+
+    /**
+     * A structured question (§6.4 ask_user) or a confirmation.
+     *
+     * @param toolUseId send it back with the answer
+     * @param type the control to show: single_choice, multiple_choice, number, range, date,
+     *     date_range, yes_no, short_text, long_text, or confirm
+     * @param why why it's being asked
+     * @param preview for a confirmation, what will change
+     */
+    public record Question(
+            String toolUseId,
+            String type,
+            String prompt,
+            List<Option> options,
+            @Schema(nullable = true) String unit,
+            @Schema(nullable = true) BigDecimal min,
+            @Schema(nullable = true) BigDecimal max,
+            boolean allowSkip,
+            @Schema(nullable = true) String why,
+            @Schema(nullable = true) JsonNode preview) {}
+
+    public record Option(String value, String label) {}
+
+    /** @param screen a screen key such as {@code day}, {@code trends} or {@code exercise_history} */
+    public record Navigation(String screen, Map<String, String> params) {}
+
+    public record Handoff(String task, String input) {}
+
+    public static AgentEvent status(String text) {
+        return new AgentEvent(Type.STATUS, text, null, null, null, null);
+    }
+
+    public static AgentEvent text(String text) {
+        return new AgentEvent(Type.TEXT, text, null, null, null, null);
+    }
+
+    public static AgentEvent error(String text) {
+        return new AgentEvent(Type.ERROR, text, null, null, null, null);
+    }
+
+    public static AgentEvent done(String text) {
+        return new AgentEvent(Type.DONE, text, null, null, null, null);
+    }
+
+    public static AgentEvent applied(Applied applied) {
+        return new AgentEvent(Type.APPLIED, null, applied, null, null, null);
+    }
+
+    public static AgentEvent question(Question question) {
+        return new AgentEvent(
+                "confirm".equals(question.type()) ? Type.CONFIRM : Type.QUESTION, null, null, question, null, null);
+    }
+
+    public static AgentEvent navigate(Navigation navigation) {
+        return new AgentEvent(Type.NAVIGATE, null, null, null, navigation, null);
+    }
+
+    public static AgentEvent handoff(Handoff handoff) {
+        return new AgentEvent(Type.HANDOFF, null, null, null, null, handoff);
+    }
+}

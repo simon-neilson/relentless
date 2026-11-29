@@ -138,6 +138,98 @@
         ],
         "type": "object"
       },
+      "AgentEvent": {
+        "properties": {
+          "applied": {
+            "$ref": "#/components/schemas/Applied",
+            "type": "null"
+          },
+          "handoff": {
+            "$ref": "#/components/schemas/Handoff",
+            "type": "null"
+          },
+          "navigation": {
+            "$ref": "#/components/schemas/Navigation",
+            "type": "null"
+          },
+          "question": {
+            "$ref": "#/components/schemas/Question",
+            "type": "null"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "STATUS",
+              "TEXT",
+              "APPLIED",
+              "QUESTION",
+              "CONFIRM",
+              "NAVIGATE",
+              "HANDOFF",
+              "ERROR",
+              "DONE"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AnswerRequest": {
+        "properties": {
+          "confirmed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "skipped": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "toolUseId": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          }
+        },
+        "required": [
+          "toolUseId"
+        ],
+        "type": "object"
+      },
+      "Applied": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApplyResult": {
         "properties": {
           "changes": {
@@ -231,6 +323,34 @@
           },
           "undoes": {
             "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ChatMessage": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEvent"
+            },
+            "type": "array"
+          },
+          "from": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "text": {
             "type": [
               "string",
               "null"
@@ -353,6 +473,38 @@
               "$ref": "#/components/schemas/ConsentStatus"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ConversationView": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array"
+          },
+          "pendingQuestion": {
+            "$ref": "#/components/schemas/Question",
+            "type": "null"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1289,6 +1441,17 @@
         },
         "type": "object"
       },
+      "Handoff": {
+        "properties": {
+          "input": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "HistoryResponse": {
         "properties": {
           "changesets": {
@@ -1556,6 +1719,91 @@
         },
         "type": "object"
       },
+      "MessageRequest": {
+        "properties": {
+          "screen": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          },
+          "text": {
+            "maxLength": 8000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ModelView": {
+        "properties": {
+          "cacheReadUsdPerMTok": {
+            "type": "number"
+          },
+          "cacheWriteUsdPerMTok": {
+            "type": "number"
+          },
+          "efforts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "images": {
+            "type": "boolean"
+          },
+          "inputUsdPerMTok": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "outputUsdPerMTok": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ModelsResponse": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Navigation": {
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "screen": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Option": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OverrideRequest": {
         "properties": {
           "date": {
@@ -1812,6 +2060,57 @@
         ],
         "type": "object"
       },
+      "Question": {
+        "properties": {
+          "allowSkip": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "toolUseId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "RecordConsentsRequest": {
         "properties": {
           "decisions": {
@@ -1895,7 +2194,10 @@
             ]
           },
           "dryRun": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "scope": {
             "$ref": "#/components/schemas/RevertScope"
@@ -2227,6 +2529,94 @@
         },
         "type": "object"
       },
+      "SseEmitter": {
+        "properties": {
+          "timeout": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StartRequest": {
+        "properties": {
+          "fresh": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "task": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "TaskSettingsView": {
+        "properties": {
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "contextScope": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "effort": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "escalation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxOutputTokens": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TasksResponse": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSettingsView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "TokenResponse": {
         "properties": {
           "accessToken": {
@@ -2244,6 +2634,24 @@
             "type": "integer"
           },
           "tokenType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TurnResult": {
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEvent"
+            },
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -2459,6 +2867,93 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/models": {
+      "get": {
+        "operationId": "getAiModels",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The models tasks can use, with their prices",
+        "tags": [
+          "AI settings"
+        ]
+      }
+    },
+    "/api/v1/ai/tasks": {
+      "get": {
+        "operationId": "getAiTasks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each AI task's settings",
+        "tags": [
+          "AI settings"
+        ]
+      }
+    },
+    "/api/v1/ai/tasks/{task}": {
+      "patch": {
+        "description": "A JSON merge patch of model, effort, escalation (\"none\" for none), maxOutputTokens, timeoutSeconds, enabled and contextScope. null puts a setting back to its default.",
+        "operationId": "updateAiTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonNode"
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskSettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a task's settings",
+        "tags": [
+          "AI settings"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login",
@@ -3058,6 +3553,165 @@
         "summary": "Bring back an earlier version",
         "tags": [
           "Context"
+        ]
+      }
+    },
+    "/api/v1/conversations": {
+      "post": {
+        "description": "For the assistant, today's conversation is reused unless fresh is set.",
+        "operationId": "startConversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Open a conversation for a task",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}": {
+      "get": {
+        "operationId": "getConversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A conversation as the chat shows it",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/answers": {
+      "post": {
+        "operationId": "sendAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnResult"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Answer a question or confirm a change, and get the result",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/messages": {
+      "post": {
+        "description": "Server-Sent Events, each named after its AgentEvent type, ending with DONE.",
+        "operationId": "sendMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnResult"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Send what you typed or said, and get the result",
+        "tags": [
+          "Conversations"
         ]
       }
     },
@@ -4203,6 +4857,10 @@
   ],
   "tags": [
     {
+      "description": "The model catalogue and each task's settings (FR-AI-01, FR-AI-04)",
+      "name": "AI settings"
+    },
+    {
       "description": "Registration and sign-in (FR-ACC-01, FR-ACC-02)",
       "name": "Auth"
     },
@@ -4213,6 +4871,10 @@
     {
       "description": "What you've told your coach, in sections (FR-CTX-01 to FR-CTX-04)",
       "name": "Context"
+    },
+    {
+      "description": "Type-or-talk input and every other AI task (§4.16, §6)",
+      "name": "Conversations"
     },
     {
       "description": "Proposed entries from back-fills, imports and photos, reviewed day by day",

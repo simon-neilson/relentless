@@ -1,0 +1,91 @@
+# AI tasks and their default settings (SPEC §6.2, FR-AI-01, FR-AI-02). Each user can change any of
+# these in the app (Profile → Settings → Advanced → AI); only what they change is stored.
+#
+# model, escalation: ids from models.yml. escalation is the model a request moves to when the first
+# model's answer fails validation, it says it isn't confident, or it declines (FR-AI-03); null for
+# none. effort: low, medium, high, xhigh or max. contextScope: the context section types the task
+# receives; null means each section's own task scope decides (FR-CTX-05). maxOutputTokens and
+# timeoutSeconds bound each request and each whole turn.
+
+version: 1
+
+tasks:
+  - key: assistant
+    description: Universal input, typed or spoken
+    model: claude-haiku-5-5
+    effort: low
+    escalation: claude-sonnet-5-5
+    maxOutputTokens: 4096
+    timeoutSeconds: 45
+
+  - key: photo
+    description: Photos of meals and labels into items
+    model: claude-sonnet-5-5
+    effort: low
+    escalation: claude-opus-5-5
+    maxOutputTokens: 8192
+    timeoutSeconds: 90
+
+  - key: backfill
+    description: Filling in past days from what you remember
+    model: claude-sonnet-5-5
+    effort: medium
+    escalation: claude-opus-5-5
+    maxOutputTokens: 16000
+    timeoutSeconds: 120
+
+  - key: import_map
+    description: Mapping an uploaded file onto entries
+    model: claude-sonnet-5-5
+    effort: medium
+    escalation: claude-opus-5-5
+    maxOutputTokens: 16000
+    timeoutSeconds: 120
+
+  - key: interview
+    description: The guided context interview
+    model: claude-sonnet-5-5
+    effort: medium
+    escalation: claude-opus-5-5
+    maxOutputTokens: 8192
+    timeoutSeconds: 90
+
+  - key: context_extract
+    description: Uploads into context sections, and derived targets
+    model: claude-opus-5-5
+    effort: medium
+    escalation: null
+    maxOutputTokens: 16000
+    timeoutSeconds: 180
+
+  - key: briefing
+    description: The daily briefing
+    model: claude-opus-5-5
+    effort: high
+    escalation: null
+    maxOutputTokens: 16000
+    timeoutSeconds: 180
+
+  - key: session_review
+    description: Gym session reviews
+    model: claude-opus-5-5
+    effort: medium
+    escalation: null
+    maxOutputTokens: 8192
+    timeoutSeconds: 120
+
+  - key: weekly_review
+    description: The weekly review
+    model: claude-opus-5-5
+    effort: high
+    escalation: null
+    maxOutputTokens: 16000
+    timeoutSeconds: 180
+
+  - key: ask
+    description: Questions about your data
+    model: claude-opus-5-5
+    effort: medium
+    escalation: null
+    maxOutputTokens: 8192
+    timeoutSeconds: 120

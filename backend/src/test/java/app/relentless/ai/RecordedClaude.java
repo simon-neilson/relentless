@@ -1,0 +1,60 @@
+package app.relentless.ai;
+
+import com.anthropic.core.ObjectMappers;
+import com.anthropic.models.messages.Message;
+import com.anthropic.models.messages.MessageCreateParams;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import org.springframework.core.io.ClassPathResource;
+
+/**
+ * Replays recorded Messages API responses instead of calling Claude (SPEC §8.3), and keeps every
+ * request so tests can check what was sent. Responses are JSON files under {@code ai/recorded/},
+ * in the API's own response format.
+ */
+public class RecordedClaude implements ClaudeGateway {
+
+    private final Deque<Message> responses = new ArrayDeque<>();
+    private final List<MessageCreateParams> requests = new ArrayList<>();
+
+    /** Queues recorded responses, by file name without {@code .json}, in the order they'll be returned. */
+    public synchronized RecordedClaude enqueue(String... names) {
+        for (String name : names) {
+            responses.add(load(name));
+        }
+        return this;
+    }
+
+    public synchronized List<MessageCreateParams> requests() {
+        return List.copyOf(requests);
+    }
+
+    public synchronized void reset() {
+        responses.clear();
+        requests.clear();
+    }
+
+    @Override
+    public synchronized Message create(MessageCreateParams params, Duration timeout) {
+        requests.add(params);
+        if (responses.isEmpty()) {
+            throw new AssertionError("No recorded response left for request " + requests.size());
+        }
+        return responses.removeFirst();
+    }
+
+    static Message load(String name) {
+        try (InputStream in = new ClassPathResource("ai/recorded/" + name + ".json").getInputStream()) {
+            return ObjectMappers.jsonMapper()
+                    .readValue(new String(in.readAllBytes(), StandardCharsets.UTF_8), Message.class);
+        } catch (IOException e) {
+            throw new IllegalStateException("Can't read recorded response " + name, e);
+        }
+    }
+}

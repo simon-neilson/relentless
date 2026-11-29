@@ -1,0 +1,15 @@
+{
+  "id": "msg_test_05",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {"type": "tool_use", "id": "toolu_test_ask", "name": "ask_user", "input": {
+      "type": "single_choice", "prompt": "How big was the steak?",
+      "options": [{"value": "200", "label": "About 200 g"}, {"value": "400", "label": "About 400 g"}],
+      "unit": null, "min": null, "max": null, "allowSkip": true, "why": "Portion changes the estimate a lot"}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1800, "output_tokens": 70, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 1500}
+}

@@ -1,0 +1,27 @@
+package app.relentless.ai.usage;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+interface UsageLedgerRepository extends JpaRepository<UsageLedgerEntry, UUID> {
+
+    @Query("select coalesce(sum(e.estCostAud), 0) from UsageLedgerEntry e where e.userId = :userId and e.at >= :from")
+    BigDecimal costSince(@Param("userId") UUID userId, @Param("from") Instant from);
+
+    /** Per task: calls, mean latency, cost, escalated calls, estimates reused. */
+    @Query("""
+            select e.task, count(e), avg(e.latencyMs), sum(e.estCostAud),
+                   sum(case when e.escalated = true then 1 else 0 end), sum(e.estimatesReused)
+            from UsageLedgerEntry e
+            where e.userId = :userId and e.at >= :from and e.at < :to
+            group by e.task order by e.task
+            """)
+    List<Object[]> byTask(@Param("userId") UUID userId, @Param("from") Instant from, @Param("to") Instant to);
+
+    List<UsageLedgerEntry> findByUserIdOrderByAtAsc(UUID userId);
+}
