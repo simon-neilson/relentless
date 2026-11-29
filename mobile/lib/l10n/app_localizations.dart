@@ -1929,6 +1929,547 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% of your context covered'**
   String profileCoverage(int percent);
+
+  /// Above the date on Today, when it shows today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayLabel;
+
+  /// Screen-reader label for the back-a-day button on Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get previousDay;
+
+  /// Screen-reader label for the forward-a-day button on Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get nextDay;
+
+  /// Energy in, on Today's energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'Eaten'**
+  String get eaten;
+
+  /// Active calories, on Today's energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'Active burn'**
+  String get activeBurn;
+
+  /// Short label for Estimated BMR (SPEC §5.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Est. BMR'**
+  String get estimatedBmrShort;
+
+  /// The unit for energy.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get kcal;
+
+  /// Kilograms.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get kg;
+
+  /// Centimetres.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get cm;
+
+  /// After a number of steps.
+  ///
+  /// In en, this message translates to:
+  /// **'steps'**
+  String get stepsUnit;
+
+  /// Under the balance in the energy ring.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal balance'**
+  String get balanceCaption;
+
+  /// Under the balance in the energy ring while the day is still open.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal so far'**
+  String get balanceSoFar;
+
+  /// Screen-reader label for the energy ring with no balance.
+  ///
+  /// In en, this message translates to:
+  /// **'No balance yet: nothing logged'**
+  String get balanceNone;
+
+  /// Screen-reader label for the energy ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy balance {amount} kcal {kind}. Show the working'**
+  String balanceSemantics(String amount, String kind);
+
+  /// A negative energy balance; also a chart line.
+  ///
+  /// In en, this message translates to:
+  /// **'Deficit'**
+  String get deficit;
+
+  /// A positive energy balance.
+  ///
+  /// In en, this message translates to:
+  /// **'surplus'**
+  String get surplus;
+
+  /// Estimated BMR is outside its plausible band (SPEC §5.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get bmrLowConfidence;
+
+  /// Estimated BMR blends in the starting estimate because data is sparse (FR-TRD-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Leaning on your starting estimate'**
+  String get bmrLeaningOnStart;
+
+  /// The smoothed deficit on Today's energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'14-day average: {amount} kcal a day'**
+  String smoothedDeficitLine(String amount);
+
+  /// The rolling mean of daily balance (SPEC §5.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Smoothed deficit'**
+  String get smoothedDeficit;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get protein;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get carbs;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get fat;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibre'**
+  String get fibre;
+
+  /// After a macro amount, its derived target.
+  ///
+  /// In en, this message translates to:
+  /// **'of {target} g'**
+  String ofTarget(String target);
+
+  /// Measurement and chart line.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get weight;
+
+  /// Measurement and chart line.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get waist;
+
+  /// Daily steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get steps;
+
+  /// Under a measurement, its trend.
+  ///
+  /// In en, this message translates to:
+  /// **'trend {value}'**
+  String trendNote(String value);
+
+  /// Label over the day's timeline of entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s entries'**
+  String get timeline;
+
+  /// The timeline when the day has no entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet.'**
+  String get timelineEmpty;
+
+  /// The timeline when entries can't be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The day\'s entries couldn\'t be loaded.'**
+  String get timelineUnavailable;
+
+  /// Provenance: weighed, measured or from a device.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise'**
+  String get provenancePrecise;
+
+  /// Provenance: from a description or photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get provenanceEstimated;
+
+  /// Provenance: back-filled from recall.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed'**
+  String get provenanceReconstructed;
+
+  /// Screen-reader label for the chart period picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get periodLabel;
+
+  /// Seven days.
+  ///
+  /// In en, this message translates to:
+  /// **'7D'**
+  String get period7d;
+
+  /// Thirty days.
+  ///
+  /// In en, this message translates to:
+  /// **'30D'**
+  String get period30d;
+
+  /// Ninety days.
+  ///
+  /// In en, this message translates to:
+  /// **'90D'**
+  String get period90d;
+
+  /// One year.
+  ///
+  /// In en, this message translates to:
+  /// **'1Y'**
+  String get period1y;
+
+  /// All time.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get periodAll;
+
+  /// Button for a custom chart period.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get periodCustom;
+
+  /// Title of the main Trends chart (FR-TRD-05).
+  ///
+  /// In en, this message translates to:
+  /// **'Body and energy'**
+  String get bodyAndEnergy;
+
+  /// Units of the chart's left axis.
+  ///
+  /// In en, this message translates to:
+  /// **'kg · cm'**
+  String get chartLeftUnit;
+
+  /// The reference line for the starting estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start BMR'**
+  String get startBmr;
+
+  /// Next to the latest new low on a chart (FR-TRD-04).
+  ///
+  /// In en, this message translates to:
+  /// **'New low'**
+  String get newLow;
+
+  /// Screen-reader summary of the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Smoothed deficit {deficit} kcal. Estimated BMR {bmr} kcal.'**
+  String chartSemantics(
+    String weight,
+    String weightChange,
+    String waist,
+    String waistChange,
+    String deficit,
+    String bmr,
+  );
+
+  /// How much of the period has data (FR-TRD-03).
+  ///
+  /// In en, this message translates to:
+  /// **'Food logged on {intake} of days, weight on {weight}'**
+  String coverageLine(String intake, String weight);
+
+  /// Explains the chart's shading.
+  ///
+  /// In en, this message translates to:
+  /// **'shaded days weren\'t logged'**
+  String get shadedNotLogged;
+
+  /// Explains the chart's reconstructed-day markers.
+  ///
+  /// In en, this message translates to:
+  /// **'◆ reconstructed'**
+  String get reconstructedMarked;
+
+  /// Tells you the chart zooms.
+  ///
+  /// In en, this message translates to:
+  /// **'pinch to zoom'**
+  String get pinchToZoom;
+
+  /// Headline under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight trend'**
+  String get weightTrend;
+
+  /// Headline under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist trend'**
+  String get waistTrend;
+
+  /// A trend's change over the period.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} since {date}'**
+  String changeSince(String change, String date);
+
+  /// Label over the list of other charts.
+  ///
+  /// In en, this message translates to:
+  /// **'More charts'**
+  String get moreCharts;
+
+  /// Chart of daily intake.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy in'**
+  String get metricIntake;
+
+  /// Chart of daily balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy balance'**
+  String get metricBalance;
+
+  /// Chart of sleep duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get metricSleep;
+
+  /// Chart of daily heart rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate'**
+  String get metricHeart;
+
+  /// How often you work out.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get metricWorkouts;
+
+  /// How often you drink.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinking days'**
+  String get metricDrinking;
+
+  /// Chart of training volume.
+  ///
+  /// In en, this message translates to:
+  /// **'Training volume'**
+  String get metricTrainingVolume;
+
+  /// A metric whose source isn't connected or built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No data from this source yet. It will appear once it starts arriving.'**
+  String get metricNotAvailable;
+
+  /// Screen-reader summary of a metric chart.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} chart. Latest trend {latest}, change {change}.'**
+  String metricChartSemantics(String label, String latest, String change);
+
+  /// Coverage of a metric chart (FR-TRD-03).
+  ///
+  /// In en, this message translates to:
+  /// **'{coverage} of the period has data · {days} days'**
+  String metricCoverage(String coverage, int days);
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest trend'**
+  String get metricLatestTrend;
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get metricChange;
+
+  /// Under a change, its weekly slope.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} a week'**
+  String perWeekNote(String change);
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get metricLowest;
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get metricHighest;
+
+  /// How many times a week, on average.
+  ///
+  /// In en, this message translates to:
+  /// **'Per week'**
+  String get metricPerWeek;
+
+  /// Title of the Show the working panel (FR-TRD-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Show the working'**
+  String get workingTitle;
+
+  /// Section of the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula'**
+  String get workingFormula;
+
+  /// Section of the panel: the formula filled in.
+  ///
+  /// In en, this message translates to:
+  /// **'With your numbers'**
+  String get workingWithYourNumbers;
+
+  /// Section of the panel: the days the figure used.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get workingWindow;
+
+  /// The figure's window.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}, {days} days'**
+  String workingWindowRange(String from, String to, int days);
+
+  /// How much data was behind the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage {coverage} · {days} days counted'**
+  String workingCoverage(String coverage, int days);
+
+  /// The provenance mix when there's no data.
+  ///
+  /// In en, this message translates to:
+  /// **'No data behind this figure.'**
+  String get workingNoData;
+
+  /// Section of the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Every number in the formula'**
+  String get workingSteps;
+
+  /// Section of the panel: the days that went in.
+  ///
+  /// In en, this message translates to:
+  /// **'Days and sources'**
+  String get workingDays;
+
+  /// Section of the panel: the engine settings used.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings applied'**
+  String get workingSettings;
+
+  /// A setting with no value, such as bmr.startKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'not set'**
+  String get workingNotSet;
+
+  /// The engine parameter set the figure used (FR-ENG-04).
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter set {hash}'**
+  String workingParams(String hash);
+
+  /// A day that went into the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'counted'**
+  String get workingCounted;
+
+  /// A day that didn't go into the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'not counted'**
+  String get workingNotCounted;
+
+  /// A day's intake in kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} in'**
+  String workingDayIntake(String kcal);
+
+  /// A day's active kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} active'**
+  String workingDayActive(String kcal);
+
+  /// A day's weigh-in.
+  ///
+  /// In en, this message translates to:
+  /// **'{kg} kg'**
+  String workingDayWeighIn(String kg);
+
+  /// A day with nothing logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged'**
+  String get workingDayNothing;
 }
 
 class _AppLocalizationsDelegate

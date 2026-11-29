@@ -7,7 +7,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | Folder | What it holds | Spec |
 |---|---|---|
 | `lib/theme/` | The Midnight Glass theme. `tokens.g.dart` is generated from [`docs/design/tokens.json`](../docs/design/tokens.json) | §7.1, D18 |
-| `lib/ui/` | Design-system widgets: `GlassCard`, `GradientText`, `BrandRing`, `BrandMark`, `Wordmark`, `BottomNav`, `SectionLabel` | [DESIGN.md](../docs/design/DESIGN.md) §6 |
+| `lib/ui/` | Design-system widgets: `GlassCard`, `GradientText`, `BrandRing`, `BrandMark`, `Wordmark`, `BottomNav`, `SectionLabel`, `EnergyRing`, `StatLine`, `MacroBar`, `MetricTile`, `Segmented`, `LegendChip` | [DESIGN.md](../docs/design/DESIGN.md) §6 |
 | `lib/features/startup/` | The animated splash, and the start-up work it hides | NFR-UX-07 |
 | `lib/features/shell/` | The five tabs and the bottom bar. The tabs are placeholders until their milestones | §7.3 |
 | `lib/features/profile/` | Profile, opened from the avatar, and the Quick profile: onboarding's step 5, and "Your details" afterwards | §7.3, FR-ACC-04 |
@@ -22,6 +22,9 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/settings/` | Settings: the app lock, reminders, the tour again, sign out | FR-SET-01 |
 | `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing and the evening nudge, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
+| `lib/features/today/` | Today: the energy ring with energy in, active burn, Estimated BMR and balance; macros against targets; weight, waist and steps; the day's entries; swipe or arrows to change day | FR-TRD-01 |
+| `lib/features/trends/` | Trends: the body and energy chart (toggle lines, pinch to zoom, unlogged days shaded, reconstructed days and new lows marked), headline figures, and a chart for any other metric | FR-TRD-02 to FR-TRD-05 |
+| `lib/features/stats/` | Show the working, for any calculated figure, and number formatting | FR-TRD-06 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
 
@@ -77,7 +80,7 @@ flutter test
 
 CI runs these, checks formatting and generated code, and builds a debug APK (`.github/workflows/ci.yml`, job `mobile`).
 
-- **Widget tests** sit under `test/`, mirroring `lib/`. Most start the whole app against `FakeBackend` (`test/helpers/`), an in-process stand-in for the API, so the real routing, interceptors and generated client run.
+- **Widget tests** sit under `test/`, mirroring `lib/`. Most start the whole app against `FakeBackend` (`test/helpers/`), an in-process stand-in for the API, so the real routing, interceptors and generated client run. Its engine figures (`FakeStats`) are the real ones from the design canvas.
 - **Golden tests** in `test/goldens/` render whole screens with the real fonts, as a phone would. They're rendered and checked on Linux, as in CI; other platforms anti-alias text slightly differently, so a Mac skips them. When you change how a screen looks on purpose, CI's golden tests fail and the run keeps a `goldens` artifact with the diffs and a fresh set of images. Check the diffs, then copy the new images into `test/goldens/images/` and commit them:
 
   ```bash

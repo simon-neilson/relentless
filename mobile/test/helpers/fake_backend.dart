@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'fake_stats.dart';
+
 /// Stands in for the API: answers requests from canned handlers, in-process,
 /// and records what was sent. Handlers are keyed like `POST /api/v1/auth/login`.
 class FakeBackend implements HttpClientAdapter {
@@ -143,7 +145,11 @@ class FakeBackend implements HttpClientAdapter {
       'POST /api/v1/auth/refresh': (_) => json(200, tokens()),
       'POST /api/v1/auth/logout': (_) => ResponseBody.fromString('', 204),
     });
+    stats.install(this);
   }
+
+  /// The engine's figures, from the design canvas's real data (FakeStats).
+  final stats = FakeStats();
 
   /// The default section types (SPEC FR-CTX-02): type, title, what it covers.
   static const _defaultSections = [
@@ -191,6 +197,10 @@ class FakeBackend implements HttpClientAdapter {
   static const goodInviteCode = 'GOOD-CODE';
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
+
+  /// Handlers for paths with a part that varies, such as a date, keyed by
+  /// method and the path up to it: `GET /api/v1/stats/days/`.
+  final prefixHandlers = <String, ResponseBody Function(FakeRequest request)>{};
   final requests = <FakeRequest>[];
 
   /// Each consent, as `GET /api/v1/me/consents` returns it.
@@ -220,7 +230,12 @@ class FakeBackend implements HttpClientAdapter {
   ) async {
     final request = FakeRequest(options);
     requests.add(request);
-    final handler = handlers[request.key];
+    final handler =
+        handlers[request.key] ??
+        prefixHandlers.entries
+            .where((entry) => request.key.startsWith(entry.key))
+            .map((entry) => entry.value)
+            .firstOrNull;
     return handler == null ? problem(404, 'Not found.') : handler(request);
   }
 

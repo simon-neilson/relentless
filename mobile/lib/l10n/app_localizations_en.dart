@@ -1052,4 +1052,311 @@ class AppLocalizationsEn extends AppLocalizations {
   String profileCoverage(int percent) {
     return '$percent% of your context covered';
   }
+
+  @override
+  String get todayLabel => 'Today';
+
+  @override
+  String get previousDay => 'Previous day';
+
+  @override
+  String get nextDay => 'Next day';
+
+  @override
+  String get eaten => 'Eaten';
+
+  @override
+  String get activeBurn => 'Active burn';
+
+  @override
+  String get estimatedBmrShort => 'Est. BMR';
+
+  @override
+  String get kcal => 'kcal';
+
+  @override
+  String get kg => 'kg';
+
+  @override
+  String get cm => 'cm';
+
+  @override
+  String get stepsUnit => 'steps';
+
+  @override
+  String get balanceCaption => 'kcal balance';
+
+  @override
+  String get balanceSoFar => 'kcal so far';
+
+  @override
+  String get balanceNone => 'No balance yet: nothing logged';
+
+  @override
+  String balanceSemantics(String amount, String kind) {
+    return 'Energy balance $amount kcal $kind. Show the working';
+  }
+
+  @override
+  String get deficit => 'Deficit';
+
+  @override
+  String get surplus => 'surplus';
+
+  @override
+  String get bmrLowConfidence => 'Low confidence';
+
+  @override
+  String get bmrLeaningOnStart => 'Leaning on your starting estimate';
+
+  @override
+  String smoothedDeficitLine(String amount) {
+    return '14-day average: $amount kcal a day';
+  }
+
+  @override
+  String get smoothedDeficit => 'Smoothed deficit';
+
+  @override
+  String get protein => 'Protein';
+
+  @override
+  String get carbs => 'Carbs';
+
+  @override
+  String get fat => 'Fat';
+
+  @override
+  String get fibre => 'Fibre';
+
+  @override
+  String ofTarget(String target) {
+    return 'of $target g';
+  }
+
+  @override
+  String get weight => 'Weight';
+
+  @override
+  String get waist => 'Waist';
+
+  @override
+  String get steps => 'Steps';
+
+  @override
+  String trendNote(String value) {
+    return 'trend $value';
+  }
+
+  @override
+  String get timeline => 'Today\'s entries';
+
+  @override
+  String get timelineEmpty => 'Nothing logged yet.';
+
+  @override
+  String get timelineUnavailable => 'The day\'s entries couldn\'t be loaded.';
+
+  @override
+  String get provenancePrecise => 'Precise';
+
+  @override
+  String get provenanceEstimated => 'Estimated';
+
+  @override
+  String get provenanceReconstructed => 'Reconstructed';
+
+  @override
+  String get periodLabel => 'Period';
+
+  @override
+  String get period7d => '7D';
+
+  @override
+  String get period30d => '30D';
+
+  @override
+  String get period90d => '90D';
+
+  @override
+  String get period1y => '1Y';
+
+  @override
+  String get periodAll => 'All';
+
+  @override
+  String get periodCustom => 'Choose dates';
+
+  @override
+  String get bodyAndEnergy => 'Body and energy';
+
+  @override
+  String get chartLeftUnit => 'kg · cm';
+
+  @override
+  String get startBmr => 'Start BMR';
+
+  @override
+  String get newLow => 'New low';
+
+  @override
+  String chartSemantics(
+    String weight,
+    String weightChange,
+    String waist,
+    String waistChange,
+    String deficit,
+    String bmr,
+  ) {
+    return 'Body and energy chart. Weight trend $weight kg, $weightChange over the period. Waist trend $waist cm, $waistChange. Smoothed deficit $deficit kcal. Estimated BMR $bmr kcal.';
+  }
+
+  @override
+  String coverageLine(String intake, String weight) {
+    return 'Food logged on $intake of days, weight on $weight';
+  }
+
+  @override
+  String get shadedNotLogged => 'shaded days weren\'t logged';
+
+  @override
+  String get reconstructedMarked => '◆ reconstructed';
+
+  @override
+  String get pinchToZoom => 'pinch to zoom';
+
+  @override
+  String get weightTrend => 'Weight trend';
+
+  @override
+  String get waistTrend => 'Waist trend';
+
+  @override
+  String changeSince(String change, String date) {
+    return '$change since $date';
+  }
+
+  @override
+  String get moreCharts => 'More charts';
+
+  @override
+  String get metricIntake => 'Energy in';
+
+  @override
+  String get metricBalance => 'Energy balance';
+
+  @override
+  String get metricSleep => 'Sleep';
+
+  @override
+  String get metricHeart => 'Heart rate';
+
+  @override
+  String get metricWorkouts => 'Workouts';
+
+  @override
+  String get metricDrinking => 'Drinking days';
+
+  @override
+  String get metricTrainingVolume => 'Training volume';
+
+  @override
+  String get metricNotAvailable =>
+      'No data from this source yet. It will appear once it starts arriving.';
+
+  @override
+  String metricChartSemantics(String label, String latest, String change) {
+    return '$label chart. Latest trend $latest, change $change.';
+  }
+
+  @override
+  String metricCoverage(String coverage, int days) {
+    return '$coverage of the period has data · $days days';
+  }
+
+  @override
+  String get metricLatestTrend => 'Latest trend';
+
+  @override
+  String get metricChange => 'Change';
+
+  @override
+  String perWeekNote(String change) {
+    return '$change a week';
+  }
+
+  @override
+  String get metricLowest => 'Lowest';
+
+  @override
+  String get metricHighest => 'Highest';
+
+  @override
+  String get metricPerWeek => 'Per week';
+
+  @override
+  String get workingTitle => 'Show the working';
+
+  @override
+  String get workingFormula => 'Formula';
+
+  @override
+  String get workingWithYourNumbers => 'With your numbers';
+
+  @override
+  String get workingWindow => 'Window';
+
+  @override
+  String workingWindowRange(String from, String to, int days) {
+    return '$from to $to, $days days';
+  }
+
+  @override
+  String workingCoverage(String coverage, int days) {
+    return 'Coverage $coverage · $days days counted';
+  }
+
+  @override
+  String get workingNoData => 'No data behind this figure.';
+
+  @override
+  String get workingSteps => 'Every number in the formula';
+
+  @override
+  String get workingDays => 'Days and sources';
+
+  @override
+  String get workingSettings => 'Settings applied';
+
+  @override
+  String get workingNotSet => 'not set';
+
+  @override
+  String workingParams(String hash) {
+    return 'Parameter set $hash';
+  }
+
+  @override
+  String get workingCounted => 'counted';
+
+  @override
+  String get workingNotCounted => 'not counted';
+
+  @override
+  String workingDayIntake(String kcal) {
+    return '$kcal in';
+  }
+
+  @override
+  String workingDayActive(String kcal) {
+    return '$kcal active';
+  }
+
+  @override
+  String workingDayWeighIn(String kg) {
+    return '$kg kg';
+  }
+
+  @override
+  String get workingDayNothing => 'Nothing logged';
 }

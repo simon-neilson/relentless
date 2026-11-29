@@ -18,6 +18,9 @@ abstract final class AppRoutes {
   static const trends = '/trends';
   static const coach = '/coach';
 
+  /// One metric's chart, under Trends (FR-TRD-02).
+  static String trendsMetric(String metric) => '$trends/metric/$metric';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';
