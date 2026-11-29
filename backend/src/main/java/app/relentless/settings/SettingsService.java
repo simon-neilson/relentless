@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,13 +25,19 @@ public class SettingsService {
     private final SettingsCatalog catalog;
     private final RowLevelSecurity rowLevelSecurity;
     private final JsonMapper json;
+    private final ApplicationEventPublisher events;
 
     SettingsService(
-            SettingRepository settings, SettingsCatalog catalog, RowLevelSecurity rowLevelSecurity, JsonMapper json) {
+            SettingRepository settings,
+            SettingsCatalog catalog,
+            RowLevelSecurity rowLevelSecurity,
+            JsonMapper json,
+            ApplicationEventPublisher events) {
         this.settings = settings;
         this.catalog = catalog;
         this.rowLevelSecurity = rowLevelSecurity;
         this.json = json;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -76,6 +83,9 @@ public class SettingsService {
             }
         });
         settings.flush();
+        if (!changes.isEmpty()) {
+            events.publishEvent(new SettingsChangedEvent(userId, changes.keySet()));
+        }
         return response(userId);
     }
 

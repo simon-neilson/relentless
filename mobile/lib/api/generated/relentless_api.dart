@@ -7,6 +7,7 @@ import 'exports.dart'
     show
         AiSettingsClient,
         AuthClient,
+        CalculationsClient,
         ConsentsClient,
         ContextClient,
         ConversationsClient,
@@ -21,6 +22,7 @@ import 'exports.dart'
         OverridesClient,
         PrivacyClient,
         SettingsClient,
+        StatsClient,
         TargetsClient,
         TrainingClient,
         UploadsClient,
@@ -45,6 +47,8 @@ final class RelentlessApi {
     _client,
   );
   late final clients.AuthClient auth = clients.AuthClient(_client);
+  late final clients.CalculationsClient calculations =
+      clients.CalculationsClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);
   late final clients.ContextClient context = clients.ContextClient(_client);
   late final clients.ConversationsClient conversations =
@@ -65,6 +69,7 @@ final class RelentlessApi {
   );
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.StatsClient stats = clients.StatsClient(_client);
   late final clients.TargetsClient targets = clients.TargetsClient(_client);
   late final clients.TrainingClient training = clients.TrainingClient(_client);
   late final clients.UploadsClient uploads = clients.UploadsClient(_client);

@@ -49,6 +49,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "library",
                         "imports",
                         "history",
+                        "calcProfiles",
                         "exercises",
                         "ai",
                         "auditEvents");

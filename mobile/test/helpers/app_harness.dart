@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -70,11 +71,15 @@ List<Override> fakeOverrides({
 }) => [
   deviceStoreProvider.overrideWithValue(store),
   dioProvider.overrideWith(
-    (ref) => buildDio(
-      tokens: ref.watch(tokenStoreProvider),
-      onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
-      adapter: backend,
-    ),
+    (ref) =>
+        buildDio(
+            tokens: ref.watch(tokenStoreProvider),
+            onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
+            adapter: backend,
+          )
+          // Dio decodes large responses, such as a year of chart days, on a
+          // background isolate, which never finishes under the test clock.
+          ..transformer = SyncTransformer(),
   ),
   deviceAuthProvider.overrideWithValue(deviceAuth),
   notificationGatewayProvider.overrideWithValue(

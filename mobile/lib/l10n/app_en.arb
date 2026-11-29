@@ -1135,5 +1135,649 @@
   "logSlotLunch": "Lunch",
   "logSlotDinner": "Dinner",
   "logSlotSnack": "Snack",
-  "logSlotDrink": "Drink"
+  "logSlotDrink": "Drink",
+  "todayLabel": "Today",
+  "@todayLabel": {
+    "description": "Above the date on Today, when it shows today."
+  },
+  "previousDay": "Previous day",
+  "@previousDay": {
+    "description": "Screen-reader label for the back-a-day button on Today."
+  },
+  "nextDay": "Next day",
+  "@nextDay": {
+    "description": "Screen-reader label for the forward-a-day button on Today."
+  },
+  "eaten": "Eaten",
+  "@eaten": {
+    "description": "Energy in, on Today's energy card."
+  },
+  "activeBurn": "Active burn",
+  "@activeBurn": {
+    "description": "Active calories, on Today's energy card."
+  },
+  "estimatedBmrShort": "Est. BMR",
+  "@estimatedBmrShort": {
+    "description": "Short label for Estimated BMR (SPEC §5.3)."
+  },
+  "kcal": "kcal",
+  "@kcal": {
+    "description": "The unit for energy."
+  },
+  "kg": "kg",
+  "@kg": {
+    "description": "Kilograms."
+  },
+  "cm": "cm",
+  "@cm": {
+    "description": "Centimetres."
+  },
+  "stepsUnit": "steps",
+  "@stepsUnit": {
+    "description": "After a number of steps."
+  },
+  "balanceCaption": "kcal balance",
+  "@balanceCaption": {
+    "description": "Under the balance in the energy ring."
+  },
+  "balanceSoFar": "kcal so far",
+  "@balanceSoFar": {
+    "description": "Under the balance in the energy ring while the day is still open."
+  },
+  "balanceNone": "No balance yet: nothing logged",
+  "@balanceNone": {
+    "description": "Screen-reader label for the energy ring with no balance."
+  },
+  "balanceSemantics": "Energy balance {amount} kcal {kind}. Show the working",
+  "@balanceSemantics": {
+    "description": "Screen-reader label for the energy ring.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "deficit": "Deficit",
+  "@deficit": {
+    "description": "A negative energy balance; also a chart line."
+  },
+  "surplus": "surplus",
+  "@surplus": {
+    "description": "A positive energy balance."
+  },
+  "bmrLowConfidence": "Low confidence",
+  "@bmrLowConfidence": {
+    "description": "Estimated BMR is outside its plausible band (SPEC §5.3)."
+  },
+  "bmrLeaningOnStart": "Leaning on your starting estimate",
+  "@bmrLeaningOnStart": {
+    "description": "Estimated BMR blends in the starting estimate because data is sparse (FR-TRD-06)."
+  },
+  "smoothedDeficitLine": "14-day average: {amount} kcal a day",
+  "@smoothedDeficitLine": {
+    "description": "The smoothed deficit on Today's energy card.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "smoothedDeficit": "Smoothed deficit",
+  "@smoothedDeficit": {
+    "description": "The rolling mean of daily balance (SPEC §5.4)."
+  },
+  "protein": "Protein",
+  "@protein": {
+    "description": "Macro."
+  },
+  "carbs": "Carbs",
+  "@carbs": {
+    "description": "Macro."
+  },
+  "fat": "Fat",
+  "@fat": {
+    "description": "Macro."
+  },
+  "fibre": "Fibre",
+  "@fibre": {
+    "description": "Macro."
+  },
+  "ofTarget": "of {target} g",
+  "@ofTarget": {
+    "description": "After a macro amount, its derived target.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "weight": "Weight",
+  "@weight": {
+    "description": "Measurement and chart line."
+  },
+  "waist": "Waist",
+  "@waist": {
+    "description": "Measurement and chart line."
+  },
+  "steps": "Steps",
+  "@steps": {
+    "description": "Daily steps."
+  },
+  "trendNote": "trend {value}",
+  "@trendNote": {
+    "description": "Under a measurement, its trend.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "timeline": "Today's entries",
+  "@timeline": {
+    "description": "Label over the day's timeline of entries."
+  },
+  "timelineEmpty": "Nothing logged yet.",
+  "@timelineEmpty": {
+    "description": "The timeline when the day has no entries."
+  },
+  "timelineUnavailable": "The day's entries couldn't be loaded.",
+  "@timelineUnavailable": {
+    "description": "The timeline when entries can't be loaded."
+  },
+  "provenancePrecise": "Precise",
+  "@provenancePrecise": {
+    "description": "Provenance: weighed, measured or from a device."
+  },
+  "provenanceEstimated": "Estimated",
+  "@provenanceEstimated": {
+    "description": "Provenance: from a description or photo."
+  },
+  "provenanceReconstructed": "Reconstructed",
+  "@provenanceReconstructed": {
+    "description": "Provenance: back-filled from recall."
+  },
+  "periodLabel": "Period",
+  "@periodLabel": {
+    "description": "Screen-reader label for the chart period picker."
+  },
+  "period7d": "7D",
+  "@period7d": {
+    "description": "Seven days."
+  },
+  "period30d": "30D",
+  "@period30d": {
+    "description": "Thirty days."
+  },
+  "period90d": "90D",
+  "@period90d": {
+    "description": "Ninety days."
+  },
+  "period1y": "1Y",
+  "@period1y": {
+    "description": "One year."
+  },
+  "periodAll": "All",
+  "@periodAll": {
+    "description": "All time."
+  },
+  "periodCustom": "Choose dates",
+  "@periodCustom": {
+    "description": "Button for a custom chart period."
+  },
+  "bodyAndEnergy": "Body and energy",
+  "@bodyAndEnergy": {
+    "description": "Title of the main Trends chart (FR-TRD-05)."
+  },
+  "chartLeftUnit": "kg · cm",
+  "@chartLeftUnit": {
+    "description": "Units of the chart's left axis."
+  },
+  "startBmr": "Start BMR",
+  "@startBmr": {
+    "description": "The reference line for the starting estimate."
+  },
+  "newLow": "New low",
+  "@newLow": {
+    "description": "Next to the latest new low on a chart (FR-TRD-04)."
+  },
+  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Smoothed deficit {deficit} kcal. Estimated BMR {bmr} kcal.",
+  "@chartSemantics": {
+    "description": "Screen-reader summary of the chart.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "weightChange": {
+        "type": "String"
+      },
+      "waist": {
+        "type": "String"
+      },
+      "waistChange": {
+        "type": "String"
+      },
+      "deficit": {
+        "type": "String"
+      },
+      "bmr": {
+        "type": "String"
+      }
+    }
+  },
+  "coverageLine": "Food logged on {intake} of days, weight on {weight}",
+  "@coverageLine": {
+    "description": "How much of the period has data (FR-TRD-03).",
+    "placeholders": {
+      "intake": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "shadedNotLogged": "shaded days weren't logged",
+  "@shadedNotLogged": {
+    "description": "Explains the chart's shading."
+  },
+  "reconstructedMarked": "◆ reconstructed",
+  "@reconstructedMarked": {
+    "description": "Explains the chart's reconstructed-day markers."
+  },
+  "pinchToZoom": "pinch to zoom",
+  "@pinchToZoom": {
+    "description": "Tells you the chart zooms."
+  },
+  "weightTrend": "Weight trend",
+  "@weightTrend": {
+    "description": "Headline under the chart."
+  },
+  "waistTrend": "Waist trend",
+  "@waistTrend": {
+    "description": "Headline under the chart."
+  },
+  "changeSince": "{change} since {date}",
+  "@changeSince": {
+    "description": "A trend's change over the period.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "moreCharts": "More charts",
+  "@moreCharts": {
+    "description": "Label over the list of other charts."
+  },
+  "metricIntake": "Energy in",
+  "@metricIntake": {
+    "description": "Chart of daily intake."
+  },
+  "metricBalance": "Energy balance",
+  "@metricBalance": {
+    "description": "Chart of daily balance."
+  },
+  "metricSleep": "Sleep",
+  "@metricSleep": {
+    "description": "Chart of sleep duration."
+  },
+  "metricHeart": "Heart rate",
+  "@metricHeart": {
+    "description": "Chart of daily heart rate."
+  },
+  "metricWorkouts": "Workouts",
+  "@metricWorkouts": {
+    "description": "How often you work out."
+  },
+  "metricDrinking": "Drinking days",
+  "@metricDrinking": {
+    "description": "How often you drink."
+  },
+  "metricTrainingVolume": "Training volume",
+  "@metricTrainingVolume": {
+    "description": "Chart of training volume."
+  },
+  "metricNotAvailable": "No data from this source yet. It will appear once it starts arriving.",
+  "@metricNotAvailable": {
+    "description": "A metric whose source isn't connected or built yet."
+  },
+  "metricChartSemantics": "{label} chart. Latest trend {latest}, change {change}.",
+  "@metricChartSemantics": {
+    "description": "Screen-reader summary of a metric chart.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "metricCoverage": "{coverage} of the period has data · {days} days",
+  "@metricCoverage": {
+    "description": "Coverage of a metric chart (FR-TRD-03).",
+    "placeholders": {
+      "coverage": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "metricLatestTrend": "Latest trend",
+  "@metricLatestTrend": {
+    "description": "Metric tile."
+  },
+  "metricChange": "Change",
+  "@metricChange": {
+    "description": "Metric tile."
+  },
+  "perWeekNote": "{change} a week",
+  "@perWeekNote": {
+    "description": "Under a change, its weekly slope.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "metricLowest": "Lowest",
+  "@metricLowest": {
+    "description": "Metric tile."
+  },
+  "metricHighest": "Highest",
+  "@metricHighest": {
+    "description": "Metric tile."
+  },
+  "metricPerWeek": "Per week",
+  "@metricPerWeek": {
+    "description": "How many times a week, on average."
+  },
+  "workingTitle": "Show the working",
+  "@workingTitle": {
+    "description": "Title of the Show the working panel (FR-TRD-06)."
+  },
+  "workingFormula": "Formula",
+  "@workingFormula": {
+    "description": "Section of the panel."
+  },
+  "workingWithYourNumbers": "With your numbers",
+  "@workingWithYourNumbers": {
+    "description": "Section of the panel: the formula filled in."
+  },
+  "workingWindow": "Window",
+  "@workingWindow": {
+    "description": "Section of the panel: the days the figure used."
+  },
+  "workingWindowRange": "{from} to {to}, {days} days",
+  "@workingWindowRange": {
+    "description": "The figure's window.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "workingCoverage": "Coverage {coverage} · {days} days counted",
+  "@workingCoverage": {
+    "description": "How much data was behind the figure.",
+    "placeholders": {
+      "coverage": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "workingNoData": "No data behind this figure.",
+  "@workingNoData": {
+    "description": "The provenance mix when there's no data."
+  },
+  "workingSteps": "Every number in the formula",
+  "@workingSteps": {
+    "description": "Section of the panel."
+  },
+  "workingDays": "Days and sources",
+  "@workingDays": {
+    "description": "Section of the panel: the days that went in."
+  },
+  "workingSettings": "Settings applied",
+  "@workingSettings": {
+    "description": "Section of the panel: the engine settings used."
+  },
+  "workingNotSet": "not set",
+  "@workingNotSet": {
+    "description": "A setting with no value, such as bmr.startKcal."
+  },
+  "workingParams": "Parameter set {hash}",
+  "@workingParams": {
+    "description": "The engine parameter set the figure used (FR-ENG-04).",
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "workingCounted": "counted",
+  "@workingCounted": {
+    "description": "A day that went into the figure."
+  },
+  "workingNotCounted": "not counted",
+  "@workingNotCounted": {
+    "description": "A day that didn't go into the figure."
+  },
+  "workingDayIntake": "{kcal} in",
+  "@workingDayIntake": {
+    "description": "A day's intake in kcal.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "workingDayActive": "{kcal} active",
+  "@workingDayActive": {
+    "description": "A day's active kcal.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "workingDayWeighIn": "{kg} kg",
+  "@workingDayWeighIn": {
+    "description": "A day's weigh-in.",
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "workingDayNothing": "Nothing logged",
+  "@workingDayNothing": {
+    "description": "A day with nothing logged."
+  },
+  "newLowMarked": "○ latest new low",
+  "@newLowMarked": {
+    "description": "Explains the ring around the latest new low on the chart (FR-TRD-04)."
+  },
+  "settingsAdvanced": "Advanced",
+  "@settingsAdvanced": {
+    "description": "Settings section for engine settings (FR-SET-02)."
+  },
+  "calcTitle": "Calculations",
+  "@calcTitle": {
+    "description": "Advanced → Calculations (SPEC §5.8)."
+  },
+  "calcSettingsSubtitle": "How trend weight, Estimated BMR and your deficit are worked out",
+  "@calcSettingsSubtitle": {
+    "description": "Under Calculations in Settings."
+  },
+  "calcIntro": "Every figure is worked out from your entries with these settings. Change any of them, preview the body and energy chart before and after, then save. Nothing changes until you do.",
+  "@calcIntro": {
+    "description": "At the top of Calculations."
+  },
+  "calcGroupDays": "Days",
+  "@calcGroupDays": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupTrend": "Trend weight",
+  "@calcGroupTrend": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupBmr": "Estimated BMR",
+  "@calcGroupBmr": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupEnergy": "Energy balance",
+  "@calcGroupEnergy": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupActivity": "Activity",
+  "@calcGroupActivity": {
+    "description": "Group of engine settings."
+  },
+  "calcDefault": "default {value}",
+  "@calcDefault": {
+    "description": "A setting's default.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "calcValue": "Value",
+  "@calcValue": {
+    "description": "Label of the number field when editing a setting."
+  },
+  "calcRange": "From {min} to {max}",
+  "@calcRange": {
+    "description": "A setting's allowed range.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "calcLeaveEmpty": "Leave empty to unset",
+  "@calcLeaveEmpty": {
+    "description": "Hint for a setting that can be unset, such as bmr.startKcal."
+  },
+  "calcWholeNumber": "Enter a whole number.",
+  "@calcWholeNumber": {
+    "description": "Validation message."
+  },
+  "calcNumber": "Enter a number.",
+  "@calcNumber": {
+    "description": "Validation message."
+  },
+  "calcUseDefault": "Use default",
+  "@calcUseDefault": {
+    "description": "Button: put a setting back to its default."
+  },
+  "calcDone": "Done",
+  "@calcDone": {
+    "description": "Button: keep the edited value."
+  },
+  "calcPreview": "Preview the change",
+  "@calcPreview": {
+    "description": "Button: preview the chart with the changes (FR-ENG-02)."
+  },
+  "calcPreviewAgain": "Preview again",
+  "@calcPreviewAgain": {
+    "description": "Button: preview again after changing the period."
+  },
+  "calcDiscard": "Discard changes",
+  "@calcDiscard": {
+    "description": "Button: drop the unsaved changes."
+  },
+  "calcNow": "Now",
+  "@calcNow": {
+    "description": "The chart with the settings in effect."
+  },
+  "calcWithChanges": "With your changes",
+  "@calcWithChanges": {
+    "description": "The chart with the proposed settings."
+  },
+  "calcNew": "New",
+  "@calcNew": {
+    "description": "Column of figures with the proposed settings."
+  },
+  "calcSave": "Save",
+  "@calcSave": {
+    "description": "Button: save the changed settings."
+  },
+  "calcSaveTitle": "Save these settings",
+  "@calcSaveTitle": {
+    "description": "Title of the dialog that names a parameter set."
+  },
+  "calcLabel": "Name (optional)",
+  "@calcLabel": {
+    "description": "Label of the field naming a parameter set."
+  },
+  "calcLabelHelp": "So you can find them again, such as \"Slower BMR\"",
+  "@calcLabelHelp": {
+    "description": "Helper text when naming a parameter set."
+  },
+  "calcSaved": "Saved. Every figure is worked out again with the new settings.",
+  "@calcSaved": {
+    "description": "Snackbar after saving or switching settings (FR-ENG-03)."
+  },
+  "calcHistory": "Earlier settings",
+  "@calcHistory": {
+    "description": "Section listing earlier parameter sets (FR-ENG-04)."
+  },
+  "calcNoHistory": "You haven't changed any calculation settings yet.",
+  "@calcNoHistory": {
+    "description": "When there are no earlier parameter sets."
+  },
+  "calcUnnamed": "Unnamed settings",
+  "@calcUnnamed": {
+    "description": "An earlier parameter set without a name."
+  },
+  "calcLastUsed": "Last used {when}",
+  "@calcLastUsed": {
+    "description": "When a parameter set was last in effect.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "calcInEffect": "In effect",
+  "@calcInEffect": {
+    "description": "The parameter set in effect now."
+  },
+  "calcSwitchBack": "Switch back",
+  "@calcSwitchBack": {
+    "description": "Button: bring an earlier parameter set back."
+  },
+  "calcSwitchBackTitle": "Switch back to these settings?",
+  "@calcSwitchBackTitle": {
+    "description": "Confirm switching parameter sets."
+  },
+  "calcSwitchBackBody": "Every figure will be worked out again with them. You can switch again at any time.",
+  "@calcSwitchBackBody": {
+    "description": "Confirm switching parameter sets."
+  }
 }

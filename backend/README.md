@@ -2,7 +2,7 @@
 
 The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3). Java 25, Spring Boot 4.2, Maven, PostgreSQL 18.
 
-## What's here (M2 foundations)
+## What's here
 
 | Package | What it does | Spec |
 |---|---|---|
@@ -21,6 +21,8 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `assistant` | The universal input's tools for Claude: logging, correcting, deleting, undo, revert (confirmed first), overrides, the library, settings and context proposals (confirmed first), back-fill drafts and the person's typical day | FR-NLI-02, FR-NLI-03, FR-NLI-06, FR-BACK-03, FR-BACK-04 |
 | `imports` | Bulk back-load (`/api/v1/imports`): CSV, XLSX or text up to 10 MB, parsed in memory, with only the rows kept. The old Diet sheet is recognised from its headers; otherwise Claude proposes a mapping (`import_map`). Days come in as daily totals (no AI) or itemised by Claude in the background, with the cost shown first. Either way the result is a draft, and rows already imported are skipped by their `sourceRef` | FR-BACK-06 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
+| `engine` | The calculation engine: days and closing, trend weight, Estimated BMR, energy balance and the smoothed deficit. Pure Java with no I/O; methods are strategies chosen by settings | §5.1–5.4, FR-ENG-03, FR-ENG-05 |
+| `stats` | `/api/v1/stats`, `/api/v1/trends`, `/api/v1/stats/explain`: one figure, trend or Show the working for any metric and window, and the `get_stats` / `get_trend` tools | §5.5, FR-TRD-01 to FR-TRD-06, §6.4 |
 
 ### How user data is isolated
 
@@ -61,6 +63,20 @@ Every write to an entry goes through `EntryService`, which opens a changeset (`C
 - **Overrides** (`/api/v1/overrides`) replace, top up or exclude a device value, and are changesets too. `GET /api/v1/effective` gives each day's steps and active calories after them: the override if there is one, otherwise the device value, otherwise the logged value (FR-HIST-04).
 
 Another feature's entities can join the history by providing a `RevisionStore` bean.
+
+### How the engine gets its data
+
+The engine never reads the database itself. `stats.SnapshotLoader` reads one user's data through interfaces in `stats.source`, works out each day's status (`engine.DayRules`), and runs `engine.EnergyModel` over the whole history. Nothing derived is stored, so a change to a setting, an entry or an override shows up everywhere straight away (FR-ENG-03).
+
+| Interface | Owner | Status |
+|---|---|---|
+| `DailyEntries`: day records, food and activity totals, measurements | Entries model (M4) | Done: `EntryTables` reads M4's tables, with M4's day statuses. Overrides (FR-HIST-04) apply once they're stored |
+| `MetricProvider`: heart rate, sleep, training volume | Device data (M5), training (M7) | Those metrics report `available: false` |
+| `DerivedTargets`: target lines and macro targets | Context (M3) | No targets |
+
+Every figure reports `coverage`, `provenanceMix` and `paramsHash`, the engine parameter set it used (FR-ENG-04). Engine parameters are settings in `settings/defaults.yml`; the engine has no defaults of its own.
+
+The engine's tests include jqwik properties and a regression fixture, [`engine/sheet-sparse-logging.csv`](src/test/resources/engine/sheet-sparse-logging.csv), shaped like the old sheet's sparse-logging collapse. The script beside it regenerates it.
 
 ## Run it locally
 

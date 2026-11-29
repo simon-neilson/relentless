@@ -9,16 +9,27 @@ import '../../theme/tokens.g.dart';
 /// The layout every tab shares: a Display L title with the avatar that opens
 /// Profile (SPEC §7.3), then the tab's content, scrolling.
 class TabPage extends StatelessWidget {
-  const TabPage({super.key, required this.title, required this.children});
+  const TabPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.header,
+  });
 
   final String title;
   final List<Widget> children;
+
+  /// Shown in place of the title, beside the avatar, such as Today's day
+  /// header (DESIGN.md §6, DayHeader).
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
       child: ListView(
+        // Pull to refresh works on short pages too.
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           TokenLayout.screenPaddingX,
           TokenLayout.screenPaddingTop,
@@ -29,11 +40,13 @@ class TabPage extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(title, style: TokenText.displayL),
-                ),
+                child:
+                    header ??
+                    Semantics(
+                      container: true,
+                      header: true,
+                      child: Text(title, style: TokenText.displayL),
+                    ),
               ),
               const _ProfileButton(),
             ],

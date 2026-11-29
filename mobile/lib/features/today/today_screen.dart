@@ -1,0 +1,623 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/energy_ring.dart';
+import '../../ui/error_message.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/macro_bar.dart';
+import '../../ui/metric_tile.dart';
+import '../../ui/section_label.dart';
+import '../../ui/stat_line.dart';
+import '../shell/tab_page.dart';
+import '../stats/show_working.dart';
+import '../stats/stats_format.dart';
+import 'today_data.dart';
+
+/// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
+/// Estimated BMR and the balance; macros against derived targets; the day's
+/// weight, waist and steps; and the timeline of entries. Swipe or use the
+/// arrows to change day. Every calculated figure opens Show the working.
+class TodayScreen extends ConsumerWidget {
+  const TodayScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final day = ref.watch(shownDayProvider);
+    final date = apiDate(day);
+    final stats = ref.watch(dayStatsProvider(date));
+    final entries = ref.watch(dayEntriesProvider(date));
+    final cutoff = ref.watch(cutoffHourProvider).value ?? 3;
+    final today = todayAt(ref.watch(clockProvider)(), cutoff);
+
+    void go(int days) {
+      final next = day.add(Duration(days: days));
+      if (next.isAfter(today)) return;
+      ref.read(selectedDayProvider.notifier).show(next == today ? null : next);
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity > 300) go(-1);
+        if (velocity < -300) go(1);
+      },
+      child: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(dayStatsProvider(date));
+          ref.invalidate(dayEntriesProvider(date));
+          await ref.read(dayStatsProvider(date).future);
+        },
+        child: TabPage(
+          title: l10n.tabToday,
+          header: _DayHeader(
+            day: day,
+            isToday: !day.isBefore(today),
+            onPrevious: () => go(-1),
+            onNext: day.isBefore(today) ? () => go(1) : null,
+          ),
+          children: switch (stats) {
+            AsyncData(:final value) => [
+              _EnergyCard(day: value, date: day),
+              _MacrosCard(day: value),
+              _MetricTiles(day: value),
+              _Timeline(entries: entries),
+            ],
+            AsyncError(:final error) => [
+              GlassCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ErrorMessage(ApiProblem.from(error).message(l10n)),
+                    TextButton(
+                      onPressed: () => ref.invalidate(dayStatsProvider(date)),
+                      child: Text(l10n.tryAgain),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            _ => [const _Skeleton()],
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({
+    required this.day,
+    required this.isToday,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final DateTime day;
+  final bool isToday;
+  final VoidCallback onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            container: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionLabel(
+                  isToday
+                      ? l10n.todayLabel
+                      : DateFormat('EEEE', 'en_AU').format(day),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  DateFormat('d MMMM', 'en_AU').format(day),
+                  style: TokenText.displayL,
+                ),
+              ],
+            ),
+          ),
+        ),
+        _RoundButton(
+          icon: LucideIcons.chevronLeft,
+          label: l10n.previousDay,
+          onTap: onPrevious,
+        ),
+        const SizedBox(width: TokenSpace.s8),
+        _RoundButton(
+          icon: LucideIcons.chevronRight,
+          label: l10n.nextDay,
+          onTap: onNext,
+        ),
+        const SizedBox(width: TokenSpace.s8),
+      ],
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: TokenLayout.minTouchTarget / 2,
+        child: Container(
+          width: TokenLayout.minTouchTarget,
+          height: TokenLayout.minTouchTarget,
+          decoration: BoxDecoration(
+            color: TokenColors.surfacePill,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: TokenColors.borderGlass,
+              width: TokenColors.borderGlassWidth,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: onTap == null
+                ? TokenColors.textMuted.withValues(alpha: 0.4)
+                : TokenColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EnergyCard extends StatelessWidget {
+  const _EnergyCard({required this.day, required this.date});
+
+  final DayResponse day;
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final intake = day.intake?.kcal;
+    final out = day.out;
+    final bmr = day.estimatedBmr;
+    final balance = day.balance;
+    final partial = day.partial ?? false;
+    final fraction = intake == null || out == null || out <= 0
+        ? 0.0
+        : (intake / out).toDouble();
+    String? bmrNote;
+    var bmrWarning = false;
+    if (bmr?.lowConfidence ?? false) {
+      bmrNote = l10n.bmrLowConfidence;
+      bmrWarning = true;
+    } else if (bmr?.leaningOnPrior ?? false) {
+      bmrNote = l10n.bmrLeaningOnStart;
+    }
+    return GlassCard(
+      hero: true,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              EnergyRing(
+                fraction: fraction,
+                value: StatsFormat.whole(balance),
+                caption: partial ? l10n.balanceSoFar : l10n.balanceCaption,
+                semanticLabel: balance == null
+                    ? l10n.balanceNone
+                    : l10n.balanceSemantics(
+                        StatsFormat.whole(balance.abs()),
+                        balance <= 0 ? l10n.deficit : l10n.surplus,
+                      ),
+                onTap: balance == null
+                    ? null
+                    : () => showWorking(
+                        context,
+                        workingFor('energy.balance', on: date),
+                      ),
+              ),
+              const SizedBox(width: TokenSpace.s18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    StatLine(
+                      label: l10n.eaten,
+                      value: StatsFormat.whole(intake),
+                      unit: l10n.kcal,
+                    ),
+                    const SizedBox(height: TokenSpace.s10),
+                    StatLine(
+                      label: l10n.activeBurn,
+                      value: StatsFormat.whole(day.activeKcal),
+                      unit: l10n.kcal,
+                    ),
+                    const SizedBox(height: TokenSpace.s10),
+                    StatLine(
+                      label: l10n.estimatedBmrShort,
+                      value: StatsFormat.whole(bmr?.value),
+                      unit: l10n.kcal,
+                      note: bmrNote,
+                      warning: bmrWarning,
+                      onTap: bmr?.value == null
+                          ? null
+                          : () => showWorking(
+                              context,
+                              workingFor('bmr.estimate', on: date),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (day.balanceSmoothed != null) ...[
+            const SizedBox(height: TokenSpace.s12),
+            Semantics(
+              button: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(TokenRadius.chip),
+                onTap: () => showWorking(
+                  context,
+                  workingFor('energy.balanceSmoothed', on: date),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: TokenLayout.minTouchTarget,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.smoothedDeficitLine(
+                            StatsFormat.whole(day.balanceSmoothed),
+                          ),
+                          style: TokenText.bodyS.copyWith(
+                            color: TokenColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        LucideIcons.chevronRight,
+                        size: 16,
+                        color: TokenColors.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MacrosCard extends StatelessWidget {
+  const _MacrosCard({required this.day});
+
+  final DayResponse day;
+
+  num? _target(String metric) {
+    for (final target in day.targets ?? const <TargetView>[]) {
+      if (target.metric == metric) return target.value;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final intake = day.intake;
+    final protein = intake?.proteinG;
+    final proteinTarget = _target('intake.protein');
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(child: Text(l10n.protein, style: TokenText.bodyS)),
+              Text.rich(
+                TextSpan(
+                  text: '${StatsFormat.whole(protein)} g',
+                  style: TokenText.displayM.copyWith(fontSize: 18),
+                  children: [
+                    if (proteinTarget != null)
+                      TextSpan(
+                        text:
+                            ' ${l10n.ofTarget(StatsFormat.whole(proteinTarget))}',
+                        style: TokenText.bodyS.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: TokenSpace.s12),
+          MacroBar(
+            value: (protein ?? 0).toDouble(),
+            target: proteinTarget?.toDouble(),
+          ),
+          const SizedBox(height: TokenSpace.s12),
+          Row(
+            children: [
+              for (final (label, value, metric) in [
+                (l10n.carbs, intake?.carbsG, 'intake.carbs'),
+                (l10n.fat, intake?.fatG, 'intake.fat'),
+                (l10n.fibre, intake?.fibreG, 'intake.fibre'),
+              ]) ...[
+                Expanded(
+                  child: _MacroChip(
+                    label: label,
+                    value: value,
+                    target: _target(metric),
+                  ),
+                ),
+                if (metric != 'intake.fibre')
+                  const SizedBox(width: TokenSpace.s8),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MacroChip extends StatelessWidget {
+  const _MacroChip({required this.label, this.value, this.target});
+
+  final String label;
+  final num? value;
+  final num? target;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: TokenSpace.s10,
+        vertical: TokenSpace.s8,
+      ),
+      decoration: BoxDecoration(
+        color: TokenColors.surfacePill,
+        borderRadius: BorderRadius.circular(TokenRadius.chip),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+          Text(
+            '${StatsFormat.whole(value)} g',
+            style: TokenText.displayM.copyWith(fontSize: 16),
+          ),
+          if (target != null)
+            Text(
+              l10n.ofTarget(StatsFormat.whole(target)),
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricTiles extends StatelessWidget {
+  const _MetricTiles({required this.day});
+
+  final DayResponse day;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final date = day.date == null ? null : ApiDate.parse(day.date!);
+    String? note(MeasureView? m) {
+      if (m?.trend == null) return null;
+      return l10n.trendNote(StatsFormat.oneDp(m!.trend));
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: MetricTile(
+            label: l10n.weight,
+            value: StatsFormat.oneDp(day.weight?.value),
+            unit: day.weight?.unit,
+            note: note(day.weight),
+            onTap: day.weight?.trend == null
+                ? null
+                : () => showWorking(
+                    context,
+                    workingFor('weight.trend', on: date),
+                  ),
+          ),
+        ),
+        const SizedBox(width: TokenSpace.s10),
+        Expanded(
+          child: MetricTile(
+            label: l10n.waist,
+            value: StatsFormat.oneDp(day.waist?.value),
+            unit: day.waist?.unit,
+            note: note(day.waist),
+            onTap: day.waist?.trend == null
+                ? null
+                : () => showWorking(
+                    context,
+                    workingFor('measurement.waist.trend', on: date),
+                  ),
+          ),
+        ),
+        const SizedBox(width: TokenSpace.s10),
+        Expanded(
+          child: MetricTile(
+            label: l10n.steps,
+            value: StatsFormat.whole(day.steps),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Timeline extends StatelessWidget {
+  const _Timeline({required this.entries});
+
+  final AsyncValue<DayView> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final list = switch (entries) {
+      AsyncData(:final value) => value.entries ?? const <Entry>[],
+      _ => const <Entry>[],
+    };
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.timeline),
+          const SizedBox(height: TokenSpace.s8),
+          if (entries is AsyncError)
+            Text(
+              l10n.timelineUnavailable,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            )
+          else if (list.isEmpty)
+            Text(
+              l10n.timelineEmpty,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            )
+          else
+            for (final entry in list) _EntryRow(entry: entry),
+        ],
+      ),
+    );
+  }
+}
+
+class _EntryRow extends StatelessWidget {
+  const _EntryRow({required this.entry});
+
+  final Entry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final amount = switch (entry.kind) {
+      EntryKind.food => '${StatsFormat.whole(entry.food?.kcal)} ${l10n.kcal}',
+      EntryKind.activity =>
+        entry.activity?.activeKcal == null
+            ? (entry.activity?.steps == null
+                  ? ''
+                  : '${StatsFormat.whole(entry.activity!.steps)} ${l10n.stepsUnit}')
+            : '−${StatsFormat.whole(entry.activity!.activeKcal)} ${l10n.kcal}',
+      EntryKind.measurement =>
+        '${StatsFormat.oneDp(entry.measurement?.value)} ${entry.measurement?.unit ?? ''}',
+      _ => '',
+    };
+    final provenance = switch (entry.provenance) {
+      EntryProvenance.estimated => l10n.provenanceEstimated,
+      EntryProvenance.reconstructed => l10n.provenanceReconstructed,
+      _ => null,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            child: Text(
+              entry.time == null ? '' : entry.time!.substring(0, 5),
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(entry.description ?? '', style: TokenText.bodyS),
+                if (provenance != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(TokenRadius.pill),
+                        border: Border.all(color: TokenColors.borderGlass),
+                      ),
+                      child: Text(
+                        provenance,
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.accentLight,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Text(amount, style: TokenText.bodyS),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown while the day loads (NFR-UX-04): the cards' shapes, without numbers.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget block(double height) => Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: TokenColors.surfaceGlass,
+        borderRadius: BorderRadius.circular(TokenRadius.card),
+      ),
+    );
+    return Column(
+      children: [
+        block(186),
+        const SizedBox(height: TokenLayout.cardGap),
+        block(132),
+      ],
+    );
+  }
+}
