@@ -62,7 +62,7 @@ Use your own address. It's passed to the script, never saved in the repo. `--sen
 1. It reads the owner connection string from Secret Manager. The string is masked in the log and never printed.
 2. It dumps the whole database with Postgres 18's `pg_dump`, in custom format.
 3. It encrypts the dump as it streams, so nothing unencrypted is written to disk. Each backup gets its own [age](https://age-encryption.org) key pair. The dump is encrypted to the public key, and the private key is encrypted by the Cloud KMS key `field-encryption`.
-4. It uploads two files to `gs://relentless-prod-4f56-backups/nightly/<UTC timestamp>/`: `relentless.dump.age` and `relentless.key.enc`.
+4. It uploads two files to `gs://relentless-prod-4f56-backups/nightly/<UTC timestamp>/`: `relentless.dump.age` and `relentless.key.enc`. It uses the Cloud Storage JSON API directly, because `gcloud storage cp` first looks up the destination object, which a create-only account may not do.
 
 The backup account can encrypt with the KMS key but not decrypt, and can add files to the bucket but not read or delete them. So the nightly job can't read or remove older backups; reading one takes a project owner. The bucket deletes files after 30 days (SPEC §9.5).
 

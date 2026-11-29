@@ -8,13 +8,13 @@
 #        - a fresh age key pair is made for this backup alone
 #        - the dump is encrypted to the public key
 #        - the private key is encrypted (wrapped) by the Cloud KMS key and stored beside the dump
-#   4. uploads both files to gs://<project>-backups/<prefix>/<UTC timestamp>/
+#   4. uploads both files to gs://<project>-backups/<prefix>/<UTC timestamp>/ (create-only)
 #
 # Only someone who may decrypt with the KMS key can read a backup. The backup account may only
 # encrypt with it and only add files to the bucket, so it can't read or remove older backups.
 # The bucket deletes files after 30 days. Restore with infra/restore.sh.
 #
-# Needs: gcloud (signed in), docker, age.
+# Needs: gcloud (signed in), docker, age, curl.
 # Usage: GCP_PROJECT_ID=... GCP_KMS_KEY=... infra/backup.sh
 #   BACKUP_PREFIX      folder in the bucket; default "nightly"
 #   BACKUP_SOURCE_URL  dump this database instead of production (used to rehearse on the dev branch)
@@ -83,14 +83,23 @@ SIZE="$(wc -c < "$WORK/relentless.dump.age" | tr -d ' ')"
 [ "$SIZE" -gt 1024 ] || { echo "encrypted dump is only $SIZE bytes; refusing to upload" >&2; exit 1; }
 echo "encrypted dump: $SIZE bytes"
 
+# Uploads straight to the Cloud Storage JSON API. "gcloud storage cp" first looks up the
+# destination object, which the backup account isn't allowed to do: it may only create files.
 # The key goes first, so a dump never sits in the bucket without the key that opens it.
-# if-generation-match=0 means "only if no such file exists": a backup is never overwritten.
+# ifGenerationMatch=0 means "only if no such file exists": a backup is never overwritten.
 step "Upload to $DEST/"
-export CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED=False
+TOKEN="$(gcloud auth print-access-token)"
+mask "$TOKEN"
 for file in relentless.key.enc relentless.dump.age; do
-  gcloud storage cp "$WORK/$file" "$DEST/$file" --if-generation-match=0 --no-user-output-enabled
+  status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+    --retry 3 --retry-all-errors --max-time 600 \
+    --header "Authorization: Bearer $TOKEN" --header "Content-Type: application/octet-stream" \
+    --data-binary "@$WORK/$file" \
+    "https://storage.googleapis.com/upload/storage/v1/b/$PROJECT_ID-backups/o?uploadType=media&ifGenerationMatch=0&name=$PREFIX%2F$STAMP%2F$file")"
+  [ "$status" = 200 ] || { echo "upload of $file failed (HTTP $status)" >&2; exit 1; }
   echo "uploaded $file"
 done
+unset TOKEN
 
 step "Done"
 echo "Backup:  $DEST/"
