@@ -2323,4 +2323,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get measurementNewSave => 'Add it';
+
+  @override
+  String get logMealSlot => 'Meal';
+
+  @override
+  String get logSlotBreakfast => 'Breakfast';
+
+  @override
+  String get logSlotLunch => 'Lunch';
+
+  @override
+  String get logSlotDinner => 'Dinner';
+
+  @override
+  String get logSlotSnack => 'Snack';
+
+  @override
+  String get logSlotDrink => 'Drink';
 }

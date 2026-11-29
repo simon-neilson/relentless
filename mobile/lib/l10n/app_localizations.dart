@@ -4029,6 +4029,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add it'**
   String get measurementNewSave;
+
+  /// No description provided for @logMealSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get logMealSlot;
+
+  /// No description provided for @logSlotBreakfast.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakfast'**
+  String get logSlotBreakfast;
+
+  /// No description provided for @logSlotLunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get logSlotLunch;
+
+  /// No description provided for @logSlotDinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get logSlotDinner;
+
+  /// No description provided for @logSlotSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Snack'**
+  String get logSlotSnack;
+
+  /// No description provided for @logSlotDrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Drink'**
+  String get logSlotDrink;
 }
 
 class _AppLocalizationsDelegate

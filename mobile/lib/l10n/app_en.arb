@@ -890,5 +890,11 @@
   "measurementNewAliases": "Other words for it",
   "measurementNewAliasesHint": "Separated by commas, like \"calf, lower leg\"",
   "measurementNewNeeds": "Give it a name, and say what and where it's measured.",
-  "measurementNewSave": "Add it"
+  "measurementNewSave": "Add it",
+  "logMealSlot": "Meal",
+  "logSlotBreakfast": "Breakfast",
+  "logSlotLunch": "Lunch",
+  "logSlotDinner": "Dinner",
+  "logSlotSnack": "Snack",
+  "logSlotDrink": "Drink"
 }
