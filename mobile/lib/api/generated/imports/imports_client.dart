@@ -5,6 +5,10 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, CancelToken, FormData;
 
+import '../training/models/import_exercises_response.dart'
+    as models
+    show ImportExercisesResponse;
+import 'models/gym_grid_request.dart' as models show GymGridRequest;
 import 'models/import_view.dart' as models show ImportView;
 import 'models/imports_response.dart' as models show ImportsResponse;
 import 'models/mapping_request.dart' as models show MappingRequest;
@@ -121,6 +125,53 @@ class ImportsClient {
       cancelToken: cancelToken,
     );
     return models.ImportView.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Add a gym grid's exercises to Train's exercise library
+  ///
+  /// The grid's sessions and exercise names go to Train's exercise import (FR-TRN-02). Names already in the library, by name or alias, are matched rather than added; new ones come with the coach's proposals for muscles, equipment and weight rule, to review in Train. Running it again adds nothing new. The sets themselves aren't imported.
+  Future<models.ImportExercisesResponse> postImportsByIdGymGrid({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.GymGridRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/imports/" + Uri.encodeComponent(id) + "/gym-grid",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ImportExercisesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Confirm or edit the mapping, and choose how the days come in

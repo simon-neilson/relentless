@@ -136,6 +136,8 @@ export 'history/models/revert_scope_kind.dart';
 export 'imports/imports_client.dart';
 export 'imports/models/activity_column.dart';
 export 'imports/models/estimate.dart';
+export 'imports/models/grid_session.dart';
+export 'imports/models/gym_grid_request.dart';
 export 'imports/models/import_mapping.dart';
 export 'imports/models/import_mapping_alcohol_as.dart';
 export 'imports/models/import_mapping_provenance.dart';

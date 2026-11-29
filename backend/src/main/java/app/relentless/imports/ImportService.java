@@ -16,6 +16,7 @@ import app.relentless.drafts.DraftService.NewItem;
 import app.relentless.imports.ImportRows.Day;
 import app.relentless.imports.ImportsApi.ActivityColumn;
 import app.relentless.imports.ImportsApi.Estimate;
+import app.relentless.imports.ImportsApi.GridSession;
 import app.relentless.imports.ImportsApi.ImportMapping;
 import app.relentless.imports.ImportsApi.ImportView;
 import app.relentless.imports.ImportsApi.MeasurementColumn;
@@ -26,6 +27,7 @@ import app.relentless.logging.MeasurementTypeService;
 import app.relentless.logging.MeasurementTypesApi.MeasurementTypeView;
 import app.relentless.logging.Provenance;
 import app.relentless.logging.ValueKind;
+import app.relentless.training.ExerciseApi;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.io.IOException;
@@ -167,11 +169,11 @@ public class ImportService {
         String chosen = null;
         ImportMapping detected = null;
         for (FileParser.ParsedSheet sheet : parsed.sheets()) {
-            sheets.add(new SheetView(sheet.name(), sheet.headers(), sheet.rows().size(), sheet.gymGrid()));
+            List<GridSession> sessions = sheet.gymGrid() ? GymGrid.sessions(sheet.name(), sheet.rows()) : List.of();
+            sheets.add(new SheetView(sheet.name(), sheet.headers(), sheet.rows().size(), sheet.gymGrid(), sessions));
             if (sheet.gymGrid()) {
-                // INTEGRATION(M7): hand the gym-block grid to the training importer
-                notes.add("The sheet \"" + sheet.name() + "\" looks like a gym-block grid. The gym grid is imported"
-                        + " from Train, so it's left out here.");
+                // INTEGRATION(M7): import the grid's sets as past sessions once Train can take them
+                notes.add(gymGridNote(sheet.name(), sessions));
                 continue;
             }
             rows.put(sheet.name(), sheet.rows());
@@ -221,7 +223,8 @@ public class ImportService {
                 json.writeValueAsString(new Notes(notes, List.of())));
         if (chosen == null) {
             job.setStatus(ImportStatus.FAILED);
-            job.setError("There's nothing to import in this file here. A gym grid is imported from Train.");
+            job.setError("There's no food, measurement or activity log in this file to bring in here. A gym grid's"
+                    + " exercises can still go to Train's exercise library.");
         } else if (detected != null) {
             job.setMapping(json.writeValueAsString(detected), MappingSource.DETECTED);
             job.setStatus(ImportStatus.MAPPED);
@@ -236,6 +239,34 @@ public class ImportService {
                 rows.values().stream().mapToInt(List::size).sum(),
                 detected == null ? "needed" : "detected");
         return view(userId, job);
+    }
+
+    private static String gymGridNote(String sheet, List<GridSession> sessions) {
+        int exercises = GymGrid.exercises(sessions);
+        if (exercises == 0) {
+            return "The sheet \"" + sheet + "\" looks like a gym-block grid, but no exercise names were found in it, so"
+                    + " it's left out.";
+        }
+        return "The sheet \"" + sheet + "\" is a gym-block grid with " + count(exercises, "exercise", "exercises")
+                + " in " + count(sessions.size(), "session", "sessions") + ". It isn't logged here, but its exercises"
+                + " can start Train's exercise library.";
+    }
+
+    /** A gym grid's sessions and exercise names, as Train's exercise import takes them (FR-TRN-02). */
+    @Transactional(readOnly = true)
+    public ExerciseApi.ImportExercisesRequest gymGrid(UUID userId, UUID id, String sheetName) {
+        rowLevelSecurity.bindUser(userId);
+        ImportJob job = load(userId, id);
+        SheetView sheet = sheets(job).stream()
+                .filter(s -> s.gymGrid() && s.name().equals(sheetName))
+                .findFirst()
+                .orElseThrow(() -> Problems.badRequest("That sheet isn't a gym grid in this import."));
+        if (sheet.sessions().isEmpty()) {
+            throw Problems.conflict("No exercise names were found in that gym grid.");
+        }
+        return new ExerciseApi.ImportExercisesRequest(sheet.sessions().stream()
+                .map(s -> new ExerciseApi.ImportSession(s.name(), s.exercises()))
+                .toList());
     }
 
     @Transactional(readOnly = true)

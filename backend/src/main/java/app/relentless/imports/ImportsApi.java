@@ -75,12 +75,25 @@ public final class ImportsApi {
     public record MappingRequest(
             @NotNull @Valid ImportMapping mapping, @NotNull ImportMode mode) {}
 
+    /** A session in a gym-block grid, and the exercises named under it. */
+    public record GridSession(String name, List<String> exercises) {}
+
     /**
      * A sheet in the file.
      *
-     * @param gymGrid it looks like a gym-block grid, which is imported from Train, not here
+     * @param gymGrid it looks like a gym-block grid: it isn't logged, but its exercises can start Train's
+     *     exercise library ({@code POST /imports/{id}/gym-grid})
+     * @param sessions for a gym grid, its sessions and their exercise names; empty for any other sheet
      */
-    public record SheetView(String name, List<String> headers, int rows, boolean gymGrid) {}
+    public record SheetView(String name, List<String> headers, int rows, boolean gymGrid, List<GridSession> sessions) {
+
+        public SheetView {
+            sessions = sessions == null ? List.of() : List.copyOf(sessions);
+        }
+    }
+
+    /** @param sheet the gym grid's sheet, by name */
+    public record GymGridRequest(@NotBlank @Size(max = 200) String sheet) {}
 
     /**
      * What itemising the notes by Claude would cost, shown before it runs (FR-BACK-06). Daily

@@ -197,15 +197,68 @@ class ImportsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aGymGridsExercisesStartTrainsLibraryAndOnlyOnce() {
+        TestUser user = Consents.consentedUser(api);
+        String grid = String.join(
+                "\n",
+                ",Week 1,Week 2",
+                "Push,,",
+                "Machine decline press,70x8,72.5x8",
+                "Cable flies flat,20x12,20x12",
+                "Push volume,1060,1120",
+                "Pull,,",
+                "Iso lateral row,70x8,72.5x8",
+                "Offset pull-ups,BWx6,BWx7");
+
+        JsonNode job = upload(user, "gym.csv", grid, HttpStatus.OK);
+        assertThat(job.get("status").stringValue()).isEqualTo("FAILED");
+        assertThat(job.get("error").stringValue()).contains("Train's exercise library");
+        JsonNode sessions = job.get("sheets").get(0).get("sessions");
+        assertThat(sessions.valueStream().map(s -> s.get("name").stringValue())).containsExactly("Push", "Pull");
+
+        String path = "/api/v1/imports/" + id(job) + "/gym-grid";
+        JsonNode added = api.body(api.post(
+                path,
+                user.accessToken(),
+                Map.of("sheet", job.get("sheets").get(0).get("name").stringValue())));
+        assertThat(added.get("created").valueStream().map(e -> e.get("name").stringValue()))
+                .containsExactlyInAnyOrder(
+                        "Machine decline press", "Cable flies flat", "Iso lateral row", "Offset pull-ups");
+        assertThat(api.body(api.get("/api/v1/exercises", user.accessToken())).toString())
+                .contains("Iso lateral row");
+
+        // Running it again matches what's there and adds nothing.
+        JsonNode again = api.body(api.post(
+                path,
+                user.accessToken(),
+                Map.of("sheet", job.get("sheets").get(0).get("name").stringValue())));
+        assertThat(again.get("created")).isEmpty();
+        assertThat(again.get("existing")).hasSize(4);
+
+        assertThat(api.post(path, user.accessToken(), Map.of("sheet", "Not a sheet")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        TestUser other = Consents.consentedUser(api);
+        assertThat(api.post(path, other.accessToken(), Map.of("sheet", "gym"))).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void anXlsxWorkbookIsReadAndItsGymGridIsLeftForTrain() throws IOException {
         TestUser user = Consents.consentedUser(api);
 
         JsonNode job = upload(user, "Diet.xlsx", dietWorkbook(), HttpStatus.OK);
         assertThat(job.get("kind").stringValue()).isEqualTo("XLSX");
         assertThat(job.get("sheet").stringValue()).isEqualTo("Diet");
-        assertThat(job.get("sheets").findValuesAsString("name")).containsExactly("Diet", "Gym");
+        assertThat(job.get("sheets").valueStream().map(s -> s.get("name").stringValue()))
+                .containsExactly("Diet", "Gym");
         assertThat(job.get("sheets").get(1).get("gymGrid").booleanValue()).isTrue();
-        assertThat(job.get("notes").get(0).stringValue()).contains("Gym").contains("imported from Train");
+        assertThat(job.get("notes").get(0).stringValue())
+                .contains("\"Gym\" is a gym-block grid with 2 exercises in 1 session")
+                .contains("Train's exercise library");
+        JsonNode gymSessions = job.get("sheets").get(1).get("sessions");
+        assertThat(gymSessions.get(0).get("name").stringValue()).isEqualTo("Gym");
+        assertThat(gymSessions.get(0).get("exercises").valueStream().map(JsonNode::stringValue))
+                .containsExactly("Squat", "Bench press");
+        assertThat(job.get("sheets").get(0).get("sessions")).isEmpty();
         assertThat(job.get("headers").valueStream().map(JsonNode::stringValue))
                 .containsExactly("Date", "Kcal", "Prot", "carbs", "FAT", "Notes", "Workout", "Alcohol (std)", "Weight");
         assertThat(job.get("preview").get(0).get(0).stringValue()).isEqualTo("2025-03-03");
