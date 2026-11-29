@@ -6,6 +6,7 @@ import 'exports.dart'
     as clients
     show
         AuthClient,
+        CalculationsClient,
         ConsentsClient,
         ContextClient,
         DraftsClient,
@@ -36,6 +37,8 @@ final class RelentlessApi {
   final transport.Dio _client;
 
   late final clients.AuthClient auth = clients.AuthClient(_client);
+  late final clients.CalculationsClient calculations =
+      clients.CalculationsClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);
   late final clients.ContextClient context = clients.ContextClient(_client);
   late final clients.DraftsClient drafts = clients.DraftsClient(_client);

@@ -2,7 +2,9 @@
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import 'models/chart_response.dart' as models show ChartResponse;
+import '../calculations/models/chart_response.dart'
+    as models
+    show ChartResponse;
 import 'models/day_response.dart' as models show DayResponse;
 import 'models/explanation.dart' as models show Explanation;
 import 'models/stat_response.dart' as models show StatResponse;
