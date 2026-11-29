@@ -1,0 +1,551 @@
+package app.relentless.training;
+
+import static app.relentless.training.TrainingProblems.notFound;
+import static app.relentless.training.TrainingProblems.problem;
+
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.consent.ConsentKind;
+import app.relentless.consent.ConsentService;
+import app.relentless.settings.SettingsService;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * The exercise library and the muscles it refers to (FR-TRN-01 to FR-TRN-03, FR-TRN-22).
+ *
+ * <p>An exercise with history is archived rather than deleted, so past sessions and reports stay
+ * intact. Merging moves history to the exercise kept, and the merged name becomes an alias of it.
+ */
+@Service
+public class ExerciseService {
+
+    static final int MAX_EXERCISES = 300;
+    static final int MAX_OWN_MUSCLES = 40;
+    private static final BigDecimal DEFAULT_STEP = new BigDecimal("2.5");
+
+    private final ExerciseRepository exercises;
+    private final MuscleRepository muscles;
+    private final MuscleGroupRepository groups;
+    private final ExerciseHistory history;
+    private final ExerciseProposer proposer;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final ConsentService consents;
+    private final SettingsService settings;
+    private final TransactionTemplate transactions;
+    private final Clock clock;
+
+    ExerciseService(
+            ExerciseRepository exercises,
+            MuscleRepository muscles,
+            MuscleGroupRepository groups,
+            ExerciseHistory history,
+            ExerciseProposer proposer,
+            RowLevelSecurity rowLevelSecurity,
+            ConsentService consents,
+            SettingsService settings,
+            TransactionTemplate transactions,
+            Clock clock) {
+        this.exercises = exercises;
+        this.muscles = muscles;
+        this.groups = groups;
+        this.history = history;
+        this.proposer = proposer;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.consents = consents;
+        this.settings = settings;
+        this.transactions = transactions;
+        this.clock = clock;
+    }
+
+    // --- Muscles (FR-TRN-03) ---
+
+    @Transactional(readOnly = true)
+    public ExerciseApi.MuscleGroupsResponse muscles(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        Map<UUID, List<Muscle>> byGroup =
+                muscles.findAllByOrderByOrdAscNameAsc().stream().collect(Collectors.groupingBy(Muscle::getGroupId));
+        return new ExerciseApi.MuscleGroupsResponse(groups.findAllByOrderByOrdAscNameAsc().stream()
+                .map(group -> new ExerciseApi.MuscleGroupItem(
+                        group.getId(),
+                        group.getKey(),
+                        group.getName(),
+                        group.getUserId() != null,
+                        byGroup.getOrDefault(group.getId(), List.of()).stream()
+                                .map(m -> new ExerciseApi.MuscleItem(
+                                        m.getId(), m.getKey(), m.getName(), m.getUserId() != null))
+                                .toList()))
+                .toList());
+    }
+
+    @Transactional
+    public ExerciseApi.MuscleGroupsResponse addMuscle(UUID userId, ExerciseApi.AddMuscleRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        MuscleGroup group = groups.findById(request.groupId()).orElseThrow(() -> notFound("muscle group"));
+        if (muscles.countByUserId(userId) >= MAX_OWN_MUSCLES) {
+            throw problem(HttpStatus.CONFLICT, "You can add at most " + MAX_OWN_MUSCLES + " muscles of your own.");
+        }
+        String name = request.name().strip();
+        String key = "own_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        muscles.saveAndFlush(new Muscle(UUID.randomUUID(), userId, group.getId(), key, name, 100));
+        return muscles(userId);
+    }
+
+    // --- Exercises (FR-TRN-01, FR-TRN-02) ---
+
+    /**
+     * The library, filtered.
+     *
+     * @param query matches names and aliases, ignoring case
+     * @param muscle a muscle key or a group key
+     */
+    @Transactional(readOnly = true)
+    public ExerciseApi.ExercisesResponse list(
+            UUID userId, String query, String muscle, Equipment equipment, boolean includeArchived) {
+        rowLevelSecurity.bindUser(userId);
+        Lookup lookup = lookup();
+        Set<UUID> muscleFilter = muscle == null ? null : lookup.matching(muscle);
+        String q = query == null || query.isBlank() ? null : query.strip().toLowerCase(Locale.ROOT);
+        List<Exercise> all = includeArchived
+                ? exercises.findByUserIdOrderByNameAsc(userId)
+                : exercises.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId);
+        return new ExerciseApi.ExercisesResponse(all.stream()
+                .filter(e -> equipment == null || e.getEquipment() == equipment)
+                .filter(e -> q == null || matches(e, q))
+                .filter(e -> muscleFilter == null
+                        || e.getMuscles().stream().anyMatch(m -> muscleFilter.contains(m.muscleId())))
+                .map(e -> toApi(e, lookup))
+                .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public ExerciseApi.ExerciseItem get(UUID userId, UUID exerciseId) {
+        rowLevelSecurity.bindUser(userId);
+        return toApi(load(userId, exerciseId), lookup());
+    }
+
+    @Transactional
+    public ExerciseApi.ExerciseItem create(UUID userId, ExerciseApi.CreateExerciseRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        requireRoom(userId, 1);
+        Lookup lookup = lookup();
+        Exercise exercise = new Exercise(UUID.randomUUID(), userId);
+        exercise.setName(cleanName(request.name()));
+        exercise.setAliases(cleanAliases(request.aliases(), exercise.getName()));
+        exercise.setEquipment(request.equipment());
+        exercise.setWeightRule(request.weightRule(), requireBase(request.weightRule(), request.baseLoad()));
+        exercise.setWeightStep(request.weightStep());
+        exercise.setDefaultRestSeconds(
+                request.defaultRestSeconds() == null ? defaultRest(userId) : request.defaultRestSeconds());
+        exercise.setNotes(request.notes() == null ? "" : request.notes().strip());
+        exercise.setMuscles(assignments(userId, request.muscles(), lookup));
+        exercise.setReviewed(true);
+        requireUniqueName(userId, exercise.getName(), null);
+        return toApi(exercises.saveAndFlush(exercise), lookup);
+    }
+
+    @Transactional
+    public ExerciseApi.ExerciseItem update(UUID userId, UUID exerciseId, ExerciseApi.UpdateExerciseRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        Lookup lookup = lookup();
+        Exercise exercise = load(userId, exerciseId);
+        if (request.name() != null) {
+            String name = cleanName(request.name());
+            requireUniqueName(userId, name, exercise.getId());
+            exercise.setName(name);
+        }
+        if (request.aliases() != null) {
+            exercise.setAliases(cleanAliases(request.aliases(), exercise.getName()));
+        }
+        if (request.equipment() != null) {
+            exercise.setEquipment(request.equipment());
+        }
+        WeightRule oldRule = exercise.getWeightRule();
+        BigDecimal oldBase = exercise.getBaseLoad();
+        if (request.weightRule() != null || request.baseLoad() != null) {
+            WeightRule rule = request.weightRule() == null ? exercise.getWeightRule() : request.weightRule();
+            BigDecimal base = request.baseLoad() == null ? exercise.getBaseLoad() : request.baseLoad();
+            exercise.setWeightRule(rule, requireBase(rule, base));
+        }
+        if (request.weightStep() != null) {
+            exercise.setWeightStep(request.weightStep());
+        }
+        if (request.defaultRestSeconds() != null) {
+            exercise.setDefaultRestSeconds(request.defaultRestSeconds());
+        }
+        if (request.notes() != null) {
+            exercise.setNotes(request.notes().strip());
+        }
+        if (request.muscles() != null) {
+            exercise.setMuscles(assignments(userId, request.muscles(), lookup));
+        }
+        if (request.reviewed() != null) {
+            exercise.setReviewed(request.reviewed());
+        }
+        boolean ruleChanged = exercise.getWeightRule() != oldRule || !sameLoad(exercise.getBaseLoad(), oldBase);
+        exercises.saveAndFlush(exercise);
+        if (ruleChanged && Boolean.TRUE.equals(request.recalculatePastSets())) {
+            history.recount(userId, exercise);
+        }
+        return toApi(exercise, lookup);
+    }
+
+    /** Deletes an exercise, or archives it when it has history (FR-TRN-02). */
+    @Transactional
+    public ExerciseApi.RemoveExerciseResponse remove(UUID userId, UUID exerciseId) {
+        rowLevelSecurity.bindUser(userId);
+        Exercise exercise = load(userId, exerciseId);
+        if (history.isUsed(userId, exerciseId)) {
+            exercise.archive(clock.instant());
+            exercises.saveAndFlush(exercise);
+            return new ExerciseApi.RemoveExerciseResponse(true);
+        }
+        exercises.delete(exercise);
+        exercises.flush();
+        return new ExerciseApi.RemoveExerciseResponse(false);
+    }
+
+    /** Brings an archived exercise back into the library. */
+    @Transactional
+    public ExerciseApi.ExerciseItem restore(UUID userId, UUID exerciseId) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        Exercise exercise = load(userId, exerciseId);
+        if (exercise.isArchived()) {
+            requireRoom(userId, 1);
+            requireUniqueName(userId, exercise.getName(), exercise.getId());
+            exercise.restore();
+            exercises.saveAndFlush(exercise);
+        }
+        return toApi(exercise, lookup());
+    }
+
+    /**
+     * Merges a duplicate into the exercise to keep: its sets and template entries move across, its
+     * name and aliases become aliases of the one kept, and it is archived.
+     */
+    @Transactional
+    public ExerciseApi.ExerciseItem merge(UUID userId, UUID exerciseId, UUID intoId) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        if (exerciseId.equals(intoId)) {
+            throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "An exercise can't be merged into itself.");
+        }
+        Exercise source = load(userId, exerciseId);
+        Exercise target = load(userId, intoId);
+        if (target.isArchived()) {
+            throw problem(HttpStatus.CONFLICT, "Merge into an exercise that isn't archived.");
+        }
+        List<String> aliases = new ArrayList<>(target.getAliases());
+        aliases.add(source.getName());
+        aliases.addAll(source.getAliases());
+        target.setAliases(cleanAliases(aliases, target.getName()));
+        history.move(userId, source, target);
+        source.mergeInto(target.getId(), clock.instant());
+        exercises.saveAll(List.of(source, target));
+        exercises.flush();
+        return toApi(target, lookup());
+    }
+
+    /**
+     * Adds the exercises named in a gym log's block grid (FR-TRN-02). Names already in the library,
+     * by name or alias, are matched rather than added. New exercises carry the coach's proposal for
+     * equipment, muscles, weight rule and step, marked for review. Claude is called outside any
+     * database transaction.
+     */
+    public ExerciseApi.ImportExercisesResponse importFromGrid(UUID userId, ExerciseApi.ImportExercisesRequest request) {
+        ImportPlan plan = transactions.execute(status -> {
+            rowLevelSecurity.bindUser(userId);
+            requireHealthDataConsent(userId);
+            Map<String, Exercise> known = new LinkedHashMap<>();
+            for (Exercise e : exercises.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId)) {
+                known.putIfAbsent(normal(e.getName()), e);
+                e.getAliases().forEach(alias -> known.putIfAbsent(normal(alias), e));
+            }
+            Map<String, ExerciseProposer.Named> wanted = new LinkedHashMap<>();
+            Set<UUID> existing = new LinkedHashSet<>();
+            for (ExerciseApi.ImportSession session : request.sessions()) {
+                for (String raw : session.exercises()) {
+                    String name = cleanName(raw);
+                    Exercise match = known.get(normal(name));
+                    if (match != null) {
+                        existing.add(match.getId());
+                    } else {
+                        wanted.putIfAbsent(
+                                normal(name),
+                                new ExerciseProposer.Named(name, session.name().strip()));
+                    }
+                }
+            }
+            return new ImportPlan(
+                    List.copyOf(wanted.values()),
+                    List.copyOf(existing),
+                    consents.isCurrent(userId, ConsentKind.AI_PROCESSING),
+                    lookup().keys());
+        });
+
+        List<ExerciseProposer.Proposal> proposals =
+                plan.ask() && !plan.wanted().isEmpty() ? proposer.propose(plan.wanted(), plan.muscleKeys()) : List.of();
+        Map<String, ExerciseProposer.Proposal> byName = new LinkedHashMap<>();
+        proposals.forEach(p -> {
+            if (p.name() != null) {
+                byName.putIfAbsent(normal(p.name()), p);
+            }
+        });
+
+        return transactions.execute(status -> {
+            rowLevelSecurity.bindUser(userId);
+            requireRoom(userId, plan.wanted().size());
+            Lookup lookup = lookup();
+            int rest = defaultRest(userId);
+            List<Exercise> created = new ArrayList<>();
+            for (ExerciseProposer.Named named : plan.wanted()) {
+                Exercise exercise = new Exercise(UUID.randomUUID(), userId);
+                exercise.setName(named.name());
+                exercise.setDefaultRestSeconds(rest);
+                exercise.setReviewed(false);
+                apply(exercise, byName.get(normal(named.name())), lookup);
+                created.add(exercise);
+            }
+            exercises.saveAllAndFlush(created);
+            List<ExerciseApi.ExerciseItem> existing = exercises.findByUserIdAndIdIn(userId, plan.existing()).stream()
+                    .sorted(Comparator.comparing(Exercise::getName))
+                    .map(e -> toApi(e, lookup))
+                    .toList();
+            return new ExerciseApi.ImportExercisesResponse(
+                    created.stream().map(e -> toApi(e, lookup)).toList(), existing, !proposals.isEmpty());
+        });
+    }
+
+    /** Exercises by id, for other parts of training. The caller's transaction is bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    Map<UUID, Exercise> byId(UUID userId, Collection<UUID> ids) {
+        return exercises.findByUserIdAndIdIn(userId, ids).stream()
+                .collect(Collectors.toMap(Exercise::getId, Function.identity()));
+    }
+
+    /** Muscles and groups, for attribution. The caller's transaction is bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    Lookup lookup() {
+        Map<UUID, MuscleGroup> groupsById = groups.findAllByOrderByOrdAscNameAsc().stream()
+                .collect(Collectors.toMap(MuscleGroup::getId, Function.identity(), (a, b) -> a, LinkedHashMap::new));
+        Map<UUID, Muscle> musclesById = muscles.findAllByOrderByOrdAscNameAsc().stream()
+                .collect(Collectors.toMap(Muscle::getId, Function.identity(), (a, b) -> a, LinkedHashMap::new));
+        return new Lookup(groupsById, musclesById);
+    }
+
+    Exercise load(UUID userId, UUID exerciseId) {
+        return exercises.findByIdAndUserId(exerciseId, userId).orElseThrow(() -> notFound("exercise"));
+    }
+
+    ExerciseApi.ExerciseItem toApi(Exercise e, Lookup lookup) {
+        List<ExerciseApi.ExerciseMuscleItem> items = e.getMuscles().stream()
+                .map(m -> lookup.muscle(m.muscleId())
+                        .map(muscle -> new ExerciseApi.ExerciseMuscleItem(
+                                muscle.getId(),
+                                muscle.getKey(),
+                                muscle.getName(),
+                                lookup.groupKey(muscle.getGroupId()),
+                                m.role()))
+                        .orElse(null))
+                .filter(java.util.Objects::nonNull)
+                .sorted(Comparator.comparing(ExerciseApi.ExerciseMuscleItem::role)
+                        .thenComparing(item -> lookup.order(item.muscleId())))
+                .toList();
+        return new ExerciseApi.ExerciseItem(
+                e.getId(),
+                e.getName(),
+                e.getAliases(),
+                e.getEquipment(),
+                e.getWeightRule(),
+                e.getBaseLoad(),
+                e.getWeightStep(),
+                e.getDefaultRestSeconds(),
+                e.getNotes(),
+                e.isReviewed(),
+                items,
+                e.getArchivedAt(),
+                e.getMergedIntoId());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    int defaultRest(UUID userId) {
+        return settings.value(userId, "training.defaultRestSeconds").intValue();
+    }
+
+    private void apply(Exercise exercise, ExerciseProposer.Proposal proposal, Lookup lookup) {
+        if (proposal == null) {
+            exercise.setEquipment(Equipment.OTHER);
+            exercise.setWeightRule(WeightRule.AS_SHOWN, null);
+            exercise.setWeightStep(DEFAULT_STEP);
+            return;
+        }
+        exercise.setEquipment(proposal.equipment() == null ? Equipment.OTHER : proposal.equipment());
+        WeightRule rule = proposal.weightRule() == null ? WeightRule.AS_SHOWN : proposal.weightRule();
+        if (rule == WeightRule.BASE_PLUS
+                && (proposal.baseLoad() == null || proposal.baseLoad().signum() < 0)) {
+            rule = WeightRule.AS_SHOWN;
+        }
+        exercise.setWeightRule(rule, proposal.baseLoad());
+        BigDecimal step = proposal.weightStep();
+        exercise.setWeightStep(
+                step == null || step.signum() <= 0 || step.compareTo(BigDecimal.valueOf(100)) > 0
+                        ? DEFAULT_STEP
+                        : step);
+        Set<ExerciseMuscle> assigned = new LinkedHashSet<>();
+        Set<UUID> seen = new HashSet<>();
+        for (String key : proposal.primaryMuscles()) {
+            lookup.byKey(key)
+                    .filter(m -> seen.add(m.getId()))
+                    .ifPresent(
+                            m -> assigned.add(new ExerciseMuscle(m.getId(), exercise.getUserId(), MuscleRole.PRIMARY)));
+        }
+        for (String key : proposal.secondaryMuscles()) {
+            lookup.byKey(key)
+                    .filter(m -> seen.add(m.getId()))
+                    .ifPresent(m ->
+                            assigned.add(new ExerciseMuscle(m.getId(), exercise.getUserId(), MuscleRole.SECONDARY)));
+        }
+        exercise.setMuscles(assigned);
+    }
+
+    private Set<ExerciseMuscle> assignments(UUID userId, List<ExerciseApi.MuscleAssignment> requested, Lookup lookup) {
+        if (requested == null) {
+            return Set.of();
+        }
+        Map<UUID, ExerciseMuscle> byMuscle = new LinkedHashMap<>();
+        for (ExerciseApi.MuscleAssignment assignment : requested) {
+            if (lookup.muscle(assignment.muscleId()).isEmpty()) {
+                throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "No such muscle");
+            }
+            byMuscle.put(assignment.muscleId(), new ExerciseMuscle(assignment.muscleId(), userId, assignment.role()));
+        }
+        return new LinkedHashSet<>(byMuscle.values());
+    }
+
+    private void requireHealthDataConsent(UUID userId) {
+        if (!consents.isCurrent(userId, ConsentKind.HEALTH_DATA)) {
+            throw problem(HttpStatus.FORBIDDEN, "Agree to storing your health information first.");
+        }
+    }
+
+    private void requireRoom(UUID userId, int adding) {
+        if (exercises.countByUserIdAndArchivedAtIsNull(userId) + adding > MAX_EXERCISES) {
+            throw problem(HttpStatus.CONFLICT, "Your library can hold at most " + MAX_EXERCISES + " exercises.");
+        }
+    }
+
+    private void requireUniqueName(UUID userId, String name, UUID except) {
+        boolean taken = exercises.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId).stream()
+                .anyMatch(e -> !java.util.Objects.equals(e.getId(), except)
+                        && normal(e.getName()).equals(normal(name)));
+        if (taken) {
+            throw problem(HttpStatus.CONFLICT, "You already have an exercise with that name.");
+        }
+    }
+
+    private static BigDecimal requireBase(WeightRule rule, BigDecimal base) {
+        if (rule == WeightRule.BASE_PLUS && base == null) {
+            throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "A fixed base plus added rule needs the base load.");
+        }
+        return base;
+    }
+
+    private static boolean sameLoad(BigDecimal a, BigDecimal b) {
+        return a == null ? b == null : b != null && a.compareTo(b) == 0;
+    }
+
+    private static boolean matches(Exercise e, String q) {
+        return e.getName().toLowerCase(Locale.ROOT).contains(q)
+                || e.getAliases().stream()
+                        .anyMatch(a -> a.toLowerCase(Locale.ROOT).contains(q));
+    }
+
+    private static String cleanName(String name) {
+        return name.strip().replaceAll("\\s+", " ");
+    }
+
+    private static List<String> cleanAliases(List<String> aliases, String name) {
+        if (aliases == null) {
+            return List.of();
+        }
+        Map<String, String> unique = new LinkedHashMap<>();
+        aliases.stream()
+                .map(ExerciseService::cleanName)
+                .filter(a -> !a.isEmpty() && !normal(a).equals(normal(name)))
+                .forEach(a -> unique.putIfAbsent(normal(a), a));
+        return unique.values().stream().limit(ExerciseApi.MAX_ALIASES).toList();
+    }
+
+    static String normal(String name) {
+        return name.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    private record ImportPlan(
+            List<ExerciseProposer.Named> wanted, List<UUID> existing, boolean ask, List<String> muscleKeys) {}
+
+    /** Muscles and groups by id, for one request. */
+    record Lookup(Map<UUID, MuscleGroup> groups, Map<UUID, Muscle> muscles) {
+
+        Optional<Muscle> muscle(UUID id) {
+            return Optional.ofNullable(muscles.get(id));
+        }
+
+        Optional<Muscle> byKey(String key) {
+            return muscles.values().stream().filter(m -> m.getKey().equals(key)).findFirst();
+        }
+
+        String groupKey(UUID groupId) {
+            MuscleGroup group = groups.get(groupId);
+            return group == null ? "" : group.getKey();
+        }
+
+        int order(UUID muscleId) {
+            int i = 0;
+            for (UUID id : muscles.keySet()) {
+                if (id.equals(muscleId)) {
+                    return i;
+                }
+                i++;
+            }
+            return i;
+        }
+
+        List<String> keys() {
+            return muscles.values().stream().map(Muscle::getKey).toList();
+        }
+
+        /** The muscles a muscle key or group key stands for. */
+        Set<UUID> matching(String key) {
+            Set<UUID> groupIds = groups.values().stream()
+                    .filter(g -> g.getKey().equals(key))
+                    .map(MuscleGroup::getId)
+                    .collect(Collectors.toSet());
+            return muscles.values().stream()
+                    .filter(m -> m.getKey().equals(key) || groupIds.contains(m.getGroupId()))
+                    .map(Muscle::getId)
+                    .collect(Collectors.toSet());
+        }
+    }
+}
