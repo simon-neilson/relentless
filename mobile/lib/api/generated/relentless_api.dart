@@ -8,7 +8,10 @@ import 'exports.dart'
         AuthClient,
         ConsentsClient,
         ContextClient,
+        EntriesClient,
+        HistoryClient,
         MeClient,
+        MeasurementTypesClient,
         PrivacyClient,
         SettingsClient;
 
@@ -30,7 +33,11 @@ final class RelentlessApi {
   late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);
   late final clients.ContextClient context = clients.ContextClient(_client);
+  late final clients.EntriesClient entries = clients.EntriesClient(_client);
+  late final clients.HistoryClient history = clients.HistoryClient(_client);
   late final clients.MeClient me = clients.MeClient(_client);
+  late final clients.MeasurementTypesClient measurementTypes =
+      clients.MeasurementTypesClient(_client);
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
 }

@@ -1,6 +1,111 @@
 {
   "components": {
     "schemas": {
+      "ActivityFields": {
+        "properties": {
+          "activeKcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "activityItemId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "distanceKm": {
+            "maximum": 1000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "durationMin": {
+            "maximum": 2880,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "steps": {
+            "format": "int32",
+            "maximum": 300000,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ActivityView": {
+        "properties": {
+          "activeKcal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "activityItemId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "distanceKm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "durationMin": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sourceApp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceDevice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "steps": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AddCoverageItemRequest": {
         "properties": {
           "hint": {
@@ -31,6 +136,107 @@
           "importance",
           "label"
         ],
+        "type": "object"
+      },
+      "ApplyResult": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/EntityChange"
+            },
+            "type": "array"
+          },
+          "changeset": {
+            "$ref": "#/components/schemas/ChangesetView",
+            "type": "null"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/EntityChange"
+            },
+            "type": "array"
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ChangeResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array"
+          },
+          "undoSeconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ChangesetView": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/EntityChange"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "CHAT",
+              "FORM",
+              "PHOTO",
+              "IMPORT",
+              "BACKFILL",
+              "SYNC",
+              "COACH",
+              "WORKOUT",
+              "UNDO",
+              "REVERT"
+            ],
+            "type": "string"
+          },
+          "revertedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revertedBy": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoes": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "ConsentDecision": {
@@ -194,6 +400,233 @@
         ],
         "type": "object"
       },
+      "CreateTypeRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/Definition"
+          },
+          "key": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{0,39}",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "valueKind": {
+            "enum": [
+              "NUMBER",
+              "PAIR",
+              "TEXT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition",
+          "key",
+          "label",
+          "unit",
+          "valueKind"
+        ],
+        "type": "object"
+      },
+      "DaySummary": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "entryCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNLOGGED",
+              "RECONSTRUCTED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DayTotals": {
+        "properties": {
+          "activeKcal": {
+            "type": "number"
+          },
+          "activityCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "alcoholStd": {
+            "type": "number"
+          },
+          "carbsG": {
+            "type": "number"
+          },
+          "fatG": {
+            "type": "number"
+          },
+          "fibreG": {
+            "type": "number"
+          },
+          "foodCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "measurementCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "proteinG": {
+            "type": "number"
+          },
+          "steps": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sugarG": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "DayView": {
+        "properties": {
+          "autoClosed": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNLOGGED",
+              "RECONSTRUCTED"
+            ],
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/DayTotals"
+          }
+        },
+        "type": "object"
+      },
+      "DaysResponse": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DaySummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Definition": {
+        "properties": {
+          "equipment": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "how": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "timing": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "what": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "equipment",
+          "how",
+          "timing",
+          "what"
+        ],
+        "type": "object"
+      },
+      "DefinitionVersion": {
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/Definition"
+          },
+          "equivalentToPrevious": {
+            "type": "boolean"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DefinitionVersionsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/DefinitionVersion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -205,6 +638,295 @@
         "required": [
           "password"
         ],
+        "type": "object"
+      },
+      "EntityChange": {
+        "properties": {
+          "action": {
+            "enum": [
+              "CREATED",
+              "CHANGED",
+              "DELETED",
+              "RESTORED"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "EntriesResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Entry": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/ActivityView",
+            "type": "null"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "food": {
+            "$ref": "#/components/schemas/FoodFields",
+            "type": "null"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "FOOD",
+              "ACTIVITY",
+              "MEASUREMENT"
+            ],
+            "type": "string"
+          },
+          "measurement": {
+            "$ref": "#/components/schemas/MeasurementView",
+            "type": "null"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "enum": [
+              "CHAT",
+              "PHOTO",
+              "FORM",
+              "IMPORT",
+              "BACKFILL",
+              "HEALTH_CONNECT",
+              "WORKOUT"
+            ],
+            "type": "string"
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "EntryInput": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/ActivityFields",
+            "type": "null"
+          },
+          "assumptions": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "confidence": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "description": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "food": {
+            "$ref": "#/components/schemas/FoodFields",
+            "type": "null"
+          },
+          "kind": {
+            "enum": [
+              "FOOD",
+              "ACTIVITY",
+              "MEASUREMENT"
+            ],
+            "type": "string"
+          },
+          "measurement": {
+            "$ref": "#/components/schemas/MeasurementFields",
+            "type": "null"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "EntryPatch": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/ActivityFields",
+            "type": "null"
+          },
+          "assumptions": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "clearTime": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "confidence": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "description": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "food": {
+            "$ref": "#/components/schemas/FoodFields",
+            "type": "null"
+          },
+          "measurement": {
+            "$ref": "#/components/schemas/MeasurementFields",
+            "type": "null"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "ExportBundle": {
@@ -224,7 +946,140 @@
         },
         "type": "object"
       },
+      "FoodFields": {
+        "properties": {
+          "alcoholStd": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fatG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "foodItemId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proteinG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 0.01,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "HistoryResponse": {
+        "properties": {
+          "changesets": {
+            "items": {
+              "$ref": "#/components/schemas/ChangesetView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "JsonNode": {},
+      "LogRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryInput"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -242,6 +1097,181 @@
           "email",
           "password"
         ],
+        "type": "object"
+      },
+      "MeasurementFields": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "typeKey": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "value2": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MeasurementTypeView": {
+        "properties": {
+          "accepts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "archivedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "definition": {
+            "$ref": "#/components/schemas/Definition"
+          },
+          "definitionConfirmed": {
+            "type": "boolean"
+          },
+          "definitionVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "seeded": {
+            "type": "boolean"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "valueKind": {
+            "enum": [
+              "NUMBER",
+              "PAIR",
+              "TEXT"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MeasurementTypesResponse": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementTypeView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MeasurementView": {
+        "properties": {
+          "definitionVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "typeKey": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "value2": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "valueKind": {
+            "enum": [
+              "NUMBER",
+              "PAIR",
+              "TEXT"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ProfileResponse": {
@@ -373,6 +1403,69 @@
           "inviteCode",
           "password",
           "timezone"
+        ],
+        "type": "object"
+      },
+      "RevertRequest": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "conflictMode": {
+            "enum": [
+              "ASK",
+              "KEEP_LATER",
+              "DISCARD_LATER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/RevertScope"
+          }
+        },
+        "required": [
+          "at",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "RevertScope": {
+        "properties": {
+          "changesetIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "RANGE",
+              "CHANGESETS"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
         ],
         "type": "object"
       },
@@ -686,6 +1779,23 @@
         },
         "type": "object"
       },
+      "UndoRequest": {
+        "properties": {
+          "conflictMode": {
+            "enum": [
+              "ASK",
+              "KEEP_LATER",
+              "DISCARD_LATER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "UpdateProfileRequest": {
         "properties": {
           "dob": {
@@ -775,6 +1885,38 @@
         "required": [
           "expectedVersion"
         ],
+        "type": "object"
+      },
+      "UpdateTypeRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/Definition"
+          },
+          "equivalentToPrevious": {
+            "type": "boolean"
+          },
+          "label": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Validity": {
@@ -931,6 +2073,110 @@
         "summary": "Create an account with an invite code, and sign in",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/changesets/last/undo": {
+      "post": {
+        "operationId": "undoLastChangeset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Undo your most recent change",
+        "tags": [
+          "History"
+        ]
+      }
+    },
+    "/api/v1/changesets/{id}": {
+      "get": {
+        "operationId": "getChangeset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One change and what it touched",
+        "tags": [
+          "History"
+        ]
+      }
+    },
+    "/api/v1/changesets/{id}/undo": {
+      "post": {
+        "description": "Puts everything it touched back as it was. If later changes touched the same entries, answers 409 with the conflicts unless conflictMode says what to do.",
+        "operationId": "undoChangeset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Undo a change",
+        "tags": [
+          "History"
         ]
       }
     },
@@ -1310,6 +2556,451 @@
         ]
       }
     },
+    "/api/v1/days": {
+      "get": {
+        "operationId": "getDays",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A summary of each day in a range, for the day picker",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/days/{date}": {
+      "get": {
+        "operationId": "getDay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A day, its status, totals and entries",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/days/{date}/close": {
+      "post": {
+        "operationId": "closeDay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Finish logging a day",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/days/{date}/reopen": {
+      "post": {
+        "operationId": "reopenDay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Open a closed day again",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/entries": {
+      "get": {
+        "operationId": "getEntries",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kinds",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "FOOD",
+                  "ACTIVITY",
+                  "MEASUREMENT"
+                ],
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeDeleted",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Entries dated in a range, in time order",
+        "tags": [
+          "Entries"
+        ]
+      },
+      "post": {
+        "description": "Saved as one change that can be undone. Send an Idempotency-Key so a retry never logs twice.",
+        "operationId": "logEntries",
+        "parameters": [
+          {
+            "description": "A retry with the same key returns the first result",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Log entries from a form or a tap",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/entries/{id}": {
+      "delete": {
+        "operationId": "deleteEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Delete an entry; it can be restored",
+        "tags": [
+          "Entries"
+        ]
+      },
+      "get": {
+        "operationId": "getEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One entry",
+        "tags": [
+          "Entries"
+        ]
+      },
+      "patch": {
+        "operationId": "updateEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change an entry; only the fields sent change",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/entries/{id}/restore": {
+      "post": {
+        "operationId": "restoreEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Bring back a deleted entry",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/history": {
+      "get": {
+        "description": "With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100.",
+        "operationId": "getHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Changes, newest first",
+        "tags": [
+          "History"
+        ]
+      }
+    },
     "/api/v1/me": {
       "delete": {
         "description": "Asks for the password again.",
@@ -1456,6 +3147,164 @@
         ]
       }
     },
+    "/api/v1/measurement-types": {
+      "get": {
+        "description": "The first read adds the seeded types, with definitions for you to confirm or edit.",
+        "operationId": "getMeasurementTypes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementTypesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your measurement types",
+        "tags": [
+          "Measurement types"
+        ]
+      },
+      "post": {
+        "operationId": "createMeasurementType",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementTypeView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a measurement type of your own",
+        "tags": [
+          "Measurement types"
+        ]
+      }
+    },
+    "/api/v1/measurement-types/{id}": {
+      "patch": {
+        "description": "A changed definition starts a new version; values keep the version they were taken under.",
+        "operationId": "updateMeasurementType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementTypeView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change, confirm or archive a type",
+        "tags": [
+          "Measurement types"
+        ]
+      }
+    },
+    "/api/v1/measurement-types/{id}/versions": {
+      "get": {
+        "operationId": "getMeasurementTypeVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionVersionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every version of a type's definition",
+        "tags": [
+          "Measurement types"
+        ]
+      }
+    },
+    "/api/v1/revert": {
+      "post": {
+        "description": "With dryRun, only shows what would change (FR-HIST-03).",
+        "operationId": "revert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Put a day, range or import back as it was",
+        "tags": [
+          "History"
+        ]
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "operationId": "getSettings",
@@ -1544,8 +3393,20 @@
       "name": "Context"
     },
     {
+      "description": "Food, activity and measurements, by day (FR-FOOD-06, FR-ACT-02, FR-MEAS-02)",
+      "name": "Entries"
+    },
+    {
+      "description": "Every change, with undo and revert (FR-HIST-01 to FR-HIST-03)",
+      "name": "History"
+    },
+    {
       "description": "Your profile (FR-ACC-04)",
       "name": "Me"
+    },
+    {
+      "description": "What you measure, and exactly how (FR-MEAS-01, FR-MEAS-04, FR-MEAS-05)",
+      "name": "Measurement types"
     },
     {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",
