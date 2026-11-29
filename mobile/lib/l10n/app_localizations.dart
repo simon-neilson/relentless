@@ -2781,6 +2781,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Days already saved stay saved. The rest is thrown away.'**
   String get draftDiscardBody;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library'**
+  String get libraryTitle;
+
+  /// No description provided for @libraryFoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Foods'**
+  String get libraryFoods;
+
+  /// No description provided for @libraryMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get libraryMeals;
+
+  /// No description provided for @libraryActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get libraryActivities;
+
+  /// No description provided for @librarySuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get librarySuggestions;
+
+  /// No description provided for @libraryAddFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a food'**
+  String get libraryAddFood;
+
+  /// No description provided for @libraryEditFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit food'**
+  String get libraryEditFood;
+
+  /// No description provided for @libraryAddMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a meal'**
+  String get libraryAddMeal;
+
+  /// No description provided for @libraryEditMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit meal'**
+  String get libraryEditMeal;
+
+  /// No description provided for @libraryAddActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an activity'**
+  String get libraryAddActivity;
+
+  /// No description provided for @libraryEditActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit activity'**
+  String get libraryEditActivity;
+
+  /// No description provided for @libraryNoFoods.
+  ///
+  /// In en, this message translates to:
+  /// **'No foods yet. Foods you save log with one tap, and scale to any amount without asking the coach.'**
+  String get libraryNoFoods;
+
+  /// No description provided for @libraryNoMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals yet. Save foods you eat together, like your usual breakfast, to log them in one tap.'**
+  String get libraryNoMeals;
+
+  /// No description provided for @libraryNoActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'No activities yet. Save the things you do often, like a gym session or 18 holes, with their usual burn.'**
+  String get libraryNoActivities;
+
+  /// No description provided for @libraryNoSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to suggest yet. Things you log often show up here, ready to save.'**
+  String get libraryNoSuggestions;
+
+  /// No description provided for @librarySuggestionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You log these often. Save them to log with one tap next time.'**
+  String get librarySuggestionsIntro;
+
+  /// No description provided for @libraryTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Logged once} other{Logged {count} times}}'**
+  String libraryTimes(int count);
+
+  /// No description provided for @libraryTimesTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Eaten together once} other{Eaten together {count} times}}'**
+  String libraryTimesTogether(int count);
+
+  /// No description provided for @librarySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get librarySave;
+
+  /// No description provided for @librarySaveMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a meal'**
+  String get librarySaveMeal;
+
+  /// No description provided for @libraryPer.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} per {basis}'**
+  String libraryPer(String amount, String basis);
+
+  /// No description provided for @libraryPer100g.
+  ///
+  /// In en, this message translates to:
+  /// **'100 g'**
+  String get libraryPer100g;
+
+  /// No description provided for @libraryPer100ml.
+  ///
+  /// In en, this message translates to:
+  /// **'100 ml'**
+  String get libraryPer100ml;
+
+  /// No description provided for @libraryPerPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'piece'**
+  String get libraryPerPiece;
+
+  /// No description provided for @libraryPerServing.
+  ///
+  /// In en, this message translates to:
+  /// **'serving'**
+  String get libraryPerServing;
+
+  /// No description provided for @libraryPerSession.
+  ///
+  /// In en, this message translates to:
+  /// **'session'**
+  String get libraryPerSession;
+
+  /// No description provided for @libraryPerHour.
+  ///
+  /// In en, this message translates to:
+  /// **'hour'**
+  String get libraryPerHour;
+
+  /// No description provided for @libraryMealItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String libraryMealItems(int count);
+
+  /// No description provided for @libraryLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{learned from 1 time} other{learned from {count} times}}'**
+  String libraryLearned(int count);
+
+  /// No description provided for @libraryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get libraryName;
+
+  /// No description provided for @libraryNumbersPer.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers are per'**
+  String get libraryNumbersPer;
+
+  /// No description provided for @libraryServingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What one serving is (optional)'**
+  String get libraryServingNote;
+
+  /// No description provided for @libraryServingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"1 cup, 250 ml\"'**
+  String get libraryServingHint;
+
+  /// No description provided for @libraryNameAndKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name and its kcal.'**
+  String get libraryNameAndKcal;
+
+  /// No description provided for @libraryInTheMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'In the meal'**
+  String get libraryInTheMeal;
+
+  /// No description provided for @libraryMealItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {number}'**
+  String libraryMealItem(int number);
+
+  /// No description provided for @libraryAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item'**
+  String get libraryAddItem;
+
+  /// No description provided for @libraryRemoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get libraryRemoveItem;
+
+  /// No description provided for @libraryMealNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the meal a name and at least one item.'**
+  String get libraryMealNeeds;
+
+  /// No description provided for @libraryActivityType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get libraryActivityType;
+
+  /// No description provided for @libraryActivityTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like walk, gym, golf or gardening'**
+  String get libraryActivityTypeHint;
+
+  /// No description provided for @libraryTypicalBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical active energy'**
+  String get libraryTypicalBurn;
+
+  /// No description provided for @libraryTypicalMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical length (optional)'**
+  String get libraryTypicalMinutes;
+
+  /// No description provided for @libraryMinutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get libraryMinutesUnit;
+
+  /// No description provided for @libraryArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get libraryArchive;
+
+  /// No description provided for @libraryArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {name}?'**
+  String libraryArchiveTitle(String name);
+
+  /// No description provided for @libraryArchiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves your library and your chips. What you\'ve already logged stays as it is.'**
+  String get libraryArchiveBody;
+
+  /// No description provided for @measurementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement types'**
+  String get measurementTitle;
+
+  /// No description provided for @measurementIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Each measurement has a definition, so a number always means the same thing: what and where, how, when, and with what. The coach uses it to tell which one you mean.'**
+  String get measurementIntro;
+
+  /// No description provided for @measurementVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String measurementVersion(int version);
+
+  /// No description provided for @measurementNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested. Check it matches how you measure, then confirm it or edit it.'**
+  String get measurementNotConfirmed;
+
+  /// No description provided for @measurementConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get measurementConfirm;
+
+  /// No description provided for @measurementEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get measurementEdit;
+
+  /// No description provided for @measurementHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get measurementHistory;
+
+  /// No description provided for @measurementConfirmedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} confirmed'**
+  String measurementConfirmedToast(String name);
+
+  /// No description provided for @measurementSavedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as version {version}'**
+  String measurementSavedVersion(int version);
+
+  /// No description provided for @measurementWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What and where'**
+  String get measurementWhat;
+
+  /// No description provided for @measurementHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How'**
+  String get measurementHow;
+
+  /// No description provided for @measurementWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get measurementWhen;
+
+  /// No description provided for @measurementEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get measurementEquipment;
+
+  /// No description provided for @measurementWhatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"around the belly, just below the navel\"'**
+  String get measurementWhatHint;
+
+  /// No description provided for @measurementHowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"tape snug, after a relaxed breath out\"'**
+  String get measurementHowHint;
+
+  /// No description provided for @measurementWhenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"morning, before food or drink\"'**
+  String get measurementWhenHint;
+
+  /// No description provided for @measurementEquipmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"the same tape each time\"'**
+  String get measurementEquipmentHint;
+
+  /// No description provided for @measurementEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: definition'**
+  String measurementEditTitle(String name);
+
+  /// No description provided for @measurementEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A changed definition starts a new version. Values you\'ve logged keep the version they were taken under, and charts mark the change.'**
+  String get measurementEditBody;
+
+  /// No description provided for @measurementEquivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with earlier values'**
+  String get measurementEquivalent;
+
+  /// No description provided for @measurementEquivalentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on if only the wording changed, so values before and after can be compared.'**
+  String get measurementEquivalentBody;
+
+  /// No description provided for @measurementEquivalentShort.
+  ///
+  /// In en, this message translates to:
+  /// **'compares with the one before'**
+  String get measurementEquivalentShort;
+
+  /// No description provided for @measurementHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: versions'**
+  String measurementHistoryTitle(String name);
 }
 
 class _AppLocalizationsDelegate

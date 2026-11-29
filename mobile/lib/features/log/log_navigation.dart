@@ -31,8 +31,10 @@ void openCoachScreen(BuildContext context, CoachNavigation navigation) {
       final id? => AppRoutes.logDraft(id),
       null => AppRoutes.logDrafts,
     },
-    // INTEGRATION(M4): library and measurement_types as their screens are
-    // built; exercise_history in M7, usage in M8.
+    'library' when LogFeatures.library => AppRoutes.logLibrary,
+    'measurement_types' when LogFeatures.library =>
+      AppRoutes.logMeasurementTypes,
+    // INTEGRATION(M7): exercise_history. INTEGRATION(M8): usage.
     _ => null,
   };
   if (route != null) context.push(route);

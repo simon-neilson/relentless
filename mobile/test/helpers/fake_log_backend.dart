@@ -662,6 +662,152 @@ class FakeLogBackend {
     };
   }
 
+  // --- Library management ---
+
+  /// The library's foods, meals and activities, archived ones removed.
+  final libraryFoods = <Json>[];
+  final libraryMeals = <Json>[];
+  final libraryActivities = <Json>[];
+
+  /// What `GET /library/suggestions` offers.
+  Json suggestions = {'foods': <Json>[], 'meals': <Json>[]};
+
+  /// Serves the library's lists, and adding to them.
+  void serveLibrary() {
+    final kinds = {
+      'foods': (libraryFoods, 'f1000000'),
+      'meals': (libraryMeals, 'f2000000'),
+      'activities': (libraryActivities, 'f3000000'),
+    };
+    for (final MapEntry(key: kind, value: (list, prefix)) in kinds.entries) {
+      final path = '/api/v1/library/$kind';
+      backend.handlers['GET $path'] = (_) =>
+          FakeBackend.json(200, {kind: list});
+      backend.handlers['POST $path'] = (request) {
+        final item = <String, Object?>{
+          'id': _id(prefix),
+          ...(request.body! as Json),
+          'useCount': 0,
+          'lastUsedAt': null,
+        };
+        _serveLibraryItem(kind, list, item);
+        list.add(item);
+        return FakeBackend.json(201, item);
+      };
+      for (final item in list) {
+        _serveLibraryItem(kind, list, item);
+      }
+    }
+    backend.handlers['GET /api/v1/library/suggestions'] = (_) =>
+        FakeBackend.json(200, suggestions);
+  }
+
+  /// A food in the library, for [serveLibrary] to serve.
+  Json libraryFood(
+    String name, {
+    num kcal = 100,
+    String basis = 'PER_SERVING',
+  }) {
+    final food = <String, Object?>{
+      'id': _id('f1000000'),
+      'name': name,
+      'aliases': <String>[],
+      'basis': basis,
+      'servingNote': null,
+      'kcal': kcal,
+      'proteinG': null,
+      'carbsG': null,
+      'fatG': null,
+      'sugarG': null,
+      'fibreG': null,
+      'alcoholStd': null,
+      'provenance': 'PRECISE',
+      'useCount': 4,
+      'lastUsedAt': null,
+    };
+    libraryFoods.add(food);
+    return food;
+  }
+
+  void _serveLibraryItem(String kind, List<Json> list, Json item) {
+    final path = '/api/v1/library/$kind/${item['id']}';
+    backend.handlers['PUT $path'] = (request) {
+      item.addAll(request.body! as Json);
+      return FakeBackend.json(200, item);
+    };
+    backend.handlers['DELETE $path'] = (_) {
+      list.remove(item);
+      return ResponseBody.fromString('', 204);
+    };
+  }
+
+  // --- Measurement types ---
+
+  final measurementTypes = <Json>[];
+  final _definitionVersions = <String, List<Json>>{};
+
+  /// A measurement type with a seeded definition.
+  Json addMeasurementType(
+    String key,
+    String label,
+    String unit, {
+    bool confirmed = false,
+  }) {
+    final id = _id('m0000000');
+    final type = <String, Object?>{
+      'id': id,
+      'key': key,
+      'label': label,
+      'unit': unit,
+      'valueKind': 'NUMBER',
+      'aliases': <String>[],
+      'accepts': <String>[unit],
+      'definition': {
+        'what': 'Around the belly, just below the navel',
+        'how': 'Tape snug, after a relaxed breath out',
+        'timing': 'Morning, before food',
+        'equipment': 'The same tape',
+      },
+      'definitionVersion': 1,
+      'definitionConfirmed': confirmed,
+      'seeded': true,
+      'sensitive': false,
+      'archivedAt': null,
+    };
+    measurementTypes.add(type);
+    _definitionVersions[id] = [
+      {
+        'version': 1,
+        'definition': type['definition'],
+        'equivalentToPrevious': false,
+        'changedAt': '2026-11-01T00:00:00Z',
+      },
+    ];
+    backend.handlers['GET /api/v1/measurement-types'] = (_) =>
+        FakeBackend.json(200, {'types': measurementTypes});
+    backend.handlers['PATCH /api/v1/measurement-types/$id'] = (request) {
+      final change = request.body! as Json;
+      if (change['confirm'] == true) type['definitionConfirmed'] = true;
+      if (change['definition'] case final Json definition) {
+        final version = (type['definitionVersion']! as int) + 1;
+        type
+          ..['definition'] = definition
+          ..['definitionVersion'] = version
+          ..['definitionConfirmed'] = true;
+        _definitionVersions[id]!.add({
+          'version': version,
+          'definition': definition,
+          'equivalentToPrevious': change['equivalentToPrevious'] ?? false,
+          'changedAt': '2026-11-29T02:00:00Z',
+        });
+      }
+      return FakeBackend.json(200, type);
+    };
+    backend.handlers['GET /api/v1/measurement-types/$id/versions'] = (_) =>
+        FakeBackend.json(200, {'versions': _definitionVersions[id]});
+    return type;
+  }
+
   // --- Responses ---
 
   Json _view() => {
