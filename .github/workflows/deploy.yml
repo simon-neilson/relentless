@@ -8,8 +8,11 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # Not for changes to tests or docs alone, which don't change what's deployed.
     paths:
       - "backend/**"
+      - "!backend/src/test/**"
+      - "!backend/**/*.md"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
