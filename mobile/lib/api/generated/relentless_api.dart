@@ -9,10 +9,12 @@ import 'exports.dart'
         ConsentsClient,
         ContextClient,
         DeviceSyncClient,
+        DraftsClient,
         EntriesClient,
         HistoryClient,
         MeClient,
         MeasurementTypesClient,
+        OverridesClient,
         PrivacyClient,
         SettingsClient;
 
@@ -37,11 +39,15 @@ final class RelentlessApi {
   late final clients.DeviceSyncClient deviceSync = clients.DeviceSyncClient(
     _client,
   );
+  late final clients.DraftsClient drafts = clients.DraftsClient(_client);
   late final clients.EntriesClient entries = clients.EntriesClient(_client);
   late final clients.HistoryClient history = clients.HistoryClient(_client);
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.MeasurementTypesClient measurementTypes =
       clients.MeasurementTypesClient(_client);
+  late final clients.OverridesClient overrides = clients.OverridesClient(
+    _client,
+  );
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
 }
