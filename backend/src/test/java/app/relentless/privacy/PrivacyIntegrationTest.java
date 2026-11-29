@@ -44,6 +44,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "coverage",
                         "logging",
                         "library",
+                        "imports",
                         "history",
                         "exercises",
                         "ai",
