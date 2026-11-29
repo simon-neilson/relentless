@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status-bar icon for reminders: the mark from ic_launcher_monochrome, cropped to fill
+     24dp. Android draws only its alpha, in its own colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group
+        android:translateX="-24"
+        android:translateY="-24">
+        <group
+            android:pivotX="54"
+            android:pivotY="54"
+            android:rotation="-94.958">
+            <path
+                android:pathData="M79.903,56.247 A26,26 0 1,1 68.448,32.384"
+                android:strokeWidth="5"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeLineCap="round" />
+        </group>
+        <path
+            android:pathData="M47.28,54 L54,47.76 L60.72,54 M47.28,60.24 L54,54 L60.72,60.24"
+            android:strokeWidth="3.6"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

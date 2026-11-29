@@ -12,6 +12,7 @@ import 'package:relentless/core/device_timezone.dart';
 import 'package:relentless/features/auth/session.dart';
 import 'package:relentless/features/auth/token_store.dart';
 import 'package:relentless/features/lock/device_auth.dart';
+import 'package:relentless/features/reminders/notification_gateway.dart';
 import 'package:relentless/features/startup/app_startup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -19,6 +20,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import 'fake_backend.dart';
 import 'fake_device_auth.dart';
+import 'fake_notifications.dart';
 
 /// Tokens as if someone signed in a moment ago.
 AuthTokens freshTokens({
@@ -63,6 +65,7 @@ List<Override> fakeOverrides({
   required SharedPreferencesWithCache store,
   required FakeBackend backend,
   required FakeDeviceAuth deviceAuth,
+  FakeNotificationGateway? notifications,
   Future<String>? startup,
 }) => [
   deviceStoreProvider.overrideWithValue(store),
@@ -74,6 +77,9 @@ List<Override> fakeOverrides({
     ),
   ),
   deviceAuthProvider.overrideWithValue(deviceAuth),
+  notificationGatewayProvider.overrideWithValue(
+    notifications ?? FakeNotificationGateway(),
+  ),
   deviceTimezoneProvider.overrideWith((ref) async => 'Australia/Sydney'),
   if (startup != null) appStartupProvider.overrideWith((ref) => startup),
 ];
@@ -91,8 +97,9 @@ extension AppHarness on WidgetTester {
   /// By default someone is signed in, has seen the tour, given every consent
   /// and filled in their profile, and the app lock is off. [profileSetupDone]
   /// is the phone's memory of the Quick profile step, when it differs from
-  /// what the server has ([profileComplete]). The real start-up runs, unless
-  /// [startup] stands in for it.
+  /// what the server has ([profileComplete]). Notifications are allowed, and
+  /// nothing is scheduled yet. The real start-up runs, unless [startup] stands
+  /// in for it.
   Future<FakeBackend> pumpApp({
     bool tourSeen = true,
     bool signedIn = true,
@@ -102,6 +109,7 @@ extension AppHarness on WidgetTester {
     bool lockEnabled = false,
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
+    FakeNotificationGateway? notifications,
     Future<String>? startup,
     List<Override> overrides = const [],
   }) async {
@@ -125,6 +133,7 @@ extension AppHarness on WidgetTester {
           store: store,
           backend: fake,
           deviceAuth: deviceAuth ?? FakeDeviceAuth(),
+          notifications: notifications,
           startup: startup,
         )..addAll(overrides),
         child: const RelentlessApp(),
