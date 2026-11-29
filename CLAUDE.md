@@ -35,5 +35,5 @@ Read this before changing anything. The specification is [docs/SPEC.md](docs/SPE
 
 ## CI and deploys
 
-- CI runs on GitHub's `ubuntu-latest` runners. Never add self-hosted runners: on a public repo, pull requests from forks could run code on them.
+- Workflows run on GitHub's `ubuntu-latest` runners. Deploy, the Android APK and the backup always do. Only the owner can point CI at the self-hosted runners on their Mac (the repo variable `CI_RUNS_ON`, infra/README.md "CI runners"), and pull requests from forks need the owner's approval before they run. Never switch runners yourself, and never add other self-hosted runners: on a public repo, a fork's pull request could run code on them.
 - Merging to `main` deploys the API to Cloud Run (Sydney) and publishes the phone APK to the `latest-android` pre-release ([docs/SETUP.md](docs/SETUP.md)).
