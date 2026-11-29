@@ -16,7 +16,8 @@ import 'exports.dart'
         MeasurementTypesClient,
         OverridesClient,
         PrivacyClient,
-        SettingsClient;
+        SettingsClient,
+        UsageClient;
 
 export 'exports.dart';
 
@@ -50,4 +51,5 @@ final class RelentlessApi {
   );
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.UsageClient usage = clients.UsageClient(_client);
 }
