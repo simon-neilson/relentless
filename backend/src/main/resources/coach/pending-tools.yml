@@ -3,7 +3,8 @@
 # that the data isn't connected yet, so the coach says so instead of guessing.
 #
 # When a milestone registers a real tool of the same name, it replaces the stand-in here; then
-# delete its entry. `owner` is the milestone that provides it. `citable` tools return figures the
+# delete its entry. `owner` is the milestone that provides it. INTEGRATION(M4, M5, M6, M7): each
+# entry below is a seam: wire the owner's real tool and remove the entry. `citable` tools return figures the
 # coach may quote (FR-COACH-06).
 
 version: 1

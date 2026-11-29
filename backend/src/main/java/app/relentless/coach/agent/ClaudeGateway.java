@@ -10,6 +10,7 @@ import java.util.function.Consumer;
  *
  * <p>In tests a recording stands in for it, so no test calls Claude (SPEC §8.3).
  */
+// INTEGRATION(M4): goes with CoachAgent when coaching moves onto M4's AgentLoop.
 public interface ClaudeGateway {
 
     /**

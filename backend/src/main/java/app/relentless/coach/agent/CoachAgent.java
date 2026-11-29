@@ -54,6 +54,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>This is the coach's own loop until M4's agent loop is on {@code main}; then coaching runs on
  * that, and this class goes.
  */
+// INTEGRATION(M4): run coaching on M4's AgentLoop (app.relentless.ai) once it's on main, with the coach's
+// tools as AiTool beans whose tasks() are the coach task keys; keep the citation check, StatRefs and
+// RunNotes by wrapping the loop. Then delete this class, ClaudeGateway and StreamingClaudeGateway.
 @Component
 public class CoachAgent {
 

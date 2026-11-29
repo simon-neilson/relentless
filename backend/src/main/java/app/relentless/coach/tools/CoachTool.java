@@ -12,6 +12,8 @@ import java.util.Map;
  * <p>This is the coach's seam onto M4's tool registry: when that lands, the registry's tools are
  * adapted to this interface, or this interface gives way to the registry's.
  */
+// INTEGRATION(M4): adapt to M4's AiTool registry (app.relentless.ai), or register each CoachTool as an
+// AiTool with the coach task keys, keeping citable() so results get stat refs.
 public interface CoachTool {
 
     /** The name Claude calls it by, such as {@code get_stats}. */

@@ -440,6 +440,38 @@
         },
         "type": "object"
       },
+      "CommitRequest": {
+        "properties": {
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 400,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "CommitResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "draft": {
+            "$ref": "#/components/schemas/DraftView"
+          }
+        },
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -841,6 +873,216 @@
         ],
         "type": "object"
       },
+      "DraftDay": {
+        "properties": {
+          "committed": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DraftItemView"
+            },
+            "type": "array"
+          },
+          "kcal": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "DraftItemView": {
+        "properties": {
+          "committedEntryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entry": {
+            "$ref": "#/components/schemas/EntryInput"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "INCLUDED",
+              "EXCLUDED",
+              "COMMITTED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DraftSummary": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "origin": {
+            "enum": [
+              "BACKFILL",
+              "IMPORT",
+              "PHOTO"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "COMMITTED",
+              "DISCARDED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DraftView": {
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DraftDay"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "importJobId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origin": {
+            "enum": [
+              "BACKFILL",
+              "IMPORT",
+              "PHOTO"
+            ],
+            "type": "string"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/Proposal"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "COMMITTED",
+              "DISCARDED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DraftsResponse": {
+        "properties": {
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "EffectiveDay": {
+        "properties": {
+          "activeKcal": {
+            "$ref": "#/components/schemas/EffectiveValue"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "steps": {
+            "$ref": "#/components/schemas/EffectiveValue"
+          }
+        },
+        "type": "object"
+      },
+      "EffectiveValue": {
+        "properties": {
+          "device": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "logged": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "overridden": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "EntityChange": {
         "properties": {
           "action": {
@@ -910,6 +1152,9 @@
           },
           "description": {
             "type": "string"
+          },
+          "excluded": {
+            "type": "boolean"
           },
           "food": {
             "$ref": "#/components/schemas/FoodFields",
@@ -1276,6 +1521,43 @@
         },
         "type": "object"
       },
+      "ItemChange": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/EntryInput",
+            "type": "null"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "op": {
+            "enum": [
+              "ADD",
+              "UPDATE",
+              "REMOVE",
+              "EXCLUDE",
+              "INCLUDE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "type": "object"
+      },
       "JsonNode": {},
       "LogRequest": {
         "properties": {
@@ -1516,6 +1798,130 @@
         },
         "type": "object"
       },
+      "OverrideRequest": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "STEPS",
+              "ACTIVE_KCAL",
+              "MEASUREMENT"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "REPLACE",
+              "ADD",
+              "EXCLUDE"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string"
+          },
+          "targetEntryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "maximum": 300000,
+            "minimum": -300000,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "metric",
+          "mode",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "OverrideResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "override": {
+            "$ref": "#/components/schemas/OverrideView",
+            "type": "null"
+          }
+        },
+        "type": "object"
+      },
+      "OverrideView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "STEPS",
+              "ACTIVE_KCAL",
+              "MEASUREMENT"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "REPLACE",
+              "ADD",
+              "EXCLUDE"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "targetEntryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "OverridesResponse": {
+        "properties": {
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/OverrideView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ProfileResponse": {
         "properties": {
           "createdAt": {
@@ -1582,6 +1988,70 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Proposal": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CONTEXT_EVENT"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "ACCEPTED",
+              "REJECTED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ProposalDecision": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "ACCEPTED",
+              "REJECTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
         "type": "object"
       },
       "QuestionRequest": {
@@ -2162,6 +2632,41 @@
               "DISCARD_LATER",
               null
             ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "UpdateDraftRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemChange"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "proposalDecisions": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalDecision"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
             "type": [
               "string",
               "null"
@@ -3312,6 +3817,210 @@
         ]
       }
     },
+    "/api/v1/drafts": {
+      "get": {
+        "operationId": "getDrafts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Drafts waiting for review",
+        "tags": [
+          "Drafts"
+        ]
+      }
+    },
+    "/api/v1/drafts/{id}": {
+      "delete": {
+        "operationId": "discardDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Throw a draft away",
+        "tags": [
+          "Drafts"
+        ]
+      },
+      "get": {
+        "operationId": "getDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A draft, day by day",
+        "tags": [
+          "Drafts"
+        ]
+      },
+      "patch": {
+        "description": "Add, change, remove, leave out or bring back items, and accept or reject its proposals.",
+        "operationId": "updateDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Edit a draft",
+        "tags": [
+          "Drafts"
+        ]
+      }
+    },
+    "/api/v1/drafts/{id}/commit": {
+      "post": {
+        "description": "Saves the included items on the days given (all when left out) as one change, which can be undone as a batch.",
+        "operationId": "commitDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save a draft's days",
+        "tags": [
+          "Drafts"
+        ]
+      }
+    },
+    "/api/v1/effective": {
+      "get": {
+        "description": "The override if there is one, otherwise the device value, otherwise the logged value.",
+        "operationId": "getEffectiveValues",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EffectiveDay"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each day's steps and active calories after overrides",
+        "tags": [
+          "Overrides"
+        ]
+      }
+    },
     "/api/v1/entries": {
       "get": {
         "operationId": "getEntries",
@@ -3892,6 +4601,119 @@
         ]
       }
     },
+    "/api/v1/overrides": {
+      "get": {
+        "operationId": "getOverrides",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverridesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Overrides on days in a range",
+        "tags": [
+          "Overrides"
+        ]
+      },
+      "post": {
+        "description": "Replace or top up a day's steps or active calories, or exclude a bad reading. Syncs never overwrite it.",
+        "operationId": "createOverride",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverrideResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Override a device value",
+        "tags": [
+          "Overrides"
+        ]
+      }
+    },
+    "/api/v1/overrides/{id}": {
+      "delete": {
+        "operationId": "deleteOverride",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverrideResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Remove an override, bringing the device value back",
+        "tags": [
+          "Overrides"
+        ]
+      }
+    },
     "/api/v1/revert": {
       "post": {
         "description": "With dryRun, only shows what would change (FR-HIST-03).",
@@ -4210,6 +5032,10 @@
       "name": "Context"
     },
     {
+      "description": "Proposed entries from back-fills, imports and photos, reviewed day by day",
+      "name": "Drafts"
+    },
+    {
       "description": "Food, activity and measurements, by day (FR-FOOD-06, FR-ACT-02, FR-MEAS-02)",
       "name": "Entries"
     },
@@ -4224,6 +5050,10 @@
     {
       "description": "What you measure, and exactly how (FR-MEAS-01, FR-MEAS-04, FR-MEAS-05)",
       "name": "Measurement types"
+    },
+    {
+      "description": "Replace, top up or exclude device values (FR-HIST-04)",
+      "name": "Overrides"
     },
     {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",
