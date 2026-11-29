@@ -33,15 +33,50 @@ abstract final class AppRoutes {
   static const trainGrid = '/training/grid';
   static const trainReports = '/training/reports';
 
+  /// One metric's chart, under Trends (FR-TRD-02).
+  static String trendsMetric(String metric) => '$trends/metric/$metric';
+
+  /// One day of the log, and its history (FR-BACK-02, FR-HIST-02). Dates
+  /// are written as the API writes them: 2026-11-29.
+  static String logDay(String date) => '/log/day/$date';
+  static String logDayHistory(String date) => '/log/day/$date/history';
+
+  /// Drafts to review before saving: back-fills and imports (FR-BACK-03).
+  static const logDrafts = '/log/drafts';
+  static String logDraft(String id) => '$logDrafts/$id';
+
+  /// Bulk back-load: choose a file, then one import from mapping to draft
+  /// (FR-BACK-06).
+  static const logImports = '/log/imports';
+  static String logImport(String id) => '$logImports/$id';
+
+  /// Your food and activity library, and your measurement types
+  /// (FR-FOOD-05, FR-MEAS-04).
+  static const logLibrary = '/log/library';
+  static const logMeasurementTypes = '/log/measurement-types';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';
+
+  /// Advanced → Calculations (SPEC §5.8).
+  static const calculations = '/settings/calculations';
 
   /// Your coach, from Profile (FR-CTX-10): every context section, then one.
   static const yourCoach = '/profile/coach';
   static String coachSection(String id) => '$yourCoach/$id';
   static String coachSectionEdit(String id) => '$yourCoach/$id/edit';
   static String coachSectionHistory(String id) => '$yourCoach/$id/history';
+
+  /// The guided interview of a section, or of one item in it (FR-INT-02).
+  static String coachInterview(String sectionId, {String? itemKey}) =>
+      itemKey == null
+      ? '$yourCoach/$sectionId/interview'
+      : '$yourCoach/$sectionId/interview?item=${Uri.encodeQueryComponent(itemKey)}';
+
+  /// Upload or paste to your coach, and review what it found (FR-INT-07).
+  static const coachUploadNew = '$yourCoach/uploads/new';
+  static String coachUpload(String id) => '$yourCoach/uploads/$id';
 
   /// The Quick profile again, from Profile (FR-ACC-04).
   static const profileDetails = '/profile/details';

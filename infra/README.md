@@ -133,3 +133,15 @@ gh variable delete CI_RUNS_ON --repo simon-neilson/relentless
 ```
 
 On the Mac, the golden tests are skipped, because they're rendered on Linux. The deploy image is built for `linux/amd64` under emulation, which is slower. The nightly backup always uses GitHub's runners.
+
+### Saving minutes
+
+On a private repo, GitHub's runners are paid for by the minute, and each job is rounded up to a whole minute. So the workflows only do the work a change needs:
+
+- **CI** runs Backend and Container image only when `backend/` changes. It runs Mobile only when `mobile/`, `docs/design/` or `backend/openapi.json` changes. Its debug APK build takes about 9 of Mobile's 14 minutes, so it runs only when the Android build changes: `mobile/android/` or `pubspec.yaml`/`pubspec.lock`. The secret scan always runs. A change to `ci.yml`, or a run by hand, checks everything.
+- **Draft pull requests** aren't checked until they're marked ready for review.
+- **Deploy** and **Android APK** don't run on `main` for changes to tests or docs alone.
+- **Dependabot** opens its version updates monthly. Security fixes still come as soon as an alert appears.
+- A newer push to a pull request cancels the run for the older one.
+
+On a public repo, GitHub's standard runners cost nothing.

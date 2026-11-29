@@ -1,0 +1,20 @@
+# Periods described from memory, for the backfill task (FR-BACK-03, FR-BACK-04).
+# expect.draftDays: how many days the draft must cover. dayKcal is [min, max] for each day.
+
+cases:
+  - id: weekend-away
+    task: backfill
+    input: >-
+      I was away {{daysAgo:6}} to {{daysAgo:5}}, ate out most meals and had 3 or 4 beers each night
+    answers: ["3 to 4", "Pub meals", "No"]
+    expect:
+      draftDays: 2
+      dayKcal: [2200, 4500]
+
+  - id: sick-day
+    task: backfill
+    input: I was sick on {{daysAgo:3}}, barely ate, just toast and soup
+    answers: ["Two slices", "A cup of tomato soup"]
+    expect:
+      draftDays: 1
+      dayKcal: [250, 900]

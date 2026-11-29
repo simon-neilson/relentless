@@ -1,0 +1,89 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.g.dart';
+
+/// A small glass tile (DESIGN.md §6): label, value and a muted note, such as
+/// the trend, the source or the sync time.
+class MetricTile extends StatelessWidget {
+  const MetricTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.unit,
+    this.note,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final String? unit;
+  final String? note;
+
+  /// Opens Show the working.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(TokenRadius.tile));
+    return Semantics(
+      button: onTap != null,
+      child: Material(
+        color: TokenColors.surfaceGlass,
+        shape: const RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: TokenColors.borderGlass,
+            width: TokenColors.borderGlassWidth,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.all(TokenSpace.s12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: TokenSpace.s4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    TextSpan(
+                      text: value,
+                      children: [
+                        if (unit != null)
+                          TextSpan(
+                            text: ' $unit',
+                            style: TokenText.caption.copyWith(
+                              color: TokenColors.textMuted,
+                            ),
+                          ),
+                      ],
+                    ),
+                    style: TokenText.displayM,
+                  ),
+                ),
+                if (note != null) ...[
+                  const SizedBox(height: TokenSpace.s4),
+                  Text(
+                    note!,
+                    style: TokenText.caption.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

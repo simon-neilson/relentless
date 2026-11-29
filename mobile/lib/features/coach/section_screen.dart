@@ -16,11 +16,14 @@ import '../../ui/glass_card.dart';
 import '../../ui/markdown_text.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import 'coach_features.dart';
 import 'context_sections.dart';
 import 'coverage.dart';
 import 'coverage_checklist.dart';
+import 'interview_card.dart';
 import 'section_drafts.dart';
 import 'section_settings.dart';
+import 'targets.dart';
 
 /// One context section to read (FR-CTX-10, reading view): what it says, what
 /// belongs in it, its coverage checklist (FR-INT-05), which coaching it feeds
@@ -358,6 +361,10 @@ class SectionScreen extends ConsumerWidget {
         gap,
         Text(l10n.coachSectionActiveHint, style: muted),
       ],
+      if (CoachFeatures.interview) ...[
+        gap,
+        InterviewCard(sectionId: sectionId, empty: section.isEmpty),
+      ],
       if (covers != null) ...[
         sectionGap,
         SectionLabel(l10n.coachSectionCoversHeading),
@@ -385,6 +392,10 @@ class SectionScreen extends ConsumerWidget {
         onAction: onChangeDates,
       ),
       Text(_activeDates(l10n, section), style: TokenText.bodyS),
+      if (CoachFeatures.targets) ...[
+        sectionGap,
+        TargetsPanel(sectionId: sectionId, hasText: !section.isEmpty),
+      ],
       sectionGap,
       CoverageChecklist(sectionId: sectionId),
     ];

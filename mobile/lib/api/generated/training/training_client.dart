@@ -38,8 +38,10 @@ import 'models/remove_exercise_response.dart'
     show RemoveExerciseResponse;
 import 'models/save_block_request.dart' as models show SaveBlockRequest;
 import 'models/session_report.dart' as models show SessionReport;
+import 'models/set_suggestions_response.dart'
+    as models
+    show SetSuggestionsResponse;
 import 'models/start_workout_request.dart' as models show StartWorkoutRequest;
-import 'models/suggestions_response.dart' as models show SuggestionsResponse;
 import 'models/update_exercise_request.dart'
     as models
     show UpdateExerciseRequest;
@@ -1034,7 +1036,7 @@ class TrainingClient {
   }
 
   /// Suggested weights for the sets still to do in a session
-  Future<models.SuggestionsResponse> getTrainingSuggestions({
+  Future<models.SetSuggestionsResponse> getTrainingSuggestions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -1063,7 +1065,7 @@ class TrainingClient {
       queryParameters: <String, Object?>{"workoutId": workoutId},
       cancelToken: cancelToken,
     );
-    return models.SuggestionsResponse.fromJson(
+    return models.SetSuggestionsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

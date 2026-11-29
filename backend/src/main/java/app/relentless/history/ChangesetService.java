@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -122,6 +123,20 @@ public class ChangesetService {
     }
 
     // --- Reading ---
+
+    /**
+     * The changesets that created these entities, such as the ones a draft's items were saved in, oldest first.
+     * Undo or revert uses them to put the whole batch back (FR-HIST-02, FR-HIST-03).
+     */
+    @Transactional(readOnly = true)
+    public List<HistoryApi.ChangesetRef> creating(UUID userId, Collection<UUID> entityIds) {
+        if (entityIds.isEmpty()) {
+            return List.of();
+        }
+        return revisions.creating(userId, entityIds).stream()
+                .map(c -> new HistoryApi.ChangesetRef(c.getId(), c.getCreatedAt(), c.getRevertedAt()))
+                .toList();
+    }
 
     /**
      * Changesets that touched entries dated in the range, newest first. With no range, every
@@ -317,7 +332,14 @@ public class ChangesetService {
 
         String description = "Put back " + what + " as it was at " + at;
         return applyTargets(
-                userId, targets, conflicted, mode, request.dryRun(), ChangeOrigin.REVERT, description, null);
+                userId,
+                targets,
+                conflicted,
+                mode,
+                Boolean.TRUE.equals(request.dryRun()),
+                ChangeOrigin.REVERT,
+                description,
+                null);
     }
 
     // --- Internals ---

@@ -1,0 +1,13 @@
+{
+  "id": "msg_test_08",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {"type": "tool_use", "id": "toolu_bad_1", "name": "test_log_food", "input": {"description": "Toast", "kcal": "lots"}},
+    {"type": "tool_use", "id": "toolu_bad_2", "name": "test_log_food", "input": {"description": "Jam", "kcal": "some"}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1800, "output_tokens": 60, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+}

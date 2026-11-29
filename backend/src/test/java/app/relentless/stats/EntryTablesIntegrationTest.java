@@ -1,0 +1,229 @@
+package app.relentless.stats;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+import app.relentless.support.Consents;
+import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi.TestUser;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * The stats service over the entries model's real tables (M4): logged through {@code /entries},
+ * read back as daily totals, with row-level security in force.
+ */
+class EntryTablesIntegrationTest extends IntegrationTest {
+
+    // Well in the past, so these days have closed on their own.
+    private static final LocalDate D1 = LocalDate.of(2026, 3, 2);
+    private static final LocalDate D2 = D1.plusDays(1);
+    private static final LocalDate D3 = D1.plusDays(2);
+
+    private TestUser user;
+
+    @BeforeEach
+    void user() {
+        user = Consents.consentedUser(api);
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2000, "bmr.smoothingBeta", 1));
+    }
+
+    @Test
+    void dailyTotalsComeFromLoggedEntries() {
+        log(
+                food(D1, "Porridge", 400, 15, "PRECISE"),
+                food(D1, "Chicken and rice", 900, 60, "ESTIMATED"),
+                activity(D1, "walk", 250, 3000),
+                activity(D1, "gym", 300, null),
+                measurement(D1, "weight", 100.0),
+                food(D2, "Toast", 300, 10, "PRECISE"));
+
+        JsonNode day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("status").stringValue()).isEqualTo("CLOSED");
+        assertThat(day.get("intake").get("kcal").doubleValue()).isEqualTo(1300);
+        assertThat(day.get("intake").get("proteinG").doubleValue()).isEqualTo(75);
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(550);
+        assertThat(day.get("steps").doubleValue()).isEqualTo(3000);
+        assertThat(day.get("weight").get("value").doubleValue()).isEqualTo(100);
+        assertThat(day.get("weight").get("unit").stringValue()).isEqualTo("kg");
+        // No weigh-in change yet, so B is the starting estimate: 1,300 − (2,000 + 550).
+        assertThat(day.get("balance").doubleValue()).isEqualTo(-1250);
+
+        JsonNode mix = get("/api/v1/stats?metric=intake.kcal&window=range:" + D1 + ".." + D1 + "&aggregation=sum")
+                .get("provenanceMix");
+        assertThat(mix.get("estimated").doubleValue()).isCloseTo(900.0 / 1300, within(0.001));
+
+        JsonNode workouts =
+                get("/api/v1/stats?metric=workouts.count&window=range:" + D1 + ".." + D2 + "&aggregation=sum");
+        assertThat(workouts.get("value").doubleValue()).isEqualTo(1);
+    }
+
+    @Test
+    void deviceDataIsPreferredWhenAvailable() {
+        log(food(D1, "Lunch", 1500, 50, "PRECISE"), activity(D1, "walk", 200, 3000));
+        UUID id = UUID.randomUUID();
+        ownerJdbc()
+                .update(
+                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps, active_kcal,"
+                                + " source, provenance, confidence) values (?, ?, ?, 'steps', 'Watch', 8000, 500,"
+                                + " 'HEALTH_CONNECT', 'PRECISE', 1)",
+                        id,
+                        user.id(),
+                        D1);
+
+        JsonNode day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(500);
+        assertThat(day.get("steps").doubleValue()).isEqualTo(8000);
+
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "logged"));
+        assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
+                .isEqualTo(200);
+    }
+
+    @Test
+    void deletedEntriesAndReopenedDaysAreLeftOut() {
+        JsonNode logged = api.body(log(food(D1, "Pie", 600, 20, "PRECISE"), food(D1, "Apple", 100, 0, "PRECISE")));
+        String pie = logged.get("entries").get(0).get("id").stringValue();
+        api.delete("/api/v1/entries/" + pie, user.accessToken(), null);
+
+        assertThat(get("/api/v1/stats/days/" + D1).get("intake").get("kcal").doubleValue())
+                .isEqualTo(100);
+
+        api.post("/api/v1/days/" + D1 + "/reopen", user.accessToken(), Map.of());
+        JsonNode reopened = get("/api/v1/stats/days/" + D1);
+        assertThat(reopened.get("status").stringValue()).isEqualTo("OPEN");
+        assertThat(reopened.get("partial").booleanValue()).isTrue();
+        JsonNode mean = get("/api/v1/stats?metric=intake.kcal&window=range:" + D1 + ".." + D1 + "&aggregation=mean");
+        assertThat(mean.get("value").isNull()).isTrue();
+    }
+
+    @Test
+    void reconstructedDaysAreMarkedAndCountForLess() {
+        log(food(D1, "Pub meal", 1800, 40, "RECONSTRUCTED"));
+
+        JsonNode chart = get("/api/v1/trends/body-energy?window=range:" + D1 + ".." + D1);
+        assertThat(chart.get("days").get(0).get("status").stringValue()).isEqualTo("RECONSTRUCTED");
+        assertThat(chart.get("days").get(0).get("reconstructed").booleanValue()).isTrue();
+        JsonNode stat = get("/api/v1/stats?metric=intake.kcal&window=range:" + D1 + ".." + D1 + "&aggregation=mean");
+        assertThat(stat.get("coverage").doubleValue()).isEqualTo(0.5);
+    }
+
+    @Test
+    void weightTrendFromLoggedWeighInsAndDefinitionChangesRestartIt() {
+        log(measurement(D1, "weight", 100.0), measurement(D2, "weight", 99.0), measurement(D1, "waist", 100.0));
+
+        assertThat(get("/api/v1/stats/days/" + D2).get("weight").get("trend").doubleValue())
+                .isCloseTo(99.9, within(1e-9));
+
+        String waistId = type("waist").get("id").stringValue();
+        api.patch(
+                "/api/v1/measurement-types/" + waistId,
+                user.accessToken(),
+                Map.of(
+                        "definition",
+                        Map.of("what", "At the navel", "how", "Relaxed", "timing", "Morning", "equipment", "Tape")));
+        log(measurement(D3, "waist", 90.0));
+
+        JsonNode trend = get("/api/v1/trends?metric=measurement.waist.trend&window=range:" + D1 + ".." + D3);
+        assertThat(trend.get("latest").doubleValue()).isEqualTo(90);
+    }
+
+    @Test
+    void overridesGiveTheEffectiveValues() {
+        JsonNode logged = api.body(log(
+                food(D1, "Lunch", 1500, 50, "PRECISE"),
+                activity(D1, "walk", 200, 3000),
+                measurement(D1, "weight", 100.0),
+                measurement(D2, "weight", 120.0)));
+        String badReading = logged.get("entries").get(3).get("id").stringValue();
+
+        override(
+                Map.of("date", D1, "metric", "STEPS", "mode", "ADD", "value", 4000, "reason", "Watch in the golf bag"));
+        override(Map.of(
+                "date", D1, "metric", "ACTIVE_KCAL", "mode", "REPLACE", "value", 700, "reason", "Watch was off"));
+        override(Map.of(
+                "date",
+                D2,
+                "metric",
+                "MEASUREMENT",
+                "mode",
+                "EXCLUDE",
+                "targetEntryId",
+                badReading,
+                "reason",
+                "Wrong scale"));
+
+        JsonNode day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("steps").doubleValue()).isEqualTo(7000);
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(700);
+        // The override stands whichever source the engine is set to use.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "device"));
+        assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
+                .isEqualTo(700);
+
+        JsonNode d2 = get("/api/v1/stats/days/" + D2);
+        assertThat(d2.get("weight").get("value").doubleValue()).isEqualTo(100);
+        assertThat(d2.get("weight").get("trend").doubleValue()).isEqualTo(100);
+    }
+
+    private void override(Map<String, Object> body) {
+        assertThat(api.post("/api/v1/overrides", user.accessToken(), body)).hasStatus2xxSuccessful();
+    }
+
+    @Test
+    void anotherUserSeesNothing() {
+        log(food(D1, "Lunch", 1500, 50, "PRECISE"), measurement(D1, "weight", 100.0));
+        TestUser other = Consents.consentedUser(api);
+
+        JsonNode day = api.body(api.get("/api/v1/stats/days/" + D1, other.accessToken()));
+        assertThat(day.get("intake").isNull()).isTrue();
+        assertThat(day.get("weight").get("value").isNull()).isTrue();
+    }
+
+    private JsonNode type(String key) {
+        for (JsonNode type : api.body(api.get("/api/v1/measurement-types", user.accessToken()))
+                .get("types")) {
+            if (type.get("key").stringValue().equals(key)) {
+                return type;
+            }
+        }
+        throw new AssertionError("No type " + key);
+    }
+
+    @SafeVarargs
+    private org.springframework.test.web.servlet.assertj.MvcTestResult log(Map<String, Object>... entries) {
+        return api.post("/api/v1/entries", user.accessToken(), Map.of("entries", List.of(entries)));
+    }
+
+    private static Map<String, Object> food(
+            LocalDate on, String description, int kcal, int protein, String provenance) {
+        return Map.of(
+                "kind", "FOOD",
+                "occurredOn", on,
+                "description", description,
+                "provenance", provenance,
+                "food", Map.of("kcal", kcal, "proteinG", protein));
+    }
+
+    private static Map<String, Object> activity(LocalDate on, String type, int kcal, Integer steps) {
+        Map<String, Object> fields = new HashMap<>(Map.of("type", type, "activeKcal", kcal));
+        if (steps != null) {
+            fields.put("steps", steps);
+        }
+        return Map.of("kind", "ACTIVITY", "occurredOn", on, "description", type, "activity", fields);
+    }
+
+    private static Map<String, Object> measurement(LocalDate on, String key, double value) {
+        return Map.of("kind", "MEASUREMENT", "occurredOn", on, "measurement", Map.of("typeKey", key, "value", value));
+    }
+
+    private JsonNode get(String path) {
+        return api.body(api.get(path, user.accessToken()));
+    }
+}

@@ -1012,6 +1012,90 @@ abstract class AppLocalizations {
   /// **'Evening nudge'**
   String get reminderEveningChannel;
 
+  /// No description provided for @reminderMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get reminderMeasurements;
+
+  /// No description provided for @reminderMeasurementsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For the ones you take yourself. Ones a device syncs get no reminder.'**
+  String get reminderMeasurementsBody;
+
+  /// No description provided for @reminderMeasurementsTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement reminder'**
+  String get reminderMeasurementsTimeHelp;
+
+  /// No description provided for @reminderUnlogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with nothing logged'**
+  String get reminderUnlogged;
+
+  /// No description provided for @reminderUnloggedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A prompt to tell your coach roughly what happened.'**
+  String get reminderUnloggedBody;
+
+  /// No description provided for @reminderUnloggedTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt for days with nothing logged'**
+  String get reminderUnloggedTimeHelp;
+
+  /// Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Time to measure'**
+  String get reminderMeasurementsNotificationTitle;
+
+  /// No description provided for @reminderMeasurementsNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to log today\'s measurements.'**
+  String get reminderMeasurementsNotificationBody;
+
+  /// Only used when the user has allowed details in notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today: {types}.'**
+  String reminderMeasurementsNotificationDetails(String types);
+
+  /// No description provided for @reminderMeasurementsChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get reminderMeasurementsChannel;
+
+  /// Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in recent days'**
+  String get reminderUnloggedNotificationTitle;
+
+  /// No description provided for @reminderUnloggedNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell your coach roughly what happened.'**
+  String get reminderUnloggedNotificationBody;
+
+  /// Only used when the user has allowed details in notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{A recent day has nothing logged.} other{{days} recent days have nothing logged.}} Tell your coach roughly what happened.'**
+  String reminderUnloggedNotificationDetails(int days);
+
+  /// No description provided for @reminderUnloggedChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with nothing logged'**
+  String get reminderUnloggedChannel;
+
   /// No description provided for @settingsTour.
   ///
   /// In en, this message translates to:
@@ -1339,7 +1423,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.'**
+  /// **'Tap the pencil to write this section, or let your coach interview you and draft it.'**
   String get coachSectionEmptyBody;
 
   /// No description provided for @coachSectionCoversHeading.
@@ -3405,6 +3489,3535 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{from} becomes an alias of {into}, its history moves there, and it’s archived.'**
   String trainMergeBody(String from, String into);
+
+  /// No description provided for @interviewStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview me'**
+  String get interviewStart;
+
+  /// No description provided for @interviewResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on with the interview'**
+  String get interviewResume;
+
+  /// No description provided for @interviewCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build this with your coach'**
+  String get interviewCardTitle;
+
+  /// No description provided for @interviewCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.'**
+  String get interviewCardBody;
+
+  /// No description provided for @interviewAboutItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview me about this'**
+  String get interviewAboutItem;
+
+  /// No description provided for @interviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview: {section}'**
+  String interviewTitle(String section);
+
+  /// No description provided for @interviewFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Just: {item}'**
+  String interviewFocusTitle(String item);
+
+  /// No description provided for @interviewStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach is getting the first question ready.'**
+  String get interviewStarting;
+
+  /// No description provided for @interviewThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking about your answer'**
+  String get interviewThinking;
+
+  /// No description provided for @interviewNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get interviewNext;
+
+  /// No description provided for @interviewSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get interviewSkip;
+
+  /// No description provided for @interviewNotRelevant.
+  ///
+  /// In en, this message translates to:
+  /// **'Not relevant'**
+  String get interviewNotRelevant;
+
+  /// No description provided for @interviewEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s enough'**
+  String get interviewEnough;
+
+  /// No description provided for @interviewBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get interviewBack;
+
+  /// No description provided for @interviewPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get interviewPause;
+
+  /// No description provided for @interviewPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused. Pick it up any time from Your coach.'**
+  String get interviewPaused;
+
+  /// No description provided for @interviewDraftNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft the section now'**
+  String get interviewDraftNow;
+
+  /// No description provided for @interviewDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw this interview away'**
+  String get interviewDiscard;
+
+  /// No description provided for @interviewFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up'**
+  String get interviewFollowUp;
+
+  /// No description provided for @interviewWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why: {why}'**
+  String interviewWhy(String why);
+
+  /// No description provided for @interviewYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get interviewYes;
+
+  /// No description provided for @interviewNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get interviewNo;
+
+  /// No description provided for @interviewAddDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add detail (optional)'**
+  String get interviewAddDetail;
+
+  /// No description provided for @interviewYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get interviewYourAnswer;
+
+  /// No description provided for @interviewFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get interviewFrom;
+
+  /// No description provided for @interviewTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get interviewTo;
+
+  /// No description provided for @interviewPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get interviewPickDate;
+
+  /// No description provided for @interviewAddRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another'**
+  String get interviewAddRow;
+
+  /// No description provided for @interviewRemoveRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get interviewRemoveRow;
+
+  /// No description provided for @interviewDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s everything for now'**
+  String get interviewDoneTitle;
+
+  /// No description provided for @interviewDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach has what it needs. Next it drafts the section for you to check.'**
+  String get interviewDoneBody;
+
+  /// No description provided for @interviewDraftIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft my section'**
+  String get interviewDraftIt;
+
+  /// No description provided for @interviewDrafting.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafting your section'**
+  String get interviewDrafting;
+
+  /// No description provided for @interviewReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your draft'**
+  String get interviewReviewTitle;
+
+  /// No description provided for @interviewReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit anything that isn\'t right. Nothing is saved until you tap Save.'**
+  String get interviewReviewBody;
+
+  /// No description provided for @interviewCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered'**
+  String get interviewCovered;
+
+  /// No description provided for @interviewMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Still missing'**
+  String get interviewMissing;
+
+  /// No description provided for @interviewTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets it suggests'**
+  String get interviewTargets;
+
+  /// No description provided for @interviewTargetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked targets are added for you to confirm.'**
+  String get interviewTargetsBody;
+
+  /// No description provided for @interviewActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this section for coaching now'**
+  String get interviewActivate;
+
+  /// No description provided for @interviewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to section'**
+  String get interviewSave;
+
+  /// No description provided for @interviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {section}'**
+  String interviewSaved(String section);
+
+  /// No description provided for @interviewAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 answer so far} other{{count} answers so far}}'**
+  String interviewAnswered(int count);
+
+  /// No description provided for @interviewOpenHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Interviews in progress'**
+  String get interviewOpenHeading;
+
+  /// No description provided for @interviewPausedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get interviewPausedLabel;
+
+  /// No description provided for @interviewReviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft ready'**
+  String get interviewReviewLabel;
+
+  /// No description provided for @interviewActiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get interviewActiveLabel;
+
+  /// No description provided for @uploadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload or paste'**
+  String get uploadAction;
+
+  /// No description provided for @uploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to your coach'**
+  String get uploadTitle;
+
+  /// No description provided for @uploadIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn\'t kept.'**
+  String get uploadIntro;
+
+  /// No description provided for @uploadPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste text'**
+  String get uploadPasteLabel;
+
+  /// No description provided for @uploadSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort it into my sections'**
+  String get uploadSend;
+
+  /// No description provided for @uploadReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading it. This can take up to a minute.'**
+  String get uploadReading;
+
+  /// No description provided for @uploadNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach didn\'t find anything for your sections in that.'**
+  String get uploadNothing;
+
+  /// No description provided for @uploadUnmapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out: {what}'**
+  String uploadUnmapped(String what);
+
+  /// No description provided for @uploadReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What your coach found'**
+  String get uploadReviewTitle;
+
+  /// No description provided for @uploadAppend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the section'**
+  String get uploadAppend;
+
+  /// No description provided for @uploadReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the section\'s text'**
+  String get uploadReplace;
+
+  /// No description provided for @uploadAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get uploadAccept;
+
+  /// No description provided for @uploadDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get uploadDismiss;
+
+  /// No description provided for @uploadApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get uploadApplied;
+
+  /// No description provided for @uploadDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get uploadDismissed;
+
+  /// No description provided for @uploadCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers: {items}'**
+  String uploadCovers(String items);
+
+  /// No description provided for @uploadFillGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview me about the gaps'**
+  String get uploadFillGaps;
+
+  /// No description provided for @uploadPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload waiting for review'**
+  String get uploadPending;
+
+  /// No description provided for @targetsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get targetsHeading;
+
+  /// No description provided for @targetsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No targets yet. Ask your coach which ones this section implies, or add your own.'**
+  String get targetsNone;
+
+  /// No description provided for @targetsSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest targets'**
+  String get targetsSuggest;
+
+  /// No description provided for @targetsSuggesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for targets'**
+  String get targetsSuggesting;
+
+  /// No description provided for @targetsNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach found no new targets in this section.'**
+  String get targetsNoneFound;
+
+  /// No description provided for @targetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a target'**
+  String get targetsAdd;
+
+  /// No description provided for @targetProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get targetProposed;
+
+  /// No description provided for @targetConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get targetConfirmed;
+
+  /// No description provided for @targetRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get targetRejected;
+
+  /// No description provided for @targetRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get targetRetired;
+
+  /// No description provided for @targetSourceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The section has changed since. Check this still fits.'**
+  String get targetSourceChanged;
+
+  /// No description provided for @targetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get targetConfirm;
+
+  /// No description provided for @targetReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get targetReject;
+
+  /// No description provided for @targetRetire.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get targetRetire;
+
+  /// No description provided for @targetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get targetDelete;
+
+  /// No description provided for @targetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get targetEdit;
+
+  /// No description provided for @targetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get targetName;
+
+  /// No description provided for @targetMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s measured'**
+  String get targetMetric;
+
+  /// No description provided for @targetComparator.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule'**
+  String get targetComparator;
+
+  /// No description provided for @targetAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get targetAtLeast;
+
+  /// No description provided for @targetAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get targetAtMost;
+
+  /// No description provided for @targetEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly'**
+  String get targetEqual;
+
+  /// No description provided for @targetBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'Between'**
+  String get targetBetween;
+
+  /// No description provided for @targetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get targetValue;
+
+  /// No description provided for @targetValueHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to'**
+  String get targetValueHigh;
+
+  /// No description provided for @targetUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get targetUnit;
+
+  /// No description provided for @targetCadence.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get targetCadence;
+
+  /// No description provided for @targetDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get targetDaily;
+
+  /// No description provided for @targetWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get targetWeekly;
+
+  /// No description provided for @targetByDate.
+  ///
+  /// In en, this message translates to:
+  /// **'By a date'**
+  String get targetByDate;
+
+  /// No description provided for @targetOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get targetOngoing;
+
+  /// No description provided for @targetDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get targetDueDate;
+
+  /// No description provided for @targetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get targetSave;
+
+  /// No description provided for @targetHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get targetHistory;
+
+  /// No description provided for @refreshHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth a look'**
+  String get refreshHeading;
+
+  /// No description provided for @uploadChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get uploadChooseFile;
+
+  /// No description provided for @uploadFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, Word, Markdown or text, up to 10 MB'**
+  String get uploadFileHint;
+
+  /// No description provided for @uploadFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 10 MB. Try a smaller one, or paste the part that matters.'**
+  String get uploadFileTooBig;
+
+  /// No description provided for @uploadFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF, Word, Markdown or text file.'**
+  String get uploadFileType;
+
+  /// No description provided for @uploadOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get uploadOr;
+
+  /// No description provided for @logToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get logToday;
+
+  /// No description provided for @logYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get logYesterday;
+
+  /// No description provided for @logComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you had or did'**
+  String get logComposerHint;
+
+  /// No description provided for @logSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get logSend;
+
+  /// No description provided for @logDayChipSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging to {day}. Change the day'**
+  String logDayChipSemantics(String day);
+
+  /// No description provided for @logPickDayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Log to which day?'**
+  String get logPickDayHelp;
+
+  /// No description provided for @logCoachLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get logCoachLabel;
+
+  /// No description provided for @logWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you have, or do? Tell me in your own words, like \"two flat whites and a banana\" or \"weight 101.4\". Tap the date to log another day.'**
+  String get logWelcome;
+
+  /// No description provided for @logThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on it…'**
+  String get logThinking;
+
+  /// No description provided for @logHandoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Passing this on…'**
+  String get logHandoff;
+
+  /// No description provided for @logCoachError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, something went wrong there and nothing was saved. Try again in a moment.'**
+  String get logCoachError;
+
+  /// No description provided for @logUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get logUndo;
+
+  /// No description provided for @logUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get logUndone;
+
+  /// No description provided for @logUndoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get logUndoneLabel;
+
+  /// No description provided for @logLoggedFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged {name}'**
+  String logLoggedFavourite(String name);
+
+  /// No description provided for @logEntrySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry saved'**
+  String get logEntrySaved;
+
+  /// No description provided for @logEntryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry deleted'**
+  String get logEntryDeleted;
+
+  /// No description provided for @logConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep later changes?'**
+  String get logConflictTitle;
+
+  /// No description provided for @logConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of these entries were changed again afterwards:'**
+  String get logConflictBody;
+
+  /// No description provided for @logConflictKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep them'**
+  String get logConflictKeep;
+
+  /// No description provided for @logConflictDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo them too'**
+  String get logConflictDiscard;
+
+  /// No description provided for @logKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal'**
+  String logKcal(String kcal);
+
+  /// No description provided for @logKcalBurned.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal burned'**
+  String logKcalBurned(String kcal);
+
+  /// No description provided for @logSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{steps} steps'**
+  String logSteps(String steps);
+
+  /// No description provided for @logMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String logMinutes(String minutes);
+
+  /// No description provided for @logKcalUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get logKcalUnit;
+
+  /// No description provided for @logPrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise'**
+  String get logPrecise;
+
+  /// No description provided for @logEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get logEstimated;
+
+  /// No description provided for @logReconstructed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed'**
+  String get logReconstructed;
+
+  /// No description provided for @logEditEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit entry'**
+  String get logEditEntry;
+
+  /// No description provided for @logDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What it was'**
+  String get logDescription;
+
+  /// No description provided for @logEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get logEnergy;
+
+  /// No description provided for @logActiveEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Active energy'**
+  String get logActiveEnergy;
+
+  /// No description provided for @logValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get logValue;
+
+  /// No description provided for @logTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get logTime;
+
+  /// No description provided for @logNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get logNoTime;
+
+  /// No description provided for @logClearTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the time'**
+  String get logClearTime;
+
+  /// No description provided for @logAssumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Assumed'**
+  String get logAssumptions;
+
+  /// No description provided for @logSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get logSave;
+
+  /// No description provided for @logDeleteEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete entry'**
+  String get logDeleteEntry;
+
+  /// No description provided for @logSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get logSkip;
+
+  /// No description provided for @logSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get logSkipped;
+
+  /// No description provided for @logYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get logYes;
+
+  /// No description provided for @logNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get logNo;
+
+  /// No description provided for @logDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get logDone;
+
+  /// No description provided for @logPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get logPickDate;
+
+  /// No description provided for @logPickDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dates'**
+  String get logPickDates;
+
+  /// No description provided for @logNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get logNumberHint;
+
+  /// No description provided for @logNumberNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get logNumberNeeded;
+
+  /// No description provided for @logAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {min}'**
+  String logAtLeast(String min);
+
+  /// No description provided for @logAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max}'**
+  String logAtMost(String max);
+
+  /// No description provided for @logRangeBackwards.
+  ///
+  /// In en, this message translates to:
+  /// **'The first number can\'t be more than the second'**
+  String get logRangeBackwards;
+
+  /// No description provided for @logFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get logFrom;
+
+  /// No description provided for @logTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get logTo;
+
+  /// No description provided for @logSendAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get logSendAnswer;
+
+  /// No description provided for @logAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get logAnswerHint;
+
+  /// No description provided for @logConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get logConfirm;
+
+  /// No description provided for @logConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get logConfirmed;
+
+  /// No description provided for @logCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get logCancelled;
+
+  /// No description provided for @logPreviewAddTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {section}:'**
+  String logPreviewAddTo(String section);
+
+  /// No description provided for @logPreviewMore.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String logPreviewMore(int count);
+
+  /// No description provided for @logActionAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get logActionAdded;
+
+  /// No description provided for @logActionChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get logActionChanged;
+
+  /// No description provided for @logActionRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get logActionRemoved;
+
+  /// No description provided for @logActionRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get logActionRestored;
+
+  /// No description provided for @logVoiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk'**
+  String get logVoiceStart;
+
+  /// No description provided for @logVoiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening'**
+  String get logVoiceStop;
+
+  /// No description provided for @logListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get logListening;
+
+  /// No description provided for @logListeningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go ahead, I\'m listening'**
+  String get logListeningHint;
+
+  /// No description provided for @logVoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless needs the microphone to hear you. Allow it in your phone\'s settings, or type instead.'**
+  String get logVoiceUnavailable;
+
+  /// No description provided for @logVoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'I didn\'t catch that. Try again, or type instead.'**
+  String get logVoiceFailed;
+
+  /// No description provided for @logSeeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'See {day}'**
+  String logSeeDay(String day);
+
+  /// No description provided for @logAnotherDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Log to another day'**
+  String get logAnotherDay;
+
+  /// No description provided for @dayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dayTitle;
+
+  /// No description provided for @dayPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day'**
+  String get dayPick;
+
+  /// No description provided for @dayHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get dayHistory;
+
+  /// No description provided for @dayClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the day'**
+  String get dayClose;
+
+  /// No description provided for @dayReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the day'**
+  String get dayReopen;
+
+  /// No description provided for @dayClosedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Day closed'**
+  String get dayClosedToast;
+
+  /// No description provided for @dayReopenedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Day reopened'**
+  String get dayReopenedToast;
+
+  /// No description provided for @dayPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Day before'**
+  String get dayPrevious;
+
+  /// No description provided for @dayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Day after'**
+  String get dayNext;
+
+  /// No description provided for @dayLogHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Log to {day}'**
+  String dayLogHere(String day);
+
+  /// No description provided for @dayTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get dayTimeline;
+
+  /// No description provided for @dayNothingLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged on this day yet.'**
+  String get dayNothingLogged;
+
+  /// No description provided for @dayDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get dayDeleted;
+
+  /// No description provided for @dayRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get dayRestore;
+
+  /// No description provided for @dayRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {name}'**
+  String dayRestored(String name);
+
+  /// No description provided for @dayEaten.
+  ///
+  /// In en, this message translates to:
+  /// **'eaten'**
+  String get dayEaten;
+
+  /// No description provided for @dayProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get dayProtein;
+
+  /// No description provided for @dayCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get dayCarbs;
+
+  /// No description provided for @dayFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get dayFat;
+
+  /// No description provided for @dayActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get dayActive;
+
+  /// No description provided for @daySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get daySteps;
+
+  /// No description provided for @dayGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g'**
+  String dayGrams(String grams);
+
+  /// No description provided for @dayStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get dayStatusOpen;
+
+  /// No description provided for @dayStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get dayStatusClosed;
+
+  /// No description provided for @dayStatusAutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed after the cut-off'**
+  String get dayStatusAutoClosed;
+
+  /// No description provided for @dayStatusReconstructed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed'**
+  String get dayStatusReconstructed;
+
+  /// No description provided for @dayStatusUnlogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged'**
+  String get dayStatusUnlogged;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History, {day}'**
+  String historyTitle(String day);
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes to this day yet.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyRevert.
+  ///
+  /// In en, this message translates to:
+  /// **'Put this day back as it was at…'**
+  String get historyRevert;
+
+  /// No description provided for @historyRevertPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how it was at'**
+  String get historyRevertPickTime;
+
+  /// No description provided for @historyRevertNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to change: the day was already like this then.'**
+  String get historyRevertNothing;
+
+  /// No description provided for @historyRevertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the day back as it was at {time}?'**
+  String historyRevertTitle(String time);
+
+  /// No description provided for @historyRevertApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it back'**
+  String get historyRevertApply;
+
+  /// No description provided for @historyReverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Day put back'**
+  String get historyReverted;
+
+  /// No description provided for @historyFromChat.
+  ///
+  /// In en, this message translates to:
+  /// **'From chat'**
+  String get historyFromChat;
+
+  /// No description provided for @historyFromForm.
+  ///
+  /// In en, this message translates to:
+  /// **'By hand'**
+  String get historyFromForm;
+
+  /// No description provided for @historyFromPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'From a photo'**
+  String get historyFromPhoto;
+
+  /// No description provided for @historyFromImport.
+  ///
+  /// In en, this message translates to:
+  /// **'From an import'**
+  String get historyFromImport;
+
+  /// No description provided for @historyFromBackfill.
+  ///
+  /// In en, this message translates to:
+  /// **'From a back-fill'**
+  String get historyFromBackfill;
+
+  /// No description provided for @historyFromSync.
+  ///
+  /// In en, this message translates to:
+  /// **'From your watch'**
+  String get historyFromSync;
+
+  /// No description provided for @historyFromCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'From the coach'**
+  String get historyFromCoach;
+
+  /// No description provided for @historyFromWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'From a workout'**
+  String get historyFromWorkout;
+
+  /// No description provided for @historyFromUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'An undo'**
+  String get historyFromUndo;
+
+  /// No description provided for @historyFromRevert.
+  ///
+  /// In en, this message translates to:
+  /// **'A put-back'**
+  String get historyFromRevert;
+
+  /// No description provided for @logMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get logMore;
+
+  /// No description provided for @draftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts to review'**
+  String get draftsTitle;
+
+  /// No description provided for @draftsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting. When you fill in past days or import a file, the entries wait here for you to check before they\'re saved.'**
+  String get draftsEmpty;
+
+  /// No description provided for @draftsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String draftsDays(int count);
+
+  /// No description provided for @draftsItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String draftsItems(int count);
+
+  /// No description provided for @draftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get draftTitle;
+
+  /// No description provided for @draftIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Check each day before it\'s saved. Leave out anything that\'s wrong, or tap an item to fix it.'**
+  String get draftIntro;
+
+  /// No description provided for @draftProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed'**
+  String get draftProposal;
+
+  /// No description provided for @draftAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get draftAccept;
+
+  /// No description provided for @draftReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get draftReject;
+
+  /// No description provided for @draftAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get draftAccepted;
+
+  /// No description provided for @draftRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get draftRejected;
+
+  /// No description provided for @draftSaveDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Save day'**
+  String get draftSaveDay;
+
+  /// No description provided for @draftSaveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all days'**
+  String get draftSaveAll;
+
+  /// No description provided for @draftDaySavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get draftDaySavedLabel;
+
+  /// No description provided for @draftDaySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {day}'**
+  String draftDaySaved(String day);
+
+  /// No description provided for @draftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved the draft'**
+  String get draftSaved;
+
+  /// No description provided for @draftLeaveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get draftLeaveOut;
+
+  /// No description provided for @draftBringBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back'**
+  String get draftBringBack;
+
+  /// No description provided for @draftLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get draftLeftOut;
+
+  /// No description provided for @draftEditItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get draftEditItem;
+
+  /// No description provided for @draftDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get draftDiscard;
+
+  /// No description provided for @draftDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this draft?'**
+  String get draftDiscardTitle;
+
+  /// No description provided for @draftDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Days already saved stay saved. The rest is thrown away.'**
+  String get draftDiscardBody;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library'**
+  String get libraryTitle;
+
+  /// No description provided for @libraryFoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Foods'**
+  String get libraryFoods;
+
+  /// No description provided for @libraryMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get libraryMeals;
+
+  /// No description provided for @libraryActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get libraryActivities;
+
+  /// No description provided for @librarySuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get librarySuggestions;
+
+  /// No description provided for @libraryAddFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a food'**
+  String get libraryAddFood;
+
+  /// No description provided for @libraryEditFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit food'**
+  String get libraryEditFood;
+
+  /// No description provided for @libraryAddMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a meal'**
+  String get libraryAddMeal;
+
+  /// No description provided for @libraryEditMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit meal'**
+  String get libraryEditMeal;
+
+  /// No description provided for @libraryAddActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an activity'**
+  String get libraryAddActivity;
+
+  /// No description provided for @libraryEditActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit activity'**
+  String get libraryEditActivity;
+
+  /// No description provided for @libraryNoFoods.
+  ///
+  /// In en, this message translates to:
+  /// **'No foods yet. Foods you save log with one tap, and scale to any amount without asking the coach.'**
+  String get libraryNoFoods;
+
+  /// No description provided for @libraryNoMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals yet. Save foods you eat together, like your usual breakfast, to log them in one tap.'**
+  String get libraryNoMeals;
+
+  /// No description provided for @libraryNoActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'No activities yet. Save the things you do often, like a gym session or 18 holes, with their usual burn.'**
+  String get libraryNoActivities;
+
+  /// No description provided for @libraryNoSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to suggest yet. Things you log often show up here, ready to save.'**
+  String get libraryNoSuggestions;
+
+  /// No description provided for @librarySuggestionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You log these often. Save them to log with one tap next time.'**
+  String get librarySuggestionsIntro;
+
+  /// No description provided for @libraryTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Logged once} other{Logged {count} times}}'**
+  String libraryTimes(int count);
+
+  /// No description provided for @libraryTimesTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Eaten together once} other{Eaten together {count} times}}'**
+  String libraryTimesTogether(int count);
+
+  /// No description provided for @librarySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get librarySave;
+
+  /// No description provided for @librarySaveMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a meal'**
+  String get librarySaveMeal;
+
+  /// No description provided for @libraryPer.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} per {basis}'**
+  String libraryPer(String amount, String basis);
+
+  /// No description provided for @libraryPer100g.
+  ///
+  /// In en, this message translates to:
+  /// **'100 g'**
+  String get libraryPer100g;
+
+  /// No description provided for @libraryPer100ml.
+  ///
+  /// In en, this message translates to:
+  /// **'100 ml'**
+  String get libraryPer100ml;
+
+  /// No description provided for @libraryPerPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'piece'**
+  String get libraryPerPiece;
+
+  /// No description provided for @libraryPerServing.
+  ///
+  /// In en, this message translates to:
+  /// **'serving'**
+  String get libraryPerServing;
+
+  /// No description provided for @libraryPerSession.
+  ///
+  /// In en, this message translates to:
+  /// **'session'**
+  String get libraryPerSession;
+
+  /// No description provided for @libraryPerHour.
+  ///
+  /// In en, this message translates to:
+  /// **'hour'**
+  String get libraryPerHour;
+
+  /// No description provided for @libraryMealItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String libraryMealItems(int count);
+
+  /// No description provided for @libraryLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{learned from 1 time} other{learned from {count} times}}'**
+  String libraryLearned(int count);
+
+  /// No description provided for @libraryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get libraryName;
+
+  /// No description provided for @libraryNumbersPer.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers are per'**
+  String get libraryNumbersPer;
+
+  /// No description provided for @libraryServingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What one serving is (optional)'**
+  String get libraryServingNote;
+
+  /// No description provided for @libraryServingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"1 cup, 250 ml\"'**
+  String get libraryServingHint;
+
+  /// No description provided for @libraryNameAndKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name and its kcal.'**
+  String get libraryNameAndKcal;
+
+  /// No description provided for @libraryInTheMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'In the meal'**
+  String get libraryInTheMeal;
+
+  /// No description provided for @libraryMealItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {number}'**
+  String libraryMealItem(int number);
+
+  /// No description provided for @libraryAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item'**
+  String get libraryAddItem;
+
+  /// No description provided for @libraryRemoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get libraryRemoveItem;
+
+  /// No description provided for @libraryMealNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the meal a name and at least one item.'**
+  String get libraryMealNeeds;
+
+  /// No description provided for @libraryActivityType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get libraryActivityType;
+
+  /// No description provided for @libraryActivityTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like walk, gym, golf or gardening'**
+  String get libraryActivityTypeHint;
+
+  /// No description provided for @libraryTypicalBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical active energy'**
+  String get libraryTypicalBurn;
+
+  /// No description provided for @libraryTypicalMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical length (optional)'**
+  String get libraryTypicalMinutes;
+
+  /// No description provided for @libraryMinutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get libraryMinutesUnit;
+
+  /// No description provided for @libraryArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get libraryArchive;
+
+  /// No description provided for @libraryArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {name}?'**
+  String libraryArchiveTitle(String name);
+
+  /// No description provided for @libraryArchiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves your library and your chips. What you\'ve already logged stays as it is.'**
+  String get libraryArchiveBody;
+
+  /// No description provided for @measurementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement types'**
+  String get measurementTitle;
+
+  /// No description provided for @measurementIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Each measurement has a definition, so a number always means the same thing: what and where, how, when, and with what. The coach uses it to tell which one you mean.'**
+  String get measurementIntro;
+
+  /// No description provided for @measurementVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String measurementVersion(int version);
+
+  /// No description provided for @measurementNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested. Check it matches how you measure, then confirm it or edit it.'**
+  String get measurementNotConfirmed;
+
+  /// No description provided for @measurementConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get measurementConfirm;
+
+  /// No description provided for @measurementEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get measurementEdit;
+
+  /// No description provided for @measurementHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get measurementHistory;
+
+  /// No description provided for @measurementConfirmedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} confirmed'**
+  String measurementConfirmedToast(String name);
+
+  /// No description provided for @measurementSavedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as version {version}'**
+  String measurementSavedVersion(int version);
+
+  /// No description provided for @measurementWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What and where'**
+  String get measurementWhat;
+
+  /// No description provided for @measurementHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How'**
+  String get measurementHow;
+
+  /// No description provided for @measurementWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get measurementWhen;
+
+  /// No description provided for @measurementEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get measurementEquipment;
+
+  /// No description provided for @measurementWhatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"around the belly, just below the navel\"'**
+  String get measurementWhatHint;
+
+  /// No description provided for @measurementHowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"tape snug, after a relaxed breath out\"'**
+  String get measurementHowHint;
+
+  /// No description provided for @measurementWhenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"morning, before food or drink\"'**
+  String get measurementWhenHint;
+
+  /// No description provided for @measurementEquipmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"the same tape each time\"'**
+  String get measurementEquipmentHint;
+
+  /// No description provided for @measurementEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: definition'**
+  String measurementEditTitle(String name);
+
+  /// No description provided for @measurementEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A changed definition starts a new version. Values you\'ve logged keep the version they were taken under, and charts mark the change.'**
+  String get measurementEditBody;
+
+  /// No description provided for @measurementEquivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with earlier values'**
+  String get measurementEquivalent;
+
+  /// No description provided for @measurementEquivalentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on if only the wording changed, so values before and after can be compared.'**
+  String get measurementEquivalentBody;
+
+  /// No description provided for @measurementEquivalentShort.
+  ///
+  /// In en, this message translates to:
+  /// **'compares with the one before'**
+  String get measurementEquivalentShort;
+
+  /// No description provided for @measurementHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: versions'**
+  String measurementHistoryTitle(String name);
+
+  /// No description provided for @quickLogOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the coach'**
+  String get quickLogOpen;
+
+  /// No description provided for @quickLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the coach'**
+  String get quickLogTitle;
+
+  /// No description provided for @quickLogOpenInLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Log'**
+  String get quickLogOpenInLog;
+
+  /// No description provided for @logTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get logTakePhoto;
+
+  /// No description provided for @logPickPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick photos'**
+  String get logPickPhotos;
+
+  /// No description provided for @logPhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo couldn\'t be read. Try another.'**
+  String get logPhotoFailed;
+
+  /// No description provided for @logPhotoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String logPhotoNumber(int number);
+
+  /// No description provided for @logRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get logRemovePhoto;
+
+  /// No description provided for @logPhotosSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String logPhotosSemantics(int count);
+
+  /// No description provided for @logReviewDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get logReviewDraft;
+
+  /// No description provided for @logBackfilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Filling in past days…'**
+  String get logBackfilling;
+
+  /// No description provided for @logBackfillBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Filling in past days'**
+  String get logBackfillBanner;
+
+  /// No description provided for @logPhotoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging from a photo'**
+  String get logPhotoBanner;
+
+  /// No description provided for @logSideStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get logSideStop;
+
+  /// No description provided for @draftReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check before saving'**
+  String get draftReviewTitle;
+
+  /// No description provided for @gapsOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged on {day}. Tell me roughly what happened?'**
+  String gapsOneDay(String day);
+
+  /// No description provided for @gapsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged from {from} to {to}. Tell me roughly what happened?'**
+  String gapsDays(String from, String to);
+
+  /// No description provided for @gapsDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get gapsDismiss;
+
+  /// No description provided for @gapsPrefill.
+  ///
+  /// In en, this message translates to:
+  /// **'Roughly: '**
+  String get gapsPrefill;
+
+  /// No description provided for @gapsRunPrefill.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}, '**
+  String gapsRunPrefill(String from, String to);
+
+  /// No description provided for @importsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a file'**
+  String get importsTitle;
+
+  /// No description provided for @importsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in past days from a CSV, an XLSX workbook or text such as diary notes, up to 10 MB. Your old Diet sheet is recognised as it is. Nothing is saved until you\'ve checked each day in the draft.'**
+  String get importsIntro;
+
+  /// No description provided for @importsChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get importsChoose;
+
+  /// No description provided for @importsEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier imports'**
+  String get importsEarlier;
+
+  /// No description provided for @importChooseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file couldn\'t be opened. Try choosing it again.'**
+  String get importChooseFailed;
+
+  /// No description provided for @importTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 10 MB. Split it, or export fewer rows.'**
+  String get importTooLarge;
+
+  /// No description provided for @importStatusNeedsMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs mapping'**
+  String get importStatusNeedsMapping;
+
+  /// No description provided for @importStatusMapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to run'**
+  String get importStatusMapped;
+
+  /// No description provided for @importStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to start'**
+  String get importStatusQueued;
+
+  /// No description provided for @importStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Itemising'**
+  String get importStatusRunning;
+
+  /// No description provided for @importStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft ready'**
+  String get importStatusReady;
+
+  /// No description provided for @importStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get importStatusFailed;
+
+  /// No description provided for @importTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importTitle;
+
+  /// No description provided for @importRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row} other{{count} rows}}'**
+  String importRows(int count);
+
+  /// No description provided for @importNeedsMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Which column is which? Claude can propose it from the headers and a few rows, or you can map it yourself.'**
+  String get importNeedsMapping;
+
+  /// No description provided for @importPropose.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Claude to map it'**
+  String get importPropose;
+
+  /// No description provided for @importMapMyself.
+  ///
+  /// In en, this message translates to:
+  /// **'Map it myself'**
+  String get importMapMyself;
+
+  /// No description provided for @importMappingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapping'**
+  String get importMappingSection;
+
+  /// No description provided for @importEditMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the mapping'**
+  String get importEditMapping;
+
+  /// No description provided for @importSourceDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognised as your old Diet sheet.'**
+  String get importSourceDetected;
+
+  /// No description provided for @importSourceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Each passage that starts with a date is read as that day\'s notes.'**
+  String get importSourceText;
+
+  /// No description provided for @importSourceAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed by Claude. Check it against the preview before you run it.'**
+  String get importSourceAi;
+
+  /// No description provided for @importSourceUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapped by you.'**
+  String get importSourceUser;
+
+  /// No description provided for @importFieldSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet'**
+  String get importFieldSheet;
+
+  /// No description provided for @importFieldDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get importFieldDate;
+
+  /// No description provided for @importFieldDateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get importFieldDateFormat;
+
+  /// No description provided for @importFieldDateFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it blank to read dates day first.'**
+  String get importFieldDateFormatHint;
+
+  /// No description provided for @importFieldKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories'**
+  String get importFieldKcal;
+
+  /// No description provided for @importFieldProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein (g)'**
+  String get importFieldProtein;
+
+  /// No description provided for @importFieldCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs (g)'**
+  String get importFieldCarbs;
+
+  /// No description provided for @importFieldFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat (g)'**
+  String get importFieldFat;
+
+  /// No description provided for @importFieldSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar (g)'**
+  String get importFieldSugar;
+
+  /// No description provided for @importFieldFibre.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibre (g)'**
+  String get importFieldFibre;
+
+  /// No description provided for @importFieldAlcohol.
+  ///
+  /// In en, this message translates to:
+  /// **'Alcohol'**
+  String get importFieldAlcohol;
+
+  /// No description provided for @importFieldAlcoholMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Alcohol (a mark)'**
+  String get importFieldAlcoholMark;
+
+  /// No description provided for @importFieldAlcoholDrinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Alcohol (standard drinks)'**
+  String get importFieldAlcoholDrinks;
+
+  /// No description provided for @importFieldNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get importFieldNotes;
+
+  /// No description provided for @importFieldActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity: {type}'**
+  String importFieldActivity(String type);
+
+  /// No description provided for @importFieldProvenance.
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers are'**
+  String get importFieldProvenance;
+
+  /// No description provided for @importProvenancePrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise: weighed or from labels'**
+  String get importProvenancePrecise;
+
+  /// No description provided for @importProvenanceEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated at the time'**
+  String get importProvenanceEstimated;
+
+  /// No description provided for @importProvenanceReconstructed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed later from memory'**
+  String get importProvenanceReconstructed;
+
+  /// No description provided for @importModeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'How the days come in'**
+  String get importModeSection;
+
+  /// No description provided for @importModeTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily totals, notes kept'**
+  String get importModeTotals;
+
+  /// No description provided for @importModeTotalsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One entry a day from the sheet\'s numbers. No AI, so no cost.'**
+  String get importModeTotalsHint;
+
+  /// No description provided for @importModeTotalsNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a calories, measurement or activity column.'**
+  String get importModeTotalsNeeds;
+
+  /// No description provided for @importModeItemised.
+  ///
+  /// In en, this message translates to:
+  /// **'Itemised by Claude'**
+  String get importModeItemised;
+
+  /// No description provided for @importModeItemisedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude reads each day\'s notes and lists what was eaten and done.'**
+  String get importModeItemisedHint;
+
+  /// No description provided for @importModeItemisedCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude reads each day\'s notes and lists what was eaten and done. About {cost} for {days, plural, =1{1 day} other{{days} days}}.'**
+  String importModeItemisedCost(String cost, int days);
+
+  /// No description provided for @importModeItemisedNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a notes column for Claude to read.'**
+  String get importModeItemisedNeeds;
+
+  /// No description provided for @importCostUnderACent.
+  ///
+  /// In en, this message translates to:
+  /// **'under 1c'**
+  String get importCostUnderACent;
+
+  /// No description provided for @importRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the import'**
+  String get importRun;
+
+  /// No description provided for @importRunCosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it, about {cost}'**
+  String importRunCosting(String cost);
+
+  /// No description provided for @importItemising.
+  ///
+  /// In en, this message translates to:
+  /// **'Itemising'**
+  String get importItemising;
+
+  /// No description provided for @importQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get importQueued;
+
+  /// No description provided for @importProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} days'**
+  String importProgress(int done, int total);
+
+  /// No description provided for @importCarriesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave this screen. The import carries on, and its draft waits under Drafts to review.'**
+  String get importCarriesOn;
+
+  /// No description provided for @importReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The draft is ready. Check each day before it\'s saved.'**
+  String get importReady;
+
+  /// No description provided for @importNothingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new to import: every day in this file is already saved or waiting in a draft.'**
+  String get importNothingNew;
+
+  /// No description provided for @importReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the draft'**
+  String get importReview;
+
+  /// No description provided for @importPreviewSection.
+  ///
+  /// In en, this message translates to:
+  /// **'The first rows'**
+  String get importPreviewSection;
+
+  /// No description provided for @importMappingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which column is which'**
+  String get importMappingTitle;
+
+  /// No description provided for @importMappingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the column for each thing the file holds. Leave the rest as none.'**
+  String get importMappingBody;
+
+  /// No description provided for @importMappingNeedsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the date column.'**
+  String get importMappingNeedsDate;
+
+  /// No description provided for @importMappingBadActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'An activity type is a word or two, such as workout or golf.'**
+  String get importMappingBadActivity;
+
+  /// No description provided for @importColumnChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a column'**
+  String get importColumnChoose;
+
+  /// No description provided for @importColumnNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get importColumnNone;
+
+  /// No description provided for @importAlcoholMark.
+  ///
+  /// In en, this message translates to:
+  /// **'A mark'**
+  String get importAlcoholMark;
+
+  /// No description provided for @importAlcoholDrinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard drinks'**
+  String get importAlcoholDrinks;
+
+  /// No description provided for @importMeasurementsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get importMeasurementsSection;
+
+  /// No description provided for @importActivitiesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get importActivitiesSection;
+
+  /// No description provided for @importFieldColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Column'**
+  String get importFieldColumn;
+
+  /// No description provided for @importFieldMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement'**
+  String get importFieldMeasurement;
+
+  /// No description provided for @importFieldUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get importFieldUnit;
+
+  /// No description provided for @importFieldUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if it\'s not the measurement\'s own, such as lb.'**
+  String get importFieldUnitHint;
+
+  /// No description provided for @importFieldActivityType.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity type'**
+  String get importFieldActivityType;
+
+  /// No description provided for @importFieldActivityTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A mark in this column means the activity happened that day.'**
+  String get importFieldActivityTypeHint;
+
+  /// No description provided for @importAddMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a measurement column'**
+  String get importAddMeasurement;
+
+  /// No description provided for @importAddActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an activity column'**
+  String get importAddActivity;
+
+  /// No description provided for @importRemoveColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this column out'**
+  String get importRemoveColumn;
+
+  /// No description provided for @importMappingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this mapping'**
+  String get importMappingSave;
+
+  /// No description provided for @importGymTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym grid: {sheet}'**
+  String importGymTitle(String sheet);
+
+  /// No description provided for @importGymAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add its exercise to Train} other{Add its {count} exercises to Train}}'**
+  String importGymAdd(int count);
+
+  /// No description provided for @importGymAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new: every exercise was already in Train\'s library.} =1{Added 1 exercise to Train\'s library.} other{Added {count} exercises to Train\'s library.}}'**
+  String importGymAdded(int count);
+
+  /// No description provided for @importGymExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 was already there.} other{{count} were already there.}}'**
+  String importGymExisting(int count);
+
+  /// No description provided for @importGymReview.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach proposed muscles, equipment and weight steps for the new ones. Check them in Train.'**
+  String get importGymReview;
+
+  /// No description provided for @importGymPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'The new ones have plain defaults. Add their muscles and equipment in Train.'**
+  String get importGymPlain;
+
+  /// No description provided for @historyRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a range of days back…'**
+  String get historyRange;
+
+  /// No description provided for @historyRangePickDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Which days'**
+  String get historyRangePickDays;
+
+  /// No description provided for @historyRangePickWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how they were on'**
+  String get historyRangePickWhen;
+
+  /// No description provided for @historyRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {days} back as they were at {when}?'**
+  String historyRangeTitle(String days, String when);
+
+  /// No description provided for @historyRangeNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to change: those days were already like this then.'**
+  String get historyRangeNothing;
+
+  /// No description provided for @historyRangeReverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Days put back'**
+  String get historyRangeReverted;
+
+  /// No description provided for @importPutBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back as before this import'**
+  String get importPutBack;
+
+  /// No description provided for @importPutBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes out what this import saved. You\'ll see what changes first, and it can be undone.'**
+  String get importPutBackHint;
+
+  /// No description provided for @importPutBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put things back as they were before this import?'**
+  String get importPutBackTitle;
+
+  /// No description provided for @importPutBackNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to change: what this import saved is already gone.'**
+  String get importPutBackNothing;
+
+  /// No description provided for @importPutBackDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Import put back'**
+  String get importPutBackDone;
+
+  /// No description provided for @measurementAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a measurement type'**
+  String get measurementAdd;
+
+  /// No description provided for @measurementAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String measurementAdded(String name);
+
+  /// No description provided for @measurementArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get measurementArchive;
+
+  /// No description provided for @measurementArchivedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} archived. Its values are kept.'**
+  String measurementArchivedToast(String name);
+
+  /// No description provided for @measurementArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get measurementArchived;
+
+  /// No description provided for @measurementRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back'**
+  String get measurementRestore;
+
+  /// No description provided for @measurementRestoredToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back'**
+  String measurementRestoredToast(String name);
+
+  /// No description provided for @measurementNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A measurement type of your own'**
+  String get measurementNewTitle;
+
+  /// No description provided for @measurementNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name and a unit, and say exactly how you measure it, so every value means the same thing.'**
+  String get measurementNewBody;
+
+  /// No description provided for @measurementNewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get measurementNewName;
+
+  /// No description provided for @measurementNewNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"Calf (left)\"'**
+  String get measurementNewNameHint;
+
+  /// No description provided for @measurementNewUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get measurementNewUnit;
+
+  /// No description provided for @measurementNewUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like cm, kg or mmol/L. Leave it blank for text.'**
+  String get measurementNewUnitHint;
+
+  /// No description provided for @measurementKindNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A number'**
+  String get measurementKindNumber;
+
+  /// No description provided for @measurementKindPair.
+  ///
+  /// In en, this message translates to:
+  /// **'A pair'**
+  String get measurementKindPair;
+
+  /// No description provided for @measurementKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get measurementKindText;
+
+  /// No description provided for @measurementNewAliases.
+  ///
+  /// In en, this message translates to:
+  /// **'Other words for it'**
+  String get measurementNewAliases;
+
+  /// No description provided for @measurementNewAliasesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas, like \"calf, lower leg\"'**
+  String get measurementNewAliasesHint;
+
+  /// No description provided for @measurementNewNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name, and say what and where it\'s measured.'**
+  String get measurementNewNeeds;
+
+  /// No description provided for @measurementNewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it'**
+  String get measurementNewSave;
+
+  /// No description provided for @logMealSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get logMealSlot;
+
+  /// No description provided for @logSlotBreakfast.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakfast'**
+  String get logSlotBreakfast;
+
+  /// No description provided for @logSlotLunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get logSlotLunch;
+
+  /// No description provided for @logSlotDinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get logSlotDinner;
+
+  /// No description provided for @logSlotSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Snack'**
+  String get logSlotSnack;
+
+  /// No description provided for @logSlotDrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Drink'**
+  String get logSlotDrink;
+
+  /// Above the date on Today, when it shows today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayLabel;
+
+  /// Screen-reader label for the back-a-day button on Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get previousDay;
+
+  /// Screen-reader label for the forward-a-day button on Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get nextDay;
+
+  /// Energy in, on Today's energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'Eaten'**
+  String get eaten;
+
+  /// Active calories, on Today's energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'Active burn'**
+  String get activeBurn;
+
+  /// Short label for Estimated BMR (SPEC §5.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Est. BMR'**
+  String get estimatedBmrShort;
+
+  /// The unit for energy.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get kcal;
+
+  /// Kilograms.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get kg;
+
+  /// Centimetres.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get cm;
+
+  /// After a number of steps.
+  ///
+  /// In en, this message translates to:
+  /// **'steps'**
+  String get stepsUnit;
+
+  /// Under the balance in the energy ring.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal balance'**
+  String get balanceCaption;
+
+  /// Under the balance in the energy ring while the day is still open.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal so far'**
+  String get balanceSoFar;
+
+  /// Screen-reader label for the energy ring with no balance.
+  ///
+  /// In en, this message translates to:
+  /// **'No balance yet: nothing logged'**
+  String get balanceNone;
+
+  /// Screen-reader label for the energy ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy balance {amount} kcal {kind}. Show the working'**
+  String balanceSemantics(String amount, String kind);
+
+  /// A negative energy balance; also a chart line.
+  ///
+  /// In en, this message translates to:
+  /// **'Deficit'**
+  String get deficit;
+
+  /// A positive energy balance.
+  ///
+  /// In en, this message translates to:
+  /// **'surplus'**
+  String get surplus;
+
+  /// Estimated BMR is outside its plausible band (SPEC §5.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get bmrLowConfidence;
+
+  /// Estimated BMR blends in the starting estimate because data is sparse (FR-TRD-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Leaning on your starting estimate'**
+  String get bmrLeaningOnStart;
+
+  /// The smoothed deficit on Today's energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'14-day average: {amount} kcal a day'**
+  String smoothedDeficitLine(String amount);
+
+  /// The rolling mean of daily balance (SPEC §5.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Smoothed deficit'**
+  String get smoothedDeficit;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get protein;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get carbs;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get fat;
+
+  /// Macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibre'**
+  String get fibre;
+
+  /// After a macro amount, its derived target.
+  ///
+  /// In en, this message translates to:
+  /// **'of {target} g'**
+  String ofTarget(String target);
+
+  /// Measurement and chart line.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get weight;
+
+  /// Measurement and chart line.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get waist;
+
+  /// Daily steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get steps;
+
+  /// Under a measurement, its trend.
+  ///
+  /// In en, this message translates to:
+  /// **'trend {value}'**
+  String trendNote(String value);
+
+  /// Label over the day's timeline of entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s entries'**
+  String get timeline;
+
+  /// The timeline when the day has no entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet.'**
+  String get timelineEmpty;
+
+  /// The timeline when entries can't be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The day\'s entries couldn\'t be loaded.'**
+  String get timelineUnavailable;
+
+  /// Provenance: weighed, measured or from a device.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise'**
+  String get provenancePrecise;
+
+  /// Provenance: from a description or photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get provenanceEstimated;
+
+  /// Provenance: back-filled from recall.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed'**
+  String get provenanceReconstructed;
+
+  /// Screen-reader label for the chart period picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get periodLabel;
+
+  /// Seven days.
+  ///
+  /// In en, this message translates to:
+  /// **'7D'**
+  String get period7d;
+
+  /// Thirty days.
+  ///
+  /// In en, this message translates to:
+  /// **'30D'**
+  String get period30d;
+
+  /// Ninety days.
+  ///
+  /// In en, this message translates to:
+  /// **'90D'**
+  String get period90d;
+
+  /// One year.
+  ///
+  /// In en, this message translates to:
+  /// **'1Y'**
+  String get period1y;
+
+  /// All time.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get periodAll;
+
+  /// Button for a custom chart period.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get periodCustom;
+
+  /// Title of the main Trends chart (FR-TRD-05).
+  ///
+  /// In en, this message translates to:
+  /// **'Body and energy'**
+  String get bodyAndEnergy;
+
+  /// Units of the chart's left axis.
+  ///
+  /// In en, this message translates to:
+  /// **'kg · cm'**
+  String get chartLeftUnit;
+
+  /// The reference line for the starting estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start BMR'**
+  String get startBmr;
+
+  /// Next to the latest new low on a chart (FR-TRD-04).
+  ///
+  /// In en, this message translates to:
+  /// **'New low'**
+  String get newLow;
+
+  /// Screen-reader summary of the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Smoothed deficit {deficit} kcal. Estimated BMR {bmr} kcal.'**
+  String chartSemantics(
+    String weight,
+    String weightChange,
+    String waist,
+    String waistChange,
+    String deficit,
+    String bmr,
+  );
+
+  /// How much of the period has data (FR-TRD-03).
+  ///
+  /// In en, this message translates to:
+  /// **'Food logged on {intake} of days, weight on {weight}'**
+  String coverageLine(String intake, String weight);
+
+  /// Explains the chart's shading.
+  ///
+  /// In en, this message translates to:
+  /// **'shaded days weren\'t logged'**
+  String get shadedNotLogged;
+
+  /// Explains the chart's reconstructed-day markers.
+  ///
+  /// In en, this message translates to:
+  /// **'◆ reconstructed'**
+  String get reconstructedMarked;
+
+  /// Tells you the chart zooms.
+  ///
+  /// In en, this message translates to:
+  /// **'pinch to zoom'**
+  String get pinchToZoom;
+
+  /// Headline under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight trend'**
+  String get weightTrend;
+
+  /// Headline under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist trend'**
+  String get waistTrend;
+
+  /// A trend's change over the period.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} since {date}'**
+  String changeSince(String change, String date);
+
+  /// Label over the list of other charts.
+  ///
+  /// In en, this message translates to:
+  /// **'More charts'**
+  String get moreCharts;
+
+  /// Chart of daily intake.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy in'**
+  String get metricIntake;
+
+  /// Chart of daily balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy balance'**
+  String get metricBalance;
+
+  /// Chart of sleep duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get metricSleep;
+
+  /// Chart of daily heart rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate'**
+  String get metricHeart;
+
+  /// How often you work out.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get metricWorkouts;
+
+  /// How often you drink.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinking days'**
+  String get metricDrinking;
+
+  /// Chart of training volume.
+  ///
+  /// In en, this message translates to:
+  /// **'Training volume'**
+  String get metricTrainingVolume;
+
+  /// A metric whose source isn't connected or built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No data from this source yet. It will appear once it starts arriving.'**
+  String get metricNotAvailable;
+
+  /// Screen-reader summary of a metric chart.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} chart. Latest trend {latest}, change {change}.'**
+  String metricChartSemantics(String label, String latest, String change);
+
+  /// Coverage of a metric chart (FR-TRD-03).
+  ///
+  /// In en, this message translates to:
+  /// **'{coverage} of the period has data · {days} days'**
+  String metricCoverage(String coverage, int days);
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest trend'**
+  String get metricLatestTrend;
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get metricChange;
+
+  /// Under a change, its weekly slope.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} a week'**
+  String perWeekNote(String change);
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get metricLowest;
+
+  /// Metric tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get metricHighest;
+
+  /// How many times a week, on average.
+  ///
+  /// In en, this message translates to:
+  /// **'Per week'**
+  String get metricPerWeek;
+
+  /// Title of the Show the working panel (FR-TRD-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Show the working'**
+  String get workingTitle;
+
+  /// Section of the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula'**
+  String get workingFormula;
+
+  /// Section of the panel: the formula filled in.
+  ///
+  /// In en, this message translates to:
+  /// **'With your numbers'**
+  String get workingWithYourNumbers;
+
+  /// Section of the panel: the days the figure used.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get workingWindow;
+
+  /// The figure's window.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}, {days} days'**
+  String workingWindowRange(String from, String to, int days);
+
+  /// How much data was behind the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage {coverage} · {days} days counted'**
+  String workingCoverage(String coverage, int days);
+
+  /// The provenance mix when there's no data.
+  ///
+  /// In en, this message translates to:
+  /// **'No data behind this figure.'**
+  String get workingNoData;
+
+  /// Section of the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Every number in the formula'**
+  String get workingSteps;
+
+  /// Section of the panel: the days that went in.
+  ///
+  /// In en, this message translates to:
+  /// **'Days and sources'**
+  String get workingDays;
+
+  /// Section of the panel: the engine settings used.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings applied'**
+  String get workingSettings;
+
+  /// A setting with no value, such as bmr.startKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'not set'**
+  String get workingNotSet;
+
+  /// The engine parameter set the figure used (FR-ENG-04).
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter set {hash}'**
+  String workingParams(String hash);
+
+  /// A day that went into the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'counted'**
+  String get workingCounted;
+
+  /// A day that didn't go into the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'not counted'**
+  String get workingNotCounted;
+
+  /// A day's intake in kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} in'**
+  String workingDayIntake(String kcal);
+
+  /// A day's active kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} active'**
+  String workingDayActive(String kcal);
+
+  /// A day's weigh-in.
+  ///
+  /// In en, this message translates to:
+  /// **'{kg} kg'**
+  String workingDayWeighIn(String kg);
+
+  /// A day with nothing logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged'**
+  String get workingDayNothing;
+
+  /// Explains the ring around the latest new low on the chart (FR-TRD-04).
+  ///
+  /// In en, this message translates to:
+  /// **'○ latest new low'**
+  String get newLowMarked;
+
+  /// Settings section for engine settings (FR-SET-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get settingsAdvanced;
+
+  /// Advanced → Calculations (SPEC §5.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Calculations'**
+  String get calcTitle;
+
+  /// Under Calculations in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'How trend weight, Estimated BMR and your deficit are worked out'**
+  String get calcSettingsSubtitle;
+
+  /// At the top of Calculations.
+  ///
+  /// In en, this message translates to:
+  /// **'Every figure is worked out from your entries with these settings. Change any of them, preview the body and energy chart before and after, then save. Nothing changes until you do.'**
+  String get calcIntro;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get calcGroupDays;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend weight'**
+  String get calcGroupTrend;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated BMR'**
+  String get calcGroupBmr;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy balance'**
+  String get calcGroupEnergy;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get calcGroupActivity;
+
+  /// A setting's default.
+  ///
+  /// In en, this message translates to:
+  /// **'default {value}'**
+  String calcDefault(String value);
+
+  /// Label of the number field when editing a setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get calcValue;
+
+  /// A setting's allowed range.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} to {max}'**
+  String calcRange(String min, String max);
+
+  /// Hint for a setting that can be unset, such as bmr.startKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to unset'**
+  String get calcLeaveEmpty;
+
+  /// Validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number.'**
+  String get calcWholeNumber;
+
+  /// Validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number.'**
+  String get calcNumber;
+
+  /// Button: put a setting back to its default.
+  ///
+  /// In en, this message translates to:
+  /// **'Use default'**
+  String get calcUseDefault;
+
+  /// Button: keep the edited value.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get calcDone;
+
+  /// Button: preview the chart with the changes (FR-ENG-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Preview the change'**
+  String get calcPreview;
+
+  /// Button: preview again after changing the period.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview again'**
+  String get calcPreviewAgain;
+
+  /// Button: drop the unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get calcDiscard;
+
+  /// The chart with the settings in effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get calcNow;
+
+  /// The chart with the proposed settings.
+  ///
+  /// In en, this message translates to:
+  /// **'With your changes'**
+  String get calcWithChanges;
+
+  /// Column of figures with the proposed settings.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get calcNew;
+
+  /// Button: save the changed settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get calcSave;
+
+  /// Title of the dialog that names a parameter set.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these settings'**
+  String get calcSaveTitle;
+
+  /// Label of the field naming a parameter set.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get calcLabel;
+
+  /// Helper text when naming a parameter set.
+  ///
+  /// In en, this message translates to:
+  /// **'So you can find them again, such as \"Slower BMR\"'**
+  String get calcLabelHelp;
+
+  /// Snackbar after saving or switching settings (FR-ENG-03).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Every figure is worked out again with the new settings.'**
+  String get calcSaved;
+
+  /// Section listing earlier parameter sets (FR-ENG-04).
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier settings'**
+  String get calcHistory;
+
+  /// When there are no earlier parameter sets.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t changed any calculation settings yet.'**
+  String get calcNoHistory;
+
+  /// An earlier parameter set without a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed settings'**
+  String get calcUnnamed;
+
+  /// When a parameter set was last in effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {when}'**
+  String calcLastUsed(String when);
+
+  /// The parameter set in effect now.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect'**
+  String get calcInEffect;
+
+  /// Button: bring an earlier parameter set back.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch back'**
+  String get calcSwitchBack;
+
+  /// Confirm switching parameter sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch back to these settings?'**
+  String get calcSwitchBackTitle;
+
+  /// Confirm switching parameter sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Every figure will be worked out again with them. You can switch again at any time.'**
+  String get calcSwitchBackBody;
 }
 
 class _AppLocalizationsDelegate

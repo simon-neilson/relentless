@@ -42,6 +42,7 @@ public final class ReportApi {
             int sessionsDone,
             int sessionsPlanned) {}
 
+    @Schema(name = "BlockGridSession")
     public record GridSession(
             UUID sessionTemplateId, String name, List<GridCell> cells, List<GridExercise> exercises) {}
 

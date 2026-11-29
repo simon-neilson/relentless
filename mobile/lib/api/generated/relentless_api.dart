@@ -5,18 +5,27 @@ import 'package:dio/dio.dart' as transport;
 import 'exports.dart'
     as clients
     show
+        AiSettingsClient,
         AuthClient,
+        CalculationsClient,
         ConsentsClient,
         ContextClient,
+        ConversationsClient,
         DraftsClient,
         EntriesClient,
         HistoryClient,
+        ImportsClient,
+        InterviewClient,
+        LibraryClient,
         MeClient,
         MeasurementTypesClient,
         OverridesClient,
         PrivacyClient,
         SettingsClient,
+        StatsClient,
+        TargetsClient,
         TrainingClient,
+        UploadsClient,
         UsageClient;
 
 export 'exports.dart';
@@ -34,12 +43,24 @@ final class RelentlessApi {
   RelentlessApi(this._client);
   final transport.Dio _client;
 
+  late final clients.AiSettingsClient aiSettings = clients.AiSettingsClient(
+    _client,
+  );
   late final clients.AuthClient auth = clients.AuthClient(_client);
+  late final clients.CalculationsClient calculations =
+      clients.CalculationsClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);
   late final clients.ContextClient context = clients.ContextClient(_client);
+  late final clients.ConversationsClient conversations =
+      clients.ConversationsClient(_client);
   late final clients.DraftsClient drafts = clients.DraftsClient(_client);
   late final clients.EntriesClient entries = clients.EntriesClient(_client);
   late final clients.HistoryClient history = clients.HistoryClient(_client);
+  late final clients.ImportsClient imports = clients.ImportsClient(_client);
+  late final clients.InterviewClient interview = clients.InterviewClient(
+    _client,
+  );
+  late final clients.LibraryClient library2 = clients.LibraryClient(_client);
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.MeasurementTypesClient measurementTypes =
       clients.MeasurementTypesClient(_client);
@@ -48,6 +69,9 @@ final class RelentlessApi {
   );
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.StatsClient stats = clients.StatsClient(_client);
+  late final clients.TargetsClient targets = clients.TargetsClient(_client);
   late final clients.TrainingClient training = clients.TrainingClient(_client);
+  late final clients.UploadsClient uploads = clients.UploadsClient(_client);
   late final clients.UsageClient usage = clients.UsageClient(_client);
 }

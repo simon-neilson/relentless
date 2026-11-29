@@ -217,6 +217,7 @@ public final class WorkoutApi {
             @Schema(nullable = true) UUID activeWorkoutId) {}
 
     /** Suggestions for the sets still to do in a session (FR-TRN-09). */
+    @Schema(name = "SetSuggestionsResponse")
     public record SuggestionsResponse(List<SetSuggestion> suggestions) {}
 
     public record SetSuggestion(UUID workoutExerciseId, int setNo, SuggestionView suggestion) {}

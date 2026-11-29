@@ -18,20 +18,36 @@ class ReminderSettings {
     this.morningMinute = 7 * 60,
     this.eveningEnabled = true,
     this.eveningMinute = 20 * 60 + 30,
+    this.measurementsEnabled = true,
+    this.measurementsMinute = 7 * 60 + 15,
+    this.unloggedEnabled = true,
+    this.unloggedMinute = 12 * 60,
+    this.unloggedWindowDays = 14,
     this.lockScreenDetails = false,
   });
 
   factory ReminderSettings.fromJson(Map<String, Object?> json) {
-    const defaults = ReminderSettings();
+    const d = ReminderSettings();
     return ReminderSettings(
-      morningEnabled: _bool(json[morningEnabledKey], defaults.morningEnabled),
-      morningMinute: _minute(json[morningMinuteKey], defaults.morningMinute),
-      eveningEnabled: _bool(json[eveningEnabledKey], defaults.eveningEnabled),
-      eveningMinute: _minute(json[eveningMinuteKey], defaults.eveningMinute),
-      lockScreenDetails: _bool(
-        json[lockScreenDetailsKey],
-        defaults.lockScreenDetails,
+      morningEnabled: _bool(json[morningEnabledKey], d.morningEnabled),
+      morningMinute: _minute(json[morningMinuteKey], d.morningMinute),
+      eveningEnabled: _bool(json[eveningEnabledKey], d.eveningEnabled),
+      eveningMinute: _minute(json[eveningMinuteKey], d.eveningMinute),
+      measurementsEnabled: _bool(
+        json[measurementsEnabledKey],
+        d.measurementsEnabled,
       ),
+      measurementsMinute: _minute(
+        json[measurementsMinuteKey],
+        d.measurementsMinute,
+      ),
+      unloggedEnabled: _bool(json[unloggedEnabledKey], d.unloggedEnabled),
+      unloggedMinute: _minute(json[unloggedMinuteKey], d.unloggedMinute),
+      unloggedWindowDays: switch (json[unloggedWindowKey]) {
+        final num days when days >= 0 && days <= 90 => days.toInt(),
+        _ => d.unloggedWindowDays,
+      },
+      lockScreenDetails: _bool(json[lockScreenDetailsKey], d.lockScreenDetails),
     );
   }
 
@@ -40,7 +56,19 @@ class ReminderSettings {
   static const morningMinuteKey = 'reminders.morning.minuteOfDay';
   static const eveningEnabledKey = 'reminders.evening.enabled';
   static const eveningMinuteKey = 'reminders.evening.minuteOfDay';
+  static const measurementsEnabledKey = 'reminders.measurements.enabled';
+  static const measurementsMinuteKey = 'reminders.measurements.minuteOfDay';
+  static const unloggedEnabledKey = 'reminders.unlogged.enabled';
+  static const unloggedMinuteKey = 'reminders.unlogged.minuteOfDay';
   static const lockScreenDetailsKey = 'reminders.lockScreenDetails';
+
+  /// How far back prompts for unlogged days look (FR-BACK-07). Shared with
+  /// the coach's own prompts, so it isn't under `reminders.`.
+  static const unloggedWindowKey = 'gaps.promptWindowDays';
+
+  /// Every key these settings are read from.
+  static bool isKey(String key) =>
+      key.startsWith('reminders.') || key == unloggedWindowKey;
 
   static const minutesInDay = 24 * 60;
 
@@ -49,38 +77,47 @@ class ReminderSettings {
   final bool eveningEnabled;
   final int eveningMinute;
 
+  /// Measurement reminders, for types that don't sync from a device.
+  final bool measurementsEnabled;
+  final int measurementsMinute;
+
+  /// The prompt for recent days with nothing logged.
+  final bool unloggedEnabled;
+  final int unloggedMinute;
+
+  /// How many days back, before today, count as recent.
+  final int unloggedWindowDays;
+
   /// Whether notifications may say what they're about (FR-NOT-02). Off by
   /// default, so nothing about the user's health reaches the lock screen.
   final bool lockScreenDetails;
 
   /// Whether any reminder is switched on.
-  bool get anyEnabled => morningEnabled || eveningEnabled;
+  bool get anyEnabled =>
+      morningEnabled ||
+      eveningEnabled ||
+      measurementsEnabled ||
+      unloggedEnabled;
 
   Map<String, Object?> toJson() => {
     morningEnabledKey: morningEnabled,
     morningMinuteKey: morningMinute,
     eveningEnabledKey: eveningEnabled,
     eveningMinuteKey: eveningMinute,
+    measurementsEnabledKey: measurementsEnabled,
+    measurementsMinuteKey: measurementsMinute,
+    unloggedEnabledKey: unloggedEnabled,
+    unloggedMinuteKey: unloggedMinute,
+    unloggedWindowKey: unloggedWindowDays,
     lockScreenDetailsKey: lockScreenDetails,
   };
 
   @override
   bool operator ==(Object other) =>
-      other is ReminderSettings &&
-      other.morningEnabled == morningEnabled &&
-      other.morningMinute == morningMinute &&
-      other.eveningEnabled == eveningEnabled &&
-      other.eveningMinute == eveningMinute &&
-      other.lockScreenDetails == lockScreenDetails;
+      other is ReminderSettings && mapEquals(other.toJson(), toJson());
 
   @override
-  int get hashCode => Object.hash(
-    morningEnabled,
-    morningMinute,
-    eveningEnabled,
-    eveningMinute,
-    lockScreenDetails,
-  );
+  int get hashCode => Object.hashAll(toJson().values);
 
   static bool _bool(Object? value, bool fallback) =>
       value is bool ? value : fallback;
@@ -127,6 +164,10 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
     int? morningMinute,
     bool? eveningEnabled,
     int? eveningMinute,
+    bool? measurementsEnabled,
+    int? measurementsMinute,
+    bool? unloggedEnabled,
+    int? unloggedMinute,
     bool? lockScreenDetails,
   }) async {
     final changes = <String, Object>{
@@ -134,6 +175,10 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
       ReminderSettings.morningMinuteKey: ?morningMinute,
       ReminderSettings.eveningEnabledKey: ?eveningEnabled,
       ReminderSettings.eveningMinuteKey: ?eveningMinute,
+      ReminderSettings.measurementsEnabledKey: ?measurementsEnabled,
+      ReminderSettings.measurementsMinuteKey: ?measurementsMinute,
+      ReminderSettings.unloggedEnabledKey: ?unloggedEnabled,
+      ReminderSettings.unloggedMinuteKey: ?unloggedMinute,
       ReminderSettings.lockScreenDetailsKey: ?lockScreenDetails,
     };
     final response = await ref
@@ -153,7 +198,7 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
       // What the phone has, for any key the server leaves out.
       ...state.toJson(),
       for (final setting in response.settings ?? const <SettingValue>[])
-        if (setting.key case final key? when key.startsWith('reminders.'))
+        if (setting.key case final key? when ReminderSettings.isKey(key))
           key: setting.value,
     });
     await ref

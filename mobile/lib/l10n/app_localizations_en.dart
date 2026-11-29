@@ -525,6 +525,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderEveningChannel => 'Evening nudge';
 
   @override
+  String get reminderMeasurements => 'Measurements';
+
+  @override
+  String get reminderMeasurementsBody =>
+      'For the ones you take yourself. Ones a device syncs get no reminder.';
+
+  @override
+  String get reminderMeasurementsTimeHelp => 'Measurement reminder';
+
+  @override
+  String get reminderUnlogged => 'Days with nothing logged';
+
+  @override
+  String get reminderUnloggedBody =>
+      'A prompt to tell your coach roughly what happened.';
+
+  @override
+  String get reminderUnloggedTimeHelp => 'Prompt for days with nothing logged';
+
+  @override
+  String get reminderMeasurementsNotificationTitle => 'Time to measure';
+
+  @override
+  String get reminderMeasurementsNotificationBody =>
+      'Tap to log today\'s measurements.';
+
+  @override
+  String reminderMeasurementsNotificationDetails(String types) {
+    return 'Due today: $types.';
+  }
+
+  @override
+  String get reminderMeasurementsChannel => 'Measurements';
+
+  @override
+  String get reminderUnloggedNotificationTitle => 'Fill in recent days';
+
+  @override
+  String get reminderUnloggedNotificationBody =>
+      'Tell your coach roughly what happened.';
+
+  @override
+  String reminderUnloggedNotificationDetails(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days recent days have nothing logged.',
+      one: 'A recent day has nothing logged.',
+    );
+    return '$_temp0 Tell your coach roughly what happened.';
+  }
+
+  @override
+  String get reminderUnloggedChannel => 'Days with nothing logged';
+
+  @override
   String get settingsTour => 'Take the tour again';
 
   @override
@@ -720,7 +776,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachSectionEmptyBody =>
-      'Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.';
+      'Tap the pencil to write this section, or let your coach interview you and draft it.';
 
   @override
   String get coachSectionCoversHeading => 'What goes here';
@@ -1937,4 +1993,2069 @@ class AppLocalizationsEn extends AppLocalizations {
   String trainMergeBody(String from, String into) {
     return '$from becomes an alias of $into, its history moves there, and it’s archived.';
   }
+
+  @override
+  String get interviewStart => 'Interview me';
+
+  @override
+  String get interviewResume => 'Carry on with the interview';
+
+  @override
+  String get interviewCardTitle => 'Build this with your coach';
+
+  @override
+  String get interviewCardBody =>
+      'A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.';
+
+  @override
+  String get interviewAboutItem => 'Interview me about this';
+
+  @override
+  String interviewTitle(String section) {
+    return 'Interview: $section';
+  }
+
+  @override
+  String interviewFocusTitle(String item) {
+    return 'Just: $item';
+  }
+
+  @override
+  String get interviewStarting =>
+      'Your coach is getting the first question ready.';
+
+  @override
+  String get interviewThinking => 'Thinking about your answer';
+
+  @override
+  String get interviewNext => 'Next';
+
+  @override
+  String get interviewSkip => 'Skip';
+
+  @override
+  String get interviewNotRelevant => 'Not relevant';
+
+  @override
+  String get interviewEnough => 'That\'s enough';
+
+  @override
+  String get interviewBack => 'Back';
+
+  @override
+  String get interviewPause => 'Pause';
+
+  @override
+  String get interviewPaused => 'Paused. Pick it up any time from Your coach.';
+
+  @override
+  String get interviewDraftNow => 'Draft the section now';
+
+  @override
+  String get interviewDiscard => 'Throw this interview away';
+
+  @override
+  String get interviewFollowUp => 'Follow-up';
+
+  @override
+  String interviewWhy(String why) {
+    return 'Why: $why';
+  }
+
+  @override
+  String get interviewYes => 'Yes';
+
+  @override
+  String get interviewNo => 'No';
+
+  @override
+  String get interviewAddDetail => 'Add detail (optional)';
+
+  @override
+  String get interviewYourAnswer => 'Your answer';
+
+  @override
+  String get interviewFrom => 'From';
+
+  @override
+  String get interviewTo => 'To';
+
+  @override
+  String get interviewPickDate => 'Pick a date';
+
+  @override
+  String get interviewAddRow => 'Add another';
+
+  @override
+  String get interviewRemoveRow => 'Remove';
+
+  @override
+  String get interviewDoneTitle => 'That\'s everything for now';
+
+  @override
+  String get interviewDoneBody =>
+      'Your coach has what it needs. Next it drafts the section for you to check.';
+
+  @override
+  String get interviewDraftIt => 'Draft my section';
+
+  @override
+  String get interviewDrafting => 'Drafting your section';
+
+  @override
+  String get interviewReviewTitle => 'Check your draft';
+
+  @override
+  String get interviewReviewBody =>
+      'Edit anything that isn\'t right. Nothing is saved until you tap Save.';
+
+  @override
+  String get interviewCovered => 'Covered';
+
+  @override
+  String get interviewMissing => 'Still missing';
+
+  @override
+  String get interviewTargets => 'Targets it suggests';
+
+  @override
+  String get interviewTargetsBody =>
+      'Ticked targets are added for you to confirm.';
+
+  @override
+  String get interviewActivate => 'Use this section for coaching now';
+
+  @override
+  String get interviewSave => 'Save to section';
+
+  @override
+  String interviewSaved(String section) {
+    return 'Saved to $section';
+  }
+
+  @override
+  String interviewAnswered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count answers so far',
+      one: '1 answer so far',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get interviewOpenHeading => 'Interviews in progress';
+
+  @override
+  String get interviewPausedLabel => 'Paused';
+
+  @override
+  String get interviewReviewLabel => 'Draft ready';
+
+  @override
+  String get interviewActiveLabel => 'In progress';
+
+  @override
+  String get uploadAction => 'Upload or paste';
+
+  @override
+  String get uploadTitle => 'Upload to your coach';
+
+  @override
+  String get uploadIntro =>
+      'Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn\'t kept.';
+
+  @override
+  String get uploadPasteLabel => 'Paste text';
+
+  @override
+  String get uploadSend => 'Sort it into my sections';
+
+  @override
+  String get uploadReading => 'Reading it. This can take up to a minute.';
+
+  @override
+  String get uploadNothing =>
+      'Your coach didn\'t find anything for your sections in that.';
+
+  @override
+  String uploadUnmapped(String what) {
+    return 'Left out: $what';
+  }
+
+  @override
+  String get uploadReviewTitle => 'What your coach found';
+
+  @override
+  String get uploadAppend => 'Add to the section';
+
+  @override
+  String get uploadReplace => 'Replace the section\'s text';
+
+  @override
+  String get uploadAccept => 'Accept';
+
+  @override
+  String get uploadDismiss => 'Leave out';
+
+  @override
+  String get uploadApplied => 'Added';
+
+  @override
+  String get uploadDismissed => 'Left out';
+
+  @override
+  String uploadCovers(String items) {
+    return 'Covers: $items';
+  }
+
+  @override
+  String get uploadFillGaps => 'Interview me about the gaps';
+
+  @override
+  String get uploadPending => 'Upload waiting for review';
+
+  @override
+  String get targetsHeading => 'Targets';
+
+  @override
+  String get targetsNone =>
+      'No targets yet. Ask your coach which ones this section implies, or add your own.';
+
+  @override
+  String get targetsSuggest => 'Suggest targets';
+
+  @override
+  String get targetsSuggesting => 'Looking for targets';
+
+  @override
+  String get targetsNoneFound =>
+      'Your coach found no new targets in this section.';
+
+  @override
+  String get targetsAdd => 'Add a target';
+
+  @override
+  String get targetProposed => 'Suggested';
+
+  @override
+  String get targetConfirmed => 'Confirmed';
+
+  @override
+  String get targetRejected => 'Rejected';
+
+  @override
+  String get targetRetired => 'Retired';
+
+  @override
+  String get targetSourceChanged =>
+      'The section has changed since. Check this still fits.';
+
+  @override
+  String get targetConfirm => 'Confirm';
+
+  @override
+  String get targetReject => 'Reject';
+
+  @override
+  String get targetRetire => 'Retire';
+
+  @override
+  String get targetDelete => 'Delete';
+
+  @override
+  String get targetEdit => 'Edit';
+
+  @override
+  String get targetName => 'Name';
+
+  @override
+  String get targetMetric => 'What\'s measured';
+
+  @override
+  String get targetComparator => 'Rule';
+
+  @override
+  String get targetAtLeast => 'At least';
+
+  @override
+  String get targetAtMost => 'At most';
+
+  @override
+  String get targetEqual => 'Exactly';
+
+  @override
+  String get targetBetween => 'Between';
+
+  @override
+  String get targetValue => 'Value';
+
+  @override
+  String get targetValueHigh => 'Up to';
+
+  @override
+  String get targetUnit => 'Unit';
+
+  @override
+  String get targetCadence => 'How often';
+
+  @override
+  String get targetDaily => 'Every day';
+
+  @override
+  String get targetWeekly => 'Every week';
+
+  @override
+  String get targetByDate => 'By a date';
+
+  @override
+  String get targetOngoing => 'Ongoing';
+
+  @override
+  String get targetDueDate => 'Due date';
+
+  @override
+  String get targetSave => 'Save';
+
+  @override
+  String get targetHistory => 'History';
+
+  @override
+  String get refreshHeading => 'Worth a look';
+
+  @override
+  String get uploadChooseFile => 'Choose a file';
+
+  @override
+  String get uploadFileHint => 'PDF, Word, Markdown or text, up to 10 MB';
+
+  @override
+  String get uploadFileTooBig =>
+      'That file is over 10 MB. Try a smaller one, or paste the part that matters.';
+
+  @override
+  String get uploadFileType => 'Choose a PDF, Word, Markdown or text file.';
+
+  @override
+  String get uploadOr => 'or';
+
+  @override
+  String get logToday => 'Today';
+
+  @override
+  String get logYesterday => 'Yesterday';
+
+  @override
+  String get logComposerHint => 'Say what you had or did';
+
+  @override
+  String get logSend => 'Send';
+
+  @override
+  String logDayChipSemantics(String day) {
+    return 'Logging to $day. Change the day';
+  }
+
+  @override
+  String get logPickDayHelp => 'Log to which day?';
+
+  @override
+  String get logCoachLabel => 'Coach';
+
+  @override
+  String get logWelcome =>
+      'What did you have, or do? Tell me in your own words, like \"two flat whites and a banana\" or \"weight 101.4\". Tap the date to log another day.';
+
+  @override
+  String get logThinking => 'Working on it…';
+
+  @override
+  String get logHandoff => 'Passing this on…';
+
+  @override
+  String get logCoachError =>
+      'Sorry, something went wrong there and nothing was saved. Try again in a moment.';
+
+  @override
+  String get logUndo => 'Undo';
+
+  @override
+  String get logUndone => 'Undone';
+
+  @override
+  String get logUndoneLabel => 'Undone';
+
+  @override
+  String logLoggedFavourite(String name) {
+    return 'Logged $name';
+  }
+
+  @override
+  String get logEntrySaved => 'Entry saved';
+
+  @override
+  String get logEntryDeleted => 'Entry deleted';
+
+  @override
+  String get logConflictTitle => 'Keep later changes?';
+
+  @override
+  String get logConflictBody =>
+      'Some of these entries were changed again afterwards:';
+
+  @override
+  String get logConflictKeep => 'Keep them';
+
+  @override
+  String get logConflictDiscard => 'Undo them too';
+
+  @override
+  String logKcal(String kcal) {
+    return '$kcal kcal';
+  }
+
+  @override
+  String logKcalBurned(String kcal) {
+    return '$kcal kcal burned';
+  }
+
+  @override
+  String logSteps(String steps) {
+    return '$steps steps';
+  }
+
+  @override
+  String logMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get logKcalUnit => 'kcal';
+
+  @override
+  String get logPrecise => 'Precise';
+
+  @override
+  String get logEstimated => 'Estimated';
+
+  @override
+  String get logReconstructed => 'Reconstructed';
+
+  @override
+  String get logEditEntry => 'Edit entry';
+
+  @override
+  String get logDescription => 'What it was';
+
+  @override
+  String get logEnergy => 'Energy';
+
+  @override
+  String get logActiveEnergy => 'Active energy';
+
+  @override
+  String get logValue => 'Value';
+
+  @override
+  String get logTime => 'Time';
+
+  @override
+  String get logNoTime => 'No time';
+
+  @override
+  String get logClearTime => 'Clear the time';
+
+  @override
+  String get logAssumptions => 'Assumed';
+
+  @override
+  String get logSave => 'Save';
+
+  @override
+  String get logDeleteEntry => 'Delete entry';
+
+  @override
+  String get logSkip => 'Skip';
+
+  @override
+  String get logSkipped => 'Skipped';
+
+  @override
+  String get logYes => 'Yes';
+
+  @override
+  String get logNo => 'No';
+
+  @override
+  String get logDone => 'Done';
+
+  @override
+  String get logPickDate => 'Pick a date';
+
+  @override
+  String get logPickDates => 'Pick the dates';
+
+  @override
+  String get logNumberHint => 'Number';
+
+  @override
+  String get logNumberNeeded => 'Enter a number';
+
+  @override
+  String logAtLeast(String min) {
+    return 'At least $min';
+  }
+
+  @override
+  String logAtMost(String max) {
+    return 'At most $max';
+  }
+
+  @override
+  String get logRangeBackwards =>
+      'The first number can\'t be more than the second';
+
+  @override
+  String get logFrom => 'From';
+
+  @override
+  String get logTo => 'To';
+
+  @override
+  String get logSendAnswer => 'Send';
+
+  @override
+  String get logAnswerHint => 'Your answer';
+
+  @override
+  String get logConfirm => 'Confirm';
+
+  @override
+  String get logConfirmed => 'Confirmed';
+
+  @override
+  String get logCancelled => 'Cancelled';
+
+  @override
+  String logPreviewAddTo(String section) {
+    return 'Add to $section:';
+  }
+
+  @override
+  String logPreviewMore(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get logActionAdded => 'Add';
+
+  @override
+  String get logActionChanged => 'Change';
+
+  @override
+  String get logActionRemoved => 'Remove';
+
+  @override
+  String get logActionRestored => 'Restore';
+
+  @override
+  String get logVoiceStart => 'Talk';
+
+  @override
+  String get logVoiceStop => 'Stop listening';
+
+  @override
+  String get logListening => 'Listening';
+
+  @override
+  String get logListeningHint => 'Go ahead, I\'m listening';
+
+  @override
+  String get logVoiceUnavailable =>
+      'Relentless needs the microphone to hear you. Allow it in your phone\'s settings, or type instead.';
+
+  @override
+  String get logVoiceFailed =>
+      'I didn\'t catch that. Try again, or type instead.';
+
+  @override
+  String logSeeDay(String day) {
+    return 'See $day';
+  }
+
+  @override
+  String get logAnotherDay => 'Log to another day';
+
+  @override
+  String get dayTitle => 'Day';
+
+  @override
+  String get dayPick => 'Pick a day';
+
+  @override
+  String get dayHistory => 'History';
+
+  @override
+  String get dayClose => 'Close the day';
+
+  @override
+  String get dayReopen => 'Reopen the day';
+
+  @override
+  String get dayClosedToast => 'Day closed';
+
+  @override
+  String get dayReopenedToast => 'Day reopened';
+
+  @override
+  String get dayPrevious => 'Day before';
+
+  @override
+  String get dayNext => 'Day after';
+
+  @override
+  String dayLogHere(String day) {
+    return 'Log to $day';
+  }
+
+  @override
+  String get dayTimeline => 'Timeline';
+
+  @override
+  String get dayNothingLogged => 'Nothing logged on this day yet.';
+
+  @override
+  String get dayDeleted => 'Deleted';
+
+  @override
+  String get dayRestore => 'Restore';
+
+  @override
+  String dayRestored(String name) {
+    return 'Restored $name';
+  }
+
+  @override
+  String get dayEaten => 'eaten';
+
+  @override
+  String get dayProtein => 'Protein';
+
+  @override
+  String get dayCarbs => 'Carbs';
+
+  @override
+  String get dayFat => 'Fat';
+
+  @override
+  String get dayActive => 'Active';
+
+  @override
+  String get daySteps => 'Steps';
+
+  @override
+  String dayGrams(String grams) {
+    return '$grams g';
+  }
+
+  @override
+  String get dayStatusOpen => 'Open';
+
+  @override
+  String get dayStatusClosed => 'Closed';
+
+  @override
+  String get dayStatusAutoClosed => 'Closed after the cut-off';
+
+  @override
+  String get dayStatusReconstructed => 'Reconstructed';
+
+  @override
+  String get dayStatusUnlogged => 'Nothing logged';
+
+  @override
+  String historyTitle(String day) {
+    return 'History, $day';
+  }
+
+  @override
+  String get historyEmpty => 'No changes to this day yet.';
+
+  @override
+  String get historyRevert => 'Put this day back as it was at…';
+
+  @override
+  String get historyRevertPickTime => 'Back to how it was at';
+
+  @override
+  String get historyRevertNothing =>
+      'Nothing to change: the day was already like this then.';
+
+  @override
+  String historyRevertTitle(String time) {
+    return 'Put the day back as it was at $time?';
+  }
+
+  @override
+  String get historyRevertApply => 'Put it back';
+
+  @override
+  String get historyReverted => 'Day put back';
+
+  @override
+  String get historyFromChat => 'From chat';
+
+  @override
+  String get historyFromForm => 'By hand';
+
+  @override
+  String get historyFromPhoto => 'From a photo';
+
+  @override
+  String get historyFromImport => 'From an import';
+
+  @override
+  String get historyFromBackfill => 'From a back-fill';
+
+  @override
+  String get historyFromSync => 'From your watch';
+
+  @override
+  String get historyFromCoach => 'From the coach';
+
+  @override
+  String get historyFromWorkout => 'From a workout';
+
+  @override
+  String get historyFromUndo => 'An undo';
+
+  @override
+  String get historyFromRevert => 'A put-back';
+
+  @override
+  String get logMore => 'More';
+
+  @override
+  String get draftsTitle => 'Drafts to review';
+
+  @override
+  String get draftsEmpty =>
+      'Nothing waiting. When you fill in past days or import a file, the entries wait here for you to check before they\'re saved.';
+
+  @override
+  String draftsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String draftsItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get draftTitle => 'Draft';
+
+  @override
+  String get draftIntro =>
+      'Check each day before it\'s saved. Leave out anything that\'s wrong, or tap an item to fix it.';
+
+  @override
+  String get draftProposal => 'Proposed';
+
+  @override
+  String get draftAccept => 'Accept';
+
+  @override
+  String get draftReject => 'Reject';
+
+  @override
+  String get draftAccepted => 'Accepted';
+
+  @override
+  String get draftRejected => 'Rejected';
+
+  @override
+  String get draftSaveDay => 'Save day';
+
+  @override
+  String get draftSaveAll => 'Save all days';
+
+  @override
+  String get draftDaySavedLabel => 'Saved';
+
+  @override
+  String draftDaySaved(String day) {
+    return 'Saved $day';
+  }
+
+  @override
+  String get draftSaved => 'Saved the draft';
+
+  @override
+  String get draftLeaveOut => 'Leave out';
+
+  @override
+  String get draftBringBack => 'Bring back';
+
+  @override
+  String get draftLeftOut => 'Left out';
+
+  @override
+  String get draftEditItem => 'Edit item';
+
+  @override
+  String get draftDiscard => 'Discard draft';
+
+  @override
+  String get draftDiscardTitle => 'Discard this draft?';
+
+  @override
+  String get draftDiscardBody =>
+      'Days already saved stay saved. The rest is thrown away.';
+
+  @override
+  String get libraryTitle => 'Your library';
+
+  @override
+  String get libraryFoods => 'Foods';
+
+  @override
+  String get libraryMeals => 'Meals';
+
+  @override
+  String get libraryActivities => 'Activities';
+
+  @override
+  String get librarySuggestions => 'Suggestions';
+
+  @override
+  String get libraryAddFood => 'Add a food';
+
+  @override
+  String get libraryEditFood => 'Edit food';
+
+  @override
+  String get libraryAddMeal => 'Add a meal';
+
+  @override
+  String get libraryEditMeal => 'Edit meal';
+
+  @override
+  String get libraryAddActivity => 'Add an activity';
+
+  @override
+  String get libraryEditActivity => 'Edit activity';
+
+  @override
+  String get libraryNoFoods =>
+      'No foods yet. Foods you save log with one tap, and scale to any amount without asking the coach.';
+
+  @override
+  String get libraryNoMeals =>
+      'No meals yet. Save foods you eat together, like your usual breakfast, to log them in one tap.';
+
+  @override
+  String get libraryNoActivities =>
+      'No activities yet. Save the things you do often, like a gym session or 18 holes, with their usual burn.';
+
+  @override
+  String get libraryNoSuggestions =>
+      'Nothing to suggest yet. Things you log often show up here, ready to save.';
+
+  @override
+  String get librarySuggestionsIntro =>
+      'You log these often. Save them to log with one tap next time.';
+
+  @override
+  String libraryTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Logged $count times',
+      one: 'Logged once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryTimesTogether(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eaten together $count times',
+      one: 'Eaten together once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get librarySave => 'Save';
+
+  @override
+  String get librarySaveMeal => 'Save as a meal';
+
+  @override
+  String libraryPer(String amount, String basis) {
+    return '$amount per $basis';
+  }
+
+  @override
+  String get libraryPer100g => '100 g';
+
+  @override
+  String get libraryPer100ml => '100 ml';
+
+  @override
+  String get libraryPerPiece => 'piece';
+
+  @override
+  String get libraryPerServing => 'serving';
+
+  @override
+  String get libraryPerSession => 'session';
+
+  @override
+  String get libraryPerHour => 'hour';
+
+  @override
+  String libraryMealItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryLearned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'learned from $count times',
+      one: 'learned from 1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get libraryName => 'Name';
+
+  @override
+  String get libraryNumbersPer => 'Numbers are per';
+
+  @override
+  String get libraryServingNote => 'What one serving is (optional)';
+
+  @override
+  String get libraryServingHint => 'Like \"1 cup, 250 ml\"';
+
+  @override
+  String get libraryNameAndKcal => 'Give it a name and its kcal.';
+
+  @override
+  String get libraryInTheMeal => 'In the meal';
+
+  @override
+  String libraryMealItem(int number) {
+    return 'Item $number';
+  }
+
+  @override
+  String get libraryAddItem => 'Add an item';
+
+  @override
+  String get libraryRemoveItem => 'Remove item';
+
+  @override
+  String get libraryMealNeeds => 'Give the meal a name and at least one item.';
+
+  @override
+  String get libraryActivityType => 'Type';
+
+  @override
+  String get libraryActivityTypeHint => 'Like walk, gym, golf or gardening';
+
+  @override
+  String get libraryTypicalBurn => 'Typical active energy';
+
+  @override
+  String get libraryTypicalMinutes => 'Typical length (optional)';
+
+  @override
+  String get libraryMinutesUnit => 'min';
+
+  @override
+  String get libraryArchive => 'Archive';
+
+  @override
+  String libraryArchiveTitle(String name) {
+    return 'Archive $name?';
+  }
+
+  @override
+  String get libraryArchiveBody =>
+      'It leaves your library and your chips. What you\'ve already logged stays as it is.';
+
+  @override
+  String get measurementTitle => 'Measurement types';
+
+  @override
+  String get measurementIntro =>
+      'Each measurement has a definition, so a number always means the same thing: what and where, how, when, and with what. The coach uses it to tell which one you mean.';
+
+  @override
+  String measurementVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get measurementNotConfirmed =>
+      'Suggested. Check it matches how you measure, then confirm it or edit it.';
+
+  @override
+  String get measurementConfirm => 'Confirm';
+
+  @override
+  String get measurementEdit => 'Edit';
+
+  @override
+  String get measurementHistory => 'History';
+
+  @override
+  String measurementConfirmedToast(String name) {
+    return '$name confirmed';
+  }
+
+  @override
+  String measurementSavedVersion(int version) {
+    return 'Saved as version $version';
+  }
+
+  @override
+  String get measurementWhat => 'What and where';
+
+  @override
+  String get measurementHow => 'How';
+
+  @override
+  String get measurementWhen => 'When';
+
+  @override
+  String get measurementEquipment => 'Equipment';
+
+  @override
+  String get measurementWhatHint =>
+      'Like \"around the belly, just below the navel\"';
+
+  @override
+  String get measurementHowHint =>
+      'Like \"tape snug, after a relaxed breath out\"';
+
+  @override
+  String get measurementWhenHint => 'Like \"morning, before food or drink\"';
+
+  @override
+  String get measurementEquipmentHint => 'Like \"the same tape each time\"';
+
+  @override
+  String measurementEditTitle(String name) {
+    return '$name: definition';
+  }
+
+  @override
+  String get measurementEditBody =>
+      'A changed definition starts a new version. Values you\'ve logged keep the version they were taken under, and charts mark the change.';
+
+  @override
+  String get measurementEquivalent => 'Compare with earlier values';
+
+  @override
+  String get measurementEquivalentBody =>
+      'Turn on if only the wording changed, so values before and after can be compared.';
+
+  @override
+  String get measurementEquivalentShort => 'compares with the one before';
+
+  @override
+  String measurementHistoryTitle(String name) {
+    return '$name: versions';
+  }
+
+  @override
+  String get quickLogOpen => 'Tell the coach';
+
+  @override
+  String get quickLogTitle => 'Tell the coach';
+
+  @override
+  String get quickLogOpenInLog => 'Open in Log';
+
+  @override
+  String get logTakePhoto => 'Take a photo';
+
+  @override
+  String get logPickPhotos => 'Pick photos';
+
+  @override
+  String get logPhotoFailed => 'That photo couldn\'t be read. Try another.';
+
+  @override
+  String logPhotoNumber(int number) {
+    return 'Photo $number';
+  }
+
+  @override
+  String get logRemovePhoto => 'Remove photo';
+
+  @override
+  String logPhotosSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get logReviewDraft => 'Review';
+
+  @override
+  String get logBackfilling => 'Filling in past days…';
+
+  @override
+  String get logBackfillBanner => 'Filling in past days';
+
+  @override
+  String get logPhotoBanner => 'Logging from a photo';
+
+  @override
+  String get logSideStop => 'Stop';
+
+  @override
+  String get draftReviewTitle => 'Check before saving';
+
+  @override
+  String gapsOneDay(String day) {
+    return 'Nothing logged on $day. Tell me roughly what happened?';
+  }
+
+  @override
+  String gapsDays(String from, String to) {
+    return 'Nothing logged from $from to $to. Tell me roughly what happened?';
+  }
+
+  @override
+  String get gapsDismiss => 'Not now';
+
+  @override
+  String get gapsPrefill => 'Roughly: ';
+
+  @override
+  String gapsRunPrefill(String from, String to) {
+    return 'From $from to $to, ';
+  }
+
+  @override
+  String get importsTitle => 'Import a file';
+
+  @override
+  String get importsIntro =>
+      'Bring in past days from a CSV, an XLSX workbook or text such as diary notes, up to 10 MB. Your old Diet sheet is recognised as it is. Nothing is saved until you\'ve checked each day in the draft.';
+
+  @override
+  String get importsChoose => 'Choose a file';
+
+  @override
+  String get importsEarlier => 'Earlier imports';
+
+  @override
+  String get importChooseFailed =>
+      'That file couldn\'t be opened. Try choosing it again.';
+
+  @override
+  String get importTooLarge =>
+      'That file is over 10 MB. Split it, or export fewer rows.';
+
+  @override
+  String get importStatusNeedsMapping => 'Needs mapping';
+
+  @override
+  String get importStatusMapped => 'Ready to run';
+
+  @override
+  String get importStatusQueued => 'Waiting to start';
+
+  @override
+  String get importStatusRunning => 'Itemising';
+
+  @override
+  String get importStatusReady => 'Draft ready';
+
+  @override
+  String get importStatusFailed => 'Stopped';
+
+  @override
+  String get importTitle => 'Import';
+
+  @override
+  String importRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importNeedsMapping =>
+      'Which column is which? Claude can propose it from the headers and a few rows, or you can map it yourself.';
+
+  @override
+  String get importPropose => 'Ask Claude to map it';
+
+  @override
+  String get importMapMyself => 'Map it myself';
+
+  @override
+  String get importMappingSection => 'Mapping';
+
+  @override
+  String get importEditMapping => 'Change the mapping';
+
+  @override
+  String get importSourceDetected => 'Recognised as your old Diet sheet.';
+
+  @override
+  String get importSourceText =>
+      'Each passage that starts with a date is read as that day\'s notes.';
+
+  @override
+  String get importSourceAi =>
+      'Proposed by Claude. Check it against the preview before you run it.';
+
+  @override
+  String get importSourceUser => 'Mapped by you.';
+
+  @override
+  String get importFieldSheet => 'Sheet';
+
+  @override
+  String get importFieldDate => 'Date';
+
+  @override
+  String get importFieldDateFormat => 'Date format';
+
+  @override
+  String get importFieldDateFormatHint =>
+      'Leave it blank to read dates day first.';
+
+  @override
+  String get importFieldKcal => 'Calories';
+
+  @override
+  String get importFieldProtein => 'Protein (g)';
+
+  @override
+  String get importFieldCarbs => 'Carbs (g)';
+
+  @override
+  String get importFieldFat => 'Fat (g)';
+
+  @override
+  String get importFieldSugar => 'Sugar (g)';
+
+  @override
+  String get importFieldFibre => 'Fibre (g)';
+
+  @override
+  String get importFieldAlcohol => 'Alcohol';
+
+  @override
+  String get importFieldAlcoholMark => 'Alcohol (a mark)';
+
+  @override
+  String get importFieldAlcoholDrinks => 'Alcohol (standard drinks)';
+
+  @override
+  String get importFieldNotes => 'Notes';
+
+  @override
+  String importFieldActivity(String type) {
+    return 'Activity: $type';
+  }
+
+  @override
+  String get importFieldProvenance => 'The numbers are';
+
+  @override
+  String get importProvenancePrecise => 'Precise: weighed or from labels';
+
+  @override
+  String get importProvenanceEstimated => 'Estimated at the time';
+
+  @override
+  String get importProvenanceReconstructed => 'Reconstructed later from memory';
+
+  @override
+  String get importModeSection => 'How the days come in';
+
+  @override
+  String get importModeTotals => 'Daily totals, notes kept';
+
+  @override
+  String get importModeTotalsHint =>
+      'One entry a day from the sheet\'s numbers. No AI, so no cost.';
+
+  @override
+  String get importModeTotalsNeeds =>
+      'Needs a calories, measurement or activity column.';
+
+  @override
+  String get importModeItemised => 'Itemised by Claude';
+
+  @override
+  String get importModeItemisedHint =>
+      'Claude reads each day\'s notes and lists what was eaten and done.';
+
+  @override
+  String importModeItemisedCost(String cost, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Claude reads each day\'s notes and lists what was eaten and done. About $cost for $_temp0.';
+  }
+
+  @override
+  String get importModeItemisedNeeds =>
+      'Needs a notes column for Claude to read.';
+
+  @override
+  String get importCostUnderACent => 'under 1c';
+
+  @override
+  String get importRun => 'Run the import';
+
+  @override
+  String importRunCosting(String cost) {
+    return 'Run it, about $cost';
+  }
+
+  @override
+  String get importItemising => 'Itemising';
+
+  @override
+  String get importQueued => 'Starting…';
+
+  @override
+  String importProgress(int done, int total) {
+    return '$done of $total days';
+  }
+
+  @override
+  String get importCarriesOn =>
+      'You can leave this screen. The import carries on, and its draft waits under Drafts to review.';
+
+  @override
+  String get importReady =>
+      'The draft is ready. Check each day before it\'s saved.';
+
+  @override
+  String get importNothingNew =>
+      'Nothing new to import: every day in this file is already saved or waiting in a draft.';
+
+  @override
+  String get importReview => 'Review the draft';
+
+  @override
+  String get importPreviewSection => 'The first rows';
+
+  @override
+  String get importMappingTitle => 'Which column is which';
+
+  @override
+  String get importMappingBody =>
+      'Pick the column for each thing the file holds. Leave the rest as none.';
+
+  @override
+  String get importMappingNeedsDate => 'Choose the date column.';
+
+  @override
+  String get importMappingBadActivity =>
+      'An activity type is a word or two, such as workout or golf.';
+
+  @override
+  String get importColumnChoose => 'Choose a column';
+
+  @override
+  String get importColumnNone => 'None';
+
+  @override
+  String get importAlcoholMark => 'A mark';
+
+  @override
+  String get importAlcoholDrinks => 'Standard drinks';
+
+  @override
+  String get importMeasurementsSection => 'Measurements';
+
+  @override
+  String get importActivitiesSection => 'Activities';
+
+  @override
+  String get importFieldColumn => 'Column';
+
+  @override
+  String get importFieldMeasurement => 'Measurement';
+
+  @override
+  String get importFieldUnit => 'Unit';
+
+  @override
+  String get importFieldUnitHint =>
+      'Only if it\'s not the measurement\'s own, such as lb.';
+
+  @override
+  String get importFieldActivityType => 'Activity type';
+
+  @override
+  String get importFieldActivityTypeHint =>
+      'A mark in this column means the activity happened that day.';
+
+  @override
+  String get importAddMeasurement => 'Add a measurement column';
+
+  @override
+  String get importAddActivity => 'Add an activity column';
+
+  @override
+  String get importRemoveColumn => 'Take this column out';
+
+  @override
+  String get importMappingSave => 'Use this mapping';
+
+  @override
+  String importGymTitle(String sheet) {
+    return 'Gym grid: $sheet';
+  }
+
+  @override
+  String importGymAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add its $count exercises to Train',
+      one: 'Add its exercise to Train',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importGymAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count exercises to Train\'s library.',
+      one: 'Added 1 exercise to Train\'s library.',
+      zero: 'Nothing new: every exercise was already in Train\'s library.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importGymExisting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count were already there.',
+      one: '1 was already there.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importGymReview =>
+      'The coach proposed muscles, equipment and weight steps for the new ones. Check them in Train.';
+
+  @override
+  String get importGymPlain =>
+      'The new ones have plain defaults. Add their muscles and equipment in Train.';
+
+  @override
+  String get historyRange => 'Put a range of days back…';
+
+  @override
+  String get historyRangePickDays => 'Which days';
+
+  @override
+  String get historyRangePickWhen => 'Back to how they were on';
+
+  @override
+  String historyRangeTitle(String days, String when) {
+    return 'Put $days back as they were at $when?';
+  }
+
+  @override
+  String get historyRangeNothing =>
+      'Nothing to change: those days were already like this then.';
+
+  @override
+  String get historyRangeReverted => 'Days put back';
+
+  @override
+  String get importPutBack => 'Put back as before this import';
+
+  @override
+  String get importPutBackHint =>
+      'Takes out what this import saved. You\'ll see what changes first, and it can be undone.';
+
+  @override
+  String get importPutBackTitle =>
+      'Put things back as they were before this import?';
+
+  @override
+  String get importPutBackNothing =>
+      'Nothing to change: what this import saved is already gone.';
+
+  @override
+  String get importPutBackDone => 'Import put back';
+
+  @override
+  String get measurementAdd => 'Add a measurement type';
+
+  @override
+  String measurementAdded(String name) {
+    return '$name added';
+  }
+
+  @override
+  String get measurementArchive => 'Archive';
+
+  @override
+  String measurementArchivedToast(String name) {
+    return '$name archived. Its values are kept.';
+  }
+
+  @override
+  String get measurementArchived => 'Archived';
+
+  @override
+  String get measurementRestore => 'Bring back';
+
+  @override
+  String measurementRestoredToast(String name) {
+    return '$name is back';
+  }
+
+  @override
+  String get measurementNewTitle => 'A measurement type of your own';
+
+  @override
+  String get measurementNewBody =>
+      'Give it a name and a unit, and say exactly how you measure it, so every value means the same thing.';
+
+  @override
+  String get measurementNewName => 'Name';
+
+  @override
+  String get measurementNewNameHint => 'Like \"Calf (left)\"';
+
+  @override
+  String get measurementNewUnit => 'Unit';
+
+  @override
+  String get measurementNewUnitHint =>
+      'Like cm, kg or mmol/L. Leave it blank for text.';
+
+  @override
+  String get measurementKindNumber => 'A number';
+
+  @override
+  String get measurementKindPair => 'A pair';
+
+  @override
+  String get measurementKindText => 'Text';
+
+  @override
+  String get measurementNewAliases => 'Other words for it';
+
+  @override
+  String get measurementNewAliasesHint =>
+      'Separated by commas, like \"calf, lower leg\"';
+
+  @override
+  String get measurementNewNeeds =>
+      'Give it a name, and say what and where it\'s measured.';
+
+  @override
+  String get measurementNewSave => 'Add it';
+
+  @override
+  String get logMealSlot => 'Meal';
+
+  @override
+  String get logSlotBreakfast => 'Breakfast';
+
+  @override
+  String get logSlotLunch => 'Lunch';
+
+  @override
+  String get logSlotDinner => 'Dinner';
+
+  @override
+  String get logSlotSnack => 'Snack';
+
+  @override
+  String get logSlotDrink => 'Drink';
+
+  @override
+  String get todayLabel => 'Today';
+
+  @override
+  String get previousDay => 'Previous day';
+
+  @override
+  String get nextDay => 'Next day';
+
+  @override
+  String get eaten => 'Eaten';
+
+  @override
+  String get activeBurn => 'Active burn';
+
+  @override
+  String get estimatedBmrShort => 'Est. BMR';
+
+  @override
+  String get kcal => 'kcal';
+
+  @override
+  String get kg => 'kg';
+
+  @override
+  String get cm => 'cm';
+
+  @override
+  String get stepsUnit => 'steps';
+
+  @override
+  String get balanceCaption => 'kcal balance';
+
+  @override
+  String get balanceSoFar => 'kcal so far';
+
+  @override
+  String get balanceNone => 'No balance yet: nothing logged';
+
+  @override
+  String balanceSemantics(String amount, String kind) {
+    return 'Energy balance $amount kcal $kind. Show the working';
+  }
+
+  @override
+  String get deficit => 'Deficit';
+
+  @override
+  String get surplus => 'surplus';
+
+  @override
+  String get bmrLowConfidence => 'Low confidence';
+
+  @override
+  String get bmrLeaningOnStart => 'Leaning on your starting estimate';
+
+  @override
+  String smoothedDeficitLine(String amount) {
+    return '14-day average: $amount kcal a day';
+  }
+
+  @override
+  String get smoothedDeficit => 'Smoothed deficit';
+
+  @override
+  String get protein => 'Protein';
+
+  @override
+  String get carbs => 'Carbs';
+
+  @override
+  String get fat => 'Fat';
+
+  @override
+  String get fibre => 'Fibre';
+
+  @override
+  String ofTarget(String target) {
+    return 'of $target g';
+  }
+
+  @override
+  String get weight => 'Weight';
+
+  @override
+  String get waist => 'Waist';
+
+  @override
+  String get steps => 'Steps';
+
+  @override
+  String trendNote(String value) {
+    return 'trend $value';
+  }
+
+  @override
+  String get timeline => 'Today\'s entries';
+
+  @override
+  String get timelineEmpty => 'Nothing logged yet.';
+
+  @override
+  String get timelineUnavailable => 'The day\'s entries couldn\'t be loaded.';
+
+  @override
+  String get provenancePrecise => 'Precise';
+
+  @override
+  String get provenanceEstimated => 'Estimated';
+
+  @override
+  String get provenanceReconstructed => 'Reconstructed';
+
+  @override
+  String get periodLabel => 'Period';
+
+  @override
+  String get period7d => '7D';
+
+  @override
+  String get period30d => '30D';
+
+  @override
+  String get period90d => '90D';
+
+  @override
+  String get period1y => '1Y';
+
+  @override
+  String get periodAll => 'All';
+
+  @override
+  String get periodCustom => 'Choose dates';
+
+  @override
+  String get bodyAndEnergy => 'Body and energy';
+
+  @override
+  String get chartLeftUnit => 'kg · cm';
+
+  @override
+  String get startBmr => 'Start BMR';
+
+  @override
+  String get newLow => 'New low';
+
+  @override
+  String chartSemantics(
+    String weight,
+    String weightChange,
+    String waist,
+    String waistChange,
+    String deficit,
+    String bmr,
+  ) {
+    return 'Body and energy chart. Weight trend $weight kg, $weightChange over the period. Waist trend $waist cm, $waistChange. Smoothed deficit $deficit kcal. Estimated BMR $bmr kcal.';
+  }
+
+  @override
+  String coverageLine(String intake, String weight) {
+    return 'Food logged on $intake of days, weight on $weight';
+  }
+
+  @override
+  String get shadedNotLogged => 'shaded days weren\'t logged';
+
+  @override
+  String get reconstructedMarked => '◆ reconstructed';
+
+  @override
+  String get pinchToZoom => 'pinch to zoom';
+
+  @override
+  String get weightTrend => 'Weight trend';
+
+  @override
+  String get waistTrend => 'Waist trend';
+
+  @override
+  String changeSince(String change, String date) {
+    return '$change since $date';
+  }
+
+  @override
+  String get moreCharts => 'More charts';
+
+  @override
+  String get metricIntake => 'Energy in';
+
+  @override
+  String get metricBalance => 'Energy balance';
+
+  @override
+  String get metricSleep => 'Sleep';
+
+  @override
+  String get metricHeart => 'Heart rate';
+
+  @override
+  String get metricWorkouts => 'Workouts';
+
+  @override
+  String get metricDrinking => 'Drinking days';
+
+  @override
+  String get metricTrainingVolume => 'Training volume';
+
+  @override
+  String get metricNotAvailable =>
+      'No data from this source yet. It will appear once it starts arriving.';
+
+  @override
+  String metricChartSemantics(String label, String latest, String change) {
+    return '$label chart. Latest trend $latest, change $change.';
+  }
+
+  @override
+  String metricCoverage(String coverage, int days) {
+    return '$coverage of the period has data · $days days';
+  }
+
+  @override
+  String get metricLatestTrend => 'Latest trend';
+
+  @override
+  String get metricChange => 'Change';
+
+  @override
+  String perWeekNote(String change) {
+    return '$change a week';
+  }
+
+  @override
+  String get metricLowest => 'Lowest';
+
+  @override
+  String get metricHighest => 'Highest';
+
+  @override
+  String get metricPerWeek => 'Per week';
+
+  @override
+  String get workingTitle => 'Show the working';
+
+  @override
+  String get workingFormula => 'Formula';
+
+  @override
+  String get workingWithYourNumbers => 'With your numbers';
+
+  @override
+  String get workingWindow => 'Window';
+
+  @override
+  String workingWindowRange(String from, String to, int days) {
+    return '$from to $to, $days days';
+  }
+
+  @override
+  String workingCoverage(String coverage, int days) {
+    return 'Coverage $coverage · $days days counted';
+  }
+
+  @override
+  String get workingNoData => 'No data behind this figure.';
+
+  @override
+  String get workingSteps => 'Every number in the formula';
+
+  @override
+  String get workingDays => 'Days and sources';
+
+  @override
+  String get workingSettings => 'Settings applied';
+
+  @override
+  String get workingNotSet => 'not set';
+
+  @override
+  String workingParams(String hash) {
+    return 'Parameter set $hash';
+  }
+
+  @override
+  String get workingCounted => 'counted';
+
+  @override
+  String get workingNotCounted => 'not counted';
+
+  @override
+  String workingDayIntake(String kcal) {
+    return '$kcal in';
+  }
+
+  @override
+  String workingDayActive(String kcal) {
+    return '$kcal active';
+  }
+
+  @override
+  String workingDayWeighIn(String kg) {
+    return '$kg kg';
+  }
+
+  @override
+  String get workingDayNothing => 'Nothing logged';
+
+  @override
+  String get newLowMarked => '○ latest new low';
+
+  @override
+  String get settingsAdvanced => 'Advanced';
+
+  @override
+  String get calcTitle => 'Calculations';
+
+  @override
+  String get calcSettingsSubtitle =>
+      'How trend weight, Estimated BMR and your deficit are worked out';
+
+  @override
+  String get calcIntro =>
+      'Every figure is worked out from your entries with these settings. Change any of them, preview the body and energy chart before and after, then save. Nothing changes until you do.';
+
+  @override
+  String get calcGroupDays => 'Days';
+
+  @override
+  String get calcGroupTrend => 'Trend weight';
+
+  @override
+  String get calcGroupBmr => 'Estimated BMR';
+
+  @override
+  String get calcGroupEnergy => 'Energy balance';
+
+  @override
+  String get calcGroupActivity => 'Activity';
+
+  @override
+  String calcDefault(String value) {
+    return 'default $value';
+  }
+
+  @override
+  String get calcValue => 'Value';
+
+  @override
+  String calcRange(String min, String max) {
+    return 'From $min to $max';
+  }
+
+  @override
+  String get calcLeaveEmpty => 'Leave empty to unset';
+
+  @override
+  String get calcWholeNumber => 'Enter a whole number.';
+
+  @override
+  String get calcNumber => 'Enter a number.';
+
+  @override
+  String get calcUseDefault => 'Use default';
+
+  @override
+  String get calcDone => 'Done';
+
+  @override
+  String get calcPreview => 'Preview the change';
+
+  @override
+  String get calcPreviewAgain => 'Preview again';
+
+  @override
+  String get calcDiscard => 'Discard changes';
+
+  @override
+  String get calcNow => 'Now';
+
+  @override
+  String get calcWithChanges => 'With your changes';
+
+  @override
+  String get calcNew => 'New';
+
+  @override
+  String get calcSave => 'Save';
+
+  @override
+  String get calcSaveTitle => 'Save these settings';
+
+  @override
+  String get calcLabel => 'Name (optional)';
+
+  @override
+  String get calcLabelHelp =>
+      'So you can find them again, such as \"Slower BMR\"';
+
+  @override
+  String get calcSaved =>
+      'Saved. Every figure is worked out again with the new settings.';
+
+  @override
+  String get calcHistory => 'Earlier settings';
+
+  @override
+  String get calcNoHistory =>
+      'You haven\'t changed any calculation settings yet.';
+
+  @override
+  String get calcUnnamed => 'Unnamed settings';
+
+  @override
+  String calcLastUsed(String when) {
+    return 'Last used $when';
+  }
+
+  @override
+  String get calcInEffect => 'In effect';
+
+  @override
+  String get calcSwitchBack => 'Switch back';
+
+  @override
+  String get calcSwitchBackTitle => 'Switch back to these settings?';
+
+  @override
+  String get calcSwitchBackBody =>
+      'Every figure will be worked out again with them. You can switch again at any time.';
 }

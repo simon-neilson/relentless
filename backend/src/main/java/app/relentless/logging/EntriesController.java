@@ -51,6 +51,15 @@ class EntriesController {
         return days.range(user.id(), from, to);
     }
 
+    @GetMapping("/days/gaps")
+    @Operation(
+            operationId = "getDayGaps",
+            summary = "Recent days with nothing logged",
+            description = "For the \"tell me roughly what happened\" prompt (FR-BACK-07).")
+    EntriesApi.GapsResponse gaps(CurrentUser user) {
+        return days.gaps(user.id());
+    }
+
     @PostMapping("/days/{date}/close")
     @Operation(operationId = "closeDay", summary = "Finish logging a day")
     EntriesApi.DayView close(CurrentUser user, @PathVariable LocalDate date) {
