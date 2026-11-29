@@ -11,6 +11,7 @@ import 'exports.dart'
         DraftsClient,
         EntriesClient,
         HistoryClient,
+        InterviewClient,
         MeClient,
         MeasurementTypesClient,
         OverridesClient,
@@ -39,6 +40,9 @@ final class RelentlessApi {
   late final clients.DraftsClient drafts = clients.DraftsClient(_client);
   late final clients.EntriesClient entries = clients.EntriesClient(_client);
   late final clients.HistoryClient history = clients.HistoryClient(_client);
+  late final clients.InterviewClient interview = clients.InterviewClient(
+    _client,
+  );
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.MeasurementTypesClient measurementTypes =
       clients.MeasurementTypesClient(_client);

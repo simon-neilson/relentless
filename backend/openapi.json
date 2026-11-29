@@ -138,6 +138,60 @@
         ],
         "type": "object"
       },
+      "AnswerRequest": {
+        "properties": {
+          "choices": {
+            "items": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "dateTo": {
+            "format": "date",
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "numberHigh": {
+            "type": "number"
+          },
+          "questionId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "maxLength": 300,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "yes": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "questionId"
+        ],
+        "type": "object"
+      },
       "ApplyResult": {
         "properties": {
           "changes": {
@@ -160,6 +214,31 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "ApproveRequest": {
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          },
+          "bodyMd": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "bodyMd"
+        ],
         "type": "object"
       },
       "ChangeResult": {
@@ -355,6 +434,28 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "ControlRequest": {
+        "properties": {
+          "control": {
+            "enum": [
+              "SKIP",
+              "NOT_RELEVANT",
+              "ENOUGH",
+              "BACK",
+              "PAUSE",
+              "RESUME"
+            ],
+            "type": "string"
+          },
+          "questionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "control"
+        ],
         "type": "object"
       },
       "CoverageItem": {
@@ -1359,6 +1460,123 @@
         },
         "type": "object"
       },
+      "InterviewSummary": {
+        "properties": {
+          "answered": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "focusItemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "REVIEW",
+              "FINISHED",
+              "ABANDONED"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InterviewView": {
+        "properties": {
+          "canGoBack": {
+            "type": "boolean"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/SectionCoverage"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/DraftView",
+            "type": "null"
+          },
+          "focusItemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "followUpBudget": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/QuestionView",
+            "type": "null"
+          },
+          "readyToDraft": {
+            "type": "boolean"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "REVIEW",
+              "FINISHED",
+              "ABANDONED"
+            ],
+            "type": "string"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/TurnView"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InterviewsResponse": {
+        "properties": {
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ItemChange": {
         "properties": {
           "entry": {
@@ -1610,6 +1828,17 @@
               "PAIR",
               "TEXT"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OptionView": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
             "type": "string"
           }
         },
@@ -1869,6 +2098,70 @@
           "id",
           "status"
         ],
+        "type": "object"
+      },
+      "QuestionView": {
+        "properties": {
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "followUp": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "itemLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionView"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RecordConsentsRequest": {
@@ -2297,6 +2590,15 @@
         },
         "type": "object"
       },
+      "StartInterviewRequest": {
+        "properties": {
+          "itemKey": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Suggestion": {
         "properties": {
           "date": {
@@ -2559,6 +2861,32 @@
             "type": "integer"
           },
           "tokenType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TurnView": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "itemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "ANSWERED",
+              "SKIPPED",
+              "NOT_RELEVANT",
+              "ENOUGH"
+            ],
+            "type": "string"
+          },
+          "prompt": {
             "type": "string"
           }
         },
@@ -3217,6 +3545,245 @@
         ]
       }
     },
+    "/api/v1/context/interviews": {
+      "get": {
+        "operationId": "getOpenInterviews",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Interviews you can resume",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}": {
+      "delete": {
+        "description": "The section keeps the coverage the interview reached.",
+        "operationId": "discardInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Throw an interview away",
+        "tags": [
+          "Interview"
+        ]
+      },
+      "get": {
+        "operationId": "getInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An interview and where it's got to",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/answer": {
+      "post": {
+        "description": "Coverage updates as you go, and the next question comes back. Answers 409 if the question has moved on.",
+        "operationId": "answerInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Answer the pending question",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/approve": {
+      "post": {
+        "description": "As a new version. The targets you kept are added as proposals to confirm.",
+        "operationId": "approveInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save your edited draft as the section's text",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/control": {
+      "post": {
+        "description": "Always available (FR-INT-04). Skip, Not relevant and That's enough need the pending question's id, and ask the coach for the next question.",
+        "operationId": "controlInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Skip, Not relevant, That's enough, Back, Pause or Resume",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/finish": {
+      "post": {
+        "description": "The draft, what's covered and what's missing, and proposed targets come back for you to edit and approve (FR-INT-06). Nothing changes in the section yet.",
+        "operationId": "finishInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Draft the section from the interview",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
     "/api/v1/context/refresh": {
       "get": {
         "description": "Active sections past their review interval, goal dates that have passed, events that have ended and target dates that have gone by (FR-CTX-07).",
@@ -3458,6 +4025,48 @@
         "summary": "Bring back an earlier version",
         "tags": [
           "Context"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{sectionId}/interview": {
+      "post": {
+        "description": "With itemKey, only that checklist item is interviewed (FR-INT-09). If an interview of the same section and item is open, it carries on; any other open one for the section is set aside. Asks the coach for the first question, which takes a few seconds.",
+        "operationId": "startInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartInterviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start, or carry on with, the interview of a section",
+        "tags": [
+          "Interview"
         ]
       }
     },
@@ -4876,6 +5485,10 @@
     {
       "description": "Every change, with undo and revert (FR-HIST-01 to FR-HIST-03)",
       "name": "History"
+    },
+    {
+      "description": "The guided context interview (FR-INT-02 to FR-INT-09)",
+      "name": "Interview"
     },
     {
       "description": "Your profile (FR-ACC-04)",

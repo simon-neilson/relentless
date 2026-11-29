@@ -85,6 +85,12 @@ public class TargetService {
         this.clock = clock;
     }
 
+    /** A proposal in words, as the app shows targets. */
+    public static String summaryOf(TargetProposal p) {
+        return TargetWords.summary(
+                p.name(), p.comparator(), p.value(), p.valueHigh(), p.unit(), p.cadence(), p.validTo());
+    }
+
     /** Every target, or only those of one section or with one status. */
     @Transactional
     public TargetsApi.TargetsResponse list(UUID userId, UUID sectionId, TargetStatus status) {
