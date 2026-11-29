@@ -95,8 +95,8 @@ final class Headers {
             Map.entry("waist", Role.WAIST));
 
     private static final Pattern BRACKETS = Pattern.compile("[(\\[]([^)\\]]*)[)\\]]");
-    private static final Pattern WEEK = Pattern.compile("(?i)^(week|wk|w)\\s*\\d{1,2}$");
-    private static final Pattern SETS = Pattern.compile("(?i)^\\d+(\\.\\d+)?\\s*(kg|lb|lbs)?\\s*[x×]\\s*\\d+");
+    static final Pattern WEEK = Pattern.compile("(?i)^(week|wk|w)\\s*\\d{1,2}$");
+    static final Pattern SETS = Pattern.compile("(?i)^\\d+(\\.\\d+)?\\s*(kg|lb|lbs)?\\s*[x×]\\s*\\d+");
 
     /** What a header means, if it's one we know. */
     static Role role(String header) {

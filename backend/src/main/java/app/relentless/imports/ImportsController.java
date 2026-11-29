@@ -3,6 +3,8 @@ package app.relentless.imports;
 import app.relentless.common.web.CurrentUser;
 import app.relentless.common.web.Problems;
 import app.relentless.imports.ImportsApi.ImportView;
+import app.relentless.training.ExerciseApi;
+import app.relentless.training.ExerciseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,10 +29,12 @@ class ImportsController {
 
     private final ImportService imports;
     private final ImportRunner runner;
+    private final ExerciseService exercises;
 
-    ImportsController(ImportService imports, ImportRunner runner) {
+    ImportsController(ImportService imports, ImportRunner runner, ExerciseService exercises) {
         this.imports = imports;
         this.runner = runner;
+        this.exercises = exercises;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -97,5 +101,19 @@ class ImportsController {
                     + " are left out.")
     ImportView run(CurrentUser user, @PathVariable UUID id) {
         return runner.run(user.id(), id);
+    }
+
+    @PostMapping("/{id}/gym-grid")
+    @Operation(
+            operationId = "importGymGrid",
+            summary = "Add a gym grid's exercises to Train's exercise library",
+            description = "The grid's sessions and exercise names go to Train's exercise import (FR-TRN-02). Names"
+                    + " already in the library, by name or alias, are matched rather than added; new ones come with"
+                    + " the coach's proposals for muscles, equipment and weight rule, to review in Train. Running it"
+                    + " again adds nothing new. The sets themselves aren't imported.")
+    ExerciseApi.ImportExercisesResponse gymGrid(
+            CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ImportsApi.GymGridRequest request) {
+        // Train's import calls Claude outside any transaction, so this isn't one either.
+        return exercises.importFromGrid(user.id(), imports.gymGrid(user.id(), id, request.sheet()));
     }
 }
