@@ -314,8 +314,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - a name and aliases
   - equipment: machine, cable, barbell, dumbbell, Smith machine, bodyweight or other
   - primary and secondary muscles (FR-TRN-03)
-  - a load type: added weight, bodyweight plus a base load (e.g. 50 kg for hamstring bends), or assisted
-  - whether it's unilateral (one side at a time), and whether a dumbbell pair is counted together
+  - a **weight rule** saying exactly how the weight you enter is counted (FR-TRN-22)
   - the weight step for the up and down buttons (e.g. 2.5 kg, or the machine's stack step)
   - a default rest time
   - notes
@@ -326,6 +325,23 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-TRN-03** (Must) Muscles and muscle groups are data, and editable.
   - Groups: Chest, Back, Shoulders, Arms, Legs, Core.
   - Muscles within each group, e.g. Shoulders: front, side and rear delts. Legs: quads, hamstrings, glutes, calves, adductors.
+- **FR-TRN-22** (Must) **Weight rules.** Every exercise says in plain words how the weight you enter is counted, so volume and comparisons are never ambiguous.
+  - Claude proposes a rule when an exercise is created, and you confirm it.
+  - The rule is shown wherever weight is entered or displayed: the block builder, the exercise library, set rows and the steppers.
+
+| Rule | You enter | Counted as | Example |
+|---|---|---|---|
+| As shown | The weight on the stack, bar or plates | That weight | Leg press 213 kg counts 213 kg |
+| Pair of dumbbells | One dumbbell | Both together | 15 kg each counts 30 kg |
+| Each side, both sides | The weight for one leg or arm | Both sides added together | Bulgarian split squat 60 kg each leg counts 120 kg |
+| Bodyweight minus assist | The assistance or offset | Your bodyweight minus it | Offset pull-up, 30 kg offset at 100 kg bodyweight, counts 70 kg |
+| Bodyweight plus added | The added weight (belt, vest) | Your bodyweight plus it | Weighted dip +10 kg at 100 kg bodyweight counts 110 kg |
+| Fixed base plus added | The added weight | A set base plus it | Hamstring bends, 50 kg base +20 kg, counts 70 kg |
+
+  - The steppers move the number you enter, and the counted weight is shown beside it, e.g. "60 kg each leg · counts 120 kg".
+  - **Bodyweight** comes from that day's weigh-in, or from the latest trend weight if there isn't one (a setting). The bodyweight used is saved with the set.
+  - Each set stores both the entered and the counted weight, so history stays correct if a rule or your bodyweight changes later.
+  - Changing an exercise's rule asks whether to recalculate past sets.
 
 #### Block builder
 
@@ -726,12 +742,23 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 ### 5.6 Training metrics
 
-- **Effective load** = (entered load × `loadMultiplier`) + `baseLoad`. Both are set for each exercise, defaulting to 1 and 0.
+- **Counted load** follows the exercise's weight rule (FR-TRN-22):
+
+| Rule | Counted load |
+|---|---|
+| As shown | entered |
+| Pair of dumbbells | entered × 2 |
+| Each side, both sides | entered × 2 |
+| Bodyweight minus assist | bodyweight − entered |
+| Bodyweight plus added | bodyweight + entered |
+| Fixed base plus added | base + entered |
+
+  Bodyweight follows `training.bodyweightSource`. Volume, personal records, estimated one-rep max and pace all use the counted load. Suggested weights and the steppers work on the entered load.
 - **Volume**
-  - Set volume = effective load × reps. Warm-up sets aren't counted.
+  - Set volume = counted load × reps. Warm-up sets aren't counted.
   - Exercise volume = the sum of its sets. Session volume = the sum of its exercises.
   - Week volume and block volume = the sum of their sessions.
-  - Unilateral exercises are counted as logged, one side's figures, unless `training.unilateralCountsBothSides` is on. That matches your spreadsheet.
+  - One-sided exercises follow their weight rule: "As shown" counts one side's figures, as your spreadsheet does, and "Each side, both sides" counts both.
 - **Previous and % change.** "Previous" means the most recent completed occurrence of the same session template, normally last week. Every exercise, session, week and block shows its volume, the previous volume and the % change, plus block totals (FR-TRN-16).
 - **Pace.** Today's volume for the completed sets, divided by last time's volume for the same exercises and set numbers, minus 1. Sets with no counterpart last time are left out of the pace, but still count towards today's total.
 - **Estimated one-rep max** (Epley formula) = load × (1 + reps ÷ 30), for reps up to `training.e1rmMaxReps` (12).
@@ -1107,14 +1134,14 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
 | `external_ref` | user_id, source, external_id, entity_type, entity_id, version: the dedupe key for synced records |
 | `health_sync_state` | user_id, record_type, last_synced_at, change_token, last_error |
-| `exercise` | id, user_id, name, aliases[], equipment, load_type, base_load, load_multiplier, unilateral, weight_step, default_rest_s, notes, archived_at |
+| `exercise` | id, user_id, name, aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, weight_step, default_rest_s, notes, archived_at |
 | `muscle_group`, `muscle` | id, user_id (null = system), name; muscle.group_id |
 | `exercise_muscle` | exercise_id, muscle_id, role (primary / secondary) |
 | `block` | id, user_id, name, weeks, start_date, status, copied_from_block_id |
 | `session_template` | id, block_id, ord, name |
 | `template_exercise` | id, session_template_id, ord, exercise_id, sets (1–6), rep_min, rep_max, rest_s, start_load, superset_group, notes |
 | `workout_session` | id, user_id, block_id, week_no, session_template_id, started_at, ended_at, occurred_on, volume, previous_volume, active_kcal, kcal_source, notes |
-| `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load, reps, rpe, suggested_load, completed_at, rest_s_actual |
+| `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load_entered, load_counted, bodyweight_used, weight_rule, reps, rpe, suggested_load, completed_at, rest_s_actual |
 | `personal_record` | user_id, exercise_id, kind, value, set_entry_id, achieved_at |
 | `draft`, `draft_item` | id, user_id, origin (backfill / import / photo), status, payload (jsonb) |
 | `import_job` | id, user_id, file_ref, kind, mapping (jsonb), status, idempotency_key |
@@ -1574,7 +1601,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.dropRepsThreshold` | 2 | Reps below the target range that lower the next suggestion by one step |
 | `training.fatigueRepDrop` | 2 | Reps below today's suggestion that lower the next set by one step |
 | `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
-| `training.unilateralCountsBothSides` | false | Count unilateral sets twice in volume |
+| `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
 | `training.timerSound` | true | Play a sound when rest ends |
 | `training.keepScreenAwake` | true | Keep the screen on during a session |
