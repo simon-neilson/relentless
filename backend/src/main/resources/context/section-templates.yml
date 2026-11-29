@@ -6,9 +6,10 @@
 # Loaded and checked at start-up by SectionTemplates.
 #
 # Each section has: type (the stable key), title, covers (a one-line hint shown while the
-# section is empty) and tasks (keys from the `tasks` list).
+# section is empty), tasks (keys from the `tasks` list) and optionally sensitive: true, which
+# stores the section's text with field-level encryption (SPEC §9.2).
 
-version: 1
+version: 2
 
 # The AI tasks of SPEC §6.2.
 tasks:
@@ -37,6 +38,7 @@ sections:
   - type: health_medical
     title: Health & medical
     covers: Conditions, medications and timing, clearances, injuries, warning signs
+    sensitive: true
     tasks: [assistant, context_extract, briefing, session_review, weekly_review, ask]
 
   - type: training

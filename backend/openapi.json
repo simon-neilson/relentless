@@ -87,6 +87,19 @@
         },
         "type": "object"
       },
+      "CreateSectionRequest": {
+        "properties": {
+          "title": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -280,9 +293,15 @@
               "null"
             ]
           },
+          "custom": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "sensitive": {
+            "type": "boolean"
           },
           "status": {
             "enum": [
@@ -325,6 +344,71 @@
           "version": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SectionVersion": {
+        "properties": {
+          "bodyMd": {
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "changedBy": {
+            "enum": [
+              "USER",
+              "COACH_APPROVED"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "taskScope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SectionVersionsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/SectionVersion"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -471,6 +555,68 @@
               "SUNDAY"
             ],
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSectionRequest": {
+        "properties": {
+          "bodyMd": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "expectedVersion": {
+            "exclusiveMinimum": 0,
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "taskScope": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/Validity"
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object"
+      },
+      "Validity": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -633,9 +779,62 @@
         "tags": [
           "Context"
         ]
+      },
+      "post": {
+        "operationId": "createContextSection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Section"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a section of your own",
+        "tags": [
+          "Context"
+        ]
       }
     },
     "/api/v1/context/sections/{id}": {
+      "delete": {
+        "description": "With its history. A default section can be archived instead, and answers 409 here.",
+        "operationId": "deleteContextSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Delete a section of your own",
+        "tags": [
+          "Context"
+        ]
+      },
       "get": {
         "operationId": "getContextSection",
         "parameters": [
@@ -662,6 +861,121 @@
           }
         },
         "summary": "One context section",
+        "tags": [
+          "Context"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields you send change, and the change becomes a new version. Answers 409 if the section is no longer at expectedVersion.",
+        "operationId": "updateContextSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Section"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a section",
+        "tags": [
+          "Context"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{id}/versions": {
+      "get": {
+        "operationId": "getContextSectionVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionVersionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A section's history, newest first",
+        "tags": [
+          "Context"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{id}/versions/{version}/restore": {
+      "post": {
+        "description": "Its title, text, dates and task scope become a new version; the history is kept.",
+        "operationId": "restoreContextSectionVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Section"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Bring back an earlier version",
         "tags": [
           "Context"
         ]
@@ -897,7 +1211,7 @@
       "name": "Consents"
     },
     {
-      "description": "What you've told your coach, in sections (FR-CTX-01, FR-CTX-02)",
+      "description": "What you've told your coach, in sections (FR-CTX-01 to FR-CTX-04)",
       "name": "Context"
     },
     {

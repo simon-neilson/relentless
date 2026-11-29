@@ -14,6 +14,8 @@ interface ContextSectionRepository extends JpaRepository<ContextSection, UUID> {
 
     Optional<ContextSection> findByIdAndUserId(UUID id, UUID userId);
 
+    long countByUserId(UUID userId);
+
     /**
      * Adds an empty draft section unless the user already has one of this type. Plain SQL so that
      * two first reads at the same moment can't both insert: the second one does nothing.

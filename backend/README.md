@@ -12,7 +12,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `settings` | `GET` / `PATCH /api/v1/settings`, with defaults in [`settings/defaults.yml`](src/main/resources/settings/defaults.yml) | FR-SET-01, FR-SET-02, P1 |
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
 | `ai` | The Anthropic client bean. No AI features yet | §6.1 |
-| `context` | `GET /api/v1/context/sections` and `/{id}`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read-only so far | FR-CTX-01, FR-CTX-02, FR-CTX-05 |
+| `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 
 ### How user data is isolated
@@ -39,7 +39,7 @@ The sensitive health class (Health & medical context, medications, conditions, b
 
 An unwrapped data key is kept in memory for five minutes (`relentless.encryption.data-key-cache`), so a run of requests calls Cloud KMS once. The cache saves only that call: every use still reads the user's wrapped key from the database, so row-level security decides who gets a key.
 
-Each value is bound to its user and to a field name, so it doesn't decrypt in another user's row or another column. Nothing uses `FieldCipher` yet: the section editor will, for the Health & medical section.
+Each value is bound to its user and to a field name, so it doesn't decrypt in another user's row or another column. `ContextService` uses it for sections whose template says `sensitive: true` (Health & medical), and records a `SENSITIVE_CONTEXT_READ` audit event each time one is decrypted and returned.
 
 Locally and in tests there's no Cloud KMS. The `local` and `test` profiles set `relentless.encryption.local-secret`, and data keys are wrapped with a key derived from that phrase (`LocalKeyWrapper`). In production the app won't start unless it can wrap and unwrap a key with Cloud KMS, so a deploy with a missing key or missing permission fails and the previous revision keeps serving.
 

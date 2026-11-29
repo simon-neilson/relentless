@@ -6,7 +6,9 @@ class Section {
   const Section({
     this.bodyMd,
     this.covers,
+    this.custom,
     this.id,
+    this.sensitive,
     this.status,
     this.taskScope,
     this.title,
@@ -21,7 +23,9 @@ class Section {
   factory Section.fromJson(Map<String, Object?> json) => Section(
     bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
     covers: json.containsKey("covers") ? json["covers"] as String? : null,
+    custom: json.containsKey("custom") ? json["custom"] as bool : null,
     id: json.containsKey("id") ? json["id"] as String : null,
+    sensitive: json.containsKey("sensitive") ? json["sensitive"] as bool : null,
     status: json.containsKey("status")
         ? SectionStatus.fromJson(json["status"])
         : null,
@@ -50,7 +54,11 @@ class Section {
 
   final String? covers;
 
+  final bool? custom;
+
   final String? id;
+
+  final bool? sensitive;
 
   final SectionStatus? status;
 
@@ -71,7 +79,9 @@ class Section {
   static const _knownKeys = <String>{
     "bodyMd",
     "covers",
+    "custom",
     "id",
+    "sensitive",
     "status",
     "taskScope",
     "title",
@@ -89,7 +99,9 @@ class Section {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bodyMd != null) "bodyMd": this.bodyMd,
     if (this.covers != null) "covers": this.covers,
+    if (this.custom != null) "custom": this.custom,
     if (this.id != null) "id": this.id,
+    if (this.sensitive != null) "sensitive": this.sensitive,
     if (this.status != null) "status": this.status?.toJson(),
     if (this.taskScope != null)
       "taskScope": this.taskScope?.map((item) => item).toList(),
