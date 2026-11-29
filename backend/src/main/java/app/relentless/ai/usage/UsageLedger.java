@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -71,6 +72,14 @@ public class UsageLedger {
                         (BigDecimal) row[3],
                         ((Number) row[4]).longValue(),
                         ((Number) row[5]).longValue()))
+                .toList();
+    }
+
+    /** Every call, oldest first, for the data export. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<Map<String, Object>> export(UUID userId) {
+        return entries.findByUserIdOrderByAtAsc(userId).stream()
+                .map(UsageLedgerEntry::export)
                 .toList();
     }
 

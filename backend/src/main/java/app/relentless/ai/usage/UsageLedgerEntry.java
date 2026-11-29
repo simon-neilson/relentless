@@ -73,6 +73,25 @@ class UsageLedgerEntry extends AbstractEntity {
         this.at = at;
     }
 
+    /** The row as the data export shows it. */
+    java.util.Map<String, Object> export() {
+        java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+        row.put("at", at);
+        row.put("task", task);
+        row.put("model", model);
+        row.put("inputTokens", inputTokens);
+        row.put("outputTokens", outputTokens);
+        row.put("cacheReadTokens", cacheReadTokens);
+        row.put("cacheWriteTokens", cacheWriteTokens);
+        row.put("estCostAud", estCostAud);
+        row.put("latencyMs", latencyMs);
+        row.put("escalated", escalated);
+        row.put("estimatesReused", estimatesReused);
+        row.put("stopReason", stopReason);
+        row.put("conversationId", conversationId);
+        return row;
+    }
+
     BigDecimal getEstCostAud() {
         return estCostAud;
     }
