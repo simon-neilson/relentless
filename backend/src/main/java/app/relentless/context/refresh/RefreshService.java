@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * has passed, an event that has ended, a target date that has gone by. The app shows them on Your
  * coach.
  *
- * <p>INTEGRATION(M8): the briefing and weekly review can mention these, through {@link #suggestionsBound}.
+ * <p>The briefing and weekly review get them too, in their prompts (coach.prompt.RefreshSuggestions).
  */
 @Service
 public class RefreshService {

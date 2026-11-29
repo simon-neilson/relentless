@@ -59,9 +59,7 @@ public class PromptAssembler {
 
     public SystemPrompt build(UUID userId, CoachTaskSettings task, LocalDate today) {
         ProfileResponse profile = profiles.get(userId);
-        // INTEGRATION(M3): ContextService.list audits sensitive reads with actor USER; a coach or SYSTEM
-        // actor, or a read method for prompts, would describe these reads better.
-        List<ContextApi.Section> inScope = context.list(userId).sections().stream()
+        List<ContextApi.Section> inScope = context.forPrompt(userId).stream()
                 .filter(section -> applies(section, task.contextScope(), today))
                 .toList();
 

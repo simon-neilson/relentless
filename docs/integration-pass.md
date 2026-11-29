@@ -115,15 +115,15 @@ Done:
 
 | ✓ | Where | Owner | What to wire |
 |---|---|---|---|
-| [ ] | `assistant/AssistantTools.java:946` | M3 | `propose_context_edit` goes through coach-proposed edits (FR-CTX-08, M8's `ProposalService`), so the change shows as a diff to approve |
-| [ ] | `drafts/DraftService.java:386` | M3 | Accepted Events proposals from back-fills go through the same path |
-| [ ] | `coach/proposals/ProposalService.java:133` (#94) | M3 | `ContextService.update` takes a `changedBy`; accepted proposals record `COACH_APPROVED` |
-| [ ] | `coach/prompt/PromptAssembler.java:61` (#94) | M3 | A context read method for prompts, audited with the coach or system actor, not `USER` |
-| [ ] | `ai/ContextSectionSource.java:21` | M3 | Read through the same `ContextService` method instead of SQL |
-| [ ] | `context/targets/TargetService.java:311` | M8 | The coach's `propose_targets` tool calls `addProposalsBound(…, TargetOrigin.COACH)` with `TargetProposal.SCHEMA` |
-| [ ] | `context/refresh/RefreshService.java:30` | M8 | The briefing and weekly review mention `suggestionsBound` |
+| [x] | `assistant/AssistantTools.java:946` | M3 | `propose_context_edit` files a proposal through `ProposalService` (FR-CTX-08) instead of writing the section. The assistant tells them it's waiting in Your coach (applied event `context_proposed`) |
+| [x] | `drafts/DraftService.java:386` | M3 | The user already approves an Events proposal on the review screen, so it isn't filed again. It's written through `replaceBodyBound` as `COACH_APPROVED` |
+| [x] | `coach/proposals/ProposalService.java:133` (#94) | M3 | Accepting writes through `ContextService.replaceBodyBound(…, ChangedBy.COACH_APPROVED)`. The version check stays in `accept` |
+| [x] | `coach/prompt/PromptAssembler.java:61` (#94) | M3 | New `ContextService.forPrompt`: the user's sections without adding defaults, with one audit with actor SYSTEM |
+| [x] | `ai/ContextSectionSource.java:21` | M3 | Reads through `forPrompt` instead of SQL, filtering by status, validity and scope as before |
+| [x] | `context/targets/TargetService.java:311` | M8 | New coach tool `propose_targets` (`coach.proposals.ProposeTargetsTool`, in the coach tool set) calls `TargetService.proposeFromCoach`, which adds the targets with origin COACH |
+| [x] | `context/refresh/RefreshService.java:30` | M8 | New `coach.prompt.RefreshSuggestions`: a `<refresh>` block in the briefing's and weekly review's prompts |
 
-Also from #94's body: add `TargetService.confirmedLines` as a `PromptContributor`, unless M4's `ai.TargetSource` (already wired by M3) covers coaching once it's on the agent loop.
+Also from #94's body: add `TargetService.confirmedLines` as a `PromptContributor`, unless M4's `ai.TargetSource` (already wired by M3) covers coaching once it's on the agent loop. Already done: `coach.prompt.ConfirmedTargets`.
 
 Tests: an assistant context edit appears as a proposal, and accepting it writes a `COACH_APPROVED` version.
 

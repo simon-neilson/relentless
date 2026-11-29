@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.ErrorResponseException;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Derived targets: the measurable targets a context section implies (FR-CTX-06).
@@ -305,9 +306,28 @@ public class TargetService {
     private record Prepared(SectionText section, List<String> existing, LocalDate today) {}
 
     /**
+     * The coach's {@code propose_targets} tool (§6.4): targets Claude read from a section, added as
+     * proposals for the user to confirm (FR-CTX-06).
+     *
+     * @param targets a JSON array of targets matching {@link TargetProposal#SCHEMA}
+     * @return how many were added
+     * @throws IllegalArgumentException when there's no section of that type
+     */
+    @Transactional
+    public int proposeFromCoach(UUID userId, String sectionType, JsonNode targets) {
+        rowLevelSecurity.bindUser(userId);
+        context.requireHealthDataConsent(userId);
+        SectionRef section = context.refsBound(userId).stream()
+                .filter(s -> s.type().equals(sectionType))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("There's no section of type " + sectionType + "."));
+        return addProposalsBound(userId, section.id(), TargetProposal.listFrom(targets), TargetOrigin.COACH);
+    }
+
+    /**
      * Adds proposals to a section, leaving out any the section already has in any status, and any
      * that don't hold together. For callers already inside a transaction bound to the user: the
-     * interview, uploads, and (INTEGRATION(M8)) the coach's {@code propose_targets} tool (§6.4).
+     * interview, uploads, and the coach's {@code propose_targets} tool (§6.4).
      *
      * @return how many were added
      */
