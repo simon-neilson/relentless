@@ -5,6 +5,8 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../reminders/reminders.dart';
+
 /// What the phone does around the rest timer (FR-TRN-10): the lock-screen
 /// notification, the strong vibration and sound when rest ends, and keeping
 /// the screen awake during a session. Tests swap in a fake.
@@ -28,10 +30,21 @@ abstract class RestAlerts {
   Future<void> keepAwake(bool on);
 }
 
-final restAlertsProvider = Provider<RestAlerts>((ref) => PlatformRestAlerts());
+final restAlertsProvider = Provider<RestAlerts>(
+  (ref) => PlatformRestAlerts(ready: () => ref.read(remindersProvider).ready),
+);
 
 /// [RestAlerts] on the phone, with flutter_local_notifications.
+///
+/// Reminders (M9) set the plugin up, with the handler for tapping a
+/// notification; this waits for that rather than setting it up again, which
+/// would replace the handler.
 class PlatformRestAlerts implements RestAlerts {
+  PlatformRestAlerts({required this.ready});
+
+  /// Completes when reminders have set the notifications plugin up.
+  final Future<void> Function() ready;
+
   static const _id = 7001;
   static const _channel = AndroidNotificationDetails(
     'rest_timer',
@@ -39,6 +52,7 @@ class PlatformRestAlerts implements RestAlerts {
     channelDescription: 'Tells you when your rest between sets is over',
     importance: Importance.high,
     priority: Priority.high,
+    icon: 'ic_notification',
     category: AndroidNotificationCategory.alarm,
     visibility: NotificationVisibility.public,
   );
@@ -49,11 +63,7 @@ class PlatformRestAlerts implements RestAlerts {
   Future<void> _init() async {
     if (_ready) return;
     tz_data.initializeTimeZones();
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      ),
-    );
+    await ready();
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin

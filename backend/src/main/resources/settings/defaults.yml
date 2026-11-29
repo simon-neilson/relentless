@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 2
+version: 3
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -33,6 +33,40 @@ settings:
     default: none
     choices: [none, 30d, forever]
     description: Whether food photos are kept after processing (SPEC §9.5)
+
+  # Reminders (FR-NOT-01, FR-NOT-02). The phone schedules them itself, so a time is minutes after
+  # midnight on the phone's clock: 420 is 7:00 am.
+
+  - key: reminders.morning.enabled
+    type: boolean
+    default: true
+    description: A morning reminder that opens the briefing
+
+  - key: reminders.morning.minuteOfDay
+    type: integer
+    default: 420
+    min: 0
+    max: 1439
+    description: When the morning reminder arrives, in minutes after midnight
+
+  - key: reminders.evening.enabled
+    type: boolean
+    default: true
+    description: An evening nudge to finish logging the day
+
+  - key: reminders.evening.minuteOfDay
+    type: integer
+    default: 1230
+    min: 0
+    max: 1439
+    description: When the evening nudge arrives, in minutes after midnight
+
+  - key: reminders.lockScreenDetails
+    type: boolean
+    default: false
+    description: >-
+      Let reminders say what they are about, such as which measurement is due. Off keeps health
+      details out of notifications, so nothing shows on the lock screen (FR-NOT-02)
 
   # --- Engine (Appendix B) ---
 

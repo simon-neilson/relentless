@@ -190,10 +190,13 @@ class ReportsIntegrationTest extends IntegrationTest {
                                 Map.of("muscleId", muscle(api, f.user, "mid_chest"), "role", "PRIMARY"),
                                 Map.of("muscleId", muscle(api, f.user, "triceps"), "role", "SECONDARY"))));
         String push = f.createBlock("Block 4").get("sessions").get(0).get("id").stringValue();
-        new SessionLog(f).session(push, 2, now.minus(Duration.ofHours(3)), LiveSessionIntegrationTest.PUSH_WEEK_2);
+        JsonNode done = new SessionLog(f)
+                .session(push, 2, now.minus(Duration.ofHours(3)), LiveSessionIntegrationTest.PUSH_WEEK_2);
+        // The week the session counts in, so the test holds at the turn of a week.
+        String until = "&until=" + done.get("occurredOn").stringValue();
 
         JsonNode byMuscle =
-                api.body(api.get("/api/v1/training/reports/muscles?by=muscle&weeks=1", f.user.accessToken()));
+                api.body(api.get("/api/v1/training/reports/muscles?by=muscle&weeks=1" + until, f.user.accessToken()));
 
         JsonNode chest = row(byMuscle, "mid_chest");
         assertThat(chest.get("volume").get(0).decimalValue()).isEqualByComparingTo("2163.2");
@@ -205,14 +208,15 @@ class ReportsIntegrationTest extends IntegrationTest {
         assertThat(shade(byMuscle, "triceps")).isEqualTo(0.5);
         assertThat(shade(byMuscle, "quads")).isZero();
 
-        JsonNode byGroup = api.body(api.get("/api/v1/training/reports/muscles?by=group&weeks=1", f.user.accessToken()));
+        JsonNode byGroup =
+                api.body(api.get("/api/v1/training/reports/muscles?by=group&weeks=1" + until, f.user.accessToken()));
         assertThat(strings(byGroup.get("rows"), "key"))
                 .containsExactly("chest", "back", "shoulders", "arms", "legs", "core");
         assertThat(row(byGroup, "arms").get("volume").get(0).decimalValue()).isEqualByComparingTo("1081.6");
 
         api.patch("/api/v1/settings", f.user.accessToken(), Map.of("training.secondaryMuscleWeight", 0.25));
         JsonNode quarter =
-                api.body(api.get("/api/v1/training/reports/muscles?by=muscle&weeks=1", f.user.accessToken()));
+                api.body(api.get("/api/v1/training/reports/muscles?by=muscle&weeks=1" + until, f.user.accessToken()));
         assertThat(row(quarter, "triceps").get("volume").get(0).decimalValue()).isEqualByComparingTo("540.8");
     }
 

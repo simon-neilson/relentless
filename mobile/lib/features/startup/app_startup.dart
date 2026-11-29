@@ -7,6 +7,7 @@ import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
+import '../reminders/reminders.dart';
 
 /// The work the app does while the splash plays, and where to go after it.
 ///
@@ -19,12 +20,16 @@ final appStartupProvider = FutureProvider<String>((ref) async {
 
   final session = ref.read(sessionProvider.notifier);
   await session.restore();
+  final reminders = ref.read(remindersProvider);
   if (ref.read(sessionProvider) != SessionStatus.signedIn) {
+    // Nobody is signed in any more: cancel what was scheduled.
+    reminders.refresh().ignore();
     return AppRoutes.today;
   }
 
   // Locks now; the lock screen shows once the splash hands over.
   await ref.read(appLockProvider.notifier).lockIfEnabled();
+  reminders.refresh().ignore();
 
   // Check onboarding with the server, but don't hold the splash for long:
   // the copy on the phone is good enough to route with.
@@ -36,5 +41,6 @@ final appStartupProvider = FutureProvider<String>((ref) async {
   ]);
   ref.read(appLockSettingsProvider.notifier).sync().ignore();
 
-  return AppRoutes.today;
+  // Opened from a reminder: go where it points (FR-NOT-01).
+  return await reminders.launchRoute() ?? AppRoutes.today;
 });
