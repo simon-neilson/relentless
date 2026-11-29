@@ -1,7 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- The rest timer: its "rest done" notification on time with the phone locked (FR-TRN-10). -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <!-- Health Connect: read only, for the data types in SPEC §4.14 (lib/features/health_connect/
          probe_types.dart). Nutrition is left out: food comes from the app. -->
@@ -29,6 +27,15 @@
     <!-- Records from before the 30 days ahead of granting access (FR-DEV-03). -->
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
+    <!-- Reminders (SPEC §4.11) are alarms set on the phone, with no push service.
+         - POST_NOTIFICATIONS: asked for at run time from Android 13.
+         - RECEIVE_BOOT_COMPLETED: alarms don't survive a restart, so they're set again after one.
+         - SCHEDULE_EXACT_ALARM: lets a reminder arrive at the minute. From Android 14 it's off
+           until the user allows "Alarms & reminders"; without it reminders are set inexactly. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
     <!-- No cloud or device-to-device backups: the tokens are encrypted with a Keystore key that
          a restore can't bring back, and health data stays on our servers (SPEC §9.3). -->
     <application
@@ -37,10 +44,6 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
-        <!-- Shows the rest timer's scheduled notification (flutter_local_notifications). -->
-        <receiver
-            android:exported="false"
-            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -79,6 +82,30 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+        <!-- Shows a reminder when its alarm goes off. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <!-- Sets the alarms again after a restart or an app update. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+        <!-- Moves the reminders to the new timezone when the phone changes it, so 7:00 am stays
+             7:00 am on the phone's clock. Only the system can send this broadcast. -->
+        <receiver
+            android:name=".TimezoneChangedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

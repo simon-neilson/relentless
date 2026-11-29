@@ -11,10 +11,10 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // The notifications plugin uses java.time, which Android 9 to 7.1 lack in part.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // flutter_local_notifications schedules the rest timer's notification with java.time.
-        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -35,6 +35,9 @@ android {
         release {
             // Signed with the debug key until release signing is set up (SPEC §11.4).
             signingConfig = signingConfigs.getByName("debug")
+            // R8 and resource shrinking are on: Flutter's Gradle plugin enables both for release
+            // builds and adds proguard-rules.pro, which has the keep rules. `-Pshrink=false`
+            // turns them off (tool/build_phone_apk.sh --no-minify).
         }
     }
 }
