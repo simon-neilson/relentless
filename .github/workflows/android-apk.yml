@@ -1,0 +1,87 @@
+# Builds the release APK for the owner's phone and publishes it as relentless.apk on the
+# rolling `latest-android` pre-release, which is where the phone downloads it (docs/SETUP.md §4).
+#
+# - On main, when the app changes: build and publish.
+# - On a pull request that touches the Android build: build only, to check that the release
+#   build (R8 and all) still passes. The CI workflow builds only the debug APK.
+# - By hand (workflow_dispatch): build, and publish only if run on main.
+#
+# The APK is signed with the runner's debug key, which is new on every run: there is no release
+# key yet (a later step the owner approves). Android only updates an app signed with the same
+# key, so each new build needs the old one uninstalled first.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "tool/build_phone_apk.sh"
+      - ".github/workflows/android-apk.yml"
+  pull_request:
+    paths:
+      - "mobile/android/**"
+      - "mobile/pubspec.yaml"
+      - "mobile/pubspec.lock"
+      - "tool/build_phone_apk.sh"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.event.pull_request.number || github.ref }}
+  # A pull request's older build can go. A publish is left to finish, so the release is never
+  # left without its APK.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  apk:
+    name: Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      # To create the pre-release and replace its asset.
+      contents: write
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Enough history for the release notes' list of recent commits.
+          fetch-depth: 20
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/*.gradle.kts
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: Build the release APK
+        if: env.PUBLISH != 'true'
+        run: tool/build_phone_apk.sh
+
+      - name: Build and publish the release APK
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tool/build_phone_apk.sh --publish
+
+      # On builds that don't publish, the APK is kept with the run for a few days.
+      - name: Keep the APK
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: relentless-apk
+          path: mobile/build/phone/relentless.apk
+          retention-days: 3
