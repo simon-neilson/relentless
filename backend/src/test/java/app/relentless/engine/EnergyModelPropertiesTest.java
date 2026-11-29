@@ -1,0 +1,177 @@
+package app.relentless.engine;
+
+import static app.relentless.engine.Days.day;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.relentless.user.Sex;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.jqwik.api.Arbitraries;
+import net.jqwik.api.Arbitrary;
+import net.jqwik.api.Combinators;
+import net.jqwik.api.ForAll;
+import net.jqwik.api.Property;
+import net.jqwik.api.Provide;
+import net.jqwik.api.constraints.IntRange;
+
+/** Properties that hold for any data and any settings in range (SPEC §5.7). */
+class EnergyModelPropertiesTest {
+
+    private static final int SPAN = 80;
+    private static final BodyProfile PROFILE = new BodyProfile(LocalDate.of(1980, 5, 1), Sex.MALE, 182.0);
+    private final EnergyModel model = EnergyModel.standard();
+
+    @Property(tries = 300)
+    void addingAnUnloggedDayNeverChangesAnything(
+            @ForAll("inputs") EngineInputs inputs,
+            @ForAll("params") EngineParams params,
+            @ForAll @IntRange(min = -30, max = SPAN + 30) int offset) {
+        LocalDate date = day(offset);
+        boolean taken = inputs.days().stream().anyMatch(d -> d.date().equals(date));
+        if (taken) {
+            return;
+        }
+        List<DayInput> more = new ArrayList<>(inputs.days());
+        more.add(DayInput.unlogged(date));
+
+        Timeline before = model.run(inputs, params, day(SPAN));
+        Timeline after = model.run(new EngineInputs(more, inputs.weighIns(), inputs.profile()), params, day(SPAN));
+
+        assertThat(after.days()).isEqualTo(before.days());
+    }
+
+    @Property(tries = 300)
+    void coverageAndLambdaStayBetweenZeroAndOne(
+            @ForAll("inputs") EngineInputs inputs, @ForAll("params") EngineParams params) {
+        for (DayResult day : model.run(inputs, params, day(SPAN)).days().values()) {
+            assertThat(day.bmr().coverage()).isBetween(0.0, 1.0);
+            assertThat(day.bmr().lambda()).isBetween(0.0, 1.0);
+            ProvenanceMix mix = day.bmr().mix();
+            if (!mix.isEmpty()) {
+                assertThat(mix.total()).isCloseTo(1.0, org.assertj.core.api.Assertions.within(1e-9));
+            }
+        }
+    }
+
+    @Property(tries = 300)
+    void theEstimateNeverLeavesTheRangeOfThePriorAndRawValues(
+            @ForAll("inputs") EngineInputs inputs, @ForAll("params") EngineParams params) {
+        double low = Double.POSITIVE_INFINITY;
+        double high = Double.NEGATIVE_INFINITY;
+        for (DayResult day : model.run(inputs, params, day(SPAN)).days().values()) {
+            BmrPoint point = day.bmr();
+            for (Double value : new Double[] {
+                point.raw(), point.prior() == null ? null : point.prior().kcal()
+            }) {
+                if (value != null) {
+                    low = Math.min(low, value);
+                    high = Math.max(high, value);
+                }
+            }
+            if (point.estimate() != null) {
+                assertThat(point.estimate()).isBetween(low - 1e-6, high + 1e-6);
+            }
+        }
+    }
+
+    @Property(tries = 300)
+    void withFullTrustedCoverageTheRawValueIsTheObservedOne(
+            @ForAll("inputs") EngineInputs inputs, @ForAll("params") EngineParams params) {
+        for (DayResult day : model.run(inputs, params, day(SPAN)).days().values()) {
+            BmrPoint point = day.bmr();
+            if (point.observed() != null && point.coverage() >= params.bmrMinCoverage()) {
+                assertThat(point.raw()).isCloseTo(point.observed(), org.assertj.core.api.Assertions.within(1e-6));
+            }
+        }
+    }
+
+    @Property(tries = 300)
+    void theTrendStaysWithinTheReadingsSoFar(
+            @ForAll("inputs") EngineInputs inputs, @ForAll("params") EngineParams params) {
+        double low = Double.POSITIVE_INFINITY;
+        double high = Double.NEGATIVE_INFINITY;
+        for (DayResult day : model.run(inputs, params, day(SPAN)).days().values()) {
+            if (day.weighIn() != null) {
+                low = Math.min(low, day.weighIn());
+                high = Math.max(high, day.weighIn());
+            }
+            if (day.trendWeight() != null) {
+                assertThat(day.trendWeight()).isBetween(low - 1e-9, high + 1e-9);
+            }
+        }
+    }
+
+    @Property(tries = 200)
+    void moreReconstructedWeightNeverLowersCoverage(@ForAll("inputs") EngineInputs inputs) {
+        EngineParams low = TestParams.with("bmr.weightReconstructed", 0.2);
+        EngineParams high = TestParams.with("bmr.weightReconstructed", 0.9);
+        Timeline lower = model.run(inputs, low, day(SPAN));
+        Timeline higher = model.run(inputs, high, day(SPAN));
+        for (LocalDate date : lower.days().keySet()) {
+            assertThat(higher.on(date).bmr().coverage())
+                    .isGreaterThanOrEqualTo(lower.on(date).bmr().coverage() - 1e-12);
+        }
+    }
+
+    @Provide
+    Arbitrary<EngineInputs> inputs() {
+        Arbitrary<DayInput> dayInput = Combinators.combine(
+                        Arbitraries.integers().between(0, SPAN),
+                        Arbitraries.of(DayStatus.values()),
+                        Arbitraries.doubles().between(0, 5000).injectNull(0.1),
+                        Arbitraries.of(Provenance.values()),
+                        Arbitraries.doubles().between(0, 2000).injectNull(0.3),
+                        Arbitraries.doubles().between(0, 2000).injectNull(0.5))
+                .as((n, status, intake, provenance, device, logged) -> new DayInput(
+                        day(n),
+                        status,
+                        status == DayStatus.UNLOGGED ? null : intake,
+                        intake == null || status == DayStatus.UNLOGGED
+                                ? ProvenanceMix.NONE
+                                : ProvenanceMix.of(provenance, intake),
+                        device,
+                        logged));
+        Arbitrary<List<DayInput>> days = dayInput.list().ofMaxSize(SPAN).uniqueElements(DayInput::date);
+        Arbitrary<Reading> reading = Combinators.combine(
+                        Arbitraries.integers().between(0, SPAN),
+                        Arbitraries.doubles().between(60, 150),
+                        Arbitraries.integers().between(0, 1))
+                .as((n, kg, group) -> new Reading(day(n), null, kg, group, Provenance.PRECISE));
+        Arbitrary<BodyProfile> profile = Arbitraries.of(PROFILE, BodyProfile.UNKNOWN);
+        return Combinators.combine(days, reading.list().ofMaxSize(SPAN), profile)
+                .as(EngineInputs::new);
+    }
+
+    @Provide
+    Arbitrary<EngineParams> params() {
+        return Combinators.combine(
+                        Arbitraries.of("ewma", "rollingMean"),
+                        Arbitraries.doubles().between(0.01, 1),
+                        Arbitraries.integers().between(7, 90),
+                        Arbitraries.doubles().between(0, 1),
+                        Arbitraries.doubles().between(0.01, 1),
+                        Arbitraries.integers().between(800, 6000).injectNull(0.5),
+                        Arbitraries.integers().between(1, 90),
+                        Arbitraries.of("device", "logged", "deviceWhenAvailable"))
+                .as((method, alpha, window, minCoverage, beta, start, smoothing, source) -> TestParams.defaults()
+                        .with(map(
+                                "trend.method", method,
+                                "trend.weightAlpha", alpha,
+                                "bmr.windowDays", window,
+                                "bmr.minCoverage", minCoverage,
+                                "bmr.smoothingBeta", beta,
+                                "bmr.startKcal", start,
+                                "energy.smoothingDays", smoothing,
+                                "activity.activeKcalSource", source)));
+    }
+
+    private static Map<String, Object> map(Object... keysAndValues) {
+        Map<String, Object> map = new java.util.HashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            map.put((String) keysAndValues[i], keysAndValues[i + 1]);
+        }
+        return map;
+    }
+}
