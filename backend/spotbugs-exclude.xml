@@ -24,12 +24,15 @@
         <Bug pattern="URF_UNREAD_FIELD"/>
     </Match>
     <!--
-      Context sections are inserted with SQL (ContextSectionRepository.insertIfMissing) and loaded
-      by Hibernate, which sets fields by reflection. No Java code writes the two date fields until
-      the editor arrives.
+      Rows that are inserted with SQL ("insert ... on conflict do nothing", so two first requests
+      can't collide) and loaded by Hibernate, which sets fields by reflection. No Java code writes
+      these fields: the section's two dates until the editor arrives, and the data key ever.
     -->
     <Match>
-        <Class name="app.relentless.context.ContextSection"/>
+        <Or>
+            <Class name="app.relentless.context.ContextSection"/>
+            <Class name="app.relentless.common.crypto.UserDataKey"/>
+        </Or>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
 </FindBugsFilter>

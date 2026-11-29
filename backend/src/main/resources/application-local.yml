@@ -5,6 +5,10 @@ relentless:
   database:
     app-url: ${DB_URL_APP:postgres://relentless_app:relentless_app@localhost:5432/relentless}
     migrator-url: ${DB_URL_MIGRATOR:postgres://relentless_owner:relentless_owner@localhost:5432/relentless}
+  encryption:
+    # Wraps data keys with a key derived from this phrase instead of Cloud KMS. It only has to
+    # stay the same between restarts, so the local database stays readable. Not a secret.
+    local-secret: local-development-only
   auth:
     jwt:
       # Without JWT_SIGNING_KEY, use a random key; tokens stop working on restart.

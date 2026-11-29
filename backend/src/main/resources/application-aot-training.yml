@@ -5,6 +5,8 @@
 relentless:
   database:
     app-url: postgres://training:training@127.0.0.1:1/training
+  encryption:
+    local-secret: aot-training-only
   auth:
     jwt:
       allow-ephemeral-key: true
