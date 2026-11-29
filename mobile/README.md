@@ -23,6 +23,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing, the evening nudge, measurements you take by hand and days with nothing logged, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
 | `lib/features/coach/` | Your coach: context sections, the guided interview, uploads, derived targets and refresh suggestions. Parts still being finished sit behind switches in `coach_features.dart` | §4.2, §4.3 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
+| `lib/features/health_connect/sync/` | Health Connect sync: the phone's side of the data-type registry, the sync engine, background sync with WorkManager, syncing when the app opens, and Settings → Health Connect (connect, status, Sync now, types on and off, disconnect) | FR-DEV-01 to FR-DEV-09 |
 | `lib/features/today/` | Today: the energy ring with energy in, active burn, Estimated BMR and balance; macros against targets; weight, waist and steps; the day's entries; swipe or arrows to change day | FR-TRD-01 |
 | `lib/features/trends/` | Trends: the body and energy chart (toggle lines, pinch to zoom, unlogged days shaded, reconstructed days and new lows marked), headline figures, and a chart for any other metric | FR-TRD-02 to FR-TRD-05 |
 | `lib/features/stats/` | Show the working, for any calculated figure, and number formatting | FR-TRD-06 |
@@ -61,6 +62,12 @@ The keep rules for R8 are in `android/app/proguard-rules.pro`; if a plugin start
 Profile → **Health Connect probe**. Tap **Ask for access and run**, allow the types in Health Connect's screen (and history, if it asks), and the probe lists each type: shared or not, the oldest and newest record, the last week's count, and which app wrote them. **Copy results** puts a plain-text summary on the clipboard: dates, counts and app names, no health values. **Open Health Connect** goes to its settings, where you choose what Samsung Health shares ([SETUP.md](../docs/SETUP.md) §4).
 
 The `health` plugin needs `compileSdk` 37, so the Android SDK needs platform 37 to build.
+
+### Health Connect sync (M5)
+
+Settings → **Health Connect**. **Connect** lists each data type that's on and why, then opens Health Connect's permission screen for just those, and asks for history and background reading. After that the app syncs when it opens or comes back to the front (at most every 5 minutes), and in the background every `sync.backgroundIntervalMinutes` through WorkManager, which Android may delay.
+
+`HealthSync` (`sync/health_sync.dart`) does the work: the first sync of a type reads its history back to `sync.historyDays` (30 days without Health Connect's history permission), and later ones read only what changed since its changes token, which the server keeps. Steps, calories, distance and floors are sent as Health Connect's daily totals, never added up from records. Heart rate is summarised per day on the phone; raw samples go only for `sync.hrRawRetentionDays`. Each record carries a hash of its content as its version, so the server skips what hasn't changed. Tests run it against `FakeHealthSyncSource` (`test/helpers/fake_health_sync.dart`).
 
 ## How it fits together
 

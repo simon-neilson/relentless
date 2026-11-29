@@ -3173,4 +3173,289 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calcSwitchBackBody =>
       'Every figure will be worked out again with them. You can switch again at any time.';
+
+  @override
+  String get settingsDeviceData => 'Device data';
+
+  @override
+  String get settingsHealthConnect => 'Health Connect';
+
+  @override
+  String get settingsHealthConnectOn =>
+      'Connected: steps, sleep, heart rate and more';
+
+  @override
+  String get settingsHealthConnectOff => 'Bring in watch and phone data';
+
+  @override
+  String get syncTitle => 'Health Connect';
+
+  @override
+  String get syncIntro =>
+      'Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.';
+
+  @override
+  String get syncWhatAndWhy => 'What it reads, and why';
+
+  @override
+  String get syncConnect => 'Connect Health Connect';
+
+  @override
+  String get syncConnectDeclined =>
+      'Health Connect didn\'t give access. You can allow it in Health Connect\'s own settings.';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String syncLastSynced(String when) {
+    return 'Last synced $when';
+  }
+
+  @override
+  String get syncNeverSynced => 'Not synced yet';
+
+  @override
+  String syncRunDone(int created, int updated) {
+    return '$created new and $updated changed in the last sync';
+  }
+
+  @override
+  String get syncRunFailed => 'The last sync didn\'t finish. It\'ll try again.';
+
+  @override
+  String get syncRunUnavailable =>
+      'Health Connect isn\'t available on this phone.';
+
+  @override
+  String syncStale(String types) {
+    return '$types usually arrive but haven\'t lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.';
+  }
+
+  @override
+  String get syncTypes => 'Data types';
+
+  @override
+  String get syncHealthOk => 'Arriving';
+
+  @override
+  String get syncHealthStale => 'Not arriving lately';
+
+  @override
+  String get syncHealthWaiting => 'Waiting for an app to share it';
+
+  @override
+  String get syncHealthNoData => 'No data yet';
+
+  @override
+  String syncHealthError(String code) {
+    return 'Couldn\'t read it ($code)';
+  }
+
+  @override
+  String get syncHealthOff => 'Off';
+
+  @override
+  String syncCounts(int count, int recent) {
+    return '$count synced, $recent this week';
+  }
+
+  @override
+  String syncLastArrived(String when) {
+    return 'latest $when';
+  }
+
+  @override
+  String get syncDisconnect => 'Disconnect Health Connect';
+
+  @override
+  String get syncDisconnectTitle => 'Disconnect Health Connect?';
+
+  @override
+  String get syncDisconnectBody =>
+      'Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept.';
+
+  @override
+  String get syncDisconnectKeep => 'Disconnect, keep the data';
+
+  @override
+  String get syncDisconnectDelete => 'Disconnect and delete it';
+
+  @override
+  String get syncDisconnected => 'Health Connect is disconnected.';
+
+  @override
+  String get syncWhySteps =>
+      'Your daily steps, for activity and the energy model';
+
+  @override
+  String get syncWhyExercise => 'Workouts, matched to the sessions you log';
+
+  @override
+  String get syncWhyTotalCalories =>
+      'Calories burned, to work out active calories';
+
+  @override
+  String get syncWhyActiveCalories =>
+      'Active calories, where an app shares them';
+
+  @override
+  String get syncWhyDistance => 'How far you walked or ran';
+
+  @override
+  String get syncWhyFloors => 'Floors climbed';
+
+  @override
+  String get syncWhyHeartRate => 'Daily heart rate, and heart rate in workouts';
+
+  @override
+  String get syncWhyRestingHeartRate =>
+      'Resting heart rate, a sign of fitness and recovery';
+
+  @override
+  String get syncWhyHeartRateVariability =>
+      'Heart rate variability, for recovery';
+
+  @override
+  String get syncWhyBloodPressure => 'Blood pressure readings';
+
+  @override
+  String get syncWhyOxygenSaturation => 'Blood oxygen';
+
+  @override
+  String get syncWhySleep => 'Sleep and its stages';
+
+  @override
+  String get syncWhyWeight => 'Weigh-ins from a connected scale';
+
+  @override
+  String get syncWhyBodyFat => 'Body fat from a connected scale';
+
+  @override
+  String get syncWhyBasalMetabolicRate =>
+      'Basal metabolic rate, to work out active calories';
+
+  @override
+  String get syncWhyLeanMass => 'Lean body mass from a connected scale';
+
+  @override
+  String get syncWhyRespiratoryRate => 'Breathing rate';
+
+  @override
+  String get syncWhyBodyTemperature => 'Body temperature';
+
+  @override
+  String get syncWhyVo2Max => 'VO2 max, an estimate of cardio fitness';
+
+  @override
+  String get syncWhyBloodGlucose => 'Blood glucose readings';
+
+  @override
+  String get syncWhyHydration => 'Water you log in other apps';
+
+  @override
+  String get syncRecentDays => 'Recent days';
+
+  @override
+  String get syncRecentDaysHint =>
+      'Tap a day to correct what the watch recorded. Corrections stay when it syncs again.';
+
+  @override
+  String syncDaySteps(String value) {
+    return '$value steps';
+  }
+
+  @override
+  String syncDayActive(String value) {
+    return '$value active kcal';
+  }
+
+  @override
+  String get syncDayAdjusted => 'adjusted';
+
+  @override
+  String adjustTitle(String date) {
+    return 'Adjust $date';
+  }
+
+  @override
+  String get adjustSteps => 'Steps';
+
+  @override
+  String get adjustActiveKcal => 'Active calories';
+
+  @override
+  String adjustInEffect(String value) {
+    return 'In effect: $value';
+  }
+
+  @override
+  String adjustFromWatch(String value) {
+    return 'From the watch: $value';
+  }
+
+  @override
+  String adjustLogged(String value) {
+    return 'Logged by hand: $value';
+  }
+
+  @override
+  String get adjustNothing => 'none';
+
+  @override
+  String get adjustModeReplace => 'Replace';
+
+  @override
+  String get adjustModeAdd => 'Add to it';
+
+  @override
+  String get adjustModeExclude => 'Ignore the watch';
+
+  @override
+  String get adjustValue => 'New value';
+
+  @override
+  String get adjustAmount => 'Amount to add';
+
+  @override
+  String get adjustReason => 'Reason';
+
+  @override
+  String get adjustReasonHint => 'For example, the watch was in the golf bag';
+
+  @override
+  String get adjustSave => 'Save';
+
+  @override
+  String get adjustYours => 'Your adjustments';
+
+  @override
+  String get adjustRemove => 'Remove';
+
+  @override
+  String adjustReplaced(String value, String reason) {
+    return 'Replaced with $value: $reason';
+  }
+
+  @override
+  String adjustAdded(String value, String reason) {
+    return 'Added $value: $reason';
+  }
+
+  @override
+  String adjustExcluded(String reason) {
+    return 'Watch value ignored: $reason';
+  }
+
+  @override
+  String get adjustValueNeeded => 'Enter a number';
+
+  @override
+  String get adjustReasonNeeded => 'Say why';
+
+  @override
+  String get adjustSaved => 'Adjusted. It stays when the watch syncs again.';
+
+  @override
+  String get adjustRemoved => 'Removed. The watch\'s value is back.';
 }

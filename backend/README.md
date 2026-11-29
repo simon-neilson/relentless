@@ -17,6 +17,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `history` | Changesets: every change to an entry keeps its before-and-after state. `/api/v1/history`, undo (`/api/v1/changesets/{id}/undo`) and putting a day, range or batch back as it was (`/api/v1/revert`, with a dry run), asking when later edits touched the same entries | FR-HIST-01 to FR-HIST-03, D15 |
 | `drafts` | Proposed entries from back-fills, imports and photos (`/api/v1/drafts`), reviewed day by day and saved as one changeset per commit | FR-BACK-03, FR-BACK-06 |
 | `coach.usage` | The monthly AI budget (warn at 80%, pause at 100%, from the `ai.monthlyBudgetAud` setting) and `GET /api/v1/usage`, spend by task. It reads the usage ledger through an interface shaped like M4's `ai.usage.UsageLedger`; until that lands, an in-memory stand-in costs calls with [`coach/model-prices.yml`](src/main/resources/coach/model-prices.yml) and forgets them on restart | FR-SET-04, FR-AI-05, §6.8 |
+| `sync` | Health Connect sync: `POST /api/v1/sync/health-connect` (idempotent batches from the phone), `GET /api/v1/sync/status`, `PATCH /api/v1/sync/types/{key}`, `DELETE /api/v1/sync/health-connect`. The data-type registry is [`sync/health-connect-types.yml`](src/main/resources/sync/health-connect-types.yml). See below | FR-DEV-01 to FR-DEV-09, FR-HIST-04 |
 | `library` | Your usual foods (per 100 g, 100 ml, piece or serving), meal templates and habitual activities, at `/api/v1/library`. Tapping one logs it with no AI call, scaled in code. Also the one-tap chips, suggestions to save what you log often, and the estimate cache of confirmed estimates | FR-FOOD-05, FR-FOOD-09, FR-ACT-04 |
 | `assistant` | The universal input's tools for Claude: logging, correcting, deleting, undo, revert (confirmed first), overrides, the library, settings and context proposals (confirmed first), back-fill drafts and the person's typical day | FR-NLI-02, FR-NLI-03, FR-NLI-06, FR-BACK-03, FR-BACK-04 |
 | `imports` | Bulk back-load (`/api/v1/imports`): CSV, XLSX or text up to 10 MB, parsed in memory, with only the rows kept. The old Diet sheet is recognised from its headers; otherwise Claude proposes a mapping (`import_map`). Days come in as daily totals (no AI) or itemised by Claude in the background, with the cost shown first. Either way the result is a draft, and rows already imported are skipped by their `sourceRef` | FR-BACK-06 |
@@ -63,6 +64,22 @@ Every write to an entry goes through `EntryService`, which opens a changeset (`C
 - **Overrides** (`/api/v1/overrides`) replace, top up or exclude a device value, and are changesets too. `GET /api/v1/effective` gives each day's steps and active calories after them: the override if there is one, otherwise the device value, otherwise the logged value (FR-HIST-04).
 
 Another feature's entities can join the history by providing a `RevisionStore` bean.
+
+### How device data comes in (`sync`)
+
+The phone reads Health Connect and sends batches. Each record is matched on its Health Connect id in `external_ref`: an unchanged version is skipped, a changed one updates what it became **in place** (so overrides pointing at it survive), and a deletion deletes it. Daily totals (steps, calories, distance, floors) come from Health Connect's own aggregates, which remove overlap between apps, keyed by type and date.
+
+- **Steps, calories, distance, floors** become one device activity entry per day. Active calories are total minus basal where no app shares them (`ActiveEnergy`): the BMR record in force, else the engine's Estimated BMR. The working goes in the entry's assumptions.
+- **Exercise** that overlaps a logged workout for at least half of the shorter one attaches to it (`OverlapRules.sameSession`); otherwise it's an activity entry.
+- **Measurements** that match one logged by hand (same type, within the registry's tolerance, within `sync.measurementMergeMinutes`) merge with it instead of adding a second reading.
+- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample` (raw samples kept for `sync.hrRawRetentionDays`).
+- A day's **effective** steps and active calories come from M4's `OverrideService.effective`, which applies overrides (FR-HIST-04) to the device entries.
+- `DeviceSummaryService` gives daily sleep, heart-rate and hourly-steps summaries (`GET /api/v1/sync/daily`).
+- `GetSyncStatusTool` is the `get_sync_status()` tool contract for the coach.
+
+Device entries are written through `EntryService` (`LoggedEntries`), so they get source `HEALTH_CONNECT`, provenance precise and the app and device they came from. A batch's entry changes go in together, as a few changesets with origin sync, and its sleep sessions as one more (`SleepRevisionStore`), so a sync can be undone from the history. Entries have no columns for total calories, floors or how active calories were worked out, so those go in the entry's assumptions. `RegistryCheck` stops start-up if the registry names a measurement type `logging/measurement-types.yml` doesn't have.
+
+Workouts (M7) and Estimated BMR (M6) are reached through the small interfaces in `sync/seams`, each with a stand-in tagged `INTEGRATION(Mx)` to replace with the real one. Tests use an in-memory stand-in for workouts (`src/test/.../sync/FakeWorkouts`); everything else is real.
 
 ### How the engine gets its data
 
