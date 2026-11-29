@@ -64,7 +64,21 @@ Every change to the app that's merged is built by GitHub and published as `relen
    - **Install unknown apps.** Tap **Settings** on the prompt and turn on **Allow from this source** for Chrome (or for whichever app opened the file).
    - **Play Protect.** If it offers to scan the app, let it. If it says the developer is unknown, tap **More details → Install anyway**.
 5. Tap **Install**, then **Open**.
-6. The app asks for an invite code to create your account. Tell me when you're there: making one needs your OK ([backend/README.md](../backend/README.md), "First deploy: the owner's account").
+6. Tap through the welcome tour (or **Skip**), then **Get started**. If you already made an account, tap **I already have an account** and sign in instead.
+
+**Your invite code (the first time only)**
+
+Creating an account needs an invite code. It's made on the Mac, against the live database, so tell me in the chat and I'll start it in your Terminal panel once you say yes. Or paste these yourself, from the `backend` folder; `gcloud` must be signed in:
+
+```bash
+./mvnw -q package -DskipTests
+```
+
+```bash
+DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --project=relentless-prod-4f56)" java -jar target/relentless-api.jar --mint-invite
+```
+
+It prints the code once, and nowhere else keeps it. The code works once, for 7 days. Type it into the app with your email and a password of at least 12 characters.
 
 **Updating**
 
