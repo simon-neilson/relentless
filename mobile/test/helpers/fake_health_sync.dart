@@ -144,6 +144,8 @@ class FakeSyncBackend implements SyncBackend {
   List<TypeStatus> types;
   int historyDays;
   int retentionDays = 30;
+  List<String> syncedMeasurementTypes = const [];
+  bool statusFails = false;
   final sent = <SyncBatchRequest>[];
   Object? failWith;
 
@@ -170,13 +172,16 @@ class FakeSyncBackend implements SyncBackend {
   ];
 
   @override
-  Future<SyncStatus> status() async => SyncStatus(
-    types: types,
-    historyDays: historyDays,
-    hrRawRetentionDays: retentionDays,
-    backgroundIntervalMinutes: 60,
-    syncedMeasurementTypes: const [],
-  );
+  Future<SyncStatus> status() async {
+    if (statusFails) throw StateError('offline');
+    return SyncStatus(
+      types: types,
+      historyDays: historyDays,
+      hrRawRetentionDays: retentionDays,
+      backgroundIntervalMinutes: 60,
+      syncedMeasurementTypes: syncedMeasurementTypes,
+    );
+  }
 
   @override
   Future<SyncBatchResponse> send(SyncBatchRequest batch) async {

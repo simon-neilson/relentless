@@ -20,14 +20,6 @@ final syncStatusProvider = FutureProvider.autoDispose<SyncStatus>(
   (ref) => ref.watch(syncBackendProvider).status(),
 );
 
-/// Measurement types that arrive from a device, so they need no reminder
-/// (FR-DEV-09). INTEGRATION(M9): measurement reminders skip these.
-final syncedMeasurementTypesProvider = FutureProvider.autoDispose<Set<String>>(
-  (ref) async => {
-    ...?(await ref.watch(syncStatusProvider.future)).syncedMeasurementTypes,
-  },
-);
-
 /// The phone's side of Health Connect: whether it's connected, and the sync in
 /// progress, if any.
 class HealthSyncState {
