@@ -180,6 +180,35 @@
         },
         "type": "object"
       },
+      "BmrView": {
+        "properties": {
+          "coverage": {
+            "format": "double",
+            "type": "number"
+          },
+          "leaningOnPrior": {
+            "type": "boolean"
+          },
+          "lowConfidence": {
+            "type": "boolean"
+          },
+          "startingEstimate": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "BudgetStatus": {
         "properties": {
           "limitAud": {
@@ -282,6 +311,195 @@
             "format": "uuid",
             "type": [
               "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ChartCoverage": {
+        "properties": {
+          "intake": {
+            "format": "double",
+            "type": "number"
+          },
+          "waist": {
+            "format": "double",
+            "type": "number"
+          },
+          "weight": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ChartDay": {
+        "properties": {
+          "balance": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "balanceSmoothed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bmr": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bmrLeaningOnPrior": {
+            "type": "boolean"
+          },
+          "bmrLowConfidence": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "logged": {
+            "type": "boolean"
+          },
+          "reconstructed": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNLOGGED",
+              "RECONSTRUCTED"
+            ],
+            "type": "string"
+          },
+          "waist": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "waistNewLow": {
+            "type": "boolean"
+          },
+          "waistTrend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weight": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weightNewLow": {
+            "type": "boolean"
+          },
+          "weightTrend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ChartResponse": {
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/ChartCoverage"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ChartDay"
+            },
+            "type": "array"
+          },
+          "params": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "paramsHash": {
+            "type": "string"
+          },
+          "startBmr": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ChartSummary"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetView"
+            },
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowView"
+          }
+        },
+        "type": "object"
+      },
+      "ChartSummary": {
+        "properties": {
+          "balanceSmoothed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bmr": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "waistChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "waistTrend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weightChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weightTrend": {
+            "format": "double",
+            "type": [
+              "number",
               "null"
             ]
           }
@@ -605,6 +823,87 @@
           "unit",
           "valueKind"
         ],
+        "type": "object"
+      },
+      "DayResponse": {
+        "properties": {
+          "activeKcal": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "activeSource": {
+            "type": "string"
+          },
+          "balance": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "balanceSmoothed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "estimatedBmr": {
+            "$ref": "#/components/schemas/BmrView"
+          },
+          "intake": {
+            "$ref": "#/components/schemas/Nutrition",
+            "type": "null"
+          },
+          "out": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "paramsHash": {
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNLOGGED",
+              "RECONSTRUCTED"
+            ],
+            "type": "string"
+          },
+          "steps": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetView"
+            },
+            "type": "array"
+          },
+          "waist": {
+            "$ref": "#/components/schemas/MeasureView"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/MeasureView"
+          }
+        },
         "type": "object"
       },
       "DaySummary": {
@@ -1417,6 +1716,84 @@
         },
         "type": "object"
       },
+      "Explanation": {
+        "properties": {
+          "coverage": {
+            "format": "double",
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "daysUsed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "figure": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/InputDay"
+            },
+            "type": "array"
+          },
+          "label": {
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "paramsHash": {
+            "type": "string"
+          },
+          "provenanceMix": {
+            "$ref": "#/components/schemas/Mix"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingUsed"
+            },
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowView"
+          },
+          "worked": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ExportBundle": {
         "properties": {
           "exportedAt": {
@@ -1603,6 +1980,69 @@
         ],
         "type": "object"
       },
+      "InputDay": {
+        "properties": {
+          "active": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "counted": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "intake": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNLOGGED",
+              "RECONSTRUCTED"
+            ],
+            "type": "string"
+          },
+          "trend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weighIn": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weight": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "ItemChange": {
         "properties": {
           "entry": {
@@ -1682,6 +2122,38 @@
           "email",
           "password"
         ],
+        "type": "object"
+      },
+      "MeasureView": {
+        "properties": {
+          "readOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "MeasurementFields": {
@@ -1871,6 +2343,23 @@
         ],
         "type": "object"
       },
+      "Mix": {
+        "properties": {
+          "estimated": {
+            "format": "double",
+            "type": "number"
+          },
+          "precise": {
+            "format": "double",
+            "type": "number"
+          },
+          "reconstructed": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "MuscleAssignment": {
         "properties": {
           "muscleId": {
@@ -1940,6 +2429,60 @@
           },
           "name": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Nutrition": {
+        "properties": {
+          "alcoholStd": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fatG": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kcal": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "proteinG": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -2064,6 +2607,25 @@
               "$ref": "#/components/schemas/OverrideView"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Point": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "reconstructed": {
+            "type": "boolean"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
           }
         },
         "type": "object"
@@ -2558,6 +3120,18 @@
         ],
         "type": "object"
       },
+      "SettingUsed": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "value": {}
+        },
+        "type": "object"
+      },
       "SettingValue": {
         "properties": {
           "choices": {
@@ -2623,6 +3197,107 @@
         },
         "type": "object"
       },
+      "StatResponse": {
+        "properties": {
+          "aggregation": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "coverage": {
+            "format": "double",
+            "type": "number"
+          },
+          "daysUsed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "paramsHash": {
+            "type": "string"
+          },
+          "provenanceMix": {
+            "$ref": "#/components/schemas/Mix"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowView"
+          }
+        },
+        "type": "object"
+      },
+      "Step": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "TargetView": {
+        "properties": {
+          "comparator": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "TaskSpend": {
         "properties": {
           "averageLatencyMs": {
@@ -2672,6 +3347,113 @@
           },
           "tokenType": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TrendPoint": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "newHigh": {
+            "type": "boolean"
+          },
+          "newLow": {
+            "type": "boolean"
+          },
+          "trend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "TrendResponse": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "change": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "coverage": {
+            "format": "double",
+            "type": "number"
+          },
+          "daysUsed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "highest": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "latest": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lowest": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "metric": {
+            "type": "string"
+          },
+          "paramsHash": {
+            "type": "string"
+          },
+          "provenanceMix": {
+            "$ref": "#/components/schemas/Mix"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "type": "array"
+          },
+          "slopePerWeek": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowView"
           }
         },
         "type": "object"
@@ -2964,6 +3746,26 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "WindowView": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "spec": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
           }
         },
         "type": "object"
@@ -5070,6 +5872,241 @@
         ]
       }
     },
+    "/api/v1/stats": {
+      "get": {
+        "description": "Null when there's no data, never zero. Every figure reports coverage, provenance mix and the engine parameter set it used.",
+        "operationId": "getStat",
+        "parameters": [
+          {
+            "description": "Such as intake.kcal, weight.trend, measurement.waist, bmr.estimate",
+            "in": "query",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+            "in": "query",
+            "name": "window",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "sum, mean, median, min, max, count, first, last, delta, perWeek or slope",
+            "in": "query",
+            "name": "aggregation",
+            "required": false,
+            "schema": {
+              "default": "mean",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include the daily values",
+            "in": "query",
+            "name": "series",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One figure for a metric over a window",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/days/{date}": {
+      "get": {
+        "operationId": "getDayStats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A day's energy in, active burn, Estimated BMR and balance",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/explain": {
+      "get": {
+        "description": "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).",
+        "operationId": "explainStat",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "figure",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The day of the figure; today when left out",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "aggregation",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Show the working for a calculated figure",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/trends": {
+      "get": {
+        "operationId": "getTrend",
+        "parameters": [
+          {
+            "description": "Such as weight.trend, measurement.waist or intake.kcal",
+            "in": "query",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+            "in": "query",
+            "name": "window",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A metric's daily values and trend over a window, with new lows and highs",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/trends/body-energy": {
+      "get": {
+        "operationId": "getBodyEnergyChart",
+        "parameters": [
+          {
+            "description": "last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The body and energy chart: weight and waist with trends, daily and smoothed deficit, Estimated BMR, the Start BMR line and targets (FR-TRD-05)",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
     "/api/v1/usage": {
       "get": {
         "description": "Calls, average latency, estimated cost, escalations and reused estimates for each task, plus where this month's budget stands.",
@@ -5159,6 +6196,10 @@
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",
       "name": "Settings"
+    },
+    {
+      "description": "Calculated figures, trends and Show the working (SPEC §5, FR-TRD)",
+      "name": "Stats"
     },
     {
       "description": "AI spend by task, and the monthly budget (FR-SET-04, FR-AI-05)",

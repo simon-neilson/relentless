@@ -16,6 +16,7 @@ import 'exports.dart'
         OverridesClient,
         PrivacyClient,
         SettingsClient,
+        StatsClient,
         TrainingClient,
         UsageClient;
 
@@ -48,6 +49,7 @@ final class RelentlessApi {
   );
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.StatsClient stats = clients.StatsClient(_client);
   late final clients.TrainingClient training = clients.TrainingClient(_client);
   late final clients.UsageClient usage = clients.UsageClient(_client);
 }
