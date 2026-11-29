@@ -734,5 +734,8 @@
   "measurementEquivalentBody": "Turn on if only the wording changed, so values before and after can be compared.",
   "measurementEquivalentShort": "compares with the one before",
   "measurementHistoryTitle": "{name}: versions",
-  "@measurementHistoryTitle": {"placeholders": {"name": {"type": "String"}}}
+  "@measurementHistoryTitle": {"placeholders": {"name": {"type": "String"}}},
+  "quickLogOpen": "Tell the coach",
+  "quickLogTitle": "Tell the coach",
+  "quickLogOpenInLog": "Open in Log"
 }

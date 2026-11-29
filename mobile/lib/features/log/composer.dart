@@ -12,11 +12,11 @@ class Composer extends StatelessWidget {
   const Composer({
     super.key,
     required this.controller,
-    required this.dayLabel,
-    required this.backDated,
-    required this.onPickDay,
+    this.dayLabel = '',
+    this.backDated = false,
+    this.onPickDay,
     required this.onSend,
-    required this.onFavourite,
+    this.onFavourite,
     this.sending = false,
     this.mic,
     this.focusNode,
@@ -31,9 +31,12 @@ class Composer extends StatelessWidget {
   /// The day isn't today, so the chip stands out.
   final bool backDated;
 
-  final VoidCallback onPickDay;
+  /// The date chip; without it, there's no chip.
+  final VoidCallback? onPickDay;
   final ValueChanged<String> onSend;
-  final ValueChanged<Favourite> onFavourite;
+
+  /// The favourites; without it, there are none.
+  final ValueChanged<Favourite>? onFavourite;
 
   /// The coach is working on the last message.
   final bool sending;
@@ -62,19 +65,25 @@ class Composer extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const SizedBox(width: TokenLayout.screenPaddingX),
-                _DayChip(
-                  label: dayLabel,
-                  highlighted: backDated,
-                  semanticLabel: l10n.logDayChipSemantics(dayLabel),
-                  onTap: onPickDay,
-                ),
-                Expanded(child: FavouritesRow(onTap: onFavourite)),
-              ],
-            ),
-            const SizedBox(height: TokenSpace.s8),
+            if (onPickDay != null || onFavourite != null) ...[
+              Row(
+                children: [
+                  const SizedBox(width: TokenLayout.screenPaddingX),
+                  if (onPickDay case final onPickDay?)
+                    _DayChip(
+                      label: dayLabel,
+                      highlighted: backDated,
+                      semanticLabel: l10n.logDayChipSemantics(dayLabel),
+                      onTap: onPickDay,
+                    ),
+                  if (onFavourite case final onFavourite?)
+                    Expanded(child: FavouritesRow(onTap: onFavourite))
+                  else
+                    const Spacer(),
+                ],
+              ),
+              const SizedBox(height: TokenSpace.s8),
+            ],
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: TokenLayout.screenPaddingX,

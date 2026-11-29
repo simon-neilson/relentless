@@ -1,0 +1,141 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:relentless/features/log/log_screen.dart';
+import 'package:relentless/features/log/universal_input.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_log_backend.dart';
+import 'log_test_helpers.dart';
+
+void main() {
+  const messages =
+      'POST /api/v1/conversations/${FakeLogBackend.conversationId}/messages';
+  final on = [universalInputEnabledProvider.overrideWithValue(true)];
+
+  Future<void> tell(WidgetTester tester, String text) async {
+    await tester.tap(find.byTooltip('Tell the coach'));
+    await tester.settle();
+    expect(find.byType(QuickLogSheet), findsOneWidget);
+    await tester.say(text);
+  }
+
+  group('type or talk on every screen (FR-NLI-01, FR-NLI-04)', () {
+    testWidgets('is off until its switch is on', (tester) async {
+      await startApp(tester);
+
+      expect(find.byTooltip('Tell the coach'), findsNothing);
+    });
+
+    testWidgets('floats over other tabs, but not Log, which has its own', (
+      tester,
+    ) async {
+      await startApp(tester, overrides: on);
+      expect(find.byTooltip('Tell the coach'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
+      await tester.settle();
+      expect(find.byTooltip('Tell the coach'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Train, tab 3 of 5'));
+      await tester.settle();
+      expect(find.byTooltip('Tell the coach'), findsOneWidget);
+    });
+
+    testWidgets('sends with the tab as context and shows the card inline', (
+      tester,
+    ) async {
+      final log = await startApp(tester, overrides: on);
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Flat white', kcal: 120)]),
+        FakeLogBackend.text('Logged a flat white.'),
+      ];
+
+      await tell(tester, 'flat white');
+
+      expect((log.backend.sentTo(messages).single.body! as Json)['screen'], {
+        'screen': 'today',
+        'date': '2026-11-29',
+      });
+      expect(find.text('Logged a flat white.'), findsOneWidget);
+      expect(find.text('120 kcal'), findsOneWidget);
+      // Undo on the card, and on the sheet's own toast.
+      expect(find.bySemanticsLabel('Undo'), findsWidgets);
+      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Undo').first);
+      await tester.settle();
+      expect(log.undone, hasLength(1));
+    });
+
+    testWidgets('a question is answered in the sheet', (tester) async {
+      final log = await startApp(tester, overrides: on);
+      log.onMessage = (_, _) => [log.question('yes_no', 'Was it a large?')];
+      log.onAnswer = (_) => [FakeLogBackend.text('Large it is.')];
+
+      await tell(tester, 'flat white');
+      await tester.tap(find.text('Yes'));
+      await tester.settle();
+
+      expect(find.text('Large it is.'), findsOneWidget);
+    });
+
+    testWidgets('on the day view, the day goes with it', (tester) async {
+      final log = await startApp(
+        tester,
+        overrides: on,
+        prepare: (log) =>
+            log.serveDays(DateTime(2026, 11, 20), DateTime(2026, 11, 29)),
+      );
+      await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
+      await tester.settle();
+      await tester.tap(
+        find.bySemanticsLabel('Logging to Today. Change the day'),
+      );
+      await tester.settle();
+      await tester.tap(find.text('See Today'));
+      await tester.settle();
+      await tester.tap(find.byTooltip('Day before'));
+      await tester.settle();
+
+      // The day screen is over the Log tab, so the button shows.
+      await tell(tester, 'add a latte');
+
+      expect((log.backend.sentTo(messages).single.body! as Json)['screen'], {
+        'screen': 'day',
+        'date': '2026-11-28',
+      });
+    });
+
+    testWidgets('Open in Log goes to the full chat', (tester) async {
+      final log = await startApp(tester, overrides: on);
+      log.onMessage = (_, _) => [FakeLogBackend.text('Noted.')];
+      await tell(tester, 'a banana');
+
+      await tester.tap(find.text('Open in Log'));
+      await tester.settle();
+
+      expect(find.byType(QuickLogSheet), findsNothing);
+      expect(find.byType(LogScreen), findsOneWidget);
+      expect(find.text('a banana'), findsOneWidget);
+      expect(find.text('Noted.'), findsOneWidget);
+    });
+  });
+
+  test('screen context names the screen, with its day', () {
+    DateTime now() => DateTime(2026, 11, 29, 10);
+    expect(screenContext('/train', now), {
+      'screen': 'train',
+      'date': '2026-11-29',
+    });
+    expect(screenContext('/log/day/2026-11-20', now), {
+      'screen': 'day',
+      'date': '2026-11-20',
+    });
+    expect(screenContext('/log/day/2026-11-20/history', now), {
+      'screen': 'history',
+      'date': '2026-11-20',
+    });
+    expect(screenContext('/profile/coach/abc', now)['screen'], 'your_coach');
+    expect(screenContext('/settings', now)['screen'], 'settings');
+  });
+}

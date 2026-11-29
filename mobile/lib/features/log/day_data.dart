@@ -16,6 +16,20 @@ class EntriesChanged extends Notifier<int> {
   void changed() => state++;
 }
 
+/// The day the day view is showing, as you swipe; null when it's closed.
+/// The type-or-talk sheet sends it as screen context (FR-NLI-04).
+final shownDayProvider = NotifierProvider<ShownDay, DateTime?>(ShownDay.new);
+
+class ShownDay extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+
+  void show(DateTime? day) {
+    // The day view tells it after a frame, by which time the app may be gone.
+    if (ref.mounted) state = day;
+  }
+}
+
 /// A day and everything logged on it (`GET /days/{date}`).
 final dayProvider = FutureProvider.autoDispose.family<DayView, String>((
   ref,
