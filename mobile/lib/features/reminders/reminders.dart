@@ -11,6 +11,7 @@ import '../../routing/app_router.dart';
 import '../auth/session.dart';
 import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
+import '../log/day_data.dart';
 import '../profile/profile_setup.dart';
 import 'notification_gateway.dart';
 import 'reminder_facts.dart';
@@ -85,7 +86,8 @@ class Reminders {
       ..listen(_remindersActiveProvider, (_, _) {
         if (_started) refresh().ignore();
       })
-      ..listen(reminderSettingsProvider, (_, _) => _reapply().ignore());
+      ..listen(reminderSettingsProvider, (_, _) => _reapply().ignore())
+      ..listen(entriesChangedProvider, (_, _) => entriesChanged().ignore());
     _lifecycle = AppLifecycleListener(onResume: _resumed);
   }
 
@@ -145,11 +147,10 @@ class Reminders {
   }
 
   /// Works the measurement and unlogged-day reminders out again, after
-  /// entries have been logged, changed or deleted.
-  ///
-  /// INTEGRATION(M4): call this after a log, an undo or a back-fill is saved,
-  /// so a measurement logged today moves that reminder to tomorrow and a
-  /// back-filled day stops the unlogged-day prompt.
+  /// entries have been logged, changed or deleted: a measurement logged today
+  /// moves that reminder to tomorrow, and a back-filled day stops the
+  /// unlogged-day prompt. It runs whenever [entriesChangedProvider] counts a
+  /// change, which a log, an undo, a revert and a committed back-fill all do.
   Future<void> entriesChanged() => _enqueue(() async {
     if (!_active) return;
     await _loadFacts();

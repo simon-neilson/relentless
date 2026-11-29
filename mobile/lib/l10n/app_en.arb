@@ -1817,6 +1817,7 @@
   "@gapsDays": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "gapsDismiss": "Not now",
   "gapsPrefill": "Roughly: ",
+  "logMeasurementPrefill": "Measurements today: ",
   "gapsRunPrefill": "From {from} to {to}, ",
   "@gapsRunPrefill": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "importsTitle": "Import a file",

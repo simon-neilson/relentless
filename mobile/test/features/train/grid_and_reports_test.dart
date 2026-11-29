@@ -1,7 +1,11 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:relentless/features/train/block_grid_screen.dart';
 import 'package:relentless/features/train/body_map.dart';
 import 'package:relentless/features/train/reports_screen.dart';
+import 'package:relentless/features/train/train_screen.dart';
+import 'package:relentless/routing/app_routes.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -75,4 +79,22 @@ void main() {
       expect(find.text('3 weeks'), findsOneWidget);
     },
   );
+
+  testWidgets('exercise history opens Reports at that exercise, matched by '
+      'name', (tester) async {
+    await openTrain(tester);
+    GoRouter.of(tester.element(find.byType(TrainScreen)))
+        .go(AppRoutes.trainExerciseHistory('bulgarian split squats (smith)'));
+    await tester.settle();
+
+    expect(find.byType(ReportsScreen), findsOneWidget);
+    final picker = find.byType(DropdownButtonFormField<String>);
+    expect(
+      find.descendant(
+        of: picker,
+        matching: find.text('Bulgarian Split Squats (smith)'),
+      ),
+      findsOneWidget,
+    );
+  });
 }

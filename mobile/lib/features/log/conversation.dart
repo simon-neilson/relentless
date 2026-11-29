@@ -15,9 +15,8 @@ import '../../api/generated/relentless_api.dart';
 /// The generated client can't stream (Server-Sent Events), and it couldn't
 /// read the free-form JSON fields (`MessageRequest.screen`,
 /// `AnswerRequest.value`, `Applied.detail`, `Question.preview`) until #46
-/// typed them as `JsonNode`. The JSON calls could move to it now.
-// INTEGRATION(M4): move open, send and answer to the generated
-// ConversationsClient; keep the streaming calls here.
+/// typed them as `JsonNode`. The JSON calls stay here too, so one set of
+/// models ([Turn], [CoachEvent]) reads both the streamed and the plain replies.
 class ConversationApi {
   ConversationApi(this._dio);
 

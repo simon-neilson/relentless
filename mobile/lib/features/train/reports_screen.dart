@@ -43,7 +43,11 @@ final _sessionReportProvider = FutureProvider.autoDispose<SessionReport>(
 /// Training reports (FR-TRN-17 to FR-TRN-19): by exercise, by muscle or group
 /// with the body map, and by session and block.
 class ReportsScreen extends StatelessWidget {
-  const ReportsScreen({super.key});
+  const ReportsScreen({super.key, this.exercise});
+
+  /// The exercise to show first: its id, name or an alias, as the coach's
+  /// `navigate` gives it (FR-NLI-02). The first exercise if none matches.
+  final String? exercise;
 
   @override
   Widget build(BuildContext context) {
@@ -68,8 +72,12 @@ class ReportsScreen extends StatelessWidget {
               ],
             ),
           ),
-          body: const TabBarView(
-            children: [_ExerciseTab(), _MuscleTab(), _SessionTab()],
+          body: TabBarView(
+            children: [
+              _ExerciseTab(initial: exercise),
+              const _MuscleTab(),
+              const _SessionTab(),
+            ],
           ),
         ),
       ),
@@ -105,7 +113,9 @@ final _muted = TokenText.caption.copyWith(
 );
 
 class _ExerciseTab extends ConsumerStatefulWidget {
-  const _ExerciseTab();
+  const _ExerciseTab({this.initial});
+
+  final String? initial;
 
   @override
   ConsumerState<_ExerciseTab> createState() => _ExerciseTabState();
@@ -124,7 +134,7 @@ class _ExerciseTabState extends ConsumerState<_ExerciseTab> {
       if (all.isEmpty) {
         return Center(child: Text(l10n.trainNoExercises, style: _muted));
       }
-      final id = _id ?? all.first.id!;
+      final id = _id ?? matching(all, widget.initial)?.id ?? all.first.id!;
       final report = ref.watch(_exerciseReportProvider(id));
       return ListView(
         padding: const EdgeInsets.all(16),
@@ -568,4 +578,21 @@ class _LinesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinesPainter old) => old.series != series;
+}
+
+/// The exercise [wanted] names: by id, or by name or alias in any case.
+@visibleForTesting
+ExerciseItem? matching(List<ExerciseItem> all, String? wanted) {
+  final key = wanted?.trim().toLowerCase();
+  if (key == null || key.isEmpty) return null;
+  for (final exercise in all) {
+    if (exercise.id == wanted) return exercise;
+  }
+  for (final exercise in all) {
+    if (exercise.name?.toLowerCase() == key ||
+        (exercise.aliases ?? const []).any((a) => a.toLowerCase() == key)) {
+      return exercise;
+    }
+  }
+  return null;
 }

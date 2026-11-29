@@ -131,14 +131,14 @@ Tests: an assistant context edit appears as a proposal, and accepting it writes 
 
 | ✓ | Where | Owner | What to wire |
 |---|---|---|---|
-| [ ] | `mobile/lib/features/log/conversation.dart:19` | M4 | Move `open`, `send` and `answer` to the generated `ConversationsClient`; streaming stays hand-written |
-| [ ] | `mobile/lib/features/log/log_navigation.dart:37` | M7 | The assistant's `navigate` target `exercise_history` opens Train's exercise history |
-| [ ] | `mobile/lib/features/log/log_navigation.dart:37` | M8 | Target `usage` opens the usage screen |
-| [ ] | `mobile/lib/features/reminders/reminder_spec.dart:33` | M8 | The morning reminder opens the briefing screen |
-| [ ] | `mobile/lib/features/reminders/reminder_spec.dart:37` | M4 | The measurement reminder opens the quick measurement form, the unlogged-day prompt opens the back-fill |
-| [ ] | `mobile/lib/features/reminders/reminders.dart:150` | M4 | Call `remindersProvider.entriesChanged()` after a log, an undo or a back-fill is saved |
-| [ ] | `mobile/lib/features/coaching/coach_output_view.dart:135` (#94) | M6 | `ChartEmbed` draws M6's body and energy chart over the marker's dates |
-| [ ] | `backend/.../sync/SyncApi.java:205` | M9 | Already wired: `reminder_facts.dart` uses `HealthSyncedMeasurements` (`syncedMeasurementTypes`). Remove the tag; `UnwiredDeviceSyncedMeasurements` stays as a test double |
+| [x] | `mobile/lib/features/log/conversation.dart:19` | M4 | **Kept by hand**: the streamed calls can't use the generated client, and the plain ones share their models (`Turn`, `CoachEvent`), so one set reads both. The comment says why; no tag |
+| [x] | `mobile/lib/features/log/log_navigation.dart:37` | M7 | `exercise_history` opens Reports on the Exercise tab, at the named exercise (`/training/reports?exercise=`), matched by id, name or alias |
+| [x] | `mobile/lib/features/log/log_navigation.dart:37` | M8 | Already on main (#94) |
+| [x] | `mobile/lib/features/reminders/reminder_spec.dart:33` | M8 | Already on main (#94): the briefing is the top of the Coach tab |
+| [x] | `mobile/lib/features/reminders/reminder_spec.dart:37` | M4 | `/log?start=measurement` opens Log with the composer started (there's no separate measurement form: measurements are logged by typing); `/log?start=backfill` offers to fill in the newest unlogged day or run of days |
+| [x] | `mobile/lib/features/reminders/reminders.dart:150` | M4 | Reminders listen to `entriesChangedProvider`, which every log, undo, revert and draft commit already bumps |
+| [x] | `mobile/lib/features/coaching/coach_output_view.dart:135` (#94) | M6 | Already on main (#94) |
+| [x] | `backend/.../sync/SyncApi.java:205` | M9 | Already wired: `reminder_facts.dart` uses `syncedMeasurementTypes`. Tag removed |
 
 Also from the PR bodies, not tagged:
 - Today's coach card (FR-TRD-01), reusing `CoachOutputView` and `todayBriefingProvider` (#94, #96).

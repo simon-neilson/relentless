@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/app.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
+import 'package:relentless/features/log/day_data.dart';
 import 'package:relentless/features/lock/lock_screen.dart';
 import 'package:relentless/features/reminders/reminder_scheduler.dart';
 import 'package:relentless/features/reminders/reminder_spec.dart';
-import 'package:relentless/features/reminders/reminders.dart';
 import 'package:relentless/features/settings/settings_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/ui/bottom_nav.dart';
@@ -433,7 +433,7 @@ void main() {
       expect(prompt.showOnLockScreen, isTrue);
     });
 
-    testWidgets('logging moves them on (via entriesChanged)', (tester) async {
+    testWidgets('logging anywhere in the app moves them on', (tester) async {
       final notifications = FakeNotificationGateway();
       final backend = FakeBackend()..measurement('waist', 'Waist', daysAgo(2));
       backend.profile['createdAt'] = '2026-01-01T00:00:00Z';
@@ -449,8 +449,8 @@ void main() {
       backend
         ..measurement('waist', 'Waist', today)
         ..unloggedDates.clear();
-      // Not awaited: the test's clock is fake, so the settle drives it.
-      container.read(remindersProvider).entriesChanged().ignore();
+      // What a log, an undo or a committed back-fill does.
+      container.read(entriesChangedProvider.notifier).changed();
       await tester.settle();
 
       expect(notifications.scheduled.keys, [morning, evening, measurements]);
@@ -541,6 +541,35 @@ void main() {
       await tester.skipSplash();
 
       expect(currentTab(tester), AppTab.log);
+    });
+
+    testWidgets('the measurement one readies the log for them', (tester) async {
+      final notifications = FakeNotificationGateway();
+      await tester.pumpApp(notifications: notifications);
+      await tester.skipSplash();
+
+      notifications.tap('measurements');
+      await tester.settle();
+
+      expect(currentTab(tester), AppTab.log);
+      expect(find.text('Measurements today: '), findsOneWidget);
+    });
+
+    testWidgets('the unlogged-day one offers to fill the day in, from a cold '
+        'start too', (tester) async {
+      final yesterday = DateUtils.dateOnly(DateTime.now())
+          .subtract(const Duration(days: 1));
+      final backend = FakeBackend()
+        ..unloggedDates.add(yesterday.toIso8601String().substring(0, 10));
+      await tester.pumpApp(
+        backend: backend,
+        notifications: FakeNotificationGateway(launchedBy: 'unlogged'),
+      );
+      await tester.skipSplash();
+      await tester.settle();
+
+      expect(currentTab(tester), AppTab.log);
+      expect(find.text('Roughly: '), findsOneWidget);
     });
 
     testWidgets("a notification that isn't a reminder goes nowhere", (

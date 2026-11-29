@@ -33,10 +33,8 @@ enum ReminderKind {
     // Today's briefing is the top of the Coach tab.
     ReminderKind.morning => AppRoutes.coach,
     ReminderKind.evening => AppRoutes.log,
-    // INTEGRATION(M4): open the quick measurement form, and the back-fill
-    // for unlogged days, once Log has routes for them.
-    ReminderKind.measurements => AppRoutes.log,
-    ReminderKind.unlogged => AppRoutes.log,
+    ReminderKind.measurements => AppRoutes.logStart(LogStart.measurement),
+    ReminderKind.unlogged => AppRoutes.logStart(LogStart.backfill),
   };
 
   /// The kind a notification's payload names, or null if it isn't one of ours.

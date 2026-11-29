@@ -143,8 +143,8 @@ void main() {
   test('the morning reminder opens the briefing, the evening one the log', () {
     expect(ReminderKind.morning.route, AppRoutes.coach);
     expect(ReminderKind.evening.route, AppRoutes.log);
-    expect(ReminderKind.measurements.route, AppRoutes.log);
-    expect(ReminderKind.unlogged.route, AppRoutes.log);
+    expect(ReminderKind.measurements.route, '/log?start=measurement');
+    expect(ReminderKind.unlogged.route, '/log?start=backfill');
     expect(ReminderKind.fromPayload('evening'), ReminderKind.evening);
     expect(ReminderKind.fromPayload('something else'), isNull);
     expect(ReminderKind.fromPayload(null), isNull);

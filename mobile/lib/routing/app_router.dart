@@ -113,9 +113,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 else
                   GoRoute(
                     path: tab.path,
-                    builder: (_, _) => switch (tab) {
+                    builder: (_, state) => switch (tab) {
                       AppTab.today => const TodayScreen(),
-                      AppTab.log => const LogScreen(),
+                      AppTab.log => LogScreen(
+                        start: state.uri.queryParameters['start'],
+                      ),
                       AppTab.train => const TrainScreen(),
                       AppTab.trends => const TrendsScreen(),
                       _ => PlaceholderTab(tab: tab),
@@ -164,7 +166,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.trainReports,
-        builder: (_, _) => const ReportsScreen(),
+        builder: (_, state) =>
+            ReportsScreen(exercise: state.uri.queryParameters['exercise']),
       ),
       GoRoute(
         path: AppRoutes.trainBlockNew,

@@ -380,10 +380,10 @@ void main() {
     testWidgets('a screen the app hasn\'t got is ignored', (tester) async {
       final log = await openLog(tester);
       log.onMessage = (_, _) => [
-        FakeLogBackend.navigate('exercise_history', {'exercise': 'bench'}),
+        FakeLogBackend.navigate('meal_planner'),
         FakeLogBackend.text('Here it is.'),
       ];
-      await tester.say('show my bench history');
+      await tester.say('plan my meals');
 
       expect(find.byType(LogScreen), findsOneWidget);
       expect(find.text('Here it is.'), findsOneWidget);

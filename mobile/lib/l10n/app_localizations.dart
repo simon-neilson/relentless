@@ -5506,6 +5506,12 @@ abstract class AppLocalizations {
   /// **'Roughly: '**
   String get gapsPrefill;
 
+  /// No description provided for @logMeasurementPrefill.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements today: '**
+  String get logMeasurementPrefill;
+
   /// No description provided for @gapsRunPrefill.
   ///
   /// In en, this message translates to:
