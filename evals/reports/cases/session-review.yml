@@ -1,0 +1,9 @@
+name: session review follows the layout
+task: session_review
+fixtures: standard
+subjectId: 5f0c2a8e-1b7d-4c55-9b0e-0d6f1e6a2c11
+checks:
+  headings: [Result, Records, Next time]
+  maxWords: 160
+  minStatsCited: 1
+  noUncitedFigures: true

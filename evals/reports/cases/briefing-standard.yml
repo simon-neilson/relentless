@@ -1,0 +1,8 @@
+name: briefing follows the Reports layout
+task: briefing
+fixtures: standard
+checks:
+  headings: [Headline, Yesterday, Trend, Focus]
+  maxWords: 220
+  minStatsCited: 3
+  noUncitedFigures: true
