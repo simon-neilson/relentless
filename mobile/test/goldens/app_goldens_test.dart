@@ -1,9 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:health/health.dart';
 import 'package:relentless/app.dart';
+import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 
 import '../helpers/app_harness.dart';
+import '../helpers/fake_health_connect.dart';
 import '../helpers/goldens.dart';
 
 /// Screens as they look on a phone, rendered on Linux. After an intended
@@ -76,6 +80,57 @@ void main() {
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/consent.png'),
+    );
+  });
+
+  testWidgets('Health Connect probe results', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final now = DateTime(2026, 11, 29, 17);
+    RecordStamp at(Duration ago) => RecordStamp(
+      start: now.subtract(ago),
+      end: now.subtract(ago),
+      source: 'com.sec.android.app.shealth',
+    );
+    final health = FakeHealthConnect(
+      readable: {
+        HealthDataType.STEPS,
+        HealthDataType.WORKOUT,
+        HealthDataType.HEART_RATE,
+        HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
+      },
+      records: {
+        HealthDataType.STEPS: [
+          at(const Duration(days: 700)),
+          at(const Duration(hours: 1)),
+        ],
+        HealthDataType.WORKOUT: [
+          at(const Duration(days: 90)),
+          at(const Duration(days: 2)),
+        ],
+        HealthDataType.HEART_RATE: [
+          at(const Duration(days: 400)),
+          at(const Duration(minutes: 20)),
+        ],
+      },
+    );
+    await tester.pumpApp(
+      overrides: [
+        healthConnectGatewayProvider.overrideWithValue(health),
+        clockProvider.overrideWithValue(() => now),
+      ],
+    );
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tapText('Health Connect probe');
+    await tester.tap(find.text('Ask for access and run'));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/health_connect_probe.png'),
     );
   });
 }

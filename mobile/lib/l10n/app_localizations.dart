@@ -651,6 +651,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Security'**
   String get settingsSecurity;
+
+  /// No description provided for @profileHealthConnectProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect probe'**
+  String get profileHealthConnectProbe;
+
+  /// No description provided for @profileHealthConnectProbeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Which data types this phone shares'**
+  String get profileHealthConnectProbeBody;
+
+  /// No description provided for @hcProbeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect probe'**
+  String get hcProbeTitle;
+
+  /// No description provided for @hcProbeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks Health Connect for read access to every data type Relentless might use, then shows which ones this phone shares and how far back each goes. It reads only dates and app names, and nothing is stored or sent.'**
+  String get hcProbeIntro;
+
+  /// No description provided for @hcRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for access and run'**
+  String get hcRun;
+
+  /// No description provided for @hcRunAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Run again'**
+  String get hcRunAgain;
+
+  /// No description provided for @hcOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Health Connect'**
+  String get hcOpenSettings;
+
+  /// No description provided for @hcCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy results'**
+  String get hcCopy;
+
+  /// No description provided for @hcCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Results copied. They hold dates and app names only.'**
+  String get hcCopied;
+
+  /// No description provided for @hcInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Health Connect'**
+  String get hcInstall;
+
+  /// No description provided for @hcNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect isn\'t on this phone. Get it from the Play Store, then come back.'**
+  String get hcNotInstalled;
+
+  /// No description provided for @hcNeedsUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect needs an update before Relentless can use it.'**
+  String get hcNeedsUpdate;
+
+  /// No description provided for @hcResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{shared} of {count} types have data'**
+  String hcResults(int shared, int count);
+
+  /// No description provided for @hcHistoryGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'History beyond 30 days: allowed'**
+  String get hcHistoryGranted;
+
+  /// No description provided for @hcHistoryNotGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'History beyond 30 days: not allowed, so only the last 30 days show'**
+  String get hcHistoryNotGranted;
+
+  /// No description provided for @hcNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shared'**
+  String get hcNotShared;
+
+  /// No description provided for @hcNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared, but no records'**
+  String get hcNoData;
+
+  /// No description provided for @hcFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read it: {error}'**
+  String hcFailed(String error);
+
+  /// The date of the oldest record, and how long ago that was.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date} ({days, plural, =0{today} =1{1 day} other{{days} days}})'**
+  String hcSince(String date, int days);
+
+  /// No description provided for @hcLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest {date}'**
+  String hcLatest(String date);
+
+  /// No description provided for @hcLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No records} =1{1 record} other{{count} records}} in the last 7 days'**
+  String hcLastWeek(int count);
+
+  /// No description provided for @hcDefaultOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Default on'**
+  String get hcDefaultOn;
+
+  /// No description provided for @hcDefaultOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Default off'**
+  String get hcDefaultOff;
+
+  /// No description provided for @hcSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get hcSteps;
+
+  /// No description provided for @hcExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise sessions'**
+  String get hcExercise;
+
+  /// No description provided for @hcActiveCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Active calories'**
+  String get hcActiveCalories;
+
+  /// No description provided for @hcTotalCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Total calories'**
+  String get hcTotalCalories;
+
+  /// No description provided for @hcDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get hcDistance;
+
+  /// No description provided for @hcFloors.
+  ///
+  /// In en, this message translates to:
+  /// **'Floors climbed'**
+  String get hcFloors;
+
+  /// No description provided for @hcHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate'**
+  String get hcHeartRate;
+
+  /// No description provided for @hcRestingHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting heart rate'**
+  String get hcRestingHeartRate;
+
+  /// No description provided for @hcHeartRateVariability.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate variability'**
+  String get hcHeartRateVariability;
+
+  /// No description provided for @hcBloodPressure.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood pressure'**
+  String get hcBloodPressure;
+
+  /// No description provided for @hcOxygenSaturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Oxygen saturation'**
+  String get hcOxygenSaturation;
+
+  /// No description provided for @hcSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get hcSleep;
+
+  /// No description provided for @hcWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get hcWeight;
+
+  /// No description provided for @hcBodyFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get hcBodyFat;
+
+  /// No description provided for @hcLeanMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Lean body mass'**
+  String get hcLeanMass;
+
+  /// No description provided for @hcBasalMetabolicRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Basal metabolic rate'**
+  String get hcBasalMetabolicRate;
+
+  /// No description provided for @hcRespiratoryRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Respiratory rate'**
+  String get hcRespiratoryRate;
+
+  /// No description provided for @hcBodyTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Body temperature'**
+  String get hcBodyTemperature;
+
+  /// No description provided for @hcVo2Max.
+  ///
+  /// In en, this message translates to:
+  /// **'VO2 max'**
+  String get hcVo2Max;
+
+  /// No description provided for @hcBloodGlucose.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood glucose'**
+  String get hcBloodGlucose;
+
+  /// No description provided for @hcHydration.
+  ///
+  /// In en, this message translates to:
+  /// **'Hydration'**
+  String get hcHydration;
 }
 
 class _AppLocalizationsDelegate

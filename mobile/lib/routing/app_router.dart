@@ -7,6 +7,7 @@ import '../features/auth/session.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
+import '../features/health_connect/probe_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
@@ -79,6 +80,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.healthConnectProbe,
+        builder: (_, _) => const ProbeScreen(),
       ),
       GoRoute(
         path: AppRoutes.tour,

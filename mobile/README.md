@@ -19,6 +19,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/consent/` | The four first-run consents | FR-ACC-03 |
 | `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
 | `lib/features/settings/` | Settings: the app lock, the tour again, sign out | FR-SET-01 |
+| `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
 
@@ -37,6 +38,12 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081
 ```
 
 Debug builds allow plain HTTP to `10.0.2.2` and `localhost` only. Release builds are HTTPS only.
+
+### The Health Connect probe (M2)
+
+Profile → **Health Connect probe**. Tap **Ask for access and run**, allow the types in Health Connect's screen (and history, if it asks), and the probe lists each type: shared or not, the oldest and newest record, the last week's count, and which app wrote them. **Copy results** puts a plain-text summary on the clipboard: dates, counts and app names, no health values. **Open Health Connect** goes to its settings, where you choose what Samsung Health shares ([SETUP.md](../docs/SETUP.md) §4).
+
+The `health` plugin needs `compileSdk` 37, so the Android SDK needs platform 37 to build.
 
 ## How it fits together
 

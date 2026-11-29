@@ -327,4 +327,165 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSecurity => 'Security';
+
+  @override
+  String get profileHealthConnectProbe => 'Health Connect probe';
+
+  @override
+  String get profileHealthConnectProbeBody =>
+      'Which data types this phone shares';
+
+  @override
+  String get hcProbeTitle => 'Health Connect probe';
+
+  @override
+  String get hcProbeIntro =>
+      'Asks Health Connect for read access to every data type Relentless might use, then shows which ones this phone shares and how far back each goes. It reads only dates and app names, and nothing is stored or sent.';
+
+  @override
+  String get hcRun => 'Ask for access and run';
+
+  @override
+  String get hcRunAgain => 'Run again';
+
+  @override
+  String get hcOpenSettings => 'Open Health Connect';
+
+  @override
+  String get hcCopy => 'Copy results';
+
+  @override
+  String get hcCopied => 'Results copied. They hold dates and app names only.';
+
+  @override
+  String get hcInstall => 'Get Health Connect';
+
+  @override
+  String get hcNotInstalled =>
+      'Health Connect isn\'t on this phone. Get it from the Play Store, then come back.';
+
+  @override
+  String get hcNeedsUpdate =>
+      'Health Connect needs an update before Relentless can use it.';
+
+  @override
+  String hcResults(int shared, int count) {
+    return '$shared of $count types have data';
+  }
+
+  @override
+  String get hcHistoryGranted => 'History beyond 30 days: allowed';
+
+  @override
+  String get hcHistoryNotGranted =>
+      'History beyond 30 days: not allowed, so only the last 30 days show';
+
+  @override
+  String get hcNotShared => 'Not shared';
+
+  @override
+  String get hcNoData => 'Shared, but no records';
+
+  @override
+  String hcFailed(String error) {
+    return 'Couldn\'t read it: $error';
+  }
+
+  @override
+  String hcSince(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+      zero: 'today',
+    );
+    return 'Since $date ($_temp0)';
+  }
+
+  @override
+  String hcLatest(String date) {
+    return 'Latest $date';
+  }
+
+  @override
+  String hcLastWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records',
+      one: '1 record',
+      zero: 'No records',
+    );
+    return '$_temp0 in the last 7 days';
+  }
+
+  @override
+  String get hcDefaultOn => 'Default on';
+
+  @override
+  String get hcDefaultOff => 'Default off';
+
+  @override
+  String get hcSteps => 'Steps';
+
+  @override
+  String get hcExercise => 'Exercise sessions';
+
+  @override
+  String get hcActiveCalories => 'Active calories';
+
+  @override
+  String get hcTotalCalories => 'Total calories';
+
+  @override
+  String get hcDistance => 'Distance';
+
+  @override
+  String get hcFloors => 'Floors climbed';
+
+  @override
+  String get hcHeartRate => 'Heart rate';
+
+  @override
+  String get hcRestingHeartRate => 'Resting heart rate';
+
+  @override
+  String get hcHeartRateVariability => 'Heart rate variability';
+
+  @override
+  String get hcBloodPressure => 'Blood pressure';
+
+  @override
+  String get hcOxygenSaturation => 'Oxygen saturation';
+
+  @override
+  String get hcSleep => 'Sleep';
+
+  @override
+  String get hcWeight => 'Weight';
+
+  @override
+  String get hcBodyFat => 'Body fat';
+
+  @override
+  String get hcLeanMass => 'Lean body mass';
+
+  @override
+  String get hcBasalMetabolicRate => 'Basal metabolic rate';
+
+  @override
+  String get hcRespiratoryRate => 'Respiratory rate';
+
+  @override
+  String get hcBodyTemperature => 'Body temperature';
+
+  @override
+  String get hcVo2Max => 'VO2 max';
+
+  @override
+  String get hcBloodGlucose => 'Blood glucose';
+
+  @override
+  String get hcHydration => 'Hydration';
 }

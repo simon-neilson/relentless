@@ -97,6 +97,7 @@ extension AppHarness on WidgetTester {
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
     Future<String>? startup,
+    List<Override> overrides = const [],
   }) async {
     final fake =
         backend ??
@@ -117,7 +118,7 @@ extension AppHarness on WidgetTester {
           backend: fake,
           deviceAuth: deviceAuth ?? FakeDeviceAuth(),
           startup: startup,
-        ),
+        )..addAll(overrides),
         child: const RelentlessApp(),
       ),
     );

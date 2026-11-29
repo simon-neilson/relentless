@@ -20,6 +20,9 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const settings = '/settings';
 
+  /// The M2 Health Connect probe (SPEC §4.14).
+  static const healthConnectProbe = '/health-connect-probe';
+
   /// The tour again, from Settings (FR-ACC-09).
   static const tour = '/tour';
 
