@@ -10,6 +10,10 @@ abstract final class DeviceKeys {
   /// The signed-in user has every consent at its current version (FR-ACC-03).
   static const consentsComplete = 'consents.complete';
 
+  /// The Quick profile step is behind the signed-in user: saved, skipped, or
+  /// already on the server (FR-ACC-04).
+  static const profileSetupDone = 'profile.setupDone';
+
   /// Copies of the user's app-lock settings, so the lock works offline and
   /// before the API answers (FR-ACC-07).
   static const appLockEnabled = 'appLock.enabled';
@@ -18,6 +22,7 @@ abstract final class DeviceKeys {
   static const all = {
     tourSeen,
     consentsComplete,
+    profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,
   };

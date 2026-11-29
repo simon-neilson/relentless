@@ -8,7 +8,9 @@ import '../features/auth/sign_in_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
+import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/profile/profile_setup.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/app_tab.dart';
@@ -30,6 +32,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref
     ..listen(sessionProvider, changed)
     ..listen(consentsCompleteProvider, changed)
+    ..listen(profileSetupDoneProvider, changed)
     ..listen(tourSeenProvider, changed);
 
   final router = GoRouter(
@@ -58,6 +61,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.consent,
         pageBuilder: (_, state) => _fadeIn(state, const ConsentScreen()),
       ),
+      GoRoute(
+        path: AppRoutes.profileSetup,
+        pageBuilder: (_, state) =>
+            _fadeIn(state, const ProfileDetailsScreen(onboarding: true)),
+      ),
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) =>
             _fadeIn(state, AppShell(shell: shell)),
@@ -76,6 +84,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.profile,
         builder: (_, _) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileDetails,
+        builder: (_, _) => const ProfileDetailsScreen(onboarding: false),
       ),
       GoRoute(
         path: AppRoutes.settings,
@@ -103,6 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// - Signed out: only the tour, sign-in and registration. The tour comes first
 ///   on a phone that hasn't seen it (FR-ACC-08).
 /// - Signed in without every consent: only the consent screen (FR-ACC-03).
+/// - Then, until it's saved or skipped: only the Quick profile (FR-ACC-04).
 /// - Otherwise: anywhere but onboarding.
 String? _redirect(Ref ref, String location) {
   if (location == AppRoutes.splash) return null;
@@ -117,7 +130,12 @@ String? _redirect(Ref ref, String location) {
     return location == AppRoutes.consent ? null : AppRoutes.consent;
   }
 
-  if (AppRoutes.signedOut.contains(location) || location == AppRoutes.consent) {
+  if (!ref.read(profileSetupDoneProvider)) {
+    return location == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
+  }
+
+  if (AppRoutes.signedOut.contains(location) ||
+      AppRoutes.onboarding.contains(location)) {
     return AppRoutes.today;
   }
   return null;

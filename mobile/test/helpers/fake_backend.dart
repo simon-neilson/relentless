@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 class FakeBackend implements HttpClientAdapter {
   FakeBackend({
     bool consentsComplete = true,
+    bool profileComplete = true,
     bool lockEnabled = false,
     int lockTimeoutMinutes = 0,
   }) {
@@ -16,7 +17,24 @@ class FakeBackend implements HttpClientAdapter {
       'appLock.enabled': lockEnabled,
       'appLock.timeoutMinutes': lockTimeoutMinutes,
     };
+    profile = {
+      'id': '0b0f4e9c-1c5e-4c62-9d0e-3f1f8f0f6a11',
+      'email': 'someone@example.test',
+      'preferredName': 'Sam',
+      'timezone': 'Australia/Sydney',
+      'units': 'METRIC',
+      'weekStart': 'MONDAY',
+      'dob': profileComplete ? '1990-06-15' : null,
+      'sex': profileComplete ? 'FEMALE' : null,
+      'heightCm': profileComplete ? 170.5 : null,
+      'createdAt': '2026-11-01T00:00:00Z',
+    };
     handlers.addAll({
+      'GET /api/v1/me': (_) => json(200, profile),
+      'PATCH /api/v1/me': (request) {
+        profile.addAll(request.body! as Map<String, Object?>);
+        return json(200, profile);
+      },
       'GET /api/v1/me/consents': (_) => json(200, _consents()),
       'POST /api/v1/me/consents': (request) {
         _consentsComplete = true;
@@ -46,6 +64,9 @@ class FakeBackend implements HttpClientAdapter {
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
   final requests = <FakeRequest>[];
   late bool _consentsComplete;
+
+  /// The signed-in user's profile, as `GET /api/v1/me` returns it.
+  late Map<String, Object?> profile;
   late Map<String, Object?> _settings;
   int _issued = 0;
 
