@@ -2424,6 +2424,33 @@
         },
         "type": "object"
       },
+      "GridSession": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GymGridRequest": {
+        "properties": {
+          "sheet": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet"
+        ],
+        "type": "object"
+      },
       "HistoryApplyResult": {
         "properties": {
           "changes": {
@@ -4215,6 +4242,12 @@
           "rows": {
             "format": "int32",
             "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/GridSession"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -6557,6 +6590,49 @@
           }
         },
         "summary": "An import: its status, headers, a preview, the mapping, the cost estimate and its draft",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/gym-grid": {
+      "post": {
+        "description": "The grid's sessions and exercise names go to Train's exercise import (FR-TRN-02). Names already in the library, by name or alias, are matched rather than added; new ones come with the coach's proposals for muscles, equipment and weight rule, to review in Train. Running it again adds nothing new. The sets themselves aren't imported.",
+        "operationId": "importGymGrid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GymGridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportExercisesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a gym grid's exercises to Train's exercise library",
         "tags": [
           "Imports"
         ]
