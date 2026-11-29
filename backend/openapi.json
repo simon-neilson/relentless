@@ -559,6 +559,109 @@
         },
         "type": "object"
       },
+      "AnswerRequest": {
+        "properties": {
+          "choices": {
+            "items": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "dateTo": {
+            "format": "date",
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "numberHigh": {
+            "type": "number"
+          },
+          "questionId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "maxLength": 300,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "yes": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "questionId"
+        ],
+        "type": "object"
+      },
+      "ApplyRequest": {
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          },
+          "bodyMd": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "APPEND",
+              "REPLACE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bodyMd",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "ApproveRequest": {
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          },
+          "bodyMd": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "bodyMd"
+        ],
+        "type": "object"
+      },
       "BudgetStatus": {
         "properties": {
           "limitAud": {
@@ -792,6 +895,28 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "ControlRequest": {
+        "properties": {
+          "control": {
+            "enum": [
+              "SKIP",
+              "NOT_RELEVANT",
+              "ENOUGH",
+              "BACK",
+              "PAUSE",
+              "RESUME"
+            ],
+            "type": "string"
+          },
+          "questionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "control"
+        ],
         "type": "object"
       },
       "ConversationAnswerRequest": {
@@ -1133,6 +1258,65 @@
         },
         "required": [
           "title"
+        ],
+        "type": "object"
+      },
+      "CreateTargetRequest": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_.]{0,59}$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date",
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "valueHigh": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cadence",
+          "comparator",
+          "metric",
+          "name",
+          "value"
         ],
         "type": "object"
       },
@@ -1495,6 +1679,21 @@
             "type": "string"
           },
           "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DraftTarget": {
+        "properties": {
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "summary": {
             "type": "string"
           }
         },
@@ -2860,6 +3059,143 @@
         },
         "type": "object"
       },
+      "InterviewDraft": {
+        "properties": {
+          "bodyMd": {
+            "type": "string"
+          },
+          "covered": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/DraftTarget"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "InterviewSummary": {
+        "properties": {
+          "answered": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "focusItemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "REVIEW",
+              "FINISHED",
+              "ABANDONED"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InterviewView": {
+        "properties": {
+          "canGoBack": {
+            "type": "boolean"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/SectionCoverage"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/InterviewDraft",
+            "type": "null"
+          },
+          "focusItemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "followUpBudget": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/QuestionView",
+            "type": "null"
+          },
+          "readyToDraft": {
+            "type": "boolean"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "REVIEW",
+              "FINISHED",
+              "ABANDONED"
+            ],
+            "type": "string"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/TurnView"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InterviewsResponse": {
+        "properties": {
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "JsonNode": {},
       "LogActivityRequest": {
         "properties": {
@@ -3594,6 +3930,17 @@
         },
         "type": "object"
       },
+      "OptionView": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OverrideRequest": {
         "properties": {
           "date": {
@@ -3799,6 +4146,133 @@
         },
         "type": "object"
       },
+      "ProposalView": {
+        "properties": {
+          "bodyMd": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "PENDING",
+              "APPLIED",
+              "DISMISSED"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedItem"
+            },
+            "type": "array"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sectionHasText": {
+            "type": "boolean"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "sectionType": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProposedItem": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NOT_COVERED",
+              "COVERED",
+              "PARTIAL",
+              "SKIPPED",
+              "NOT_RELEVANT"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "QuestionView": {
+        "properties": {
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "followUp": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "itemLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionView"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RecordConsentsRequest": {
         "properties": {
           "decisions": {
@@ -3812,6 +4286,17 @@
         "required": [
           "decisions"
         ],
+        "type": "object"
+      },
+      "RefreshResponse": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "RefreshTokenRequest": {
@@ -4261,6 +4746,54 @@
         },
         "type": "object"
       },
+      "StartInterviewRequest": {
+        "properties": {
+          "itemKey": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Suggestion": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "REVIEW_DUE",
+              "GOAL_DATE_PASSED",
+              "EVENT_ENDED",
+              "SECTION_ENDED",
+              "TARGET_DATE_PASSED"
+            ],
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SuggestionsResponse": {
         "properties": {
           "foods": {
@@ -4272,6 +4805,212 @@
           "meals": {
             "items": {
               "$ref": "#/components/schemas/MealSuggestion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Target": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "COACH",
+              "USER"
+            ],
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "sectionType": {
+            "type": "string"
+          },
+          "sourceChanged": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "CONFIRMED",
+              "REJECTED",
+              "RETIRED"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "valueHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TargetVersion": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "changedBy": {
+            "enum": [
+              "COACH",
+              "USER"
+            ],
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "CONFIRMED",
+              "REJECTED",
+              "RETIRED"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "valueHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TargetVersionsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/TargetVersion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "TargetsResponse": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/Target"
             },
             "type": "array"
           }
@@ -4326,6 +5065,32 @@
             "type": "integer"
           },
           "tokenType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TurnView": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "itemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "ANSWERED",
+              "SKIPPED",
+              "NOT_RELEVANT",
+              "ENOUGH"
+            ],
+            "type": "string"
+          },
+          "prompt": {
             "type": "string"
           }
         },
@@ -4565,6 +5330,138 @@
         "required": [
           "expectedVersion"
         ],
+        "type": "object"
+      },
+      "UpdateTargetRequest": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "expectedVersion": {
+            "exclusiveMinimum": 0,
+            "format": "int32",
+            "type": "integer"
+          },
+          "metric": {
+            "pattern": "^[a-z][a-z0-9_.]{0,59}$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "CONFIRMED",
+              "REJECTED",
+              "RETIRED"
+            ],
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/Validity"
+          },
+          "value": {
+            "type": "number"
+          },
+          "valueHigh": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object"
+      },
+      "UploadRequest": {
+        "properties": {
+          "contentBase64": {
+            "maxLength": 14000000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "fileName": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mediaType": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 100000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "REVIEW",
+              "DONE",
+              "DISCARDED"
+            ],
+            "type": "string"
+          },
+          "unmapped": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadsResponse": {
+        "properties": {
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/UploadView"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "UsageResponse": {
@@ -5089,6 +5986,267 @@
         ]
       }
     },
+    "/api/v1/context/interviews": {
+      "get": {
+        "operationId": "getOpenInterviews",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Interviews you can resume",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}": {
+      "delete": {
+        "description": "The section keeps the coverage the interview reached.",
+        "operationId": "discardInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Throw an interview away",
+        "tags": [
+          "Interview"
+        ]
+      },
+      "get": {
+        "operationId": "getInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An interview and where it's got to",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/answer": {
+      "post": {
+        "description": "Coverage updates as you go, and the next question comes back. Answers 409 if the question has moved on.",
+        "operationId": "answerInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Answer the pending question",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/approve": {
+      "post": {
+        "description": "As a new version. The targets you kept are added as proposals to confirm.",
+        "operationId": "approveInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save your edited draft as the section's text",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/control": {
+      "post": {
+        "description": "Always available (FR-INT-04). Skip, Not relevant and That's enough need the pending question's id, and ask the coach for the next question.",
+        "operationId": "controlInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Skip, Not relevant, That's enough, Back, Pause or Resume",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/interviews/{id}/finish": {
+      "post": {
+        "description": "The draft, what's covered and what's missing, and proposed targets come back for you to edit and approve (FR-INT-06). Nothing changes in the section yet.",
+        "operationId": "finishInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Draft the section from the interview",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/refresh": {
+      "get": {
+        "description": "Active sections past their review interval, goal dates that have passed, events that have ended and target dates that have gone by (FR-CTX-07).",
+        "operationId": "getRefreshSuggestions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Parts of your context worth bringing up to date",
+        "tags": [
+          "Context"
+        ]
+      }
+    },
     "/api/v1/context/sections": {
       "get": {
         "description": "The first read creates an empty draft section for each default type.",
@@ -5308,6 +6466,498 @@
         "summary": "Bring back an earlier version",
         "tags": [
           "Context"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{sectionId}/interview": {
+      "post": {
+        "description": "With itemKey, only that checklist item is interviewed (FR-INT-09). If an interview of the same section and item is open, it carries on; any other open one for the section is set aside. Asks the coach for the first question, which takes a few seconds.",
+        "operationId": "startInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartInterviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start, or carry on with, the interview of a section",
+        "tags": [
+          "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{sectionId}/targets": {
+      "post": {
+        "description": "It starts confirmed.",
+        "operationId": "createTarget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Target"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a target of your own to a section",
+        "tags": [
+          "Targets"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{sectionId}/targets/propose": {
+      "post": {
+        "description": "New proposals are added for you to confirm, edit or reject. Targets the section already has, in any status, aren't proposed again. Takes a few seconds.",
+        "operationId": "proposeTargets",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ask the coach which targets a section implies",
+        "tags": [
+          "Targets"
+        ]
+      }
+    },
+    "/api/v1/context/targets": {
+      "get": {
+        "description": "Every target, or only those of one section or with one status. Only confirmed targets are used by the coach and the engine.",
+        "operationId": "getTargets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PROPOSED",
+                "CONFIRMED",
+                "REJECTED",
+                "RETIRED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your derived targets",
+        "tags": [
+          "Targets"
+        ]
+      }
+    },
+    "/api/v1/context/targets/{id}": {
+      "delete": {
+        "operationId": "deleteTarget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Delete a target and its history",
+        "tags": [
+          "Targets"
+        ]
+      },
+      "get": {
+        "operationId": "getTarget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Target"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One derived target",
+        "tags": [
+          "Targets"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields you send change, and the change becomes a new version. Answers 409 if the target is no longer at expectedVersion.",
+        "operationId": "updateTarget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Target"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Edit a target, or confirm, reject or retire it",
+        "tags": [
+          "Targets"
+        ]
+      }
+    },
+    "/api/v1/context/targets/{id}/versions": {
+      "get": {
+        "operationId": "getTargetVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetVersionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A target's history, newest first",
+        "tags": [
+          "Targets"
+        ]
+      }
+    },
+    "/api/v1/context/uploads": {
+      "get": {
+        "operationId": "getOpenUploads",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Uploads waiting for review",
+        "tags": [
+          "Uploads"
+        ]
+      },
+      "post": {
+        "description": "PDF, Word (.docx), Markdown or plain text, up to 10 MB, or pasted text. The coach sorts it into your sections as proposals to review; nothing changes in a section until you accept one. The upload itself isn't kept. Takes up to a minute.",
+        "operationId": "createUpload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Upload a document or paste text",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/v1/context/uploads/{id}": {
+      "delete": {
+        "operationId": "discardUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Throw an upload's proposals away",
+        "tags": [
+          "Uploads"
+        ]
+      },
+      "get": {
+        "operationId": "getUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An upload and its proposals",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/v1/context/uploads/{id}/proposals/{position}/apply": {
+      "post": {
+        "description": "As you've edited it, added after the section's text or replacing it, as a new version. The checklist items it covers are marked.",
+        "operationId": "applyUploadProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Accept a proposal into its section",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/v1/context/uploads/{id}/proposals/{position}/dismiss": {
+      "post": {
+        "operationId": "dismissUploadProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Leave a proposal out",
+        "tags": [
+          "Uploads"
         ]
       }
     },
@@ -7913,6 +9563,10 @@
       "name": "Imports"
     },
     {
+      "description": "The guided context interview (FR-INT-02 to FR-INT-09)",
+      "name": "Interview"
+    },
+    {
       "description": "Your usual foods, meals and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04)",
       "name": "Library"
     },
@@ -7935,6 +9589,14 @@
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",
       "name": "Settings"
+    },
+    {
+      "description": "Measurable targets your context implies (FR-CTX-06)",
+      "name": "Targets"
+    },
+    {
+      "description": "Documents and pasted text sorted into your sections (FR-INT-07)",
+      "name": "Uploads"
     },
     {
       "description": "AI spend by task, and the monthly budget (FR-SET-04, FR-AI-05)",

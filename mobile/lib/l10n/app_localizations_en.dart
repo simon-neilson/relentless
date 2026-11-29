@@ -776,7 +776,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachSectionEmptyBody =>
-      'Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.';
+      'Tap the pencil to write this section, or let your coach interview you and draft it.';
 
   @override
   String get coachSectionCoversHeading => 'What goes here';
@@ -1108,6 +1108,352 @@ class AppLocalizationsEn extends AppLocalizations {
   String profileCoverage(int percent) {
     return '$percent% of your context covered';
   }
+
+  @override
+  String get interviewStart => 'Interview me';
+
+  @override
+  String get interviewResume => 'Carry on with the interview';
+
+  @override
+  String get interviewCardTitle => 'Build this with your coach';
+
+  @override
+  String get interviewCardBody =>
+      'A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.';
+
+  @override
+  String get interviewAboutItem => 'Interview me about this';
+
+  @override
+  String interviewTitle(String section) {
+    return 'Interview: $section';
+  }
+
+  @override
+  String interviewFocusTitle(String item) {
+    return 'Just: $item';
+  }
+
+  @override
+  String get interviewStarting =>
+      'Your coach is getting the first question ready.';
+
+  @override
+  String get interviewThinking => 'Thinking about your answer';
+
+  @override
+  String get interviewNext => 'Next';
+
+  @override
+  String get interviewSkip => 'Skip';
+
+  @override
+  String get interviewNotRelevant => 'Not relevant';
+
+  @override
+  String get interviewEnough => 'That\'s enough';
+
+  @override
+  String get interviewBack => 'Back';
+
+  @override
+  String get interviewPause => 'Pause';
+
+  @override
+  String get interviewPaused => 'Paused. Pick it up any time from Your coach.';
+
+  @override
+  String get interviewDraftNow => 'Draft the section now';
+
+  @override
+  String get interviewDiscard => 'Throw this interview away';
+
+  @override
+  String get interviewFollowUp => 'Follow-up';
+
+  @override
+  String interviewWhy(String why) {
+    return 'Why: $why';
+  }
+
+  @override
+  String get interviewYes => 'Yes';
+
+  @override
+  String get interviewNo => 'No';
+
+  @override
+  String get interviewAddDetail => 'Add detail (optional)';
+
+  @override
+  String get interviewYourAnswer => 'Your answer';
+
+  @override
+  String get interviewFrom => 'From';
+
+  @override
+  String get interviewTo => 'To';
+
+  @override
+  String get interviewPickDate => 'Pick a date';
+
+  @override
+  String get interviewAddRow => 'Add another';
+
+  @override
+  String get interviewRemoveRow => 'Remove';
+
+  @override
+  String get interviewDoneTitle => 'That\'s everything for now';
+
+  @override
+  String get interviewDoneBody =>
+      'Your coach has what it needs. Next it drafts the section for you to check.';
+
+  @override
+  String get interviewDraftIt => 'Draft my section';
+
+  @override
+  String get interviewDrafting => 'Drafting your section';
+
+  @override
+  String get interviewReviewTitle => 'Check your draft';
+
+  @override
+  String get interviewReviewBody =>
+      'Edit anything that isn\'t right. Nothing is saved until you tap Save.';
+
+  @override
+  String get interviewCovered => 'Covered';
+
+  @override
+  String get interviewMissing => 'Still missing';
+
+  @override
+  String get interviewTargets => 'Targets it suggests';
+
+  @override
+  String get interviewTargetsBody =>
+      'Ticked targets are added for you to confirm.';
+
+  @override
+  String get interviewActivate => 'Use this section for coaching now';
+
+  @override
+  String get interviewSave => 'Save to section';
+
+  @override
+  String interviewSaved(String section) {
+    return 'Saved to $section';
+  }
+
+  @override
+  String interviewAnswered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count answers so far',
+      one: '1 answer so far',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get interviewOpenHeading => 'Interviews in progress';
+
+  @override
+  String get interviewPausedLabel => 'Paused';
+
+  @override
+  String get interviewReviewLabel => 'Draft ready';
+
+  @override
+  String get interviewActiveLabel => 'In progress';
+
+  @override
+  String get uploadAction => 'Upload or paste';
+
+  @override
+  String get uploadTitle => 'Upload to your coach';
+
+  @override
+  String get uploadIntro =>
+      'Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn\'t kept.';
+
+  @override
+  String get uploadPasteLabel => 'Paste text';
+
+  @override
+  String get uploadSend => 'Sort it into my sections';
+
+  @override
+  String get uploadReading => 'Reading it. This can take up to a minute.';
+
+  @override
+  String get uploadNothing =>
+      'Your coach didn\'t find anything for your sections in that.';
+
+  @override
+  String uploadUnmapped(String what) {
+    return 'Left out: $what';
+  }
+
+  @override
+  String get uploadReviewTitle => 'What your coach found';
+
+  @override
+  String get uploadAppend => 'Add to the section';
+
+  @override
+  String get uploadReplace => 'Replace the section\'s text';
+
+  @override
+  String get uploadAccept => 'Accept';
+
+  @override
+  String get uploadDismiss => 'Leave out';
+
+  @override
+  String get uploadApplied => 'Added';
+
+  @override
+  String get uploadDismissed => 'Left out';
+
+  @override
+  String uploadCovers(String items) {
+    return 'Covers: $items';
+  }
+
+  @override
+  String get uploadFillGaps => 'Interview me about the gaps';
+
+  @override
+  String get uploadPending => 'Upload waiting for review';
+
+  @override
+  String get targetsHeading => 'Targets';
+
+  @override
+  String get targetsNone =>
+      'No targets yet. Ask your coach which ones this section implies, or add your own.';
+
+  @override
+  String get targetsSuggest => 'Suggest targets';
+
+  @override
+  String get targetsSuggesting => 'Looking for targets';
+
+  @override
+  String get targetsNoneFound =>
+      'Your coach found no new targets in this section.';
+
+  @override
+  String get targetsAdd => 'Add a target';
+
+  @override
+  String get targetProposed => 'Suggested';
+
+  @override
+  String get targetConfirmed => 'Confirmed';
+
+  @override
+  String get targetRejected => 'Rejected';
+
+  @override
+  String get targetRetired => 'Retired';
+
+  @override
+  String get targetSourceChanged =>
+      'The section has changed since. Check this still fits.';
+
+  @override
+  String get targetConfirm => 'Confirm';
+
+  @override
+  String get targetReject => 'Reject';
+
+  @override
+  String get targetRetire => 'Retire';
+
+  @override
+  String get targetDelete => 'Delete';
+
+  @override
+  String get targetEdit => 'Edit';
+
+  @override
+  String get targetName => 'Name';
+
+  @override
+  String get targetMetric => 'What\'s measured';
+
+  @override
+  String get targetComparator => 'Rule';
+
+  @override
+  String get targetAtLeast => 'At least';
+
+  @override
+  String get targetAtMost => 'At most';
+
+  @override
+  String get targetEqual => 'Exactly';
+
+  @override
+  String get targetBetween => 'Between';
+
+  @override
+  String get targetValue => 'Value';
+
+  @override
+  String get targetValueHigh => 'Up to';
+
+  @override
+  String get targetUnit => 'Unit';
+
+  @override
+  String get targetCadence => 'How often';
+
+  @override
+  String get targetDaily => 'Every day';
+
+  @override
+  String get targetWeekly => 'Every week';
+
+  @override
+  String get targetByDate => 'By a date';
+
+  @override
+  String get targetOngoing => 'Ongoing';
+
+  @override
+  String get targetDueDate => 'Due date';
+
+  @override
+  String get targetSave => 'Save';
+
+  @override
+  String get targetHistory => 'History';
+
+  @override
+  String get refreshHeading => 'Worth a look';
+
+  @override
+  String get uploadChooseFile => 'Choose a file';
+
+  @override
+  String get uploadFileHint => 'PDF, Word, Markdown or text, up to 10 MB';
+
+  @override
+  String get uploadFileTooBig =>
+      'That file is over 10 MB. Try a smaller one, or paste the part that matters.';
+
+  @override
+  String get uploadFileType => 'Choose a PDF, Word, Markdown or text file.';
+
+  @override
+  String get uploadOr => 'or';
 
   @override
   String get logToday => 'Today';

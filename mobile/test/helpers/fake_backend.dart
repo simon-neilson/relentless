@@ -181,6 +181,21 @@ class FakeBackend implements HttpClientAdapter {
           : problem(400, 'The invite code is invalid or has expired.'),
       'POST /api/v1/auth/refresh': (_) => json(200, tokens()),
       'POST /api/v1/auth/logout': (_) => ResponseBody.fromString('', 204),
+      // Your coach: nothing in progress and no targets, until a test says so.
+      'GET /api/v1/context/interviews': (_) =>
+          json(200, {'interviews': <Object?>[]}),
+      'GET /api/v1/context/uploads': (_) => json(200, {'uploads': <Object?>[]}),
+      'GET /api/v1/context/refresh': (_) =>
+          json(200, {'suggestions': <Object?>[]}),
+      'GET /api/v1/context/targets': (request) => json(200, {
+        'targets': [
+          for (final target in targets)
+            if (request.options.queryParameters['sectionId'] == null ||
+                target['sectionId'] ==
+                    request.options.queryParameters['sectionId'])
+              target,
+        ],
+      }),
     });
   }
 
@@ -241,6 +256,9 @@ class FakeBackend implements HttpClientAdapter {
 
   /// The signed-in user's profile, as `GET /api/v1/me` returns it.
   late Map<String, Object?> profile;
+
+  /// Derived targets, as `GET /api/v1/context/targets` returns them.
+  final targets = <Map<String, Object?>>[];
 
   /// Entries, as `GET /api/v1/entries` returns them. See [measurement].
   final entries = <Map<String, Object?>>[];

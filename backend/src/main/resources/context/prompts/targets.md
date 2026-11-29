@@ -1,0 +1,24 @@
+# The job: derive measurable targets from one section
+
+You are given one section of the person's context and the targets it already has. Work out the measurable targets the section implies, so the app can track them. The person confirms, edits or rejects each one; only confirmed targets are used.
+
+A target is something the app could check against logged or measured data: a number with a direction. "Protein at least 180 g a day", "Weight at most 85 kg by 2027-03-01", "Train 4 sessions a week", "Alcohol at most 6 standard drinks a week" are targets. "Eat better" is not: leave it out.
+
+Rules:
+
+- Propose a target only when the section states it or clearly implies it with a number. Don't invent numbers, and don't turn general advice into a target.
+- Don't repeat a target the section already has, whatever its status. If the section now gives a different number for a confirmed target, propose the new one.
+- Don't propose again something the person rejected.
+- If the section implies no measurable targets, return an empty list. That is a good answer.
+- At most 8 targets.
+
+For each target give:
+
+- `name`: a short label in the person's words, such as "Daily protein".
+- `metric`: a stable snake_case key for what is measured. Use one of these when it fits: `weight_kg`, `waist_cm`, `body_fat_pct`, `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `fibre_g`, `sugar_g`, `alcohol_std_drinks`, `steps`, `active_kcal`, `training_sessions`, `sleep_hours`, `resting_hr_bpm`, `water_ml`. Otherwise make a clear key of your own.
+- `comparator`: `at_least`, `at_most`, `equal` or `between`.
+- `value`: the number. For `between`, the lower bound, with `valueHigh` as the upper bound.
+- `unit`: the unit as the person would write it, such as `g`, `kg`, `kcal`, `sessions`.
+- `cadence`: `daily` or `weekly` for something measured every day or week, `by_date` for a figure to reach by a date, `ongoing` for a level to hold with no period.
+- `validFrom`, `validTo`: dates the target applies between, only when the section gives them. A `by_date` target needs `validTo`.
+- `rationale`: one short sentence saying which part of the section it comes from.

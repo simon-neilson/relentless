@@ -1423,7 +1423,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.'**
+  /// **'Tap the pencil to write this section, or let your coach interview you and draft it.'**
   String get coachSectionEmptyBody;
 
   /// No description provided for @coachSectionCoversHeading.
@@ -2013,6 +2013,636 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% of your context covered'**
   String profileCoverage(int percent);
+
+  /// No description provided for @interviewStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview me'**
+  String get interviewStart;
+
+  /// No description provided for @interviewResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on with the interview'**
+  String get interviewResume;
+
+  /// No description provided for @interviewCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build this with your coach'**
+  String get interviewCardTitle;
+
+  /// No description provided for @interviewCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.'**
+  String get interviewCardBody;
+
+  /// No description provided for @interviewAboutItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview me about this'**
+  String get interviewAboutItem;
+
+  /// No description provided for @interviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview: {section}'**
+  String interviewTitle(String section);
+
+  /// No description provided for @interviewFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Just: {item}'**
+  String interviewFocusTitle(String item);
+
+  /// No description provided for @interviewStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach is getting the first question ready.'**
+  String get interviewStarting;
+
+  /// No description provided for @interviewThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking about your answer'**
+  String get interviewThinking;
+
+  /// No description provided for @interviewNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get interviewNext;
+
+  /// No description provided for @interviewSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get interviewSkip;
+
+  /// No description provided for @interviewNotRelevant.
+  ///
+  /// In en, this message translates to:
+  /// **'Not relevant'**
+  String get interviewNotRelevant;
+
+  /// No description provided for @interviewEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s enough'**
+  String get interviewEnough;
+
+  /// No description provided for @interviewBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get interviewBack;
+
+  /// No description provided for @interviewPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get interviewPause;
+
+  /// No description provided for @interviewPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused. Pick it up any time from Your coach.'**
+  String get interviewPaused;
+
+  /// No description provided for @interviewDraftNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft the section now'**
+  String get interviewDraftNow;
+
+  /// No description provided for @interviewDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw this interview away'**
+  String get interviewDiscard;
+
+  /// No description provided for @interviewFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up'**
+  String get interviewFollowUp;
+
+  /// No description provided for @interviewWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why: {why}'**
+  String interviewWhy(String why);
+
+  /// No description provided for @interviewYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get interviewYes;
+
+  /// No description provided for @interviewNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get interviewNo;
+
+  /// No description provided for @interviewAddDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add detail (optional)'**
+  String get interviewAddDetail;
+
+  /// No description provided for @interviewYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get interviewYourAnswer;
+
+  /// No description provided for @interviewFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get interviewFrom;
+
+  /// No description provided for @interviewTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get interviewTo;
+
+  /// No description provided for @interviewPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get interviewPickDate;
+
+  /// No description provided for @interviewAddRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another'**
+  String get interviewAddRow;
+
+  /// No description provided for @interviewRemoveRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get interviewRemoveRow;
+
+  /// No description provided for @interviewDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s everything for now'**
+  String get interviewDoneTitle;
+
+  /// No description provided for @interviewDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach has what it needs. Next it drafts the section for you to check.'**
+  String get interviewDoneBody;
+
+  /// No description provided for @interviewDraftIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft my section'**
+  String get interviewDraftIt;
+
+  /// No description provided for @interviewDrafting.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafting your section'**
+  String get interviewDrafting;
+
+  /// No description provided for @interviewReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your draft'**
+  String get interviewReviewTitle;
+
+  /// No description provided for @interviewReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit anything that isn\'t right. Nothing is saved until you tap Save.'**
+  String get interviewReviewBody;
+
+  /// No description provided for @interviewCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered'**
+  String get interviewCovered;
+
+  /// No description provided for @interviewMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Still missing'**
+  String get interviewMissing;
+
+  /// No description provided for @interviewTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets it suggests'**
+  String get interviewTargets;
+
+  /// No description provided for @interviewTargetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked targets are added for you to confirm.'**
+  String get interviewTargetsBody;
+
+  /// No description provided for @interviewActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this section for coaching now'**
+  String get interviewActivate;
+
+  /// No description provided for @interviewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to section'**
+  String get interviewSave;
+
+  /// No description provided for @interviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {section}'**
+  String interviewSaved(String section);
+
+  /// No description provided for @interviewAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 answer so far} other{{count} answers so far}}'**
+  String interviewAnswered(int count);
+
+  /// No description provided for @interviewOpenHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Interviews in progress'**
+  String get interviewOpenHeading;
+
+  /// No description provided for @interviewPausedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get interviewPausedLabel;
+
+  /// No description provided for @interviewReviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft ready'**
+  String get interviewReviewLabel;
+
+  /// No description provided for @interviewActiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get interviewActiveLabel;
+
+  /// No description provided for @uploadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload or paste'**
+  String get uploadAction;
+
+  /// No description provided for @uploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to your coach'**
+  String get uploadTitle;
+
+  /// No description provided for @uploadIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn\'t kept.'**
+  String get uploadIntro;
+
+  /// No description provided for @uploadPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste text'**
+  String get uploadPasteLabel;
+
+  /// No description provided for @uploadSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort it into my sections'**
+  String get uploadSend;
+
+  /// No description provided for @uploadReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading it. This can take up to a minute.'**
+  String get uploadReading;
+
+  /// No description provided for @uploadNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach didn\'t find anything for your sections in that.'**
+  String get uploadNothing;
+
+  /// No description provided for @uploadUnmapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out: {what}'**
+  String uploadUnmapped(String what);
+
+  /// No description provided for @uploadReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What your coach found'**
+  String get uploadReviewTitle;
+
+  /// No description provided for @uploadAppend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the section'**
+  String get uploadAppend;
+
+  /// No description provided for @uploadReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the section\'s text'**
+  String get uploadReplace;
+
+  /// No description provided for @uploadAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get uploadAccept;
+
+  /// No description provided for @uploadDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get uploadDismiss;
+
+  /// No description provided for @uploadApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get uploadApplied;
+
+  /// No description provided for @uploadDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get uploadDismissed;
+
+  /// No description provided for @uploadCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers: {items}'**
+  String uploadCovers(String items);
+
+  /// No description provided for @uploadFillGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview me about the gaps'**
+  String get uploadFillGaps;
+
+  /// No description provided for @uploadPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload waiting for review'**
+  String get uploadPending;
+
+  /// No description provided for @targetsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get targetsHeading;
+
+  /// No description provided for @targetsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No targets yet. Ask your coach which ones this section implies, or add your own.'**
+  String get targetsNone;
+
+  /// No description provided for @targetsSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest targets'**
+  String get targetsSuggest;
+
+  /// No description provided for @targetsSuggesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for targets'**
+  String get targetsSuggesting;
+
+  /// No description provided for @targetsNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach found no new targets in this section.'**
+  String get targetsNoneFound;
+
+  /// No description provided for @targetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a target'**
+  String get targetsAdd;
+
+  /// No description provided for @targetProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get targetProposed;
+
+  /// No description provided for @targetConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get targetConfirmed;
+
+  /// No description provided for @targetRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get targetRejected;
+
+  /// No description provided for @targetRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get targetRetired;
+
+  /// No description provided for @targetSourceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The section has changed since. Check this still fits.'**
+  String get targetSourceChanged;
+
+  /// No description provided for @targetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get targetConfirm;
+
+  /// No description provided for @targetReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get targetReject;
+
+  /// No description provided for @targetRetire.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get targetRetire;
+
+  /// No description provided for @targetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get targetDelete;
+
+  /// No description provided for @targetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get targetEdit;
+
+  /// No description provided for @targetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get targetName;
+
+  /// No description provided for @targetMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s measured'**
+  String get targetMetric;
+
+  /// No description provided for @targetComparator.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule'**
+  String get targetComparator;
+
+  /// No description provided for @targetAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get targetAtLeast;
+
+  /// No description provided for @targetAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get targetAtMost;
+
+  /// No description provided for @targetEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly'**
+  String get targetEqual;
+
+  /// No description provided for @targetBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'Between'**
+  String get targetBetween;
+
+  /// No description provided for @targetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get targetValue;
+
+  /// No description provided for @targetValueHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to'**
+  String get targetValueHigh;
+
+  /// No description provided for @targetUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get targetUnit;
+
+  /// No description provided for @targetCadence.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get targetCadence;
+
+  /// No description provided for @targetDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get targetDaily;
+
+  /// No description provided for @targetWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get targetWeekly;
+
+  /// No description provided for @targetByDate.
+  ///
+  /// In en, this message translates to:
+  /// **'By a date'**
+  String get targetByDate;
+
+  /// No description provided for @targetOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get targetOngoing;
+
+  /// No description provided for @targetDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get targetDueDate;
+
+  /// No description provided for @targetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get targetSave;
+
+  /// No description provided for @targetHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get targetHistory;
+
+  /// No description provided for @refreshHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth a look'**
+  String get refreshHeading;
+
+  /// No description provided for @uploadChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get uploadChooseFile;
+
+  /// No description provided for @uploadFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, Word, Markdown or text, up to 10 MB'**
+  String get uploadFileHint;
+
+  /// No description provided for @uploadFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 10 MB. Try a smaller one, or paste the part that matters.'**
+  String get uploadFileTooBig;
+
+  /// No description provided for @uploadFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF, Word, Markdown or text file.'**
+  String get uploadFileType;
+
+  /// No description provided for @uploadOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get uploadOr;
 
   /// No description provided for @logToday.
   ///
