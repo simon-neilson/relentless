@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/core/clock.dart';
@@ -11,13 +12,14 @@ import '../../helpers/fake_speech.dart';
 /// 10 am on Sunday 29 November 2026, the day the tests log to.
 DateTime testNow() => DateTime(2026, 11, 29, 10);
 
-/// Starts the app signed in, with the Log fakes, and opens the Log tab.
+/// Starts the app signed in, with the Log fakes, on the Today tab.
 /// [prepare] sets the fakes up before the app asks for anything.
 /// The speech recogniser is [speech], or a fake that hears nothing.
-Future<FakeLogBackend> openLog(
+Future<FakeLogBackend> startApp(
   WidgetTester tester, {
   void Function(FakeLogBackend log)? prepare,
   FakeSpeechRecogniser? speech,
+  List<Override> overrides = const [],
 }) async {
   tester.usePhoneScreen();
   final backend = FakeBackend();
@@ -30,9 +32,26 @@ Future<FakeLogBackend> openLog(
       speechRecogniserProvider.overrideWithValue(
         speech ?? FakeSpeechRecogniser(),
       ),
+      ...overrides,
     ],
   );
   await tester.skipSplash();
+  return log;
+}
+
+/// Starts the app as [startApp] does, and opens the Log tab.
+Future<FakeLogBackend> openLog(
+  WidgetTester tester, {
+  void Function(FakeLogBackend log)? prepare,
+  FakeSpeechRecogniser? speech,
+  List<Override> overrides = const [],
+}) async {
+  final log = await startApp(
+    tester,
+    prepare: prepare,
+    speech: speech,
+    overrides: overrides,
+  );
   await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
   await tester.settle();
   return log;

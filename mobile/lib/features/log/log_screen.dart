@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
-import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -16,17 +15,16 @@ import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import 'chat_item.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
 import 'day_data.dart';
-import 'entry_sheet.dart';
 import 'favourites.dart';
 import 'log_chat.dart';
 import 'log_date.dart';
 import 'log_features.dart';
 import 'log_navigation.dart';
 import 'log_settings.dart';
-import 'question_card.dart';
 import 'speech.dart';
 import 'undo.dart';
 import 'voice_session.dart';
@@ -72,7 +70,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   }
 
   void _onSignal(LogSignal signal) {
-    if (!mounted) return;
+    // Only while the Log tab is what's on screen. Elsewhere, the type-or-talk
+    // sheet shows the toast or opens the screen.
+    if (!mounted ||
+        !TickerMode.valuesOf(context).enabled ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
     switch (signal) {
       case Saved(:final applied, :final undoSeconds):
         ref.read(entriesChangedProvider.notifier).changed();
@@ -177,23 +181,6 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     }
   }
 
-  Future<void> _edit(Entry entry) async {
-    final l10n = AppLocalizations.of(context);
-    final edit = await editEntry(context, entry);
-    if (edit == null || !mounted) return;
-    ref.read(entriesChangedProvider.notifier).changed();
-    final changed = edit.changed;
-    if (changed != null) _chat.entryChanged(changed);
-    if (edit.deletedId case final id?) _chat.entryDeleted(id);
-    showUndoToast(
-      context,
-      ref,
-      message: changed != null ? l10n.logEntrySaved : l10n.logEntryDeleted,
-      changesetId: edit.result.changesetId,
-      seconds: edit.result.undoSeconds ?? _settings.undoSeconds,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -248,7 +235,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final items = chat.items;
     if (items.isEmpty) return const _Welcome();
     final children = [
-      for (final item in items) _item(l10n, item),
+      for (final item in items)
+        ChatItemTile(key: ValueKey(item.key), item: item),
       if (chat.sending) const CoachThinking(),
     ];
     // Reversed, so the newest stays at the bottom by the composer.
@@ -264,49 +252,6 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: TokenSpace.s12),
       itemBuilder: (_, index) => children[children.length - 1 - index],
     );
-  }
-
-  Widget _item(AppLocalizations l10n, ChatItem item) {
-    final key = ValueKey(item.key);
-    return switch (item) {
-      PersonSaid(:final text, :final failed) => PersonBubble(
-        key: key,
-        text: text,
-        failed: failed,
-        onRetry: () => _chat.retry(item),
-      ),
-      CoachSaid(:final text) => CoachBubble(key: key, text: text),
-      AppliedCard(:final applied, :final undone) => AppliedCardView(
-        key: key,
-        applied: applied,
-        undone: undone,
-        onUndo: () => undoChange(context, ref, applied.changesetId!),
-        onEdit: _edit,
-      ),
-      QuestionAsked(:final question, :final open) => QuestionCard(
-        key: key,
-        question: question,
-        open: open,
-        onAnswer: (answer) => _chat.answer(
-          item,
-          shown: answer.shown,
-          value: answer.value,
-          skipped: answer.skipped,
-          confirmed: answer.confirmed,
-        ),
-      ),
-      Notice(kind: NoticeKind.handoff) => NoticeLine(
-        key: key,
-        icon: LucideIcons.sparkles,
-        text: l10n.logHandoff,
-      ),
-      Notice(kind: NoticeKind.error, :final text) => NoticeLine(
-        key: key,
-        icon: LucideIcons.circleAlert,
-        text: text ?? l10n.logCoachError,
-        color: TokenColors.statusError,
-      ),
-    };
   }
 }
 

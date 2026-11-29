@@ -19,6 +19,7 @@ import '../features/log/drafts_screen.dart';
 import '../features/log/library_screen.dart';
 import '../features/log/log_screen.dart';
 import '../features/log/measurement_types_screen.dart';
+import '../features/log/universal_input.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -50,6 +51,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: changes,
+    // Lets the floating type-or-talk button hide under dialogs and sheets.
+    observers: [QuickLogObserver()],
     redirect: (_, state) => _redirect(ref, state.matchedLocation),
     routes: [
       GoRoute(
@@ -84,6 +87,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           for (final tab in AppTab.values)
             StatefulShellBranch(
+              observers: [QuickLogObserver()],
               routes: [
                 GoRoute(
                   path: tab.path,

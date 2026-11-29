@@ -172,9 +172,9 @@ class LogChatController extends Notifier<LogChatState> {
     }
   }
 
-  /// Sends a message, with the day being logged as screen context
-  /// (FR-NLI-04).
-  Future<void> send(String text) async {
+  /// Sends a message, with what's on screen (FR-NLI-04): by default the Log
+  /// tab and the day being logged.
+  Future<void> send(String text, {Map<String, Object?>? screen}) async {
     final trimmed = text.trim();
     final id = state.conversationId;
     // The API refuses a second message while a turn is running.
@@ -186,7 +186,9 @@ class LogChatController extends Notifier<LogChatState> {
       final turn = await _api.send(
         id,
         trimmed,
-        screen: {'screen': 'log', 'date': isoDate(ref.read(logDateProvider))},
+        screen:
+            screen ??
+            {'screen': 'log', 'date': isoDate(ref.read(logDateProvider))},
       );
       _follow(turn);
       _add(_itemsFor(turn.events, live: true));

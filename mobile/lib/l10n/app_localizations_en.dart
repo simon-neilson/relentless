@@ -1808,4 +1808,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String measurementHistoryTitle(String name) {
     return '$name: versions';
   }
+
+  @override
+  String get quickLogOpen => 'Tell the coach';
+
+  @override
+  String get quickLogTitle => 'Tell the coach';
+
+  @override
+  String get quickLogOpenInLog => 'Open in Log';
 }

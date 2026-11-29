@@ -55,9 +55,18 @@ class _DayScreenState extends ConsumerState<DayScreen> {
   DateTime _dayOf(int page) =>
       DateUtils.addDaysToDate(_today, page - _daysBack);
 
+  late final ShownDay _shown = ref.read(shownDayProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => _shown.show(_day));
+  }
+
   @override
   void dispose() {
     _pages.dispose();
+    Future.microtask(() => _shown.show(null));
     super.dispose();
   }
 
@@ -157,7 +166,10 @@ class _DayScreenState extends ConsumerState<DayScreen> {
               child: PageView.builder(
                 controller: _pages,
                 itemCount: _daysBack + 1,
-                onPageChanged: (page) => setState(() => _day = _dayOf(page)),
+                onPageChanged: (page) {
+                  setState(() => _day = _dayOf(page));
+                  _shown.show(_day);
+                },
                 itemBuilder: (_, page) => _DayPage(date: _dayOf(page)),
               ),
             ),

@@ -24,4 +24,9 @@ abstract final class LogFeatures {
   /// types with their definitions, from the Log tab's menu (FR-FOOD-05,
   /// FR-ACT-04, FR-MEAS-04, FR-MEAS-05).
   static const library = true;
+
+  /// The floating mic-and-compose button on every other screen, which opens
+  /// a compact composer (FR-NLI-01, FR-NLI-04). Off until it's been tried
+  /// on the phone over the other tabs' screens.
+  static const universalInput = false;
 }

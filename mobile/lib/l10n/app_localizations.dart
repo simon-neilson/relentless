@@ -3201,6 +3201,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}: versions'**
   String measurementHistoryTitle(String name);
+
+  /// No description provided for @quickLogOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the coach'**
+  String get quickLogOpen;
+
+  /// No description provided for @quickLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the coach'**
+  String get quickLogTitle;
+
+  /// No description provided for @quickLogOpenInLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Log'**
+  String get quickLogOpenInLog;
 }
 
 class _AppLocalizationsDelegate
