@@ -10,7 +10,8 @@ import 'exports.dart'
         ContextClient,
         MeClient,
         PrivacyClient,
-        SettingsClient;
+        SettingsClient,
+        TrainingClient;
 
 export 'exports.dart';
 
@@ -33,4 +34,5 @@ final class RelentlessApi {
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.TrainingClient training = clients.TrainingClient(_client);
 }
