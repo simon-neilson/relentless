@@ -270,6 +270,8 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.text('Next'));
     await tester.settle();
+    await tester.tap(find.text('Next'));
+    await tester.settle();
 
     await expectLater(
       find.byType(RelentlessApp),

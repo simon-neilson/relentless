@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../ui/brand_mark.dart';
+import 'numbers_animation.dart';
 import 'tour_animations.dart';
 
 /// The welcome tour's steps, in order (FR-ACC-08). The copy is in
@@ -16,7 +17,7 @@ enum TourStep {
   neverBlank(enabled: false), // M4
   train(enabled: false), // M7
   watch(enabled: false), // M5
-  numbers(enabled: false), // M6
+  numbers(enabled: true), // M6
   coach(enabled: false), // M3 and M8
   privacy(enabled: true);
 
@@ -55,13 +56,9 @@ enum TourStep {
   Widget animation() => switch (this) {
     welcome => const WelcomeAnimation(),
     privacy => const LockAnimation(),
+    numbers => const NumbersAnimation(),
     // Each of these gets its animation with its milestone, built from that
     // milestone's real components and sample data.
-    logInSeconds ||
-    neverBlank ||
-    train ||
-    watch ||
-    numbers ||
-    coach => const BrandRing(),
+    logInSeconds || neverBlank || train || watch || coach => const BrandRing(),
   };
 }
