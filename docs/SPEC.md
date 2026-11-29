@@ -325,10 +325,16 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-TRN-07** (Must) Starting.
   - The app suggests the next session in the block and shows the volume to beat.
   - The start date and time are recorded automatically, and the end time when you finish. Both can be edited, and sessions can be back-dated.
-- **FR-TRN-08** (Must) Set rows. Each exercise shows its sets as rows: set number, **previous** (the same set in the same session last week, e.g. "98.2 × 7"), weight, reps and a tick.
-  - Weight and reps have large − and + buttons. Weight moves by the exercise's step and reps by 1. Press and hold to repeat quickly.
-  - Tapping the number opens a number pad.
+- **FR-TRN-08** (Must) **One overview screen** is the main screen while training. It isn't zoomed in on a single set.
+  - The current exercise shows all its sets together: completed, current and remaining. Each sits beside **last week's** same set (e.g. "98.2 × 7"), and completed sets show the volume difference.
+  - The current set expands in place, with large − and + buttons for weight and reps.
+    - Weight moves by the exercise's step and reps by 1. Press and hold to repeat quickly.
+    - Tapping a number opens a number pad.
+  - Previous-set and next-set buttons move between sets, and you can tap any set to edit it.
+  - A strip of exercise chips, each showing sets done (e.g. "Bench 2/4"), jumps between exercises.
+  - The next exercise is previewed with last week's sets.
   - Completed sets fill with the brand gradient.
+  - Complete set, the rest timer and voice logging sit in a dock at the bottom, within thumb reach.
 - **FR-TRN-09** (Must) Suggested weight. Each upcoming set is pre-filled with an estimate, shown in a lighter style until you touch it. The estimate comes from:
   - the same set last time and the reps you got
   - the exercise's weight step and target rep range
@@ -343,6 +349,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - The screen stays awake during a session (a setting).
 - **FR-TRN-11** (Must) **Beat last volume.** This is the main motivator during a session.
   - The session header shows live volume against the previous same session, e.g. "4,980 / 5,202 kg", as a bar that fills with the gradient.
+  - It also shows the **pace**: today against last time for the same sets completed so far, e.g. "+15.3% ahead of last Push for the same sets". Each exercise shows the same comparison.
   - Passing it triggers a celebration: a vibration and an animation.
   - Each exercise card shows its own volume against last time.
 - **FR-TRN-12** (Must) Changing things mid-session. You can:
@@ -704,6 +711,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - Week volume and block volume = the sum of their sessions.
   - Unilateral exercises are counted as logged, one side's figures, unless `training.unilateralCountsBothSides` is on. That matches your spreadsheet.
 - **Previous and % change.** "Previous" means the most recent completed occurrence of the same session template, normally last week. Every exercise, session, week and block shows its volume, the previous volume and the % change, plus block totals (FR-TRN-16).
+- **Pace.** Today's volume for the completed sets, divided by last time's volume for the same exercises and set numbers, minus 1. Sets with no counterpart last time are left out of the pace, but still count towards today's total.
 - **Estimated one-rep max** (Epley formula) = load × (1 + reps ÷ 30), for reps up to `training.e1rmMaxReps` (12).
 - **Personal records.** For each exercise: heaviest load, best estimated one-rep max, most reps at a given load, and highest exercise volume in a session. Also the highest session volume for each session template.
 - **Muscle attribution.** A set's volume counts fully towards each of its exercise's primary muscles, and at `training.secondaryMuscleWeight` (0.5) towards each secondary muscle. Groups add up their muscles.
