@@ -450,6 +450,81 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsReminders => 'Reminders';
+
+  @override
+  String get reminderMorning => 'Morning briefing';
+
+  @override
+  String get reminderMorningBody => 'A reminder that opens today\'s briefing.';
+
+  @override
+  String get reminderEvening => 'Evening nudge';
+
+  @override
+  String get reminderEveningBody => 'A nudge to finish logging the day.';
+
+  @override
+  String get reminderTime => 'Time';
+
+  @override
+  String get reminderMorningTimeHelp => 'Morning briefing reminder';
+
+  @override
+  String get reminderEveningTimeHelp => 'Evening nudge';
+
+  @override
+  String get reminderLockScreenDetails => 'Details on the lock screen';
+
+  @override
+  String get reminderLockScreenDetailsBody =>
+      'Let reminders say what they\'re about, such as which measurement is due. Off keeps health details out of notifications.';
+
+  @override
+  String get reminderNotificationsOff => 'Notifications are off';
+
+  @override
+  String get reminderNotificationsOffBody =>
+      'Reminders can\'t show until you allow notifications for Relentless.';
+
+  @override
+  String get reminderNotificationsAllow => 'Allow';
+
+  @override
+  String get reminderNotificationsDenied =>
+      'Notifications are still off. You can allow them in Android\'s settings.';
+
+  @override
+  String get reminderOpenSettings => 'Open settings';
+
+  @override
+  String get reminderExact => 'Reminders may run late';
+
+  @override
+  String get reminderExactBody =>
+      'Android can hold them back a few minutes. Allow alarms and reminders for Relentless to get them on time.';
+
+  @override
+  String get reminderMorningNotificationTitle => 'Your morning briefing';
+
+  @override
+  String get reminderMorningNotificationBody =>
+      'Tap to open today\'s briefing.';
+
+  @override
+  String get reminderMorningChannel => 'Morning briefing';
+
+  @override
+  String get reminderEveningNotificationTitle => 'Finish today\'s log';
+
+  @override
+  String get reminderEveningNotificationBody =>
+      'Add anything you haven\'t logged yet.';
+
+  @override
+  String get reminderEveningChannel => 'Evening nudge';
+
+  @override
   String get settingsTour => 'Take the tour again';
 
   @override
