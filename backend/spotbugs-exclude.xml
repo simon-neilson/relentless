@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpotBugs and FindSecBugs findings that don't apply here. Each exclusion says why. -->
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+
+    <!--
+      "May expose internal representation". These fire on every Spring bean that keeps an injected
+      collaborator (EntityManager, repositories) and on every request/response record holding a
+      list. Neither is shared mutable state: beans are singletons wired by Spring, and records are
+      built per request and serialised straight away.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+      JPA entity fields that the app writes for the database record but doesn't read back yet
+      (who created an invite, when it was used).
+    -->
+    <Match>
+        <Class name="app.relentless.auth.Invite"/>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+    </Match>
+</FindBugsFilter>

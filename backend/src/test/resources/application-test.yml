@@ -1,0 +1,8 @@
+relentless:
+  auth:
+    jwt:
+      allow-ephemeral-key: true
+    rate-limit:
+      # Every MockMvc request comes from 127.0.0.1, so the per-address limit is covered by
+      # FailedAttemptLimiterTest instead.
+      max-failures-per-address: 10000

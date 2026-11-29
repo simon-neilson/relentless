@@ -1,0 +1,97 @@
+# Relentless API configuration. Safe defaults for production; the local, test and prod profiles
+# adjust them. Secrets only ever come from environment variables (Secret Manager on Cloud Run).
+
+spring:
+  application:
+    name: relentless-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    # url, username and password come from DB_URL_APP (DatabaseUrlEnvironmentPostProcessor).
+    hikari:
+      pool-name: app
+      # Neon's pooled endpoint does the real pooling; keep ours small.
+      maximum-pool-size: 5
+      minimum-idle: 1
+  flyway:
+    # url, user and password come from DB_URL_MIGRATOR: migrations run as the owner role,
+    # forward-only, at start-up (SPEC §11.4).
+    schemas: app
+    default-schema: app
+    placeholders:
+      "[app_role]": relentless_app
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: app
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  # Cloud Run terminates TLS; trust its X-Forwarded-* headers for scheme and client address.
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+relentless:
+  database:
+    app-url: ${DB_URL_APP:}
+    migrator-url: ${DB_URL_MIGRATOR:}
+
+  auth:
+    jwt:
+      issuer: relentless
+      audience: relentless-api
+      access-token-ttl: 15m
+      signing-key: ${JWT_SIGNING_KEY:}
+      allow-ephemeral-key: false
+    refresh-token-ttl: 30d
+    invite-ttl: 7d
+    # OWASP Password Storage Cheat Sheet: Argon2id, m=19 MiB, t=2, p=1.
+    argon2:
+      memory-kib: 19456
+      iterations: 2
+      parallelism: 1
+    rate-limit:
+      window: 15m
+      max-failures-per-account: 5
+      max-failures-per-address: 20
+
+  profile-defaults:
+    units: METRIC
+    week-start: MONDAY
+
+  # Current consent document versions (SPEC §9.4). Raise one after a material change to ask
+  # everyone again.
+  consent:
+    versions:
+      terms: 1
+      privacy: 1
+      health-data: 1
+      ai-processing: 1
+
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    timeout: 60s
+    max-retries: 2

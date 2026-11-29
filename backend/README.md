@@ -1,0 +1,144 @@
+# Relentless API
+
+The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3). Java 25, Spring Boot 4.2, Maven, PostgreSQL 18.
+
+## What's here (M2 foundations)
+
+| Package | What it does | Spec |
+|---|---|---|
+| `auth` | Invite-only registration, email and password sign-in (Argon2id), 15-minute JWT access tokens, rotating refresh tokens with reuse detection, sign-in rate limiting, sign-out, and the `--mint-invite` command | FR-ACC-01, FR-ACC-02, §9.3 |
+| `user` | `GET` / `PATCH /api/v1/me`: the profile | FR-ACC-04 |
+| `consent` | `GET` / `POST /api/v1/me/consents`: terms, privacy, health data and AI processing, versioned | FR-ACC-03, FR-DATA-04, §9.4 |
+| `settings` | `GET` / `PATCH /api/v1/settings`, with defaults in [`settings/defaults.yml`](src/main/resources/settings/defaults.yml) | FR-SET-01, FR-SET-02, P1 |
+| `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
+| `ai` | The Anthropic client bean. No AI features yet | §6.1 |
+| `common` | Database URLs, row-level security, JSON logging, errors, OpenAPI | §9.3, NFR-OBS-01 |
+
+### How user data is isolated
+
+Every query is scoped by `user_id` in the service layer. Postgres row-level security is a second layer:
+
+1. Each service method that touches user data starts its transaction with `RowLevelSecurity.bindUser(userId)`.
+2. That sets `app.user_id` for the transaction only.
+3. The policies in [`V2__enable_row_level_security.sql`](src/main/resources/db/migration/V2__enable_row_level_security.sql) then show the app's database role only that user's rows.
+
+If a method forgets to bind, it fails closed: it sees no user rows at all. The app connects as `relentless_app`, which can't bypass row-level security. Migrations run as `relentless_owner`.
+
+Sign-in has to find a user before it knows who they are. A few `security definer` functions handle this, and they return only an id or a yes/no.
+
+[`RowLevelSecurityIntegrationTest`](src/test/java/app/relentless/common/db/RowLevelSecurityIntegrationTest.java) proves that one user can't read or change another's rows, even with no `WHERE` clause.
+
+## Run it locally
+
+You need Java 25, and Docker Desktop running. Maven comes with the project (`./mvnw`).
+
+```bash
+export JAVA_HOME="$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home"
+```
+
+1. **Start Postgres.** It creates the same two roles as on Neon, so row-level security behaves the same way.
+
+   ```bash
+   docker compose up -d --wait
+   ```
+
+2. **Start the API** on <http://localhost:8080>. Flyway migrates the database on start-up.
+
+   ```bash
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+   ```
+
+   Add `PORT=8081` in front if port 8080 is in use. Without `JWT_SIGNING_KEY` set, the local profile uses a random signing key, so tokens stop working when you restart.
+
+3. **Create an invite** once the API has started (so the database is migrated), then register with it (in the app, or at <http://localhost:8080/swagger-ui.html>):
+
+   ```bash
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments=--mint-invite
+   ```
+
+   The code is printed once. Add `--valid-days=14` to change how long it lasts (7 days by default).
+
+To start again with an empty database, run `docker compose down -v`.
+
+### Calling Claude locally
+
+AI features aren't built yet. When they are, set `ANTHROPIC_API_KEY` before starting the API. Without it, the app still starts, because the client is only created when it's first used.
+
+## Tests and checks
+
+```bash
+./mvnw verify
+```
+
+This runs everything CI runs on the backend:
+
+- **Unit tests**, with JUnit 5 and AssertJ.
+- **Integration tests.** These start a real Postgres 18 in Docker (Testcontainers), set up by the same script as `docker compose`, and call the API through MockMvc with real tokens. They cover the auth flows (including refresh-token reuse), cross-user isolation, consents, settings, export, deletion, and a check that logs contain no personal data.
+- **Formatting**, with Spotless and Palantir Java Format. Run `./mvnw spotless:apply` to fix it.
+- **SpotBugs with FindSecBugs.** Accepted exceptions, each with its reason, are in [`spotbugs-exclude.xml`](spotbugs-exclude.xml).
+
+## Configuration
+
+Settings live in [`application.yml`](src/main/resources/application.yml). Secrets only ever come from environment variables, which Cloud Run fills from Secret Manager:
+
+| Variable | Secret | Use |
+|---|---|---|
+| `DB_URL_APP` | `db-url-app` | `postgres://` URI for the restricted app role, using Neon's pooled endpoint. Used at runtime. |
+| `DB_URL_MIGRATOR` | `db-url-migrator` | `postgres://` URI for the owner role, using the direct endpoint. Used only by Flyway. |
+| `JWT_SIGNING_KEY` | `jwt-signing-key` | Base64 HMAC key of at least 64 bytes, for access tokens |
+| `ANTHROPIC_API_KEY` | `anthropic-api-key` | Claude API key |
+
+`DatabaseUrlEnvironmentPostProcessor` turns the two `postgres://` URIs into Spring's JDBC URL, user and password settings.
+
+Profiles:
+
+| Profile | Use |
+|---|---|
+| `local` | Docker Compose Postgres, and a random JWT key if none is set |
+| `prod` | Cloud Run: JSON logs for Cloud Logging and Error Reporting, and no API docs |
+| `cli` | Turned on automatically by `--mint-invite`: no web server and no migrations, so it needs only `DB_URL_APP` |
+| `aot-training` | Only for the AOT cache training run inside the Docker build |
+
+### Logs
+
+In production each log line is a JSON object (`CloudLoggingFormatter`). Request bodies are never logged. Code must never log emails, tokens, invite codes or health data; log ids instead. `LogHygieneIntegrationTest` checks this.
+
+## Deploying
+
+Merging to `main` runs [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml). There's nothing to do by hand.
+
+1. GitHub signs in to Google Cloud with Workload Identity Federation, as `relentless-deployer`. There are no stored keys, and Google only accepts tokens from `main`.
+2. It builds the image from the [`Dockerfile`](Dockerfile) and pushes it to Artifact Registry, tagged with the commit SHA.
+3. It deploys Cloud Run service `relentless-api` in `australia-southeast1`:
+   - as `relentless-runtime`
+   - 0–2 instances, 1 vCPU and 1 GiB, with startup CPU boost
+   - with the four secrets above as environment variables
+4. Flyway migrations run as the new revision starts. They're forward-only.
+5. A smoke test calls `/actuator/health`, which also checks the database.
+
+The service allows unauthenticated requests at the Cloud Run level, because the phone calls it directly. The API itself requires its own access tokens on everything except sign-in and the health check.
+
+### First deploy: the owner's account
+
+After the first deploy, create the owner's invite against the production database from your Mac. You need `gcloud` signed in. The command connects as the restricted app role only; its database URL goes straight from Secret Manager into the command's environment and is never printed.
+
+```bash
+./mvnw -q package -DskipTests
+```
+
+```bash
+DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --project=relentless-prod-4f56)" java -jar target/relentless-api.jar --mint-invite
+```
+
+Enter the printed code in the app to register.
+
+### Fast cold starts
+
+The service scales to zero, so the first request after a quiet spell waits for start-up. The image keeps this short:
+
+- The jar is extracted rather than run as a nested jar.
+- The Docker build does a training run that writes a Java AOT cache (`-XX:AOTCache`). Classes are then pre-loaded and pre-linked at start-up.
+- The Anthropic client is created lazily, on first use.
+- Cloud Run's startup CPU boost gives extra CPU while the app starts.
+
+Global lazy initialisation is deliberately off. It would only move the work to the first request, which is the one that's waiting.

@@ -15,6 +15,7 @@ Relentless is a personal AI health coach for Android. It logs food, training and
 
 - [Specification](docs/SPEC.md): what we're building and how
 - [Setup guide](docs/SETUP.md): the manual steps for accounts, keys and the phone
+- [Backend](backend/README.md): running, testing and deploying the API
 
 ## Status
 

@@ -1,0 +1,14 @@
+# Cloud Run (set by deploy.yml through SPRING_PROFILES_ACTIVE=prod).
+
+logging:
+  structured:
+    format:
+      # JSON log lines for Cloud Logging and Error Reporting.
+      console: app.relentless.common.logging.CloudLoggingFormatter
+
+springdoc:
+  # The Flutter client is generated from the docs at build time, not from production.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
