@@ -17,11 +17,12 @@ import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'context_sections.dart';
+import 'coverage.dart';
 import 'section_settings.dart';
 
 /// Your coach, from Profile (SPEC §7.4, FR-CTX-10): every context section as a
-/// card. Tapping one opens its reading view. Coverage meters and the stale
-/// flag join the cards when coverage checklists arrive.
+/// card with its coverage meter and, when it's due for review, a flag
+/// (FR-INT-05, FR-CTX-07). Tapping one opens its reading view.
 class YourCoachScreen extends ConsumerWidget {
   const YourCoachScreen({super.key});
 
@@ -50,6 +51,9 @@ class YourCoachScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final sections = ref.watch(contextSectionsProvider);
+    // The meters come a moment after the cards, and the cards show without
+    // them if coverage can't be loaded: the reading view says so instead.
+    final coverage = ref.watch(contextCoverageProvider);
 
     return ScreenBackground(
       child: Scaffold(
@@ -78,7 +82,10 @@ class YourCoachScreen extends ConsumerWidget {
             ...switch (sections) {
               AsyncData(:final value) => [
                 for (final section in value) ...[
-                  _SectionCard(section: section),
+                  _SectionCard(
+                    section: section,
+                    coverage: coverageOf(coverage, section.id!),
+                  ),
                   const SizedBox(height: TokenLayout.cardGap),
                 ],
                 Align(
@@ -107,11 +114,13 @@ class YourCoachScreen extends ConsumerWidget {
 }
 
 /// One section on the overview: its status, title, and either what it says or,
-/// while it's empty, what belongs in it.
+/// while it's empty, what belongs in it; its coverage, and whether it's due
+/// for review.
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.section});
+  const _SectionCard({required this.section, required this.coverage});
 
   final Section section;
+  final SectionCoverage? coverage;
 
   static final _shownDate = DateFormat('d MMM yyyy');
 
@@ -150,6 +159,15 @@ class _SectionCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: muted,
                     ),
+                    if (coverage case final coverage?
+                        when coverage.percent != null) ...[
+                      const SizedBox(height: TokenSpace.s10),
+                      CoverageMeter(coverage),
+                    ],
+                    if (coverage?.stale ?? false) ...[
+                      const SizedBox(height: TokenSpace.s8),
+                      const StaleFlag(),
+                    ],
                     // A section nobody has written in was only "updated" when
                     // the server created it, which isn't worth showing.
                     if (!section.isEmpty && updatedAt != null) ...[
