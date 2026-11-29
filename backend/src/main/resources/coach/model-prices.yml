@@ -1,10 +1,11 @@
-# What each Claude model costs, for the usage ledger's estimated A$ cost (SPEC §6.8, FR-SET-04).
+# What each Claude model costs, for the estimated A$ cost of each call (SPEC §6.8, FR-SET-04).
 #
 # Prices are Anthropic's first-party list prices in US$ per million tokens. Cache writes are the
 # 5-minute rate (1.25 × input). Raise `version` whenever the file changes. Loaded and checked at
 # start-up by ModelPrices.
 #
-# This is a stand-in until the model catalogue of FR-AI-04 (M4) holds prices; then it moves there.
+# Only the coach's in-memory stand-in for the usage ledger uses this. M4's ledger and its model
+# catalogue (FR-AI-04) cost calls themselves; when they land, this file goes.
 
 version: 1
 

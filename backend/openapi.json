@@ -695,21 +695,9 @@
         },
         "type": "object"
       },
-      "TaskUsage": {
+      "TaskSpend": {
         "properties": {
           "averageLatencyMs": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "cacheHitRate": {
-            "format": "double",
-            "type": "number"
-          },
-          "cacheReadTokens": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "cacheWriteTokens": {
             "format": "int64",
             "type": "integer"
           },
@@ -729,22 +717,6 @@
             "type": "integer"
           },
           "estimatesReused": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "failures": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "inputTokens": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "outputTokens": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "refusals": {
             "format": "int64",
             "type": "integer"
           },
@@ -877,7 +849,7 @@
           },
           "tasks": {
             "items": {
-              "$ref": "#/components/schemas/TaskUsage"
+              "$ref": "#/components/schemas/TaskSpend"
             },
             "type": "array"
           },

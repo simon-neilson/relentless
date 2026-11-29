@@ -1,7 +1,6 @@
 package app.relentless.coach.usage;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -41,44 +40,31 @@ public final class UsageApi {
      * @param budget where the current month's budget stands, whichever month was asked for
      * @param tasks one row per task that was used, dearest first
      */
-    public record UsageResponse(String month, BigDecimal totalCostAud, BudgetStatus budget, List<TaskUsage> tasks) {}
+    public record UsageResponse(String month, BigDecimal totalCostAud, BudgetStatus budget, List<TaskSpend> tasks) {}
 
     /**
      * @param averageLatencyMs mean time per call
      * @param escalationRate share of calls retried on the escalation model, 0 to 1
      * @param estimatesReused calls answered from the library or estimate cache (FR-FOOD-09)
-     * @param refusals calls Claude declined even after the fallback
-     * @param failures calls that failed or timed out
-     * @param cacheHitRate share of input tokens read from the prompt cache, 0 to 1
      */
-    public record TaskUsage(
+    public record TaskSpend(
             String task,
             long calls,
             long averageLatencyMs,
             BigDecimal costAud,
             long escalations,
             double escalationRate,
-            long estimatesReused,
-            long refusals,
-            long failures,
-            long inputTokens,
-            long outputTokens,
-            long cacheReadTokens,
-            long cacheWriteTokens,
-            double cacheHitRate) {}
+            long estimatesReused) {
 
-    /** One call, as it appears in the data export. */
-    public record ExportedUsage(
-            String task,
-            String model,
-            long inputTokens,
-            long outputTokens,
-            long cacheReadTokens,
-            long cacheWriteTokens,
-            BigDecimal estCostAud,
-            int latencyMs,
-            boolean escalated,
-            boolean estimateReused,
-            UsageOutcome outcome,
-            Instant at) {}
+        static TaskSpend from(TaskUsage usage) {
+            return new TaskSpend(
+                    usage.task(),
+                    usage.calls(),
+                    usage.avgLatencyMs(),
+                    usage.costAud().setScale(2, java.math.RoundingMode.HALF_UP),
+                    usage.escalations(),
+                    usage.calls() == 0 ? 0 : Math.round(1000.0 * usage.escalations() / usage.calls()) / 1000.0,
+                    usage.estimatesReused());
+        }
+    }
 }

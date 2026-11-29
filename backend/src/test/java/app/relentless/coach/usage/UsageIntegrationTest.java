@@ -22,7 +22,7 @@ class UsageIntegrationTest extends IntegrationTest {
     private static final String OPUS = "claude-opus-5-5";
 
     @Autowired
-    private UsageLedger ledger;
+    private UsageRecorder ledger;
 
     @Autowired
     private BudgetService budget;
@@ -79,7 +79,7 @@ class UsageIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void usageIsShownByTaskWithLatencyEscalationsReuseAndCacheHits() {
+    void usageIsShownByTaskWithLatencyEscalationsAndReusedEstimates() {
         TestUser user = api.registerUser();
         Instant now = Instant.now();
         ledger.record(
@@ -125,9 +125,6 @@ class UsageIntegrationTest extends IntegrationTest {
         assertThat(briefing.get("averageLatencyMs").longValue()).isEqualTo(5_000);
         assertThat(briefing.get("escalations").longValue()).isEqualTo(1);
         assertThat(briefing.get("escalationRate").doubleValue()).isEqualTo(0.5);
-        assertThat(briefing.get("refusals").longValue()).isEqualTo(1);
-        assertThat(briefing.get("cacheReadTokens").longValue()).isEqualTo(9_000);
-        assertThat(briefing.get("cacheHitRate").doubleValue()).isEqualTo(0.45);
         assertThat(tasks.get(1).get("estimatesReused").longValue()).isEqualTo(1);
         assertThat(usage.get("totalCostAud").decimalValue())
                 .isEqualByComparingTo(briefing.get("costAud")
@@ -154,20 +151,6 @@ class UsageIntegrationTest extends IntegrationTest {
         record(spender, "ask", new TokenUsage(1_000, 1_000, 0, 0));
 
         assertThat(api.body(api.get(USAGE, other.accessToken())).get("tasks")).isEmpty();
-    }
-
-    @Test
-    void usageIsInTheDataExport() {
-        TestUser user = api.registerUser();
-        record(user, "briefing", new TokenUsage(10, 20, 30, 40));
-
-        JsonNode exported = api.body(api.post("/api/v1/me/export", user.accessToken(), null))
-                .get("sections")
-                .get("aiUsage");
-
-        assertThat(exported).hasSize(1);
-        assertThat(exported.get(0).get("task").stringValue()).isEqualTo("briefing");
-        assertThat(exported.get(0).get("cacheWriteTokens").longValue()).isEqualTo(40);
     }
 
     private void record(TestUser user, String task, TokenUsage tokens) {

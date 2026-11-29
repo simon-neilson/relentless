@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -23,6 +25,9 @@ import org.springframework.web.ErrorResponseException;
  * <p>The budget is the {@code ai.monthlyBudgetAud} setting, in A$, and a month is a calendar month
  * in the user's timezone. From 80% the user is warned; from 100% AI features pause until the next
  * month, or until the user raises the setting. Manual logging and charts keep working.
+ *
+ * <p>When M4's agent loop lands, this becomes its {@code app.relentless.ai.BudgetGuard}: {@link
+ * #requireAvailable} is the check it calls before every call to Claude.
  */
 @Service
 public class BudgetService {
@@ -54,8 +59,7 @@ public class BudgetService {
     @Transactional(readOnly = true)
     public UsageApi.BudgetStatus status(UUID userId) {
         rowLevelSecurity.bindUser(userId);
-        ZoneId zone = zone(userId);
-        return status(userId, YearMonth.now(clock.withZone(zone)), zone);
+        return status(userId, zone(userId));
     }
 
     /**
@@ -81,21 +85,23 @@ public class BudgetService {
         YearMonth wanted = month == null ? YearMonth.now(clock.withZone(zone)) : month;
         Instant from = wanted.atDay(1).atStartOfDay(zone).toInstant();
         Instant to = wanted.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
-        BigDecimal total = ledger.spentAud(userId, from, to).setScale(2, RoundingMode.HALF_UP);
-        return new UsageApi.UsageResponse(
-                wanted.toString(),
-                total,
-                status(userId, YearMonth.now(clock.withZone(zone)), zone),
-                ledger.byTask(userId, from, to));
+        List<TaskUsage> used = ledger.byTask(userId, from, to);
+        BigDecimal total = used.stream()
+                .map(TaskUsage::costAud)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+        List<UsageApi.TaskSpend> tasks = used.stream()
+                .sorted(Comparator.comparing(TaskUsage::costAud).reversed())
+                .map(UsageApi.TaskSpend::from)
+                .toList();
+        return new UsageApi.UsageResponse(wanted.toString(), total, status(userId, zone), tasks);
     }
 
-    private UsageApi.BudgetStatus status(UUID userId, YearMonth month, ZoneId zone) {
+    private UsageApi.BudgetStatus status(UUID userId, ZoneId zone) {
+        YearMonth month = YearMonth.now(clock.withZone(zone));
         LocalDate start = month.atDay(1);
         LocalDate next = month.plusMonths(1).atDay(1);
-        BigDecimal spent = ledger.spentAud(
-                userId,
-                start.atStartOfDay(zone).toInstant(),
-                next.atStartOfDay(zone).toInstant());
+        BigDecimal spent = ledger.monthToDateAud(userId, zone);
         BigDecimal limit = settings.value(userId, BUDGET_SETTING).decimalValue();
         int percent = limit.signum() <= 0
                 ? 100
