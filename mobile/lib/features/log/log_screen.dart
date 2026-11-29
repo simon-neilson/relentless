@@ -369,7 +369,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// The Log tab's other screens: drafts to review, and later the library and
+/// The Log tab's other screens: drafts to review, the library and
 /// measurement types.
 class LogMenu extends StatelessWidget {
   const LogMenu({super.key});
@@ -380,6 +380,14 @@ class LogMenu extends StatelessWidget {
     final items = [
       if (LogFeatures.drafts)
         (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
+      if (LogFeatures.library) ...[
+        (LucideIcons.bookOpen, l10n.libraryTitle, AppRoutes.logLibrary),
+        (
+          LucideIcons.ruler,
+          l10n.measurementTitle,
+          AppRoutes.logMeasurementTypes,
+        ),
+      ],
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return PopupMenuButton<String>(

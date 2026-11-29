@@ -27,6 +27,11 @@ abstract final class AppRoutes {
   static const logDrafts = '/log/drafts';
   static String logDraft(String id) => '$logDrafts/$id';
 
+  /// Your food and activity library, and your measurement types
+  /// (FR-FOOD-05, FR-MEAS-04).
+  static const logLibrary = '/log/library';
+  static const logMeasurementTypes = '/log/measurement-types';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';

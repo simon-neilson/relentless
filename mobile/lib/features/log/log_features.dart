@@ -19,4 +19,9 @@ abstract final class LogFeatures {
   /// Reviewing back-fill and import drafts day by day, from the Log tab's
   /// menu (FR-BACK-03, FR-BACK-06).
   static const drafts = true;
+
+  /// The library (foods, meals, activities and suggestions) and measurement
+  /// types with their definitions, from the Log tab's menu (FR-FOOD-05,
+  /// FR-ACT-04, FR-MEAS-04, FR-MEAS-05).
+  static const library = true;
 }

@@ -16,7 +16,9 @@ import '../features/log/day_history_screen.dart';
 import '../features/log/day_screen.dart';
 import '../features/log/draft_screen.dart';
 import '../features/log/drafts_screen.dart';
+import '../features/log/library_screen.dart';
 import '../features/log/log_screen.dart';
+import '../features/log/measurement_types_screen.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -110,6 +112,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.logDraft(':id'),
         builder: (_, state) =>
             DraftScreen(draftId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.logLibrary,
+        builder: (_, _) => const LibraryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logMeasurementTypes,
+        builder: (_, _) => const MeasurementTypesScreen(),
       ),
       GoRoute(
         path: AppRoutes.profile,

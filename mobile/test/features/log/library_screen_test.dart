@@ -1,0 +1,292 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:relentless/features/log/library_screen.dart';
+import 'package:relentless/features/log/measurement_types_screen.dart';
+import 'package:relentless/ui/gradient_button.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_log_backend.dart';
+import 'log_test_helpers.dart';
+
+void main() {
+  /// Opens [item] from the Log tab's menu.
+  Future<FakeLogBackend> openFromMenu(
+    WidgetTester tester,
+    String item, {
+    void Function(FakeLogBackend log)? prepare,
+  }) async {
+    final log = await openLog(tester, prepare: prepare);
+    await tester.tap(find.byTooltip('More'));
+    await tester.settle();
+    await tester.tap(find.text(item));
+    await tester.settle();
+    return log;
+  }
+
+  group('the library (FR-FOOD-05, FR-ACT-04)', () {
+    void withLibrary(FakeLogBackend log) {
+      log
+        ..libraryFood('Usual porridge', kcal: 350)
+        ..suggestions = {
+          'foods': [
+            {
+              'description': 'Flat white',
+              'times': 6,
+              'example': {
+                'kind': 'FOOD',
+                'description': 'Flat white',
+                'food': {'kcal': 120},
+              },
+            },
+          ],
+          'meals': [
+            {
+              'descriptions': ['Toast', 'Eggs'],
+              'times': 4,
+              'mealSlot': 'BREAKFAST',
+            },
+          ],
+        }
+        ..serveLibrary();
+    }
+
+    testWidgets('lists the foods; one can be edited', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.text('Usual porridge'), findsOneWidget);
+      expect(find.text('350 kcal per serving'), findsOneWidget);
+      final id = log.libraryFoods.single['id'];
+
+      await tester.tap(find.text('Usual porridge'));
+      await tester.settle();
+      await tester.enterText(find.widgetWithText(TextField, 'Energy'), '380');
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      final sent =
+          log.backend.sentTo('PUT /api/v1/library/foods/$id').single.body!
+              as Json;
+      expect(sent['name'], 'Usual porridge');
+      expect(sent['kcal'], 380);
+      expect(sent['basis'], 'PER_SERVING');
+      expect(find.text('380 kcal per serving'), findsOneWidget);
+    });
+
+    testWidgets('a food can be added', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+
+      await tester.tap(find.text('Add a food'));
+      await tester.settle();
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Oats');
+      await tester.enterText(find.widgetWithText(TextField, 'Energy'), '389');
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      final sent =
+          log.backend.sentTo('POST /api/v1/library/foods').single.body! as Json;
+      expect(sent['name'], 'Oats');
+      expect(sent['kcal'], 389);
+      expect(find.text('Oats'), findsOneWidget);
+    });
+
+    testWidgets('a food needs a name and kcal', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+
+      await tester.tap(find.text('Add a food'));
+      await tester.settle();
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+
+      expect(find.text('Give it a name and its kcal.'), findsOneWidget);
+      expect(log.backend.sentTo('POST /api/v1/library/foods'), isEmpty);
+    });
+
+    testWidgets('a food can be archived', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+      final id = log.libraryFoods.single['id'];
+
+      await tester.tap(find.text('Usual porridge'));
+      await tester.settle();
+      await tester.tap(find.widgetWithText(TextButton, 'Archive'));
+      await tester.settle();
+      expect(find.text('Archive Usual porridge?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Archive').last);
+      await tester.settle();
+
+      expect(
+        log.backend.sentTo('DELETE /api/v1/library/foods/$id'),
+        hasLength(1),
+      );
+      expect(find.text('Usual porridge'), findsNothing);
+    });
+
+    testWidgets('an activity can be added with its usual burn', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+      await tester.tap(find.text('Activities'));
+      await tester.settle();
+
+      await tester.tap(find.text('Add an activity'));
+      await tester.settle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name'),
+        '18 holes, carrying',
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Type'), 'Golf');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Typical active energy'),
+        '900',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      final sent =
+          log.backend.sentTo('POST /api/v1/library/activities').single.body!
+              as Json;
+      expect(sent, {
+        'basis': 'PER_SESSION',
+        'name': '18 holes, carrying',
+        'type': 'golf',
+        'typicalActiveKcal': 900,
+      });
+      expect(find.text('18 holes, carrying'), findsOneWidget);
+    });
+
+    testWidgets('a suggestion can be saved as a food and as a meal', (
+      tester,
+    ) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+      await tester.tap(find.text('Suggestions'));
+      await tester.settle();
+      expect(find.text('Logged 6 times'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Save'));
+      await tester.settle();
+      await tester.tap(find.widgetWithText(GradientButton, 'Save'));
+      await tester.settle();
+      final food =
+          log.backend.sentTo('POST /api/v1/library/foods').single.body! as Json;
+      expect(food['name'], 'Flat white');
+      expect(food['kcal'], 120);
+
+      await tester.tap(find.text('Save as a meal'));
+      await tester.settle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name'),
+        'Weekend breakfast',
+      );
+      await tester.tap(find.widgetWithText(GradientButton, 'Save'));
+      await tester.settle();
+      final meal =
+          log.backend.sentTo('POST /api/v1/library/meals').single.body! as Json;
+      expect(meal['name'], 'Weekend breakfast');
+      expect(meal['mealSlot'], 'BREAKFAST');
+      expect(
+        [
+          for (final item in meal['items']! as List)
+            (item as Json)['description'],
+        ],
+        ['Toast', 'Eggs'],
+      );
+    });
+  });
+
+  group('measurement types (FR-MEAS-04, FR-MEAS-05)', () {
+    late Json waist;
+
+    void withTypes(FakeLogBackend log) {
+      waist = log.addMeasurementType('waist', 'Waist', 'cm');
+    }
+
+    testWidgets('shows each definition, and a suggested one is confirmed', (
+      tester,
+    ) async {
+      final log = await openFromMenu(
+        tester,
+        'Measurement types',
+        prepare: withTypes,
+      );
+      expect(find.byType(MeasurementTypesScreen), findsOneWidget);
+      expect(find.text('Waist (cm)'), findsOneWidget);
+      expect(
+        find.textContaining('Around the belly, just below the navel'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Suggested.'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Confirm'));
+      await tester.settle();
+
+      expect(
+        log.backend
+            .sentTo('PATCH /api/v1/measurement-types/${waist['id']}')
+            .single
+            .body,
+        {'confirm': true},
+      );
+      expect(find.textContaining('Suggested.'), findsNothing);
+      expect(find.text('Waist confirmed'), findsOneWidget);
+    });
+
+    testWidgets('editing a definition starts a new version', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Measurement types',
+        prepare: withTypes,
+      );
+
+      await tester.tap(find.widgetWithText(TextButton, 'Edit'));
+      await tester.settle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'When'),
+        'Morning, after the toilet',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      final sent =
+          log.backend
+                  .sentTo('PATCH /api/v1/measurement-types/${waist['id']}')
+                  .single
+                  .body!
+              as Json;
+      expect(
+        (sent['definition']! as Json)['timing'],
+        'Morning, after the toilet',
+      );
+      expect(sent['equivalentToPrevious'], false);
+      expect(find.text('Saved as version 2'), findsOneWidget);
+      expect(find.text('Version 2'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'History'));
+      await tester.settle();
+      expect(find.text('Waist: versions'), findsOneWidget);
+      expect(find.text('VERSION 2'), findsOneWidget);
+      expect(find.text('VERSION 1'), findsOneWidget);
+      expect(find.textContaining('Morning, after the toilet'), findsWidgets);
+    });
+  });
+}

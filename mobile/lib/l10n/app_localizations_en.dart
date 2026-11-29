@@ -1538,4 +1538,274 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get draftDiscardBody =>
       'Days already saved stay saved. The rest is thrown away.';
+
+  @override
+  String get libraryTitle => 'Your library';
+
+  @override
+  String get libraryFoods => 'Foods';
+
+  @override
+  String get libraryMeals => 'Meals';
+
+  @override
+  String get libraryActivities => 'Activities';
+
+  @override
+  String get librarySuggestions => 'Suggestions';
+
+  @override
+  String get libraryAddFood => 'Add a food';
+
+  @override
+  String get libraryEditFood => 'Edit food';
+
+  @override
+  String get libraryAddMeal => 'Add a meal';
+
+  @override
+  String get libraryEditMeal => 'Edit meal';
+
+  @override
+  String get libraryAddActivity => 'Add an activity';
+
+  @override
+  String get libraryEditActivity => 'Edit activity';
+
+  @override
+  String get libraryNoFoods =>
+      'No foods yet. Foods you save log with one tap, and scale to any amount without asking the coach.';
+
+  @override
+  String get libraryNoMeals =>
+      'No meals yet. Save foods you eat together, like your usual breakfast, to log them in one tap.';
+
+  @override
+  String get libraryNoActivities =>
+      'No activities yet. Save the things you do often, like a gym session or 18 holes, with their usual burn.';
+
+  @override
+  String get libraryNoSuggestions =>
+      'Nothing to suggest yet. Things you log often show up here, ready to save.';
+
+  @override
+  String get librarySuggestionsIntro =>
+      'You log these often. Save them to log with one tap next time.';
+
+  @override
+  String libraryTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Logged $count times',
+      one: 'Logged once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryTimesTogether(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eaten together $count times',
+      one: 'Eaten together once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get librarySave => 'Save';
+
+  @override
+  String get librarySaveMeal => 'Save as a meal';
+
+  @override
+  String libraryPer(String amount, String basis) {
+    return '$amount per $basis';
+  }
+
+  @override
+  String get libraryPer100g => '100 g';
+
+  @override
+  String get libraryPer100ml => '100 ml';
+
+  @override
+  String get libraryPerPiece => 'piece';
+
+  @override
+  String get libraryPerServing => 'serving';
+
+  @override
+  String get libraryPerSession => 'session';
+
+  @override
+  String get libraryPerHour => 'hour';
+
+  @override
+  String libraryMealItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryLearned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'learned from $count times',
+      one: 'learned from 1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get libraryName => 'Name';
+
+  @override
+  String get libraryNumbersPer => 'Numbers are per';
+
+  @override
+  String get libraryServingNote => 'What one serving is (optional)';
+
+  @override
+  String get libraryServingHint => 'Like \"1 cup, 250 ml\"';
+
+  @override
+  String get libraryNameAndKcal => 'Give it a name and its kcal.';
+
+  @override
+  String get libraryInTheMeal => 'In the meal';
+
+  @override
+  String libraryMealItem(int number) {
+    return 'Item $number';
+  }
+
+  @override
+  String get libraryAddItem => 'Add an item';
+
+  @override
+  String get libraryRemoveItem => 'Remove item';
+
+  @override
+  String get libraryMealNeeds => 'Give the meal a name and at least one item.';
+
+  @override
+  String get libraryActivityType => 'Type';
+
+  @override
+  String get libraryActivityTypeHint => 'Like walk, gym, golf or gardening';
+
+  @override
+  String get libraryTypicalBurn => 'Typical active energy';
+
+  @override
+  String get libraryTypicalMinutes => 'Typical length (optional)';
+
+  @override
+  String get libraryMinutesUnit => 'min';
+
+  @override
+  String get libraryArchive => 'Archive';
+
+  @override
+  String libraryArchiveTitle(String name) {
+    return 'Archive $name?';
+  }
+
+  @override
+  String get libraryArchiveBody =>
+      'It leaves your library and your chips. What you\'ve already logged stays as it is.';
+
+  @override
+  String get measurementTitle => 'Measurement types';
+
+  @override
+  String get measurementIntro =>
+      'Each measurement has a definition, so a number always means the same thing: what and where, how, when, and with what. The coach uses it to tell which one you mean.';
+
+  @override
+  String measurementVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get measurementNotConfirmed =>
+      'Suggested. Check it matches how you measure, then confirm it or edit it.';
+
+  @override
+  String get measurementConfirm => 'Confirm';
+
+  @override
+  String get measurementEdit => 'Edit';
+
+  @override
+  String get measurementHistory => 'History';
+
+  @override
+  String measurementConfirmedToast(String name) {
+    return '$name confirmed';
+  }
+
+  @override
+  String measurementSavedVersion(int version) {
+    return 'Saved as version $version';
+  }
+
+  @override
+  String get measurementWhat => 'What and where';
+
+  @override
+  String get measurementHow => 'How';
+
+  @override
+  String get measurementWhen => 'When';
+
+  @override
+  String get measurementEquipment => 'Equipment';
+
+  @override
+  String get measurementWhatHint =>
+      'Like \"around the belly, just below the navel\"';
+
+  @override
+  String get measurementHowHint =>
+      'Like \"tape snug, after a relaxed breath out\"';
+
+  @override
+  String get measurementWhenHint => 'Like \"morning, before food or drink\"';
+
+  @override
+  String get measurementEquipmentHint => 'Like \"the same tape each time\"';
+
+  @override
+  String measurementEditTitle(String name) {
+    return '$name: definition';
+  }
+
+  @override
+  String get measurementEditBody =>
+      'A changed definition starts a new version. Values you\'ve logged keep the version they were taken under, and charts mark the change.';
+
+  @override
+  String get measurementEquivalent => 'Compare with earlier values';
+
+  @override
+  String get measurementEquivalentBody =>
+      'Turn on if only the wording changed, so values before and after can be compared.';
+
+  @override
+  String get measurementEquivalentShort => 'compares with the one before';
+
+  @override
+  String measurementHistoryTitle(String name) {
+    return '$name: versions';
+  }
 }
