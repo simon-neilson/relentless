@@ -2,6 +2,7 @@
 
 class StartWorkoutRequest {
   const StartWorkoutRequest({
+    this.exerciseIds,
     this.id,
     this.name,
     this.sessionTemplateId,
@@ -12,6 +13,13 @@ class StartWorkoutRequest {
 
   factory StartWorkoutRequest.fromJson(Map<String, Object?> json) =>
       StartWorkoutRequest(
+        exerciseIds: json.containsKey("exerciseIds")
+            ? json["exerciseIds"] == null
+                  ? null
+                  : (json["exerciseIds"] as List<Object?>)
+                        .map((item) => item as String)
+                        .toList()
+            : null,
         id: json.containsKey("id") ? json["id"] as String : null,
         name: json.containsKey("name") ? json["name"] as String : null,
         sessionTemplateId: json.containsKey("sessionTemplateId")
@@ -27,6 +35,8 @@ class StartWorkoutRequest {
         },
       );
 
+  final List<String>? exerciseIds;
+
   final String? id;
 
   final String? name;
@@ -38,6 +48,7 @@ class StartWorkoutRequest {
   final int? weekNo;
 
   static const _knownKeys = <String>{
+    "exerciseIds",
     "id",
     "name",
     "sessionTemplateId",
@@ -50,6 +61,8 @@ class StartWorkoutRequest {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.exerciseIds != null)
+      "exerciseIds": this.exerciseIds?.map((item) => item).toList(),
     if (this.id != null) "id": this.id,
     if (this.name != null) "name": this.name,
     if (this.sessionTemplateId != null)

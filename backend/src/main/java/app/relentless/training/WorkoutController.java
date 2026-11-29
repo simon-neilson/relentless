@@ -25,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 class WorkoutController {
 
     private final WorkoutService workouts;
+    private final WorkoutPreview previews;
 
-    WorkoutController(WorkoutService workouts) {
+    WorkoutController(WorkoutService workouts, WorkoutPreview previews) {
         this.workouts = workouts;
+        this.previews = previews;
     }
 
     @GetMapping("/training/next")
@@ -43,6 +45,17 @@ class WorkoutController {
     @Operation(operationId = "getSuggestions", summary = "Suggested weights for the sets still to do in a session")
     WorkoutApi.SuggestionsResponse suggestions(CurrentUser user, @RequestParam UUID workoutId) {
         return workouts.suggestions(user.id(), workoutId);
+    }
+
+    @GetMapping("/training/preview")
+    @Operation(
+            operationId = "previewWorkout",
+            summary = "A session as it would start now, without starting it",
+            description = "Kept on the phone so the session can start with no connection (FR-TRN-15). The ids in it"
+                    + " are placeholders: start the session with ids of your own.")
+    WorkoutApi.WorkoutView preview(
+            CurrentUser user, @RequestParam UUID sessionTemplateId, @RequestParam(required = false) Integer weekNo) {
+        return previews.preview(user.id(), sessionTemplateId, weekNo);
     }
 
     @GetMapping("/workouts")

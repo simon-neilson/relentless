@@ -242,9 +242,19 @@ public class WorkoutService {
                     template.getExercises().stream()
                             .map(TemplateExercise::getExerciseId)
                             .toList());
+            List<UUID> ids = request.exerciseIds();
+            if (ids != null && ids.size() != template.getExercises().size()) {
+                throw problem(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        "Give one id for each of the session's "
+                                + template.getExercises().size() + " exercises.");
+            }
             List<WorkoutExercise> planned = new ArrayList<>();
+            int position = 0;
             for (TemplateExercise t : template.getExercises()) {
-                WorkoutExercise we = new WorkoutExercise(UUID.randomUUID(), userId, id);
+                UUID exerciseId = ids == null ? UUID.randomUUID() : ids.get(position);
+                position++;
+                WorkoutExercise we = new WorkoutExercise(exerciseId, userId, id);
                 int rest = t.getRestSeconds() != null
                         ? t.getRestSeconds()
                         : library.get(t.getExerciseId()).getDefaultRestSeconds();

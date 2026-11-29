@@ -3918,6 +3918,16 @@
       },
       "StartWorkoutRequest": {
         "properties": {
+          "exerciseIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -7226,6 +7236,48 @@
           }
         },
         "summary": "The next session in your block, with the volume to beat",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/preview": {
+      "get": {
+        "description": "Kept on the phone so the session can start with no connection (FR-TRN-15). The ids in it are placeholders: start the session with ids of your own.",
+        "operationId": "previewWorkout",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sessionTemplateId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "weekNo",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A session as it would start now, without starting it",
         "tags": [
           "Training"
         ]

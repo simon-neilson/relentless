@@ -11,6 +11,7 @@ import '../../core/clock.dart';
 import '../../core/device_store.dart';
 import 'overview_math.dart';
 import 'training_ids.dart';
+import 'training_providers.dart';
 import 'weight_rules.dart';
 
 /// A change to the session still to reach the server: replayed in order.
@@ -193,20 +194,54 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     }
   }
 
-  /// Starts a session from a template (FR-TRN-07). Needs a connection.
+  /// Starts a session from a template (FR-TRN-07). With no connection it
+  /// starts from the preview kept on the phone, and the start reaches the
+  /// server with everything after it (FR-TRN-15).
   Future<String> start(String sessionTemplateId, {int? weekNo}) async {
-    final view = await ref
-        .read(apiProvider)
-        .training
-        .postWorkouts(
-          body: StartWorkoutRequest(
-            id: TrainingIds.next(),
-            sessionTemplateId: sessionTemplateId,
-            weekNo: weekNo,
-          ),
-        );
-    _show(view.toJson(), keepPlace: false);
-    return view.id!;
+    final store = ref.read(deviceStoreProvider);
+    final preview = TrainingCache.preview(store, sessionTemplateId, weekNo);
+    final id = TrainingIds.next();
+    final exerciseIds = preview == null
+        ? null
+        : [for (final _ in preview['exercises']! as List) TrainingIds.next()];
+    final request = StartWorkoutRequest(
+      id: id,
+      sessionTemplateId: sessionTemplateId,
+      weekNo: weekNo,
+      exerciseIds: exerciseIds,
+    );
+    try {
+      final view = await ref
+          .read(apiProvider)
+          .training
+          .postWorkouts(body: request);
+      _show(view.toJson(), keepPlace: false);
+      return view.id!;
+    } on Object catch (error) {
+      if (preview == null ||
+          ApiProblem.from(error).kind != ApiProblemKind.offline) {
+        rethrow;
+      }
+    }
+    final startedAt = ref.read(clockProvider)().toUtc().toIso8601String();
+    final view = (jsonDecode(jsonEncode(preview)) as Map)
+        .cast<String, Object?>();
+    view['id'] = id;
+    view['startedAt'] = startedAt;
+    view['status'] = 'ACTIVE';
+    final exercises = (view['exercises']! as List).cast<Map<String, Object?>>();
+    for (var i = 0; i < exercises.length; i++) {
+      exercises[i]['id'] = exerciseIds![i];
+    }
+    _enqueue(
+      TrainingOp('POST', '/api/v1/workouts', {
+        ...request.toJson(),
+        'startedAt': startedAt,
+      }),
+    );
+    _show(view, keepPlace: false);
+    await TrainingCache.started(store, id);
+    return id;
   }
 
   void selectExercise(int index) {

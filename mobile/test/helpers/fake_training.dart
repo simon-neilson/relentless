@@ -167,6 +167,8 @@ extension FakeTraining on FakeBackend {
       'blockComplete': false,
       'activeWorkoutId': underWay ? workoutId : null,
     });
+    handlers['GET /api/v1/training/preview'] = (_) =>
+        FakeBackend.json(200, pushWeek3());
     handlers['POST /api/v1/workouts'] = (_) => FakeBackend.json(201, view);
     handlers['GET /api/v1/workouts/$workoutId'] = (_) =>
         FakeBackend.json(200, view);
@@ -185,6 +187,17 @@ extension FakeTraining on FakeBackend {
       return FakeBackend.json(200, view);
     };
     return view;
+  }
+
+  /// Makes the training API fail as if there were no connection.
+  void dropTraining() {
+    for (final key in [
+      'GET /api/v1/training/next',
+      'GET /api/v1/training/preview',
+      'POST /api/v1/workouts',
+    ]) {
+      handlers[key] = (_) => throw const SocketException('No connection');
+    }
   }
 
   /// Makes logging a set fail as if there were no connection.

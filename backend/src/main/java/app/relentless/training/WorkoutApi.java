@@ -228,13 +228,16 @@ public final class WorkoutApi {
      * @param sessionTemplateId the session to do; leave out for a free session, and give a name
      * @param weekNo leave out to follow the block's cursor
      * @param startedAt leave out for now; set it to back-date
+     * @param exerciseIds ids for the template's exercises, in order, made on the phone so sets logged
+     *     before a session started offline reaches the server can refer to them (FR-TRN-15)
      */
     public record StartWorkoutRequest(
             UUID id,
             UUID sessionTemplateId,
             @Size(min = 1, max = 40) String name,
             @Min(1) @Max(12) Integer weekNo,
-            Instant startedAt) {}
+            Instant startedAt,
+            @Schema(nullable = true) List<UUID> exerciseIds) {}
 
     /** Changes the fields that are present: rename, re-time or back-date, notes. */
     public record UpdateWorkoutRequest(

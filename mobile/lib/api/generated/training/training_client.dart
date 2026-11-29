@@ -871,6 +871,45 @@ class TrainingClient {
     return models.NextSession.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// A session as it would start now, without starting it
+  ///
+  /// Kept on the phone so the session can start with no connection (FR-TRN-15). The ids in it are placeholders: start the session with ids of your own.
+  Future<models.WorkoutView> getTrainingPreview({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sessionTemplateId,
+    int? weekNo,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/preview",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "sessionTemplateId": sessionTemplateId,
+        if (weekNo != null) "weekNo": weekNo,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.WorkoutView.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// An exercise over time: weight, estimated one-rep max, volume, best sets, records, stalls
   Future<models.ExerciseReport> getTrainingReportsExercisesByExerciseId({
     Map<String, Object?> extra = const {

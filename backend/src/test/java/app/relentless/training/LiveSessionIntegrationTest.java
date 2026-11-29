@@ -400,6 +400,64 @@ class LiveSessionIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aSessionCanStartOfflineFromItsPreview() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 4"));
+        new SessionLog(f).session(push, 1, now.minus(Duration.ofDays(7)), PUSH_WEEK_1);
+
+        JsonNode preview = api.body(
+                api.get("/api/v1/training/preview?sessionTemplateId=" + push + "&weekNo=2", f.user.accessToken()));
+
+        assertThat(preview.get("weekNo").intValue()).isEqualTo(2);
+        assertThat(preview.get("exercises")
+                        .get(0)
+                        .get("sets")
+                        .get(0)
+                        .get("suggestion")
+                        .get("load")
+                        .isNull())
+                .as("the preview carries the suggested weights")
+                .isFalse();
+        assertThat(api.body(api.get("/api/v1/training/next", f.user.accessToken()))
+                        .get("activeWorkoutId")
+                        .isNull())
+                .as("nothing was started")
+                .isTrue();
+
+        // The phone starts it with ids of its own, and logs a set before the start reaches the server.
+        int count = preview.get("exercises").size();
+        java.util.List<String> ids = java.util.stream.IntStream.range(0, count)
+                .mapToObj(i -> java.util.UUID.randomUUID().toString())
+                .toList();
+        String sessionId = java.util.UUID.randomUUID().toString();
+        assertThat(api.post(
+                        "/api/v1/workouts",
+                        f.user.accessToken(),
+                        Map.of("id", sessionId, "sessionTemplateId", push, "exerciseIds", ids.subList(0, 1))))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        JsonNode live = api.body(api.post(
+                "/api/v1/workouts",
+                f.user.accessToken(),
+                Map.of("id", sessionId, "sessionTemplateId", push, "weekNo", 2, "exerciseIds", ids)));
+        assertThat(live.get("exercises").get(0).get("id").stringValue()).isEqualTo(ids.get(0));
+        JsonNode logged = api.body(api.post(
+                "/api/v1/workouts/" + sessionId + "/sets",
+                f.user.accessToken(),
+                Map.of(
+                        "id",
+                        java.util.UUID.randomUUID().toString(),
+                        "workoutExerciseId",
+                        ids.get(0),
+                        "setNo",
+                        1,
+                        "loadEntered",
+                        "100",
+                        "reps",
+                        8)));
+        assertThat(logged.get("setsDone").intValue()).isEqualTo(1);
+    }
+
+    @Test
     void sessionsCanBeBackDatedAndDiscarded() {
         TrainingFixture f = TrainingFixture.library(api);
         String push = pushTemplate(f.createBlock("Block 4"));

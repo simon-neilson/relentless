@@ -197,4 +197,48 @@ void main() {
     expect(find.textContaining('to sync'), findsNothing);
     await tester.pump(const Duration(seconds: 100));
   });
+
+  testWidgets(
+    'with no connection, a session starts from its preview (FR-TRN-15)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      expect(backend.sentTo('GET /api/v1/training/preview'), isNotEmpty);
+      backend.dropTraining();
+
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      expect(find.text('Offline · 1 to sync'), findsOneWidget);
+      expect(find.text('Complete set 3'), findsOneWidget);
+      final start = backend.sentTo('POST /api/v1/workouts').first.body! as Map;
+      final id = start['id']! as String;
+      final exerciseIds = (start['exerciseIds']! as List).cast<String>();
+      expect(
+        exerciseIds,
+        hasLength((pushWeek3()['exercises']! as List).length),
+      );
+
+      // Back online: the start goes first, then the set, which refers to an
+      // exercise id the phone made.
+      backend.serveTraining();
+      final view = {...pushWeek3(), 'id': id};
+      backend.handlers['POST /api/v1/workouts'] = (_) =>
+          FakeBackend.json(201, view);
+      backend.handlers['POST /api/v1/workouts/$id/sets'] = (_) =>
+          FakeBackend.json(200, view);
+      await tester.tap(find.text('Complete set 3'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final replayed = backend.sentTo('POST /api/v1/workouts');
+      // Every try, offline or not, is the same start.
+      expect({for (final r in replayed) (r.body! as Map)['id']}, {id});
+      expect((replayed.last.body! as Map)['exerciseIds'], exerciseIds);
+      expect((replayed.last.body! as Map)['startedAt'], isNotNull);
+      final set = backend.sentTo('POST /api/v1/workouts/$id/sets').single;
+      expect(exerciseIds, contains((set.body! as Map)['workoutExerciseId']));
+      expect(find.textContaining('to sync'), findsNothing);
+      await tester.pump(const Duration(seconds: 100));
+    },
+  );
 }
