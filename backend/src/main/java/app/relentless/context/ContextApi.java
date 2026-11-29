@@ -15,7 +15,7 @@ import java.util.UUID;
 public final class ContextApi {
 
     static final int MAX_TITLE = 80;
-    static final int MAX_BODY = 20_000;
+    public static final int MAX_BODY = 20_000;
 
     private ContextApi() {}
 

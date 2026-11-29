@@ -62,6 +62,49 @@ class CoachToolboxTest {
         });
     }
 
+    @Test
+    void theEnginesWindowSpecsAreDescribedPlainly() {
+        assertThat(StatLabels.spec("last:30")).isEqualTo("last 30 days");
+        assertThat(StatLabels.spec("last:30@2026-08-08")).isEqualTo("last 30 days to 2026-08-08");
+        assertThat(StatLabels.spec("range:2026-01-01..2026-02-14")).isEqualTo("2026-01-01 to 2026-02-14");
+        assertThat(StatLabels.spec("week")).isEqualTo("this week");
+        assertThat(StatLabels.spec("month:2026-08")).isEqualTo("month 2026-08");
+        assertThat(StatLabels.spec("since:2026-01-01")).isEqualTo("since 2026-01-01");
+        assertThat(StatLabels.spec("all")).isEqualTo("all time");
+        ObjectNode input =
+                json.createObjectNode().put("metric", "intake.protein").put("aggregation", "mean");
+        input.put("window", "last:7");
+        assertThat(StatLabels.describe("get_stats", input)).isEqualTo("intake.protein · mean · last 7 days");
+    }
+
+    @Test
+    void theCoachsOwnToolsComeFirstThenConnectedToolsThenStandIns() {
+        CoachTool fixture = tool("get_stats");
+        CoachTool engine = tool("get_stats");
+        CoachTool sync = tool("get_sync_status");
+        CoachTasks tasks = this.tasks;
+        PendingTools pending = new PendingTools(json);
+
+        CoachToolbox withFixture = new CoachToolbox(
+                PendingToolsAccess.withNoOps(List.of(fixture), tasks, json),
+                ConnectedTools.of(List.of(engine, sync)),
+                pending,
+                tasks,
+                json);
+        CoachToolbox withoutFixture = new CoachToolbox(
+                PendingToolsAccess.withNoOps(List.of(), tasks, json),
+                ConnectedTools.of(List.of(engine, sync)),
+                pending,
+                tasks,
+                json);
+
+        List<CoachTool> briefing = withFixture.forTask(tasks.get(CoachTask.BRIEFING));
+        assertThat(briefing.getFirst()).isSameAs(fixture);
+        assertThat(briefing).contains(sync);
+        assertThat(withoutFixture.forTask(tasks.get(CoachTask.BRIEFING)).getFirst())
+                .isSameAs(engine);
+    }
+
     private CoachTool tool(String name) {
         return new CoachTool() {
             @Override

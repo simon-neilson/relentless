@@ -9,7 +9,7 @@
 # §9.2), units it can be entered in (converted to `unit`), and a definition with what (what and
 # where), how, timing (when) and equipment.
 
-version: 1
+version: 2
 
 types:
   - key: weight
@@ -173,3 +173,84 @@ types:
       how: As the device instructs, barefoot and with dry hands and feet
       timing: Morning, after the toilet, before food or drink
       equipment: The same body composition device each time
+
+  # Types that usually arrive from a device through Health Connect (SPEC §4.14), so the registry in
+  # sync/health-connect-types.yml has somewhere to put them.
+
+  - key: basal_metabolic_rate
+    label: Basal metabolic rate
+    unit: kcal/day
+    kind: NUMBER
+    aliases: [bmr, basal metabolic rate]
+    definition:
+      what: Energy used at complete rest, as the device or scale estimates it
+      how: As the device calculates it
+      timing: As reported
+      equipment: The same body composition device or watch each time
+
+  - key: lean_body_mass
+    label: Lean body mass
+    unit: kg
+    kind: NUMBER
+    aliases: [lean mass, lbm, fat-free mass]
+    accepts: [kg, lb]
+    definition:
+      what: Body weight less fat, as a body composition scan reports it
+      how: As the device instructs, barefoot and with dry hands and feet
+      timing: Morning, after the toilet, before food or drink
+      equipment: The same body composition device each time
+
+  - key: respiratory_rate
+    label: Respiratory rate
+    unit: breaths/min
+    kind: NUMBER
+    aliases: [breathing rate]
+    definition:
+      what: Breaths a minute at rest
+      how: As the device measures it
+      timing: Overnight or at rest
+      equipment: The watch
+
+  - key: body_temperature
+    label: Body temperature
+    unit: °C
+    kind: NUMBER
+    aliases: [temperature, temp]
+    definition:
+      what: Core body temperature
+      how: As the thermometer instructs
+      timing: At rest
+      equipment: The same thermometer each time
+
+  - key: vo2_max
+    label: VO2 max
+    unit: mL/kg/min
+    kind: NUMBER
+    aliases: [vo2, cardio fitness]
+    definition:
+      what: Estimated maximum oxygen uptake
+      how: As the device estimates it, from runs or walks
+      timing: As reported
+      equipment: The watch
+
+  - key: blood_glucose
+    label: Blood glucose
+    unit: mmol/L
+    kind: NUMBER
+    aliases: [glucose, blood sugar, bgl]
+    definition:
+      what: Blood glucose concentration
+      how: As the meter instructs
+      timing: Note whether fasting or after food
+      equipment: The same meter or sensor each time
+
+  - key: hydration
+    label: Hydration
+    unit: L
+    kind: NUMBER
+    aliases: [water]
+    definition:
+      what: A drink of water
+      how: As logged in the app that recorded it
+      timing: As drunk
+      equipment: None

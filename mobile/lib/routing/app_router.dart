@@ -5,15 +5,29 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/session.dart';
 import '../features/auth/sign_in_screen.dart';
+import '../features/calculations/calculations_screen.dart';
 import '../features/coach/section_editor_screen.dart';
+import '../features/coach/interview_screen.dart';
 import '../features/coach/section_history_screen.dart';
 import '../features/coach/section_screen.dart';
+import '../features/coach/upload_screen.dart';
 import '../features/coach/your_coach_screen.dart';
 import '../features/coaching/coach_routes.dart';
 import '../features/coaching/usage_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
+import '../features/health_connect/sync/health_connect_screen.dart';
+import '../features/log/day_history_screen.dart';
+import '../features/log/day_screen.dart';
+import '../features/log/draft_screen.dart';
+import '../features/log/drafts_screen.dart';
+import '../features/log/import_screen.dart';
+import '../features/log/imports_screen.dart';
+import '../features/log/library_screen.dart';
+import '../features/log/log_screen.dart';
+import '../features/log/measurement_types_screen.dart';
+import '../features/log/universal_input.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -23,8 +37,11 @@ import '../features/shell/app_shell.dart';
 import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
+import '../features/today/today_screen.dart';
 import '../features/tour/tour_screen.dart';
 import '../features/tour/tour_seen.dart';
+import '../features/trends/metric_screen.dart';
+import '../features/trends/trends_screen.dart';
 import '../theme/tokens.g.dart';
 import 'app_routes.dart';
 
@@ -45,6 +62,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: changes,
+    // Lets the floating type-or-talk button hide under dialogs and sheets.
+    observers: [QuickLogObserver()],
     redirect: (_, state) => _redirect(ref, state.matchedLocation),
     routes: [
       GoRoute(
@@ -79,17 +98,66 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           for (final tab in AppTab.values)
             StatefulShellBranch(
+              observers: [QuickLogObserver()],
               routes: [
                 if (tab == AppTab.coach)
                   coachRoute()
                 else
                   GoRoute(
                     path: tab.path,
-                    builder: (_, _) => PlaceholderTab(tab: tab),
+                    builder: (_, _) => switch (tab) {
+                      AppTab.today => const TodayScreen(),
+                      AppTab.log => const LogScreen(),
+                      AppTab.trends => const TrendsScreen(),
+                      _ => PlaceholderTab(tab: tab),
+                    },
+                    routes: [
+                      if (tab == AppTab.trends)
+                        GoRoute(
+                          path: 'metric/:metric',
+                          builder: (_, state) => MetricScreen(
+                            metric: state.pathParameters['metric']!,
+                          ),
+                        ),
+                    ],
                   ),
               ],
             ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.logDay(':date'),
+        builder: (_, state) => DayScreen(date: _date(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.logDayHistory(':date'),
+        builder: (_, state) => DayHistoryScreen(date: _date(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.logDrafts,
+        builder: (_, _) => const DraftsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logDraft(':id'),
+        builder: (_, state) =>
+            DraftScreen(draftId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.logImports,
+        builder: (_, _) => const ImportsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logImport(':id'),
+        builder: (_, state) =>
+            ImportScreen(importId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.logLibrary,
+        builder: (_, _) => const LibraryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logMeasurementTypes,
+        builder: (_, _) => const MeasurementTypesScreen(),
       ),
       GoRoute(
         path: AppRoutes.profile,
@@ -109,6 +177,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const YourCoachScreen(),
       ),
       GoRoute(
+        path: AppRoutes.coachUploadNew,
+        builder: (_, _) => const UploadScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachUpload(':uploadId'),
+        builder: (_, state) =>
+            UploadScreen(uploadId: state.pathParameters['uploadId']),
+      ),
+      GoRoute(
         path: AppRoutes.coachSection(':id'),
         builder: (_, state) =>
             SectionScreen(sectionId: state.pathParameters['id']!),
@@ -119,6 +196,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             SectionEditorScreen(sectionId: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: '${AppRoutes.coachSection(':id')}/interview',
+        builder: (_, state) => InterviewScreen(
+          sectionId: state.pathParameters['id']!,
+          itemKey: state.uri.queryParameters['item'],
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.coachSectionHistory(':id'),
         builder: (_, state) =>
             SectionHistoryScreen(sectionId: state.pathParameters['id']!),
@@ -126,6 +210,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.healthConnect,
+        builder: (_, _) => const HealthConnectScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.calculations,
+        builder: (_, _) => const CalculationsScreen(),
       ),
       GoRoute(
         path: AppRoutes.healthConnectProbe,
@@ -174,6 +266,10 @@ String? _redirect(Ref ref, String location) {
   }
   return null;
 }
+
+/// The `:date` in a route, or today if it isn't a date.
+DateTime _date(GoRouterState state) =>
+    DateTime.tryParse(state.pathParameters['date'] ?? '') ?? DateTime.now();
 
 Page<void> _fadeIn(GoRouterState state, Widget child) => CustomTransitionPage(
   key: state.pageKey,

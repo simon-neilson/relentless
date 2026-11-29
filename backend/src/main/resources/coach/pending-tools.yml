@@ -2,10 +2,12 @@
 # offers Claude this stand-in: the real name, description and input schema, but every call answers
 # that the data isn't connected yet, so the coach says so instead of guessing.
 #
-# When a milestone registers a real tool of the same name, it replaces the stand-in here; then
-# delete its entry. `owner` is the milestone that provides it. INTEGRATION(M4, M5, M6, M7): each
-# entry below is a seam: wire the owner's real tool and remove the entry. `citable` tools return figures the
-# coach may quote (FR-COACH-06).
+# The owner's real tool takes over from its stand-in (coach.tools.ConnectedTools): M4's get_day and
+# get_entries, M6's get_stats and get_trend, and M5's get_sync_status already have. Keep the entries:
+# `citable` says which tools return figures the coach may quote (FR-COACH-06), and a stand-in is
+# what the coach falls back to if its tool goes. `owner` is the milestone that provides it.
+# INTEGRATION(M7): get_program, get_session, compare_sessions and get_exercise_history are still
+# stand-ins; ConnectedTools needs to learn M7's tool shape when it lands.
 
 version: 1
 

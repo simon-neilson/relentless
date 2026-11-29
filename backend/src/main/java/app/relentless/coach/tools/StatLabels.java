@@ -16,6 +16,8 @@ final class StatLabels {
         JsonNode window = input == null ? null : input.get("window");
         if (window != null && window.isObject()) {
             parts.add(window(window));
+        } else if (window != null && window.isString() && !window.stringValue().isBlank()) {
+            parts.add(spec(window.stringValue()));
         }
         for (String key : List.of("date", "template", "exercise", "id")) {
             addText(parts, input, key);
@@ -35,6 +37,27 @@ final class StatLabels {
             case "since" -> "since " + text(window, "from");
             case "allTime" -> "all time";
             default -> "window";
+        };
+    }
+
+    /** One of the engine's window specs (M6), such as {@code last:30} or {@code range:2026-01-01..2026-02-14}. */
+    static String spec(String spec) {
+        int colon = spec.indexOf(':');
+        String kind = colon < 0 ? spec : spec.substring(0, colon);
+        String rest = colon < 0 ? "" : spec.substring(colon + 1);
+        return switch (kind) {
+            case "last" -> {
+                int at = rest.indexOf('@');
+                yield at < 0
+                        ? "last " + rest + " days"
+                        : "last " + rest.substring(0, at) + " days to " + rest.substring(at + 1);
+            }
+            case "range" -> rest.replace("..", " to ");
+            case "week" -> rest.isEmpty() ? "this week" : "week of " + rest;
+            case "month" -> rest.isEmpty() ? "this month" : "month " + rest;
+            case "since" -> "since " + rest;
+            case "all" -> "all time";
+            default -> spec;
         };
     }
 

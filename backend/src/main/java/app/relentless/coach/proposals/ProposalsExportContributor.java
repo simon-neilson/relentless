@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 /** Exports every change the coach suggested to the user's context, and what became of it. */
 @Component
-@Order(82)
+@Order(87)
 class ProposalsExportContributor implements ExportContributor {
 
     private final ProposalService proposals;

@@ -4,8 +4,8 @@ Run with: python3 -I make_sheet_fixture.py > sheet-sparse-logging.csv
 
 It's shaped like the old Google Sheet's chart, 13 Dec 2025 to 8 Aug 2026:
 
-- Weight and waist follow the sheet's fortnightly weight_avg and waist_av points (the Trends design
-  on the design canvas), interpolated to days, with day-to-day scatter on the weigh-ins.
+- Weight and waist follow made-up fortnightly points, interpolated to days, with day-to-day
+  scatter on the weigh-ins.
 - The true energy use excluding activity is a steady 2,200 kcal, and intake is set so the weight
   change follows from it at 7,700 kcal per kg.
 - From 1 June, logging thins out: about one day in four is logged, and the days that get logged are
@@ -25,10 +25,10 @@ TRUE_BMR = 2200.0
 RHO = 7700.0
 THIN_FROM = dt.date(2026, 6, 1)
 
-weight_pts = [116, 114.15, 112.5, 110.3, 107.15, 105.63, 105.26, 104.45, 102.32, 103.36, 101.81,
-              101.77, 101.02, 100.29, 99.97, 100.46, 100.1, 100.88]
-waist_pts = [117, 115.2, 111.94, 109.55, 105.55, 104.8, 103.68, 101.99, 99.32, 97.9, 96.77, 95.49,
-             95.05, 94.76, 94.78, 95.43, 95.01, 95.73]
+weight_pts = [92.0, 91.2, 90.1, 89.4, 88.2, 87.9, 87.1, 86.8, 86.0, 86.4, 85.5, 85.2, 84.9, 84.3,
+              84.1, 84.5, 84.2, 84.6]
+waist_pts = [98.0, 97.1, 95.8, 95.0, 93.9, 93.4, 92.6, 92.0, 91.1, 90.7, 90.2, 89.6, 89.3, 89.0,
+             89.1, 89.5, 89.2, 89.7]
 
 days = (END - START).days
 step = days / (len(weight_pts) - 1)

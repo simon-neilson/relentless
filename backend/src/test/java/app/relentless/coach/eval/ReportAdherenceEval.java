@@ -10,16 +10,13 @@ import app.relentless.coach.agent.AgentListener;
 import app.relentless.coach.agent.CoachAiException;
 import app.relentless.coach.output.CoachApi;
 import app.relentless.coach.support.FixtureTools;
-import app.relentless.coach.usage.TaskUsage;
-import app.relentless.coach.usage.UsageLedger;
+import app.relentless.coach.usage.BudgetService;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +42,7 @@ class ReportAdherenceEval extends IntegrationTest {
     private FixtureTools fixtures;
 
     @Autowired
-    private UsageLedger usage;
+    private BudgetService budget;
 
     private record Run(
             ReportCase reportCase,
@@ -110,9 +107,8 @@ class ReportAdherenceEval extends IntegrationTest {
     }
 
     private BigDecimal cost(TestUser user) {
-        return usage.byTask(user.id(), Instant.EPOCH, Instant.now().plus(1, ChronoUnit.DAYS)).stream()
-                .map(TaskUsage::costAud)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Each case uses a new user, so this month's total is the case's cost.
+        return budget.usage(user.id(), null).totalCostAud();
     }
 
     private static Path write(List<Run> runs) throws IOException {

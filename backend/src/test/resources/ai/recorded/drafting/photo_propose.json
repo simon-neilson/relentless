@@ -1,0 +1,23 @@
+{
+  "id": "msg_photo_propose",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+  {"type": "tool_use", "id": "toolu_p1", "name": "propose_draft", "input": {
+    "title": "Dinner photo",
+    "items": [
+      {"date": "{{today}}", "kind": "food", "description": "Chicken schnitzel, about half eaten", "mealSlot": "dinner", "time": null,
+       "kcal": 380, "proteinG": 30, "carbsG": 20, "fatG": 19, "alcoholStd": null, "activityType": null, "durationMin": null,
+       "activeKcal": null, "confidence": 0.65, "assumptions": ["Served about 250 g; you ate about half"], "foodItemId": null, "quantity": null},
+      {"date": "{{today}}", "kind": "food", "description": "Garden salad, light mayo", "mealSlot": "dinner", "time": null,
+       "kcal": 90, "proteinG": 2, "carbsG": 6, "fatG": 6, "alcoholStd": null, "activityType": null, "durationMin": null,
+       "activeKcal": null, "confidence": 0.7, "assumptions": ["Light mayo, as you said"], "foodItemId": null, "quantity": null}
+    ],
+    "events": []
+  }}
+],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1500, "output_tokens": 400, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 3000}
+}

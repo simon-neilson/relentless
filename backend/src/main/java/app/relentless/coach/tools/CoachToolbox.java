@@ -17,7 +17,7 @@ import tools.jackson.databind.node.ObjectNode;
  * The tools each coaching task may call, and running them.
  *
  * <p>A real tool replaces a placeholder of the same name, so other milestones' tools take over as
- * they land. Every tool a task lists must exist, or the app doesn't start.
+ * they land: the coach's own tool beans first, then {@link ConnectedTools}, then the stand-ins. Every tool a task lists must exist, or the app doesn't start.
  */
 @Component
 public final class CoachToolbox {
@@ -27,10 +27,15 @@ public final class CoachToolbox {
     private final Map<String, CoachTool> byName = new LinkedHashMap<>();
     private final JsonMapper json;
 
-    CoachToolbox(List<CoachTool> tools, PendingTools pending, CoachTasks tasks, JsonMapper json) {
+    CoachToolbox(
+            List<CoachTool> tools, ConnectedTools connected, PendingTools pending, CoachTasks tasks, JsonMapper json) {
         this.json = json;
         for (CoachTool tool : tools) {
             add(tool);
+        }
+        // Other milestones' tools fill the names no coach tool bean has, ahead of the stand-ins.
+        for (CoachTool tool : connected.all()) {
+            byName.putIfAbsent(tool.name(), tool);
         }
         for (CoachTool tool : pending.all()) {
             add(tool);

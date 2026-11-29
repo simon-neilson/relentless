@@ -1,0 +1,205 @@
+package app.relentless.stats;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi.TestUser;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import tools.jackson.databind.JsonNode;
+
+/** The stats API end to end, over the sheet-shaped fixture (SPEC §5.5, FR-TRD-01 to FR-TRD-06). */
+@Import(FakeEntriesConfig.class)
+class StatsIntegrationTest extends IntegrationTest {
+
+    @Autowired
+    private FakeEntries entries;
+
+    private TestUser user;
+
+    @BeforeEach
+    void loadFixture() {
+        user = api.registerUser();
+        entries.loadSheetFixture(user.id());
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2200));
+    }
+
+    @Test
+    void aFigureWithCoverageAndProvenance() {
+        JsonNode stat = get(
+                "/api/v1/stats?metric=intake.kcal&window=range:2026-02-01..2026-02-28&aggregation=mean&series=true");
+
+        assertThat(stat.get("unit").stringValue()).isEqualTo("kcal");
+        assertThat(stat.get("value").doubleValue()).isBetween(1500.0, 3500.0);
+        assertThat(stat.get("coverage").doubleValue()).isBetween(0.8, 1.0);
+        assertThat(stat.get("daysUsed").intValue()).isGreaterThan(20);
+        assertThat(stat.get("provenanceMix").get("estimated").doubleValue()).isBetween(0.1, 0.6);
+        assertThat(stat.get("series").size()).isEqualTo(stat.get("daysUsed").intValue());
+        assertThat(stat.get("paramsHash").stringValue()).hasSize(16);
+    }
+
+    @Test
+    void sparseLoggingShowsInCoverage() {
+        JsonNode stat = get("/api/v1/stats?metric=intake.kcal&window=range:2026-07-01..2026-07-31&aggregation=mean");
+
+        assertThat(stat.get("coverage").doubleValue()).isLessThan(0.45);
+    }
+
+    @Test
+    void perWeekCounts() {
+        JsonNode workouts =
+                get("/api/v1/stats?metric=workouts.count&window=range:2026-02-02..2026-02-15&aggregation=perWeek");
+
+        assertThat(workouts.get("value").doubleValue()).isCloseTo(3, within(0.01));
+    }
+
+    @Test
+    void noDataIsNullWithZeroCoverage() {
+        TestUser empty = api.registerUser();
+
+        JsonNode stat = api.body(
+                api.get("/api/v1/stats?metric=intake.kcal&window=last:7&aggregation=mean", empty.accessToken()));
+
+        assertThat(stat.get("value").isNull()).isTrue();
+        assertThat(stat.get("coverage").doubleValue()).isZero();
+        assertThat(stat.get("available").booleanValue()).isTrue();
+    }
+
+    @Test
+    void anotherUsersDataIsNeverSeen() {
+        TestUser other = api.registerUser();
+
+        JsonNode chart = api.body(api.get("/api/v1/trends/body-energy?window=all", other.accessToken()));
+
+        assertThat(chart.get("days").size()).isEqualTo(1); // just today, empty
+        assertThat(chart.get("summary").get("weightTrend").isNull()).isTrue();
+    }
+
+    @Test
+    void metricsOwnedByLaterMilestonesAreUnavailableNotZero() {
+        JsonNode stat = get("/api/v1/stats?metric=sleep.duration&window=last:7&aggregation=mean");
+
+        assertThat(stat.get("available").booleanValue()).isFalse();
+        assertThat(stat.get("value").isNull()).isTrue();
+    }
+
+    @Test
+    void badInputIsA400() {
+        assertThat(api.get("/api/v1/stats?metric=intake.kcal&window=fortnight&aggregation=mean", user.accessToken()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(api.get("/api/v1/stats?metric=nonsense&window=last:7", user.accessToken()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(api.get("/api/v1/stats/explain?figure=aggregate", user.accessToken()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void theBodyAndEnergyChart() {
+        JsonNode chart = get("/api/v1/trends/body-energy?window=range:2025-12-13..2026-08-08");
+
+        assertThat(chart.get("days").size()).isEqualTo(239);
+        assertThat(chart.get("startBmr").doubleValue()).isEqualTo(2200);
+        JsonNode summary = chart.get("summary");
+        assertThat(summary.get("weightTrend").doubleValue()).isCloseTo(84.4, within(1.2));
+        assertThat(summary.get("weightChange").doubleValue()).isLessThan(-6);
+        assertThat(summary.get("waistChange").doubleValue()).isLessThan(-6);
+        assertThat(chart.get("coverage").get("intake").doubleValue()).isBetween(0.6, 0.85);
+        JsonNode last = chart.get("days").get(238);
+        assertThat(last.get("date").stringValue()).isEqualTo("2026-08-08");
+        assertThat(last.get("bmrLeaningOnPrior").booleanValue()).isTrue();
+        assertThat(last.get("bmrLowConfidence").booleanValue()).isFalse();
+        assertThat(chart.get("params").get("bmr.windowDays").intValue()).isEqualTo(21);
+        long newLows = 0;
+        for (JsonNode day : chart.get("days")) {
+            newLows += day.get("weightNewLow").booleanValue() ? 1 : 0;
+        }
+        assertThat(newLows).isPositive();
+    }
+
+    @Test
+    void todaysFigures() {
+        JsonNode day = get("/api/v1/stats/days/2026-08-08");
+
+        assertThat(day.get("status").stringValue()).isEqualTo("CLOSED");
+        assertThat(day.get("intake").get("kcal").doubleValue()).isEqualTo(2371);
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(989);
+        assertThat(day.get("activeSource").stringValue()).isEqualTo("deviceWhenAvailable");
+        double bmr = day.get("estimatedBmr").get("value").doubleValue();
+        assertThat(day.get("out").doubleValue()).isCloseTo(bmr + 989, within(0.02));
+        assertThat(day.get("balance").doubleValue()).isCloseTo(2371 - bmr - 989, within(0.02));
+        assertThat(day.get("estimatedBmr").get("startingEstimate").doubleValue())
+                .isEqualTo(2200);
+        assertThat(day.get("weight").get("unit").stringValue()).isEqualTo("kg");
+        assertThat(day.get("weight").get("trend").doubleValue()).isCloseTo(84.4, within(1.2));
+        assertThat(day.get("targets").isArray()).isTrue();
+    }
+
+    @Test
+    void showTheWorkingForEstimatedBmr() {
+        JsonNode panel = get("/api/v1/stats/explain?figure=bmr.estimate&date=2026-08-08");
+
+        assertThat(panel.get("formula").stringValue()).contains("B_raw = λ × B_obs + (1 − λ) × prior");
+        assertThat(panel.get("worked").stringValue()).contains("B_raw = ").contains("2,200");
+        assertThat(panel.get("window").get("days").intValue()).isEqualTo(21);
+        assertThat(panel.get("inputs").size()).isEqualTo(21);
+        assertThat(panel.get("coverage").doubleValue()).isLessThan(0.7);
+        assertThat(panel.get("notes").get(0).stringValue()).startsWith("Leaning on your starting estimate");
+        assertThat(panel.get("settings").findValuesAsString("key")).contains("bmr.minCoverage", "bmr.smoothingBeta");
+        assertThat(panel.get("settings").get(0).get("description").stringValue())
+                .isNotBlank();
+        assertThat(panel.get("summary").stringValue()).contains("blended with your starting estimate");
+    }
+
+    @Test
+    void showTheWorkingForTheOtherFigures() {
+        JsonNode smoothed = get("/api/v1/stats/explain?figure=energy.balanceSmoothed&date=2026-03-15");
+        assertThat(smoothed.get("worked").stringValue()).contains("÷");
+        assertThat(smoothed.get("inputs").size()).isEqualTo(14);
+
+        JsonNode trend = get("/api/v1/stats/explain?figure=weight.trend&date=2026-03-15");
+        assertThat(trend.get("formula").stringValue()).contains("α");
+        assertThat(trend.get("unit").stringValue()).isEqualTo("kg");
+
+        JsonNode weekly = get(
+                "/api/v1/stats/explain?figure=aggregate&metric=intake.protein&window=week:2026-03-11&aggregation=mean");
+        assertThat(weekly.get("label").stringValue()).isEqualTo("Protein (mean)");
+        assertThat(weekly.get("inputs").size()).isBetween(5, 7);
+
+        JsonNode balance = get("/api/v1/stats/explain?figure=energy.balance&date=2026-03-15");
+        assertThat(balance.get("formula").stringValue()).isEqualTo("balance = intake − (B + active)");
+    }
+
+    @Test
+    void aTrendWithLowsAndSlope() {
+        JsonNode trend = get("/api/v1/trends?metric=measurement.waist&window=range:2025-12-13..2026-08-08");
+
+        assertThat(trend.get("unit").stringValue()).isEqualTo("cm");
+        assertThat(trend.get("change").doubleValue()).isLessThan(-6);
+        assertThat(trend.get("slopePerWeek").doubleValue()).isNegative();
+        assertThat(trend.get("lowest").doubleValue())
+                .isLessThan(trend.get("highest").doubleValue());
+    }
+
+    @Test
+    void changingAParameterRecalculatesEverything() {
+        JsonNode before = get("/api/v1/stats/days/2026-08-08");
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.minCoverage", 0));
+        JsonNode after = get("/api/v1/stats/days/2026-08-08");
+
+        assertThat(after.get("paramsHash").stringValue())
+                .isNotEqualTo(before.get("paramsHash").stringValue());
+        assertThat(after.get("estimatedBmr").get("value").doubleValue())
+                .isLessThan(before.get("estimatedBmr").get("value").doubleValue() - 400);
+        assertThat(after.get("estimatedBmr").get("lowConfidence").booleanValue())
+                .isTrue();
+    }
+
+    private JsonNode get(String path) {
+        return api.body(api.get(path, user.accessToken()));
+    }
+}

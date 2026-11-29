@@ -7,6 +7,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      # Imports are at most 10 MB (FR-BACK-06); a bigger upload is refused with 413.
+      max-file-size: 10MB
+      max-request-size: 11MB
   datasource:
     # url, username and password come from DB_URL_APP (DatabaseUrlEnvironmentPostProcessor).
     hikari:
@@ -84,6 +89,11 @@ relentless:
       max-failures-per-account: 5
       max-failures-per-address: 20
 
+  # The calculation engine's reading of logged activity (SPEC §5.5). Activity entries of these
+  # types, and any entry from a logged gym session, count towards workouts.count.
+  stats:
+    workout-activity-types: [gym, workout, strength, weights, run, cycle, swim, hiit, class, sport, rowing]
+
   profile-defaults:
     units: METRIC
     week-start: MONDAY
@@ -110,6 +120,24 @@ relentless:
     api-key: ${ANTHROPIC_API_KEY:}
     timeout: 60s
     max-retries: 2
+
+  # The models behind "Your coach": the guided interview, uploads and derived targets, with the
+  # defaults of SPEC §6.2. These become per-user task settings (FR-AI-01) once the AI core lands.
+  context:
+    ai:
+      tasks:
+        interview:
+          model: claude-sonnet-5-5
+          effort: medium
+          escalation: claude-opus-5-5
+          max-output-tokens: 8192
+          timeout: 90s
+        context_extract:
+          model: claude-opus-5-5
+          effort: medium
+          escalation: ""
+          max-output-tokens: 16000
+          timeout: 180s
 
   training:
     # Imports use Sonnet (SPEC D5).

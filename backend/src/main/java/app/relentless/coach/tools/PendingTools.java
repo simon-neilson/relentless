@@ -16,8 +16,8 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * Stand-ins for the tools other milestones provide, from {@code coach/pending-tools.yml}. Each
  * answers that its data isn't connected yet, so the coach says so instead of guessing (P3).
  */
-// INTEGRATION(M4, M5, M6, M7): each entry in coach/pending-tools.yml is a stand-in for another
-// milestone's tool; register the real one (citable where it returns figures) and delete its entry.
+// INTEGRATION(M7): get_program, get_session, compare_sessions and get_exercise_history are still
+// stand-ins; ConnectedTools picks up each real tool as it lands (M4, M5 and M6's already have).
 @Component
 final class PendingTools {
 

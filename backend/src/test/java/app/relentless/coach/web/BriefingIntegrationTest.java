@@ -138,7 +138,10 @@ class BriefingIntegrationTest extends IntegrationTest {
         JsonNode results = second.get("messages").get(3).get("content");
         assertThat(results).hasSize(5);
         assertThat(results.get(0).get("content").stringValue()).startsWith("{\"ref\":\"s1\"");
-        assertThat(results.get(4).get("content").stringValue()).contains("\"available\":false");
+        // get_sync_status is M5's real tool, connected through ConnectedTools: a new user has no data yet.
+        assertThat(results.get(4).get("content").stringValue())
+                .contains("\"types\":[")
+                .contains("\"status\":\"no_data\"");
     }
 
     @Test

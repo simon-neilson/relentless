@@ -31,6 +31,7 @@
         <spotbugs.version>4.10.5</spotbugs.version>
         <findsecbugs.version>1.14.0</findsecbugs.version>
         <jqwik.version>1.10.2</jqwik.version>
+        <poi.version>6.0.0</poi.version>
     </properties>
 
     <dependencies>
@@ -107,6 +108,13 @@
             <groupId>com.google.cloud</groupId>
             <artifactId>google-cloud-kms</artifactId>
             <version>${google-cloud-kms.version}</version>
+        </dependency>
+
+        <!-- Reads XLSX uploads for the bulk back-load (FR-BACK-06) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
         </dependency>
 
         <dependency>

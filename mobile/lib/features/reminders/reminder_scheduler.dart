@@ -76,8 +76,13 @@ class ReminderScheduler {
     );
   }
 
-  /// Schedules the stored reminders again, as they are.
-  Future<void> reschedule() => apply(_stored().specs);
+  /// What was scheduled last, as stored on the phone.
+  List<ReminderSpec> get storedSpecs => _stored().specs;
+
+  /// Schedules the stored reminders again. One that shows just once is left
+  /// out: it may have shown already, and the app works it out afresh when
+  /// it's next opened.
+  Future<void> reschedule() => apply(_repeating(_stored().specs));
 
   /// Schedules the stored reminders again if the phone's timezone has changed
   /// since they were scheduled, or whether exact alarms are allowed has.
@@ -88,9 +93,14 @@ class ReminderScheduler {
     final timezone = await this.timezone();
     final exact = await gateway.exactAlarmsAllowed();
     if (timezone == stored.timezone && exact == stored.exact) return false;
-    await apply(stored.specs);
+    await apply(_repeating(stored.specs));
     return true;
   }
+
+  static List<ReminderSpec> _repeating(List<ReminderSpec> specs) => [
+    for (final spec in specs)
+      if (spec.repeats) spec,
+  ];
 
   /// Cancels every reminder and forgets them. For signing out.
   Future<void> clear() => apply(const []);
@@ -116,7 +126,10 @@ class ReminderScheduler {
     tz.TZDateTime now, {
     required bool exact,
   }) {
-    final firstAt = nextAt(spec.minuteOfDay, now);
+    var firstAt = nextAt(spec.minuteOfDay, now);
+    if (spec.skipToday && firstAt.day == now.day) {
+      firstAt = nextAt(spec.minuteOfDay, firstAt);
+    }
     return ScheduledReminder(
       id: spec.id,
       channelId: 'reminders.${spec.kind.name}',
@@ -130,6 +143,7 @@ class ReminderScheduler {
           : firstAt,
       exact: exact,
       showOnLockScreen: spec.showOnLockScreen,
+      repeats: spec.repeats,
     );
   }
 

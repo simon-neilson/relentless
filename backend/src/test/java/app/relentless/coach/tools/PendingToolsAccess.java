@@ -21,12 +21,17 @@ public final class PendingToolsAccess {
      * tools it's about, however many tools the tasks gain.
      */
     public static CoachToolbox toolbox(List<CoachTool> tools, CoachTasks tasks, JsonMapper json) {
+        return new CoachToolbox(
+                withNoOps(tools, tasks, json), ConnectedTools.of(List.of()), new PendingTools(json), tasks, json);
+    }
+
+    /** The given tools and the real medical alert tool, plus a no-op for each other tool a task lists. */
+    static List<CoachTool> withNoOps(List<CoachTool> tools, CoachTasks tasks, JsonMapper json) {
         List<CoachTool> all = new ArrayList<>(tools);
         all.add(new RaiseMedicalAlertTool(new RedFlags(), json));
-        PendingTools pending = new PendingTools(json);
         Set<String> present = new LinkedHashSet<>();
         all.forEach(tool -> present.add(tool.name()));
-        pending.all().forEach(tool -> present.add(tool.name()));
+        new PendingTools(json).all().forEach(tool -> present.add(tool.name()));
         for (CoachTask task : CoachTask.values()) {
             for (String name : tasks.get(task).tools()) {
                 if (present.add(name)) {
@@ -34,7 +39,7 @@ public final class PendingToolsAccess {
                 }
             }
         }
-        return new CoachToolbox(all, pending, tasks, json);
+        return all;
     }
 
     private static CoachTool noOp(String name, JsonMapper json) {

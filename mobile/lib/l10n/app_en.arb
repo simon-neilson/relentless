@@ -56,14 +56,20 @@
   "privacyConsentAgreed": "Version {version} · agreed {date}",
   "@privacyConsentAgreed": {
     "placeholders": {
-      "version": {"type": "int"},
-      "date": {"type": "String"}
+      "version": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "privacyConsentWithdrawn": "Withdrawn {date}",
   "@privacyConsentWithdrawn": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "privacyConsentNotAgreed": "Not agreed",
@@ -241,6 +247,34 @@
   },
   "reminderEveningNotificationBody": "Add anything you haven't logged yet.",
   "reminderEveningChannel": "Evening nudge",
+  "reminderMeasurements": "Measurements",
+  "reminderMeasurementsBody": "For the ones you take yourself. Ones a device syncs get no reminder.",
+  "reminderMeasurementsTimeHelp": "Measurement reminder",
+  "reminderUnlogged": "Days with nothing logged",
+  "reminderUnloggedBody": "A prompt to tell your coach roughly what happened.",
+  "reminderUnloggedTimeHelp": "Prompt for days with nothing logged",
+  "reminderMeasurementsNotificationTitle": "Time to measure",
+  "@reminderMeasurementsNotificationTitle": {
+    "description": "Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02)."
+  },
+  "reminderMeasurementsNotificationBody": "Tap to log today's measurements.",
+  "reminderMeasurementsNotificationDetails": "Due today: {types}.",
+  "@reminderMeasurementsNotificationDetails": {
+    "description": "Only used when the user has allowed details in notifications.",
+    "placeholders": {"types": {"type": "String", "example": "Weight, Waist"}}
+  },
+  "reminderMeasurementsChannel": "Measurements",
+  "reminderUnloggedNotificationTitle": "Fill in recent days",
+  "@reminderUnloggedNotificationTitle": {
+    "description": "Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02)."
+  },
+  "reminderUnloggedNotificationBody": "Tell your coach roughly what happened.",
+  "reminderUnloggedNotificationDetails": "{days, plural, =1{A recent day has nothing logged.} other{{days} recent days have nothing logged.}} Tell your coach roughly what happened.",
+  "@reminderUnloggedNotificationDetails": {
+    "description": "Only used when the user has allowed details in notifications.",
+    "placeholders": {"days": {"type": "int"}}
+  },
+  "reminderUnloggedChannel": "Days with nothing logged",
   "settingsTour": "Take the tour again",
   "settingsAccount": "Account",
   "settingsSecurity": "Security",
@@ -338,11 +372,13 @@
   "coachSectionUpdated": "Updated {date}",
   "@coachSectionUpdated": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "coachSectionEmptyTitle": "Nothing here yet",
-  "coachSectionEmptyBody": "Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.",
+  "coachSectionEmptyBody": "Tap the pencil to write this section, or let your coach interview you and draft it.",
   "coachSectionCoversHeading": "What goes here",
   "coachSectionUsedForHeading": "Used for",
   "coachSectionUsedForNone": "Nothing yet",
@@ -351,20 +387,28 @@
   "coachSectionDatesFrom": "From {from}",
   "@coachSectionDatesFrom": {
     "placeholders": {
-      "from": {"type": "String"}
+      "from": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDatesUntil": "Until {to}",
   "@coachSectionDatesUntil": {
     "placeholders": {
-      "to": {"type": "String"}
+      "to": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDatesRange": "{from} to {to}",
   "@coachSectionDatesRange": {
     "placeholders": {
-      "from": {"type": "String"},
-      "to": {"type": "String"}
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
     }
   },
   "coachSectionMissing": "This section isn't available any more.",
@@ -392,7 +436,9 @@
   "coachEditorSaved": "Saved as version {version}",
   "@coachEditorSaved": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachEditorTitleLabel": "Title",
@@ -412,7 +458,9 @@
   "coachHistoryVersion": "Version {version}",
   "@coachHistoryVersion": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryCurrent": "Current",
@@ -422,7 +470,9 @@
   "coachHistoryRestored": "Restored as version {version}",
   "@coachHistoryRestored": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryFirst": "Where this section started.",
@@ -430,14 +480,20 @@
   "coachHistoryTitleChange": "Title: {before} → {after}",
   "@coachHistoryTitleChange": {
     "placeholders": {
-      "before": {"type": "String"},
-      "after": {"type": "String"}
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
     }
   },
   "coachHistoryUnchanged": "{count, plural, =1{1 line unchanged} other{{count} lines unchanged}}",
   "@coachHistoryUnchanged": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryAdded": "Added:",
@@ -450,7 +506,9 @@
   "coachSectionDeleteBody": "This deletes “{title}” and its history for good.",
   "@coachSectionDeleteBody": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDeleteConfirm": "Delete",
@@ -485,13 +543,1339 @@
   "coverageRemoveItem": "Remove item",
   "coverageDueForReview": "Due for review",
   "coverageDueForReviewBody": "This section hasn't changed in over {days} days. Check it's still right, and update anything that has changed.",
-  "@coverageDueForReviewBody": {"placeholders": {"days": {"type": "int"}}},
+  "@coverageDueForReviewBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "coveragePercent": "{percent}% covered",
-  "@coveragePercent": {"placeholders": {"percent": {"type": "int"}}},
+  "@coveragePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "coverageCore": "{covered} of {total} core",
-  "@coverageCore": {"placeholders": {"covered": {"type": "int"}, "total": {"type": "int"}}},
+  "@coverageCore": {
+    "placeholders": {
+      "covered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "profileCoverage": "{percent}% of your context covered",
-  "@profileCoverage": {"placeholders": {"percent": {"type": "int"}}},
+  "@profileCoverage": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "interviewStart": "Interview me",
+  "interviewResume": "Carry on with the interview",
+  "interviewCardTitle": "Build this with your coach",
+  "interviewCardBody": "A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.",
+  "interviewAboutItem": "Interview me about this",
+  "interviewTitle": "Interview: {section}",
+  "@interviewTitle": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewFocusTitle": "Just: {item}",
+  "@interviewFocusTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewStarting": "Your coach is getting the first question ready.",
+  "interviewThinking": "Thinking about your answer",
+  "interviewNext": "Next",
+  "interviewSkip": "Skip",
+  "interviewNotRelevant": "Not relevant",
+  "interviewEnough": "That's enough",
+  "interviewBack": "Back",
+  "interviewPause": "Pause",
+  "interviewPaused": "Paused. Pick it up any time from Your coach.",
+  "interviewDraftNow": "Draft the section now",
+  "interviewDiscard": "Throw this interview away",
+  "interviewFollowUp": "Follow-up",
+  "interviewWhy": "Why: {why}",
+  "@interviewWhy": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewYes": "Yes",
+  "interviewNo": "No",
+  "interviewAddDetail": "Add detail (optional)",
+  "interviewYourAnswer": "Your answer",
+  "interviewFrom": "From",
+  "interviewTo": "To",
+  "interviewPickDate": "Pick a date",
+  "interviewAddRow": "Add another",
+  "interviewRemoveRow": "Remove",
+  "interviewDoneTitle": "That's everything for now",
+  "interviewDoneBody": "Your coach has what it needs. Next it drafts the section for you to check.",
+  "interviewDraftIt": "Draft my section",
+  "interviewDrafting": "Drafting your section",
+  "interviewReviewTitle": "Check your draft",
+  "interviewReviewBody": "Edit anything that isn't right. Nothing is saved until you tap Save.",
+  "interviewCovered": "Covered",
+  "interviewMissing": "Still missing",
+  "interviewTargets": "Targets it suggests",
+  "interviewTargetsBody": "Ticked targets are added for you to confirm.",
+  "interviewActivate": "Use this section for coaching now",
+  "interviewSave": "Save to section",
+  "interviewSaved": "Saved to {section}",
+  "@interviewSaved": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "interviewAnswered": "{count, plural, =1{1 answer so far} other{{count} answers so far}}",
+  "@interviewAnswered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "interviewOpenHeading": "Interviews in progress",
+  "interviewPausedLabel": "Paused",
+  "interviewReviewLabel": "Draft ready",
+  "interviewActiveLabel": "In progress",
+  "uploadAction": "Upload or paste",
+  "uploadTitle": "Upload to your coach",
+  "uploadIntro": "Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn't kept.",
+  "uploadPasteLabel": "Paste text",
+  "uploadSend": "Sort it into my sections",
+  "uploadReading": "Reading it. This can take up to a minute.",
+  "uploadNothing": "Your coach didn't find anything for your sections in that.",
+  "uploadUnmapped": "Left out: {what}",
+  "@uploadUnmapped": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadReviewTitle": "What your coach found",
+  "uploadAppend": "Add to the section",
+  "uploadReplace": "Replace the section's text",
+  "uploadAccept": "Accept",
+  "uploadDismiss": "Leave out",
+  "uploadApplied": "Added",
+  "uploadDismissed": "Left out",
+  "uploadCovers": "Covers: {items}",
+  "@uploadCovers": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadFillGaps": "Interview me about the gaps",
+  "uploadPending": "Upload waiting for review",
+  "targetsHeading": "Targets",
+  "targetsNone": "No targets yet. Ask your coach which ones this section implies, or add your own.",
+  "targetsSuggest": "Suggest targets",
+  "targetsSuggesting": "Looking for targets",
+  "targetsNoneFound": "Your coach found no new targets in this section.",
+  "targetsAdd": "Add a target",
+  "targetProposed": "Suggested",
+  "targetConfirmed": "Confirmed",
+  "targetRejected": "Rejected",
+  "targetRetired": "Retired",
+  "targetSourceChanged": "The section has changed since. Check this still fits.",
+  "targetConfirm": "Confirm",
+  "targetReject": "Reject",
+  "targetRetire": "Retire",
+  "targetDelete": "Delete",
+  "targetEdit": "Edit",
+  "targetName": "Name",
+  "targetMetric": "What's measured",
+  "targetComparator": "Rule",
+  "targetAtLeast": "At least",
+  "targetAtMost": "At most",
+  "targetEqual": "Exactly",
+  "targetBetween": "Between",
+  "targetValue": "Value",
+  "targetValueHigh": "Up to",
+  "targetUnit": "Unit",
+  "targetCadence": "How often",
+  "targetDaily": "Every day",
+  "targetWeekly": "Every week",
+  "targetByDate": "By a date",
+  "targetOngoing": "Ongoing",
+  "targetDueDate": "Due date",
+  "targetSave": "Save",
+  "targetHistory": "History",
+  "refreshHeading": "Worth a look",
+  "uploadChooseFile": "Choose a file",
+  "uploadFileHint": "PDF, Word, Markdown or text, up to 10 MB",
+  "uploadFileTooBig": "That file is over 10 MB. Try a smaller one, or paste the part that matters.",
+  "uploadFileType": "Choose a PDF, Word, Markdown or text file.",
+  "uploadOr": "or",
+  "logToday": "Today",
+  "logYesterday": "Yesterday",
+  "logComposerHint": "Say what you had or did",
+  "logSend": "Send",
+  "logDayChipSemantics": "Logging to {day}. Change the day",
+  "@logDayChipSemantics": {"placeholders": {"day": {"type": "String"}}},
+  "logPickDayHelp": "Log to which day?",
+  "logCoachLabel": "Coach",
+  "logWelcome": "What did you have, or do? Tell me in your own words, like \"two flat whites and a banana\" or \"weight 101.4\". Tap the date to log another day.",
+  "logThinking": "Working on it…",
+  "logHandoff": "Passing this on…",
+  "logCoachError": "Sorry, something went wrong there and nothing was saved. Try again in a moment.",
+  "logUndo": "Undo",
+  "logUndone": "Undone",
+  "logUndoneLabel": "Undone",
+  "logLoggedFavourite": "Logged {name}",
+  "@logLoggedFavourite": {"placeholders": {"name": {"type": "String"}}},
+  "logEntrySaved": "Entry saved",
+  "logEntryDeleted": "Entry deleted",
+  "logConflictTitle": "Keep later changes?",
+  "logConflictBody": "Some of these entries were changed again afterwards:",
+  "logConflictKeep": "Keep them",
+  "logConflictDiscard": "Undo them too",
+  "logKcal": "{kcal} kcal",
+  "@logKcal": {"placeholders": {"kcal": {"type": "String"}}},
+  "logKcalBurned": "{kcal} kcal burned",
+  "@logKcalBurned": {"placeholders": {"kcal": {"type": "String"}}},
+  "logSteps": "{steps} steps",
+  "@logSteps": {"placeholders": {"steps": {"type": "String"}}},
+  "logMinutes": "{minutes} min",
+  "@logMinutes": {"placeholders": {"minutes": {"type": "String"}}},
+  "logKcalUnit": "kcal",
+  "logPrecise": "Precise",
+  "logEstimated": "Estimated",
+  "logReconstructed": "Reconstructed",
+  "logEditEntry": "Edit entry",
+  "logDescription": "What it was",
+  "logEnergy": "Energy",
+  "logActiveEnergy": "Active energy",
+  "logValue": "Value",
+  "logTime": "Time",
+  "logNoTime": "No time",
+  "logClearTime": "Clear the time",
+  "logAssumptions": "Assumed",
+  "logSave": "Save",
+  "logDeleteEntry": "Delete entry",
+  "logSkip": "Skip",
+  "logSkipped": "Skipped",
+  "logYes": "Yes",
+  "logNo": "No",
+  "logDone": "Done",
+  "logPickDate": "Pick a date",
+  "logPickDates": "Pick the dates",
+  "logNumberHint": "Number",
+  "logNumberNeeded": "Enter a number",
+  "logAtLeast": "At least {min}",
+  "@logAtLeast": {"placeholders": {"min": {"type": "String"}}},
+  "logAtMost": "At most {max}",
+  "@logAtMost": {"placeholders": {"max": {"type": "String"}}},
+  "logRangeBackwards": "The first number can't be more than the second",
+  "logFrom": "From",
+  "logTo": "To",
+  "logSendAnswer": "Send",
+  "logAnswerHint": "Your answer",
+  "logConfirm": "Confirm",
+  "logConfirmed": "Confirmed",
+  "logCancelled": "Cancelled",
+  "logPreviewAddTo": "Add to {section}:",
+  "@logPreviewAddTo": {"placeholders": {"section": {"type": "String"}}},
+  "logPreviewMore": "and {count} more",
+  "@logPreviewMore": {"placeholders": {"count": {"type": "int"}}},
+  "logActionAdded": "Add",
+  "logActionChanged": "Change",
+  "logActionRemoved": "Remove",
+  "logActionRestored": "Restore",
+  "logVoiceStart": "Talk",
+  "logVoiceStop": "Stop listening",
+  "logListening": "Listening",
+  "logListeningHint": "Go ahead, I'm listening",
+  "logVoiceUnavailable": "Relentless needs the microphone to hear you. Allow it in your phone's settings, or type instead.",
+  "logVoiceFailed": "I didn't catch that. Try again, or type instead.",
+  "logSeeDay": "See {day}",
+  "@logSeeDay": {"placeholders": {"day": {"type": "String"}}},
+  "logAnotherDay": "Log to another day",
+  "dayTitle": "Day",
+  "dayPick": "Pick a day",
+  "dayHistory": "History",
+  "dayClose": "Close the day",
+  "dayReopen": "Reopen the day",
+  "dayClosedToast": "Day closed",
+  "dayReopenedToast": "Day reopened",
+  "dayPrevious": "Day before",
+  "dayNext": "Day after",
+  "dayLogHere": "Log to {day}",
+  "@dayLogHere": {"placeholders": {"day": {"type": "String"}}},
+  "dayTimeline": "Timeline",
+  "dayNothingLogged": "Nothing logged on this day yet.",
+  "dayDeleted": "Deleted",
+  "dayRestore": "Restore",
+  "dayRestored": "Restored {name}",
+  "@dayRestored": {"placeholders": {"name": {"type": "String"}}},
+  "dayEaten": "eaten",
+  "dayProtein": "Protein",
+  "dayCarbs": "Carbs",
+  "dayFat": "Fat",
+  "dayActive": "Active",
+  "daySteps": "Steps",
+  "dayGrams": "{grams} g",
+  "@dayGrams": {"placeholders": {"grams": {"type": "String"}}},
+  "dayStatusOpen": "Open",
+  "dayStatusClosed": "Closed",
+  "dayStatusAutoClosed": "Closed after the cut-off",
+  "dayStatusReconstructed": "Reconstructed",
+  "dayStatusUnlogged": "Nothing logged",
+  "historyTitle": "History, {day}",
+  "@historyTitle": {"placeholders": {"day": {"type": "String"}}},
+  "historyEmpty": "No changes to this day yet.",
+  "historyRevert": "Put this day back as it was at…",
+  "historyRevertPickTime": "Back to how it was at",
+  "historyRevertNothing": "Nothing to change: the day was already like this then.",
+  "historyRevertTitle": "Put the day back as it was at {time}?",
+  "@historyRevertTitle": {"placeholders": {"time": {"type": "String"}}},
+  "historyRevertApply": "Put it back",
+  "historyReverted": "Day put back",
+  "historyFromChat": "From chat",
+  "historyFromForm": "By hand",
+  "historyFromPhoto": "From a photo",
+  "historyFromImport": "From an import",
+  "historyFromBackfill": "From a back-fill",
+  "historyFromSync": "From your watch",
+  "historyFromCoach": "From the coach",
+  "historyFromWorkout": "From a workout",
+  "historyFromUndo": "An undo",
+  "historyFromRevert": "A put-back",
+  "logMore": "More",
+  "draftsTitle": "Drafts to review",
+  "draftsEmpty": "Nothing waiting. When you fill in past days or import a file, the entries wait here for you to check before they're saved.",
+  "draftsDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@draftsDays": {"placeholders": {"count": {"type": "int"}}},
+  "draftsItems": "{count, plural, =1{1 item} other{{count} items}}",
+  "@draftsItems": {"placeholders": {"count": {"type": "int"}}},
+  "draftTitle": "Draft",
+  "draftIntro": "Check each day before it's saved. Leave out anything that's wrong, or tap an item to fix it.",
+  "draftProposal": "Proposed",
+  "draftAccept": "Accept",
+  "draftReject": "Reject",
+  "draftAccepted": "Accepted",
+  "draftRejected": "Rejected",
+  "draftSaveDay": "Save day",
+  "draftSaveAll": "Save all days",
+  "draftDaySavedLabel": "Saved",
+  "draftDaySaved": "Saved {day}",
+  "@draftDaySaved": {"placeholders": {"day": {"type": "String"}}},
+  "draftSaved": "Saved the draft",
+  "draftLeaveOut": "Leave out",
+  "draftBringBack": "Bring back",
+  "draftLeftOut": "Left out",
+  "draftEditItem": "Edit item",
+  "draftDiscard": "Discard draft",
+  "draftDiscardTitle": "Discard this draft?",
+  "draftDiscardBody": "Days already saved stay saved. The rest is thrown away.",
+  "libraryTitle": "Your library",
+  "libraryFoods": "Foods",
+  "libraryMeals": "Meals",
+  "libraryActivities": "Activities",
+  "librarySuggestions": "Suggestions",
+  "libraryAddFood": "Add a food",
+  "libraryEditFood": "Edit food",
+  "libraryAddMeal": "Add a meal",
+  "libraryEditMeal": "Edit meal",
+  "libraryAddActivity": "Add an activity",
+  "libraryEditActivity": "Edit activity",
+  "libraryNoFoods": "No foods yet. Foods you save log with one tap, and scale to any amount without asking the coach.",
+  "libraryNoMeals": "No meals yet. Save foods you eat together, like your usual breakfast, to log them in one tap.",
+  "libraryNoActivities": "No activities yet. Save the things you do often, like a gym session or 18 holes, with their usual burn.",
+  "libraryNoSuggestions": "Nothing to suggest yet. Things you log often show up here, ready to save.",
+  "librarySuggestionsIntro": "You log these often. Save them to log with one tap next time.",
+  "libraryTimes": "{count, plural, =1{Logged once} other{Logged {count} times}}",
+  "@libraryTimes": {"placeholders": {"count": {"type": "int"}}},
+  "libraryTimesTogether": "{count, plural, =1{Eaten together once} other{Eaten together {count} times}}",
+  "@libraryTimesTogether": {"placeholders": {"count": {"type": "int"}}},
+  "librarySave": "Save",
+  "librarySaveMeal": "Save as a meal",
+  "libraryPer": "{amount} per {basis}",
+  "@libraryPer": {"placeholders": {"amount": {"type": "String"}, "basis": {"type": "String"}}},
+  "libraryPer100g": "100 g",
+  "libraryPer100ml": "100 ml",
+  "libraryPerPiece": "piece",
+  "libraryPerServing": "serving",
+  "libraryPerSession": "session",
+  "libraryPerHour": "hour",
+  "libraryMealItems": "{count, plural, =1{1 item} other{{count} items}}",
+  "@libraryMealItems": {"placeholders": {"count": {"type": "int"}}},
+  "libraryLearned": "{count, plural, =1{learned from 1 time} other{learned from {count} times}}",
+  "@libraryLearned": {"placeholders": {"count": {"type": "int"}}},
+  "libraryName": "Name",
+  "libraryNumbersPer": "Numbers are per",
+  "libraryServingNote": "What one serving is (optional)",
+  "libraryServingHint": "Like \"1 cup, 250 ml\"",
+  "libraryNameAndKcal": "Give it a name and its kcal.",
+  "libraryInTheMeal": "In the meal",
+  "libraryMealItem": "Item {number}",
+  "@libraryMealItem": {"placeholders": {"number": {"type": "int"}}},
+  "libraryAddItem": "Add an item",
+  "libraryRemoveItem": "Remove item",
+  "libraryMealNeeds": "Give the meal a name and at least one item.",
+  "libraryActivityType": "Type",
+  "libraryActivityTypeHint": "Like walk, gym, golf or gardening",
+  "libraryTypicalBurn": "Typical active energy",
+  "libraryTypicalMinutes": "Typical length (optional)",
+  "libraryMinutesUnit": "min",
+  "libraryArchive": "Archive",
+  "libraryArchiveTitle": "Archive {name}?",
+  "@libraryArchiveTitle": {"placeholders": {"name": {"type": "String"}}},
+  "libraryArchiveBody": "It leaves your library and your chips. What you've already logged stays as it is.",
+  "measurementTitle": "Measurement types",
+  "measurementIntro": "Each measurement has a definition, so a number always means the same thing: what and where, how, when, and with what. The coach uses it to tell which one you mean.",
+  "measurementVersion": "Version {version}",
+  "@measurementVersion": {"placeholders": {"version": {"type": "int"}}},
+  "measurementNotConfirmed": "Suggested. Check it matches how you measure, then confirm it or edit it.",
+  "measurementConfirm": "Confirm",
+  "measurementEdit": "Edit",
+  "measurementHistory": "History",
+  "measurementConfirmedToast": "{name} confirmed",
+  "@measurementConfirmedToast": {"placeholders": {"name": {"type": "String"}}},
+  "measurementSavedVersion": "Saved as version {version}",
+  "@measurementSavedVersion": {"placeholders": {"version": {"type": "int"}}},
+  "measurementWhat": "What and where",
+  "measurementHow": "How",
+  "measurementWhen": "When",
+  "measurementEquipment": "Equipment",
+  "measurementWhatHint": "Like \"around the belly, just below the navel\"",
+  "measurementHowHint": "Like \"tape snug, after a relaxed breath out\"",
+  "measurementWhenHint": "Like \"morning, before food or drink\"",
+  "measurementEquipmentHint": "Like \"the same tape each time\"",
+  "measurementEditTitle": "{name}: definition",
+  "@measurementEditTitle": {"placeholders": {"name": {"type": "String"}}},
+  "measurementEditBody": "A changed definition starts a new version. Values you've logged keep the version they were taken under, and charts mark the change.",
+  "measurementEquivalent": "Compare with earlier values",
+  "measurementEquivalentBody": "Turn on if only the wording changed, so values before and after can be compared.",
+  "measurementEquivalentShort": "compares with the one before",
+  "measurementHistoryTitle": "{name}: versions",
+  "@measurementHistoryTitle": {"placeholders": {"name": {"type": "String"}}},
+  "quickLogOpen": "Tell the coach",
+  "quickLogTitle": "Tell the coach",
+  "quickLogOpenInLog": "Open in Log",
+  "logTakePhoto": "Take a photo",
+  "logPickPhotos": "Pick photos",
+  "logPhotoFailed": "That photo couldn't be read. Try another.",
+  "logPhotoNumber": "Photo {number}",
+  "@logPhotoNumber": {"placeholders": {"number": {"type": "int"}}},
+  "logRemovePhoto": "Remove photo",
+  "logPhotosSemantics": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@logPhotosSemantics": {"placeholders": {"count": {"type": "int"}}},
+  "logReviewDraft": "Review",
+  "logBackfilling": "Filling in past days…",
+  "logBackfillBanner": "Filling in past days",
+  "logPhotoBanner": "Logging from a photo",
+  "logSideStop": "Stop",
+  "draftReviewTitle": "Check before saving",
+  "gapsOneDay": "Nothing logged on {day}. Tell me roughly what happened?",
+  "@gapsOneDay": {"placeholders": {"day": {"type": "String"}}},
+  "gapsDays": "Nothing logged from {from} to {to}. Tell me roughly what happened?",
+  "@gapsDays": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "gapsDismiss": "Not now",
+  "gapsPrefill": "Roughly: ",
+  "gapsRunPrefill": "From {from} to {to}, ",
+  "@gapsRunPrefill": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "importsTitle": "Import a file",
+  "importsIntro": "Bring in past days from a CSV, an XLSX workbook or text such as diary notes, up to 10 MB. Your old Diet sheet is recognised as it is. Nothing is saved until you've checked each day in the draft.",
+  "importsChoose": "Choose a file",
+  "importsEarlier": "Earlier imports",
+  "importChooseFailed": "That file couldn't be opened. Try choosing it again.",
+  "importTooLarge": "That file is over 10 MB. Split it, or export fewer rows.",
+  "importStatusNeedsMapping": "Needs mapping",
+  "importStatusMapped": "Ready to run",
+  "importStatusQueued": "Waiting to start",
+  "importStatusRunning": "Itemising",
+  "importStatusReady": "Draft ready",
+  "importStatusFailed": "Stopped",
+  "importTitle": "Import",
+  "importRows": "{count, plural, =1{1 row} other{{count} rows}}",
+  "@importRows": {"placeholders": {"count": {"type": "int"}}},
+  "importNeedsMapping": "Which column is which? Claude can propose it from the headers and a few rows, or you can map it yourself.",
+  "importPropose": "Ask Claude to map it",
+  "importMapMyself": "Map it myself",
+  "importMappingSection": "Mapping",
+  "importEditMapping": "Change the mapping",
+  "importSourceDetected": "Recognised as your old Diet sheet.",
+  "importSourceText": "Each passage that starts with a date is read as that day's notes.",
+  "importSourceAi": "Proposed by Claude. Check it against the preview before you run it.",
+  "importSourceUser": "Mapped by you.",
+  "importFieldSheet": "Sheet",
+  "importFieldDate": "Date",
+  "importFieldDateFormat": "Date format",
+  "importFieldDateFormatHint": "Leave it blank to read dates day first.",
+  "importFieldKcal": "Calories",
+  "importFieldProtein": "Protein (g)",
+  "importFieldCarbs": "Carbs (g)",
+  "importFieldFat": "Fat (g)",
+  "importFieldSugar": "Sugar (g)",
+  "importFieldFibre": "Fibre (g)",
+  "importFieldAlcohol": "Alcohol",
+  "importFieldAlcoholMark": "Alcohol (a mark)",
+  "importFieldAlcoholDrinks": "Alcohol (standard drinks)",
+  "importFieldNotes": "Notes",
+  "importFieldActivity": "Activity: {type}",
+  "@importFieldActivity": {"placeholders": {"type": {"type": "String"}}},
+  "importFieldProvenance": "The numbers are",
+  "importProvenancePrecise": "Precise: weighed or from labels",
+  "importProvenanceEstimated": "Estimated at the time",
+  "importProvenanceReconstructed": "Reconstructed later from memory",
+  "importModeSection": "How the days come in",
+  "importModeTotals": "Daily totals, notes kept",
+  "importModeTotalsHint": "One entry a day from the sheet's numbers. No AI, so no cost.",
+  "importModeTotalsNeeds": "Needs a calories, measurement or activity column.",
+  "importModeItemised": "Itemised by Claude",
+  "importModeItemisedHint": "Claude reads each day's notes and lists what was eaten and done.",
+  "importModeItemisedCost": "Claude reads each day's notes and lists what was eaten and done. About {cost} for {days, plural, =1{1 day} other{{days} days}}.",
+  "@importModeItemisedCost": {"placeholders": {"cost": {"type": "String"}, "days": {"type": "int"}}},
+  "importModeItemisedNeeds": "Needs a notes column for Claude to read.",
+  "importCostUnderACent": "under 1c",
+  "importRun": "Run the import",
+  "importRunCosting": "Run it, about {cost}",
+  "@importRunCosting": {"placeholders": {"cost": {"type": "String"}}},
+  "importItemising": "Itemising",
+  "importQueued": "Starting…",
+  "importProgress": "{done} of {total} days",
+  "@importProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "importCarriesOn": "You can leave this screen. The import carries on, and its draft waits under Drafts to review.",
+  "importReady": "The draft is ready. Check each day before it's saved.",
+  "importNothingNew": "Nothing new to import: every day in this file is already saved or waiting in a draft.",
+  "importReview": "Review the draft",
+  "importPreviewSection": "The first rows",
+  "importMappingTitle": "Which column is which",
+  "importMappingBody": "Pick the column for each thing the file holds. Leave the rest as none.",
+  "importMappingNeedsDate": "Choose the date column.",
+  "importMappingBadActivity": "An activity type is a word or two, such as workout or golf.",
+  "importColumnChoose": "Choose a column",
+  "importColumnNone": "None",
+  "importAlcoholMark": "A mark",
+  "importAlcoholDrinks": "Standard drinks",
+  "importMeasurementsSection": "Measurements",
+  "importActivitiesSection": "Activities",
+  "importFieldColumn": "Column",
+  "importFieldMeasurement": "Measurement",
+  "importFieldUnit": "Unit",
+  "importFieldUnitHint": "Only if it's not the measurement's own, such as lb.",
+  "importFieldActivityType": "Activity type",
+  "importFieldActivityTypeHint": "A mark in this column means the activity happened that day.",
+  "importAddMeasurement": "Add a measurement column",
+  "importAddActivity": "Add an activity column",
+  "importRemoveColumn": "Take this column out",
+  "importMappingSave": "Use this mapping",
+  "importGymTitle": "Gym grid: {sheet}",
+  "@importGymTitle": {"placeholders": {"sheet": {"type": "String"}}},
+  "importGymAdd": "{count, plural, =1{Add its exercise to Train} other{Add its {count} exercises to Train}}",
+  "@importGymAdd": {"placeholders": {"count": {"type": "int"}}},
+  "importGymAdded": "{count, plural, =0{Nothing new: every exercise was already in Train's library.} =1{Added 1 exercise to Train's library.} other{Added {count} exercises to Train's library.}}",
+  "@importGymAdded": {"placeholders": {"count": {"type": "int"}}},
+  "importGymExisting": "{count, plural, =1{1 was already there.} other{{count} were already there.}}",
+  "@importGymExisting": {"placeholders": {"count": {"type": "int"}}},
+  "importGymReview": "The coach proposed muscles, equipment and weight steps for the new ones. Check them in Train.",
+  "importGymPlain": "The new ones have plain defaults. Add their muscles and equipment in Train.",
+  "historyRange": "Put a range of days back…",
+  "historyRangePickDays": "Which days",
+  "historyRangePickWhen": "Back to how they were on",
+  "historyRangeTitle": "Put {days} back as they were at {when}?",
+  "@historyRangeTitle": {"placeholders": {"days": {"type": "String"}, "when": {"type": "String"}}},
+  "historyRangeNothing": "Nothing to change: those days were already like this then.",
+  "historyRangeReverted": "Days put back",
+  "importPutBack": "Put back as before this import",
+  "importPutBackHint": "Takes out what this import saved. You'll see what changes first, and it can be undone.",
+  "importPutBackTitle": "Put things back as they were before this import?",
+  "importPutBackNothing": "Nothing to change: what this import saved is already gone.",
+  "importPutBackDone": "Import put back",
+  "measurementAdd": "Add a measurement type",
+  "measurementAdded": "{name} added",
+  "@measurementAdded": {"placeholders": {"name": {"type": "String"}}},
+  "measurementArchive": "Archive",
+  "measurementArchivedToast": "{name} archived. Its values are kept.",
+  "@measurementArchivedToast": {"placeholders": {"name": {"type": "String"}}},
+  "measurementArchived": "Archived",
+  "measurementRestore": "Bring back",
+  "measurementRestoredToast": "{name} is back",
+  "@measurementRestoredToast": {"placeholders": {"name": {"type": "String"}}},
+  "measurementNewTitle": "A measurement type of your own",
+  "measurementNewBody": "Give it a name and a unit, and say exactly how you measure it, so every value means the same thing.",
+  "measurementNewName": "Name",
+  "measurementNewNameHint": "Like \"Calf (left)\"",
+  "measurementNewUnit": "Unit",
+  "measurementNewUnitHint": "Like cm, kg or mmol/L. Leave it blank for text.",
+  "measurementKindNumber": "A number",
+  "measurementKindPair": "A pair",
+  "measurementKindText": "Text",
+  "measurementNewAliases": "Other words for it",
+  "measurementNewAliasesHint": "Separated by commas, like \"calf, lower leg\"",
+  "measurementNewNeeds": "Give it a name, and say what and where it's measured.",
+  "measurementNewSave": "Add it",
+  "logMealSlot": "Meal",
+  "logSlotBreakfast": "Breakfast",
+  "logSlotLunch": "Lunch",
+  "logSlotDinner": "Dinner",
+  "logSlotSnack": "Snack",
+  "logSlotDrink": "Drink",
+  "todayLabel": "Today",
+  "@todayLabel": {
+    "description": "Above the date on Today, when it shows today."
+  },
+  "previousDay": "Previous day",
+  "@previousDay": {
+    "description": "Screen-reader label for the back-a-day button on Today."
+  },
+  "nextDay": "Next day",
+  "@nextDay": {
+    "description": "Screen-reader label for the forward-a-day button on Today."
+  },
+  "eaten": "Eaten",
+  "@eaten": {
+    "description": "Energy in, on Today's energy card."
+  },
+  "activeBurn": "Active burn",
+  "@activeBurn": {
+    "description": "Active calories, on Today's energy card."
+  },
+  "estimatedBmrShort": "Est. BMR",
+  "@estimatedBmrShort": {
+    "description": "Short label for Estimated BMR (SPEC §5.3)."
+  },
+  "kcal": "kcal",
+  "@kcal": {
+    "description": "The unit for energy."
+  },
+  "kg": "kg",
+  "@kg": {
+    "description": "Kilograms."
+  },
+  "cm": "cm",
+  "@cm": {
+    "description": "Centimetres."
+  },
+  "stepsUnit": "steps",
+  "@stepsUnit": {
+    "description": "After a number of steps."
+  },
+  "balanceCaption": "kcal balance",
+  "@balanceCaption": {
+    "description": "Under the balance in the energy ring."
+  },
+  "balanceSoFar": "kcal so far",
+  "@balanceSoFar": {
+    "description": "Under the balance in the energy ring while the day is still open."
+  },
+  "balanceNone": "No balance yet: nothing logged",
+  "@balanceNone": {
+    "description": "Screen-reader label for the energy ring with no balance."
+  },
+  "balanceSemantics": "Energy balance {amount} kcal {kind}. Show the working",
+  "@balanceSemantics": {
+    "description": "Screen-reader label for the energy ring.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "deficit": "Deficit",
+  "@deficit": {
+    "description": "A negative energy balance; also a chart line."
+  },
+  "surplus": "surplus",
+  "@surplus": {
+    "description": "A positive energy balance."
+  },
+  "bmrLowConfidence": "Low confidence",
+  "@bmrLowConfidence": {
+    "description": "Estimated BMR is outside its plausible band (SPEC §5.3)."
+  },
+  "bmrLeaningOnStart": "Leaning on your starting estimate",
+  "@bmrLeaningOnStart": {
+    "description": "Estimated BMR blends in the starting estimate because data is sparse (FR-TRD-06)."
+  },
+  "smoothedDeficitLine": "14-day average: {amount} kcal a day",
+  "@smoothedDeficitLine": {
+    "description": "The smoothed deficit on Today's energy card.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "smoothedDeficit": "Smoothed deficit",
+  "@smoothedDeficit": {
+    "description": "The rolling mean of daily balance (SPEC §5.4)."
+  },
+  "protein": "Protein",
+  "@protein": {
+    "description": "Macro."
+  },
+  "carbs": "Carbs",
+  "@carbs": {
+    "description": "Macro."
+  },
+  "fat": "Fat",
+  "@fat": {
+    "description": "Macro."
+  },
+  "fibre": "Fibre",
+  "@fibre": {
+    "description": "Macro."
+  },
+  "ofTarget": "of {target} g",
+  "@ofTarget": {
+    "description": "After a macro amount, its derived target.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "weight": "Weight",
+  "@weight": {
+    "description": "Measurement and chart line."
+  },
+  "waist": "Waist",
+  "@waist": {
+    "description": "Measurement and chart line."
+  },
+  "steps": "Steps",
+  "@steps": {
+    "description": "Daily steps."
+  },
+  "trendNote": "trend {value}",
+  "@trendNote": {
+    "description": "Under a measurement, its trend.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "timeline": "Today's entries",
+  "@timeline": {
+    "description": "Label over the day's timeline of entries."
+  },
+  "timelineEmpty": "Nothing logged yet.",
+  "@timelineEmpty": {
+    "description": "The timeline when the day has no entries."
+  },
+  "timelineUnavailable": "The day's entries couldn't be loaded.",
+  "@timelineUnavailable": {
+    "description": "The timeline when entries can't be loaded."
+  },
+  "provenancePrecise": "Precise",
+  "@provenancePrecise": {
+    "description": "Provenance: weighed, measured or from a device."
+  },
+  "provenanceEstimated": "Estimated",
+  "@provenanceEstimated": {
+    "description": "Provenance: from a description or photo."
+  },
+  "provenanceReconstructed": "Reconstructed",
+  "@provenanceReconstructed": {
+    "description": "Provenance: back-filled from recall."
+  },
+  "periodLabel": "Period",
+  "@periodLabel": {
+    "description": "Screen-reader label for the chart period picker."
+  },
+  "period7d": "7D",
+  "@period7d": {
+    "description": "Seven days."
+  },
+  "period30d": "30D",
+  "@period30d": {
+    "description": "Thirty days."
+  },
+  "period90d": "90D",
+  "@period90d": {
+    "description": "Ninety days."
+  },
+  "period1y": "1Y",
+  "@period1y": {
+    "description": "One year."
+  },
+  "periodAll": "All",
+  "@periodAll": {
+    "description": "All time."
+  },
+  "periodCustom": "Choose dates",
+  "@periodCustom": {
+    "description": "Button for a custom chart period."
+  },
+  "bodyAndEnergy": "Body and energy",
+  "@bodyAndEnergy": {
+    "description": "Title of the main Trends chart (FR-TRD-05)."
+  },
+  "chartLeftUnit": "kg · cm",
+  "@chartLeftUnit": {
+    "description": "Units of the chart's left axis."
+  },
+  "startBmr": "Start BMR",
+  "@startBmr": {
+    "description": "The reference line for the starting estimate."
+  },
+  "newLow": "New low",
+  "@newLow": {
+    "description": "Next to the latest new low on a chart (FR-TRD-04)."
+  },
+  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Smoothed deficit {deficit} kcal. Estimated BMR {bmr} kcal.",
+  "@chartSemantics": {
+    "description": "Screen-reader summary of the chart.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "weightChange": {
+        "type": "String"
+      },
+      "waist": {
+        "type": "String"
+      },
+      "waistChange": {
+        "type": "String"
+      },
+      "deficit": {
+        "type": "String"
+      },
+      "bmr": {
+        "type": "String"
+      }
+    }
+  },
+  "coverageLine": "Food logged on {intake} of days, weight on {weight}",
+  "@coverageLine": {
+    "description": "How much of the period has data (FR-TRD-03).",
+    "placeholders": {
+      "intake": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "shadedNotLogged": "shaded days weren't logged",
+  "@shadedNotLogged": {
+    "description": "Explains the chart's shading."
+  },
+  "reconstructedMarked": "◆ reconstructed",
+  "@reconstructedMarked": {
+    "description": "Explains the chart's reconstructed-day markers."
+  },
+  "pinchToZoom": "pinch to zoom",
+  "@pinchToZoom": {
+    "description": "Tells you the chart zooms."
+  },
+  "weightTrend": "Weight trend",
+  "@weightTrend": {
+    "description": "Headline under the chart."
+  },
+  "waistTrend": "Waist trend",
+  "@waistTrend": {
+    "description": "Headline under the chart."
+  },
+  "changeSince": "{change} since {date}",
+  "@changeSince": {
+    "description": "A trend's change over the period.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "moreCharts": "More charts",
+  "@moreCharts": {
+    "description": "Label over the list of other charts."
+  },
+  "metricIntake": "Energy in",
+  "@metricIntake": {
+    "description": "Chart of daily intake."
+  },
+  "metricBalance": "Energy balance",
+  "@metricBalance": {
+    "description": "Chart of daily balance."
+  },
+  "metricSleep": "Sleep",
+  "@metricSleep": {
+    "description": "Chart of sleep duration."
+  },
+  "metricHeart": "Heart rate",
+  "@metricHeart": {
+    "description": "Chart of daily heart rate."
+  },
+  "metricWorkouts": "Workouts",
+  "@metricWorkouts": {
+    "description": "How often you work out."
+  },
+  "metricDrinking": "Drinking days",
+  "@metricDrinking": {
+    "description": "How often you drink."
+  },
+  "metricTrainingVolume": "Training volume",
+  "@metricTrainingVolume": {
+    "description": "Chart of training volume."
+  },
+  "metricNotAvailable": "No data from this source yet. It will appear once it starts arriving.",
+  "@metricNotAvailable": {
+    "description": "A metric whose source isn't connected or built yet."
+  },
+  "metricChartSemantics": "{label} chart. Latest trend {latest}, change {change}.",
+  "@metricChartSemantics": {
+    "description": "Screen-reader summary of a metric chart.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "metricCoverage": "{coverage} of the period has data · {days} days",
+  "@metricCoverage": {
+    "description": "Coverage of a metric chart (FR-TRD-03).",
+    "placeholders": {
+      "coverage": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "metricLatestTrend": "Latest trend",
+  "@metricLatestTrend": {
+    "description": "Metric tile."
+  },
+  "metricChange": "Change",
+  "@metricChange": {
+    "description": "Metric tile."
+  },
+  "perWeekNote": "{change} a week",
+  "@perWeekNote": {
+    "description": "Under a change, its weekly slope.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "metricLowest": "Lowest",
+  "@metricLowest": {
+    "description": "Metric tile."
+  },
+  "metricHighest": "Highest",
+  "@metricHighest": {
+    "description": "Metric tile."
+  },
+  "metricPerWeek": "Per week",
+  "@metricPerWeek": {
+    "description": "How many times a week, on average."
+  },
+  "workingTitle": "Show the working",
+  "@workingTitle": {
+    "description": "Title of the Show the working panel (FR-TRD-06)."
+  },
+  "workingFormula": "Formula",
+  "@workingFormula": {
+    "description": "Section of the panel."
+  },
+  "workingWithYourNumbers": "With your numbers",
+  "@workingWithYourNumbers": {
+    "description": "Section of the panel: the formula filled in."
+  },
+  "workingWindow": "Window",
+  "@workingWindow": {
+    "description": "Section of the panel: the days the figure used."
+  },
+  "workingWindowRange": "{from} to {to}, {days} days",
+  "@workingWindowRange": {
+    "description": "The figure's window.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "workingCoverage": "Coverage {coverage} · {days} days counted",
+  "@workingCoverage": {
+    "description": "How much data was behind the figure.",
+    "placeholders": {
+      "coverage": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "workingNoData": "No data behind this figure.",
+  "@workingNoData": {
+    "description": "The provenance mix when there's no data."
+  },
+  "workingSteps": "Every number in the formula",
+  "@workingSteps": {
+    "description": "Section of the panel."
+  },
+  "workingDays": "Days and sources",
+  "@workingDays": {
+    "description": "Section of the panel: the days that went in."
+  },
+  "workingSettings": "Settings applied",
+  "@workingSettings": {
+    "description": "Section of the panel: the engine settings used."
+  },
+  "workingNotSet": "not set",
+  "@workingNotSet": {
+    "description": "A setting with no value, such as bmr.startKcal."
+  },
+  "workingParams": "Parameter set {hash}",
+  "@workingParams": {
+    "description": "The engine parameter set the figure used (FR-ENG-04).",
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "workingCounted": "counted",
+  "@workingCounted": {
+    "description": "A day that went into the figure."
+  },
+  "workingNotCounted": "not counted",
+  "@workingNotCounted": {
+    "description": "A day that didn't go into the figure."
+  },
+  "workingDayIntake": "{kcal} in",
+  "@workingDayIntake": {
+    "description": "A day's intake in kcal.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "workingDayActive": "{kcal} active",
+  "@workingDayActive": {
+    "description": "A day's active kcal.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "workingDayWeighIn": "{kg} kg",
+  "@workingDayWeighIn": {
+    "description": "A day's weigh-in.",
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "workingDayNothing": "Nothing logged",
+  "@workingDayNothing": {
+    "description": "A day with nothing logged."
+  },
+  "newLowMarked": "○ latest new low",
+  "@newLowMarked": {
+    "description": "Explains the ring around the latest new low on the chart (FR-TRD-04)."
+  },
+  "settingsAdvanced": "Advanced",
+  "@settingsAdvanced": {
+    "description": "Settings section for engine settings (FR-SET-02)."
+  },
+  "calcTitle": "Calculations",
+  "@calcTitle": {
+    "description": "Advanced → Calculations (SPEC §5.8)."
+  },
+  "calcSettingsSubtitle": "How trend weight, Estimated BMR and your deficit are worked out",
+  "@calcSettingsSubtitle": {
+    "description": "Under Calculations in Settings."
+  },
+  "calcIntro": "Every figure is worked out from your entries with these settings. Change any of them, preview the body and energy chart before and after, then save. Nothing changes until you do.",
+  "@calcIntro": {
+    "description": "At the top of Calculations."
+  },
+  "calcGroupDays": "Days",
+  "@calcGroupDays": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupTrend": "Trend weight",
+  "@calcGroupTrend": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupBmr": "Estimated BMR",
+  "@calcGroupBmr": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupEnergy": "Energy balance",
+  "@calcGroupEnergy": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupActivity": "Activity",
+  "@calcGroupActivity": {
+    "description": "Group of engine settings."
+  },
+  "calcDefault": "default {value}",
+  "@calcDefault": {
+    "description": "A setting's default.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "calcValue": "Value",
+  "@calcValue": {
+    "description": "Label of the number field when editing a setting."
+  },
+  "calcRange": "From {min} to {max}",
+  "@calcRange": {
+    "description": "A setting's allowed range.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "calcLeaveEmpty": "Leave empty to unset",
+  "@calcLeaveEmpty": {
+    "description": "Hint for a setting that can be unset, such as bmr.startKcal."
+  },
+  "calcWholeNumber": "Enter a whole number.",
+  "@calcWholeNumber": {
+    "description": "Validation message."
+  },
+  "calcNumber": "Enter a number.",
+  "@calcNumber": {
+    "description": "Validation message."
+  },
+  "calcUseDefault": "Use default",
+  "@calcUseDefault": {
+    "description": "Button: put a setting back to its default."
+  },
+  "calcDone": "Done",
+  "@calcDone": {
+    "description": "Button: keep the edited value."
+  },
+  "calcPreview": "Preview the change",
+  "@calcPreview": {
+    "description": "Button: preview the chart with the changes (FR-ENG-02)."
+  },
+  "calcPreviewAgain": "Preview again",
+  "@calcPreviewAgain": {
+    "description": "Button: preview again after changing the period."
+  },
+  "calcDiscard": "Discard changes",
+  "@calcDiscard": {
+    "description": "Button: drop the unsaved changes."
+  },
+  "calcNow": "Now",
+  "@calcNow": {
+    "description": "The chart with the settings in effect."
+  },
+  "calcWithChanges": "With your changes",
+  "@calcWithChanges": {
+    "description": "The chart with the proposed settings."
+  },
+  "calcNew": "New",
+  "@calcNew": {
+    "description": "Column of figures with the proposed settings."
+  },
+  "calcSave": "Save",
+  "@calcSave": {
+    "description": "Button: save the changed settings."
+  },
+  "calcSaveTitle": "Save these settings",
+  "@calcSaveTitle": {
+    "description": "Title of the dialog that names a parameter set."
+  },
+  "calcLabel": "Name (optional)",
+  "@calcLabel": {
+    "description": "Label of the field naming a parameter set."
+  },
+  "calcLabelHelp": "So you can find them again, such as \"Slower BMR\"",
+  "@calcLabelHelp": {
+    "description": "Helper text when naming a parameter set."
+  },
+  "calcSaved": "Saved. Every figure is worked out again with the new settings.",
+  "@calcSaved": {
+    "description": "Snackbar after saving or switching settings (FR-ENG-03)."
+  },
+  "calcHistory": "Earlier settings",
+  "@calcHistory": {
+    "description": "Section listing earlier parameter sets (FR-ENG-04)."
+  },
+  "calcNoHistory": "You haven't changed any calculation settings yet.",
+  "@calcNoHistory": {
+    "description": "When there are no earlier parameter sets."
+  },
+  "calcUnnamed": "Unnamed settings",
+  "@calcUnnamed": {
+    "description": "An earlier parameter set without a name."
+  },
+  "calcLastUsed": "Last used {when}",
+  "@calcLastUsed": {
+    "description": "When a parameter set was last in effect.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "calcInEffect": "In effect",
+  "@calcInEffect": {
+    "description": "The parameter set in effect now."
+  },
+  "calcSwitchBack": "Switch back",
+  "@calcSwitchBack": {
+    "description": "Button: bring an earlier parameter set back."
+  },
+  "calcSwitchBackTitle": "Switch back to these settings?",
+  "@calcSwitchBackTitle": {
+    "description": "Confirm switching parameter sets."
+  },
+  "calcSwitchBackBody": "Every figure will be worked out again with them. You can switch again at any time.",
+  "@calcSwitchBackBody": {
+    "description": "Confirm switching parameter sets."
+  },
+  "settingsDeviceData": "Device data",
+  "settingsHealthConnect": "Health Connect",
+  "settingsHealthConnectOn": "Connected: steps, sleep, heart rate and more",
+  "settingsHealthConnectOff": "Bring in watch and phone data",
+  "syncTitle": "Health Connect",
+  "syncIntro": "Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.",
+  "syncWhatAndWhy": "What it reads, and why",
+  "syncConnect": "Connect Health Connect",
+  "syncConnectDeclined": "Health Connect didn't give access. You can allow it in Health Connect's own settings.",
+  "syncNow": "Sync now",
+  "syncLastSynced": "Last synced {when}",
+  "@syncLastSynced": {"placeholders": {"when": {"type": "String"}}},
+  "syncNeverSynced": "Not synced yet",
+  "syncRunDone": "{created} new and {updated} changed in the last sync",
+  "@syncRunDone": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}}},
+  "syncRunFailed": "The last sync didn't finish. It'll try again.",
+  "syncRunUnavailable": "Health Connect isn't available on this phone.",
+  "syncStale": "{types} usually arrive but haven't lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.",
+  "@syncStale": {"placeholders": {"types": {"type": "String"}}},
+  "syncTypes": "Data types",
+  "syncHealthOk": "Arriving",
+  "syncHealthStale": "Not arriving lately",
+  "syncHealthWaiting": "Waiting for an app to share it",
+  "syncHealthNoData": "No data yet",
+  "syncHealthError": "Couldn't read it ({code})",
+  "@syncHealthError": {"placeholders": {"code": {"type": "String"}}},
+  "syncHealthOff": "Off",
+  "syncCounts": "{count} synced, {recent} this week",
+  "@syncCounts": {"placeholders": {"count": {"type": "int"}, "recent": {"type": "int"}}},
+  "syncLastArrived": "latest {when}",
+  "@syncLastArrived": {"placeholders": {"when": {"type": "String"}}},
+  "syncDisconnect": "Disconnect Health Connect",
+  "syncDisconnectTitle": "Disconnect Health Connect?",
+  "syncDisconnectBody": "Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept.",
+  "syncDisconnectKeep": "Disconnect, keep the data",
+  "syncDisconnectDelete": "Disconnect and delete it",
+  "syncDisconnected": "Health Connect is disconnected.",
+  "syncWhySteps": "Your daily steps, for activity and the energy model",
+  "syncWhyExercise": "Workouts, matched to the sessions you log",
+  "syncWhyTotalCalories": "Calories burned, to work out active calories",
+  "syncWhyActiveCalories": "Active calories, where an app shares them",
+  "syncWhyDistance": "How far you walked or ran",
+  "syncWhyFloors": "Floors climbed",
+  "syncWhyHeartRate": "Daily heart rate, and heart rate in workouts",
+  "syncWhyRestingHeartRate": "Resting heart rate, a sign of fitness and recovery",
+  "syncWhyHeartRateVariability": "Heart rate variability, for recovery",
+  "syncWhyBloodPressure": "Blood pressure readings",
+  "syncWhyOxygenSaturation": "Blood oxygen",
+  "syncWhySleep": "Sleep and its stages",
+  "syncWhyWeight": "Weigh-ins from a connected scale",
+  "syncWhyBodyFat": "Body fat from a connected scale",
+  "syncWhyBasalMetabolicRate": "Basal metabolic rate, to work out active calories",
+  "syncWhyLeanMass": "Lean body mass from a connected scale",
+  "syncWhyRespiratoryRate": "Breathing rate",
+  "syncWhyBodyTemperature": "Body temperature",
+  "syncWhyVo2Max": "VO2 max, an estimate of cardio fitness",
+  "syncWhyBloodGlucose": "Blood glucose readings",
+  "syncWhyHydration": "Water you log in other apps",
+  "syncRecentDays": "Recent days",
+  "syncRecentDaysHint": "Tap a day to correct what the watch recorded. Corrections stay when it syncs again.",
+  "syncDaySteps": "{value} steps",
+  "@syncDaySteps": {"placeholders": {"value": {"type": "String"}}},
+  "syncDayActive": "{value} active kcal",
+  "@syncDayActive": {"placeholders": {"value": {"type": "String"}}},
+  "syncDayAdjusted": "adjusted",
+  "adjustTitle": "Adjust {date}",
+  "@adjustTitle": {"placeholders": {"date": {"type": "String"}}},
+  "adjustSteps": "Steps",
+  "adjustActiveKcal": "Active calories",
+  "adjustInEffect": "In effect: {value}",
+  "@adjustInEffect": {"placeholders": {"value": {"type": "String"}}},
+  "adjustFromWatch": "From the watch: {value}",
+  "@adjustFromWatch": {"placeholders": {"value": {"type": "String"}}},
+  "adjustLogged": "Logged by hand: {value}",
+  "@adjustLogged": {"placeholders": {"value": {"type": "String"}}},
+  "adjustNothing": "none",
+  "adjustModeReplace": "Replace",
+  "adjustModeAdd": "Add to it",
+  "adjustModeExclude": "Ignore the watch",
+  "adjustValue": "New value",
+  "adjustAmount": "Amount to add",
+  "adjustReason": "Reason",
+  "adjustReasonHint": "For example, the watch was in the golf bag",
+  "adjustSave": "Save",
+  "adjustYours": "Your adjustments",
+  "adjustRemove": "Remove",
+  "adjustReplaced": "Replaced with {value}: {reason}",
+  "@adjustReplaced": {"placeholders": {"value": {"type": "String"}, "reason": {"type": "String"}}},
+  "adjustAdded": "Added {value}: {reason}",
+  "@adjustAdded": {"placeholders": {"value": {"type": "String"}, "reason": {"type": "String"}}},
+  "adjustExcluded": "Watch value ignored: {reason}",
+  "@adjustExcluded": {"placeholders": {"reason": {"type": "String"}}},
+  "adjustValueNeeded": "Enter a number",
+  "adjustReasonNeeded": "Say why",
+  "adjustSaved": "Adjusted. It stays when the watch syncs again.",
+  "adjustRemoved": "Removed. The watch's value is back.",
   "coachBriefingTitle": "Today's briefing",
   "coachBriefingLoading": "Getting today's briefing…",
   "coachBriefingWriting": "Your coach is writing today's briefing…",

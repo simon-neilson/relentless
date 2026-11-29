@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/bottom_nav.dart';
 import '../../ui/screen_background.dart';
+import '../health_connect/sync/health_sync_on_open.dart';
+import '../log/universal_input.dart';
 import 'app_tab.dart';
 
 /// The signed-in app: the tabs over one shared background, with the bottom bar.
@@ -22,7 +24,7 @@ class AppShell extends StatelessWidget {
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: shell,
+        body: HealthSyncOnOpen(child: UniversalInput(child: shell)),
         bottomNavigationBar: BottomNav(
           currentIndex: shell.currentIndex,
           // Tapping the current tab again goes back to its first screen.

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
+import 'package:relentless/features/today/today_screen.dart';
 
 import '../../helpers/app_harness.dart';
 
@@ -20,13 +21,13 @@ void main() {
   testWidgets('tapping a tab shows it', (tester) async {
     await tester.pumpApp();
     await tester.skipSplash();
-    expect(find.text('COMING IN M6'), findsOneWidget);
+    expect(find.byType(TodayScreen), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Train, tab 3 of 5'));
     await tester.pumpAndSettle();
 
     expect(find.text('COMING IN M7'), findsOneWidget);
-    expect(find.text('COMING IN M6'), findsNothing);
+    expect(find.byType(TodayScreen), findsNothing);
   });
 
   testWidgets('the avatar opens Profile, and back returns', (tester) async {
@@ -41,6 +42,6 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(ProfileScreen), findsNothing);
-    expect(find.text('COMING IN M6'), findsOneWidget);
+    expect(find.byType(TodayScreen), findsOneWidget);
   });
 }

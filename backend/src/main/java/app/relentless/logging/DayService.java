@@ -103,6 +103,28 @@ public class DayService {
     }
 
     /**
+     * Unlogged days in the recent past, newest first, for the "tell me roughly what happened"
+     * prompt (FR-BACK-07). How far back it looks is {@code gaps.promptWindowDays}; today isn't
+     * included.
+     */
+    @Transactional
+    public EntriesApi.GapsResponse gaps(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        int window = settings.value(userId, "gaps.promptWindowDays").asInt();
+        LocalDate today = entries.currentDay(userId);
+        if (window <= 0) {
+            return new EntriesApi.GapsResponse(List.of(), window);
+        }
+        Map<LocalDate, DayStatus> statuses = statuses(userId, today.minusDays(window), today.minusDays(1));
+        List<LocalDate> gaps = statuses.entrySet().stream()
+                .filter(e -> e.getValue() == DayStatus.UNLOGGED)
+                .map(Map.Entry::getKey)
+                .sorted(java.util.Comparator.reverseOrder())
+                .toList();
+        return new EntriesApi.GapsResponse(gaps, window);
+    }
+
+    /**
      * Each day's status in a range, for the engine: only closed and reconstructed days count as
      * complete (SPEC §5.1). For callers in a transaction bound to the user.
      */

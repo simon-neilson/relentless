@@ -13,7 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Proposes a change to one of the user's context sections (FR-CTX-08, SPEC §6.4). It's shown to the
  * user as a change to approve; the coach never edits context itself.
  */
-@Component
+// Named apart from M4's assistant tool bean of the same name (AssistantTools.proposeContextEditTool).
+@Component("coachProposeContextEditTool")
 class ProposeContextEditTool implements CoachTool {
 
     private final ProposalService proposals;

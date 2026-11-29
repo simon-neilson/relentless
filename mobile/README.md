@@ -7,7 +7,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | Folder | What it holds | Spec |
 |---|---|---|
 | `lib/theme/` | The Midnight Glass theme. `tokens.g.dart` is generated from [`docs/design/tokens.json`](../docs/design/tokens.json) | §7.1, D18 |
-| `lib/ui/` | Design-system widgets: `GlassCard`, `GradientText`, `BrandRing`, `BrandMark`, `Wordmark`, `BottomNav`, `SectionLabel` | [DESIGN.md](../docs/design/DESIGN.md) §6 |
+| `lib/ui/` | Design-system widgets: `GlassCard`, `GradientText`, `BrandRing`, `BrandMark`, `Wordmark`, `BottomNav`, `SectionLabel`, `EnergyRing`, `StatLine`, `MacroBar`, `MetricTile`, `Segmented`, `LegendChip` | [DESIGN.md](../docs/design/DESIGN.md) §6 |
 | `lib/features/startup/` | The animated splash, and the start-up work it hides | NFR-UX-07 |
 | `lib/features/shell/` | The five tabs and the bottom bar. The tabs are placeholders until their milestones | §7.3 |
 | `lib/features/profile/` | Profile, opened from the avatar, and the Quick profile: onboarding's step 5, and "Your details" afterwards | §7.3, FR-ACC-04 |
@@ -20,10 +20,15 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/privacy/` | Data & privacy: the consents on record and withdrawing them, the data export, and deleting the account | FR-DATA-01, FR-DATA-03, FR-DATA-04 |
 | `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
 | `lib/features/settings/` | Settings: the app lock, reminders, the tour again, sign out | FR-SET-01 |
-| `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing and the evening nudge, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
-| `lib/features/settings/` | Settings: the app lock, the tour again, sign out | FR-SET-01 |
+| `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing, the evening nudge, measurements you take by hand and days with nothing logged, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
 | `lib/features/coaching/` | The Coach tab: today's briefing, written on the first open of the day and streamed in; Ask anything, with follow-ups; the weekly review; recent questions. Figures carry tappable references to the stats behind them, and medical alerts come first. Streams come from the backend over Server-Sent Events (`coach_stream.dart`) | FR-COACH-01, FR-COACH-04 to FR-COACH-08, NFR-UX-02 |
+| `lib/features/coach/` | Your coach: context sections, the guided interview, uploads, derived targets and refresh suggestions. Parts still being finished sit behind switches in `coach_features.dart` | §4.2, §4.3 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
+| `lib/features/health_connect/sync/` | Health Connect sync: the phone's side of the data-type registry, the sync engine, background sync with WorkManager, syncing when the app opens, and Settings → Health Connect (connect, status, Sync now, types on and off, disconnect) | FR-DEV-01 to FR-DEV-09 |
+| `lib/features/today/` | Today: the energy ring with energy in, active burn, Estimated BMR and balance; macros against targets; weight, waist and steps; the day's entries; swipe or arrows to change day | FR-TRD-01 |
+| `lib/features/trends/` | Trends: the body and energy chart (toggle lines, pinch to zoom, unlogged days shaded, reconstructed days and new lows marked), headline figures, and a chart for any other metric | FR-TRD-02 to FR-TRD-05 |
+| `lib/features/stats/` | Show the working, for any calculated figure, and number formatting | FR-TRD-06 |
+| `lib/features/calculations/` | Advanced → Calculations: every engine setting with its description, a before-and-after preview of the body and energy chart, saving, and switching back to earlier settings | FR-ENG-01, FR-ENG-02, FR-ENG-04 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
 
@@ -59,9 +64,15 @@ Profile → **Health Connect probe**. Tap **Ask for access and run**, allow the 
 
 The `health` plugin needs `compileSdk` 37, so the Android SDK needs platform 37 to build.
 
+### Health Connect sync (M5)
+
+Settings → **Health Connect**. **Connect** lists each data type that's on and why, then opens Health Connect's permission screen for just those, and asks for history and background reading. After that the app syncs when it opens or comes back to the front (at most every 5 minutes), and in the background every `sync.backgroundIntervalMinutes` through WorkManager, which Android may delay.
+
+`HealthSync` (`sync/health_sync.dart`) does the work: the first sync of a type reads its history back to `sync.historyDays` (30 days without Health Connect's history permission), and later ones read only what changed since its changes token, which the server keeps. Steps, calories, distance and floors are sent as Health Connect's daily totals, never added up from records. Heart rate is summarised per day on the phone; raw samples go only for `sync.hrRawRetentionDays`. Each record carries a hash of its content as its version, so the server skips what hasn't changed. Tests run it against `FakeHealthSyncSource` (`test/helpers/fake_health_sync.dart`).
+
 ## How it fits together
 
-- **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details.
+- **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details. The measurement and unlogged-day reminders are worked out from the API (`ReminderFacts`) when the reminders are scheduled, and again when the app comes back after 30 minutes or on a new day; offline, the last ones scheduled are kept.
 - **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen; then only the Quick profile, until it's saved or skipped. Screens never navigate after signing in or out: the redirect does it. Withdrawing health-data consent in Data & privacy brings the consent screen back; withdrawing AI processing doesn't, because the app keeps working without its AI features (FR-DATA-04).
 - **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent and the profile with the API and wakes it from a cold start, all while the animation plays.
 - **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
@@ -77,9 +88,9 @@ flutter analyze
 flutter test
 ```
 
-CI runs these, checks formatting and generated code, and builds a debug APK (`.github/workflows/ci.yml`, job `mobile`).
+CI runs these and checks formatting and generated code (`.github/workflows/ci.yml`, job `mobile`). It builds a debug APK too, but only when the Android build changes (`android/`, `pubspec.yaml` or `pubspec.lock`), because that step takes about 9 minutes.
 
-- **Widget tests** sit under `test/`, mirroring `lib/`. Most start the whole app against `FakeBackend` (`test/helpers/`), an in-process stand-in for the API, so the real routing, interceptors and generated client run.
+- **Widget tests** sit under `test/`, mirroring `lib/`. Most start the whole app against `FakeBackend` (`test/helpers/`), an in-process stand-in for the API, so the real routing, interceptors and generated client run. Its engine figures (`FakeStats`) are the real ones from the design canvas.
 - **Golden tests** in `test/goldens/` render whole screens with the real fonts, as a phone would. They're rendered and checked on Linux, as in CI; other platforms anti-alias text slightly differently, so a Mac skips them. When you change how a screen looks on purpose, CI's golden tests fail and the run keeps a `goldens` artifact with the diffs and a fresh set of images. Check the diffs, then copy the new images into `test/goldens/images/` and commit them:
 
   ```bash

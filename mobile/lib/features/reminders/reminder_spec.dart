@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
+import 'reminder_facts.dart';
 import 'reminder_settings.dart';
 
 /// The reminders the app schedules (FR-NOT-01).
@@ -10,13 +11,22 @@ enum ReminderKind {
   morning(notificationId: 9101),
 
   /// A nudge to finish logging the day.
-  evening(notificationId: 9102);
+  evening(notificationId: 9102),
 
-  const ReminderKind({required this.notificationId});
+  /// The measurements the user takes by hand (not ones a device syncs).
+  measurements(notificationId: 9103, needsFacts: true),
+
+  /// Recent days with nothing logged (FR-BACK-07). Shown once, not daily.
+  unlogged(notificationId: 9104, needsFacts: true);
+
+  const ReminderKind({required this.notificationId, this.needsFacts = false});
 
   /// Reminders keep to the ids 9100–9999, so other features' notifications
   /// (the rest timer, say) can't collide with them or be cancelled by them.
   final int notificationId;
+
+  /// Whether it depends on [ReminderFacts], which need the API.
+  final bool needsFacts;
 
   /// Where tapping the reminder goes.
   String get route => switch (this) {
@@ -24,6 +34,10 @@ enum ReminderKind {
     // Until then this is the Coach tab, where today's briefing will live.
     ReminderKind.morning => AppRoutes.coach,
     ReminderKind.evening => AppRoutes.log,
+    // INTEGRATION(M4): open the quick measurement form, and the back-fill
+    // for unlogged days, once Log has routes for them.
+    ReminderKind.measurements => AppRoutes.log,
+    ReminderKind.unlogged => AppRoutes.log,
   };
 
   /// The kind a notification's payload names, or null if it isn't one of ours.
@@ -48,6 +62,8 @@ class ReminderSpec {
     required this.body,
     required this.channelName,
     required this.showOnLockScreen,
+    this.repeats = true,
+    this.skipToday = false,
   });
 
   /// Null when the stored JSON isn't a reminder this version knows.
@@ -73,6 +89,8 @@ class ReminderSpec {
       body: body,
       channelName: channelName,
       showOnLockScreen: json['showOnLockScreen'] == true,
+      repeats: json['repeats'] != false,
+      skipToday: json['skipToday'] == true,
     );
   }
 
@@ -90,6 +108,13 @@ class ReminderSpec {
   /// Whether Android may show the text on a locked screen (FR-NOT-02).
   final bool showOnLockScreen;
 
+  /// Every day, or just the next time the clock reads [minuteOfDay].
+  final bool repeats;
+
+  /// Starts tomorrow even if [minuteOfDay] is still to come today: today's is
+  /// already done.
+  final bool skipToday;
+
   int get id => kind.notificationId;
 
   Map<String, Object?> toJson() => {
@@ -99,6 +124,8 @@ class ReminderSpec {
     'body': body,
     'channelName': channelName,
     'showOnLockScreen': showOnLockScreen,
+    'repeats': repeats,
+    'skipToday': skipToday,
   };
 
   @override
@@ -127,30 +154,64 @@ class ReminderSpec {
 
 /// The reminders [settings] ask for, worded with [l10n].
 ///
+/// The measurement and unlogged-day reminders depend on [facts]. Without them
+/// (offline, say) those two are left out, and the caller decides what to keep.
+///
 /// With [ReminderSettings.lockScreenDetails] off, the text never says anything
-/// about the user's health, and Android is told to hide it on a locked screen
-/// as well (FR-NOT-02). The morning and evening reminders have nothing
-/// personal to say either way; the setting matters for the reminders that do.
+/// about the user's health, such as which measurements are due, and Android is
+/// told to hide it on a locked screen as well (FR-NOT-02).
 List<ReminderSpec> buildReminderSpecs(
   ReminderSettings settings,
-  AppLocalizations l10n,
-) => [
-  if (settings.morningEnabled)
-    ReminderSpec(
-      kind: ReminderKind.morning,
-      minuteOfDay: settings.morningMinute,
-      title: l10n.reminderMorningNotificationTitle,
-      body: l10n.reminderMorningNotificationBody,
-      channelName: l10n.reminderMorningChannel,
-      showOnLockScreen: settings.lockScreenDetails,
-    ),
-  if (settings.eveningEnabled)
-    ReminderSpec(
-      kind: ReminderKind.evening,
-      minuteOfDay: settings.eveningMinute,
-      title: l10n.reminderEveningNotificationTitle,
-      body: l10n.reminderEveningNotificationBody,
-      channelName: l10n.reminderEveningChannel,
-      showOnLockScreen: settings.lockScreenDetails,
-    ),
-];
+  AppLocalizations l10n, {
+  ReminderFacts? facts,
+}) {
+  final details = settings.lockScreenDetails;
+  return [
+    if (settings.morningEnabled)
+      ReminderSpec(
+        kind: ReminderKind.morning,
+        minuteOfDay: settings.morningMinute,
+        title: l10n.reminderMorningNotificationTitle,
+        body: l10n.reminderMorningNotificationBody,
+        channelName: l10n.reminderMorningChannel,
+        showOnLockScreen: details,
+      ),
+    if (settings.eveningEnabled)
+      ReminderSpec(
+        kind: ReminderKind.evening,
+        minuteOfDay: settings.eveningMinute,
+        title: l10n.reminderEveningNotificationTitle,
+        body: l10n.reminderEveningNotificationBody,
+        channelName: l10n.reminderEveningChannel,
+        showOnLockScreen: details,
+      ),
+    if (settings.measurementsEnabled &&
+        facts != null &&
+        facts.dueMeasurements.isNotEmpty)
+      ReminderSpec(
+        kind: ReminderKind.measurements,
+        minuteOfDay: settings.measurementsMinute,
+        title: l10n.reminderMeasurementsNotificationTitle,
+        body: details
+            ? l10n.reminderMeasurementsNotificationDetails(
+                facts.dueMeasurements.join(', '),
+              )
+            : l10n.reminderMeasurementsNotificationBody,
+        channelName: l10n.reminderMeasurementsChannel,
+        showOnLockScreen: details,
+        skipToday: facts.measuredToday,
+      ),
+    if (settings.unloggedEnabled && facts != null && facts.unloggedDays > 0)
+      ReminderSpec(
+        kind: ReminderKind.unlogged,
+        minuteOfDay: settings.unloggedMinute,
+        title: l10n.reminderUnloggedNotificationTitle,
+        body: details
+            ? l10n.reminderUnloggedNotificationDetails(facts.unloggedDays)
+            : l10n.reminderUnloggedNotificationBody,
+        channelName: l10n.reminderUnloggedChannel,
+        showOnLockScreen: details,
+        repeats: false,
+      ),
+  ];
+}

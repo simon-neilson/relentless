@@ -26,7 +26,8 @@ import org.springframework.stereotype.Component;
  * <p>Context is wrapped and escaped as data (FR-CTX-09). Nothing identifying goes in: no email or
  * ids, and a name only if the user set a preferred one (§6.7).
  */
-@Component
+// Named so it doesn't clash with M4's app.relentless.ai.PromptAssembler bean.
+@Component("coachPromptAssembler")
 public class PromptAssembler {
 
     static final String REPORTS = "reports";

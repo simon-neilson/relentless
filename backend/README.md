@@ -2,7 +2,7 @@
 
 The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3). Java 25, Spring Boot 4.2, Maven, PostgreSQL 18.
 
-## What's here (M2 foundations)
+## What's here
 
 | Package | What it does | Spec |
 |---|---|---|
@@ -11,15 +11,21 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `consent` | `GET` / `POST /api/v1/me/consents`: terms, privacy, health data and AI processing, versioned | FR-ACC-03, FR-DATA-04, §9.4 |
 | `settings` | `GET` / `PATCH /api/v1/settings`, with defaults in [`settings/defaults.yml`](src/main/resources/settings/defaults.yml) | FR-SET-01, FR-SET-02, P1 |
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
-| `ai` | The Anthropic client bean. No AI features yet | §6.1 |
+| `ai` | The AI core. The model catalogue ([`ai/models.yml`](src/main/resources/ai/models.yml)) and each task's settings ([`ai/tasks.yml`](src/main/resources/ai/tasks.yml)), changeable per user at `/api/v1/ai/tasks`. Also prompt assembly, the tool registry, the agent loop with escalation, and conversations at `/api/v1/conversations`, streamed as Server-Sent Events, with the reply in `DELTA` pieces as Claude writes it (on models without server-side fallback). The usage ledger is in `ai.usage` | §6, FR-AI-01 to FR-AI-05 |
 | `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
 | `logging` | Days, food and drink, activity and measurements: `/api/v1/days`, `/api/v1/entries`, and `/api/v1/measurement-types` with definitions that are versioned, seeded from [`logging/measurement-types.yml`](src/main/resources/logging/measurement-types.yml). `EntryService` is the one way entries are written: forms, Claude's tools, drafts, imports, device sync and workouts all go through it. Blood pressure is stored encrypted | FR-FOOD-06, FR-FOOD-07, FR-ACT-02, FR-MEAS-01 to FR-MEAS-05, §5.1 |
 | `history` | Changesets: every change to an entry keeps its before-and-after state. `/api/v1/history`, undo (`/api/v1/changesets/{id}/undo`) and putting a day, range or batch back as it was (`/api/v1/revert`, with a dry run), asking when later edits touched the same entries | FR-HIST-01 to FR-HIST-03, D15 |
 | `drafts` | Proposed entries from back-fills, imports and photos (`/api/v1/drafts`), reviewed day by day and saved as one changeset per commit | FR-BACK-03, FR-BACK-06 |
 | `coach` | The coach (SPEC §4.9). `GET` / `POST /api/v1/briefings/today` writes the daily briefing on the first open of the day and streams it over Server-Sent Events. `/api/v1/reviews` lists reviews and writes the weekly review (always with the body and energy chart) and the review of a session (`/reviews/sessions/{id}`). `/api/v1/coach/questions` answers questions, with follow-ups that replay the conversation unchanged, and `/api/v1/coach/feedback` gives a short reaction after a log, unless `feedback.postLog` is off. Prompts are assembled from the versioned instructions in [`coach/prompts/`](src/main/resources/coach/prompts) and the user's in-scope context, with the default [Reports template](src/main/resources/coach/reports-default.md) until they write their own. Tasks run on Opus 5.5 per [`coach/tasks.yml`](src/main/resources/coach/tasks.yml), with Anthropic's server-side refusal fallback. Every figure must cite a tool result (`{{stat:s1}}`), and warning signs from [`coach/red-flags.yml`](src/main/resources/coach/red-flags.yml) always get an alert. Outputs are stored encrypted in `coach_output`. See [How the coach works](#how-the-coach-works) | FR-COACH-01 to FR-COACH-08, §6.3, §6.5, §6.6 |
 | `coach.proposals` | Coach-proposed context edits: the coach's `propose_context_edit` tool files a section's whole new text and why; `/api/v1/context/proposals` lists them with the current text, and accepting applies one (or the user's pick of its changes) through `ContextService` as a new version, only while the section is still at the version it was written against. Stored encrypted | FR-CTX-08, FR-CTX-10 |
-| `coach.usage` | The monthly AI budget (warn at 80%, pause at 100%, from the `ai.monthlyBudgetAud` setting) and `GET /api/v1/usage`, spend by task. It reads the usage ledger through an interface shaped like M4's `ai.usage.UsageLedger`; until that lands, an in-memory stand-in costs calls with [`coach/model-prices.yml`](src/main/resources/coach/model-prices.yml) and forgets them on restart | FR-SET-04, FR-AI-05, §6.8 |
+| `coach.usage` | The monthly AI budget (warn at 80%, pause at 100%, from the `ai.monthlyBudgetAud` setting) and `GET /api/v1/usage`, spend by task. It reads M4's usage ledger (`ai.usage.UsageLedger`), and is the `ai.BudgetGuard` that M4's agent loop checks before each call. `UsageRecorder` writes the coach's own calls to the same ledger | FR-SET-04, FR-AI-05, §6.8 |
+| `sync` | Health Connect sync: `POST /api/v1/sync/health-connect` (idempotent batches from the phone), `GET /api/v1/sync/status`, `PATCH /api/v1/sync/types/{key}`, `DELETE /api/v1/sync/health-connect`. The data-type registry is [`sync/health-connect-types.yml`](src/main/resources/sync/health-connect-types.yml). See below | FR-DEV-01 to FR-DEV-09, FR-HIST-04 |
+| `library` | Your usual foods (per 100 g, 100 ml, piece or serving), meal templates and habitual activities, at `/api/v1/library`. Tapping one logs it with no AI call, scaled in code. Also the one-tap chips, suggestions to save what you log often, and the estimate cache of confirmed estimates | FR-FOOD-05, FR-FOOD-09, FR-ACT-04 |
+| `assistant` | The universal input's tools for Claude: logging, correcting, deleting, undo, revert (confirmed first), overrides, the library, settings and context proposals (confirmed first), back-fill drafts and the person's typical day | FR-NLI-02, FR-NLI-03, FR-NLI-06, FR-BACK-03, FR-BACK-04 |
+| `imports` | Bulk back-load (`/api/v1/imports`): CSV, XLSX or text up to 10 MB, parsed in memory, with only the rows kept. The old Diet sheet is recognised from its headers; otherwise Claude proposes a mapping (`import_map`). Days come in as daily totals (no AI) or itemised by Claude in the background, with the cost shown first. Either way the result is a draft, and rows already imported are skipped by their `sourceRef` | FR-BACK-06 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
+| `engine` | The calculation engine: days and closing, trend weight, Estimated BMR, energy balance and the smoothed deficit. Pure Java with no I/O; methods are strategies chosen by settings | §5.1–5.4, FR-ENG-03, FR-ENG-05 |
+| `stats` | `/api/v1/stats`, `/api/v1/trends`, `/api/v1/stats/explain`: one figure, trend or Show the working for any metric and window, and the `get_stats` / `get_trend` tools | §5.5, FR-TRD-01 to FR-TRD-06, §6.4 |
 
 ### How user data is isolated
 
@@ -61,6 +67,35 @@ Every write to an entry goes through `EntryService`, which opens a changeset (`C
 
 Another feature's entities can join the history by providing a `RevisionStore` bean.
 
+### How device data comes in (`sync`)
+
+The phone reads Health Connect and sends batches. Each record is matched on its Health Connect id in `external_ref`: an unchanged version is skipped, a changed one updates what it became **in place** (so overrides pointing at it survive), and a deletion deletes it. Daily totals (steps, calories, distance, floors) come from Health Connect's own aggregates, which remove overlap between apps, keyed by type and date.
+
+- **Steps, calories, distance, floors** become one device activity entry per day. Active calories are total minus basal where no app shares them (`ActiveEnergy`): the BMR record in force, else the engine's Estimated BMR. The working goes in the entry's assumptions.
+- **Exercise** that overlaps a logged workout for at least half of the shorter one attaches to it (`OverlapRules.sameSession`); otherwise it's an activity entry.
+- **Measurements** that match one logged by hand (same type, within the registry's tolerance, within `sync.measurementMergeMinutes`) merge with it instead of adding a second reading.
+- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample` (raw samples kept for `sync.hrRawRetentionDays`).
+- A day's **effective** steps and active calories come from M4's `OverrideService.effective`, which applies overrides (FR-HIST-04) to the device entries.
+- `DeviceSummaryService` gives daily sleep, heart-rate and hourly-steps summaries (`GET /api/v1/sync/daily`).
+- `GetSyncStatusTool` is the `get_sync_status()` tool contract for the coach.
+
+Device entries are written through `EntryService` (`LoggedEntries`), so they get source `HEALTH_CONNECT`, provenance precise and the app and device they came from. A batch's entry changes go in together, as a few changesets with origin sync, and its sleep sessions as one more (`SleepRevisionStore`), so a sync can be undone from the history. Entries have no columns for total calories, floors or how active calories were worked out, so those go in the entry's assumptions. `RegistryCheck` stops start-up if the registry names a measurement type `logging/measurement-types.yml` doesn't have.
+
+Workouts (M7) and Estimated BMR (M6) are reached through the small interfaces in `sync/seams`, each with a stand-in tagged `INTEGRATION(Mx)` to replace with the real one. Tests use an in-memory stand-in for workouts (`src/test/.../sync/FakeWorkouts`); everything else is real.
+
+### How the engine gets its data
+
+The engine never reads the database itself. `stats.SnapshotLoader` reads one user's data through interfaces in `stats.source`, works out each day's status (`engine.DayRules`), and runs `engine.EnergyModel` over the whole history. Nothing derived is stored, so a change to a setting, an entry or an override shows up everywhere straight away (FR-ENG-03).
+
+| Interface | Owner | Status |
+|---|---|---|
+| `DailyEntries`: day records, food and activity totals, measurements | Entries model (M4) | Done: `EntryTables` reads M4's tables, with M4's day statuses. Overrides (FR-HIST-04) apply once they're stored |
+| `MetricProvider`: heart rate, sleep, training volume | Device data (M5), training (M7) | Those metrics report `available: false` |
+| `DerivedTargets`: target lines and macro targets | Context (M3) | No targets |
+
+Every figure reports `coverage`, `provenanceMix` and `paramsHash`, the engine parameter set it used (FR-ENG-04). Engine parameters are settings in `settings/defaults.yml`; the engine has no defaults of its own.
+
+The engine's tests include jqwik properties and a regression fixture, [`engine/sheet-sparse-logging.csv`](src/test/resources/engine/sheet-sparse-logging.csv), shaped like the old sheet's sparse-logging collapse. The script beside it regenerates it.
 ### How the coach works
 
 A coaching run starts with a quick check (consent to AI processing, the monthly budget, and no other run of the same output in progress), which answers 403, 429 or 409 straight away. The output is then recorded as being written, and the run happens off the request thread:
@@ -108,7 +143,28 @@ To start again with an empty database, run `docker compose down -v`.
 
 ### Calling Claude locally
 
-AI features aren't built yet. When they are, set `ANTHROPIC_API_KEY` before starting the API. Without it, the app still starts, because the client is only created when it's first used.
+Set `ANTHROPIC_API_KEY` before starting the API to use the AI features. Without it, the app still starts, because the client is only created when it's first used; AI calls then fail politely.
+
+## How the AI core works
+
+Claude is called only from the backend, through `ClaudeGateway` (the official Java SDK). The agent loop runs in the app, so every tool and all health data stay here (SPEC §6.1, D4).
+
+- **Tasks and models.** Each task (`assistant`, `photo`, `backfill`, …) has a model, an effort level, an escalation model, a context scope, an output limit and a timeout. The defaults live in `ai/tasks.yml`, and each person can change them. Models and their prices live in `ai/models.yml`, so adding a model is a config change. The catalogue is checked against Anthropic's Models API after start-up.
+- **Prompts** are assembled from the most stable parts to the most changeable (§6.3):
+  1. the task's tools, sorted by name;
+  2. the base instructions ([`ai/prompts/`](src/main/resources/ai/prompts)) and then the person's in-scope context (marked as data, never instructions), ending in the cache breakpoint;
+  3. the conversation, then a mid-conversation system message with the local time and the day's status.
+
+  No email or ids go to Claude, and a name goes only if the person set a preferred name.
+- **The loop** checks the stop reason on every response. A refusal or a cut-off answer is retried once on the escalation model, and so is a turn where Claude calls `escalate` or two tool inputs fail validation (FR-AI-03). Sonnet and Opus also use Anthropic's server-side refusal fallback; Haiku has none.
+- **Tools** are beans implementing `AiTool`. Each call runs in its own transaction bound to the user, with an idempotency key, so a retried loop never logs twice (§6.6). `ask_user` and confirmations pause the loop, and the person's answer becomes the tool's result.
+- **Conversations** keep every message exactly as returned, thinking blocks included, and never edit them. A very long one continues in a new conversation seeded with a summary (§6.5).
+- **Usage.** Every call is written to `usage_ledger`, with its tokens and an estimated A$ cost (§6.8). `UsageLedger` gives month-to-date spend and use by task for the budget and usage screen (M8). Before each call the loop asks any `BudgetGuard` bean whether the person's AI use is paused.
+
+- **Photos** for the `photo` task (`POST /api/v1/conversations/{id}/photos`) are re-encoded as small JPEGs without metadata and held in memory for 30 minutes; the conversation stores a placeholder, so photos are never stored (§9.2).
+- **Evaluations.** [`evals/`](../evals) holds cases with reference ranges, and a runner that compares models on them. It calls Claude, so it runs only on request (`evals/README.md`).
+
+Tests never call Claude: `RecordedClaude` replays recorded API responses from `src/test/resources/ai/recorded/`.
 
 ## Tests and checks
 
