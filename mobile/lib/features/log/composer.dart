@@ -19,9 +19,11 @@ class Composer extends StatelessWidget {
     required this.onFavourite,
     this.sending = false,
     this.mic,
+    this.focusNode,
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
 
   /// The day being logged to, in words: "Today", "Yesterday", "Thu 27 Nov".
   final String dayLabel;
@@ -79,6 +81,7 @@ class Composer extends StatelessWidget {
               ),
               child: _InputPill(
                 controller: controller,
+                focusNode: focusNode,
                 onSend: onSend,
                 sending: sending,
                 mic: mic,
@@ -149,12 +152,14 @@ class _DayChip extends StatelessWidget {
 class _InputPill extends StatelessWidget {
   const _InputPill({
     required this.controller,
+    required this.focusNode,
     required this.onSend,
     required this.sending,
     required this.mic,
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final ValueChanged<String> onSend;
   final bool sending;
   final Widget? mic;
@@ -176,6 +181,7 @@ class _InputPill extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              focusNode: focusNode,
               minLines: 1,
               maxLines: 5,
               maxLength: 8000,
@@ -227,6 +233,8 @@ class RoundGradientButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.size = TokenLayout.minTouchTarget,
+    this.onHoldStart,
+    this.onHoldEnd,
   });
 
   final IconData icon;
@@ -234,11 +242,18 @@ class RoundGradientButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final double size;
 
+  /// Pressing and holding, as for hold to talk. With these set, a long press
+  /// no longer shows the tooltip.
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
+
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
+    final holdable = onHoldStart != null || onHoldEnd != null;
     return Tooltip(
       message: tooltip,
+      triggerMode: holdable ? TooltipTriggerMode.manual : null,
       child: Semantics(
         button: true,
         enabled: enabled,
@@ -258,12 +273,18 @@ class RoundGradientButton extends StatelessWidget {
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onPressed,
-                child: SizedBox.square(
-                  dimension: size,
-                  child: Icon(
-                    icon,
-                    size: size * 0.45,
-                    color: TokenColors.textOnGradient,
+                child: GestureDetector(
+                  onLongPressStart: holdable
+                      ? (_) => onHoldStart?.call()
+                      : null,
+                  onLongPressEnd: holdable ? (_) => onHoldEnd?.call() : null,
+                  child: SizedBox.square(
+                    dimension: size,
+                    child: Icon(
+                      icon,
+                      size: size * 0.45,
+                      color: TokenColors.textOnGradient,
+                    ),
                   ),
                 ),
               ),

@@ -566,5 +566,11 @@
   "logActionAdded": "Add",
   "logActionChanged": "Change",
   "logActionRemoved": "Remove",
-  "logActionRestored": "Restore"
+  "logActionRestored": "Restore",
+  "logVoiceStart": "Talk",
+  "logVoiceStop": "Stop listening",
+  "logListening": "Listening",
+  "logListeningHint": "Go ahead, I'm listening",
+  "logVoiceUnavailable": "Relentless needs the microphone to hear you. Allow it in your phone's settings, or type instead.",
+  "logVoiceFailed": "I didn't catch that. Try again, or type instead."
 }

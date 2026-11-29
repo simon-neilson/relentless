@@ -1,19 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/log/speech.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_log_backend.dart';
+import '../../helpers/fake_speech.dart';
 
 /// 10 am on Sunday 29 November 2026, the day the tests log to.
 DateTime testNow() => DateTime(2026, 11, 29, 10);
 
 /// Starts the app signed in, with the Log fakes, and opens the Log tab.
 /// [prepare] sets the fakes up before the app asks for anything.
+/// The speech recogniser is [speech], or a fake that hears nothing.
 Future<FakeLogBackend> openLog(
   WidgetTester tester, {
   void Function(FakeLogBackend log)? prepare,
+  FakeSpeechRecogniser? speech,
 }) async {
   tester.usePhoneScreen();
   final backend = FakeBackend();
@@ -21,7 +25,12 @@ Future<FakeLogBackend> openLog(
   prepare?.call(log);
   await tester.pumpApp(
     backend: backend,
-    overrides: [clockProvider.overrideWithValue(testNow)],
+    overrides: [
+      clockProvider.overrideWithValue(testNow),
+      speechRecogniserProvider.overrideWithValue(
+        speech ?? FakeSpeechRecogniser(),
+      ),
+    ],
   );
   await tester.skipSplash();
   await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
