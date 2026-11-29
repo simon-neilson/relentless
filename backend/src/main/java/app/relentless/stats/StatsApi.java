@@ -1,0 +1,215 @@
+package app.relentless.stats;
+
+import app.relentless.engine.DayStatus;
+import app.relentless.engine.ProvenanceMix;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+/** Response bodies for {@code /api/v1/stats} and {@code /api/v1/trends} (SPEC §5.5, §8.5). */
+public final class StatsApi {
+
+    private StatsApi() {}
+
+    /** The dates a figure covers, both ends included. */
+    public record WindowView(String spec, LocalDate from, LocalDate to, int days) {
+        static WindowView of(ResolvedWindow window) {
+            return new WindowView(window.spec(), window.from(), window.to(), window.days());
+        }
+    }
+
+    /** Shares of precise, estimated and reconstructed data, adding up to 1 (or all 0 with no data). */
+    public record Mix(double precise, double estimated, double reconstructed) {
+        static Mix of(ProvenanceMix mix) {
+            ProvenanceMix shares = mix.shares();
+            return new Mix(round(shares.precise(), 3), round(shares.estimated(), 3), round(shares.reconstructed(), 3));
+        }
+    }
+
+    /**
+     * @param partial the day is still open, so the value may change; not counted in the figure
+     * @param reconstructed the day was back-filled from recall (FR-TRD-03)
+     */
+    public record Point(LocalDate date, double value, boolean partial, boolean reconstructed) {}
+
+    /**
+     * One figure from {@code GET /stats}.
+     *
+     * @param value null when there's no data, never zero
+     * @param coverage the share of days in the window with the data, weighted by provenance, 0 to 1
+     * @param daysUsed how many days went into the value
+     * @param available false while nothing supplies this metric yet
+     * @param series the daily values, when asked for
+     * @param paramsHash the engine parameter set used (FR-ENG-04)
+     */
+    public record StatResponse(
+            String metric,
+            String label,
+            @Schema(nullable = true) String unit,
+            String aggregation,
+            @Schema(nullable = true) Double value,
+            WindowView window,
+            double coverage,
+            Mix provenanceMix,
+            int daysUsed,
+            boolean available,
+            @Schema(nullable = true) List<Point> series,
+            String paramsHash) {}
+
+    /**
+     * @param value the day's raw value (a weigh-in), or null
+     * @param newLow the raw value is the lowest so far (FR-TRD-04)
+     * @param newHigh the raw value is the highest so far
+     */
+    public record TrendPoint(
+            LocalDate date,
+            @Schema(nullable = true) Double value,
+            @Schema(nullable = true) Double trend,
+            boolean newLow,
+            boolean newHigh) {}
+
+    /**
+     * A metric's trend from {@code GET /trends}.
+     *
+     * @param latest the trend at the end of the window
+     * @param change the trend's change over the window
+     * @param slopePerWeek the least-squares change per week of the trend
+     * @param lowest the lowest trend in the window
+     * @param highest the highest trend in the window
+     */
+    public record TrendResponse(
+            String metric,
+            String label,
+            @Schema(nullable = true) String unit,
+            WindowView window,
+            @Schema(nullable = true) Double latest,
+            @Schema(nullable = true) Double change,
+            @Schema(nullable = true) Double slopePerWeek,
+            @Schema(nullable = true) Double lowest,
+            @Schema(nullable = true) Double highest,
+            double coverage,
+            Mix provenanceMix,
+            int daysUsed,
+            boolean available,
+            List<TrendPoint> series,
+            String paramsHash) {}
+
+    /** Estimated BMR on a day, with the flags Show the working explains. */
+    public record BmrView(
+            @Schema(nullable = true) Double value,
+            boolean lowConfidence,
+            boolean leaningOnPrior,
+            double coverage,
+            @Schema(nullable = true) Double startingEstimate) {}
+
+    /**
+     * A measurement as Today shows it.
+     *
+     * @param value the latest reading on or before the day
+     * @param readOn the date of that reading
+     * @param trend the trend on the day
+     */
+    public record MeasureView(
+            @Schema(nullable = true) Double value,
+            @Schema(nullable = true) LocalDate readOn,
+            @Schema(nullable = true) Double trend,
+            @Schema(nullable = true) String unit) {}
+
+    /** The day's food and drink totals, all optional. */
+    public record Nutrition(
+            @Schema(nullable = true) Double kcal,
+            @Schema(nullable = true) Double proteinG,
+            @Schema(nullable = true) Double carbsG,
+            @Schema(nullable = true) Double fatG,
+            @Schema(nullable = true) Double sugarG,
+            @Schema(nullable = true) Double fibreG,
+            @Schema(nullable = true) Double alcoholStd) {}
+
+    /** A confirmed derived target, for target lines and macro ticks. */
+    public record TargetView(String name, String metric, String comparator, double value, String unit) {}
+
+    /**
+     * Today's energy figures (FR-TRD-01), from {@code GET /stats/days/{date}}.
+     *
+     * @param partial the day is still open, so its figures will change
+     * @param activeSource the {@code activity.activeKcalSource} setting used
+     * @param balance intake − (Estimated BMR + active); negative is a deficit
+     */
+    public record DayResponse(
+            LocalDate date,
+            DayStatus status,
+            boolean partial,
+            @Schema(nullable = true) Nutrition intake,
+            @Schema(nullable = true) Double activeKcal,
+            String activeSource,
+            BmrView estimatedBmr,
+            @Schema(nullable = true) Double out,
+            @Schema(nullable = true) Double balance,
+            @Schema(nullable = true) Double balanceSmoothed,
+            MeasureView weight,
+            MeasureView waist,
+            @Schema(nullable = true) Double steps,
+            List<TargetView> targets,
+            String paramsHash) {}
+
+    /**
+     * One day of the body and energy chart (FR-TRD-05).
+     *
+     * @param logged the day's intake is complete, so it counts towards the energy figures
+     * @param bmr Estimated BMR (smoothed)
+     */
+    public record ChartDay(
+            LocalDate date,
+            DayStatus status,
+            boolean logged,
+            boolean reconstructed,
+            @Schema(nullable = true) Double weight,
+            @Schema(nullable = true) Double weightTrend,
+            @Schema(nullable = true) Double waist,
+            @Schema(nullable = true) Double waistTrend,
+            @Schema(nullable = true) Double balance,
+            @Schema(nullable = true) Double balanceSmoothed,
+            @Schema(nullable = true) Double bmr,
+            boolean bmrLowConfidence,
+            boolean bmrLeaningOnPrior,
+            boolean weightNewLow,
+            boolean waistNewLow) {}
+
+    /**
+     * The headline figures under the chart.
+     *
+     * @param weightChange the trend's change over the window
+     */
+    public record ChartSummary(
+            @Schema(nullable = true) Double weightTrend,
+            @Schema(nullable = true) Double weightChange,
+            @Schema(nullable = true) Double waistTrend,
+            @Schema(nullable = true) Double waistChange,
+            @Schema(nullable = true) Double bmr,
+            @Schema(nullable = true) Double balanceSmoothed) {}
+
+    /** How much of the window has each kind of data (FR-TRD-03). */
+    public record ChartCoverage(double intake, double weight, double waist) {}
+
+    /**
+     * The body and energy chart, from {@code GET /trends/body-energy}.
+     *
+     * @param startBmr the Start BMR line: {@code bmr.startKcal}, or the starting estimate at the window's start
+     * @param params the engine parameters used, keyed by setting
+     */
+    public record ChartResponse(
+            WindowView window,
+            List<ChartDay> days,
+            @Schema(nullable = true) Double startBmr,
+            List<TargetView> targets,
+            ChartSummary summary,
+            ChartCoverage coverage,
+            String paramsHash,
+            Map<String, Object> params) {}
+
+    static double round(double value, int places) {
+        double scale = Math.pow(10, places);
+        return Math.round(value * scale) / scale;
+    }
+}
