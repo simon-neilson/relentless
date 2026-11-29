@@ -441,9 +441,7 @@ class SyncIntegrationTest extends IntegrationTest {
                                                 now.minus(Duration.ofHours(1)).toString(),
                                                 "bpm",
                                                 72)),
-                        "measurements",
-                                List.of(measurement(
-                                        "restingHeartRate", "r-1", "v1", now.minus(Duration.ofMinutes(30)), 54))));
+                        "measurements", List.of(measurement("restingHeartRate", "r-1", "v1", earlyToday(), 54))));
 
         assertThat(count("hr_sample", user)).isEqualTo(1);
         Map<String, Object> day = ownerJdbc().queryForMap("select * from app.hr_daily where user_id = ?", user.id());
@@ -678,6 +676,11 @@ class SyncIntegrationTest extends IntegrationTest {
     private static int count(String table, TestUser user) {
         return ownerJdbc()
                 .queryForObject("select count(*) from app." + table + " where user_id = ?", Integer.class, user.id());
+    }
+
+    /** A minute after midnight today, Sydney time: always today, and never in the future. */
+    private static Instant earlyToday() {
+        return LocalDate.now(SYDNEY).atStartOfDay(SYDNEY).toInstant().plus(Duration.ofMinutes(1));
     }
 
     private static Map<String, Object> batch(Object... keysAndValues) {

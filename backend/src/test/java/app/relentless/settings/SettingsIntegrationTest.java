@@ -20,7 +20,7 @@ class SettingsIntegrationTest extends IntegrationTest {
 
         JsonNode response = api.body(api.get("/api/v1/settings", user.accessToken()));
 
-        assertThat(response.get("version").intValue()).isEqualTo(2);
+        assertThat(response.get("version").intValue()).isEqualTo(3);
         JsonNode cutoff = setting(response, "day.cutoffHour");
         assertThat(cutoff.get("value").intValue()).isEqualTo(3);
         assertThat(cutoff.get("defaultValue").intValue()).isEqualTo(3);
@@ -72,6 +72,41 @@ class SettingsIntegrationTest extends IntegrationTest {
                 .containsExactlyInAnyOrder("day.cutoffHour", "no.such.setting", "voice.autoSend");
         JsonNode settings = api.body(api.get("/api/v1/settings", user.accessToken()));
         assertThat(setting(settings, "undo.seconds").get("overridden").booleanValue())
+                .isFalse();
+    }
+
+    @Test
+    void remindersAreOnWithTimesAndNoLockScreenDetails() {
+        TestUser user = api.registerUser();
+
+        JsonNode defaults = api.body(api.get("/api/v1/settings", user.accessToken()));
+
+        assertThat(setting(defaults, "reminders.morning.enabled").get("value").booleanValue())
+                .isTrue();
+        assertThat(setting(defaults, "reminders.morning.minuteOfDay")
+                        .get("value")
+                        .intValue())
+                .isEqualTo(420);
+        assertThat(setting(defaults, "reminders.evening.minuteOfDay")
+                        .get("value")
+                        .intValue())
+                .isEqualTo(1230);
+        assertThat(setting(defaults, "reminders.lockScreenDetails").get("value").booleanValue())
+                .isFalse();
+
+        MvcTestResult tooLate =
+                api.patch("/api/v1/settings", user.accessToken(), Map.of("reminders.evening.minuteOfDay", 1440));
+        assertThat(tooLate).hasStatus(HttpStatus.BAD_REQUEST);
+
+        JsonNode changed = api.body(api.patch(
+                "/api/v1/settings",
+                user.accessToken(),
+                Map.of("reminders.morning.minuteOfDay", 390, "reminders.evening.enabled", false)));
+        assertThat(setting(changed, "reminders.morning.minuteOfDay")
+                        .get("value")
+                        .intValue())
+                .isEqualTo(390);
+        assertThat(setting(changed, "reminders.evening.enabled").get("value").booleanValue())
                 .isFalse();
     }
 

@@ -874,6 +874,144 @@ abstract class AppLocalizations {
   /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
   String lockAfterMinutes(int minutes);
 
+  /// No description provided for @settingsReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get settingsReminders;
+
+  /// No description provided for @reminderMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning briefing'**
+  String get reminderMorning;
+
+  /// No description provided for @reminderMorningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder that opens today\'s briefing.'**
+  String get reminderMorningBody;
+
+  /// No description provided for @reminderEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening nudge'**
+  String get reminderEvening;
+
+  /// No description provided for @reminderEveningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A nudge to finish logging the day.'**
+  String get reminderEveningBody;
+
+  /// No description provided for @reminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get reminderTime;
+
+  /// No description provided for @reminderMorningTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning briefing reminder'**
+  String get reminderMorningTimeHelp;
+
+  /// No description provided for @reminderEveningTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening nudge'**
+  String get reminderEveningTimeHelp;
+
+  /// No description provided for @reminderLockScreenDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details on the lock screen'**
+  String get reminderLockScreenDetails;
+
+  /// No description provided for @reminderLockScreenDetailsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let reminders say what they\'re about, such as which measurement is due. Off keeps health details out of notifications.'**
+  String get reminderLockScreenDetailsBody;
+
+  /// No description provided for @reminderNotificationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get reminderNotificationsOff;
+
+  /// No description provided for @reminderNotificationsOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders can\'t show until you allow notifications for Relentless.'**
+  String get reminderNotificationsOffBody;
+
+  /// No description provided for @reminderNotificationsAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get reminderNotificationsAllow;
+
+  /// No description provided for @reminderNotificationsDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are still off. You can allow them in Android\'s settings.'**
+  String get reminderNotificationsDenied;
+
+  /// No description provided for @reminderOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get reminderOpenSettings;
+
+  /// No description provided for @reminderExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders may run late'**
+  String get reminderExact;
+
+  /// No description provided for @reminderExactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android can hold them back a few minutes. Allow alarms and reminders for Relentless to get them on time.'**
+  String get reminderExactBody;
+
+  /// Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Your morning briefing'**
+  String get reminderMorningNotificationTitle;
+
+  /// No description provided for @reminderMorningNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open today\'s briefing.'**
+  String get reminderMorningNotificationBody;
+
+  /// The name of the notification category in Android's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning briefing'**
+  String get reminderMorningChannel;
+
+  /// Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Finish today\'s log'**
+  String get reminderEveningNotificationTitle;
+
+  /// No description provided for @reminderEveningNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add anything you haven\'t logged yet.'**
+  String get reminderEveningNotificationBody;
+
+  /// No description provided for @reminderEveningChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening nudge'**
+  String get reminderEveningChannel;
+
   /// No description provided for @settingsTour.
   ///
   /// In en, this message translates to:

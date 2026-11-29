@@ -14,14 +14,15 @@ import '../auth/session.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../lock/app_lock_settings.dart';
 import '../lock/device_auth.dart';
+import '../reminders/reminders_section.dart';
 
 /// Whether the phone can check a fingerprint, face or screen lock at all.
 final _canLockProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(deviceAuthProvider).isAvailable(),
 );
 
-/// Settings (FR-SET-01). For now: the app lock, Health Connect, the tour replay
-/// and signing out.
+/// Settings (FR-SET-01). For now: the app lock, reminders, Health Connect, the
+/// tour replay and signing out.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -90,6 +91,8 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: TokenSpace.s24),
+            const RemindersSection(),
             const SizedBox(height: TokenSpace.s24),
             SectionLabel(l10n.settingsDeviceData),
             const SizedBox(height: TokenSpace.s8),
