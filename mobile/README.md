@@ -40,6 +40,16 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081
 
 Debug builds allow plain HTTP to `10.0.2.2` and `localhost` only. Release builds are HTTPS only.
 
+### A build for the phone
+
+GitHub Actions builds the release APK (R8 on, 64-bit ARM, pointing at the deployed API) whenever a change to the app is merged, and replaces `relentless.apk` on the `latest-android` pre-release, which is where the phone downloads it ([SETUP.md](../docs/SETUP.md) §4). The workflow is `.github/workflows/android-apk.yml`. On a pull request that touches the Android build it builds without publishing.
+
+The workflow runs `tool/build_phone_apk.sh`, which also works on a Mac (from the repo root; `--publish` to upload). Each build gets a higher versionCode.
+
+Release builds are signed with the debug key of the machine that builds them until there's a release key, and a runner's key is new each time, so a new build installs only after uninstalling the old one.
+
+The keep rules for R8 are in `android/app/proguard-rules.pro`; if a plugin starts calling Java by reflection or JNI, add its classes there.
+
 ### The Health Connect probe (M2)
 
 Profile → **Health Connect probe**. Tap **Ask for access and run**, allow the types in Health Connect's screen (and history, if it asks), and the probe lists each type: shared or not, the oldest and newest record, the last week's count, and which app wrote them. **Copy results** puts a plain-text summary on the clipboard: dates, counts and app names, no health values. **Open Health Connect** goes to its settings, where you choose what Samsung Health shares ([SETUP.md](../docs/SETUP.md) §4).

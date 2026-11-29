@@ -33,6 +33,9 @@ android {
         release {
             // Signed with the debug key until release signing is set up (SPEC §11.4).
             signingConfig = signingConfigs.getByName("debug")
+            // R8 and resource shrinking are on: Flutter's Gradle plugin enables both for release
+            // builds and adds proguard-rules.pro, which has the keep rules. `-Pshrink=false`
+            // turns them off (tool/build_phone_apk.sh --no-minify).
         }
     }
 }
