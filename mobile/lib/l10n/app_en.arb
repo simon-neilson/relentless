@@ -209,6 +209,38 @@
       }
     }
   },
+  "settingsReminders": "Reminders",
+  "reminderMorning": "Morning briefing",
+  "reminderMorningBody": "A reminder that opens today's briefing.",
+  "reminderEvening": "Evening nudge",
+  "reminderEveningBody": "A nudge to finish logging the day.",
+  "reminderTime": "Time",
+  "reminderMorningTimeHelp": "Morning briefing reminder",
+  "reminderEveningTimeHelp": "Evening nudge",
+  "reminderLockScreenDetails": "Details on the lock screen",
+  "reminderLockScreenDetailsBody": "Let reminders say what they're about, such as which measurement is due. Off keeps health details out of notifications.",
+  "reminderNotificationsOff": "Notifications are off",
+  "reminderNotificationsOffBody": "Reminders can't show until you allow notifications for Relentless.",
+  "reminderNotificationsAllow": "Allow",
+  "reminderNotificationsDenied": "Notifications are still off. You can allow them in Android's settings.",
+  "reminderOpenSettings": "Open settings",
+  "reminderExact": "Reminders may run late",
+  "reminderExactBody": "Android can hold them back a few minutes. Allow alarms and reminders for Relentless to get them on time.",
+  "reminderMorningNotificationTitle": "Your morning briefing",
+  "@reminderMorningNotificationTitle": {
+    "description": "Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02)."
+  },
+  "reminderMorningNotificationBody": "Tap to open today's briefing.",
+  "reminderMorningChannel": "Morning briefing",
+  "@reminderMorningChannel": {
+    "description": "The name of the notification category in Android's settings."
+  },
+  "reminderEveningNotificationTitle": "Finish today's log",
+  "@reminderEveningNotificationTitle": {
+    "description": "Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02)."
+  },
+  "reminderEveningNotificationBody": "Add anything you haven't logged yet.",
+  "reminderEveningChannel": "Evening nudge",
   "settingsTour": "Take the tour again",
   "settingsAccount": "Account",
   "settingsSecurity": "Security",
