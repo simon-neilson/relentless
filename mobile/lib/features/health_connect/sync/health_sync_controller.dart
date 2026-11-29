@@ -5,6 +5,7 @@ import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../core/device_store.dart';
 import 'background_sync.dart';
+import 'device_days.dart';
 import 'health_sync.dart';
 import 'health_sync_source.dart';
 import 'sync_backend.dart';
@@ -113,6 +114,7 @@ class HealthSyncController extends Notifier<HealthSyncState> {
       return run;
     } finally {
       ref.invalidate(syncStatusProvider);
+      ref.invalidate(recentDeviceDaysProvider);
     }
   }
 

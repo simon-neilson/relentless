@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:material_ui/material_ui.dart' show SwitchListTile, TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
@@ -52,9 +53,25 @@ void main() {
     'changeToken': token,
   };
 
-  /// Serves the sync endpoints, keeping what the app sends.
-  FakeBackend withSync(List<Map<String, Object?>> types, {String? synced}) {
+  /// Serves the sync endpoints, keeping what the app sends. [days] are M4's
+  /// effective values, and [overrides] the day's corrections.
+  FakeBackend withSync(
+    List<Map<String, Object?>> types, {
+    String? synced,
+    List<Map<String, Object?>> days = const [],
+    List<Map<String, Object?>> overrides = const [],
+  }) {
     final backend = FakeBackend();
+    backend.handlers.addAll({
+      'GET /api/v1/effective': (_) => FakeBackend.json(200, days),
+      'GET /api/v1/overrides': (_) =>
+          FakeBackend.json(200, {'overrides': overrides}),
+      'POST /api/v1/overrides': (_) =>
+          FakeBackend.json(201, {'changesetId': 'c-1', 'override': null}),
+      for (final o in overrides)
+        'DELETE /api/v1/overrides/${o['id']}': (_) =>
+            FakeBackend.json(200, {'changesetId': 'c-2', 'override': null}),
+    });
     Map<String, Object?> status() => {
       'lastSyncedAt': synced,
       'registryVersion': 1,
@@ -153,7 +170,10 @@ void main() {
       );
       expect(find.textContaining('12 synced, 12 this week'), findsOneWidget);
 
-      await tester.tap(find.text('Weight'));
+      final weight = find.widgetWithText(SwitchListTile, 'Weight');
+      await tester.ensureVisible(weight);
+      await tester.pumpAndSettle();
+      await tester.tap(weight);
       await tester.pumpAndSettle();
 
       final patch = sent(backend, 'PATCH /api/v1/sync/types/weight').single;
@@ -214,5 +234,101 @@ void main() {
     final posts = sent(backend, 'POST /api/v1/sync/health-connect');
     expect(posts, hasLength(1));
     expect(posts.single.data, contains('"externalId":"w-1"'));
+  });
+
+  Map<String, Object?> value(
+    num? value, {
+    num? device,
+    num? logged,
+    bool overridden = false,
+  }) => {
+    'value': value,
+    'device': device,
+    'logged': logged,
+    'overridden': overridden,
+  };
+
+  final Map<String, Object?> day = {
+    'date': '2026-11-28',
+    'steps': value(6500, device: 6500, logged: 3000),
+    'activeKcal': value(600, device: 600),
+  };
+
+  testWidgets('a day the watch got wrong can be topped up, with a reason', (
+    tester,
+  ) async {
+    final backend = withSync([type('steps', count: 3)], days: [day]);
+    await open(tester, backend, connected: true);
+
+    await tester.scrollUntilVisible(find.text('Sat 28 Nov'), 200);
+    expect(find.textContaining('6,500 steps'), findsOneWidget);
+    await tester.tapText('Sat 28 Nov');
+
+    expect(find.text('In effect: 6,500'), findsOneWidget);
+    expect(find.textContaining('From the watch: 6,500'), findsOneWidget);
+    // A reason is needed.
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Amount to add'),
+      '4000',
+    );
+    await tester.tapText('Save');
+    expect(find.text('Say why'), findsOneWidget);
+    expect(sent(backend, 'POST /api/v1/overrides'), isEmpty);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Reason'),
+      'Watch was in the golf bag',
+    );
+    await tester.tapText('Save');
+
+    final post = sent(backend, 'POST /api/v1/overrides').single;
+    expect(post.data, contains('"date":"2026-11-28"'));
+    expect(post.data, contains('"metric":"STEPS"'));
+    expect(post.data, contains('"mode":"ADD"'));
+    expect(post.data, contains('"value":4000'));
+    expect(
+      find.text('Adjusted. It stays when the watch syncs again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a correction is marked, and removing it brings the watch back', (
+    tester,
+  ) async {
+    final backend = withSync(
+      [type('steps', count: 3)],
+      days: [
+        {
+          ...day,
+          'steps': value(10500, device: 6500, logged: 3000, overridden: true),
+        },
+      ],
+      overrides: [
+        {
+          'id': 'o-1',
+          'date': '2026-11-28',
+          'metric': 'STEPS',
+          'mode': 'ADD',
+          'value': 4000,
+          'reason': 'golf',
+          'targetEntryId': null,
+          'createdAt': '2026-11-28T10:00:00Z',
+        },
+      ],
+    );
+    await open(tester, backend, connected: true);
+
+    await tester.scrollUntilVisible(find.text('Sat 28 Nov'), 200);
+    expect(
+      find.textContaining('10,500 steps · 600 active kcal · adjusted'),
+      findsOneWidget,
+    );
+    await tester.tapText('Sat 28 Nov');
+    expect(find.text('Added 4,000: golf'), findsOneWidget);
+
+    await tester.tapText('Remove');
+
+    expect(sent(backend, 'DELETE /api/v1/overrides/o-1'), hasLength(1));
+    expect(find.text("Removed. The watch's value is back."), findsOneWidget);
   });
 }

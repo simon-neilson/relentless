@@ -2241,6 +2241,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Water you log in other apps'**
   String get syncWhyHydration;
+
+  /// No description provided for @syncRecentDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent days'**
+  String get syncRecentDays;
+
+  /// No description provided for @syncRecentDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a day to correct what the watch recorded. Corrections stay when it syncs again.'**
+  String get syncRecentDaysHint;
+
+  /// No description provided for @syncDaySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} steps'**
+  String syncDaySteps(String value);
+
+  /// No description provided for @syncDayActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} active kcal'**
+  String syncDayActive(String value);
+
+  /// No description provided for @syncDayAdjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'adjusted'**
+  String get syncDayAdjusted;
+
+  /// No description provided for @adjustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust {date}'**
+  String adjustTitle(String date);
+
+  /// No description provided for @adjustSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get adjustSteps;
+
+  /// No description provided for @adjustActiveKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Active calories'**
+  String get adjustActiveKcal;
+
+  /// No description provided for @adjustInEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect: {value}'**
+  String adjustInEffect(String value);
+
+  /// No description provided for @adjustFromWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'From the watch: {value}'**
+  String adjustFromWatch(String value);
+
+  /// No description provided for @adjustLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged by hand: {value}'**
+  String adjustLogged(String value);
+
+  /// No description provided for @adjustNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get adjustNothing;
+
+  /// No description provided for @adjustModeReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get adjustModeReplace;
+
+  /// No description provided for @adjustModeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to it'**
+  String get adjustModeAdd;
+
+  /// No description provided for @adjustModeExclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore the watch'**
+  String get adjustModeExclude;
+
+  /// No description provided for @adjustValue.
+  ///
+  /// In en, this message translates to:
+  /// **'New value'**
+  String get adjustValue;
+
+  /// No description provided for @adjustAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to add'**
+  String get adjustAmount;
+
+  /// No description provided for @adjustReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get adjustReason;
+
+  /// No description provided for @adjustReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, the watch was in the golf bag'**
+  String get adjustReasonHint;
+
+  /// No description provided for @adjustSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get adjustSave;
+
+  /// No description provided for @adjustYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your adjustments'**
+  String get adjustYours;
+
+  /// No description provided for @adjustRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get adjustRemove;
+
+  /// No description provided for @adjustReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced with {value}: {reason}'**
+  String adjustReplaced(String value, String reason);
+
+  /// No description provided for @adjustAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {value}: {reason}'**
+  String adjustAdded(String value, String reason);
+
+  /// No description provided for @adjustExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch value ignored: {reason}'**
+  String adjustExcluded(String reason);
+
+  /// No description provided for @adjustValueNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get adjustValueNeeded;
+
+  /// No description provided for @adjustReasonNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Say why'**
+  String get adjustReasonNeeded;
+
+  /// No description provided for @adjustSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted. It stays when the watch syncs again.'**
+  String get adjustSaved;
+
+  /// No description provided for @adjustRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed. The watch\'s value is back.'**
+  String get adjustRemoved;
 }
 
 class _AppLocalizationsDelegate

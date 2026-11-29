@@ -1231,4 +1231,110 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncWhyHydration => 'Water you log in other apps';
+
+  @override
+  String get syncRecentDays => 'Recent days';
+
+  @override
+  String get syncRecentDaysHint =>
+      'Tap a day to correct what the watch recorded. Corrections stay when it syncs again.';
+
+  @override
+  String syncDaySteps(String value) {
+    return '$value steps';
+  }
+
+  @override
+  String syncDayActive(String value) {
+    return '$value active kcal';
+  }
+
+  @override
+  String get syncDayAdjusted => 'adjusted';
+
+  @override
+  String adjustTitle(String date) {
+    return 'Adjust $date';
+  }
+
+  @override
+  String get adjustSteps => 'Steps';
+
+  @override
+  String get adjustActiveKcal => 'Active calories';
+
+  @override
+  String adjustInEffect(String value) {
+    return 'In effect: $value';
+  }
+
+  @override
+  String adjustFromWatch(String value) {
+    return 'From the watch: $value';
+  }
+
+  @override
+  String adjustLogged(String value) {
+    return 'Logged by hand: $value';
+  }
+
+  @override
+  String get adjustNothing => 'none';
+
+  @override
+  String get adjustModeReplace => 'Replace';
+
+  @override
+  String get adjustModeAdd => 'Add to it';
+
+  @override
+  String get adjustModeExclude => 'Ignore the watch';
+
+  @override
+  String get adjustValue => 'New value';
+
+  @override
+  String get adjustAmount => 'Amount to add';
+
+  @override
+  String get adjustReason => 'Reason';
+
+  @override
+  String get adjustReasonHint => 'For example, the watch was in the golf bag';
+
+  @override
+  String get adjustSave => 'Save';
+
+  @override
+  String get adjustYours => 'Your adjustments';
+
+  @override
+  String get adjustRemove => 'Remove';
+
+  @override
+  String adjustReplaced(String value, String reason) {
+    return 'Replaced with $value: $reason';
+  }
+
+  @override
+  String adjustAdded(String value, String reason) {
+    return 'Added $value: $reason';
+  }
+
+  @override
+  String adjustExcluded(String reason) {
+    return 'Watch value ignored: $reason';
+  }
+
+  @override
+  String get adjustValueNeeded => 'Enter a number';
+
+  @override
+  String get adjustReasonNeeded => 'Say why';
+
+  @override
+  String get adjustSaved => 'Adjusted. It stays when the watch syncs again.';
+
+  @override
+  String get adjustRemoved => 'Removed. The watch\'s value is back.';
 }

@@ -15,6 +15,8 @@ import '../../../ui/gradient_button.dart';
 import '../../../ui/screen_background.dart';
 import '../../../ui/section_label.dart';
 import '../health_connect_gateway.dart';
+import 'device_days.dart';
+import 'device_override_sheet.dart';
 import 'health_sync.dart';
 import 'health_sync_controller.dart';
 import 'health_sync_source.dart';
@@ -228,6 +230,8 @@ class HealthConnectScreen extends ConsumerWidget {
         ),
       ],
       const SizedBox(height: TokenSpace.s24),
+      const _RecentDays(),
+      const SizedBox(height: TokenSpace.s24),
       SectionLabel(l10n.syncTypes),
       const SizedBox(height: TokenSpace.s10),
       GlassCard(
@@ -312,6 +316,75 @@ class HealthConnectScreen extends ConsumerWidget {
       if (s.importable == true)
         if (SyncType.forKey(s.key ?? '') case final type?) (type, s),
   ];
+}
+
+/// The last week's device figures, with what's in effect after corrections;
+/// tap a day to correct it (FR-HIST-04). Corrected days are marked.
+class _RecentDays extends ConsumerWidget {
+  const _RecentDays();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final days = ref.watch(recentDeviceDaysProvider);
+    final number = NumberFormat.decimalPattern();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(l10n.syncRecentDays),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.syncRecentDaysHint,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+        const SizedBox(height: TokenSpace.s10),
+        switch (days) {
+          AsyncData(value: final list) when list.isEmpty => const SizedBox(),
+          AsyncData(value: final list) => GlassCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (index, day) in list.indexed) ...[
+                  if (index > 0) const Divider(height: 1),
+                  ListTile(
+                    title: Text(
+                      DateFormat('EEE d MMM').format(DateTime.parse(day.date)),
+                    ),
+                    subtitle: Text(
+                      [
+                        if (day.steps.value != null)
+                          l10n.syncDaySteps(
+                            number.format(day.steps.value!.round()),
+                          ),
+                        if (day.activeKcal.value != null)
+                          l10n.syncDayActive(
+                            number.format(day.activeKcal.value!.round()),
+                          ),
+                        if (day.steps.overridden == true ||
+                            day.activeKcal.overridden == true)
+                          l10n.syncDayAdjusted,
+                      ].join(' · '),
+                    ),
+                    trailing: Icon(
+                      day.steps.overridden == true ||
+                              day.activeKcal.overridden == true
+                          ? LucideIcons.pencilLine
+                          : LucideIcons.chevronRight,
+                    ),
+                    onTap: () => DeviceOverrideSheet.show(context, day),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          AsyncError(:final error) => ErrorMessage(
+            ApiProblem.from(error).message(l10n),
+          ),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ],
+    );
+  }
 }
 
 class _TypeRow extends ConsumerWidget {
