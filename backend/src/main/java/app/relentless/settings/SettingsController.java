@@ -23,13 +23,14 @@ class SettingsController {
     }
 
     @GetMapping
-    @Operation(summary = "Every setting, with its default and whether you've changed it")
+    @Operation(operationId = "getSettings", summary = "Every setting, with its default and whether you've changed it")
     SettingsApi.SettingsResponse get(CurrentUser user) {
         return settings.get(user.id());
     }
 
     @PatchMapping(consumes = {"application/merge-patch+json", "application/json"})
     @Operation(
+            operationId = "updateSettings",
             summary = "Change settings",
             description = "A JSON merge patch keyed by setting, such as {\"day.cutoffHour\": 4}."
                     + " Null resets a setting to its default.")

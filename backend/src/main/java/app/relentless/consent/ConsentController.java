@@ -22,7 +22,7 @@ class ConsentController {
     }
 
     @GetMapping
-    @Operation(summary = "Your consents and whether each is current")
+    @Operation(operationId = "getConsents", summary = "Your consents and whether each is current")
     ConsentApi.ConsentsResponse get(CurrentUser user) {
         return consents.get(user.id());
     }

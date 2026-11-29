@@ -22,13 +22,16 @@ class MeController {
     }
 
     @GetMapping
-    @Operation(summary = "Get your profile")
+    @Operation(operationId = "getProfile", summary = "Get your profile")
     ProfileResponse get(CurrentUser user) {
         return profiles.get(user.id());
     }
 
     @PatchMapping
-    @Operation(summary = "Update your profile", description = "Only the fields you send change.")
+    @Operation(
+            operationId = "updateProfile",
+            summary = "Update your profile",
+            description = "Only the fields you send change.")
     ProfileResponse update(CurrentUser user, @Valid @RequestBody UpdateProfileRequest request) {
         return profiles.update(user.id(), request);
     }
