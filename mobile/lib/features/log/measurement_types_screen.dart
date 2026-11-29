@@ -15,15 +15,21 @@ import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 
-/// Your measurement types, archived ones left out.
-final measurementTypesProvider =
+/// Every measurement type, archived ones too.
+final allMeasurementTypesProvider =
     FutureProvider.autoDispose<List<MeasurementTypeView>>((ref) async {
       final response = await ref
           .watch(apiProvider)
           .measurementTypes
           .getMeasurementTypes();
+      return response.types ?? const <MeasurementTypeView>[];
+    }, retry: (_, _) => null);
+
+/// Your measurement types, archived ones left out.
+final measurementTypesProvider =
+    FutureProvider.autoDispose<List<MeasurementTypeView>>((ref) async {
       return [
-        for (final type in response.types ?? const <MeasurementTypeView>[])
+        for (final type in await ref.watch(allMeasurementTypesProvider.future))
           if (type.archivedAt == null) type,
       ];
     }, retry: (_, _) => null);
@@ -62,7 +68,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
           .measurementTypes
           .patchMeasurementTypesById(id: type.id!, body: change);
       ref
-        ..invalidate(measurementTypesProvider)
+        ..invalidate(allMeasurementTypesProvider)
         ..invalidate(definitionVersionsProvider(type.id!));
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } on Object catch (error) {
@@ -94,10 +100,41 @@ class MeasurementTypesScreen extends ConsumerWidget {
     );
   }
 
+  /// Adds a type of your own (FR-MEAS-01).
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final request = await showModalBottomSheet<CreateMeasurementTypeRequest>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _NewTypeForm(),
+    );
+    if (request == null || !context.mounted) return;
+    try {
+      await ref
+          .read(apiProvider)
+          .measurementTypes
+          .postMeasurementTypes(body: request);
+      ref.invalidate(allMeasurementTypesProvider);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.measurementAdded(request.label))),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final types = ref.watch(measurementTypesProvider);
+    final all = ref.watch(allMeasurementTypesProvider);
+    final archived = [
+      for (final type in all.value ?? const <MeasurementTypeView>[])
+        if (type.archivedAt != null) type,
+    ];
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -121,36 +158,87 @@ class MeasurementTypesScreen extends ConsumerWidget {
               l10n.measurementIntro,
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             ),
+            const SizedBox(height: TokenSpace.s12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: () => _create(context, ref),
+                icon: const Icon(LucideIcons.plus),
+                label: Text(l10n.measurementAdd),
+              ),
+            ),
             const SizedBox(height: TokenLayout.cardGap),
-            ...switch (types) {
+            ...switch (all) {
               AsyncData(:final value) => [
-                for (final type in value) ...[
-                  _TypeCard(
-                    type: type,
-                    onConfirm: () => _change(
-                      context,
-                      ref,
-                      type,
-                      const UpdateMeasurementTypeRequest(confirm: true),
-                      l10n.measurementConfirmedToast(type.label ?? ''),
+                for (final type in value)
+                  if (type.archivedAt == null) ...[
+                    _TypeCard(
+                      type: type,
+                      onConfirm: () => _change(
+                        context,
+                        ref,
+                        type,
+                        const UpdateMeasurementTypeRequest(confirm: true),
+                        l10n.measurementConfirmedToast(type.label ?? ''),
+                      ),
+                      onEdit: () => _edit(context, ref, type),
+                      onArchive: () => _change(
+                        context,
+                        ref,
+                        type,
+                        const UpdateMeasurementTypeRequest(archived: true),
+                        l10n.measurementArchivedToast(type.label ?? ''),
+                      ),
+                      onHistory: () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        useSafeArea: true,
+                        builder: (_) => _VersionsSheet(type: type),
+                      ),
                     ),
-                    onEdit: () => _edit(context, ref, type),
-                    onHistory: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      builder: (_) => _VersionsSheet(type: type),
+                    const SizedBox(height: TokenLayout.cardGap),
+                  ],
+                if (archived.isNotEmpty) ...[
+                  const SizedBox(height: TokenSpace.s8),
+                  SectionLabel(l10n.measurementArchived),
+                  const SizedBox(height: TokenSpace.s8),
+                  GlassCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (final (index, type) in archived.indexed) ...[
+                          if (index > 0) const Divider(height: 1),
+                          ListTile(
+                            title: Text(type.label ?? ''),
+                            subtitle: (type.unit ?? '').isEmpty
+                                ? null
+                                : Text(type.unit!),
+                            trailing: TextButton(
+                              onPressed: () => _change(
+                                context,
+                                ref,
+                                type,
+                                const UpdateMeasurementTypeRequest(
+                                  archived: false,
+                                ),
+                                l10n.measurementRestoredToast(type.label ?? ''),
+                              ),
+                              child: Text(l10n.measurementRestore),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: TokenLayout.cardGap),
                 ],
               ],
-              AsyncError(:final error) when !types.isLoading => [
+              AsyncError(:final error) when !all.isLoading => [
                 ErrorMessage(ApiProblem.from(error).message(l10n)),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
-                    onPressed: () => ref.invalidate(measurementTypesProvider),
+                    onPressed: () =>
+                        ref.invalidate(allMeasurementTypesProvider),
                     child: Text(l10n.tryAgain),
                   ),
                 ),
@@ -170,12 +258,14 @@ class _TypeCard extends StatelessWidget {
     required this.onConfirm,
     required this.onEdit,
     required this.onHistory,
+    required this.onArchive,
   });
 
   final MeasurementTypeView type;
   final VoidCallback onConfirm;
   final VoidCallback onEdit;
   final VoidCallback onHistory;
+  final VoidCallback onArchive;
 
   @override
   Widget build(BuildContext context) {
@@ -225,6 +315,10 @@ class _TypeCard extends StatelessWidget {
           Wrap(
             alignment: WrapAlignment.end,
             children: [
+              TextButton(
+                onPressed: onArchive,
+                child: Text(l10n.measurementArchive),
+              ),
               TextButton(
                 onPressed: onHistory,
                 child: Text(l10n.measurementHistory),
@@ -447,6 +541,183 @@ class _VersionsSheet extends ConsumerWidget {
           _ => [const Center(child: CircularProgressIndicator())],
         },
       ],
+    );
+  }
+}
+
+/// A new type of your own (FR-MEAS-01): its name, unit, kind of value,
+/// other words for it, and its definition (FR-MEAS-04). Pops the request,
+/// or nothing.
+class _NewTypeForm extends StatefulWidget {
+  const _NewTypeForm();
+
+  @override
+  State<_NewTypeForm> createState() => _NewTypeFormState();
+}
+
+class _NewTypeFormState extends State<_NewTypeForm> {
+  static final _notKey = RegExp('[^a-z0-9]+');
+
+  final _label = TextEditingController();
+  final _unit = TextEditingController();
+  final _aliases = TextEditingController();
+  final _what = TextEditingController();
+  final _how = TextEditingController();
+  final _timing = TextEditingController();
+  final _equipment = TextEditingController();
+  var _kind = CreateMeasurementTypeRequestValueKind.number;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final field in [
+      _label,
+      _unit,
+      _aliases,
+      _what,
+      _how,
+      _timing,
+      _equipment,
+    ]) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  /// The type's key, from its name: "Calf (left)" is calf_left.
+  static String keyFor(String label) {
+    var key = label
+        .toLowerCase()
+        .replaceAll(_notKey, '_')
+        .replaceAll(RegExp('^_+|_+\$'), '');
+    if (key.isEmpty || !RegExp('^[a-z]').hasMatch(key)) key = 'm_$key';
+    return key.length > 40 ? key.substring(0, 40) : key;
+  }
+
+  void _save() {
+    final l10n = AppLocalizations.of(context);
+    final label = _label.text.trim();
+    final what = _what.text.trim();
+    if (label.isEmpty || what.isEmpty) {
+      setState(() => _error = l10n.measurementNewNeeds);
+      return;
+    }
+    Navigator.of(context).pop(
+      CreateMeasurementTypeRequest(
+        key: keyFor(label),
+        label: label,
+        unit: _unit.text.trim(),
+        valueKind: _kind,
+        aliases: [
+          for (final alias in _aliases.text.split(','))
+            if (alias.trim().isNotEmpty) alias.trim(),
+        ],
+        definition: MeasurementDefinition(
+          what: what,
+          how: _how.text.trim(),
+          timing: _timing.text.trim(),
+          equipment: _equipment.text.trim(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget field(
+      TextEditingController controller,
+      String label, {
+      String? hint,
+      int maxLength = 500,
+      int maxLines = 4,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: TokenSpace.s8),
+      child: TextField(
+        controller: controller,
+        minLines: 1,
+        maxLines: maxLines,
+        maxLength: maxLength,
+        decoration: InputDecoration(labelText: label, hintText: hint),
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(
+          TokenLayout.screenPaddingX,
+          TokenSpace.s20,
+          TokenLayout.screenPaddingX,
+          TokenSpace.s24,
+        ),
+        children: [
+          Text(l10n.measurementNewTitle, style: TokenText.title),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            l10n.measurementNewBody,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s16),
+          field(
+            _label,
+            l10n.measurementNewName,
+            hint: l10n.measurementNewNameHint,
+            maxLength: 60,
+            maxLines: 1,
+          ),
+          field(
+            _unit,
+            l10n.measurementNewUnit,
+            hint: l10n.measurementNewUnitHint,
+            maxLength: 20,
+            maxLines: 1,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: TokenSpace.s12),
+            child: SegmentedButton<CreateMeasurementTypeRequestValueKind>(
+              segments: [
+                ButtonSegment(
+                  value: CreateMeasurementTypeRequestValueKind.number,
+                  label: Text(l10n.measurementKindNumber),
+                ),
+                ButtonSegment(
+                  value: CreateMeasurementTypeRequestValueKind.pair,
+                  label: Text(l10n.measurementKindPair),
+                ),
+                ButtonSegment(
+                  value: CreateMeasurementTypeRequestValueKind.text,
+                  label: Text(l10n.measurementKindText),
+                ),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (chosen) =>
+                  setState(() => _kind = chosen.single),
+            ),
+          ),
+          field(
+            _aliases,
+            l10n.measurementNewAliases,
+            hint: l10n.measurementNewAliasesHint,
+            maxLength: 300,
+            maxLines: 2,
+          ),
+          field(_what, l10n.measurementWhat, hint: l10n.measurementWhatHint),
+          field(_how, l10n.measurementHow, hint: l10n.measurementHowHint),
+          field(_timing, l10n.measurementWhen, hint: l10n.measurementWhenHint),
+          field(
+            _equipment,
+            l10n.measurementEquipment,
+            hint: l10n.measurementEquipmentHint,
+          ),
+          if (_error case final error?) ...[
+            ErrorMessage(error),
+            const SizedBox(height: TokenSpace.s12),
+          ],
+          const SizedBox(height: TokenSpace.s8),
+          GradientButton(label: l10n.measurementNewSave, onPressed: _save),
+        ],
+      ),
     );
   }
 }
