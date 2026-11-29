@@ -1929,6 +1929,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% of your context covered'**
   String profileCoverage(int percent);
+
+  /// No description provided for @logToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get logToday;
+
+  /// No description provided for @logYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get logYesterday;
+
+  /// No description provided for @logComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you had or did'**
+  String get logComposerHint;
+
+  /// No description provided for @logSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get logSend;
+
+  /// No description provided for @logDayChipSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging to {day}. Change the day'**
+  String logDayChipSemantics(String day);
+
+  /// No description provided for @logPickDayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Log to which day?'**
+  String get logPickDayHelp;
+
+  /// No description provided for @logCoachLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get logCoachLabel;
+
+  /// No description provided for @logWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you have, or do? Tell me in your own words, like \"two flat whites and a banana\" or \"weight 101.4\". Tap the date to log another day.'**
+  String get logWelcome;
+
+  /// No description provided for @logThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on it…'**
+  String get logThinking;
+
+  /// No description provided for @logHandoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Passing this on…'**
+  String get logHandoff;
+
+  /// No description provided for @logCoachError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, something went wrong there and nothing was saved. Try again in a moment.'**
+  String get logCoachError;
+
+  /// No description provided for @logUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get logUndo;
+
+  /// No description provided for @logUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get logUndone;
+
+  /// No description provided for @logUndoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get logUndoneLabel;
+
+  /// No description provided for @logLoggedFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged {name}'**
+  String logLoggedFavourite(String name);
+
+  /// No description provided for @logEntrySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry saved'**
+  String get logEntrySaved;
+
+  /// No description provided for @logEntryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry deleted'**
+  String get logEntryDeleted;
+
+  /// No description provided for @logConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep later changes?'**
+  String get logConflictTitle;
+
+  /// No description provided for @logConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of these entries were changed again afterwards:'**
+  String get logConflictBody;
+
+  /// No description provided for @logConflictKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep them'**
+  String get logConflictKeep;
+
+  /// No description provided for @logConflictDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo them too'**
+  String get logConflictDiscard;
+
+  /// No description provided for @logKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal'**
+  String logKcal(String kcal);
+
+  /// No description provided for @logKcalBurned.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal burned'**
+  String logKcalBurned(String kcal);
+
+  /// No description provided for @logSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{steps} steps'**
+  String logSteps(String steps);
+
+  /// No description provided for @logMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String logMinutes(String minutes);
+
+  /// No description provided for @logKcalUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get logKcalUnit;
+
+  /// No description provided for @logPrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise'**
+  String get logPrecise;
+
+  /// No description provided for @logEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get logEstimated;
+
+  /// No description provided for @logReconstructed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed'**
+  String get logReconstructed;
+
+  /// No description provided for @logEditEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit entry'**
+  String get logEditEntry;
+
+  /// No description provided for @logDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What it was'**
+  String get logDescription;
+
+  /// No description provided for @logEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get logEnergy;
+
+  /// No description provided for @logActiveEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Active energy'**
+  String get logActiveEnergy;
+
+  /// No description provided for @logValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get logValue;
+
+  /// No description provided for @logTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get logTime;
+
+  /// No description provided for @logNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get logNoTime;
+
+  /// No description provided for @logClearTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the time'**
+  String get logClearTime;
+
+  /// No description provided for @logAssumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Assumed'**
+  String get logAssumptions;
+
+  /// No description provided for @logSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get logSave;
+
+  /// No description provided for @logDeleteEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete entry'**
+  String get logDeleteEntry;
+
+  /// No description provided for @logSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get logSkip;
+
+  /// No description provided for @logSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get logSkipped;
+
+  /// No description provided for @logYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get logYes;
+
+  /// No description provided for @logNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get logNo;
+
+  /// No description provided for @logDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get logDone;
+
+  /// No description provided for @logPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get logPickDate;
+
+  /// No description provided for @logPickDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dates'**
+  String get logPickDates;
+
+  /// No description provided for @logNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get logNumberHint;
+
+  /// No description provided for @logNumberNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get logNumberNeeded;
+
+  /// No description provided for @logAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {min}'**
+  String logAtLeast(String min);
+
+  /// No description provided for @logAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max}'**
+  String logAtMost(String max);
+
+  /// No description provided for @logRangeBackwards.
+  ///
+  /// In en, this message translates to:
+  /// **'The first number can\'t be more than the second'**
+  String get logRangeBackwards;
+
+  /// No description provided for @logFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get logFrom;
+
+  /// No description provided for @logTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get logTo;
+
+  /// No description provided for @logSendAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get logSendAnswer;
+
+  /// No description provided for @logAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get logAnswerHint;
+
+  /// No description provided for @logConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get logConfirm;
+
+  /// No description provided for @logConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get logConfirmed;
+
+  /// No description provided for @logCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get logCancelled;
+
+  /// No description provided for @logPreviewAddTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {section}:'**
+  String logPreviewAddTo(String section);
+
+  /// No description provided for @logPreviewMore.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String logPreviewMore(int count);
+
+  /// No description provided for @logActionAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get logActionAdded;
+
+  /// No description provided for @logActionChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get logActionChanged;
+
+  /// No description provided for @logActionRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get logActionRemoved;
+
+  /// No description provided for @logActionRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get logActionRestored;
 }
 
 class _AppLocalizationsDelegate

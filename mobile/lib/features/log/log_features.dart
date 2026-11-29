@@ -1,0 +1,11 @@
+/// Switches for the parts of the Log tab (M4) that are still being built.
+///
+/// Each one hides a whole piece of the screen, so nothing half-finished shows
+/// on the phone. Turn one on once its screens are done and tested.
+abstract final class LogFeatures {
+  /// Streams the coach's reply as it's written, from the `text/event-stream`
+  /// form of `POST /conversations/{id}/messages` (§6.6). Off: the app waits
+  /// for the whole TurnResult as JSON.
+  // INTEGRATION(M4): read the SSE stream into the same events.
+  static const streaming = false;
+}

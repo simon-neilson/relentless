@@ -1,0 +1,40 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:relentless/core/clock.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_log_backend.dart';
+
+/// 10 am on Sunday 29 November 2026, the day the tests log to.
+DateTime testNow() => DateTime(2026, 11, 29, 10);
+
+/// Starts the app signed in, with the Log fakes, and opens the Log tab.
+/// [prepare] sets the fakes up before the app asks for anything.
+Future<FakeLogBackend> openLog(
+  WidgetTester tester, {
+  void Function(FakeLogBackend log)? prepare,
+}) async {
+  tester.usePhoneScreen();
+  final backend = FakeBackend();
+  final log = FakeLogBackend(backend);
+  prepare?.call(log);
+  await tester.pumpApp(
+    backend: backend,
+    overrides: [clockProvider.overrideWithValue(testNow)],
+  );
+  await tester.skipSplash();
+  await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
+  await tester.settle();
+  return log;
+}
+
+extension LogTester on WidgetTester {
+  /// Types [text] in the composer and sends it.
+  Future<void> say(String text) async {
+    await enterText(find.byType(TextField).last, text);
+    await pump();
+    await tap(find.byTooltip('Send').last);
+    await settle();
+  }
+}

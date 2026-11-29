@@ -1,0 +1,30 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../routing/app_routes.dart';
+import 'conversation.dart';
+
+/// Opens the screen the coach asked for (FR-NLI-02), if the app has it.
+/// Tabs are switched to; other screens open over the Log tab. Screens that
+/// aren't built yet are ignored.
+void openCoachScreen(BuildContext context, CoachNavigation navigation) {
+  final tab = switch (navigation.screen) {
+    'today' => AppRoutes.today,
+    'train' => AppRoutes.train,
+    'trends' || 'chart' => AppRoutes.trends,
+    'coach' => AppRoutes.coach,
+    _ => null,
+  };
+  if (tab != null) {
+    context.go(tab);
+    return;
+  }
+  final route = switch (navigation.screen) {
+    'settings' => AppRoutes.settings,
+    'your_coach' => AppRoutes.yourCoach,
+    // INTEGRATION(M4): day, history, drafts, library and measurement_types
+    // as their screens are built; exercise_history in M7, usage in M8.
+    _ => null,
+  };
+  if (route != null) context.push(route);
+}
