@@ -57,19 +57,30 @@ class FakeBackend implements HttpClientAdapter {
           'custom': false,
         },
     ];
-    for (final section in sections) {
-      final path = '/api/v1/context/sections/${section['id']}';
-      handlers['PATCH $path'] = (request) => _changeSection(section, request);
-      handlers['GET $path/versions'] = (_) =>
-          json(200, {'versions': _versionsOf(section).reversed.toList()});
-      // A handful of versions is plenty for a test to restore from.
-      for (var version = 1; version <= 9; version++) {
-        handlers['POST $path/versions/$version/restore'] = (_) =>
-            _restoreSection(section, version);
-      }
-    }
+    sections.forEach(_serveSection);
     handlers.addAll({
       'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
+      'POST /api/v1/context/sections': (request) {
+        final section = <String, Object?>{
+          'id':
+              '5e0c7a10-0000-4000-8000-${'${sections.length}'.padLeft(12, '0')}',
+          'type': 'custom_${sections.length}',
+          'title': ((request.body! as Map)['title'] as String).trim(),
+          'covers': null,
+          'bodyMd': '',
+          'status': 'DRAFT',
+          'validFrom': null,
+          'validTo': null,
+          'taskScope': <String>[],
+          'version': 1,
+          'updatedAt': '2026-11-29T02:00:00Z',
+          'sensitive': false,
+          'custom': true,
+        };
+        sections.add(section);
+        _serveSection(section);
+        return json(201, section);
+      },
       'GET /api/v1/me': (_) => json(200, profile),
       'PATCH /api/v1/me': (request) {
         profile.addAll(request.body! as Map<String, Object?>);
@@ -219,6 +230,26 @@ class FakeBackend implements HttpClientAdapter {
     };
   }
 
+  /// Answers the requests about one section: change, history, restore, delete.
+  void _serveSection(Map<String, Object?> section) {
+    final path = '/api/v1/context/sections/${section['id']}';
+    handlers['PATCH $path'] = (request) => _changeSection(section, request);
+    handlers['GET $path/versions'] = (_) =>
+        json(200, {'versions': _versionsOf(section).reversed.toList()});
+    // A handful of versions is plenty for a test to restore from.
+    for (var version = 1; version <= 9; version++) {
+      handlers['POST $path/versions/$version/restore'] = (_) =>
+          _restoreSection(section, version);
+    }
+    handlers['DELETE $path'] = (_) {
+      if (section['custom'] != true) {
+        return problem(409, 'A default section can be archived, not deleted.');
+      }
+      sections.remove(section);
+      return ResponseBody.fromString('', 204);
+    };
+  }
+
   /// Saves a change to a section as the backend does: only from the current
   /// version, as a new version, and never active with nothing in it.
   ResponseBody _changeSection(
@@ -239,8 +270,13 @@ class FakeBackend implements HttpClientAdapter {
     }
     _versionsOf(section);
     section.addAll({
-      for (final key in ['title', 'bodyMd', 'status'])
+      for (final key in ['title', 'bodyMd', 'status', 'taskScope'])
         if (changes[key] != null) key: changes[key],
+      // Both dates are set together; one left out is cleared.
+      if (changes['validity'] case final Map<String, Object?> validity) ...{
+        'validFrom': validity['from'],
+        'validTo': validity['to'],
+      },
       'version': (section['version']! as int) + 1,
       'updatedAt': '2026-11-29T03:00:00Z',
     });

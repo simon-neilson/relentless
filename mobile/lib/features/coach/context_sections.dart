@@ -29,6 +29,21 @@ extension SectionCopy on Section {
   };
 }
 
+/// The AI tasks a section can feed (SPEC §6.2), in the order they're offered.
+/// The same keys as `tasks` in the backend's `context/section-templates.yml`.
+const coachTasks = [
+  'assistant',
+  'photo',
+  'backfill',
+  'import_map',
+  'interview',
+  'context_extract',
+  'briefing',
+  'session_review',
+  'weekly_review',
+  'ask',
+];
+
 /// What the app calls an AI task of SPEC §6.2. A key this build doesn't know
 /// is shown as it is.
 String taskLabel(AppLocalizations l10n, String task) => switch (task) {

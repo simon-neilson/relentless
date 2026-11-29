@@ -409,5 +409,27 @@
     }
   },
   "coachHistoryAdded": "Added:",
-  "coachHistoryRemoved": "Removed:"
+  "coachHistoryRemoved": "Removed:",
+  "cancel": "Cancel",
+  "coachAddSection": "Add a section of your own",
+  "coachAddSectionTitle": "New section",
+  "coachAddSectionAdd": "Add",
+  "coachSectionDelete": "Delete section",
+  "coachSectionDeleteBody": "This deletes “{title}” and its history for good.",
+  "@coachSectionDeleteBody": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "coachSectionDeleteConfirm": "Delete",
+  "coachSectionChangeTasks": "Change tasks",
+  "coachSectionChangeDates": "Change dates",
+  "coachDatesFrom": "First day",
+  "coachDatesTo": "Last day",
+  "coachDatesNotSet": "Not set",
+  "coachDatesPickFrom": "Choose the first day",
+  "coachDatesPickTo": "Choose the last day",
+  "coachDatesClearFrom": "Clear the first day",
+  "coachDatesClearTo": "Clear the last day",
+  "coachDatesOrder": "The first day is after the last day."
 }

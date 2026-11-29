@@ -842,4 +842,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachHistoryRemoved => 'Removed:';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get coachAddSection => 'Add a section of your own';
+
+  @override
+  String get coachAddSectionTitle => 'New section';
+
+  @override
+  String get coachAddSectionAdd => 'Add';
+
+  @override
+  String get coachSectionDelete => 'Delete section';
+
+  @override
+  String coachSectionDeleteBody(String title) {
+    return 'This deletes “$title” and its history for good.';
+  }
+
+  @override
+  String get coachSectionDeleteConfirm => 'Delete';
+
+  @override
+  String get coachSectionChangeTasks => 'Change tasks';
+
+  @override
+  String get coachSectionChangeDates => 'Change dates';
+
+  @override
+  String get coachDatesFrom => 'First day';
+
+  @override
+  String get coachDatesTo => 'Last day';
+
+  @override
+  String get coachDatesNotSet => 'Not set';
+
+  @override
+  String get coachDatesPickFrom => 'Choose the first day';
+
+  @override
+  String get coachDatesPickTo => 'Choose the last day';
+
+  @override
+  String get coachDatesClearFrom => 'Clear the first day';
+
+  @override
+  String get coachDatesClearTo => 'Clear the last day';
+
+  @override
+  String get coachDatesOrder => 'The first day is after the last day.';
 }
