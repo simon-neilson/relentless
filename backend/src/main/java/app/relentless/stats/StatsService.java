@@ -370,7 +370,7 @@ public class StatsService {
     }
 
     private List<TargetView> targets(Snapshot snapshot, LocalDate date) {
-        // The context feature (M3) provides derived targets; until then there are none.
+        // The context feature provides derived targets (context.targets.StatsTargets).
         DerivedTargets source = targets.getIfAvailable();
         if (source == null) {
             return List.of();

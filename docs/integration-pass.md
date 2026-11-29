@@ -52,16 +52,16 @@ Tests: `ClaudeContextModelIntegrationTest` (task settings, ledger, usage screen,
 
 | ✓ | Where | Owner | What to wire |
 |---|---|---|---|
-| [ ] | `stats/source/DerivedTargets.java:11` | M3 | Implement over `TargetService.confirmed(userId, date)`, mapping each target to a stats metric (`intake.protein`, `energy.balanceSmoothed`, …). Today's macro ticks and the chart's target lines then appear |
-| [ ] | `context/targets/TargetService.java:44` | M6 | Same seam, M3's side |
-| [ ] | `stats/source/MetricProvider.java:13` | M5 | A `MetricProvider` in `sync` for `heart.min/avg/max/resting`, `sleep.duration`, `sleep.<stage>`, reading `DeviceSummaryService.dailyBound` |
-| [ ] | `sync/HrDailyRepository.java:12` | M6 | Same seam, M5's side |
-| [ ] | `sync/DeviceSummaryService.java:76` | M6 | Same seam (the second tag on the line pair 75–76) |
-| [ ] | `stats/source/MetricProvider.java:14` | M7 | A `MetricProvider` over `training.TrainingStats` for `training.volume[.<template>\|.<exercise>]`, `training.e1rm.<exercise>`, `workouts.count` |
-| [ ] | `training/TrainingStats.java:8` | M6 | Same seam, M7's side |
-| [ ] | `sync/seams/NoEstimatedBmr.java:9` | M6 | Implement `EstimatedBmr.kcalPerDay` from the engine's smoothed Estimated BMR, then delete the stand-in. **Check for a loop:** device active kcal = total − BMR feeds the energy balance the BMR comes from. Use the estimate from the days before, not the day itself |
+| [x] | `stats/source/DerivedTargets.java:11` | M3 | `context.targets.StatsTargets` maps confirmed targets to stats metrics: the target prompt's keys (`protein_g` → `intake.protein`, `sleep_hours` → `sleep.duration`, …), keys that are already stats metrics, and `<measurement>_<unit>`. `BETWEEN` draws two lines. Weekly targets and ones with no stats metric (water) aren't drawn on a day |
+| [x] | `context/targets/TargetService.java:44` | M6 | Same seam, M3's side |
+| [x] | `stats/source/MetricProvider.java:13` | M5 | `sync.DeviceMetrics`: `heart.min/avg/max/resting` (bpm), `sleep.duration` and `sleep.inBed` (h), `sleep.deep/light/rem/awake` (min), from `DeviceSummaryService.dailyBound`, a year at a time |
+| [x] | `sync/HrDailyRepository.java:12` | M6 | Same seam, M5's side |
+| [x] | `sync/DeviceSummaryService.java:76` | M6 | Same seam. The `INTEGRATION(M4)` half of that comment (get_day) is group D |
+| [x] | `stats/source/MetricProvider.java:14` | M7 | `training.TrainingMetrics`: `training.volume`, `training.volume.<session or exercise>`, `training.e1rm.<exercise>`. Underscores stand for spaces; a session name wins over an exercise; an unknown exercise is a 400. `workouts.count` already comes from activity entries (group C writes them) |
+| [x] | `training/TrainingStats.java:8` | M6 | Same seam, M7's side |
+| [x] | `sync/seams/NoEstimatedBmr.java:9` | M6 | Deleted. `stats.EngineEstimatedBmr` gives the latest estimate from the days **before** the date (no loop), and works the timeline out once per transaction, since a sync batch asks for many days |
 
-Tests: stats integration tests for each new metric; the Trends sleep, heart and training charts show data; Today shows target ticks.
+Tests: `SyncIntegrationTest` (sleep and heart-rate stats; active kcal from the engine's estimate with no BMR record), `ReportsIntegrationTest.trainingFiguresAreStatsMetrics`, `TargetsIntegrationTest.confirmedTargetsAreDrawnOnTodayAgainstTheirStatsMetrics`, `StatsTargetsTest`. `StatsIntegrationTest`'s "unavailable" case now uses a metric nothing provides.
 
 ## C. Training, sync and logging links
 

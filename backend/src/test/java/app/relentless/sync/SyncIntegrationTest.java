@@ -182,6 +182,31 @@ class SyncIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void withNoBmrRecordActiveIsTotalMinusTheEnginesEstimateFromTheDaysBefore() {
+        TestUser user = consentedUser();
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2000));
+        LocalDate yesterday = LocalDate.now(SYDNEY).minusDays(1);
+        logByHand(
+                user,
+                Map.of(
+                        "kind",
+                        "FOOD",
+                        "occurredOn",
+                        yesterday.minusDays(2).toString(),
+                        "description",
+                        "porridge",
+                        "food",
+                        Map.of("kcal", 400)));
+
+        sync(user, batch("days", List.of(day(yesterday, 9_000, 2_900.0))));
+
+        JsonNode entry = deviceDay(user);
+        assertThat(entry.get("activity").get("activeKcal").decimalValue()).isPositive();
+        assertThat(entry.get("assumptions").valueStream().map(JsonNode::stringValue))
+                .contains("Active calories are total minus your Estimated BMR");
+    }
+
+    @Test
     void deviceStepsReplaceChatStepsAndOverridesSurviveResyncs() {
         TestUser user = consentedUser();
         LocalDate yesterday = LocalDate.now(SYDNEY).minusDays(1);
@@ -522,6 +547,20 @@ class SyncIntegrationTest extends IntegrationTest {
         assertThat(day.get("stepsByHour").isNull()).isTrue();
         // Summaries only: no raw samples.
         assertThat(api.text(result)).doesNotContain("\"bpm\"");
+
+        // The same figures are stats metrics, for the sleep and heart-rate charts (FR-TRD-02).
+        JsonNode asleep = api.body(
+                api.get("/api/v1/stats?metric=sleep.duration&window=last:3&aggregation=mean", user.accessToken()));
+        assertThat(asleep.get("available").booleanValue()).isTrue();
+        assertThat(asleep.get("unit").stringValue()).isEqualTo("h");
+        assertThat(asleep.get("value").doubleValue()).isEqualTo(7.5);
+        JsonNode deep =
+                api.body(api.get("/api/v1/stats?metric=sleep.deep&window=last:3&aggregation=sum", user.accessToken()));
+        assertThat(deep.get("value").doubleValue()).isEqualTo(90);
+        JsonNode resting = api.body(
+                api.get("/api/v1/stats?metric=heart.resting&window=last:3&aggregation=last", user.accessToken()));
+        assertThat(resting.get("value").doubleValue()).isEqualTo(53);
+        assertThat(resting.get("unit").stringValue()).isEqualTo("bpm");
 
         // Switched off, sleep isn't shown.
         api.patch("/api/v1/sync/types/sleep", user.accessToken(), Map.of("enabled", false));

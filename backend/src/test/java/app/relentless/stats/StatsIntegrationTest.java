@@ -81,11 +81,15 @@ class StatsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void metricsOwnedByLaterMilestonesAreUnavailableNotZero() {
-        JsonNode stat = get("/api/v1/stats?metric=sleep.duration&window=last:7&aggregation=mean");
+    void aProvidedMetricWithNoDataIsNullNotZero() {
+        JsonNode sleep = get("/api/v1/stats?metric=sleep.duration&window=last:7&aggregation=mean");
+        assertThat(sleep.get("available").booleanValue()).isTrue();
+        assertThat(sleep.get("value").isNull()).isTrue();
 
-        assertThat(stat.get("available").booleanValue()).isFalse();
-        assertThat(stat.get("value").isNull()).isTrue();
+        // A provided metric nothing supplies is unavailable, never zero.
+        JsonNode unknown = get("/api/v1/stats?metric=heart.variability&window=last:7&aggregation=mean");
+        assertThat(unknown.get("available").booleanValue()).isFalse();
+        assertThat(unknown.get("value").isNull()).isTrue();
     }
 
     @Test

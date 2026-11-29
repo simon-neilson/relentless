@@ -5,13 +5,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-// INTEGRATION(M6): read training.volume[.<session>|.<exercise>], training.e1rm.<exercise> and workouts.count
-// through this interface in the stats service.
 /**
  * Training figures for the generic stats service (SPEC §5.5): {@code training.volume},
  * {@code training.volume.<sessionTemplate>}, {@code training.volume.<exercise>} and
- * {@code training.e1rm.<exercise>}. M6 owns the stats service and reads these through this
- * interface. Only days with a finished session appear; a day with none is missing, never zero.
+ * {@code training.e1rm.<exercise>}. The stats service reads them through {@link TrainingMetrics};
+ * {@code workouts.count} comes from each session's activity entry. Only days with a finished
+ * session appear; a day with none is missing, never zero.
  */
 public interface TrainingStats {
 

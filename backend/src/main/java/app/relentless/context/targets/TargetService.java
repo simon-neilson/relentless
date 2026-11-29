@@ -41,8 +41,7 @@ import org.springframework.web.ErrorResponseException;
  *
  * <p>{@link #confirmedLines} feeds the coach's prompts, through {@link TargetPromptSource}.
  *
- * <p>INTEGRATION(M6): the engine and Today can read confirmed targets through {@link #confirmed}
- * to show progress against them.
+ * <p>{@link #confirmed} feeds Today's ticks and the charts' target lines, through {@link StatsTargets}.
  */
 @Service
 public class TargetService {
