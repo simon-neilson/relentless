@@ -537,28 +537,37 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
 |---|---|---|
 | Steps | Activity: daily total plus hourly | On |
 | Exercise session | Activity, linked to a gym session when the times overlap | On |
-| Active and total calories burned | Activity: active kcal | On |
-| Distance, floors climbed | Activity | On |
+| Total calories burned | Activity: total kcal, from which active kcal can be worked out (FR-DEV-06) | On |
+| Active calories burned | Activity: active kcal | On, if shared |
+| Distance | Activity | On |
+| Floors climbed | Activity | On, if shared |
 | Heart rate | Daily summary (min, average, max) and a summary per workout; raw samples optional | On; raw samples kept 30 days |
 | Resting heart rate | Measurement | On |
 | Heart rate variability | Measurement | On, if shared |
 | Blood pressure | Measurement: systolic and diastolic, with time | On |
 | Oxygen saturation | Measurement | On |
 | Sleep session, with stages | Sleep | On |
-| Weight, body fat, lean or skeletal muscle mass, basal metabolic rate | Measurement | On |
+| Weight, body fat, basal metabolic rate | Measurement | On |
+| Lean body mass | Measurement | On, if shared |
 | Respiratory rate, body temperature, VO2 max, blood glucose, hydration | Measurement | Off; switch on in settings |
 | Nutrition | Not imported; food comes from the app | Off |
 
+  **On, if shared** means the type is requested and used as soon as records arrive. Until then, sync status doesn't count it as missing (FR-DEV-07). The M2 probe found no records for these types on a Galaxy phone and watch (see below).
+
 - **FR-DEV-03** (Must) Automatic sync.
   - The app syncs when it opens, and in the background at an interval: a setting, default hourly, though Android may delay it.
-  - The first connection back-fills history: a setting, default 90 days.
+  - The first connection back-fills history: a setting, default 365 days. The M2 probe found about a year available.
   - Anything from more than 30 days before you grant access needs Health Connect's history permission.
 - **FR-DEV-04** (Must) Each record's Health Connect ID is stored, so syncing again never creates duplicates. Edits and deletions made in Samsung Health carry through.
 - **FR-DEV-05** (Must) Device data is `precise`, with source `health_connect`. It also records the app and device it came from, where reported.
 - **FR-DEV-06** (Must) Overlap with manual logging.
   - **Steps:** the device total replaces any steps logged in chat for that day, unless you override it (FR-HIST-04).
+    - Health Connect can hold steps from more than one app. On the probe phone, both Samsung Health and Health Connect's own phone step counter wrote steps.
+    - So the daily total comes from Health Connect's aggregate, which removes the overlap using the user's app priority. Never add up the raw records.
   - **Exercise:** a watch session that overlaps a logged gym session attaches its duration, heart rate and calories to that session instead of adding a second activity.
   - **Active calories:** a setting, `activity.activeKcalSource`, chooses which source the energy model uses: device, logged, or device when available. Keep the choice consistent, because Estimated BMR (§5.3) absorbs the bias of whichever source it's fed.
+    - Samsung Health writes total calories to Health Connect, but not active calories (M2 probe).
+    - So the device value for active calories has to be worked out as total minus basal. M5 settles how, for example from the day's basal metabolic rate record or the engine's own estimate.
   - **Measurements:** a manual entry that matches a device reading is merged with it. A match means the same type, a value within tolerance, and within 30 minutes.
 - **FR-DEV-07** (Must) Sync status in settings.
   - It shows the last sync, counts per type, any errors, and a **Sync now** button.
@@ -569,11 +578,16 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
   - **Google Health API**, for Fitbit and Pixel devices. It's a cloud API whose scopes Google classes as restricted, and it needs Google's verification beyond test users.
   - **Samsung Health Data SDK**, for types Samsung doesn't share with Health Connect. It needs Samsung partner approval before release.
 
-**To check on your phone, in the M2 probe:**
+**What the M2 probe found** (29 Nov 2026: a Galaxy S23 Ultra on Android 17, with a Galaxy Watch through Samsung Health). The defaults above follow from it.
 
-- Galaxy Watch blood pressure needs calibrating against a cuff in Samsung Health Monitor. Samsung documents blood pressure as shared with Health Connect.
-- Continuous heart rate from the watch reaches the phone with a delay, which saves battery.
-- Samsung's documentation doesn't confirm that HRV is shared with Health Connect.
+- **Shared, with records:** steps, exercise sessions, total calories, distance, heart rate, resting heart rate, blood pressure, oxygen saturation, sleep, weight, body fat and basal metabolic rate.
+- **Granted, but no records:** active calories, floors climbed, heart rate variability and lean body mass. Samsung Health doesn't share them with Health Connect. This settles the doubt about HRV.
+- **No such record in Health Connect:** skeletal muscle mass.
+- **The default-off types** (respiratory rate, body temperature, VO2 max, blood glucose, hydration) had no records either.
+- **Steps came from two apps:** Samsung Health and Health Connect's phone step counter (FR-DEV-06).
+- **History:** with the history permission, about a year of records was available (FR-DEV-03).
+- **Blood pressure:** Galaxy Watch blood pressure needs calibrating against a cuff in Samsung Health Monitor, and the calibration has to be renewed regularly. Readings stop arriving when it lapses.
+- **Heart rate:** continuous heart rate from the watch reaches the phone with a delay, which saves battery.
 
 ### 4.15 Undo, history and overrides
 
@@ -1485,7 +1499,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 3. The hour that ends a day (`day.cutoffHour`): is the proposed 03:00 right?
 4. Default photo retention. Proposed: don't store photos.
 5. Conversation retention. Proposed: 12 months.
-6. Which device data types to turn on by default. This is settled by the M2 probe of what your phone actually shares.
+6. Which device data types to turn on by default: settled by the M2 probe (§4.14).
 7. Whether to add a nutrition reference database later, for barcode scanning.
 8. GitHub Pro for enforced branch protection, or GitHub Free with protection by convention (SETUP.md §1).
 9. Confirm the seeded measurement definitions, starting with waist (just below the navel) and hip.
@@ -1612,7 +1626,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `undo.seconds` | 10 | Undo window after saving |
 | `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |
 | `sync.backgroundIntervalMinutes` | 60 | Background sync interval (Android may delay it) |
-| `sync.historyDays` | 90 | History back-filled on first connection |
+| `sync.historyDays` | 365 | History back-filled on first connection |
 | `sync.hrRawRetentionDays` | 30 | How long raw heart-rate samples are kept |
 | `sync.measurementMergeMinutes` | 30 | Time window for merging a manual entry with a matching device reading |
 | `activity.activeKcalSource` | `deviceWhenAvailable` | Active-calorie source for the energy model: `device`, `logged` or `deviceWhenAvailable` |
