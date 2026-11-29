@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+# Jobs run where the repo variable CI_RUNS_ON says (a JSON label or list), defaulting to
+# GitHub's ubuntu-latest. While the included Actions minutes are used up it points at the
+# owner's Mac: ["self-hosted","relentless-mac"] (infra/README.md, "CI runners").
+
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -15,7 +19,7 @@ concurrency:
 jobs:
   backend:
     name: Backend
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     defaults:
       run:
@@ -51,7 +55,7 @@ jobs:
 
   mobile:
     name: Mobile
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 30
     defaults:
       run:
@@ -93,18 +97,24 @@ jobs:
       - name: Analyse
         run: flutter analyze
 
-      # Unit, widget and golden tests.
+      # Unit, widget and golden tests. Goldens are rendered on Linux, so on a macOS runner (fonts
+      # render differently) they're skipped and only the other tests run.
       - name: Test
-        run: flutter test
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            flutter test
+          else
+            flutter test $(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
+          fi
 
       # When a golden differs, keep the diffs and a fresh set rendered here, ready to review
       # and commit (mobile/README.md, "Tests and checks").
       - name: Render goldens
-        if: failure()
+        if: failure() && runner.os == 'Linux'
         run: flutter test --update-goldens test/goldens
 
       - name: Keep goldens
-        if: failure()
+        if: failure() && runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
           name: goldens
@@ -118,7 +128,7 @@ jobs:
 
   image:
     name: Container image
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -137,7 +147,7 @@ jobs:
 
   secrets:
     name: Secret scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
