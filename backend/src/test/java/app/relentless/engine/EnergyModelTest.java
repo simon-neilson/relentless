@@ -1,0 +1,122 @@
+package app.relentless.engine;
+
+import static app.relentless.engine.Days.closed;
+import static app.relentless.engine.Days.day;
+import static app.relentless.engine.Days.weighIn;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/** The whole model: out, balance and the smoothed deficit (SPEC §5.4). */
+class EnergyModelTest {
+
+    private final EnergyModel model = EnergyModel.standard();
+    private final EngineParams params = TestParams.with("bmr.startKcal", 2000, "bmr.smoothingBeta", 1.0);
+
+    @Test
+    void balanceIsIntakeMinusEstimatedBmrPlusActive() {
+        // No weigh-ins, so B = the prior, 2,000.
+        Timeline timeline = model.run(
+                new EngineInputs(List.of(closed(0, 2500, 400)), List.of(), BodyProfile.UNKNOWN), params, day(0));
+
+        DayResult result = timeline.on(day(0));
+        assertThat(result.bmr().estimate()).isEqualTo(2000);
+        assertThat(result.out()).isEqualTo(2400);
+        assertThat(result.balance()).isEqualTo(100);
+        assertThat(result.partial()).isFalse();
+    }
+
+    @Test
+    void smoothedDeficitIsTheMeanOfCompleteDaysInTheWindow() {
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 0; n < 20; n++) {
+            days.add(closed(n, 1500 + 10 * n, 0));
+        }
+        days.add(Days.open(20, 300, 0));
+        Timeline timeline = model.run(new EngineInputs(days, List.of(), BodyProfile.UNKNOWN), params, day(20));
+
+        // Days 7 to 19 are complete in the 14-day window ending on day 20; day 20 is open.
+        double expected = 0;
+        for (int n = 7; n < 20; n++) {
+            expected += 1500 + 10 * n - 2000;
+        }
+        expected /= 13;
+        DayResult today = timeline.on(day(20));
+        assertThat(today.partial()).isTrue();
+        assertThat(today.balance()).isEqualTo(-1700);
+        assertThat(today.smoothedDays()).isEqualTo(13);
+        assertThat(today.balanceSmoothed()).isCloseTo(expected, within(1e-9));
+    }
+
+    @Test
+    void unloggedDaysHaveNoBalanceAndDontCount() {
+        Timeline timeline = model.run(
+                new EngineInputs(List.of(closed(0, 1800, 0), closed(3, 2200, 0)), List.of(), BodyProfile.UNKNOWN),
+                params,
+                day(3));
+
+        assertThat(timeline.on(day(1)).status()).isEqualTo(DayStatus.UNLOGGED);
+        assertThat(timeline.on(day(1)).balance()).isNull();
+        assertThat(timeline.on(day(3)).smoothedDays()).isEqualTo(2);
+        assertThat(timeline.on(day(3)).balanceSmoothed()).isEqualTo(0);
+    }
+
+    @Test
+    void theActiveKcalSourceSettingPicksTheSource() {
+        DayInput both = new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 600.0, 450.0);
+        DayInput loggedOnly = new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 450.0);
+        EngineInputs inputs = new EngineInputs(List.of(both, loggedOnly), List.of(), BodyProfile.UNKNOWN);
+
+        Timeline whenAvailable = model.run(inputs, params, day(1));
+        assertThat(whenAvailable.on(day(0)).activeKcal()).isEqualTo(600);
+        assertThat(whenAvailable.on(day(1)).activeKcal()).isEqualTo(450);
+
+        Timeline device = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "device")), day(1));
+        assertThat(device.on(day(1)).activeKcal()).isNull();
+        assertThat(device.on(day(1)).out()).isEqualTo(2000);
+
+        Timeline logged = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "logged")), day(1));
+        assertThat(logged.on(day(0)).activeKcal()).isEqualTo(450);
+    }
+
+    @Test
+    void weighInsAndTrendAreOnTheTimeline() {
+        Timeline timeline = model.run(
+                new EngineInputs(List.of(), List.of(weighIn(0, 100), weighIn(1, 99)), BodyProfile.UNKNOWN),
+                params,
+                day(2));
+
+        assertThat(timeline.on(day(1)).weighIn()).isEqualTo(99);
+        assertThat(timeline.on(day(1)).trendWeight()).isCloseTo(99.9, within(1e-9));
+        assertThat(timeline.on(day(2)).weighIn()).isNull();
+        assertThat(timeline.on(day(2)).trendWeight()).isCloseTo(99.9, within(1e-9));
+    }
+
+    @Test
+    void noDataGivesAnEmptyTimeline() {
+        assertThat(model.run(new EngineInputs(List.of(), List.of(), BodyProfile.UNKNOWN), params, day(5))
+                        .days())
+                .isEmpty();
+        assertThat(model.run(
+                                new EngineInputs(List.of(DayInput.unlogged(day(1))), List.of(), BodyProfile.UNKNOWN),
+                                params,
+                                day(5))
+                        .days())
+                .isEmpty();
+    }
+
+    @Test
+    void unknownMethodsAreRefused() {
+        assertThatThrownBy(() -> model.trendMethod("median")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> model.run(
+                        new EngineInputs(List.of(closed(0, 1, 1), closed(0, 2, 2)), List.of(), BodyProfile.UNKNOWN),
+                        params,
+                        day(0)))
+                .hasMessageContaining("Two inputs");
+    }
+}
