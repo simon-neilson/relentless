@@ -1,0 +1,203 @@
+# Relentless design system: Midnight Glass
+
+| | |
+|---|---|
+| Status | Chosen 29 Nov 2026 (direction A). This replaces the three-direction exploration. |
+| Machine-readable tokens | [tokens.json](tokens.json): the Flutter theme is generated from it |
+| Reference screens | Design canvas, row A: Splash, Today, Log by voice, Trends |
+| Spec | [SPEC.md §7](../SPEC.md) |
+
+**The idea:** deep midnight blue, frosted glass, and one signature blue-to-white gradient that carries the brand and the data. Everything else stays calm and dark, so the gradient and the numbers stand out.
+
+---
+
+## 1. Colour
+
+### Background
+
+| Token | Value | Use |
+|---|---|---|
+| `bg.base` | `#070D22` | Main background colour |
+| `bg.deep` | `#03060F` | Bottom of screens; behind the input bar and navigation |
+| `bg.glow` | `#13275A` | The light at the top of the screen |
+| `bg.screen` | `radial-gradient(120% 70% at 50% -10%, bg.glow 0%, bg.base 55%, bg.deep 100%)` | Every full screen |
+
+### Surfaces
+
+| Token | Value | Use |
+|---|---|---|
+| `surface.glass` | `rgba(255,255,255,0.05)` with an 18 px background blur | Cards and sheets |
+| `surface.pill` | `rgba(255,255,255,0.07)` | Inputs, chips, small tiles, icon buttons |
+| `surface.track` | `rgba(255,255,255,0.09)` | Ring and bar tracks |
+| `border.glass` | `1px rgba(160,190,255,0.16)` | Cards, pills, inputs |
+| `user.bubble` | `rgba(46,107,255,0.24)` with border `rgba(127,178,255,0.35)` | Your messages in Log |
+
+### Text
+
+| Token | Value | Contrast on `bg.base` |
+|---|---|---|
+| `text.primary` | `#F3F6FF` | about 17:1 |
+| `text.muted` | `#A3AFCC` | about 8.5:1 |
+| `text.onGradient` | `#061233` | Text and icons on gradient fills |
+
+### Brand gradient
+
+`gradient.brand` = `#2E6BFF` (0%) → `#7FB2FF` (55%) → `#FFFFFF` (100%).
+
+Where it's used:
+
+- running left to right: buttons, active-tab bars, progress bars, the wordmark
+- top to bottom: the voice waveform
+- diagonally: the energy ring
+
+**Rules for the gradient:**
+
+- It marks one thing per area: the main action, the active state, or the hero number. Never use it as a background wash.
+- Gradient text only on large or bold text: the hero balance, the wordmark, trend deltas.
+- Small text on a gradient fill uses `text.onGradient` and must be at least 600 weight. Where it would sit on the darkest blue end, use the solid `accent.light` fill instead.
+
+### Accents and status
+
+| Token | Value | Use |
+|---|---|---|
+| `accent.blue` | `#2E6BFF` | Solid accent; the waist line in charts |
+| `accent.light` | `#7FB2FF` | Light accent; the deficit line in charts; solid fills behind small text |
+| `status.warning` | `#F5B94A` | Low-confidence figures, sync gaps, budget warnings |
+| `status.error` | `#FF6B7A` | Failures and destructive confirmations |
+| `status.ok` | `gradient.brand` | Success is shown with the brand gradient, not green |
+
+Warnings and errors always come with an icon and words, so colour is never the only signal.
+
+### Chart colours
+
+The lines differ in lightness and dash pattern, not just hue:
+
+| Series | Style |
+|---|---|
+| Weight | `text.primary`, solid, 2.5 px, with a soft `accent.light` area fill fading to nothing |
+| Waist | `accent.blue`, solid, 2.5 px |
+| Smoothed deficit | `accent.light`, dashed 6/4, 2 px |
+| Estimated BMR | `text.muted`, dotted 1/4, 2 px |
+| Reference lines (Start BMR, targets) | `rgba(163,175,204,0.5)`, dashed 3/5, 1 px, labelled |
+| Grid | `rgba(255,255,255,0.06)` |
+
+---
+
+## 2. Type
+
+| Role | Font | Size / weight | Notes |
+|---|---|---|---|
+| Wordmark | Space Grotesk | 30 / 700, tracking 0.22em, capitals | RELENTLESS, with gradient text |
+| Display XL | Space Grotesk | 34 / 700 | Hero numbers |
+| Display L | Space Grotesk | 28 / 600 | Screen titles, the date on Today |
+| Display M | Space Grotesk | 20 / 600 | Stat values |
+| Title | Space Grotesk | 17 / 600 | Card titles |
+| Body | Inter | 15 / 400, line height 1.45 | Chat, coach text |
+| Body S | Inter | 14 / 400–600 | Card text, labels |
+| Label | Inter | 12 / 600, capitals, tracking 0.08em | Section labels such as COACH or LISTENING |
+| Caption | Inter | 11–12 / 400 | Secondary details, chart axes |
+
+- All numbers use tabular figures.
+- Text scales with Android's font-size setting. Layouts must hold up at 130%.
+
+---
+
+## 3. Shape, space and depth
+
+| Token | Value |
+|---|---|
+| `radius.card` | 22 |
+| `radius.tile` | 16 |
+| `radius.chip` | 12 |
+| `radius.pill` | Fully rounded |
+| Spacing scale | 4, 8, 10, 12, 14, 16, 18, 20, 24, 28 |
+| Screen padding | 20 horizontal, 22 top |
+| Gap between cards | 14 |
+| `glow.card` | `0 0 40px rgba(64,120,255,0.18)`, hero cards only |
+| `glow.action` | `0 0 24px rgba(80,140,255,0.55)`, the mic and main action only |
+
+Depth comes from glass layers and glow, not hard drop shadows. Touch targets are at least 44 × 44.
+
+---
+
+## 4. Motion and haptics
+
+| Token | Value |
+|---|---|
+| `motion.fast` | 150 ms: presses, toggles |
+| `motion.base` | 250 ms: cards appearing, sheet changes |
+| `motion.slow` | 400 ms: screen transitions, chart redraws |
+| `ease.standard` | cubic-bezier(.2,.7,.2,1) |
+
+- **Rings and bars** animate from their previous value, never from zero after the first load.
+- **Coach text** streams in. Confirmation cards slide up 8 px and fade in.
+- **Reduced motion** (the Android setting): everything becomes a simple fade.
+- **Haptics:**
+  - a light tick when something is saved, undone or the mic starts
+  - a medium tick when the rest timer ends
+  - a success pattern for a new low or when a target is hit
+
+---
+
+## 5. Splash screen
+
+The splash plays on a cold start only, and runs about 1.4 s.
+
+| Time | What happens |
+|---|---|
+| 0 ms | Android's system splash: a `bg.base` background with the app icon, handing over seamlessly |
+| 0–1,400 ms | A blue bloom swells behind the mark, peaking at about 770 ms |
+| 150–1,450 ms | The ring draws itself with the brand gradient, stopping at 83% |
+| 100–700 ms | The mark rises 10 px and fades in |
+| 550–1,250 ms | The RELENTLESS wordmark rises and fades in |
+| 250–1,750 ms | A faint diagonal light sweep passes across the screen |
+
+- A tap skips it, and it never replays when you come back from the background.
+- With reduced motion on, the mark and wordmark simply fade in.
+- It plays while cached data loads and the API wakes, so it covers the cold start instead of adding to it.
+
+---
+
+## 6. Components
+
+Each component is shown on the canvas. Names match the Flutter widgets to be built.
+
+| Component | Notes |
+|---|---|
+| `GlassCard` | `surface.glass` with blur, `border.glass` and `radius.card`. The hero variant adds `glow.card`. |
+| `EnergyRing` | 150 px, 12 px stroke, gradient arc over `surface.track`. Shows the balance in Display XL with gradient text. Tap: Show the working. |
+| `StatLine` | Muted label, then a Display M value with a muted unit. A dotted underline and an info icon mean you can tap for Show the working. |
+| `MacroBar` | 8 px gradient bar with a 2 px target tick |
+| `MetricTile` | `radius.tile`. Label, value and a muted note: trend, source or sync time. |
+| `CoachCard` | A gradient badge with a spark icon, the COACH label and body text |
+| `TypeOrTalkBar` | A 54 px pill input with a 44 px gradient mic button that has `glow.action` |
+| `ListeningPanel` | A glass card with the LISTENING label, a gradient waveform, the live transcript and a 56 px stop button |
+| `ConfirmCard` | A gradient check or plus badge, a title, an Undo pill, details and macro chips. Library matches carry an outlined "From your library" chip. |
+| `QuickAnswers` | 40 px pill buttons for clarifying questions |
+| `Segmented` | Pill group; the active segment has a gradient fill with `text.onGradient` |
+| `LegendChip` | A toggle chip with a line-style sample, using `aria-pressed` semantics |
+| `BottomNav` | Today, Log, Train, Trends, Coach. The active tab uses `text.primary`, 600 weight, and an 18 × 3 gradient bar under it. |
+| `DayHeader` | Weekday label, Display L date, and back and forward day buttons |
+
+---
+
+## 7. Icons
+
+- 24 px outline icons with a 2 px stroke and rounded ends and joins, coloured with the current text colour.
+- Nav icons: Today (sun), Log (speech bubble), Train (dumbbell), Trends (rising line), Coach (spark).
+- No emoji in the interface.
+
+---
+
+## 8. Still to design (rest of M1)
+
+These screens are designed in this style before or alongside their milestones:
+
+- Train
+- Coach
+- Your coach: the context viewer and editor, plus the guided interview
+- Onboarding
+- The Show the working sheet
+- History, undo and revert
+- Settings
+- The app icon
