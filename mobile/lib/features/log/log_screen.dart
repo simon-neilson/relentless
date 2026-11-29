@@ -22,10 +22,14 @@ import 'entry_sheet.dart';
 import 'favourites.dart';
 import 'log_chat.dart';
 import 'log_date.dart';
+import 'log_features.dart';
 import 'log_navigation.dart';
 import 'log_settings.dart';
 import 'question_card.dart';
+import 'speech.dart';
 import 'undo.dart';
+import 'voice_session.dart';
+import 'voice_widgets.dart';
 
 /// The Log tab: a chat with the coach (§7.4 Log, FR-NLI-01, FR-NLI-03,
 /// FR-NLI-06). Say what you had or did, for today or any day the date chip
@@ -40,7 +44,13 @@ class LogScreen extends ConsumerStatefulWidget {
 
 class _LogScreenState extends ConsumerState<LogScreen> {
   final _text = TextEditingController();
+  final _textFocus = FocusNode();
   late final StreamSubscription<LogSignal> _signals;
+  late final _voice = VoiceSession(
+    recogniser: ref.read(speechRecogniserProvider),
+    pause: () => Duration(milliseconds: _settings.voicePauseMs),
+    onHeard: _heard,
+  );
 
   LogChatController get _chat => ref.read(logChatProvider.notifier);
 
@@ -53,6 +63,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   @override
   void dispose() {
     _signals.cancel();
+    unawaited(_voice.cancel());
+    _voice.dispose();
+    _textFocus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -81,6 +94,22 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     if (text.trim().isEmpty || ref.read(logChatProvider).sending) return;
     _text.clear();
     unawaited(_chat.send(text));
+  }
+
+  /// What was said: sent straight away, or put in the composer to edit
+  /// first when `voice.autoSend` is off (FR-NLI-07).
+  void _heard(String words) {
+    if (!mounted) return;
+    if (_settings.voiceAutoSend && !ref.read(logChatProvider).sending) {
+      unawaited(HapticFeedback.selectionClick());
+      _send(words);
+      return;
+    }
+    _text.value = TextEditingValue(
+      text: words,
+      selection: TextSelection.collapsed(offset: words.length),
+    );
+    _textFocus.requestFocus();
   }
 
   Future<void> _pickDay() async {
@@ -142,8 +171,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         children: [
           const _Header(),
           Expanded(child: _body(l10n, chat)),
+          if (LogFeatures.voice) ListeningPanel(session: _voice),
           Composer(
             controller: _text,
+            focusNode: _textFocus,
+            mic: LogFeatures.voice ? MicButton(session: _voice) : null,
             dayLabel: dayLabel(l10n, day, today),
             backDated: day != today,
             onPickDay: _pickDay,

@@ -1271,4 +1271,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logActionRestored => 'Restore';
+
+  @override
+  String get logVoiceStart => 'Talk';
+
+  @override
+  String get logVoiceStop => 'Stop listening';
+
+  @override
+  String get logListening => 'Listening';
+
+  @override
+  String get logListeningHint => 'Go ahead, I\'m listening';
+
+  @override
+  String get logVoiceUnavailable =>
+      'Relentless needs the microphone to hear you. Allow it in your phone\'s settings, or type instead.';
+
+  @override
+  String get logVoiceFailed =>
+      'I didn\'t catch that. Try again, or type instead.';
 }

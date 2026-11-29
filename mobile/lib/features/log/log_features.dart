@@ -8,4 +8,7 @@ abstract final class LogFeatures {
   /// for the whole TurnResult as JSON.
   // INTEGRATION(M4): read the SSE stream into the same events.
   static const streaming = false;
+
+  /// The mic in the composer: hold or tap to talk (FR-NLI-07).
+  static const voice = true;
 }

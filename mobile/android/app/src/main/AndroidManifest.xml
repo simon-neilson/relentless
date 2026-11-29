@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Talking to log (FR-NLI-07). Recognised on the phone; the audio never leaves it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Health Connect: read only, for the data types in SPEC §4.14 (lib/features/health_connect/
          probe_types.dart). Nutrition is left out: food comes from the app. -->
@@ -122,6 +124,10 @@
         <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
+        <!-- The phone's speech recogniser, for talking to log (FR-NLI-07). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

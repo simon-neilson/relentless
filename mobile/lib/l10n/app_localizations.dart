@@ -2319,6 +2319,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore'**
   String get logActionRestored;
+
+  /// No description provided for @logVoiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk'**
+  String get logVoiceStart;
+
+  /// No description provided for @logVoiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening'**
+  String get logVoiceStop;
+
+  /// No description provided for @logListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get logListening;
+
+  /// No description provided for @logListeningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go ahead, I\'m listening'**
+  String get logListeningHint;
+
+  /// No description provided for @logVoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless needs the microphone to hear you. Allow it in your phone\'s settings, or type instead.'**
+  String get logVoiceUnavailable;
+
+  /// No description provided for @logVoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'I didn\'t catch that. Try again, or type instead.'**
+  String get logVoiceFailed;
 }
 
 class _AppLocalizationsDelegate
