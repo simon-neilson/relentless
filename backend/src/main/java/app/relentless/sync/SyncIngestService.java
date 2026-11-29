@@ -504,12 +504,13 @@ public class SyncIngestService {
             batch.create(exercise, id -> pointExercise(ref, ACTIVITY_ENTRY, id, RefLink.OWN, record));
             batch.created++;
             // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
-            if (exercise.activeKcal() != null) {
+            Double activeKcal = exercise.activeKcal();
+            if (activeKcal != null) {
                 library.observeMatching(
                         batch.userId,
                         LoggedEntries.exerciseName(exercise),
                         LoggedEntries.activityType(exercise.exerciseType()),
-                        BigDecimal.valueOf(exercise.activeKcal()),
+                        BigDecimal.valueOf(activeKcal),
                         BigDecimal.valueOf(exercise.durationMinutes()),
                         true);
             }
