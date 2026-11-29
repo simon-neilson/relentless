@@ -106,3 +106,7 @@ relentless:
     api-key: ${ANTHROPIC_API_KEY:}
     timeout: 60s
     max-retries: 2
+
+  training:
+    # Imports use Sonnet (SPEC D5).
+    proposal-model: claude-sonnet-5-5
