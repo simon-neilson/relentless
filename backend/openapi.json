@@ -6466,7 +6466,7 @@
         ]
       },
       "post": {
-        "description": "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import.",
+        "description": "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import, with the same 200, so a client needs only one success status.",
         "operationId": "uploadImport",
         "requestBody": {
           "content": {
@@ -6495,17 +6495,7 @@
                 }
               }
             },
-            "description": "The import made when the same file was uploaded before"
-          },
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ImportView"
-                }
-              }
-            },
-            "description": "A new import"
+            "description": "OK"
           }
         },
         "summary": "Upload a CSV, XLSX or text file to import",
