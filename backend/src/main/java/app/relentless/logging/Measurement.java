@@ -1,0 +1,138 @@
+package app.relentless.logging;
+
+import app.relentless.common.persistence.AbstractEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+/**
+ * A measured value (FR-MEAS-01 to FR-MEAS-05). Values of a sensitive type are encrypted: {@code
+ * valueText} holds the ciphertext and the numbers are null.
+ */
+@Entity
+@Table(name = "measurement")
+class Measurement extends AbstractEntity {
+
+    /** Everything about the value that the history keeps, as stored (FR-HIST-01). */
+    record State(
+            UUID typeId,
+            int definitionVersion,
+            LocalDate occurredOn,
+            Instant occurredAt,
+            BigDecimal valueNum,
+            BigDecimal valueNum2,
+            String valueText,
+            boolean valueEncrypted,
+            String note,
+            EntrySource source,
+            String sourceApp,
+            String sourceDevice,
+            UUID conversationId,
+            Instant deletedAt) {
+
+        State {
+            valueNum = Numbers.scale(valueNum, 3);
+            valueNum2 = Numbers.scale(valueNum2, 3);
+        }
+    }
+
+    @Column(nullable = false)
+    private UUID userId;
+
+    @Column(nullable = false)
+    private UUID typeId;
+
+    @Column(nullable = false)
+    private int definitionVersion;
+
+    @Column(nullable = false)
+    private LocalDate occurredOn;
+
+    private Instant occurredAt;
+    private BigDecimal valueNum;
+    private BigDecimal valueNum2;
+    private String valueText;
+
+    @Column(nullable = false)
+    private boolean valueEncrypted;
+
+    private String note;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EntrySource source;
+
+    private String sourceApp;
+    private String sourceDevice;
+    private UUID conversationId;
+    private Instant deletedAt;
+
+    protected Measurement() {}
+
+    Measurement(UUID id, UUID userId, State state) {
+        super(id);
+        this.userId = userId;
+        apply(state);
+    }
+
+    State state() {
+        return new State(
+                typeId,
+                definitionVersion,
+                occurredOn,
+                occurredAt,
+                valueNum,
+                valueNum2,
+                valueText,
+                valueEncrypted,
+                note,
+                source,
+                sourceApp,
+                sourceDevice,
+                conversationId,
+                deletedAt);
+    }
+
+    void apply(State s) {
+        typeId = s.typeId();
+        definitionVersion = s.definitionVersion();
+        occurredOn = s.occurredOn();
+        occurredAt = s.occurredAt();
+        valueNum = s.valueNum();
+        valueNum2 = s.valueNum2();
+        valueText = s.valueText();
+        valueEncrypted = s.valueEncrypted();
+        note = s.note();
+        source = s.source();
+        sourceApp = s.sourceApp();
+        sourceDevice = s.sourceDevice();
+        conversationId = s.conversationId();
+        deletedAt = s.deletedAt();
+    }
+
+    UUID getUserId() {
+        return userId;
+    }
+
+    UUID getTypeId() {
+        return typeId;
+    }
+
+    boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    void markDeleted(Instant at) {
+        deletedAt = at;
+    }
+
+    void restore() {
+        deletedAt = null;
+    }
+}

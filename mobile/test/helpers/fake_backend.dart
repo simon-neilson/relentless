@@ -60,6 +60,7 @@ class FakeBackend implements HttpClientAdapter {
     sections.forEach(_serveSection);
     handlers.addAll({
       'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
+      'GET /api/v1/context/coverage': (_) => json(200, _coverage()),
       'POST /api/v1/context/sections': (request) {
         final section = <String, Object?>{
           'id':
@@ -230,8 +231,207 @@ class FakeBackend implements HttpClientAdapter {
     };
   }
 
-  /// Answers the requests about one section: change, history, restore, delete.
+  /// Starter checklists by section type (SPEC Appendix A): key, label,
+  /// importance. Goals & phases has its whole list; the others their first
+  /// items, which is plenty for tests.
+  static const _checklists = {
+    'profile': [
+      ('age_sex_height', 'Age, sex, height', 'CORE'),
+      ('current_weight', "Current weight, and how it's measured", 'CORE'),
+      ('training_history', 'Training history', 'USEFUL'),
+    ],
+    'goals_phases': [
+      ('primary_goal', 'Primary goal, and why it matters', 'CORE'),
+      (
+        'measurable_targets',
+        'Measurable targets (body and performance)',
+        'CORE',
+      ),
+      ('target_dates', 'Target dates', 'CORE'),
+      ('success_definition', 'What success looks like', 'CORE'),
+      ('phases', 'Phases, and what each prioritises', 'USEFUL'),
+      ('secondary_goals', 'Secondary goals', 'USEFUL'),
+      (
+        'non_negotiables',
+        "Non-negotiables: things you won't give up",
+        'USEFUL',
+      ),
+    ],
+    'health_medical': [
+      ('conditions', 'Diagnosed conditions', 'CORE'),
+      ('medications', 'Medications (name, dose, timing)', 'CORE'),
+    ],
+    'training': [
+      ('program_structure', 'Program structure', 'CORE'),
+      ('equipment', 'Equipment and gym access', 'USEFUL'),
+    ],
+    'nutrition': [
+      ('energy_approach', 'Energy approach', 'CORE'),
+      ('protein_target', 'Protein target', 'CORE'),
+    ],
+    'lifestyle_social': [
+      ('alcohol', 'Approach to alcohol', 'CORE'),
+      ('sleep_targets', 'Sleep targets', 'USEFUL'),
+    ],
+    'events': [
+      (
+        'events_dates',
+        'Upcoming or recent travel, illness or holidays, with dates',
+        'CORE',
+      ),
+      ('event_treatment', 'How each one should be treated', 'CORE'),
+    ],
+    'coach_persona': [
+      ('voice_tone', 'Voice and tone', 'CORE'),
+      ('directness', 'Directness', 'CORE'),
+    ],
+    'logging_style': [
+      ('clarifying_questions', 'How many clarifying questions', 'CORE'),
+      ('default_assumptions', 'Default assumptions', 'CORE'),
+    ],
+    'reports': [
+      ('daily_briefing', 'Daily briefing: contents and order', 'CORE'),
+      ('format_length', 'Format and length', 'USEFUL'),
+    ],
+  };
+
+  /// Each section's checklist items by section id, as the coverage endpoint
+  /// returns them: the defaults of its type, then any the user added. Tests
+  /// can set a `status` or `note` directly.
+  final checklists = <String, List<Map<String, Object?>>>{};
+
+  /// Ids of the sections that are due for review (FR-CTX-07).
+  final staleSections = <String>{};
+
+  List<Map<String, Object?>> _checklistOf(Map<String, Object?> section) =>
+      checklists.putIfAbsent(
+        section['id']! as String,
+        () => [
+          for (final (key, label, importance)
+              in _checklists[section['type']] ??
+                  const <(String, String, String)>[])
+            {
+              'key': key,
+              'label': label,
+              'hint': 'What to find out about ${label.toLowerCase()}.',
+              'importance': importance,
+              'reviewIntervalDays': null,
+              'status': 'NOT_COVERED',
+              'note': '',
+              'custom': false,
+            },
+        ],
+      );
+
+  /// A section's coverage, worked out as the backend does: core items weigh
+  /// 2, useful 1, a partial item earns half, not relevant ones are left out.
+  Map<String, Object?> _coverageOf(Map<String, Object?> section) {
+    final items = _checklistOf(section);
+    final (earned, possible) = _tally(items);
+    final core = [
+      for (final item in items)
+        if (item['importance'] == 'CORE' && item['status'] != 'NOT_RELEVANT')
+          item,
+    ];
+    return {
+      'sectionId': section['id'],
+      'type': section['type'],
+      'title': section['title'],
+      'sectionStatus': section['status'],
+      'percent': _percent(earned, possible),
+      'coreCovered': core.where((item) => item['status'] == 'COVERED').length,
+      'coreTotal': core.length,
+      'stale': staleSections.contains(section['id']),
+      'reviewIntervalDays': 90,
+      'sectionUpdatedAt': section['updatedAt'],
+      'items': items,
+    };
+  }
+
+  Map<String, Object?> _coverage() {
+    var earned = 0.0;
+    var possible = 0.0;
+    for (final section in sections) {
+      if (section['status'] == 'ARCHIVED') continue;
+      final (e, p) = _tally(_checklistOf(section));
+      earned += e;
+      possible += p;
+    }
+    return {
+      'overallPercent': _percent(earned, possible),
+      'sections': [for (final section in sections) _coverageOf(section)],
+    };
+  }
+
+  static (double, double) _tally(List<Map<String, Object?>> items) {
+    var earned = 0.0;
+    var possible = 0.0;
+    for (final item in items) {
+      final weight = item['importance'] == 'CORE' ? 2 : 1;
+      switch (item['status']) {
+        case 'NOT_RELEVANT':
+          continue;
+        case 'COVERED':
+          earned += weight;
+        case 'PARTIAL':
+          earned += weight / 2;
+      }
+      possible += weight;
+    }
+    return (earned, possible);
+  }
+
+  static int? _percent(double earned, double possible) =>
+      possible == 0 ? null : (100 * earned / possible + 1e-9).floor();
+
+  /// Answers the requests about one item of a section's checklist.
+  void _serveItem(Map<String, Object?> section, Map<String, Object?> item) {
+    final path =
+        '/api/v1/context/coverage/${section['id']}/items/${item['key']}';
+    handlers['PUT $path'] = (request) {
+      final body = request.body! as Map<String, Object?>;
+      final cleared = body['status'] == 'NOT_COVERED';
+      item.addAll({
+        'status': body['status'],
+        'note': cleared ? '' : ((body['note'] as String?) ?? '').trim(),
+      });
+      return json(200, _coverageOf(section));
+    };
+    handlers['DELETE $path'] = (_) {
+      if (item['custom'] != true) {
+        return problem(
+          409,
+          'A default item can be marked not relevant, not removed.',
+        );
+      }
+      _checklistOf(section).remove(item);
+      return json(200, _coverageOf(section));
+    };
+  }
+
+  /// Answers the requests about one section: change, history, restore, delete,
+  /// and its checklist.
   void _serveSection(Map<String, Object?> section) {
+    for (final item in _checklistOf(section)) {
+      _serveItem(section, item);
+    }
+    handlers['POST /api/v1/context/coverage/${section['id']}/items'] =
+        (request) {
+          final body = request.body! as Map<String, Object?>;
+          final item = <String, Object?>{
+            'key': 'own_${_checklistOf(section).length}',
+            'label': (body['label']! as String).trim(),
+            'hint': ((body['hint'] as String?) ?? '').trim(),
+            'importance': body['importance'],
+            'reviewIntervalDays': body['reviewIntervalDays'],
+            'status': 'NOT_COVERED',
+            'note': '',
+            'custom': true,
+          };
+          _checklistOf(section).add(item);
+          _serveItem(section, item);
+          return json(201, _coverageOf(section));
+        };
     final path = '/api/v1/context/sections/${section['id']}';
     handlers['PATCH $path'] = (request) => _changeSection(section, request);
     handlers['GET $path/versions'] = (_) =>

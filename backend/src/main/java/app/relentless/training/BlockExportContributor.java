@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 /** Exports every training block with its sessions (FR-DATA-01). */
 @Component
-@Order(61)
+@Order(71)
 class BlockExportContributor implements ExportContributor {
 
     private final BlockService blocks;

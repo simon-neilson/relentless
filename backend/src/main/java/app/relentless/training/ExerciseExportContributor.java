@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 /** Exports the exercise library, archived exercises included (FR-DATA-01). */
 @Component
-@Order(60)
+@Order(70)
 class ExerciseExportContributor implements ExportContributor {
 
     private final ExerciseService exercises;
