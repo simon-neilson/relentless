@@ -13,10 +13,12 @@ import 'splash_handover.dart';
 
 /// The animated splash on a cold start (NFR-UX-07, DESIGN.md §5).
 ///
-/// It picks up from Android's system splash, which shows the same `bg.base`
-/// background, so there's no cut. A blue bloom swells behind the mark, the ring
-/// draws itself with the brand gradient, and the mark and wordmark rise into
-/// place. After [TokenSplash.total] it hands over to [appStartupProvider]'s
+/// It picks up from Android's system splash, which shows the mark inside the
+/// ring's track at the centre of the same `bg.base` background
+/// (`res/drawable/ic_splash.xml`). The first frame here draws exactly that, so
+/// there's no cut. Then a blue bloom swells behind the mark, the ring draws
+/// itself round it with the brand gradient, and the wordmark rises into place.
+/// After [TokenSplash.total] it hands over to [appStartupProvider]'s
 /// destination, or as soon as that's ready if it takes longer. A tap skips the
 /// animation. With reduced motion on, it's a simple fade.
 class SplashScreen extends ConsumerStatefulWidget {
@@ -116,25 +118,36 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               fit: StackFit.expand,
               children: [
                 CustomPaint(painter: _BloomPainter(timeline.bloom.value)),
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox.square(
-                        key: _ringKey,
-                        dimension: 132,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            BrandRing(progress: timeline.ring.value),
-                            _Rise(timeline.mark, child: const BrandMark()),
-                          ],
+                // The ring sits at the centre of the screen, where the system
+                // splash drew it, with equal space above and below. The
+                // wordmark hangs under it.
+                Column(
+                  children: [
+                    const Spacer(),
+                    SizedBox.square(
+                      key: _ringKey,
+                      dimension: 132,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          BrandRing(progress: timeline.ring.value),
+                          const BrandMark(),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: TokenSpace.s28),
+                          child: _Rise(
+                            timeline.wordmark,
+                            child: const Wordmark(),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: TokenSpace.s28),
-                      _Rise(timeline.wordmark, child: const Wordmark()),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 if (timeline.sweep case final sweep?)
                   CustomPaint(painter: _SweepPainter(sweep.value)),
@@ -162,7 +175,6 @@ class _SplashTimeline {
       );
       bloom = fade.drive(Tween(begin: 0, end: _bloomRest));
       ring = kAlwaysCompleteAnimation;
-      mark = _RiseAnimation(fade, offset: 0);
       wordmark = _RiseAnimation(fade, offset: 0);
       sweep = null;
       return;
@@ -198,17 +210,6 @@ class _SplashTimeline {
         TokenMotion.ease,
       ),
     );
-    mark = _RiseAnimation(
-      CurvedAnimation(
-        parent: controller,
-        curve: _interval(
-          TokenSplash.markRiseStart,
-          TokenSplash.markRiseDuration,
-          TokenMotion.ease,
-        ),
-      ),
-      offset: TokenSplash.markRiseOffsetPx,
-    );
     wordmark = _RiseAnimation(
       CurvedAnimation(
         parent: controller,
@@ -231,7 +232,6 @@ class _SplashTimeline {
   static final Duration length = [
     TokenSplash.bloomStart + TokenSplash.bloomDuration,
     TokenSplash.ringDrawStart + TokenSplash.ringDrawDuration,
-    TokenSplash.markRiseStart + TokenSplash.markRiseDuration,
     TokenSplash.wordmarkRiseStart + TokenSplash.wordmarkRiseDuration,
     TokenSplash.sweepStart + TokenSplash.sweepDuration,
   ].reduce((a, b) => a > b ? a : b);
@@ -244,7 +244,6 @@ class _SplashTimeline {
 
   late final Animation<double> bloom;
   late final Animation<double> ring;
-  late final _RiseAnimation mark;
   late final _RiseAnimation wordmark;
 
   /// Null with reduced motion on.
