@@ -15,4 +15,8 @@ abstract final class LogFeatures {
   /// The day view and its history, from the date chip (FR-BACK-02,
   /// FR-HIST-02, FR-HIST-03).
   static const dayView = true;
+
+  /// Reviewing back-fill and import drafts day by day, from the Log tab's
+  /// menu (FR-BACK-03, FR-BACK-06).
+  static const drafts = true;
 }

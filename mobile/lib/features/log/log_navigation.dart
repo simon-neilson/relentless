@@ -27,8 +27,12 @@ void openCoachScreen(BuildContext context, CoachNavigation navigation) {
     'your_coach' => AppRoutes.yourCoach,
     'day' when LogFeatures.dayView => AppRoutes.logDay(date),
     'history' when LogFeatures.dayView => AppRoutes.logDayHistory(date),
-    // INTEGRATION(M4): drafts, library and measurement_types as their
-    // screens are built; exercise_history in M7, usage in M8.
+    'drafts' when LogFeatures.drafts => switch (navigation.params['id']) {
+      final id? => AppRoutes.logDraft(id),
+      null => AppRoutes.logDrafts,
+    },
+    // INTEGRATION(M4): library and measurement_types as their screens are
+    // built; exercise_history in M7, usage in M8.
     _ => null,
   };
   if (route != null) context.push(route);
