@@ -4,7 +4,7 @@ import 'package:relentless/features/stats/show_working.dart';
 
 import '../../helpers/app_harness.dart';
 
-/// Today (FR-TRD-01), against the design canvas's real figures.
+/// Today (FR-TRD-01), laid out like the design canvas, with made-up figures.
 void main() {
   final monday = DateTime(2026, 6, 15, 10);
 
@@ -38,8 +38,8 @@ void main() {
 
     expect(find.text('190 g of 160 g', findRichText: true), findsOneWidget);
     expect(find.text('114 g'), findsOneWidget);
-    expect(find.text('99.8 kg', findRichText: true), findsOneWidget);
-    expect(find.text('trend 100.3'), findsOneWidget);
+    expect(find.text('84.4 kg', findRichText: true), findsOneWidget);
+    expect(find.text('trend 84.6'), findsOneWidget);
     expect(find.text('11,000'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Kangaroo fillet, sweet potato mash'),

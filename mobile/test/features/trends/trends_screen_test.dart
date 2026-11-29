@@ -5,7 +5,7 @@ import 'package:relentless/features/trends/metric_screen.dart';
 
 import '../../helpers/app_harness.dart';
 
-/// Trends (FR-TRD-02 to FR-TRD-05), against the design canvas's real figures.
+/// Trends (FR-TRD-02 to FR-TRD-05), laid out like the design canvas, with made-up figures.
 void main() {
   Future<void> openTrends(WidgetTester tester) async {
     tester.usePhoneScreen();
@@ -22,9 +22,9 @@ void main() {
 
     expect(find.text('Body and energy'), findsOneWidget);
     expect(find.byType(BodyEnergyChart), findsOneWidget);
-    expect(find.text('100.9 kg', findRichText: true), findsOneWidget);
-    expect(find.text('−15.1 since 13 Dec'), findsOneWidget);
-    expect(find.text('95.7 cm', findRichText: true), findsOneWidget);
+    expect(find.text('84.6 kg', findRichText: true), findsOneWidget);
+    expect(find.text('−7.4 since 13 Dec'), findsOneWidget);
+    expect(find.text('89.7 cm', findRichText: true), findsOneWidget);
     expect(find.textContaining('Food logged on 71% of days'), findsOneWidget);
     expect(find.textContaining('◆ reconstructed'), findsOneWidget);
     expect(find.text('Leaning on your starting estimate'), findsOneWidget);

@@ -26,8 +26,8 @@ void main() {
     );
   });
 
-  // Today and Trends use the design canvas's real figures (FakeStats), on
-  // Monday 15 June as on the canvas.
+  // Today and Trends use FakeStats's made-up figures in the canvas's layout,
+  // on Monday 15 June as on the canvas.
   final monday = DateTime(2026, 6, 15, 10);
 
   testWidgets('today tab', skip: skipGoldens, (tester) async {

@@ -148,7 +148,7 @@ class FakeBackend implements HttpClientAdapter {
     stats.install(this);
   }
 
-  /// The engine's figures, from the design canvas's real data (FakeStats).
+  /// The engine's figures: made-up data in the design canvas's layout (FakeStats).
   final stats = FakeStats();
 
   /// The default section types (SPEC FR-CTX-02): type, title, what it covers.

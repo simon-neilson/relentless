@@ -71,13 +71,13 @@ class SheetSparseLoggingRegressionTest {
     }
 
     @Test
-    void trendWeightFollowsTheSheetsWeightAverage() {
+    void trendWeightFollowsTheFortnightlyWeightPoints() {
         Timeline timeline = model.run(fixture.inputs(), params, SheetFixture.LAST);
 
-        // The sheet's fortnightly weight_avg points (design canvas, Trends).
-        assertThat(timeline.on(SheetFixture.FIRST.plusDays(30)).trendWeight()).isCloseTo(113.3, within(1.5));
-        assertThat(timeline.on(LocalDate.of(2026, 4, 4)).trendWeight()).isCloseTo(104.45, within(1.2));
-        assertThat(timeline.on(SheetFixture.LAST).trendWeight()).isCloseTo(100.6, within(1.2));
+        // The fixture's fortnightly weight points.
+        assertThat(timeline.on(SheetFixture.FIRST.plusDays(30)).trendWeight()).isCloseTo(90.7, within(1.5));
+        assertThat(timeline.on(LocalDate.of(2026, 4, 4)).trendWeight()).isCloseTo(86.8, within(1.2));
+        assertThat(timeline.on(SheetFixture.LAST).trendWeight()).isCloseTo(84.4, within(1.2));
     }
 
     private static Collection<DayResult> augustDays(Timeline timeline) {

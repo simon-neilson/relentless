@@ -2,27 +2,27 @@ import 'dart:math' as math;
 
 import 'fake_backend.dart';
 
-/// The engine's answers for the fake backend, built from the real figures on
-/// the design canvas (row A, Today and Trends): the old sheet's fortnightly
+/// The engine's answers for the fake backend, laid out like the design
+/// canvas (row A, Today and Trends) but with made-up figures: fortnightly
 /// weight, waist, deficit and Estimated BMR from 13 Dec 2025 to 8 Aug 2026,
 /// spread over days. Logging thins out from June, and 8–15 Feb is a
 /// reconstructed trip, so coverage and markers have something to show.
 class FakeStats {
   static const _weight = [
-    116, 114.15, 112.5, 110.3, 107.15, 105.63, 105.26, 104.45, 102.32, //
-    103.36, 101.81, 101.77, 101.02, 100.29, 99.97, 100.46, 100.1, 100.88,
+    92.0, 91.2, 90.1, 89.4, 88.2, 87.9, 87.1, 86.8, 86.0, //
+    86.4, 85.5, 85.2, 84.9, 84.3, 84.1, 84.5, 84.2, 84.6,
   ];
   static const _waist = [
-    117, 115.2, 111.94, 109.55, 105.55, 104.8, 103.68, 101.99, 99.32, //
-    97.9, 96.77, 95.49, 95.05, 94.76, 94.78, 95.43, 95.01, 95.73,
+    98.0, 97.1, 95.8, 95.0, 93.9, 93.4, 92.6, 92.0, 91.1, //
+    90.7, 90.2, 89.6, 89.3, 89.0, 89.1, 89.5, 89.2, 89.7,
   ];
   static const _deficit = [
-    -775, -870, -1009, -1121, -1432, -777, -868, -525, -554, //
-    -316, -11, -627, -127, -169, 78, -372, -159, 150,
+    -650, -720, -810, -560, -900, -610, -700, -480, -520, //
+    -300, -90, -540, -200, -260, 40, -310, -120, 110,
   ];
   static const _bmr = [
-    2200, 2236, 2048, 2055, 2316, 2574, 1888, 1258, 2014, //
-    1267, 1781, 1475, 1489, 1897, 1948, 1607, 1484, 1012,
+    2050, 2110, 1990, 2080, 2150, 2240, 1930, 1420, 1960, //
+    1380, 1720, 1510, 1540, 1820, 1870, 1590, 1450, 1050,
   ];
 
   static final first = DateTime(2025, 12, 13);
@@ -57,8 +57,8 @@ class FakeStats {
     'out': 3006,
     'balance': -1052,
     'balanceSmoothed': -780,
-    'weight': {'value': 99.8, 'readOn': date, 'trend': 100.3, 'unit': 'kg'},
-    'waist': {'value': 94.4, 'readOn': date, 'trend': 94.8, 'unit': 'cm'},
+    'weight': {'value': 84.4, 'readOn': date, 'trend': 84.6, 'unit': 'kg'},
+    'waist': {'value': 89.4, 'readOn': date, 'trend': 89.6, 'unit': 'cm'},
     'steps': 11000,
     'targets': [
       {
@@ -182,7 +182,7 @@ class FakeStats {
         'intake': 2625,
         'active': 835,
         'weighIn': null,
-        'trend': 100.4,
+        'trend': 84.7,
         'weight': 1,
         'counted': true,
         'source': '100% estimated',
@@ -193,8 +193,8 @@ class FakeStats {
         'value': null,
         'intake': null,
         'active': 1083,
-        'weighIn': 100.9,
-        'trend': 100.4,
+        'weighIn': 85.0,
+        'trend': 84.7,
         'weight': 0,
         'counted': false,
         'source': 'nothing logged',
@@ -247,11 +247,11 @@ class FakeStats {
         'to': '2026-08-08',
         'days': 30,
       },
-      'latest': available ? 95.7 : null,
+      'latest': available ? 89.7 : null,
       'change': available ? 0.6 : null,
       'slopePerWeek': available ? 0.14 : null,
-      'lowest': available ? 94.76 : null,
-      'highest': available ? 95.73 : null,
+      'lowest': available ? 89.0 : null,
+      'highest': available ? 89.7 : null,
       'coverage': available ? 0.14 : 0,
       'provenanceMix': {
         'precise': available ? 1 : 0,
