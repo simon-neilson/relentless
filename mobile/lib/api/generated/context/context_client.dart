@@ -9,6 +9,7 @@ import 'models/add_coverage_item_request.dart'
     show AddCoverageItemRequest;
 import 'models/coverage_response.dart' as models show CoverageResponse;
 import 'models/create_section_request.dart' as models show CreateSectionRequest;
+import 'models/refresh_response.dart' as models show RefreshResponse;
 import 'models/section.dart' as models show Section;
 import 'models/section_coverage.dart' as models show SectionCoverage;
 import 'models/section_versions_response.dart'
@@ -202,6 +203,41 @@ class ContextClient {
       cancelToken: cancelToken,
     );
     return models.SectionCoverage.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Parts of your context worth bringing up to date
+  ///
+  /// Active sections past their review interval, goal dates that have passed, events that have ended and target dates that have gone by (FR-CTX-07).
+  Future<models.RefreshResponse> getContextRefresh({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/context/refresh",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.RefreshResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }
