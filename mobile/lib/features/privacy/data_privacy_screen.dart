@@ -1,0 +1,350 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/error_message.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/screen_background.dart';
+import '../../ui/section_label.dart';
+import '../auth/password_field.dart';
+import '../auth/session.dart';
+import '../consent/consent_copy.dart';
+import '../consent/consent_screen.dart';
+import '../consent/consents_complete.dart';
+import 'share_file.dart';
+
+/// Data & privacy, from Profile (SPEC §9.4, §9.6): the consents on record, with
+/// the two that can be withdrawn (FR-DATA-04); an export of everything
+/// (FR-DATA-01); and deleting the account (FR-DATA-03).
+class DataPrivacyScreen extends ConsumerStatefulWidget {
+  const DataPrivacyScreen({super.key});
+
+  @override
+  ConsumerState<DataPrivacyScreen> createState() => _DataPrivacyScreenState();
+}
+
+class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
+  static final _shownDate = DateFormat('d MMM yyyy');
+  static final _fileDate = DateFormat('yyyy-MM-dd');
+
+  bool _exporting = false;
+
+  /// Runs a change, and says why in a snackbar if it fails.
+  Future<void> _attempt(Future<void> Function() change) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await change();
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
+  /// Grants or withdraws one consent, once the user confirms in a dialog.
+  Future<void> _decide(
+    ConsentStatus consent,
+    ConsentDecisionAction action, {
+    required String title,
+    required String body,
+    required String confirm,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(AppLocalizations.of(context).privacyCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await _attempt(() async {
+      final response = await ref
+          .read(apiProvider)
+          .consents
+          .postMeConsents(
+            body: RecordConsentsRequest(
+              decisions: [
+                ConsentDecision(
+                  kind: ConsentDecisionKind.fromJson(consent.kind!.toJson()),
+                  action: action,
+                  version: action == ConsentDecisionAction.grant
+                      ? consent.currentVersion
+                      : null,
+                ),
+              ],
+            ),
+          );
+      ref.invalidate(consentsProvider);
+      // Without health-data consent the router goes back to the consent
+      // screen. Without AI processing the app carries on (FR-DATA-04).
+      await ref.read(consentsCompleteProvider.notifier).update(response);
+    });
+  }
+
+  Future<void> _withdraw(ConsentStatus consent) {
+    final l10n = AppLocalizations.of(context);
+    final ai = consent.kind == ConsentStatusKind.aiProcessing;
+    return _decide(
+      consent,
+      ConsentDecisionAction.withdraw,
+      title: ai ? l10n.privacyWithdrawAiTitle : l10n.privacyWithdrawHealthTitle,
+      body: ai ? l10n.privacyWithdrawAiBody : l10n.privacyWithdrawHealthBody,
+      confirm: l10n.privacyWithdraw,
+    );
+  }
+
+  /// Agreeing again shows what's being agreed to, as the consent screen does.
+  Future<void> _agreeAgain(ConsentStatus consent) {
+    final l10n = AppLocalizations.of(context);
+    return _decide(
+      consent,
+      ConsentDecisionAction.grant,
+      title: consent.kind!.title(l10n),
+      body: consent.kind!.body(l10n),
+      confirm: l10n.privacyAgree,
+    );
+  }
+
+  Future<void> _export() async {
+    setState(() => _exporting = true);
+    await _attempt(() async {
+      final bundle = await ref.read(apiProvider).privacy.postMeExport();
+      final exportedAt = bundle.exportedAt ?? DateTime.now();
+      await ref.read(shareFileProvider)(
+        name: 'relentless-export-${_fileDate.format(exportedAt)}.json',
+        mimeType: 'application/json',
+        bytes: utf8.encode(
+          const JsonEncoder.withIndent('  ').convert(bundle.toJson()),
+        ),
+      );
+    });
+    if (mounted) setState(() => _exporting = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final consents = ref.watch(consentsProvider);
+    const gap = SizedBox(height: TokenLayout.cardGap);
+
+    return ScreenBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: context.pop,
+          ),
+          title: Text(l10n.profileDataPrivacy),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            TokenLayout.screenPaddingX,
+            TokenSpace.s8,
+            TokenLayout.screenPaddingX,
+            TokenSpace.s24,
+          ),
+          children: [
+            SectionLabel(l10n.privacyConsentsHeading),
+            gap,
+            ...switch (consents) {
+              // The list stays up while it reloads after a change.
+              AsyncValue(value: final response?) => [
+                GlassCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (final (index, consent)
+                          in (response.consents ?? const []).indexed) ...[
+                        if (index > 0) const Divider(height: 1),
+                        _consentRow(l10n, consent),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              AsyncError(:final error) => [
+                ErrorMessage(ApiProblem.from(error).message(l10n)),
+                TextButton(
+                  onPressed: () => ref.invalidate(consentsProvider),
+                  child: Text(l10n.tryAgain),
+                ),
+              ],
+              _ => [const Center(child: CircularProgressIndicator())],
+            },
+            const SizedBox(height: TokenSpace.s24),
+            SectionLabel(l10n.privacyYourDataHeading),
+            gap,
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(LucideIcons.download),
+                    title: Text(l10n.privacyExport),
+                    subtitle: Text(l10n.privacyExportBody),
+                    trailing: _exporting
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : null,
+                    onTap: _exporting ? null : _export,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(LucideIcons.trash2),
+                    title: Text(l10n.privacyDelete),
+                    subtitle: Text(l10n.privacyDeleteBody),
+                    iconColor: TokenColors.statusError,
+                    textColor: TokenColors.statusError,
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const _DeleteAccountDialog(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _consentRow(AppLocalizations l10n, ConsentStatus consent) {
+    final status = switch (consent) {
+      ConsentStatus(current: true, :final grantedAt?) =>
+        l10n.privacyConsentAgreed(
+          consent.grantedVersion ?? consent.currentVersion ?? 1,
+          _shownDate.format(grantedAt.toLocal()),
+        ),
+      ConsentStatus(:final withdrawnAt?) => l10n.privacyConsentWithdrawn(
+        _shownDate.format(withdrawnAt.toLocal()),
+      ),
+      _ => l10n.privacyConsentNotAgreed,
+    };
+    final withdrawable = ConsentRules.withdrawable.contains(consent.kind);
+
+    return ListTile(
+      title: Text(consent.kind!.title(l10n)),
+      subtitle: Text(status),
+      trailing: switch (consent.current) {
+        _ when !withdrawable => null,
+        true => TextButton(
+          onPressed: () => _withdraw(consent),
+          child: Text(l10n.privacyWithdraw),
+        ),
+        _ => TextButton(
+          onPressed: () => _agreeAgain(consent),
+          child: Text(l10n.privacyAgreeAgain),
+        ),
+      },
+    );
+  }
+}
+
+/// Deleting the account takes the password again (FR-DATA-03). Afterwards the
+/// phone forgets the session, and the router goes to sign-in.
+class _DeleteAccountDialog extends ConsumerStatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  ConsumerState<_DeleteAccountDialog> createState() =>
+      _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  ApiProblem? _problem;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (_password.text.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    try {
+      await ref
+          .read(apiProvider)
+          .privacy
+          .deleteMe(body: DeleteAccountRequest(password: _password.text));
+      if (mounted) Navigator.pop(context);
+      await ref.read(sessionProvider.notifier).accountDeleted();
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _problem = ApiProblem.from(error);
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.privacyDeleteTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.privacyDeleteWarning),
+            const SizedBox(height: TokenSpace.s16),
+            PasswordField(
+              controller: _password,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _delete(),
+            ),
+            if (_problem case final problem?) ...[
+              const SizedBox(height: TokenSpace.s12),
+              ErrorMessage(problem.message(l10n)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(l10n.privacyCancel),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: TokenColors.statusError),
+          onPressed: _busy ? null : _delete,
+          child: Text(l10n.privacyDeleteConfirm),
+        ),
+      ],
+    );
+  }
+}

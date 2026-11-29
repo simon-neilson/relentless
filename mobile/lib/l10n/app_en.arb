@@ -52,6 +52,37 @@
   "profileDataPrivacy": "Data & privacy",
   "profileUsage": "Usage",
   "profileYourDetails": "Your details",
+  "privacyConsentsHeading": "Your consents",
+  "privacyConsentAgreed": "Version {version} · agreed {date}",
+  "@privacyConsentAgreed": {
+    "placeholders": {
+      "version": {"type": "int"},
+      "date": {"type": "String"}
+    }
+  },
+  "privacyConsentWithdrawn": "Withdrawn {date}",
+  "@privacyConsentWithdrawn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "privacyConsentNotAgreed": "Not agreed",
+  "privacyWithdraw": "Withdraw",
+  "privacyAgreeAgain": "Agree again",
+  "privacyAgree": "Agree",
+  "privacyCancel": "Cancel",
+  "privacyWithdrawAiTitle": "Stop AI coaching?",
+  "privacyWithdrawAiBody": "Relentless will stop sending anything to Anthropic, so your coach and the other AI features stop. Logging by hand and your charts keep working. You can agree again here at any time.",
+  "privacyWithdrawHealthTitle": "Stop storing health information?",
+  "privacyWithdrawHealthBody": "Relentless can't work without storing what you log, so it will ask you to agree again before you can carry on. What's already stored stays until you delete your account.",
+  "privacyYourDataHeading": "Your data",
+  "privacyExport": "Export my data",
+  "privacyExportBody": "A copy of everything Relentless holds about you, as a JSON file to save or send.",
+  "privacyDelete": "Delete my account",
+  "privacyDeleteBody": "Removes your account and its data.",
+  "privacyDeleteTitle": "Delete your account?",
+  "privacyDeleteWarning": "This deletes your account and all of its data for good. It can't be undone. Export your data first if you want a copy.\n\nEnter your password to confirm.",
+  "privacyDeleteConfirm": "Delete account",
   "profileSetupTitle": "About you",
   "profileDetailsIntro": "Your coach uses these for its starting estimates. Leave out anything you'd rather not give: you can add or change it later in Profile.",
   "profileUnits": "Units",

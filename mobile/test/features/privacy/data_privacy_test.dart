@@ -1,0 +1,217 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:relentless/features/auth/sign_in_screen.dart';
+import 'package:relentless/features/consent/consent_screen.dart';
+import 'package:relentless/features/privacy/data_privacy_screen.dart';
+import 'package:relentless/features/privacy/share_file.dart';
+import 'package:relentless/features/shell/app_shell.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+
+const _postConsents = 'POST /api/v1/me/consents';
+
+void main() {
+  Future<FakeBackend> openDataPrivacy(
+    WidgetTester tester, {
+    FakeBackend? backend,
+    List<Override> overrides = const [],
+  }) async {
+    final fake = await tester.pumpApp(backend: backend, overrides: overrides);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Data & privacy'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DataPrivacyScreen), findsOneWidget);
+    return fake;
+  }
+
+  /// A backend whose user withdrew AI processing earlier.
+  FakeBackend withAiWithdrawn() {
+    final backend = FakeBackend();
+    backend.consents.last.addAll({
+      'withdrawnAt': '2026-11-20T01:00:00Z',
+      'current': false,
+    });
+    return backend;
+  }
+
+  Finder button(String label) => find.widgetWithText(TextButton, label);
+
+  Object? decisions(FakeRequest request) => (request.body! as Map)['decisions'];
+
+  group('consents (FR-DATA-04, SPEC §9.4)', () {
+    testWidgets('lists all four with the version and date agreed', (
+      tester,
+    ) async {
+      await openDataPrivacy(tester);
+
+      for (final title in [
+        'Terms of use',
+        'Privacy notice',
+        'Store my health information',
+        'Use AI coaching from Anthropic',
+      ]) {
+        expect(find.text(title), findsOneWidget);
+      }
+      expect(find.text('Version 1 · agreed 1 Nov 2026'), findsNWidgets(4));
+      // Only health data and AI processing can be withdrawn.
+      expect(button('Withdraw'), findsNWidgets(2));
+    });
+
+    testWidgets(
+      'withdrawing AI processing asks first, and the app carries on',
+      (tester) async {
+        final backend = await openDataPrivacy(tester);
+
+        await tester.tap(button('Withdraw').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Stop AI coaching?'), findsOneWidget);
+        await tester.tap(button('Cancel'));
+        await tester.pumpAndSettle();
+        expect(backend.sentTo(_postConsents), isEmpty);
+
+        await tester.tap(button('Withdraw').last);
+        await tester.pumpAndSettle();
+        // The dialog's own Withdraw button is the last one now.
+        await tester.tap(button('Withdraw').last);
+        await tester.pumpAndSettle();
+
+        expect(decisions(backend.sentTo(_postConsents).single), [
+          {'action': 'WITHDRAW', 'kind': 'AI_PROCESSING'},
+        ]);
+        expect(find.byType(DataPrivacyScreen), findsOneWidget);
+        expect(find.text('Withdrawn 29 Nov 2026'), findsOneWidget);
+      },
+    );
+
+    testWidgets('AI processing can be agreed to again, shown in full', (
+      tester,
+    ) async {
+      final backend = await openDataPrivacy(tester, backend: withAiWithdrawn());
+      expect(find.text('Withdrawn 20 Nov 2026'), findsOneWidget);
+
+      await tester.tap(button('Agree again'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('outside Australia'), findsOneWidget);
+      await tester.tap(button('Agree'));
+      await tester.pumpAndSettle();
+
+      expect(decisions(backend.sentTo(_postConsents).single), [
+        {'action': 'GRANT', 'kind': 'AI_PROCESSING', 'version': 1},
+      ]);
+      expect(find.text('Version 1 · agreed 29 Nov 2026'), findsOneWidget);
+    });
+
+    testWidgets('someone who withdrew AI processing still opens at Today', (
+      tester,
+    ) async {
+      await tester.pumpApp(backend: withAiWithdrawn());
+      await tester.skipSplash();
+
+      expect(find.byType(AppShell), findsOneWidget);
+    });
+
+    testWidgets(
+      'withdrawing health-data consent goes back to the consent screen',
+      (tester) async {
+        final backend = await openDataPrivacy(
+          tester,
+          backend: withAiWithdrawn(),
+        );
+
+        await tester.tap(button('Withdraw'));
+        await tester.pumpAndSettle();
+        expect(find.text('Stop storing health information?'), findsOneWidget);
+        await tester.tap(button('Withdraw').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(ConsentScreen), findsOneWidget);
+
+        // Agreeing again is enough: AI processing stays withdrawn.
+        await tester.tapText('Store my health information');
+        await tester.tapText('Agree and continue');
+
+        expect(find.byType(AppShell), findsOneWidget);
+        expect(decisions(backend.sentTo(_postConsents).last), [
+          {'action': 'GRANT', 'kind': 'HEALTH_DATA', 'version': 1},
+        ]);
+        expect(backend.consents.last['current'], isFalse);
+      },
+    );
+  });
+
+  testWidgets('export hands a JSON file to the share sheet (FR-DATA-01)', (
+    tester,
+  ) async {
+    final shared = <({String name, String mimeType, Uint8List bytes})>[];
+    await openDataPrivacy(
+      tester,
+      overrides: [
+        shareFileProvider.overrideWithValue(({
+          required name,
+          required mimeType,
+          required bytes,
+        }) async {
+          shared.add((name: name, mimeType: mimeType, bytes: bytes));
+        }),
+      ],
+    );
+
+    await tester.tapText('Export my data');
+
+    final file = shared.single;
+    expect(file.name, 'relentless-export-2026-11-29.json');
+    expect(file.mimeType, 'application/json');
+    final bundle = jsonDecode(utf8.decode(file.bytes)) as Map<String, Object?>;
+    expect(bundle['formatVersion'], 1);
+    expect(
+      (bundle['sections']! as Map).keys,
+      containsAll(['profile', 'consents']),
+    );
+  });
+
+  group('deleting the account (FR-DATA-03)', () {
+    testWidgets('takes the password, then signs out on this phone', (
+      tester,
+    ) async {
+      final backend = await openDataPrivacy(tester);
+
+      await tester.tapText('Delete my account');
+      expect(find.text('Delete your account?'), findsOneWidget);
+
+      await tester.enterText(find.bySemanticsLabel('Password'), 'not-it');
+      await tester.tap(button('Delete account'));
+      await tester.pumpAndSettle();
+      expect(find.text('The password is incorrect.'), findsOneWidget);
+
+      await tester.enterText(
+        find.bySemanticsLabel('Password'),
+        FakeBackend.goodPassword,
+      );
+      await tester.tap(button('Delete account'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(await const FlutterSecureStorage().read(key: 'auth.tokens'), null);
+      // The tokens went with the account, so there's nothing to revoke.
+      expect(backend.sentTo('POST /api/v1/auth/logout'), isEmpty);
+    });
+
+    testWidgets('does nothing when cancelled', (tester) async {
+      final backend = await openDataPrivacy(tester);
+
+      await tester.tapText('Delete my account');
+      await tester.tap(button('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DataPrivacyScreen), findsOneWidget);
+      expect(backend.sentTo('DELETE /api/v1/me'), isEmpty);
+    });
+  });
+}

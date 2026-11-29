@@ -12,17 +12,26 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
 import '../auth/session.dart';
+import 'consent_copy.dart';
 import 'consents_complete.dart';
 
 /// The user's consents as the server has them.
+///
+/// Riverpod would retry a failure by itself for about 40 seconds, showing a
+/// spinner all the while. The screens have a Try again button instead.
 final consentsProvider = FutureProvider.autoDispose<ConsentsResponse>(
   (ref) => ref.watch(apiProvider).consents.getMeConsents(),
+  retry: (_, _) => null,
 );
 
 /// First-run consent (FR-ACC-03, SPEC §9.4): the terms, the privacy notice,
 /// storing health information, and AI processing by Anthropic outside
 /// Australia. Each is a separate, explicit opt-in, unticked to start with.
 /// The app goes on only once all four are current.
+///
+/// It comes back when a consent lapses: a document has a new version, or the
+/// user withdrew health-data consent in Data & privacy. Someone who withdrew
+/// AI processing there may leave it unticked (FR-DATA-04).
 class ConsentScreen extends ConsumerStatefulWidget {
   const ConsentScreen({super.key});
 
@@ -48,7 +57,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
             body: RecordConsentsRequest(
               decisions: [
                 for (final consent in consents)
-                  if (consent.current != true)
+                  if (_ticked.contains(consent.kind))
                     ConsentDecision(
                       kind: ConsentDecisionKind.fromJson(
                         consent.kind!.toJson(),
@@ -60,9 +69,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
             ),
           );
       // The router moves on when this becomes true.
-      await ref
-          .read(consentsCompleteProvider.notifier)
-          .set(complete: response.complete ?? false);
+      await ref.read(consentsCompleteProvider.notifier).update(response);
     } on Object catch (error) {
       if (mounted) setState(() => _problem = ApiProblem.from(error));
     } finally {
@@ -105,7 +112,11 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   List<Widget> _form(AppLocalizations l10n, List<ConsentStatus> consents) {
     bool agreed(ConsentStatus consent) =>
         consent.current == true || _ticked.contains(consent.kind);
-    final allAgreed = consents.isNotEmpty && consents.every(agreed);
+    final allAgreed =
+        consents.isNotEmpty &&
+        consents.every(
+          (consent) => agreed(consent) || ConsentRules.isAiOptOut(consent),
+        );
 
     return [
       for (final consent in consents) ...[
@@ -121,13 +132,13 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                         : _ticked.remove(consent.kind);
                   }),
             controlAffinity: ListTileControlAffinity.leading,
-            title: Text(_title(l10n, consent.kind!), style: TokenText.title),
+            title: Text(consent.kind!.title(l10n), style: TokenText.title),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: TokenSpace.s4),
                 Text(
-                  _body(l10n, consent.kind!),
+                  consent.kind!.body(l10n),
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
                 if (consent.kind
@@ -157,19 +168,4 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
       const SizedBox(height: TokenSpace.s8),
     ];
   }
-
-  String _title(AppLocalizations l10n, ConsentStatusKind kind) =>
-      switch (kind) {
-        ConsentStatusKind.terms => l10n.consentTermsTitle,
-        ConsentStatusKind.privacy => l10n.consentPrivacyTitle,
-        ConsentStatusKind.healthData => l10n.consentHealthTitle,
-        ConsentStatusKind.aiProcessing => l10n.consentAiTitle,
-      };
-
-  String _body(AppLocalizations l10n, ConsentStatusKind kind) => switch (kind) {
-    ConsentStatusKind.terms => l10n.consentTermsBody,
-    ConsentStatusKind.privacy => l10n.consentPrivacyBody,
-    ConsentStatusKind.healthData => l10n.consentHealthBody,
-    ConsentStatusKind.aiProcessing => l10n.consentAiBody,
-  };
 }

@@ -12,7 +12,17 @@ class FakeBackend implements HttpClientAdapter {
     bool lockEnabled = false,
     int lockTimeoutMinutes = 0,
   }) {
-    _consentsComplete = consentsComplete;
+    consents = [
+      for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
+        {
+          'kind': kind,
+          'currentVersion': 1,
+          'grantedVersion': consentsComplete ? 1 : null,
+          'grantedAt': consentsComplete ? '2026-11-01T02:00:00Z' : null,
+          'withdrawnAt': null,
+          'current': consentsComplete,
+        },
+    ];
     _settings = {
       'appLock.enabled': lockEnabled,
       'appLock.timeoutMinutes': lockTimeoutMinutes,
@@ -37,9 +47,36 @@ class FakeBackend implements HttpClientAdapter {
       },
       'GET /api/v1/me/consents': (_) => json(200, _consents()),
       'POST /api/v1/me/consents': (request) {
-        _consentsComplete = true;
+        final decisions = (request.body! as Map)['decisions'] as List;
+        for (final decision in decisions.cast<Map<String, Object?>>()) {
+          final consent = consents.firstWhere(
+            (consent) => consent['kind'] == decision['kind'],
+          );
+          if (decision['action'] == 'GRANT') {
+            consent.addAll({
+              'grantedVersion': decision['version'],
+              'grantedAt': '2026-11-29T01:00:00Z',
+              'withdrawnAt': null,
+              'current': true,
+            });
+          } else {
+            consent.addAll({
+              'withdrawnAt': '2026-11-29T01:00:00Z',
+              'current': false,
+            });
+          }
+        }
         return json(200, _consents());
       },
+      'POST /api/v1/me/export': (_) => json(200, {
+        'formatVersion': 1,
+        'exportedAt': '2026-11-29T01:00:00Z',
+        'sections': {'profile': profile, 'consents': consents},
+      }),
+      'DELETE /api/v1/me': (request) =>
+          (request.body! as Map)['password'] == goodPassword
+          ? ResponseBody.fromString('', 204)
+          : problem(403, 'The password is incorrect.'),
       'GET /api/v1/settings': (_) => json(200, _settingsBody()),
       'PATCH /api/v1/settings': (request) {
         _settings.addAll(request.body! as Map<String, Object?>);
@@ -63,7 +100,9 @@ class FakeBackend implements HttpClientAdapter {
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
   final requests = <FakeRequest>[];
-  late bool _consentsComplete;
+
+  /// Each consent, as `GET /api/v1/me/consents` returns it.
+  late List<Map<String, Object?>> consents;
 
   /// The signed-in user's profile, as `GET /api/v1/me` returns it.
   late Map<String, Object?> profile;
@@ -104,18 +143,8 @@ class FakeBackend implements HttpClientAdapter {
   }
 
   Map<String, Object?> _consents() => {
-    'complete': _consentsComplete,
-    'consents': [
-      for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
-        {
-          'kind': kind,
-          'currentVersion': 1,
-          'grantedVersion': _consentsComplete ? 1 : null,
-          'grantedAt': null,
-          'withdrawnAt': null,
-          'current': _consentsComplete,
-        },
-    ],
+    'complete': consents.every((consent) => consent['current'] == true),
+    'consents': consents,
   };
 
   Map<String, Object?> _settingsBody() => {
