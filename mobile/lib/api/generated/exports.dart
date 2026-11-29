@@ -171,3 +171,8 @@ export 'training/models/update_exercise_request.dart';
 export 'training/models/update_exercise_request_equipment.dart';
 export 'training/models/update_exercise_request_weight_rule.dart';
 export 'training/training_client.dart';
+export 'usage/models/budget_status.dart';
+export 'usage/models/budget_status_state.dart';
+export 'usage/models/task_spend.dart';
+export 'usage/models/usage_response.dart';
+export 'usage/usage_client.dart';

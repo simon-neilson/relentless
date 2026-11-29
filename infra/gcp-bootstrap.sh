@@ -8,7 +8,8 @@
 #     Actions deploys) and relentless-backup (nightly backups)
 #   - keyless GitHub -> Google Cloud access (Workload Identity Federation), limited to
 #     the simon-neilson/relentless repo and its main branch
-#   - a Cloud KMS key for field-level encryption of sensitive health data (rotates every 90 days)
+#   - a Cloud KMS key for field-level encryption of sensitive health data (rotates every 90 days);
+#     the backup account may encrypt with it, to wrap each nightly backup's own key
 #   - storage buckets for exports (files deleted after 7 days) and backups (deleted after 30 days)
 #   - empty secrets: anthropic-api-key, db-url-app, db-url-migrator; and jwt-signing-key,
 #     which is generated here and never printed
@@ -96,6 +97,9 @@ retry gcloud artifacts repositories add-iam-policy-binding "$AR_REPO" --location
   --member="serviceAccount:$(sa $DEPLOYER_SA)" --role=roles/artifactregistry.writer
 retry gcloud iam service-accounts add-iam-policy-binding "$(sa $RUNTIME_SA)" \
   --member="serviceAccount:$(sa $DEPLOYER_SA)" --role=roles/iam.serviceAccountUser
+# Lets a failed nightly job write the log entry that sets off the error alert email.
+retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$(sa $BACKUP_SA)" \
+  --role=roles/logging.logWriter --condition=None
 
 step "Workload Identity Federation (GitHub main branch only)"
 exists gcloud iam workload-identity-pools describe "$POOL" --location=global || \
@@ -120,6 +124,10 @@ exists gcloud kms keys describe "$KEY" --keyring="$KEYRING" --location="$REGION"
     --rotation-period=90d --next-rotation-time="$(date -u -v+90d +%Y-%m-%dT%H:%M:%SZ)"
 retry gcloud kms keys add-iam-policy-binding "$KEY" --keyring="$KEYRING" --location="$REGION" \
   --member="serviceAccount:$(sa $RUNTIME_SA)" --role=roles/cloudkms.cryptoKeyEncrypterDecrypter
+# The nightly backup wraps each backup's own key with this key. Encrypt only: the backup
+# account can't decrypt, so it can't read older backups. Restoring needs a project owner.
+retry gcloud kms keys add-iam-policy-binding "$KEY" --keyring="$KEYRING" --location="$REGION" \
+  --member="serviceAccount:$(sa $BACKUP_SA)" --role=roles/cloudkms.cryptoKeyEncrypter
 
 step "Storage buckets"
 for entry in "exports|7" "backups|30"; do
