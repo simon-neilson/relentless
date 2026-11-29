@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'features/lock/lock_screen.dart';
+import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
@@ -14,6 +15,8 @@ class RelentlessApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Kept alive and listening for as long as the app runs (FR-NOT-01).
+    ref.watch(remindersProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.dark(),
