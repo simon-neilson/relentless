@@ -181,8 +181,17 @@ public final class ReportApi {
             int stallWeeks,
             List<Stall> stalls) {}
 
-    /** One session template's volume in each week, null for weeks not done. */
-    public record SessionSeries(String name, List<BigDecimal> volumes, List<Double> percentChanges) {}
+    /** One session template's volume in each week of the block. */
+    public record SessionSeries(String name, List<SeriesWeek> weeks) {}
+
+    /**
+     * @param volume null for a week not done
+     * @param percentChange against the previous same session; null when there's nothing to compare
+     */
+    public record SeriesWeek(
+            int week,
+            @Schema(nullable = true) BigDecimal volume,
+            @Schema(nullable = true) Double percentChange) {}
 
     public record Stall(UUID exerciseId, String name, int weeks) {}
 }

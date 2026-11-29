@@ -464,9 +464,8 @@ public class ReportService {
         List<ReportApi.SessionSeries> series = grid.sessions().stream()
                 .map(s -> new ReportApi.SessionSeries(
                         s.name(),
-                        s.cells().stream().map(ReportApi.GridCell::volume).toList(),
                         s.cells().stream()
-                                .map(ReportApi.GridCell::percentChange)
+                                .map(c -> new ReportApi.SeriesWeek(c.week(), c.volume(), c.percentChange()))
                                 .toList()))
                 .toList();
         List<ReportApi.Stall> stalls = new ArrayList<>();

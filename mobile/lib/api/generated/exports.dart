@@ -205,6 +205,7 @@ export 'training/models/record_view_kind.dart';
 export 'training/models/remove_exercise_response.dart';
 export 'training/models/reps_at_load.dart';
 export 'training/models/save_block_request.dart';
+export 'training/models/series_week.dart';
 export 'training/models/session_input.dart';
 export 'training/models/session_item.dart';
 export 'training/models/session_report.dart';

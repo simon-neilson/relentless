@@ -137,7 +137,12 @@ class ReportsIntegrationTest extends IntegrationTest {
 
         JsonNode report = api.body(api.get("/api/v1/training/reports/sessions", f.user.accessToken()));
         assertThat(report.get("previousBlockName").stringValue()).isEqualTo("Block 3");
-        assertThat(report.get("sessions").get(0).get("volumes").get(0).decimalValue())
+        assertThat(report.get("sessions")
+                        .get(0)
+                        .get("weeks")
+                        .get(0)
+                        .get("volume")
+                        .decimalValue())
                 .isEqualByComparingTo("5235.4");
         assertThat(report.get("sessionsDone").intValue()).isEqualTo(1);
     }
