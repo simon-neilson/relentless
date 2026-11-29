@@ -480,6 +480,188 @@ class FakeLogBackend {
     ],
   };
 
+  // --- Drafts ---
+
+  /// Drafts by id, as the fake keeps them.
+  final drafts = <String, Json>{};
+
+  /// A draft to review: food items by day (description and kcal), and any
+  /// proposals as (title, body).
+  String addDraft(
+    String title,
+    Map<String, List<(String, num)>> days, {
+    List<(String, String)> proposals = const [],
+  }) {
+    final id = _id('d0000000');
+    final draft = <String, Object?>{
+      'id': id,
+      'origin': 'BACKFILL',
+      'status': 'OPEN',
+      'title': title,
+      'createdAt': '2026-11-29T01:00:00Z',
+      'conversationId': null,
+      'importJobId': null,
+      'items': [
+        for (final MapEntry(key: date, value: items) in days.entries)
+          for (final (description, kcal) in items)
+            <String, Object?>{
+              'id': _id('a0000000'),
+              'status': 'INCLUDED',
+              'entry': {
+                'kind': 'FOOD',
+                'occurredOn': date,
+                'time': null,
+                'description': description,
+                'provenance': 'RECONSTRUCTED',
+                'confidence': 0.5,
+                'assumptions': <String>[],
+                'food': {'kcal': kcal},
+                'activity': null,
+                'measurement': null,
+              },
+              'sourceRef': null,
+              'note': null,
+              'committedEntryId': null,
+            },
+      ],
+      'proposals': [
+        for (final (title, body) in proposals)
+          <String, Object?>{
+            'id': _id('b0000000'),
+            'kind': 'CONTEXT_EVENT',
+            'title': title,
+            'body': body,
+            'validFrom': days.keys.first,
+            'validTo': days.keys.last,
+            'status': 'PROPOSED',
+          },
+      ],
+    };
+    drafts[id] = draft;
+    final path = '/api/v1/drafts/$id';
+    backend.handlers['GET /api/v1/drafts'] = (_) => FakeBackend.json(200, {
+      'drafts': [for (final draft in drafts.values) _draftSummary(draft)],
+    });
+    backend.handlers['GET $path'] = (_) =>
+        FakeBackend.json(200, _draftView(draft));
+    backend.handlers['DELETE $path'] = (_) {
+      draft['status'] = 'DISCARDED';
+      return ResponseBody.fromString('', 204);
+    };
+    backend.handlers['PATCH $path'] = (request) {
+      final body = request.body! as Json;
+      final items = (draft['items']! as List).cast<Json>();
+      for (final change in (body['items'] as List? ?? const []).cast<Json>()) {
+        final item = items.firstWhere((item) => item['id'] == change['id']);
+        switch (change['op']) {
+          case 'EXCLUDE':
+            item['status'] = 'EXCLUDED';
+          case 'INCLUDE':
+            item['status'] = 'INCLUDED';
+          case 'UPDATE':
+            item['entry'] = change['entry'];
+          case 'REMOVE':
+            items.remove(item);
+        }
+      }
+      final proposals = (draft['proposals']! as List).cast<Json>();
+      for (final decision
+          in (body['proposalDecisions'] as List? ?? const []).cast<Json>()) {
+        proposals.firstWhere(
+          (proposal) => proposal['id'] == decision['id'],
+        )['status'] = decision['status'];
+      }
+      return FakeBackend.json(200, _draftView(draft));
+    };
+    backend.handlers['POST $path/commit'] = (request) {
+      final dates = ((request.body as Json?)?['dates'] as List?)
+          ?.cast<String>();
+      final saved = <String>[];
+      for (final item in (draft['items']! as List).cast<Json>()) {
+        final entry = item['entry']! as Json;
+        if (item['status'] != 'INCLUDED' ||
+            (dates != null && !dates.contains(entry['occurredOn']))) {
+          continue;
+        }
+        final logged = food(
+          entry['description']! as String,
+          kcal: (entry['food']! as Json)['kcal'] as num?,
+          provenance: 'RECONSTRUCTED',
+          on: entry['occurredOn']! as String,
+        );
+        item
+          ..['status'] = 'COMMITTED'
+          ..['committedEntryId'] = logged['id'];
+        saved.add(logged['id']! as String);
+      }
+      if ((draft['items']! as List).cast<Json>().every(
+        (item) => item['status'] != 'INCLUDED',
+      )) {
+        draft['status'] = 'COMMITTED';
+      }
+      return FakeBackend.json(200, {
+        'changesetId': saved.isEmpty ? null : _changeset(saved),
+        'draft': _draftView(draft),
+      });
+    };
+    return id;
+  }
+
+  Json _draftView(Json draft) {
+    final items = (draft['items']! as List).cast<Json>();
+    final dates = <String>{
+      for (final item in items)
+        (item['entry']! as Json)['occurredOn']! as String,
+    }.toList()..sort();
+    return {
+      for (final key in [
+        'id',
+        'origin',
+        'status',
+        'title',
+        'createdAt',
+        'conversationId',
+        'importJobId',
+        'proposals',
+      ])
+        key: draft[key],
+      'days': [
+        for (final date in dates)
+          () {
+            final onDay = [
+              for (final item in items)
+                if ((item['entry']! as Json)['occurredOn'] == date) item,
+            ];
+            return {
+              'date': date,
+              'kcal': onDay
+                  .where((item) => item['status'] != 'EXCLUDED')
+                  .fold<num>(
+                    0,
+                    (total, item) =>
+                        total +
+                        ((((item['entry']! as Json)['food'] as Json?)?['kcal']
+                                as num?) ??
+                            0),
+                  ),
+              'committed': onDay.every((item) => item['status'] != 'INCLUDED'),
+              'items': onDay,
+            };
+          }(),
+      ],
+    };
+  }
+
+  Json _draftSummary(Json draft) {
+    final view = _draftView(draft);
+    return {
+      for (final key in ['id', 'origin', 'status', 'title', 'createdAt'])
+        key: draft[key],
+      'days': (view['days']! as List).length,
+      'items': (draft['items']! as List).length,
+    };
+  }
+
   // --- Responses ---
 
   Json _view() => {

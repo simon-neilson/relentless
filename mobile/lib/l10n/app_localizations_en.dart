@@ -1445,4 +1445,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyFromRevert => 'A put-back';
+
+  @override
+  String get logMore => 'More';
+
+  @override
+  String get draftsTitle => 'Drafts to review';
+
+  @override
+  String get draftsEmpty =>
+      'Nothing waiting. When you fill in past days or import a file, the entries wait here for you to check before they\'re saved.';
+
+  @override
+  String draftsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String draftsItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get draftTitle => 'Draft';
+
+  @override
+  String get draftIntro =>
+      'Check each day before it\'s saved. Leave out anything that\'s wrong, or tap an item to fix it.';
+
+  @override
+  String get draftProposal => 'Proposed';
+
+  @override
+  String get draftAccept => 'Accept';
+
+  @override
+  String get draftReject => 'Reject';
+
+  @override
+  String get draftAccepted => 'Accepted';
+
+  @override
+  String get draftRejected => 'Rejected';
+
+  @override
+  String get draftSaveDay => 'Save day';
+
+  @override
+  String get draftSaveAll => 'Save all days';
+
+  @override
+  String get draftDaySavedLabel => 'Saved';
+
+  @override
+  String draftDaySaved(String day) {
+    return 'Saved $day';
+  }
+
+  @override
+  String get draftSaved => 'Saved the draft';
+
+  @override
+  String get draftLeaveOut => 'Leave out';
+
+  @override
+  String get draftBringBack => 'Bring back';
+
+  @override
+  String get draftLeftOut => 'Left out';
+
+  @override
+  String get draftEditItem => 'Edit item';
+
+  @override
+  String get draftDiscard => 'Discard draft';
+
+  @override
+  String get draftDiscardTitle => 'Discard this draft?';
+
+  @override
+  String get draftDiscardBody =>
+      'Days already saved stay saved. The rest is thrown away.';
 }

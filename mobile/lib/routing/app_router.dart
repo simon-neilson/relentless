@@ -14,6 +14,8 @@ import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
 import '../features/log/day_history_screen.dart';
 import '../features/log/day_screen.dart';
+import '../features/log/draft_screen.dart';
+import '../features/log/drafts_screen.dart';
 import '../features/log/log_screen.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
@@ -99,6 +101,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.logDayHistory(':date'),
         builder: (_, state) => DayHistoryScreen(date: _date(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.logDrafts,
+        builder: (_, _) => const DraftsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logDraft(':id'),
+        builder: (_, state) =>
+            DraftScreen(draftId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.profile,

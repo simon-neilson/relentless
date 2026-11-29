@@ -2637,6 +2637,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A put-back'**
   String get historyFromRevert;
+
+  /// No description provided for @logMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get logMore;
+
+  /// No description provided for @draftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts to review'**
+  String get draftsTitle;
+
+  /// No description provided for @draftsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting. When you fill in past days or import a file, the entries wait here for you to check before they\'re saved.'**
+  String get draftsEmpty;
+
+  /// No description provided for @draftsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String draftsDays(int count);
+
+  /// No description provided for @draftsItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String draftsItems(int count);
+
+  /// No description provided for @draftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get draftTitle;
+
+  /// No description provided for @draftIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Check each day before it\'s saved. Leave out anything that\'s wrong, or tap an item to fix it.'**
+  String get draftIntro;
+
+  /// No description provided for @draftProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed'**
+  String get draftProposal;
+
+  /// No description provided for @draftAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get draftAccept;
+
+  /// No description provided for @draftReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get draftReject;
+
+  /// No description provided for @draftAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get draftAccepted;
+
+  /// No description provided for @draftRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get draftRejected;
+
+  /// No description provided for @draftSaveDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Save day'**
+  String get draftSaveDay;
+
+  /// No description provided for @draftSaveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all days'**
+  String get draftSaveAll;
+
+  /// No description provided for @draftDaySavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get draftDaySavedLabel;
+
+  /// No description provided for @draftDaySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {day}'**
+  String draftDaySaved(String day);
+
+  /// No description provided for @draftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved the draft'**
+  String get draftSaved;
+
+  /// No description provided for @draftLeaveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get draftLeaveOut;
+
+  /// No description provided for @draftBringBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back'**
+  String get draftBringBack;
+
+  /// No description provided for @draftLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get draftLeftOut;
+
+  /// No description provided for @draftEditItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get draftEditItem;
+
+  /// No description provided for @draftDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get draftDiscard;
+
+  /// No description provided for @draftDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this draft?'**
+  String get draftDiscardTitle;
+
+  /// No description provided for @draftDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Days already saved stay saved. The rest is thrown away.'**
+  String get draftDiscardBody;
 }
 
 class _AppLocalizationsDelegate

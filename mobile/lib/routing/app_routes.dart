@@ -23,6 +23,10 @@ abstract final class AppRoutes {
   static String logDay(String date) => '/log/day/$date';
   static String logDayHistory(String date) => '/log/day/$date/history';
 
+  /// Drafts to review before saving: back-fills and imports (FR-BACK-03).
+  static const logDrafts = '/log/drafts';
+  static String logDraft(String id) => '$logDrafts/$id';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';

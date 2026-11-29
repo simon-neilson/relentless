@@ -334,6 +334,7 @@ class _Header extends StatelessWidget {
               child: Text(l10n.tabLog, style: TokenText.displayL),
             ),
           ),
+          const LogMenu(),
           Semantics(
             container: true,
             button: true,
@@ -364,6 +365,40 @@ class _Header extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The Log tab's other screens: drafts to review, and later the library and
+/// measurement types.
+class LogMenu extends StatelessWidget {
+  const LogMenu({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final items = [
+      if (LogFeatures.drafts)
+        (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      tooltip: l10n.logMore,
+      icon: const Icon(LucideIcons.ellipsisVertical),
+      onSelected: (route) => context.push(route),
+      itemBuilder: (_) => [
+        for (final (icon, label, route) in items)
+          PopupMenuItem(
+            value: route,
+            child: Row(
+              children: [
+                Icon(icon, size: 20),
+                const SizedBox(width: TokenSpace.s12),
+                Text(label),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
