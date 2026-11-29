@@ -1,11 +1,11 @@
 # Integration pass
 
 M3–M9 were built in parallel, each coding against stubs for the other milestones' pieces. Every seam
-is tagged `INTEGRATION(Mx)` in the code and listed under "Seams left" in the milestone roll-up PRs
+was tagged in the code (`INTEGRATION`, then the milestone in brackets) and listed under "Seams left" in the milestone roll-up PRs
 (#89 M4, #93 M3, #92 M5, #96 M6, #95 M7, #94 M8, #61 M9 reminders). This is the checklist for
 replacing each stub with the real feature now on main.
 
-**Done when** `git grep 'INTEGRATION('` on main returns nothing. A seam deliberately left for later
+**Done when** `git grep` for the tag on main returns nothing. A seam deliberately left for later
 loses its tag and is listed under [Deferred](#deferred), with the reason.
 
 Inventory taken from main at 398c2f0 (55 tagged lines) plus `rollup/m8` at a1f020e (8 more, which
@@ -56,7 +56,7 @@ Tests: `ClaudeContextModelIntegrationTest` (task settings, ledger, usage screen,
 | [x] | `context/targets/TargetService.java:44` | M6 | Same seam, M3's side |
 | [x] | `stats/source/MetricProvider.java:13` | M5 | `sync.DeviceMetrics`: `heart.min/avg/max/resting` (bpm), `sleep.duration` and `sleep.inBed` (h), `sleep.deep/light/rem/awake` (min), from `DeviceSummaryService.dailyBound`, a year at a time |
 | [x] | `sync/HrDailyRepository.java:12` | M6 | Same seam, M5's side |
-| [x] | `sync/DeviceSummaryService.java:76` | M6 | Same seam. The `INTEGRATION(M4)` half of that comment (get_day) is group D |
+| [x] | `sync/DeviceSummaryService.java:76` | M6 | Same seam. The M4 half of that comment (get_day) is group D |
 | [x] | `stats/source/MetricProvider.java:14` | M7 | `training.TrainingMetrics`: `training.volume`, `training.volume.<session or exercise>`, `training.e1rm.<exercise>`. Underscores stand for spaces; a session name wins over an exercise; an unknown exercise is a 400. `workouts.count` already comes from activity entries (group C writes them) |
 | [x] | `training/TrainingStats.java:8` | M6 | Same seam, M7's side |
 | [x] | `sync/seams/NoEstimatedBmr.java:9` | M6 | Deleted. `stats.EngineEstimatedBmr` gives the latest estimate from the days **before** the date (no loop), and works the timeline out once per transaction, since a sync batch asks for many days |
@@ -154,15 +154,17 @@ Tests: widget tests for each route (reminder payload → screen, `navigate` targ
 
 | ✓ | Where | Owner | What to wire |
 |---|---|---|---|
-| [ ] | `db/retention/README.md:33` | M5 | Add a retention rule for `hr_sample` past the setting, so samples go when a user stops syncing |
-| [ ] | `db/retention/README.md:35` | M8 | Add the `usage_ledger` rule (24 months); the table is on main |
-| [ ] | `db/retention/README.md:34` | M8 | Conversations past 12 months are summarised by Claude, then their messages deleted. **Likely deferred** |
-| [ ] | `db/retention/README.md:36` | M4 | Photo rule. There's no `photo` table: photos are never stored. **Deferred with `PhotoStore`** |
-| [ ] | `db/retention/README.md:37` | M4 | Drafts: the spec sets no period. **Deferred** until one is agreed |
-| [ ] | `db/retention/README.md:38` | export archive | The export is still returned as JSON. **Deferred** until it becomes a file |
-| [ ] | `ai/PhotoStore.java:26` | M9 | `photos.retention` 30d/forever. **Deferred**: needs Cloud Storage and a bucket lifecycle rule |
-| [ ] | `assistant/AssistantTools.java:947` | M9 | A `set_reminder` tool. Reminders are scheduled on the phone from settings; the assistant can use `update_settings` on the reminder settings. Decide between that and deferring |
-| [ ] | `README.md:40`, `backend/README.md:82` | — | Prose about the pass, not seams. Reword when the pass is done |
+| [x] | `db/retention/README.md:33` | M5 | `020_hr_sample.sql` deletes samples past `sync.hrRawRetentionDays` (30 by default), so they go when a user stops syncing |
+| [x] | `db/retention/README.md:35` | M8 | `030_usage_ledger.sql` deletes ledger rows past 24 months |
+| [x] | `db/retention/README.md:34` | M8 | **Deferred**: summarising conversations past 12 months (see Deferred) |
+| [x] | `db/retention/README.md:36` | M4 | **Deferred with `PhotoStore`**: there's no `photo` table, because photos are never stored |
+| [x] | `db/retention/README.md:37` | M4 | **Deferred**: the spec sets no period for drafts |
+| [x] | `db/retention/README.md:38` | export archive | **Deferred**: the export is still returned as JSON, so there's no link to sign |
+| [x] | `ai/PhotoStore.java:26` | M9 | **Deferred**: keeping photos (see Deferred) |
+| [x] | `assistant/AssistantTools.java:947` | M9 | No separate tool. Reminders are settings the phone schedules from, so `update_settings` changes them (confirmed first, like any setting); its description now names the reminder keys |
+| [x] | `README.md:40`, `backend/README.md:82`, `CLAUDE.md:15` | — | Reworded: past tense, the real seam implementations, and a description of the tag rather than the literal tag |
+
+Tests: `RetentionSweepIntegrationTest` covers both new rules, including a user's own heart-rate period.
 
 ## Deferred
 
@@ -174,6 +176,10 @@ Filled in as PRs land. Each entry says why and where it's tracked.
 | Past sessions from an imported gym grid (`ImportService`, M7) | Train has no API for sessions in the past: workouts are logged live. The import shows the grid's sessions and notes that they weren't imported. Needs a back-fill endpoint in training first. |
 | The watch's heart rate on a workout (M5 ↔ M7) | Sync keeps the session's heart rate on the device record. Showing it on the workout is a new feature, not a stub. |
 | Coaching on `ai.AgentLoop` (`CoachAgent`, M8 ↔ M4) | `CoachAgent` is a complete loop, not a stub: one-off reports on the beta Messages API, with a citation check and a correction round. `AgentLoop` is built for conversations with pausing tools. They already share the budget, the ledger, the task settings and the tools (`ConnectedTools`). Merging the loops is a refactor with real regression risk for no user-visible change. |
+| Summarising conversations after 12 months (§9.5, M8) | The period ends in a Claude-written summary before the messages go. That's a scheduled AI job with its own budget and prompt, not a SQL rule. Until it lands, conversations are kept. |
+| Keeping photos for 30 days or for good (`photos.retention`, `PhotoStore`, M9) | Photos are processed in memory and discarded, which is §9.2's default. Keeping them needs Cloud Storage, a `photo` table and a bucket lifecycle rule for the 30-day option: new infrastructure, not a stub. |
+| A retention period for unreviewed drafts (M4) | §9.5 sets none. A rule needs a period agreed first. |
+| A signed 24-hour export link (§9.5) | The export is returned directly as JSON. The link applies once it becomes a file in Cloud Storage. |
 
 ## Risks and questions
 

@@ -38,4 +38,4 @@ Updated 30 Nov 2026. Milestones are defined in [SPEC §13](docs/SPEC.md).
 
 The phone build is published as `relentless.apk` on the `latest-android` pre-release (see [SETUP.md](docs/SETUP.md)). It's rebuilt from `main` whenever the app changes.
 
-After M4–M8 merge, an integration pass replaces each `INTEGRATION(Mx)` stub with the real feature.
+The milestones were built in parallel against stubs for each other's pieces. The integration pass replaced them with the real features; [docs/integration-pass.md](docs/integration-pass.md) lists what was wired and what was deferred, and why.
