@@ -70,7 +70,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   Widget _table(BuildContext context, BlockGrid grid) {
     final l10n = AppLocalizations.of(context);
     final weeks = grid.weeks ?? 0;
-    final sessions = grid.sessions ?? const <GridSession>[];
+    final sessions = grid.sessions ?? const <BlockGridSession>[];
     if (_first && sessions.isNotEmpty) {
       _open.add(sessions.first.sessionTemplateId ?? '');
       _first = false;
@@ -191,7 +191,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     );
   }
 
-  Widget _sessionCell(BuildContext context, GridSession s, int week) {
+  Widget _sessionCell(BuildContext context, BlockGridSession s, int week) {
     final l10n = AppLocalizations.of(context);
     final cell = (s.cells ?? const <GridCell>[])
         .where((c) => c.week == week)
@@ -225,10 +225,10 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
 }
 
 class _Row {
-  _Row.session(GridSession this.session, this.open) : exercise = null;
+  _Row.session(BlockGridSession this.session, this.open) : exercise = null;
   _Row.exercise(GridExercise this.exercise) : session = null, open = false;
 
-  final GridSession? session;
+  final BlockGridSession? session;
   final GridExercise? exercise;
   final bool open;
 }
