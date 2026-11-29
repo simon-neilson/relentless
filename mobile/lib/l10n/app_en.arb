@@ -633,7 +633,7 @@
   "interviewActiveLabel": "In progress",
   "uploadAction": "Upload or paste",
   "uploadTitle": "Upload to your coach",
-  "uploadIntro": "Paste notes, a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you paste isn't kept.",
+  "uploadIntro": "Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn't kept.",
   "uploadPasteLabel": "Paste text",
   "uploadSend": "Sort it into my sections",
   "uploadReading": "Reading it. This can take up to a minute.",
@@ -697,5 +697,10 @@
   "targetDueDate": "Due date",
   "targetSave": "Save",
   "targetHistory": "History",
-  "refreshHeading": "Worth a look"
+  "refreshHeading": "Worth a look",
+  "uploadChooseFile": "Choose a file",
+  "uploadFileHint": "PDF, Word, Markdown or text, up to 10 MB",
+  "uploadFileTooBig": "That file is over 10 MB. Try a smaller one, or paste the part that matters.",
+  "uploadFileType": "Choose a PDF, Word, Markdown or text file.",
+  "uploadOr": "or"
 }

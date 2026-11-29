@@ -14,11 +14,10 @@ abstract final class CoachFeatures {
     defaultValue: true,
   );
 
-  /// Choosing a PDF, Word or text file to upload. The API takes files
-  /// already; the app needs a file picker plugin first, so this is off.
+  /// Choosing a PDF, Word, Markdown or text file to upload (FR-INT-07).
   static const uploadFiles = bool.fromEnvironment(
     'COACH_UPLOAD_FILES',
-    defaultValue: false,
+    defaultValue: true,
   );
 
   /// Derived targets on each section (FR-CTX-06).

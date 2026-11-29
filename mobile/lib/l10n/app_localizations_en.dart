@@ -1223,7 +1223,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uploadIntro =>
-      'Paste notes, a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you paste isn\'t kept.';
+      'Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn\'t kept.';
 
   @override
   String get uploadPasteLabel => 'Paste text';
@@ -1382,4 +1382,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refreshHeading => 'Worth a look';
+
+  @override
+  String get uploadChooseFile => 'Choose a file';
+
+  @override
+  String get uploadFileHint => 'PDF, Word, Markdown or text, up to 10 MB';
+
+  @override
+  String get uploadFileTooBig =>
+      'That file is over 10 MB. Try a smaller one, or paste the part that matters.';
+
+  @override
+  String get uploadFileType => 'Choose a PDF, Word, Markdown or text file.';
+
+  @override
+  String get uploadOr => 'or';
 }

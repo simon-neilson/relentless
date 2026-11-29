@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,6 +21,7 @@ import 'coach_features.dart';
 import 'context_sections.dart';
 import 'coverage.dart';
 import 'interviews.dart';
+import 'upload_files.dart';
 
 /// Upload to your coach (FR-INT-07): paste notes, a plan or a letter, and the
 /// coach sorts it into your sections. Each proposal can be edited, added to
@@ -89,6 +92,35 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
       );
     }
+  }
+
+  /// Lets the person choose a PDF, Word, Markdown or text file, and sends it.
+  Future<void> _chooseFile() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String message) =>
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+    final ChosenFile? file;
+    try {
+      file = await ref.read(chooseUploadFileProvider)();
+    } on Object catch (error) {
+      say(ApiProblem.from(error).message(l10n));
+      return;
+    }
+    if (file == null || !mounted) return;
+    final mediaType = uploadMediaType(file.name);
+    if (mediaType == null) return say(l10n.uploadFileType);
+    if (file.bytes.length > maxUploadBytes) return say(l10n.uploadFileTooBig);
+    await _run(
+      () => _api.postContextUploads(
+        options: aiCall,
+        body: UploadRequest(
+          contentBase64: base64Encode(file!.bytes),
+          mediaType: mediaType,
+          fileName: file.name,
+        ),
+      ),
+    );
   }
 
   TextEditingController _bodyOf(ProposalView proposal) => _bodies.putIfAbsent(
@@ -174,8 +206,26 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
           style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
         ),
       ],
-      // Follow-up: a file picker for PDF, Word and text files behind
-      // CoachFeatures.uploadFiles. The API takes them already.
+      if (CoachFeatures.uploadFiles) ...[
+        const SizedBox(height: TokenSpace.s16),
+        Text(
+          l10n.uploadOr,
+          textAlign: TextAlign.center,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        OutlinedButton.icon(
+          icon: const Icon(LucideIcons.fileUp),
+          label: Text(l10n.uploadChooseFile),
+          onPressed: _busy ? null : _chooseFile,
+        ),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.uploadFileHint,
+          textAlign: TextAlign.center,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+      ],
     ];
   }
 

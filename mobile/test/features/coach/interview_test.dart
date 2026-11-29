@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coach/interview_screen.dart';
+import 'package:relentless/features/coach/upload_files.dart';
 import 'package:relentless/features/coach/upload_screen.dart';
 
 import '../../helpers/app_harness.dart';
@@ -427,6 +431,61 @@ void main() {
       );
       expect(find.text('Added'), findsOneWidget);
       expect(find.text('Interview me about the gaps'), findsOneWidget);
+    });
+
+    testWidgets('a chosen file is sent whole, with its type', (tester) async {
+      final backend = FakeBackend();
+      backend.handlers['POST /api/v1/context/uploads'] = (_) =>
+          FakeBackend.json(201, {
+            'id': 'u2000000-0000-4000-8000-000000000001',
+            'status': 'DONE',
+            'fileName': 'letter.pdf',
+            'unmapped': '',
+            'createdAt': '2026-11-30T03:00:00Z',
+            'proposals': <Object?>[],
+          });
+      final pdf = Uint8List.fromList(utf8.encode('%PDF-1.4 pretend'));
+      var chosen = (name: 'letter.pdf', bytes: pdf);
+      await tester.pumpApp(
+        backend: backend,
+        overrides: [
+          chooseUploadFileProvider.overrideWithValue(() async => chosen),
+        ],
+      );
+      await tester.skipSplash();
+      await tester.tap(find.bySemanticsLabel('Profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Your coach'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Upload or paste'));
+      await tester.pumpAndSettle();
+
+      await tapVisible(tester, find.text('Choose a file'));
+      await tester.pumpAndSettle();
+
+      expect(backend.sentTo('POST /api/v1/context/uploads').single.body, {
+        'contentBase64': base64Encode(pdf),
+        'fileName': 'letter.pdf',
+        'mediaType': 'application/pdf',
+      });
+      expect(
+        find.text("Your coach didn't find anything for your sections in that."),
+        findsOneWidget,
+      );
+
+      // A type the coach can't read never leaves the phone.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Upload or paste'));
+      await tester.pumpAndSettle();
+      chosen = (name: 'photo.png', bytes: pdf);
+      await tapVisible(tester, find.text('Choose a file'));
+      await tester.pumpAndSettle();
+      expect(backend.sentTo('POST /api/v1/context/uploads'), hasLength(1));
+      expect(
+        find.text('Choose a PDF, Word, Markdown or text file.'),
+        findsOneWidget,
+      );
     });
   });
 }

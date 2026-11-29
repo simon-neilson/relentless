@@ -2227,7 +2227,7 @@ abstract class AppLocalizations {
   /// No description provided for @uploadIntro.
   ///
   /// In en, this message translates to:
-  /// **'Paste notes, a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you paste isn\'t kept.'**
+  /// **'Paste notes, or choose a plan or a letter. Your coach sorts it into your sections for you to check. Nothing changes in a section until you accept it, and what you upload isn\'t kept.'**
   String get uploadIntro;
 
   /// No description provided for @uploadPasteLabel.
@@ -2529,6 +2529,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Worth a look'**
   String get refreshHeading;
+
+  /// No description provided for @uploadChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get uploadChooseFile;
+
+  /// No description provided for @uploadFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, Word, Markdown or text, up to 10 MB'**
+  String get uploadFileHint;
+
+  /// No description provided for @uploadFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 10 MB. Try a smaller one, or paste the part that matters.'**
+  String get uploadFileTooBig;
+
+  /// No description provided for @uploadFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF, Word, Markdown or text file.'**
+  String get uploadFileType;
+
+  /// No description provided for @uploadOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get uploadOr;
 }
 
 class _AppLocalizationsDelegate
