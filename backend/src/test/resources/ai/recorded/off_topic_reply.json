@@ -1,0 +1,10 @@
+{
+  "id": "msg_test_09",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [{"type": "text", "text": "I'm your health coach, so I'll leave that one."}],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1700, "output_tokens": 15, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 1500}
+}

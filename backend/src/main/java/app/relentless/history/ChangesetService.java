@@ -317,7 +317,14 @@ public class ChangesetService {
 
         String description = "Put back " + what + " as it was at " + at;
         return applyTargets(
-                userId, targets, conflicted, mode, request.dryRun(), ChangeOrigin.REVERT, description, null);
+                userId,
+                targets,
+                conflicted,
+                mode,
+                Boolean.TRUE.equals(request.dryRun()),
+                ChangeOrigin.REVERT,
+                description,
+                null);
     }
 
     // --- Internals ---

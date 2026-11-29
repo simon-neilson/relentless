@@ -1,0 +1,69 @@
+package app.relentless.ai;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import tools.jackson.databind.JsonNode;
+
+/** Request and response shapes for {@code /api/v1/conversations} (SPEC §8.5). */
+public final class ConversationsApi {
+
+    static final int MAX_TEXT = 8000;
+
+    private ConversationsApi() {}
+
+    /**
+     * @param task an AI task key, such as {@code assistant} or {@code backfill}
+     * @param fresh start a new conversation even if the day's is open
+     */
+    public record StartRequest(
+            @NotBlank @Size(max = 40) String task,
+            @Schema(nullable = true) Boolean fresh) {}
+
+    /**
+     * Something the person typed or said (§4.16). Voice is recognised on the phone; only the text
+     * comes here (FR-NLI-07).
+     *
+     * @param screen what's on screen, so "add a latte" goes to the day being viewed (FR-NLI-04)
+     */
+    public record MessageRequest(
+            @NotBlank @Size(max = MAX_TEXT) String text,
+            @Schema(nullable = true) JsonNode screen) {}
+
+    /**
+     * The answer to a question, or to a confirmation.
+     *
+     * @param value the answer: a string, number, list or object as the question's type asks
+     * @param skipped the person skipped the question
+     * @param confirmed for a confirmation, whether they confirmed
+     */
+    public record AnswerRequest(
+            @NotBlank @Size(max = 100) String toolUseId,
+            @Schema(nullable = true) JsonNode value,
+            @Schema(nullable = true) Boolean skipped,
+            @Schema(nullable = true) Boolean confirmed) {}
+
+    /**
+     * What came of a message or an answer, for clients that don't read the event stream.
+     *
+     * @param status ACTIVE, or WAITING when a question needs an answer
+     */
+    public record TurnResult(UUID conversationId, String status, List<AgentEvent> events) {}
+
+    /** @param from {@code person} or {@code coach} */
+    public record ChatMessage(
+            int seq, String from, @Schema(nullable = true) String text, List<AgentEvent> events, Instant at) {}
+
+    /** @param pendingQuestion the question waiting for an answer, if any */
+    public record ConversationView(
+            UUID id,
+            String task,
+            String status,
+            @Schema(nullable = true) LocalDate day,
+            @Schema(nullable = true) AgentEvent.Question pendingQuestion,
+            List<ChatMessage> messages) {}
+}

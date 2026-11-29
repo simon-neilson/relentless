@@ -19,7 +19,7 @@ class RevertRequest {
               ? null
               : RevertRequestConflictMode.fromJson(json["conflictMode"])
         : null,
-    dryRun: json.containsKey("dryRun") ? json["dryRun"] as bool : null,
+    dryRun: json.containsKey("dryRun") ? json["dryRun"] as bool? : null,
     scope: RevertScope.fromJson(json["scope"] as Map<String, Object?>),
     additionalProperties: {
       for (final entry in json.entries)

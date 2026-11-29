@@ -93,6 +93,6 @@ public final class HistoryApi {
     public record RevertRequest(
             @NotNull @Valid RevertScope scope,
             @NotNull Instant at,
-            boolean dryRun,
+            @Schema(nullable = true) Boolean dryRun,
             @Schema(nullable = true) ConflictMode conflictMode) {}
 }

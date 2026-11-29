@@ -32,4 +32,21 @@
         <Class name="app.relentless.common.crypto.UserDataKey"/>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
+    <!--
+      Usage ledger rows are written for the record and read in aggregate by queries, not field by
+      field.
+    -->
+    <Match>
+        <Class name="app.relentless.ai.usage.UsageLedgerEntry"/>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+    </Match>
+    <!--
+      The prompt is plain text sent to Claude, never parsed as XML. The tags only mark where the
+      person's own context starts and ends, and their text is escaped (PromptAssembler.escape) so
+      it can't close those tags (SPEC §6.7).
+    -->
+    <Match>
+        <Class name="app.relentless.ai.PromptAssembler"/>
+        <Bug pattern="POTENTIAL_XML_INJECTION"/>
+    </Match>
 </FindBugsFilter>

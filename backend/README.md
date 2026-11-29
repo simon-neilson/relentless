@@ -11,7 +11,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `consent` | `GET` / `POST /api/v1/me/consents`: terms, privacy, health data and AI processing, versioned | FR-ACC-03, FR-DATA-04, §9.4 |
 | `settings` | `GET` / `PATCH /api/v1/settings`, with defaults in [`settings/defaults.yml`](src/main/resources/settings/defaults.yml) | FR-SET-01, FR-SET-02, P1 |
 | `privacy` | The audit trail, `POST /api/v1/me/export` and `DELETE /api/v1/me` | FR-DATA-01, FR-DATA-03, §9.3 |
-| `ai` | The Anthropic client bean. No AI features yet | §6.1 |
+| `ai` | The AI core. The model catalogue ([`ai/models.yml`](src/main/resources/ai/models.yml)) and each task's settings ([`ai/tasks.yml`](src/main/resources/ai/tasks.yml)), changeable per user at `/api/v1/ai/tasks`. Also prompt assembly, the tool registry, the agent loop with escalation, and conversations at `/api/v1/conversations`, streamed as Server-Sent Events. The usage ledger is in `ai.usage` | §6, FR-AI-01 to FR-AI-05 |
 | `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
 | `logging` | Days, food and drink, activity and measurements: `/api/v1/days`, `/api/v1/entries`, and `/api/v1/measurement-types` with definitions that are versioned, seeded from [`logging/measurement-types.yml`](src/main/resources/logging/measurement-types.yml). `EntryService` is the one way entries are written: forms, Claude's tools, drafts, imports, device sync and workouts all go through it. Blood pressure is stored encrypted | FR-FOOD-06, FR-FOOD-07, FR-ACT-02, FR-MEAS-01 to FR-MEAS-05, §5.1 |
 | `history` | Changesets: every change to an entry keeps its before-and-after state. `/api/v1/history`, undo (`/api/v1/changesets/{id}/undo`) and putting a day, range or batch back as it was (`/api/v1/revert`, with a dry run), asking when later edits touched the same entries | FR-HIST-01 to FR-HIST-03, D15 |
@@ -93,7 +93,25 @@ To start again with an empty database, run `docker compose down -v`.
 
 ### Calling Claude locally
 
-AI features aren't built yet. When they are, set `ANTHROPIC_API_KEY` before starting the API. Without it, the app still starts, because the client is only created when it's first used.
+Set `ANTHROPIC_API_KEY` before starting the API to use the AI features. Without it, the app still starts, because the client is only created when it's first used; AI calls then fail politely.
+
+## How the AI core works
+
+Claude is called only from the backend, through `ClaudeGateway` (the official Java SDK). The agent loop runs in the app, so every tool and all health data stay here (SPEC §6.1, D4).
+
+- **Tasks and models.** Each task (`assistant`, `photo`, `backfill`, …) has a model, an effort level, an escalation model, a context scope, an output limit and a timeout. The defaults live in `ai/tasks.yml`, and each person can change them. Models and their prices live in `ai/models.yml`, so adding a model is a config change. The catalogue is checked against Anthropic's Models API after start-up.
+- **Prompts** are assembled from the most stable parts to the most changeable (§6.3):
+  1. the task's tools, sorted by name;
+  2. the base instructions ([`ai/prompts/`](src/main/resources/ai/prompts)) and then the person's in-scope context (marked as data, never instructions), ending in the cache breakpoint;
+  3. the conversation, then a mid-conversation system message with the local time and the day's status.
+
+  No email or ids go to Claude, and a name goes only if the person set a preferred name.
+- **The loop** checks the stop reason on every response. A refusal or a cut-off answer is retried once on the escalation model, and so is a turn where Claude calls `escalate` or two tool inputs fail validation (FR-AI-03). Sonnet and Opus also use Anthropic's server-side refusal fallback; Haiku has none.
+- **Tools** are beans implementing `AiTool`. Each call runs in its own transaction bound to the user, with an idempotency key, so a retried loop never logs twice (§6.6). `ask_user` and confirmations pause the loop, and the person's answer becomes the tool's result.
+- **Conversations** keep every message exactly as returned, thinking blocks included, and never edit them. A very long one continues in a new conversation seeded with a summary (§6.5).
+- **Usage.** Every call is written to `usage_ledger`, with its tokens and an estimated A$ cost (§6.8). `UsageLedger` gives month-to-date spend and use by task for the budget and usage screen (M8). Before each call the loop asks any `BudgetGuard` bean whether the person's AI use is paused.
+
+Tests never call Claude: `RecordedClaude` replays recorded API responses from `src/test/resources/ai/recorded/`.
 
 ## Tests and checks
 
