@@ -89,7 +89,7 @@ class ReportMarkupTest {
     @Test
     void chartsAreParsedFromTheirMarkers() {
         assertThat(ReportMarkup.charts("Intro.\n\n{{chart:body-energy from=2026-11-01 to=2026-11-28}}\n\nMore."))
-                .containsExactly(new ReportMarkup.Chart(
+                .containsExactly(new ReportMarkup.EmbeddedChart(
                         "body-energy", LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-28")));
     }
 
