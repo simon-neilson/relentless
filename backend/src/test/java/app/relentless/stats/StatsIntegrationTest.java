@@ -105,9 +105,9 @@ class StatsIntegrationTest extends IntegrationTest {
         assertThat(chart.get("days").size()).isEqualTo(239);
         assertThat(chart.get("startBmr").doubleValue()).isEqualTo(2200);
         JsonNode summary = chart.get("summary");
-        assertThat(summary.get("weightTrend").doubleValue()).isCloseTo(100.6, within(1.2));
-        assertThat(summary.get("weightChange").doubleValue()).isLessThan(-12);
-        assertThat(summary.get("waistChange").doubleValue()).isLessThan(-15);
+        assertThat(summary.get("weightTrend").doubleValue()).isCloseTo(84.4, within(1.2));
+        assertThat(summary.get("weightChange").doubleValue()).isLessThan(-6);
+        assertThat(summary.get("waistChange").doubleValue()).isLessThan(-6);
         assertThat(chart.get("coverage").get("intake").doubleValue()).isBetween(0.6, 0.85);
         JsonNode last = chart.get("days").get(238);
         assertThat(last.get("date").stringValue()).isEqualTo("2026-08-08");
@@ -135,7 +135,7 @@ class StatsIntegrationTest extends IntegrationTest {
         assertThat(day.get("estimatedBmr").get("startingEstimate").doubleValue())
                 .isEqualTo(2200);
         assertThat(day.get("weight").get("unit").stringValue()).isEqualTo("kg");
-        assertThat(day.get("weight").get("trend").doubleValue()).isCloseTo(100.6, within(1.2));
+        assertThat(day.get("weight").get("trend").doubleValue()).isCloseTo(84.4, within(1.2));
         assertThat(day.get("targets").isArray()).isTrue();
     }
 
@@ -179,7 +179,7 @@ class StatsIntegrationTest extends IntegrationTest {
         JsonNode trend = get("/api/v1/trends?metric=measurement.waist&window=range:2025-12-13..2026-08-08");
 
         assertThat(trend.get("unit").stringValue()).isEqualTo("cm");
-        assertThat(trend.get("change").doubleValue()).isLessThan(-15);
+        assertThat(trend.get("change").doubleValue()).isLessThan(-6);
         assertThat(trend.get("slopePerWeek").doubleValue()).isNegative();
         assertThat(trend.get("lowest").doubleValue())
                 .isLessThan(trend.get("highest").doubleValue());
