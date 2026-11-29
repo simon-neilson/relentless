@@ -280,22 +280,6 @@
         },
         "type": "object"
       },
-      "Chart": {
-        "properties": {
-          "from": {
-            "format": "date",
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "to": {
-            "format": "date",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "CoachOutput": {
         "properties": {
           "alerts": {
@@ -309,7 +293,7 @@
           },
           "charts": {
             "items": {
-              "$ref": "#/components/schemas/Chart"
+              "$ref": "#/components/schemas/EmbeddedChart"
             },
             "type": "array"
           },
@@ -1163,6 +1147,22 @@
               "number",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "EmbeddedChart": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
           }
         },
         "type": "object"

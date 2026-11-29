@@ -54,7 +54,7 @@ public final class ReportMarkup {
     private ReportMarkup() {}
 
     /** A chart the text embeds. */
-    public record Chart(String kind, LocalDate from, LocalDate to) {}
+    public record EmbeddedChart(String kind, LocalDate from, LocalDate to) {}
 
     /** Every stat id the text cites. */
     public static Set<String> citedStats(String text) {
@@ -80,11 +80,11 @@ public final class ReportMarkup {
         return types;
     }
 
-    public static List<Chart> charts(String text) {
-        List<Chart> charts = new ArrayList<>();
+    public static List<EmbeddedChart> charts(String text) {
+        List<EmbeddedChart> charts = new ArrayList<>();
         Matcher m = CHART.matcher(text);
         while (m.find()) {
-            charts.add(new Chart(m.group(1), param(m.group(2), "from"), param(m.group(2), "to")));
+            charts.add(new EmbeddedChart(m.group(1), param(m.group(2), "from"), param(m.group(2), "to")));
         }
         return charts;
     }
