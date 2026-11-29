@@ -4,14 +4,11 @@ import java.util.Map;
 import java.util.UUID;
 import tools.jackson.databind.JsonNode;
 
-// INTEGRATION(M4): register these beans in the ai tool registry (strict schemas, user-scoped calls).
 /**
- * A read tool Claude can call (SPEC §6.4): {@code get_block_grid}, {@code get_exercise_history}
- * and {@code get_muscle_volume}.
- *
- * <p><b>Seam to M4.</b> M4 owns the tool registry and the agent loop. Until they are on {@code
- * main}, training offers its tools as beans of this interface; the registry can collect them, or
- * wrap each in its own tool type. Each call is scoped to the user it is given and reads only.
+ * A read tool Claude can call (SPEC §6.4): {@code get_program}, {@code get_session}, {@code
+ * compare_sessions}, {@code get_block_grid}, {@code get_exercise_history} and {@code
+ * get_muscle_volume}. {@link TrainingAiTools} registers each with the AI core's registry. Each call
+ * is scoped to the user it is given and reads only.
  */
 public interface TrainingTool {
 
@@ -19,7 +16,10 @@ public interface TrainingTool {
 
     String description();
 
-    /** A strict JSON schema for the input: every property listed, no others allowed. */
+    /**
+     * The input's JSON schema: every property listed, no others allowed. The registry drops bounds
+     * strict tool use doesn't take, so check them in {@link #call} too.
+     */
     Map<String, Object> inputSchema();
 
     /**

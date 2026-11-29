@@ -16,8 +16,8 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * Stand-ins for the tools other milestones provide, from {@code coach/pending-tools.yml}. Each
  * answers that its data isn't connected yet, so the coach says so instead of guessing (P3).
  */
-// INTEGRATION(M7): get_program, get_session and compare_sessions are still stand-ins; ConnectedTools
-// picks up each real tool as it lands (M4, M5, M6 and M7's get_exercise_history already have).
+// Every stand-in now has a real tool, which ConnectedTools puts ahead of it. The stand-in stays as
+// the fallback if a real tool is removed.
 @Component
 final class PendingTools {
 
@@ -28,6 +28,7 @@ final class PendingTools {
     record PendingFile(int version, Map<String, Object> windowSchema, List<Entry> tools) {}
 
     private final List<CoachTool> tools;
+    private final Map<String, Boolean> citable = new java.util.HashMap<>();
 
     @Autowired
     PendingTools(JsonMapper json) {
@@ -42,6 +43,7 @@ final class PendingTools {
                         throw new IllegalStateException(
                                 "Every tool in " + RESOURCE + " needs a name, description and inputSchema");
                     }
+                    citable.put(entry.name(), entry.citable());
                     Map<String, Object> schema = withWindow(entry.inputSchema(), file.windowSchema());
                     return (CoachTool) new Pending(
                             new Entry(entry.name(), entry.owner(), entry.citable(), entry.description(), schema), json);
@@ -70,6 +72,14 @@ final class PendingTools {
 
     List<CoachTool> all() {
         return tools;
+    }
+
+    /**
+     * Whether the real tool of this name returns figures the coach may quote. A stand-in itself never
+     * does: its answer is that the data isn't connected.
+     */
+    boolean citableWhenConnected(String name) {
+        return citable.getOrDefault(name, false);
     }
 
     private record Pending(Entry entry, JsonMapper json) implements CoachTool {

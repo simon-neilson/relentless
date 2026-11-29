@@ -11,13 +11,10 @@ import org.springframework.stereotype.Component;
  * The {@code get_sync_status()} tool Claude can call (SPEC §6.4): when each device data type last
  * arrived, so the coach can tell missing data from no activity.
  *
- * <p>This is the contract and the service behind it. The tool registry (M4's {@code ai} core)
- * registers it with {@link #NAME}, {@link #DESCRIPTION} and {@link #INPUT_SCHEMA}, and serialises
- * what {@link #call} returns as the tool result. Only types Claude may see (the registry's {@code
- * claudeSees}) are listed, and only as when they arrived and how many: never values.
+ * <p>{@link SyncAiTools} registers it with the AI core's registry. Only types Claude may see (the
+ * data-type registry's {@code claudeSees}) are listed, and only as when they arrived and how many:
+ * never values.
  */
-// INTEGRATION(M4): register this with the ai tool registry as a read tool (NAME, DESCRIPTION,
-// INPUT_SCHEMA; the result of call(userId) serialised as the tool result).
 @Component
 public class GetSyncStatusTool {
 

@@ -3,6 +3,7 @@ package app.relentless.ai;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Builds tool input schemas as plain maps. Every object is closed ({@code additionalProperties:
@@ -76,5 +77,56 @@ public final class ToolSchemas {
 
     public static Map.Entry<String, Object> prop(String name, Map<String, Object> schema) {
         return Map.entry(name, schema);
+    }
+
+    private static final Set<String> UNSUPPORTED = Set.of(
+            "minimum",
+            "maximum",
+            "exclusiveMinimum",
+            "exclusiveMaximum",
+            "multipleOf",
+            "minLength",
+            "maxLength",
+            "maxItems");
+
+    /**
+     * A copy of a schema written for other uses, made fit for strict tool use: every object closed,
+     * and the numeric and length bounds strict mode doesn't take left out. The services check them.
+     */
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> strict(Map<String, Object> schema) {
+        Map<String, Object> copy = new LinkedHashMap<>();
+        schema.forEach((key, value) -> {
+            if (UNSUPPORTED.contains(key)) {
+                return;
+            }
+            if (key.equals("properties") && value instanceof Map<?, ?> properties) {
+                Map<String, Object> strictProperties = new LinkedHashMap<>();
+                ((Map<String, Object>) properties)
+                        .forEach((name, property) -> strictProperties.put(name, strictValue(property)));
+                copy.put(key, strictProperties);
+            } else {
+                copy.put(key, strictValue(value));
+            }
+        });
+        if ("object".equals(copy.get("type"))) {
+            copy.put("additionalProperties", false);
+            copy.putIfAbsent("properties", Map.of());
+            copy.putIfAbsent("required", List.of());
+        }
+        return copy;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object strictValue(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return strict((Map<String, Object>) map);
+        }
+        if (value instanceof List<?> list) {
+            return list.stream()
+                    .map(item -> item == null ? null : strictValue(item))
+                    .toList();
+        }
+        return value;
     }
 }

@@ -4,11 +4,9 @@ import java.util.UUID;
 import tools.jackson.databind.JsonNode;
 
 /**
- * A read-only tool Claude can call (SPEC §6.4). The tool registry belongs to the {@code ai} package
- * (M4); until it's on main, the stats tools are offered through this minimal interface for it to
- * wrap.
+ * A read-only tool Claude can call (SPEC §6.4). {@link StatsAiTools} registers each with the AI
+ * core's registry, which is where the assistant and the coach take them from.
  */
-// INTEGRATION(M4): register StatsTools.tools() in the ai tool registry, adapting this interface.
 public interface ReadTool {
 
     /** The tool's name, such as {@code get_stats}. */
