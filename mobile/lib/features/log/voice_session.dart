@@ -13,10 +13,20 @@ enum VoiceProblem {
   failed,
 }
 
+/// The cue that marks talking starting, stopping, and the words being sent
+/// (FR-NLI-07): a light tick with the system click, or a lighter tick for
+/// [sent].
+void voiceCue({bool sent = false}) {
+  unawaited(
+    sent ? HapticFeedback.selectionClick() : HapticFeedback.lightImpact(),
+  );
+  unawaited(SystemSound.play(SystemSoundType.click));
+}
+
 /// One go at talking (FR-NLI-07): listening with a live transcript, then the
 /// words, which [onHeard] sends or puts in the composer to edit. Hold to talk
 /// ends on release; tap to talk ends on a pause of [pause] or a second tap.
-/// A light tick marks the start and the stop.
+/// [voiceCue] marks the start and the stop.
 class VoiceSession extends ChangeNotifier {
   VoiceSession({
     required this._recogniser,
@@ -61,7 +71,7 @@ class VoiceSession extends ChangeNotifier {
       _words = '';
       _level = 0;
       _listening = true;
-      unawaited(HapticFeedback.lightImpact());
+      voiceCue();
       await _recogniser.listen(
         pauseFor: pause(),
         onWords: _heard,
@@ -118,7 +128,7 @@ class VoiceSession extends ChangeNotifier {
   void _finish() {
     if (!_listening) return;
     _listening = false;
-    unawaited(HapticFeedback.lightImpact());
+    voiceCue();
     final words = _words.trim();
     _words = '';
     if (words.isNotEmpty) _problem = null;

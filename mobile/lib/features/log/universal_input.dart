@@ -289,7 +289,7 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
   void _heard(String words) {
     if (!mounted) return;
     if (_settings.voiceAutoSend && !ref.read(logChatProvider).sending) {
-      unawaited(HapticFeedback.selectionClick());
+      voiceCue(sent: true);
       _send(words);
       return;
     }

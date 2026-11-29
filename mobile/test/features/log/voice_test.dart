@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +50,48 @@ void main() {
         'two flat whites',
       );
       expect(find.text('Logged two flat whites.'), findsOneWidget);
+    });
+
+    testWidgets('a tick and a click mark start, stop and sent', (tester) async {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemSound.play' ||
+              call.method == 'HapticFeedback.vibrate') {
+            calls.add(call);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final speech = FakeSpeechRecogniser();
+      await openLog(tester, speech: speech);
+      calls.clear();
+
+      await tester.tap(find.byTooltip('Talk'));
+      await tester.pump();
+      speech.hear('two flat whites', isFinal: true);
+      await tester.settle();
+
+      expect(calls.map((c) => '${c.method} ${c.arguments}'), [
+        // The mic button's own tap feedback.
+        'SystemSound.play SystemSoundType.click',
+        // Start.
+        'HapticFeedback.vibrate HapticFeedbackType.lightImpact',
+        'SystemSound.play SystemSoundType.click',
+        // Stop.
+        'HapticFeedback.vibrate HapticFeedbackType.lightImpact',
+        'SystemSound.play SystemSoundType.click',
+        // Sent.
+        'HapticFeedback.vibrate HapticFeedbackType.selectionClick',
+        'SystemSound.play SystemSoundType.click',
+      ]);
     });
 
     testWidgets('tapping stop sends what was heard', (tester) async {
