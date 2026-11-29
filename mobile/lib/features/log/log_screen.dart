@@ -18,6 +18,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
+import 'day_data.dart';
 import 'entry_sheet.dart';
 import 'favourites.dart';
 import 'log_chat.dart';
@@ -74,6 +75,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     if (!mounted) return;
     switch (signal) {
       case Saved(:final applied, :final undoSeconds):
+        ref.read(entriesChangedProvider.notifier).changed();
         unawaited(HapticFeedback.lightImpact());
         showUndoToast(
           context,
@@ -112,6 +114,41 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     _textFocus.requestFocus();
   }
 
+  /// The date chip: see the day, or log to another one (FR-BACK-01,
+  /// FR-BACK-02).
+  Future<void> _dayChip() async {
+    if (!LogFeatures.dayView) return _pickDay();
+    final l10n = AppLocalizations.of(context);
+    final day = ref.read(logDateProvider);
+    final today = todayBy(ref.read(clockProvider));
+    final choice = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.calendarDays),
+              title: Text(l10n.logSeeDay(dayLabel(l10n, day, today))),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.calendar),
+              title: Text(l10n.logAnotherDay),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice) {
+      await context.push(AppRoutes.logDay(isoDate(day)));
+    } else {
+      await _pickDay();
+    }
+  }
+
   Future<void> _pickDay() async {
     final today = todayBy(ref.read(clockProvider));
     final picked = await showDatePicker(
@@ -144,6 +181,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final l10n = AppLocalizations.of(context);
     final edit = await editEntry(context, entry);
     if (edit == null || !mounted) return;
+    ref.read(entriesChangedProvider.notifier).changed();
     final changed = edit.changed;
     if (changed != null) _chat.entryChanged(changed);
     if (edit.deletedId case final id?) _chat.entryDeleted(id);
@@ -178,7 +216,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
             mic: LogFeatures.voice ? MicButton(session: _voice) : null,
             dayLabel: dayLabel(l10n, day, today),
             backDated: day != today,
-            onPickDay: _pickDay,
+            onPickDay: _dayChip,
             onSend: _send,
             onFavourite: _logFavourite,
             sending: chat.sending,

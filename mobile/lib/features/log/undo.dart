@@ -10,6 +10,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import 'day_data.dart';
 import 'log_chat.dart';
 
 /// Undoes a changeset (FR-HIST-02). When later changes touched the same
@@ -50,6 +51,7 @@ Future<bool> undoChange(
   }
   unawaited(HapticFeedback.lightImpact());
   ref.read(logChatProvider.notifier).undone(changesetId);
+  ref.read(entriesChangedProvider.notifier).changed();
   messenger.showSnackBar(SnackBar(content: Text(l10n.logUndone)));
   return true;
 }

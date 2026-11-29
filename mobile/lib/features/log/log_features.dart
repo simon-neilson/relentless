@@ -11,4 +11,8 @@ abstract final class LogFeatures {
 
   /// The mic in the composer: hold or tap to talk (FR-NLI-07).
   static const voice = true;
+
+  /// The day view and its history, from the date chip (FR-BACK-02,
+  /// FR-HIST-02, FR-HIST-03).
+  static const dayView = true;
 }

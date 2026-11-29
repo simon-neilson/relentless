@@ -40,6 +40,45 @@ class FakeLogBackend {
         pendingQuestion = null;
         return _turn(onAnswer(body));
       },
+      'GET /api/v1/entries': (request) {
+        final query = request.options.queryParameters;
+        final includeDeleted = query['includeDeleted'] == true;
+        return FakeBackend.json(200, {
+          'entries': [
+            for (final entry in entries.values)
+              if (entry['occurredOn'] == query['from'] &&
+                  (includeDeleted || entry['deleted'] != true))
+                entry,
+          ],
+        });
+      },
+      'GET /api/v1/history': (request) {
+        final date = request.options.queryParameters['from'];
+        return FakeBackend.json(200, {
+          'changesets': [
+            for (final MapEntry(key: id, value: entryIds)
+                in changesets.entries.toList().reversed)
+              if (entryIds.any(
+                (entryId) => entries[entryId]?['occurredOn'] == date,
+              ))
+                _changesetView(id),
+          ],
+        });
+      },
+      'POST /api/v1/revert': (request) {
+        final body = request.body! as Json;
+        final dryRun = body['dryRun'] == true;
+        return FakeBackend.json(200, {
+          'changeset': dryRun
+              ? null
+              : _changesetView(
+                  _changeset(const [], description: 'Put the day back'),
+                ),
+          'changes': revertChanges,
+          'conflicts': revertConflicts,
+          'dryRun': dryRun,
+        });
+      },
       'GET /api/v1/library/chips': (_) => FakeBackend.json(200, {
         'foods': chipFoods,
         'meals': chipMeals,
@@ -83,6 +122,17 @@ class FakeLogBackend {
 
   /// Changesets that have been undone.
   final undone = <String>{};
+
+  /// What each changeset did, in a few words, for the history.
+  final changesetDescriptions = <String, String>{};
+
+  /// Days that have been closed.
+  final closedDays = <String>{};
+
+  /// What `POST /revert` says it would change, and the later changes in the
+  /// way, for a dry run.
+  List<Json> revertChanges = [];
+  List<Json> revertConflicts = [];
 
   int _ids = 0;
 
@@ -279,9 +329,12 @@ class FakeLogBackend {
         'undoSeconds': 10,
       });
 
-  String _changeset(List<String> entryIds) {
+  String _changeset(List<String> entryIds, {String? description}) {
     final id = _id('c5000000');
     changesets[id] = entryIds;
+    changesetDescriptions[id] =
+        description ??
+        entryIds.map((entryId) => entries[entryId]?['description']).join(', ');
     backend.handlers['POST /api/v1/changesets/$id/undo'] = (request) {
       final body = request.body as Json?;
       final mode = body?['conflictMode'] as String?;
@@ -343,6 +396,89 @@ class FakeLogBackend {
       return _changed([entry], status: 201);
     };
   }
+
+  // --- Days ---
+
+  /// Serves the days from [from] to [to], as `GET /days/{date}` and closing
+  /// and reopening them.
+  void serveDays(DateTime from, DateTime to) {
+    for (
+      var day = from;
+      !day.isAfter(to);
+      day = day.add(const Duration(days: 1))
+    ) {
+      final date =
+          '${day.year}-${'${day.month}'.padLeft(2, '0')}-${'${day.day}'.padLeft(2, '0')}';
+      final path = '/api/v1/days/$date';
+      backend.handlers['GET $path'] = (_) => FakeBackend.json(200, _day(date));
+      backend.handlers['POST $path/close'] = (_) {
+        closedDays.add(date);
+        return FakeBackend.json(200, _day(date));
+      };
+      backend.handlers['POST $path/reopen'] = (_) {
+        closedDays.remove(date);
+        return FakeBackend.json(200, _day(date));
+      };
+    }
+  }
+
+  Json _day(String date) {
+    final logged = [
+      for (final entry in entries.values)
+        if (entry['occurredOn'] == date && entry['deleted'] != true) entry,
+    ];
+    num sum(String kind, String field) => logged.fold<num>(
+      0,
+      (total, entry) => total + (((entry[kind] as Json?)?[field] as num?) ?? 0),
+    );
+    return {
+      'date': date,
+      'status': closedDays.contains(date)
+          ? 'CLOSED'
+          : logged.isEmpty
+          ? 'UNLOGGED'
+          : 'OPEN',
+      'closedAt': null,
+      'autoClosed': false,
+      'totals': {
+        'kcal': sum('food', 'kcal'),
+        'proteinG': sum('food', 'proteinG'),
+        'carbsG': sum('food', 'carbsG'),
+        'fatG': sum('food', 'fatG'),
+        'sugarG': 0,
+        'fibreG': 0,
+        'alcoholStd': 0,
+        'activeKcal': sum('activity', 'activeKcal'),
+        'steps': 0,
+        'foodCount': logged.where((e) => e['kind'] == 'FOOD').length,
+        'activityCount': logged.where((e) => e['kind'] == 'ACTIVITY').length,
+        'measurementCount': logged
+            .where((e) => e['kind'] == 'MEASUREMENT')
+            .length,
+      },
+      'entries': logged,
+    };
+  }
+
+  Json _changesetView(String id) => {
+    'id': id,
+    'origin': 'CHAT',
+    'description': changesetDescriptions[id] ?? '',
+    'createdAt': '2026-11-29T01:00:00Z',
+    'undoes': null,
+    'revertedAt': undone.contains(id) ? '2026-11-29T02:00:00Z' : null,
+    'revertedBy': null,
+    'changes': [
+      for (final entryId in changesets[id] ?? const <String>[])
+        {
+          'entityType': 'entry',
+          'entityId': entryId,
+          'action': 'CREATED',
+          'description': entries[entryId]?['description'],
+          'occurredOn': entries[entryId]?['occurredOn'],
+        },
+    ],
+  };
 
   // --- Responses ---
 
