@@ -87,6 +87,68 @@ void main() {
     );
   });
 
+  testWidgets('a section, formatted', skip: skipGoldens, (tester) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    backend.sections[1].addAll({
+      'bodyMd':
+          '## Targets\n\n'
+          '- Reach **92 kg** by the end of June\n'
+          '- Keep my squat at 140 kg\n\n'
+          '| Phase | Until | Focus |\n|---|---|---|\n'
+          '| Cut | 30 Jun | Fat loss |\n| Hold | 30 Sep | Maintenance |',
+      'status': 'ACTIVE',
+      'validFrom': '2026-12-01',
+      'validTo': '2027-06-30',
+      'updatedAt': '2026-11-20T02:00:00Z',
+    });
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your coach'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Goals & phases'));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/section_reading.png'),
+    );
+  });
+
+  testWidgets('section editor, with a draft', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp();
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your coach'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Health & medical'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.bySemanticsLabel('What your coach should know'),
+      '## Conditions\n\n- Asthma since childhood\n\n'
+      '## Medication\n\n- Salbutamol before hard sessions',
+    );
+    await tester.settle();
+    // Leave and come back, so the draft notice shows.
+    await tester.tap(find.byTooltip('Back'));
+    await tester.settle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/section_editor.png'),
+    );
+  });
+
   testWidgets('welcome tour, first step', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);

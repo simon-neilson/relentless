@@ -56,8 +56,13 @@ class SectionDraftStore {
   /// Forgets every draft, leaving the rest of secure storage alone.
   Future<void> clearAll() async {
     final everything = await _storage.readAll();
-    for (final key in everything.keys) {
-      if (key.startsWith(_prefix)) await _storage.delete(key: key);
+    // A list first: deleting can change the map that's being read.
+    final drafts = [
+      for (final key in everything.keys)
+        if (key.startsWith(_prefix)) key,
+    ];
+    for (final key in drafts) {
+      await _storage.delete(key: key);
     }
   }
 }

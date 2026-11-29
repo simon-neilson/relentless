@@ -30,11 +30,8 @@ class SectionScreen extends ConsumerWidget {
 
   static final _shownDate = DateFormat('d MMM yyyy');
 
-  Future<void> _edit(BuildContext context, WidgetRef ref) async {
-    await context.push(AppRoutes.coachSectionEdit(sectionId));
-    // The editor may have kept a draft, or cleared one.
-    ref.invalidate(sectionDraftProvider(sectionId));
-  }
+  void _edit(BuildContext context) =>
+      context.push(AppRoutes.coachSectionEdit(sectionId));
 
   Future<void> _setStatus(
     BuildContext context,
@@ -88,7 +85,7 @@ class SectionScreen extends ConsumerWidget {
               IconButton(
                 icon: const Icon(LucideIcons.pencil),
                 tooltip: l10n.coachSectionEdit,
-                onPressed: () => _edit(context, ref),
+                onPressed: () => _edit(context),
               ),
               PopupMenuButton<UpdateSectionRequestStatus>(
                 icon: const Icon(LucideIcons.ellipsisVertical),
@@ -128,7 +125,7 @@ class SectionScreen extends ConsumerWidget {
               l10n,
               section,
               hasDraft: hasDraft,
-              onEdit: () => _edit(context, ref),
+              onEdit: () => _edit(context),
             ),
             AsyncData() => [ErrorMessage(l10n.coachSectionMissing)],
             AsyncError(:final error) => [

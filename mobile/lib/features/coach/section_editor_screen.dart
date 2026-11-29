@@ -45,6 +45,13 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   late final SectionDraftStore _drafts = ref.read(sectionDraftStoreProvider);
+
+  /// Outlives this screen, unlike `ref`: a draft kept while the screen closes
+  /// can still tell the reading view underneath.
+  late final ProviderContainer _providers = ProviderScope.containerOf(
+    context,
+    listen: false,
+  );
   Timer? _draftTimer;
 
   /// The section as the server has it. Null until it has loaded.
@@ -63,6 +70,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
   @override
   void initState() {
     super.initState();
+    _providers;
     // Fills the fields once, when the section first arrives. Later reloads
     // must not overwrite what's being typed.
     ref.listenManual(contextSectionsProvider, (_, sections) {
@@ -92,8 +100,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
 
   @override
   void dispose() {
-    // Leaving mid-pause: keep what was typed. `ref` is gone by now, hence the
-    // store held in a field.
+    // Leaving mid-pause: keep what was typed.
     if (_draftTimer?.isActive ?? false) {
       _draftTimer!.cancel();
       if (!_saved) _keepDraft().ignore();
@@ -115,17 +122,23 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
   }
 
   /// Keeps the fields as a draft, or clears the draft once they match the
-  /// saved section again.
-  Future<void> _keepDraft() {
-    if (!_dirty) return _drafts.clear(widget.sectionId);
-    return _drafts.write(
-      widget.sectionId,
-      SectionDraft(
-        title: _title.text,
-        body: _body.text,
-        baseVersion: _section?.version ?? 1,
-      ),
-    );
+  /// saved section again, then tells whoever shows the draft. Safe to call as
+  /// the screen closes: everything it needs is read before the first wait.
+  Future<void> _keepDraft() async {
+    final sectionId = widget.sectionId;
+    final draft = _dirty
+        ? SectionDraft(
+            title: _title.text,
+            body: _body.text,
+            baseVersion: _section?.version ?? 1,
+          )
+        : null;
+    if (draft == null) {
+      await _drafts.clear(sectionId);
+    } else {
+      await _drafts.write(sectionId, draft);
+    }
+    _providers.invalidate(sectionDraftProvider(sectionId));
   }
 
   Future<void> _discardDraft() async {
@@ -133,7 +146,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
     _title.text = section.title ?? '';
     _body.text = section.bodyMd ?? '';
     _draftTimer?.cancel();
-    await _drafts.clear(widget.sectionId);
+    await _keepDraft();
     if (!mounted) return;
     setState(() {
       _fromDraft = false;
@@ -166,6 +179,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
           );
       _saved = true;
       await _drafts.clear(widget.sectionId);
+      ref.invalidate(sectionDraftProvider(widget.sectionId));
       ref.invalidate(contextSectionsProvider);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.coachEditorSaved(saved.version ?? 0))),
