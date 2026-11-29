@@ -645,7 +645,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachSectionEmptyBody =>
-      'You\'ll be able to write this section, or build it in a guided interview, in a coming update.';
+      'Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.';
 
   @override
   String get coachSectionCoversHeading => 'What goes here';
@@ -709,4 +709,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachTaskAsk => 'Your questions';
+
+  @override
+  String get coachSectionEdit => 'Edit';
+
+  @override
+  String get coachSectionMoreActions => 'More';
+
+  @override
+  String get coachSectionMakeActive => 'Make active';
+
+  @override
+  String get coachSectionMakeDraft => 'Back to draft';
+
+  @override
+  String get coachSectionArchive => 'Archive';
+
+  @override
+  String get coachSectionActiveHint =>
+      'Your coach only uses sections that are active. Make this one active from the menu when it\'s ready.';
+
+  @override
+  String get coachSectionEncrypted => 'Stored encrypted';
+
+  @override
+  String get coachSectionDraftNotice =>
+      'You have an unsaved draft of this section.';
+
+  @override
+  String get coachSectionContinueEditing => 'Continue';
+
+  @override
+  String get coachEditorTitle => 'Edit section';
+
+  @override
+  String get coachEditorSave => 'Save';
+
+  @override
+  String coachEditorSaved(int version) {
+    return 'Saved as version $version';
+  }
+
+  @override
+  String get coachEditorTitleLabel => 'Title';
+
+  @override
+  String get coachEditorBodyLabel => 'What your coach should know';
+
+  @override
+  String get coachEditorDraftRestored => 'This is your unsaved draft.';
+
+  @override
+  String get coachEditorDraftOutOfDate =>
+      'This section has changed since you started this draft. Saving replaces the newer text.';
+
+  @override
+  String get coachEditorDiscard => 'Discard';
+
+  @override
+  String get coachEditorHeading => 'Heading';
+
+  @override
+  String get coachEditorBullets => 'Bulleted list';
+
+  @override
+  String get coachEditorNumbers => 'Numbered list';
+
+  @override
+  String get coachEditorTable => 'Table';
+
+  @override
+  String get coachEditorDate => 'Insert a date';
+
+  @override
+  String get coachEditorTableFirst => 'Item';
+
+  @override
+  String get coachEditorTableSecond => 'Detail';
 }

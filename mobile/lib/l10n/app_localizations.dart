@@ -1201,7 +1201,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'You\'ll be able to write this section, or build it in a guided interview, in a coming update.'**
+  /// **'Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.'**
   String get coachSectionEmptyBody;
 
   /// No description provided for @coachSectionCoversHeading.
@@ -1317,6 +1317,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your questions'**
   String get coachTaskAsk;
+
+  /// No description provided for @coachSectionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get coachSectionEdit;
+
+  /// No description provided for @coachSectionMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get coachSectionMoreActions;
+
+  /// No description provided for @coachSectionMakeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Make active'**
+  String get coachSectionMakeActive;
+
+  /// No description provided for @coachSectionMakeDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to draft'**
+  String get coachSectionMakeDraft;
+
+  /// No description provided for @coachSectionArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get coachSectionArchive;
+
+  /// No description provided for @coachSectionActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach only uses sections that are active. Make this one active from the menu when it\'s ready.'**
+  String get coachSectionActiveHint;
+
+  /// No description provided for @coachSectionEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted'**
+  String get coachSectionEncrypted;
+
+  /// No description provided for @coachSectionDraftNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an unsaved draft of this section.'**
+  String get coachSectionDraftNotice;
+
+  /// No description provided for @coachSectionContinueEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get coachSectionContinueEditing;
+
+  /// No description provided for @coachEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit section'**
+  String get coachEditorTitle;
+
+  /// No description provided for @coachEditorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get coachEditorSave;
+
+  /// No description provided for @coachEditorSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as version {version}'**
+  String coachEditorSaved(int version);
+
+  /// No description provided for @coachEditorTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get coachEditorTitleLabel;
+
+  /// No description provided for @coachEditorBodyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What your coach should know'**
+  String get coachEditorBodyLabel;
+
+  /// No description provided for @coachEditorDraftRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your unsaved draft.'**
+  String get coachEditorDraftRestored;
+
+  /// No description provided for @coachEditorDraftOutOfDate.
+  ///
+  /// In en, this message translates to:
+  /// **'This section has changed since you started this draft. Saving replaces the newer text.'**
+  String get coachEditorDraftOutOfDate;
+
+  /// No description provided for @coachEditorDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get coachEditorDiscard;
+
+  /// No description provided for @coachEditorHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get coachEditorHeading;
+
+  /// No description provided for @coachEditorBullets.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulleted list'**
+  String get coachEditorBullets;
+
+  /// No description provided for @coachEditorNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get coachEditorNumbers;
+
+  /// No description provided for @coachEditorTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get coachEditorTable;
+
+  /// No description provided for @coachEditorDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert a date'**
+  String get coachEditorDate;
+
+  /// No description provided for @coachEditorTableFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get coachEditorTableFirst;
+
+  /// No description provided for @coachEditorTableSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail'**
+  String get coachEditorTableSecond;
 }
 
 class _AppLocalizationsDelegate

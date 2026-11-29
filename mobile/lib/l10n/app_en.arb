@@ -310,7 +310,7 @@
     }
   },
   "coachSectionEmptyTitle": "Nothing here yet",
-  "coachSectionEmptyBody": "You'll be able to write this section, or build it in a guided interview, in a coming update.",
+  "coachSectionEmptyBody": "Tap the pencil to write this section. A guided interview that builds it with you arrives in a coming update.",
   "coachSectionCoversHeading": "What goes here",
   "coachSectionUsedForHeading": "Used for",
   "coachSectionUsedForNone": "Nothing yet",
@@ -345,5 +345,34 @@
   "coachTaskBriefing": "Daily briefing",
   "coachTaskSessionReview": "Session reviews",
   "coachTaskWeeklyReview": "Weekly review",
-  "coachTaskAsk": "Your questions"
+  "coachTaskAsk": "Your questions",
+  "coachSectionEdit": "Edit",
+  "coachSectionMoreActions": "More",
+  "coachSectionMakeActive": "Make active",
+  "coachSectionMakeDraft": "Back to draft",
+  "coachSectionArchive": "Archive",
+  "coachSectionActiveHint": "Your coach only uses sections that are active. Make this one active from the menu when it's ready.",
+  "coachSectionEncrypted": "Stored encrypted",
+  "coachSectionDraftNotice": "You have an unsaved draft of this section.",
+  "coachSectionContinueEditing": "Continue",
+  "coachEditorTitle": "Edit section",
+  "coachEditorSave": "Save",
+  "coachEditorSaved": "Saved as version {version}",
+  "@coachEditorSaved": {
+    "placeholders": {
+      "version": {"type": "int"}
+    }
+  },
+  "coachEditorTitleLabel": "Title",
+  "coachEditorBodyLabel": "What your coach should know",
+  "coachEditorDraftRestored": "This is your unsaved draft.",
+  "coachEditorDraftOutOfDate": "This section has changed since you started this draft. Saving replaces the newer text.",
+  "coachEditorDiscard": "Discard",
+  "coachEditorHeading": "Heading",
+  "coachEditorBullets": "Bulleted list",
+  "coachEditorNumbers": "Numbered list",
+  "coachEditorTable": "Table",
+  "coachEditorDate": "Insert a date",
+  "coachEditorTableFirst": "Item",
+  "coachEditorTableSecond": "Detail"
 }

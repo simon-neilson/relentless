@@ -53,8 +53,14 @@ class FakeBackend implements HttpClientAdapter {
           'taskScope': ['briefing', 'weekly_review', 'ask'],
           'version': 1,
           'updatedAt': '2026-11-29T01:00:00Z',
+          'sensitive': type == 'health_medical',
+          'custom': false,
         },
     ];
+    for (final section in sections) {
+      handlers['PATCH /api/v1/context/sections/${section['id']}'] = (request) =>
+          _changeSection(section, request);
+    }
     handlers.addAll({
       'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
       'GET /api/v1/me': (_) => json(200, profile),
@@ -203,6 +209,33 @@ class FakeBackend implements HttpClientAdapter {
       'refreshToken': 'refresh-$_issued',
       'refreshTokenExpiresIn': 2592000,
     };
+  }
+
+  /// Saves a change to a section as the backend does: only from the current
+  /// version, as a new version, and never active with nothing in it.
+  ResponseBody _changeSection(
+    Map<String, Object?> section,
+    FakeRequest request,
+  ) {
+    final changes = request.body! as Map<String, Object?>;
+    if (changes['expectedVersion'] != section['version']) {
+      return problem(
+        409,
+        'This section has changed since you opened it. Load it again.',
+      );
+    }
+    final body = (changes['bodyMd'] ?? section['bodyMd'])! as String;
+    if ((changes['status'] ?? section['status']) == 'ACTIVE' &&
+        body.trim().isEmpty) {
+      return problem(400, 'Write something before making the section active.');
+    }
+    section.addAll({
+      for (final key in ['title', 'bodyMd', 'status'])
+        if (changes[key] != null) key: changes[key],
+      'version': (section['version']! as int) + 1,
+      'updatedAt': '2026-11-29T03:00:00Z',
+    });
+    return json(200, section);
   }
 
   Map<String, Object?> _consents() => {
