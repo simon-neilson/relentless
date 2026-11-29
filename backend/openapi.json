@@ -1,7 +1,7 @@
 {
   "components": {
     "schemas": {
-      "AcceptRequest": {
+      "AcceptEditRequest": {
         "properties": {
           "bodyMd": {
             "maxLength": 20000,
@@ -562,6 +562,80 @@
           "consents": {
             "items": {
               "$ref": "#/components/schemas/ConsentStatus"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ContextEdit": {
+        "properties": {
+          "baseVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currentBodyMd": {
+            "type": "string"
+          },
+          "currentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposedBodyMd": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "sectionType": {
+            "type": "string"
+          },
+          "sourceOutputId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "SUPERSEDED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ContextEditsResponse": {
+        "properties": {
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ContextEdit"
             },
             "type": "array"
           }
@@ -2064,17 +2138,6 @@
         ],
         "type": "object"
       },
-      "ProposalsResponse": {
-        "properties": {
-          "proposals": {
-            "items": {
-              "$ref": "#/components/schemas/Proposal"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "QuestionRequest": {
         "properties": {
           "followUpOf": {
@@ -3510,7 +3573,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProposalsResponse"
+                  "$ref": "#/components/schemas/ContextEditsResponse"
                 }
               }
             },
@@ -3542,7 +3605,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AcceptRequest"
+                "$ref": "#/components/schemas/AcceptEditRequest"
               }
             }
           }
@@ -3552,7 +3615,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Proposal"
+                  "$ref": "#/components/schemas/ContextEdit"
                 }
               }
             },
@@ -3584,7 +3647,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Proposal"
+                  "$ref": "#/components/schemas/ContextEdit"
                 }
               }
             },

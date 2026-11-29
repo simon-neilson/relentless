@@ -30,8 +30,8 @@ class ProposalsController {
             summary = "Changes the coach has suggested",
             description =
                     "Newest first, each with the section's text now and the suggested text, to show line by line.")
-    ProposalsApi.ProposalsResponse list(
-            CurrentUser user, @RequestParam(required = false) ProposalsApi.ProposalStatus status) {
+    ProposalsApi.ContextEditsResponse list(
+            CurrentUser user, @RequestParam(required = false) ProposalsApi.ContextEditStatus status) {
         return proposals.list(user.id(), status);
     }
 
@@ -41,16 +41,16 @@ class ProposalsController {
             summary = "Accept a suggested change",
             description = "It becomes a new version of the section. Send bodyMd to keep only some of the changes. 409"
                     + " if the section has changed since.")
-    ProposalsApi.Proposal accept(
+    ProposalsApi.ContextEdit accept(
             CurrentUser user,
             @PathVariable UUID id,
-            @Valid @RequestBody(required = false) ProposalsApi.AcceptRequest request) {
+            @Valid @RequestBody(required = false) ProposalsApi.AcceptEditRequest request) {
         return proposals.accept(user.id(), id, request);
     }
 
     @PostMapping("/{id}/reject")
     @Operation(operationId = "rejectProposal", summary = "Reject a suggested change")
-    ProposalsApi.Proposal reject(CurrentUser user, @PathVariable UUID id) {
+    ProposalsApi.ContextEdit reject(CurrentUser user, @PathVariable UUID id) {
         return proposals.reject(user.id(), id);
     }
 }

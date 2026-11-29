@@ -11,8 +11,8 @@ interface ContextProposalRepository extends JpaRepository<ContextProposal, UUID>
 
     List<ContextProposal> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
-    List<ContextProposal> findByUserIdAndStatusOrderByCreatedAtDesc(UUID userId, ProposalsApi.ProposalStatus status);
+    List<ContextProposal> findByUserIdAndStatusOrderByCreatedAtDesc(UUID userId, ProposalsApi.ContextEditStatus status);
 
     List<ContextProposal> findByUserIdAndSectionIdAndStatus(
-            UUID userId, UUID sectionId, ProposalsApi.ProposalStatus status);
+            UUID userId, UUID sectionId, ProposalsApi.ContextEditStatus status);
 }
