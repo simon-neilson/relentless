@@ -1,0 +1,186 @@
+<!doctype html>
+<!-- The app icon's check sheet: every asset, under the masks launchers use and at the sizes
+     they show it. mobile/tool/gen_icons.sh renders this page to preview.png. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relentless icon</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; width: 1000px; height: 760px; overflow: hidden;
+    background: linear-gradient(160deg, #39445f, #1c2233 60%, #2b2238);
+    color: #f3f6ff; font: 12px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h2 {
+    margin: 0 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: #a3afcc;
+  }
+  section { position: absolute; }
+  .row { display: flex; align-items: flex-end; gap: 22px; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  figcaption { color: #a3afcc; font-size: 11px; white-space: nowrap; }
+
+  /* An adaptive icon: a 108 dp canvas, of which the mask shows the middle 72 dp. */
+  .adaptive { position: relative; width: var(--s); height: var(--s); overflow: hidden; }
+  .adaptive img {
+    position: absolute; width: calc(var(--s) * 1.5); height: calc(var(--s) * 1.5);
+    left: calc(var(--s) * -.25); top: calc(var(--s) * -.25);
+  }
+  .circle { border-radius: 50%; }
+  .squircle { border-radius: 30%; }
+  .rounded { border-radius: 18%; }
+  .themed-dark { background: #2a3350; }
+  .themed-light { background: #dbe3ff; }
+  .themed-light img { filter: brightness(0) saturate(100%) invert(16%) sepia(41%) saturate(1800%) hue-rotate(205deg); }
+  .themed-dark img { filter: brightness(0) saturate(100%) invert(86%) sepia(12%) saturate(900%) hue-rotate(190deg); }
+
+  .bar {
+    display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 32px;
+    border-radius: 16px; background: #05070d;
+  }
+  .bar.light { background: #f3f6ff; color: #061233; }
+  .bar.light img { filter: invert(1); }
+  .shade {
+    display: flex; align-items: center; gap: 10px; width: 300px; padding: 12px 14px;
+    border-radius: 22px; background: #232a3d;
+  }
+  .shade .dot {
+    width: 28px; height: 28px; border-radius: 50%; background: #2e6bff;
+    display: grid; place-items: center; flex: none;
+  }
+  .phone {
+    width: 180px; height: 390px; border-radius: 22px; background: #070d22; overflow: hidden;
+    display: grid; place-items: center; outline: 1px solid rgba(160, 190, 255, .16);
+  }
+  .checker {
+    background: repeating-conic-gradient(#3a4257 0 25%, #2c3346 0 50%) 0 0 / 16px 16px;
+  }
+</style>
+</head>
+<body>
+
+<section style="left: 32px; top: 28px">
+  <h2>Adaptive icon under launcher masks</h2>
+  <div class="row">
+    <figure>
+      <div class="adaptive squircle" style="--s: 192px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>Squircle (One UI)</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive circle" style="--s: 192px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>Circle</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive rounded" style="--s: 192px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>Rounded square</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section style="left: 700px; top: 28px">
+  <h2>Themed (Android 13+)</h2>
+  <div class="row">
+    <figure>
+      <div class="adaptive circle themed-dark" style="--s: 96px"><img src="icon_monochrome.svg" alt=""></div>
+      <figcaption>Dark</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive circle themed-light" style="--s: 96px"><img src="icon_monochrome.svg" alt=""></div>
+      <figcaption>Light</figcaption>
+    </figure>
+  </div>
+  <div class="row" style="margin-top: 18px">
+    <figure>
+      <div class="adaptive squircle themed-dark" style="--s: 48px"><img src="icon_monochrome.svg" alt=""></div>
+      <figcaption>48 dp</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive squircle themed-light" style="--s: 48px"><img src="icon_monochrome.svg" alt=""></div>
+      <figcaption>48 dp</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section style="left: 32px; top: 296px">
+  <h2>At 48 dp: one, two and three pixels per dp</h2>
+  <div class="row">
+    <figure>
+      <div class="adaptive circle" style="--s: 48px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>48 px</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive squircle" style="--s: 48px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>48 px</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive circle" style="--s: 96px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>96 px</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive squircle" style="--s: 96px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>96 px</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive circle" style="--s: 144px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>144 px</figcaption>
+    </figure>
+    <figure>
+      <div class="adaptive squircle" style="--s: 144px">
+        <img src="icon_background.svg" alt=""><img src="icon_foreground.svg" alt="">
+      </div>
+      <figcaption>144 px</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section style="left: 32px; top: 520px">
+  <h2>Legacy and Play Store</h2>
+  <div class="row">
+    <figure><img src="icon_legacy.svg" width="48" height="48" alt=""><figcaption>Legacy, 48 px</figcaption></figure>
+    <figure><img src="icon_legacy.svg" width="96" height="96" alt=""><figcaption>Legacy, 96 px</figcaption></figure>
+    <figure>
+      <img src="icon.svg" width="160" height="160" alt="" style="border-radius: 20%">
+      <figcaption>Play Store, with its mask</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section style="left: 440px; top: 520px">
+  <h2>Notification small icon</h2>
+  <div class="row" style="align-items: center">
+    <div class="bar"><img src="icon_notification.svg" width="24" height="24" alt=""><span>24 px</span></div>
+    <div class="bar light"><img src="icon_notification.svg" width="24" height="24" alt=""><span>24 px</span></div>
+    <figure class="checker" style="padding: 8px; border-radius: 8px">
+      <img src="icon_notification.svg" width="72" height="72" alt="">
+    </figure>
+  </div>
+  <div class="shade" style="margin-top: 14px">
+    <div class="dot"><img src="icon_notification.svg" width="18" height="18" alt=""></div>
+    <div><b>Relentless</b> · now<br>Time to weigh in</div>
+  </div>
+</section>
+
+<section style="left: 790px; top: 330px">
+  <h2>System splash</h2>
+  <div class="phone"><img src="icon_splash.svg" width="144" height="144" alt=""></div>
+</section>
+
+</body>
+</html>
