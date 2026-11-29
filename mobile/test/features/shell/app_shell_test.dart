@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/coaching/coach_screen.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
 import 'package:relentless/features/today/today_screen.dart';
 
@@ -26,7 +27,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Coach, tab 5 of 5'));
     await tester.pumpAndSettle();
 
-    expect(find.text('COMING IN M8'), findsOneWidget);
+    expect(find.byType(CoachScreen), findsOneWidget);
     expect(find.byType(TodayScreen), findsNothing);
   });
 

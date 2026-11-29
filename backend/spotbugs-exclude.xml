@@ -33,6 +33,15 @@
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
     <!--
+      The coach's system prompt wraps the user's context in tags so Claude can tell data from
+      instructions (SPEC §6.7). It's text sent to Claude, never parsed as XML, and every piece of
+      user text in it is escaped by PromptAssembler.escape and escapeBody.
+    -->
+    <Match>
+        <Class name="app.relentless.coach.prompt.PromptAssembler"/>
+        <Bug pattern="POTENTIAL_XML_INJECTION"/>
+    </Match>
+    <!--
       The engine names each parameter set by a hash of its settings (FR-ENG-04). It's an identifier,
       like a version number, not a secret or a credential, so comparing it in constant time
       protects nothing.

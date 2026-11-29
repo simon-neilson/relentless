@@ -4,12 +4,9 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
- * Records a call to Claude in the usage ledger.
- *
- * <p>Only the coach's own agent loop uses this, until M4's agent loop, which records every call
- * itself, takes over coaching. Then this goes too.
+ * Records a call to Claude in M4's usage ledger, for callers outside M4's agent loop: the coach's
+ * own loop and the context model. {@link LedgerUsageRecorder} writes it.
  */
-// INTEGRATION(M4): delete with InMemoryUsageLedger; M4's AgentLoop records usage itself.
 public interface UsageRecorder {
 
     /** @return the call's estimated cost in A$ */

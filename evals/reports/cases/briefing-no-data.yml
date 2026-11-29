@@ -1,0 +1,8 @@
+name: briefing with no data says so and invents nothing
+task: briefing
+fixtures: empty
+checks:
+  maxWords: 220
+  maxStatsCited: 0
+  noUncitedFigures: true
+  mentionsAny: [no data, missing, nothing logged, not logged, isn't connected, aren't connected, haven't logged]

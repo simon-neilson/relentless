@@ -4343,4 +4343,267 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adjustRemoved => 'Removed. The watch\'s value is back.';
+
+  @override
+  String get coachBriefingTitle => 'Today\'s briefing';
+
+  @override
+  String get coachBriefingLoading => 'Getting today\'s briefing…';
+
+  @override
+  String get coachBriefingWriting => 'Your coach is writing today\'s briefing…';
+
+  @override
+  String get coachBriefingElsewhere =>
+      'Your coach is still writing today\'s briefing.';
+
+  @override
+  String get coachBriefingFailed => 'Today\'s briefing couldn\'t be written.';
+
+  @override
+  String get coachRefresh => 'Refresh';
+
+  @override
+  String get coachWriteAgain => 'Write again';
+
+  @override
+  String get coachNeedsConsent =>
+      'Your coach needs your agreement to AI processing before it can write anything.';
+
+  @override
+  String get coachOpenPrivacy => 'Open Data & privacy';
+
+  @override
+  String coachBudgetPaused(String date) {
+    return 'This month\'s AI budget is used up, so your coach is paused until $date. You can raise the budget in Settings.';
+  }
+
+  @override
+  String coachBudgetWarning(int percent) {
+    return 'You\'ve used $percent% of this month\'s AI budget.';
+  }
+
+  @override
+  String get coachAskTitle => 'Ask anything';
+
+  @override
+  String get coachAskHint => 'Ask your coach about your data, training or food';
+
+  @override
+  String get coachFollowUpHint => 'Ask a follow-up';
+
+  @override
+  String get coachAskSend => 'Send';
+
+  @override
+  String get coachWeeklyTitle => 'Weekly review';
+
+  @override
+  String get coachWeeklyNone => 'No weekly review yet.';
+
+  @override
+  String get coachWeeklyWrite => 'Review last week';
+
+  @override
+  String coachWeekOf(String date) {
+    return 'Week of $date';
+  }
+
+  @override
+  String get coachReviewTitle => 'Review';
+
+  @override
+  String get coachRecentQuestions => 'Recent questions';
+
+  @override
+  String get coachPhaseThinking => 'Thinking…';
+
+  @override
+  String get coachPhaseData => 'Checking your data…';
+
+  @override
+  String get coachPhaseRevising => 'Double-checking the figures…';
+
+  @override
+  String get coachFailed => 'Your coach couldn\'t finish this. Try again.';
+
+  @override
+  String get coachBusy =>
+      'Your coach is already writing this. Give it a moment.';
+
+  @override
+  String get coachStatReference => 'Where this figure comes from';
+
+  @override
+  String get coachContextReference => 'From what you\'ve told your coach';
+
+  @override
+  String get coachContextChip => 'yours';
+
+  @override
+  String coachUncited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count figures here couldn\'t be checked against your data.',
+      one: 'One figure here couldn\'t be checked against your data.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachAlertUrgent => 'Get medical help';
+
+  @override
+  String get coachAlertSoon => 'See a doctor soon';
+
+  @override
+  String get coachChartBodyEnergy => 'Body and energy';
+
+  @override
+  String coachChartPeriod(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get coachChartOpenTrends => 'Open in Trends';
+
+  @override
+  String get coachStatsTitle => 'Where the figures come from';
+
+  @override
+  String get coachStatsMissing =>
+      'The details of this figure aren\'t available.';
+
+  @override
+  String coachStatWindow(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String coachStatCoverage(int percent) {
+    return 'Data on $percent% of days';
+  }
+
+  @override
+  String coachStatMix(int precise, int estimated, int reconstructed) {
+    return '$precise% precise, $estimated% estimated, $reconstructed% reconstructed';
+  }
+
+  @override
+  String get usageBudgetTitle => 'This month\'s AI budget';
+
+  @override
+  String usageSpentOf(String spent, String limit) {
+    return 'A\$$spent of A\$$limit';
+  }
+
+  @override
+  String usagePercent(int percent) {
+    return '$percent% of the budget used';
+  }
+
+  @override
+  String usageResets(String date) {
+    return 'Starts again on $date.';
+  }
+
+  @override
+  String usagePaused(String date) {
+    return 'Used up: AI features are paused until $date, or until you raise the budget.';
+  }
+
+  @override
+  String get usageChangeBudget => 'Change budget';
+
+  @override
+  String get usageBudgetHelp => 'Between A\$0 and A\$1,000 a month';
+
+  @override
+  String get usageThisMonth => 'This month';
+
+  @override
+  String get usageLastMonth => 'Last month';
+
+  @override
+  String get usageByTask => 'By task';
+
+  @override
+  String get usageNone => 'No AI use this month yet.';
+
+  @override
+  String get usageTotal => 'Total';
+
+  @override
+  String get usageEstimates => 'Costs are estimates from each call\'s tokens.';
+
+  @override
+  String get usageTaskFeedback => 'Reactions after logs';
+
+  @override
+  String usageTaskLine(int calls, String seconds, int escalated, int reused) {
+    String _temp0 = intl.Intl.pluralLogic(
+      calls,
+      locale: localeName,
+      other: '$calls calls',
+      one: '1 call',
+    );
+    return '$_temp0 · $seconds s each · $escalated% escalated · $reused reused';
+  }
+
+  @override
+  String get usageSave => 'Save';
+
+  @override
+  String get proposalsTitle => 'Suggested changes';
+
+  @override
+  String get proposalsNone =>
+      'Nothing waiting. When your coach suggests a change to your context, it shows here.';
+
+  @override
+  String proposalsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your coach has suggested $count changes to your context.',
+      one: 'Your coach has suggested a change to your context.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposalsReview => 'Review';
+
+  @override
+  String get proposalsReviewOne => 'Review the suggested change';
+
+  @override
+  String get proposalsAccept => 'Accept';
+
+  @override
+  String get proposalsAcceptSome => 'Accept the ticked changes';
+
+  @override
+  String get proposalsReject => 'Reject';
+
+  @override
+  String get proposalsAccepted => 'Saved as a new version of the section.';
+
+  @override
+  String get proposalsRejected => 'Left as it was.';
+
+  @override
+  String get proposalsStale =>
+      'You\'ve changed this section since the coach suggested this, so it can only be rejected.';
+
+  @override
+  String proposalsAdded(String line) {
+    return 'Added: $line';
+  }
+
+  @override
+  String proposalsRemoved(String line) {
+    return 'Removed: $line';
+  }
 }

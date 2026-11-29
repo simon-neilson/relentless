@@ -1,6 +1,16 @@
 {
   "components": {
     "schemas": {
+      "AcceptEditRequest": {
+        "properties": {
+          "bodyMd": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ActivitiesResponse": {
         "properties": {
           "activities": {
@@ -1265,6 +1275,160 @@
         },
         "type": "object"
       },
+      "CoachOutput": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/MedicalAlert"
+            },
+            "type": "array"
+          },
+          "bodyMd": {
+            "type": "string"
+          },
+          "charts": {
+            "items": {
+              "$ref": "#/components/schemas/EmbeddedChart"
+            },
+            "type": "array"
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "periodEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "proposals": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "question": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stats": {
+            "items": {
+              "$ref": "#/components/schemas/StatRef"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "GENERATING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "task": {
+            "enum": [
+              "briefing",
+              "weekly_review",
+              "session_review",
+              "ask",
+              "post_log_feedback"
+            ],
+            "type": "string"
+          },
+          "uncitedFigures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CoachOutputSummary": {
+        "properties": {
+          "hasAlert": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "periodEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "task": {
+            "enum": [
+              "briefing",
+              "weekly_review",
+              "session_review",
+              "ask",
+              "post_log_feedback"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CoachOutputsResponse": {
+        "properties": {
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/CoachOutputSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -1345,6 +1509,80 @@
           "consents": {
             "items": {
               "$ref": "#/components/schemas/ConsentStatus"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ContextEdit": {
+        "properties": {
+          "baseVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currentBodyMd": {
+            "type": "string"
+          },
+          "currentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposedBodyMd": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "sectionType": {
+            "type": "string"
+          },
+          "sourceOutputId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "SUPERSEDED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ContextEditsResponse": {
+        "properties": {
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ContextEdit"
             },
             "type": "array"
           }
@@ -2495,6 +2733,22 @@
         },
         "type": "object"
       },
+      "EmbeddedChart": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EntityChange": {
         "properties": {
           "action": {
@@ -3375,6 +3629,26 @@
             "type": "object"
           }
         },
+        "type": "object"
+      },
+      "FeedbackRequest": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logged": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "logged"
+        ],
         "type": "object"
       },
       "FinishWorkoutRequest": {
@@ -5448,6 +5722,27 @@
         },
         "type": "object"
       },
+      "MedicalAlert": {
+        "properties": {
+          "advice": {
+            "type": "string"
+          },
+          "careLine": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "URGENT",
+              "SEE_DOCTOR"
+            ],
+            "type": "string"
+          },
+          "signs": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MergeExerciseRequest": {
         "properties": {
           "intoId": {
@@ -6144,6 +6439,26 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "QuestionRequest": {
+        "properties": {
+          "followUpOf": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
         "type": "object"
       },
       "QuestionView": {
@@ -7261,6 +7576,69 @@
         },
         "type": "object"
       },
+      "StatRef": {
+        "properties": {
+          "coverage": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "from": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "label": {
+            "type": "string"
+          },
+          "provenanceMix": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "result": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "to": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "StatResponse": {
         "properties": {
           "aggregation": {
@@ -7996,6 +8374,30 @@
           },
           "weightStep": {
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "TodayBriefing": {
+        "properties": {
+          "availability": {
+            "enum": [
+              "AVAILABLE",
+              "AI_CONSENT_NEEDED",
+              "BUDGET_PAUSED"
+            ],
+            "type": "string"
+          },
+          "briefing": {
+            "$ref": "#/components/schemas/CoachOutput",
+            "type": "null"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
           }
         },
         "type": "object"
@@ -9456,6 +9858,92 @@
         ]
       }
     },
+    "/api/v1/briefings/today": {
+      "get": {
+        "description": "The newest briefing for today in your timezone: ready, being written or failed. If there's none yet (briefing is null) and availability is AVAILABLE, the app asks for one with POST, so the briefing is written on the first open of the day (FR-COACH-01).",
+        "operationId": "getTodaysBriefing",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayBriefing"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Today's briefing",
+        "tags": [
+          "Coach"
+        ]
+      },
+      "post": {
+        "description": "Server-Sent Events: phase, text (a delta), reset, then done (the CoachOutput) or error ({code, message}). If today's briefing is already written, only done is sent, unless regenerate is true. 403 AI_CONSENT_NEEDED, 429 BUDGET_PAUSED, 409 ALREADY_GENERATING.",
+        "operationId": "writeTodaysBriefing",
+        "parameters": [
+          {
+            "description": "Write a new one even if today's is ready (on demand, FR-COACH-01)",
+            "in": "query",
+            "name": "regenerate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Write today's briefing, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/briefings/{id}": {
+      "get": {
+        "operationId": "getBriefing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One briefing, by id",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
     "/api/v1/calc-profiles": {
       "get": {
         "operationId": "getCalcProfiles",
@@ -9671,6 +10159,145 @@
         "summary": "Undo a change",
         "tags": [
           "History"
+        ]
+      }
+    },
+    "/api/v1/coach/feedback": {
+      "post": {
+        "description": "One to three sentences in your coach's voice (FR-COACH-02). 204 when there's nothing to say: feedback.postLog is off, AI is paused or not agreed to, or one is already being written.",
+        "operationId": "reactToLog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "The reaction"
+          },
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "No reaction"
+          }
+        },
+        "summary": "A short reaction to something just logged",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/coach/questions": {
+      "get": {
+        "operationId": "getQuestions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutputsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your questions and the coach's answers, newest first",
+        "tags": [
+          "Coach"
+        ]
+      },
+      "post": {
+        "description": "Answered from your own data and context (FR-COACH-05). Give followUpOf to carry on from an earlier answer. Streams like POST /briefings/today.",
+        "operationId": "askCoach",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ask the coach anything, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/coach/questions/{id}": {
+      "get": {
+        "operationId": "getAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One answer, with its question",
+        "tags": [
+          "Coach"
         ]
       }
     },
@@ -10064,6 +10691,118 @@
         "summary": "Draft the section from the interview",
         "tags": [
           "Interview"
+        ]
+      }
+    },
+    "/api/v1/context/proposals": {
+      "get": {
+        "description": "Newest first, each with the section's text now and the suggested text, to show line by line.",
+        "operationId": "getProposals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDING",
+                "ACCEPTED",
+                "REJECTED",
+                "SUPERSEDED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextEditsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Changes the coach has suggested",
+        "tags": [
+          "Proposals"
+        ]
+      }
+    },
+    "/api/v1/context/proposals/{id}/accept": {
+      "post": {
+        "description": "It becomes a new version of the section. Send bodyMd to keep only some of the changes. 409 if the section has changed since.",
+        "operationId": "acceptProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptEditRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextEdit"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Accept a suggested change",
+        "tags": [
+          "Proposals"
+        ]
+      }
+    },
+    "/api/v1/context/proposals/{id}/reject": {
+      "post": {
+        "operationId": "rejectProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextEdit"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reject a suggested change",
+        "tags": [
+          "Proposals"
         ]
       }
     },
@@ -13260,6 +13999,167 @@
         ]
       }
     },
+    "/api/v1/reviews": {
+      "get": {
+        "operationId": "getReviews",
+        "parameters": [
+          {
+            "description": "Only weekly_review or session_review",
+            "in": "query",
+            "name": "task",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutputsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your weekly and session reviews, newest first",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/reviews/sessions/{sessionId}": {
+      "post": {
+        "description": "For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review already written for the session is sent as just done, unless regenerate is true.",
+        "operationId": "writeSessionReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "regenerate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Review a gym session, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/reviews/weekly": {
+      "post": {
+        "description": "For the last full week by your week start, or the week from weekStart. It always embeds the body and energy chart (FR-COACH-04). Streams like POST /briefings/today; a review already written for the week is sent as just done, unless regenerate is true.",
+        "operationId": "writeWeeklyReview",
+        "parameters": [
+          {
+            "description": "The week's first day; the last full week if left out",
+            "in": "query",
+            "name": "weekStart",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "regenerate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Write a weekly review, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/reviews/{id}": {
+      "get": {
+        "operationId": "getReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One review",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
     "/api/v1/sets/{id}": {
       "delete": {
         "operationId": "deleteSet",
@@ -14513,6 +15413,10 @@
       "name": "Calculations"
     },
     {
+      "description": "Briefings, reviews and answers from your coach (SPEC §4.9)",
+      "name": "Coach"
+    },
+    {
       "description": "First-run and ongoing consent (FR-ACC-03, FR-DATA-04)",
       "name": "Consents"
     },
@@ -14563,6 +15467,10 @@
     {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",
       "name": "Privacy"
+    },
+    {
+      "description": "Changes the coach suggests to your context, for you to approve (FR-CTX-08)",
+      "name": "Proposals"
     },
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",

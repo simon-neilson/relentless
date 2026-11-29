@@ -27,7 +27,9 @@ public class AiTestConfig {
         return new RecordedClaude();
     }
 
+    // Primary over the real budget (coach.usage.BudgetService), so tests pause users directly.
     @Bean
+    @Primary
     StubBudget stubBudget() {
         return new StubBudget();
     }

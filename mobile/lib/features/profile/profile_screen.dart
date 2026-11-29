@@ -56,8 +56,8 @@ class ProfileScreen extends ConsumerWidget {
           (
             LucideIcons.chartColumn,
             l10n.profileUsage,
-            route: null,
-            milestone: 'M8',
+            route: AppRoutes.usage,
+            milestone: null,
             coverage: null,
           ),
           (

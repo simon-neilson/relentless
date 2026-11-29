@@ -18,6 +18,15 @@ abstract final class AppRoutes {
   static const trends = '/trends';
   static const coach = '/coach';
 
+  /// The Coach tab's screens (SPEC §4.9): a question, a review, an answer,
+  /// and writing the weekly review.
+  static String coachAsk(String question) =>
+      Uri(path: '$coach/ask', queryParameters: {'q': question}).toString();
+  static String coachReview(String id) => '$coach/reviews/$id';
+  static String coachAnswer(String id) => '$coach/answers/$id';
+  static const coachWeekly = '$coach/weekly';
+  static const coachProposals = '$coach/proposals';
+
   /// Training (SPEC §7.4): a session under way, full screen, and its summary.
   static String trainSession(String id) => '/train-session/$id';
   static String trainSummary(String id) => '/train-summary/$id';
@@ -57,6 +66,9 @@ abstract final class AppRoutes {
 
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
+
+  /// What the AI costs, by task, and the monthly budget (FR-AI-05, FR-SET-04).
+  static const usage = '/profile/usage';
   static const settings = '/settings';
 
   /// Advanced → Calculations (SPEC §5.8).

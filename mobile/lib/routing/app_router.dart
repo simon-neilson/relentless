@@ -12,6 +12,8 @@ import '../features/coach/section_history_screen.dart';
 import '../features/coach/section_screen.dart';
 import '../features/coach/upload_screen.dart';
 import '../features/coach/your_coach_screen.dart';
+import '../features/coaching/coach_routes.dart';
+import '../features/coaching/usage_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
@@ -106,25 +108,28 @@ final routerProvider = Provider<GoRouter>((ref) {
             StatefulShellBranch(
               observers: [QuickLogObserver()],
               routes: [
-                GoRoute(
-                  path: tab.path,
-                  builder: (_, _) => switch (tab) {
-                    AppTab.today => const TodayScreen(),
-                    AppTab.log => const LogScreen(),
-                    AppTab.train => const TrainScreen(),
-                    AppTab.trends => const TrendsScreen(),
-                    _ => PlaceholderTab(tab: tab),
-                  },
-                  routes: [
-                    if (tab == AppTab.trends)
-                      GoRoute(
-                        path: 'metric/:metric',
-                        builder: (_, state) => MetricScreen(
-                          metric: state.pathParameters['metric']!,
+                if (tab == AppTab.coach)
+                  coachRoute()
+                else
+                  GoRoute(
+                    path: tab.path,
+                    builder: (_, _) => switch (tab) {
+                      AppTab.today => const TodayScreen(),
+                      AppTab.log => const LogScreen(),
+                      AppTab.train => const TrainScreen(),
+                      AppTab.trends => const TrendsScreen(),
+                      _ => PlaceholderTab(tab: tab),
+                    },
+                    routes: [
+                      if (tab == AppTab.trends)
+                        GoRoute(
+                          path: 'metric/:metric',
+                          builder: (_, state) => MetricScreen(
+                            metric: state.pathParameters['metric']!,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
         ],
@@ -212,6 +217,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.profileDetails,
         builder: (_, _) => const ProfileDetailsScreen(onboarding: false),
       ),
+      GoRoute(path: AppRoutes.usage, builder: (_, _) => const UsageScreen()),
       GoRoute(
         path: AppRoutes.dataPrivacy,
         builder: (_, _) => const DataPrivacyScreen(),

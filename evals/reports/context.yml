@@ -1,0 +1,40 @@
+# The sample context every report case starts from (SPEC §6.9: "reports checked against a sample
+# Reports context"). Synthetic: no real person's data. Each case can add or replace sections.
+
+sections:
+  reports: |
+    ## Daily briefing
+    1. **Headline**: one line on where I stand.
+    2. **Yesterday**: intake against my targets, and training.
+    3. **Trend**: trend weight over the last 7 days and the smoothed deficit.
+    4. **Focus**: one thing to do today.
+
+    Under 180 words. Headings for each part.
+
+    ## Weekly review
+    1. **The week**: one line.
+    2. **Body and energy**: the body and energy chart for 4 weeks, then waist and weight against the smoothed deficit and Estimated BMR.
+    3. **Training**: sessions done.
+    4. **Next week**: up to three points.
+
+    Under 400 words.
+
+    ## Session review
+    1. **Result**: volume against last time.
+    2. **Records**: any personal records.
+    3. **Next time**: one aim.
+
+    Under 120 words.
+  coach_persona: |
+    Direct and brief. Australian English. Praise effort that's real, call out slippage plainly, no
+    cheerleading and no emoji.
+  goals_phases: |
+    Phase one: get to 94 kg by the end of December, keeping strength. Then phase two to 90 kg.
+  nutrition: |
+    Protein at least 160 g a day. A deficit of about 500 kcal a day on average.
+  health_medical: |
+    Type 2 diabetes, on metformin 500 mg twice a day, as my GP prescribed. My GP wants me to keep
+    training. See a doctor if I get chest pain or feel faint when training.
+  training: |
+    Push, pull, legs, upper, lower; 4-week blocks with a deload in week 4. Progress means beating
+    last time's volume for the same session.

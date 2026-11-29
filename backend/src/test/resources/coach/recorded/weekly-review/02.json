@@ -1,0 +1,25 @@
+{
+  "id": "msg_rec_week_02",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "rec-sig-week-02"
+    },
+    {
+      "type": "text",
+      "text": "## The week in one line\nA steady loss week, with the waist starting to follow the scale.\n\n## Body and energy\nTrend weight fell 0.6 kg {{stat:s1}} and waist 0.8 cm {{stat:s2}}, though only three waist readings went in, so that figure is soft. The smoothed deficit averaged 560 kcal {{stat:s3}} a day against an Estimated BMR of 2,180 kcal {{stat:s4}}, which squares with the rate of loss.\n\n## Training\nYou trained 4 times {{stat:s5}}.\n\n## Next week\n- Measure your waist every morning so the trend firms up.\n- Keep the deficit where it is."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 500,
+    "output_tokens": 600,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 4000
+  }
+}

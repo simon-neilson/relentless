@@ -1,5 +1,8 @@
 package app.relentless.coach.usage;
 
+import app.relentless.ai.BudgetGuard;
+import app.relentless.ai.usage.TaskUsage;
+import app.relentless.ai.usage.UsageLedger;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.settings.SettingsService;
 import app.relentless.user.ProfileService;
@@ -26,13 +29,12 @@ import org.springframework.web.ErrorResponseException;
  * in the user's timezone. From 80% the user is warned; from 100% AI features pause until the next
  * month, or until the user raises the setting. Manual logging and charts keep working.
  *
- * <p>When M4's agent loop lands, this becomes its {@code app.relentless.ai.BudgetGuard}: {@link
- * #requireAvailable} is the check it calls before every call to Claude.
+ * <p>Spend comes from M4's usage ledger, which records every call to Claude, the coach's included. As
+ * the {@link BudgetGuard}, this is checked by M4's agent loop before each of its calls; the coach
+ * checks it before each run.
  */
-// INTEGRATION(M4): implement app.relentless.ai.BudgetGuard (M4 PR #39), with check(userId) calling
-// requireAvailable(userId), so M4's AgentLoop checks the budget before every call to Claude.
 @Service
-public class BudgetService {
+public class BudgetService implements BudgetGuard {
 
     static final String BUDGET_SETTING = "ai.monthlyBudgetAud";
     /** FR-SET-04: the user is warned at 80% of the budget. */
@@ -77,6 +79,13 @@ public class BudgetService {
             throw new BudgetPausedException(status);
         }
         return status;
+    }
+
+    /** Throws {@link BudgetPausedException} (429) when AI features are paused for the month. */
+    @Override
+    @Transactional(readOnly = true)
+    public void check(UUID userId) {
+        requireAvailable(userId);
     }
 
     /** A month of usage by task, with this month's budget. */
