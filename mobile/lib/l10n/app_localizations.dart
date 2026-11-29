@@ -2476,6 +2476,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'○ latest new low'**
   String get newLowMarked;
+
+  /// Settings section for engine settings (FR-SET-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get settingsAdvanced;
+
+  /// Advanced → Calculations (SPEC §5.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Calculations'**
+  String get calcTitle;
+
+  /// Under Calculations in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'How trend weight, Estimated BMR and your deficit are worked out'**
+  String get calcSettingsSubtitle;
+
+  /// At the top of Calculations.
+  ///
+  /// In en, this message translates to:
+  /// **'Every figure is worked out from your entries with these settings. Change any of them, preview the body and energy chart before and after, then save. Nothing changes until you do.'**
+  String get calcIntro;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get calcGroupDays;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend weight'**
+  String get calcGroupTrend;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated BMR'**
+  String get calcGroupBmr;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy balance'**
+  String get calcGroupEnergy;
+
+  /// Group of engine settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get calcGroupActivity;
+
+  /// A setting's default.
+  ///
+  /// In en, this message translates to:
+  /// **'default {value}'**
+  String calcDefault(String value);
+
+  /// Label of the number field when editing a setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get calcValue;
+
+  /// A setting's allowed range.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} to {max}'**
+  String calcRange(String min, String max);
+
+  /// Hint for a setting that can be unset, such as bmr.startKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to unset'**
+  String get calcLeaveEmpty;
+
+  /// Validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number.'**
+  String get calcWholeNumber;
+
+  /// Validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number.'**
+  String get calcNumber;
+
+  /// Button: put a setting back to its default.
+  ///
+  /// In en, this message translates to:
+  /// **'Use default'**
+  String get calcUseDefault;
+
+  /// Button: keep the edited value.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get calcDone;
+
+  /// Button: preview the chart with the changes (FR-ENG-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Preview the change'**
+  String get calcPreview;
+
+  /// Button: preview again after changing the period.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview again'**
+  String get calcPreviewAgain;
+
+  /// Button: drop the unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get calcDiscard;
+
+  /// The chart with the settings in effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get calcNow;
+
+  /// The chart with the proposed settings.
+  ///
+  /// In en, this message translates to:
+  /// **'With your changes'**
+  String get calcWithChanges;
+
+  /// Column of figures with the proposed settings.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get calcNew;
+
+  /// Button: save the changed settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get calcSave;
+
+  /// Title of the dialog that names a parameter set.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these settings'**
+  String get calcSaveTitle;
+
+  /// Label of the field naming a parameter set.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get calcLabel;
+
+  /// Helper text when naming a parameter set.
+  ///
+  /// In en, this message translates to:
+  /// **'So you can find them again, such as \"Slower BMR\"'**
+  String get calcLabelHelp;
+
+  /// Snackbar after saving or switching settings (FR-ENG-03).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Every figure is worked out again with the new settings.'**
+  String get calcSaved;
+
+  /// Section listing earlier parameter sets (FR-ENG-04).
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier settings'**
+  String get calcHistory;
+
+  /// When there are no earlier parameter sets.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t changed any calculation settings yet.'**
+  String get calcNoHistory;
+
+  /// An earlier parameter set without a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed settings'**
+  String get calcUnnamed;
+
+  /// When a parameter set was last in effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {when}'**
+  String calcLastUsed(String when);
+
+  /// The parameter set in effect now.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect'**
+  String get calcInEffect;
+
+  /// Button: bring an earlier parameter set back.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch back'**
+  String get calcSwitchBack;
+
+  /// Confirm switching parameter sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch back to these settings?'**
+  String get calcSwitchBackTitle;
+
+  /// Confirm switching parameter sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Every figure will be worked out again with them. You can switch again at any time.'**
+  String get calcSwitchBackBody;
 }
 
 class _AppLocalizationsDelegate

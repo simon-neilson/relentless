@@ -25,6 +25,9 @@ abstract final class AppRoutes {
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';
 
+  /// Advanced → Calculations (SPEC §5.8).
+  static const calculations = '/settings/calculations';
+
   /// Your coach, from Profile (FR-CTX-10): every context section, then one.
   static const yourCoach = '/profile/coach';
   static String coachSection(String id) => '$yourCoach/$id';

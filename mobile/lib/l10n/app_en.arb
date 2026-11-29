@@ -1030,5 +1030,167 @@
   "newLowMarked": "○ latest new low",
   "@newLowMarked": {
     "description": "Explains the ring around the latest new low on the chart (FR-TRD-04)."
+  },
+  "settingsAdvanced": "Advanced",
+  "@settingsAdvanced": {
+    "description": "Settings section for engine settings (FR-SET-02)."
+  },
+  "calcTitle": "Calculations",
+  "@calcTitle": {
+    "description": "Advanced → Calculations (SPEC §5.8)."
+  },
+  "calcSettingsSubtitle": "How trend weight, Estimated BMR and your deficit are worked out",
+  "@calcSettingsSubtitle": {
+    "description": "Under Calculations in Settings."
+  },
+  "calcIntro": "Every figure is worked out from your entries with these settings. Change any of them, preview the body and energy chart before and after, then save. Nothing changes until you do.",
+  "@calcIntro": {
+    "description": "At the top of Calculations."
+  },
+  "calcGroupDays": "Days",
+  "@calcGroupDays": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupTrend": "Trend weight",
+  "@calcGroupTrend": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupBmr": "Estimated BMR",
+  "@calcGroupBmr": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupEnergy": "Energy balance",
+  "@calcGroupEnergy": {
+    "description": "Group of engine settings."
+  },
+  "calcGroupActivity": "Activity",
+  "@calcGroupActivity": {
+    "description": "Group of engine settings."
+  },
+  "calcDefault": "default {value}",
+  "@calcDefault": {
+    "description": "A setting's default.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "calcValue": "Value",
+  "@calcValue": {
+    "description": "Label of the number field when editing a setting."
+  },
+  "calcRange": "From {min} to {max}",
+  "@calcRange": {
+    "description": "A setting's allowed range.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "calcLeaveEmpty": "Leave empty to unset",
+  "@calcLeaveEmpty": {
+    "description": "Hint for a setting that can be unset, such as bmr.startKcal."
+  },
+  "calcWholeNumber": "Enter a whole number.",
+  "@calcWholeNumber": {
+    "description": "Validation message."
+  },
+  "calcNumber": "Enter a number.",
+  "@calcNumber": {
+    "description": "Validation message."
+  },
+  "calcUseDefault": "Use default",
+  "@calcUseDefault": {
+    "description": "Button: put a setting back to its default."
+  },
+  "calcDone": "Done",
+  "@calcDone": {
+    "description": "Button: keep the edited value."
+  },
+  "calcPreview": "Preview the change",
+  "@calcPreview": {
+    "description": "Button: preview the chart with the changes (FR-ENG-02)."
+  },
+  "calcPreviewAgain": "Preview again",
+  "@calcPreviewAgain": {
+    "description": "Button: preview again after changing the period."
+  },
+  "calcDiscard": "Discard changes",
+  "@calcDiscard": {
+    "description": "Button: drop the unsaved changes."
+  },
+  "calcNow": "Now",
+  "@calcNow": {
+    "description": "The chart with the settings in effect."
+  },
+  "calcWithChanges": "With your changes",
+  "@calcWithChanges": {
+    "description": "The chart with the proposed settings."
+  },
+  "calcNew": "New",
+  "@calcNew": {
+    "description": "Column of figures with the proposed settings."
+  },
+  "calcSave": "Save",
+  "@calcSave": {
+    "description": "Button: save the changed settings."
+  },
+  "calcSaveTitle": "Save these settings",
+  "@calcSaveTitle": {
+    "description": "Title of the dialog that names a parameter set."
+  },
+  "calcLabel": "Name (optional)",
+  "@calcLabel": {
+    "description": "Label of the field naming a parameter set."
+  },
+  "calcLabelHelp": "So you can find them again, such as \"Slower BMR\"",
+  "@calcLabelHelp": {
+    "description": "Helper text when naming a parameter set."
+  },
+  "calcSaved": "Saved. Every figure is worked out again with the new settings.",
+  "@calcSaved": {
+    "description": "Snackbar after saving or switching settings (FR-ENG-03)."
+  },
+  "calcHistory": "Earlier settings",
+  "@calcHistory": {
+    "description": "Section listing earlier parameter sets (FR-ENG-04)."
+  },
+  "calcNoHistory": "You haven't changed any calculation settings yet.",
+  "@calcNoHistory": {
+    "description": "When there are no earlier parameter sets."
+  },
+  "calcUnnamed": "Unnamed settings",
+  "@calcUnnamed": {
+    "description": "An earlier parameter set without a name."
+  },
+  "calcLastUsed": "Last used {when}",
+  "@calcLastUsed": {
+    "description": "When a parameter set was last in effect.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "calcInEffect": "In effect",
+  "@calcInEffect": {
+    "description": "The parameter set in effect now."
+  },
+  "calcSwitchBack": "Switch back",
+  "@calcSwitchBack": {
+    "description": "Button: bring an earlier parameter set back."
+  },
+  "calcSwitchBackTitle": "Switch back to these settings?",
+  "@calcSwitchBackTitle": {
+    "description": "Confirm switching parameter sets."
+  },
+  "calcSwitchBackBody": "Every figure will be worked out again with them. You can switch again at any time.",
+  "@calcSwitchBackBody": {
+    "description": "Confirm switching parameter sets."
   }
 }

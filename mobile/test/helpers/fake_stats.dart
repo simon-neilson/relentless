@@ -265,6 +265,83 @@ class FakeStats {
     };
   }
 
+  /// The engine settings for Advanced → Calculations, a few of the 17.
+  final calcSettings = <Map<String, Object?>>[
+    {
+      'key': 'bmr.minCoverage',
+      'type': 'DECIMAL',
+      'value': 0.7,
+      'defaultValue': 0.7,
+      'overridden': false,
+      'min': 0,
+      'max': 1,
+      'choices': <String>[],
+      'nullable': false,
+      'description': 'Coverage needed to fully trust the observed value',
+    },
+    {
+      'key': 'bmr.startKcal',
+      'type': 'INTEGER',
+      'value': 2200,
+      'defaultValue': null,
+      'overridden': true,
+      'min': 800,
+      'max': 6000,
+      'choices': <String>[],
+      'nullable': true,
+      'description':
+          'Your starting BMR estimate, also drawn as the Start BMR line',
+    },
+    {
+      'key': 'trend.method',
+      'type': 'CHOICE',
+      'value': 'ewma',
+      'defaultValue': 'ewma',
+      'overridden': false,
+      'min': null,
+      'max': null,
+      'choices': ['ewma', 'rollingMean'],
+      'nullable': false,
+      'description': 'Trend method for weight, waist and other measurements',
+    },
+  ];
+
+  final calcHistory = <Map<String, Object?>>[
+    {
+      'id': 'c0000000-0000-4000-8000-000000000001',
+      'hash': '5f1c0e9a7d2b4c61',
+      'label': 'Start BMR 2,200',
+      'params': {'bmr.startKcal': 2200},
+      'createdAt': '2026-11-20T01:00:00Z',
+      'lastUsedAt': '2026-11-20T01:00:00Z',
+      'active': true,
+    },
+    {
+      'id': 'c0000000-0000-4000-8000-000000000002',
+      'hash': '9a2b4c615f1c0e7d',
+      'label': '',
+      'params': {'bmr.startKcal': null},
+      'createdAt': '2026-11-10T01:00:00Z',
+      'lastUsedAt': '2026-11-10T01:00:00Z',
+      'active': false,
+    },
+  ];
+
+  Map<String, Object?> _profiles() => {
+    'settings': calcSettings,
+    'current': calcHistory.firstWhere((p) => p['active'] == true),
+    'defaults': {
+      'id': null,
+      'hash': '0000aaaa1111bbbb',
+      'label': 'Defaults',
+      'params': <String, Object?>{},
+      'createdAt': null,
+      'lastUsedAt': null,
+      'active': false,
+    },
+    'history': calcHistory,
+  };
+
   void install(FakeBackend backend) {
     backend.prefixHandlers.addAll({
       'GET /api/v1/stats/days/': (request) =>
@@ -272,7 +349,47 @@ class FakeStats {
       'GET /api/v1/days/': (request) =>
           FakeBackend.json(200, entries(request.options.path.split('/').last)),
     });
+    backend.prefixHandlers['POST /api/v1/calc-profiles/c'] = (request) {
+      final id = request.options.path.split('/')[4];
+      for (final profile in calcHistory) {
+        profile['active'] = profile['id'] == id;
+      }
+      return FakeBackend.json(
+        200,
+        calcHistory.firstWhere((p) => p['id'] == id),
+      );
+    };
     backend.handlers.addAll({
+      'GET /api/v1/calc-profiles': (_) => FakeBackend.json(200, _profiles()),
+      'POST /api/v1/calc-profiles/preview': (request) {
+        final proposed = chart('all');
+        proposed['summary'] = {
+          ...(proposed['summary']! as Map<String, Object?>),
+          'bmr': 1137,
+        };
+        proposed['paramsHash'] = '1234abcd1234abcd';
+        return FakeBackend.json(200, {
+          'current': chart('all'),
+          'proposed': proposed,
+        });
+      },
+      'POST /api/v1/calc-profiles': (request) {
+        final body = request.body! as Map;
+        for (final profile in calcHistory) {
+          profile['active'] = false;
+        }
+        final saved = <String, Object?>{
+          'id': 'c0000000-0000-4000-8000-000000000003',
+          'hash': '1234abcd1234abcd',
+          'label': body['label'] ?? '',
+          'params': body['changes'],
+          'createdAt': '2026-11-29T01:00:00Z',
+          'lastUsedAt': '2026-11-29T01:00:00Z',
+          'active': true,
+        };
+        calcHistory.insert(0, saved);
+        return FakeBackend.json(200, saved);
+      },
       'GET /api/v1/trends/body-energy': (request) => FakeBackend.json(
         200,
         chart('${request.options.queryParameters['window'] ?? 'all'}'),

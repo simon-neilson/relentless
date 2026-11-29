@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/session.dart';
 import '../features/auth/sign_in_screen.dart';
+import '../features/calculations/calculations_screen.dart';
 import '../features/coach/section_editor_screen.dart';
 import '../features/coach/section_history_screen.dart';
 import '../features/coach/section_screen.dart';
@@ -136,6 +137,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.calculations,
+        builder: (_, _) => const CalculationsScreen(),
       ),
       GoRoute(
         path: AppRoutes.healthConnectProbe,

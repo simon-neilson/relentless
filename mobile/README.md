@@ -25,6 +25,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/today/` | Today: the energy ring with energy in, active burn, Estimated BMR and balance; macros against targets; weight, waist and steps; the day's entries; swipe or arrows to change day | FR-TRD-01 |
 | `lib/features/trends/` | Trends: the body and energy chart (toggle lines, pinch to zoom, unlogged days shaded, reconstructed days and new lows marked), headline figures, and a chart for any other metric | FR-TRD-02 to FR-TRD-05 |
 | `lib/features/stats/` | Show the working, for any calculated figure, and number formatting | FR-TRD-06 |
+| `lib/features/calculations/` | Advanced → Calculations: every engine setting with its description, a before-and-after preview of the body and energy chart, saving, and switching back to earlier settings | FR-ENG-01, FR-ENG-02, FR-ENG-04 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
 
