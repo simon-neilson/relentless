@@ -363,7 +363,7 @@ public class TargetService {
                 .map(t -> new ExportedTarget(
                         t,
                         history.getOrDefault(t.id(), List.of()).stream()
-                                .map(v -> new ExportedVersion(
+                                .map(v -> new ExportedTargetVersion(
                                         v.getVersion(),
                                         plain(userId, v.getName(), v.isTextEncrypted()),
                                         v.getStatus(),
@@ -373,9 +373,9 @@ public class TargetService {
                 .toList();
     }
 
-    public record ExportedTarget(TargetsApi.Target target, List<ExportedVersion> versions) {}
+    public record ExportedTarget(TargetsApi.Target target, List<ExportedTargetVersion> versions) {}
 
-    public record ExportedVersion(
+    public record ExportedTargetVersion(
             int version, String name, TargetStatus status, TargetOrigin changedBy, java.time.Instant changedAt) {}
 
     private DerivedTarget insert(
