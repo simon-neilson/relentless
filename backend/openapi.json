@@ -2630,6 +2630,71 @@
         },
         "type": "object"
       },
+      "PreviewRequest": {
+        "properties": {
+          "changes": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "window": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "type": "object"
+      },
+      "PreviewResponse": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/ChartResponse"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/ChartResponse"
+          }
+        },
+        "type": "object"
+      },
+      "Profile": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hash": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "params": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "ProfileResponse": {
         "properties": {
           "createdAt": {
@@ -2694,6 +2759,29 @@
               "SUNDAY"
             ],
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProfilesResponse": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Profile"
+            },
+            "type": "array"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingValue"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -2894,6 +2982,23 @@
         },
         "required": [
           "kind"
+        ],
+        "type": "object"
+      },
+      "SaveRequest": {
+        "properties": {
+          "changes": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes"
         ],
         "type": "object"
       },
@@ -3905,6 +4010,120 @@
         "summary": "Create an account with an invite code, and sign in",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/calc-profiles": {
+      "get": {
+        "operationId": "getCalcProfiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The engine settings with descriptions, the set in effect, the defaults and earlier sets",
+        "tags": [
+          "Calculations"
+        ]
+      },
+      "post": {
+        "description": "changes is keyed by setting; null resets one to its default.",
+        "operationId": "saveCalcProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change engine settings and record the new parameter set",
+        "tags": [
+          "Calculations"
+        ]
+      }
+    },
+    "/api/v1/calc-profiles/preview": {
+      "post": {
+        "operationId": "previewCalcProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The body and energy chart with the settings in effect and with changes, side by side",
+        "tags": [
+          "Calculations"
+        ]
+      }
+    },
+    "/api/v1/calc-profiles/{id}/apply": {
+      "post": {
+        "operationId": "applyCalcProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Switch back to an earlier parameter set",
+        "tags": [
+          "Calculations"
         ]
       }
     },
@@ -6156,6 +6375,10 @@
     {
       "description": "Registration and sign-in (FR-ACC-01, FR-ACC-02)",
       "name": "Auth"
+    },
+    {
+      "description": "Tuning the engine: settings, preview and parameter sets (SPEC §5.8)",
+      "name": "Calculations"
     },
     {
       "description": "First-run and ongoing consent (FR-ACC-03, FR-DATA-04)",
