@@ -42,6 +42,12 @@ class ProfileScreen extends StatelessWidget {
         route: null,
         milestone: 'M8',
       ),
+      (
+        LucideIcons.heartPulse,
+        l10n.profileHealthConnectProbe,
+        route: AppRoutes.healthConnectProbe,
+        milestone: null,
+      ),
     ];
     return ScreenBackground(
       child: Scaffold(

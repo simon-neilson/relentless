@@ -160,5 +160,91 @@
   },
   "settingsTour": "Take the tour again",
   "settingsAccount": "Account",
-  "settingsSecurity": "Security"
+  "settingsSecurity": "Security",
+  "profileHealthConnectProbe": "Health Connect probe",
+  "profileHealthConnectProbeBody": "Which data types this phone shares",
+  "hcProbeTitle": "Health Connect probe",
+  "hcProbeIntro": "Asks Health Connect for read access to every data type Relentless might use, then shows which ones this phone shares and how far back each goes. It reads only dates and app names, and nothing is stored or sent.",
+  "hcRun": "Ask for access and run",
+  "hcRunAgain": "Run again",
+  "hcOpenSettings": "Open Health Connect",
+  "hcCopy": "Copy results",
+  "hcCopied": "Results copied. They hold dates and app names only.",
+  "hcInstall": "Get Health Connect",
+  "hcNotInstalled": "Health Connect isn't on this phone. Get it from the Play Store, then come back.",
+  "hcNeedsUpdate": "Health Connect needs an update before Relentless can use it.",
+  "hcResults": "{shared} of {count} types have data",
+  "@hcResults": {
+    "placeholders": {
+      "shared": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hcHistoryGranted": "History beyond 30 days: allowed",
+  "hcHistoryNotGranted": "History beyond 30 days: not allowed, so only the last 30 days show",
+  "hcNotShared": "Not shared",
+  "hcNoData": "Shared, but no records",
+  "hcFailed": "Couldn't read it: {error}",
+  "@hcFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "hcSince": "Since {date} ({days, plural, =0{today} =1{1 day} other{{days} days}})",
+  "@hcSince": {
+    "description": "The date of the oldest record, and how long ago that was.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "hcLatest": "Latest {date}",
+  "@hcLatest": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "hcLastWeek": "{count, plural, =0{No records} =1{1 record} other{{count} records}} in the last 7 days",
+  "@hcLastWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hcDefaultOn": "Default on",
+  "hcDefaultOff": "Default off",
+  "hcSteps": "Steps",
+  "hcExercise": "Exercise sessions",
+  "hcActiveCalories": "Active calories",
+  "hcTotalCalories": "Total calories",
+  "hcDistance": "Distance",
+  "hcFloors": "Floors climbed",
+  "hcHeartRate": "Heart rate",
+  "hcRestingHeartRate": "Resting heart rate",
+  "hcHeartRateVariability": "Heart rate variability",
+  "hcBloodPressure": "Blood pressure",
+  "hcOxygenSaturation": "Oxygen saturation",
+  "hcSleep": "Sleep",
+  "hcWeight": "Weight",
+  "hcBodyFat": "Body fat",
+  "hcLeanMass": "Lean body mass",
+  "hcBasalMetabolicRate": "Basal metabolic rate",
+  "hcRespiratoryRate": "Respiratory rate",
+  "hcBodyTemperature": "Body temperature",
+  "hcVo2Max": "VO2 max",
+  "hcBloodGlucose": "Blood glucose",
+  "hcHydration": "Hydration"
 }

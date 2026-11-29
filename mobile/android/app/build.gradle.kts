@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "app.relentless"
-    compileSdk = flutter.compileSdkVersion
+    // The health plugin's Health Connect client needs API 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

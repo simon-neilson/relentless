@@ -125,8 +125,9 @@ abstract final class AppTheme {
       ),
       listTileTheme: ListTileThemeData(
         iconColor: TokenColors.textMuted,
-        textColor: TokenColors.textPrimary,
-        titleTextStyle: TokenText.title,
+        titleTextStyle: TokenText.title.copyWith(
+          color: TokenColors.textPrimary,
+        ),
         subtitleTextStyle: TokenText.bodyS.copyWith(
           color: TokenColors.textMuted,
         ),
