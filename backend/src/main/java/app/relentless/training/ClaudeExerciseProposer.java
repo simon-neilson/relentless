@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
+// INTEGRATION(M4): move the call onto the ai core (usage ledger, budgets, model per task) once it exists.
 /**
  * Asks Claude to propose equipment, muscles, a weight rule and a step for each exercise name
  * (FR-TRN-02). Only exercise names and session names are sent, never personal data. Any failure,

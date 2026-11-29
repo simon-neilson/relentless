@@ -1,0 +1,105 @@
+import 'weight_rules.dart';
+
+/// Applies a logged set to a session overview (the API's `WorkoutView` as
+/// JSON) the way the server will, so the screen updates at once and keeps
+/// working offline (NFR-UX-01, FR-TRN-15). The server's reply replaces it.
+///
+/// Volume, the set's change against last time, sets done and pace follow
+/// SPEC §5.6. Suggestions for later sets wait for the server.
+abstract final class OverviewMath {
+  /// Marks set [setNo] of exercise entry [entryId] done.
+  static Map<String, Object?> logSet(
+    Map<String, Object?> view, {
+    required String entryId,
+    required int setNo,
+    required String setId,
+    required num entered,
+    required int reps,
+    required String kind,
+    num? bodyweight,
+    required DateTime at,
+  }) {
+    final copy = _deepCopy(view);
+    final exercises = (copy['exercises'] as List).cast<Map<String, Object?>>();
+    final exercise = exercises.firstWhere((e) => e['id'] == entryId);
+    final rule = WeightRule.parse(exercise['weightRule'] as String?);
+    final counted =
+        rule.counted(
+          entered,
+          bodyweight: bodyweight,
+          base: exercise['baseLoad'] as num?,
+        ) ??
+        entered.toDouble();
+    final sets = (exercise['sets'] as List).cast<Map<String, Object?>>();
+    var row = sets.where((s) => s['setNo'] == setNo).firstOrNull;
+    if (row == null) {
+      row = <String, Object?>{'setNo': setNo, 'notes': ''};
+      sets.add(row);
+      exercise['plannedSets'] = setNo;
+    }
+    final wasDone = row['done'] == true;
+    final wasCounting = wasDone && row['kind'] != 'WARMUP';
+    final oldVolume = wasCounting
+        ? (row['loadCounted'] as num) * (row['reps'] as int)
+        : 0;
+    row
+      ..['id'] = row['id'] ?? setId
+      ..['done'] = true
+      ..['kind'] = kind
+      ..['loadEntered'] = entered
+      ..['loadCounted'] = counted
+      ..['bodyweightUsed'] = bodyweight
+      ..['reps'] = reps
+      ..['completedAt'] = at.toUtc().toIso8601String();
+    final counts = kind != 'WARMUP';
+    final newVolume = counts ? counted * reps : 0;
+    final last = row['last'] as Map<String, Object?>?;
+    row['volumeChange'] = counts && last != null
+        ? newVolume - (last['loadCounted'] as num) * (last['reps'] as int)
+        : null;
+
+    exercise['volume'] =
+        (exercise['volume'] as num? ?? 0) - oldVolume + newVolume;
+    if (counts && !wasCounting) {
+      exercise['setsDone'] = (exercise['setsDone'] as int? ?? 0) + 1;
+      copy['setsDone'] = (copy['setsDone'] as int? ?? 0) + 1;
+    }
+    exercise['pace'] = _pace([exercise]);
+    copy['volume'] = (copy['volume'] as num? ?? 0) - oldVolume + newVolume;
+    copy['pace'] = _pace(exercises);
+    final previous = copy['previousVolume'] as num?;
+    copy['beatPrevious'] =
+        previous != null && (copy['volume'] as num) > previous;
+    return copy;
+  }
+
+  static Map<String, Object?> _pace(List<Map<String, Object?>> exercises) {
+    num today = 0;
+    num last = 0;
+    for (final exercise in exercises) {
+      for (final row
+          in (exercise['sets'] as List).cast<Map<String, Object?>>()) {
+        final before = row['last'] as Map<String, Object?>?;
+        if (row['done'] != true || row['kind'] == 'WARMUP' || before == null) {
+          continue;
+        }
+        today += (row['loadCounted'] as num) * (row['reps'] as int);
+        last += (before['loadCounted'] as num) * (before['reps'] as int);
+      }
+    }
+    return {
+      'today': today,
+      'last': last,
+      'percent': last == 0 ? null : ((today / last - 1) * 1000).round() / 10,
+    };
+  }
+
+  static Map<String, Object?> _deepCopy(Map<String, Object?> value) =>
+      value.map((key, v) => MapEntry(key, _copy(v)));
+
+  static Object? _copy(Object? v) => switch (v) {
+    Map() => v.map((key, value) => MapEntry(key as String, _copy(value))),
+    List() => v.map(_copy).toList(),
+    _ => v,
+  };
+}

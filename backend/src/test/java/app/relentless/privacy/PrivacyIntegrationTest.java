@@ -51,6 +51,8 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "history",
                         "calcProfiles",
                         "exercises",
+                        "trainingBlocks",
+                        "trainingSessions",
                         "ai",
                         "deviceData",
                         "auditEvents");

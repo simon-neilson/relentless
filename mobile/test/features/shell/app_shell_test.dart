@@ -23,10 +23,10 @@ void main() {
     await tester.skipSplash();
     expect(find.byType(TodayScreen), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Train, tab 3 of 5'));
+    await tester.tap(find.bySemanticsLabel('Coach, tab 5 of 5'));
     await tester.pumpAndSettle();
 
-    expect(find.text('COMING IN M7'), findsOneWidget);
+    expect(find.text('COMING IN M8'), findsOneWidget);
     expect(find.byType(TodayScreen), findsNothing);
   });
 

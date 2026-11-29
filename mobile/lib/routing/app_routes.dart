@@ -18,6 +18,21 @@ abstract final class AppRoutes {
   static const trends = '/trends';
   static const coach = '/coach';
 
+  /// Training (SPEC §7.4): a session under way, full screen, and its summary.
+  static String trainSession(String id) => '/train-session/$id';
+  static String trainSummary(String id) => '/train-summary/$id';
+
+  /// The exercise library and the block builder (FR-TRN-01, FR-TRN-04).
+  static const trainLibrary = '/training/exercises';
+  static const trainExerciseNew = '/training/exercises/new';
+  static String trainExercise(String id) => '/training/exercises/$id';
+  static const trainBlockNew = '/training/blocks/new';
+  static String trainBlock(String id) => '/training/blocks/$id';
+
+  /// The block grid and reports (FR-TRN-16 to FR-TRN-19).
+  static const trainGrid = '/training/grid';
+  static const trainReports = '/training/reports';
+
   /// One metric's chart, under Trends (FR-TRD-02).
   static String trendsMetric(String metric) => '$trends/metric/$metric';
 

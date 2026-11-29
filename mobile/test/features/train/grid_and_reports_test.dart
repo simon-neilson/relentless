@@ -1,0 +1,78 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/train/block_grid_screen.dart';
+import 'package:relentless/features/train/body_map.dart';
+import 'package:relentless/features/train/reports_screen.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_training.dart';
+
+void main() {
+  Future<void> openTrain(WidgetTester tester) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend()
+      ..serveLibrary()
+      ..serveReports();
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.text('Train').last);
+    await tester.settle();
+  }
+
+  testWidgets(
+    'the block grid shows each week with its change, like the spreadsheet (FR-TRN-16)',
+    (tester) async {
+      await openTrain(tester);
+      await tester.tapText('Block grid');
+
+      expect(find.byType(BlockGridScreen), findsOneWidget);
+      expect(find.text('Block 4'), findsOneWidget);
+      expect(find.text('5,235'), findsOneWidget);
+      expect(find.text('▲ 11.9%'), findsOneWidget);
+      expect(find.text('5,202'), findsOneWidget);
+      expect(find.text('▼ 0.6%'), findsOneWidget);
+      expect(find.text('live · 27%'), findsOneWidget);
+      // Push starts open, with its exercises and their changes.
+      expect(find.text('Unilateral Bench Machine'), findsOneWidget);
+      expect(find.text('▼ 9.2%'), findsOneWidget);
+      expect(find.text('4 / 20'), findsOneWidget);
+
+      await tester.tap(find.text('Push'));
+      await tester.pump();
+      expect(find.text('Unilateral Bench Machine'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'reports by exercise, muscle with the body map, and session (FR-TRN-17 to FR-TRN-19)',
+    (tester) async {
+      await openTrain(tester);
+      await tester.tapText('Reports');
+      expect(find.byType(ReportsScreen), findsOneWidget);
+
+      expect(find.text('108.2 kg'), findsOneWidget);
+      expect(find.text('126.23 kg'), findsOneWidget);
+      expect(find.text('Most reps at 98.2 kg'), findsOneWidget);
+      expect(find.text('1 weeks'), findsOneWidget);
+
+      await tester.tap(find.text('Muscles'));
+      await tester.settle();
+      final map = tester.widget<BodyMap>(find.byType(BodyMap));
+      expect(map.semanticsLabel, 'Body map. Most work: Mid chest, Triceps');
+      expect(map.intensity, {'mid_chest': 1.0, 'triceps': 0.5});
+      expect(find.text('Chest'), findsOneWidget);
+      expect(find.text('4 sets · 2,163 kg'), findsOneWidget);
+      expect(
+        find.text('Main muscles count fully; muscles it also works count 50%.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Sessions'));
+      await tester.settle();
+      expect(find.text('4 / 20'), findsOneWidget);
+      expect(find.text('Against Block 3'), findsOneWidget);
+      expect(find.text('5,235 (+11.9%) · 5,202 (−0.6%) · –'), findsOneWidget);
+      expect(find.text('3 weeks'), findsOneWidget);
+    },
+  );
+}
