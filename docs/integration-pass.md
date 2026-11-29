@@ -67,19 +67,21 @@ Tests: `SyncIntegrationTest` (sleep and heart-rate stats; active kcal from the e
 
 | ✓ | Where | Owner | What to wire |
 |---|---|---|---|
-| [ ] | `training/UnwiredTrainingActivities.java:7` | M4 | Adapter over `logging.EntryService.logBound/updateBound/deleteBound`: an ACTIVITY entry of type gym, keyed by session id, source DEVICE when the kcal are the watch's |
-| [ ] | `training/UnwiredBodyweights.java:9` | M4 | The day's weigh-in from logging measurements (`weight`) |
-| [ ] | `training/UnwiredBodyweights.java:10` | M6 | Else the engine's trend weight, per `training.bodyweightSource` |
-| [ ] | `training/UnwiredWatchSessions.java:8` | M5 | Active kcal of an overlapping Health Connect exercise session |
-| [ ] | `sync/seams/NoWorkouts.java:9` | M7 | Implement `WorkoutSessions` over training's finished workouts (overlap, attach, detach) |
-| [ ] | `sync/SyncIngestService.java:481` | M7 | When a workout finishes after its watch session synced, move the overlapping `external_ref` (exercise, link own) onto the workout |
-| [ ] | `library/LibraryService.java:343` | M5 | Sync calls `observeActivity(…, fromDevice=true)` when a watch session matches a library activity |
-| [ ] | `library/LibraryService.java:344` | M7 | Finishing a workout calls `observeActivity` for its library activity |
-| [ ] | `imports/ImportService.java:175` | M7 | Import a gym grid's past sets as Train sessions. Train has no past-session API yet. **Likely deferred** |
+| [x] | `training/UnwiredTrainingActivities.java:7` | M4 | `LoggedTrainingActivities`: an ACTIVITY entry of type gym through `EntryService`, with source WORKOUT, not DEVICE: the watch's burn is already in the day's device total, and the engine takes one source a day. PRECISE with the watch's kcal, ESTIMATED otherwise |
+| [x] | `training/UnwiredBodyweights.java:9` | M4 | `LoggedBodyweights`: the day's latest weigh-in |
+| [x] | `training/UnwiredBodyweights.java:10` | M6 | Else the engine's trend weight, or always the trend with `training.bodyweightSource: trend` |
+| [x] | `training/UnwiredWatchSessions.java:8` | M5 | `WatchWorkoutLinks.claim`: when a workout finishes, it takes over an overlapping watch session that synced first. Sync now keeps the session's active kcal on `external_ref` |
+| [x] | `sync/seams/NoWorkouts.java:9` | M7 | `TrainingWorkouts`: overlap, attach and detach over finished workouts |
+| [x] | `sync/SyncIngestService.java:481` | M7 | Done by `WatchWorkoutLinks.claim`: the session's own activity entry is deleted and its `external_ref` re-pointed to the workout |
+| [x] | `library/LibraryService.java:343` | M5 | `observeMatching(…, fromDevice=true)` from sync for a watch session with its own entry, matched by name, alias or the only activity of that type |
+| [x] | `library/LibraryService.java:344` | M7 | Finishing a workout with the watch's kcal calls `observeMatching` for the session's name |
+| [x] | `imports/ImportService.java:175` | M7 | **Deferred**: past sessions from a gym grid (see Deferred) |
 
 Watch for a bean cycle: sync needs training (`WorkoutSessions`) and training needs sync (`WatchSessions`). Put the adapters on one side, or have one take an `ObjectProvider`.
 
 Tests: an end-to-end path. Finish a workout, then sync an overlapping watch session (and the reverse order): one activity entry, with the watch's kcal, and the energy balance counts it once.
+
+Done in `SyncIntegrationTest` (both orders, a re-sync and a new version) and `LiveSessionIntegrationTest` (the session's entry in the day's effective active kcal, the weigh-in, the watch's burn, the library learning it, a discarded session's entry deleted). No bean cycle: sync's `TrainingWorkouts` calls `WorkoutService`, and training's `WatchWorkoutLinks` lives in sync and needs only refs and `EntryService`.
 
 ## D. Tool registry and coaching on the agent loop
 
@@ -162,6 +164,8 @@ Filled in as PRs land. Each entry says why and where it's tracked.
 | Seam | Why |
 |---|---|
 | The interview on `ai.AgentLoop`, streaming each question over SSE (`InterviewService`, M3 ↔ M4) | The interview already runs through the AI core (gateway, task settings, budget, ledger), one request per step. Moving it onto the conversation loop changes the interview API and M3's screens, a feature change rather than wiring a stub. Worth its own PR. |
+| Past sessions from an imported gym grid (`ImportService`, M7) | Train has no API for sessions in the past: workouts are logged live. The import shows the grid's sessions and notes that they weren't imported. Needs a back-fill endpoint in training first. |
+| The watch's heart rate on a workout (M5 ↔ M7) | Sync keeps the session's heart rate on the device record. Showing it on the workout is a new feature, not a stub. |
 | Coaching on `ai.AgentLoop` (`CoachAgent`, M8 ↔ M4) | `CoachAgent` is a complete loop, not a stub: one-off reports on the beta Messages API, with a citation check and a correction round. `AgentLoop` is built for conversations with pausing tools. They already share the budget, the ledger, the task settings and the tools (`ConnectedTools`). Merging the loops is a refactor with real regression risk for no user-visible change. |
 
 ## Risks and questions

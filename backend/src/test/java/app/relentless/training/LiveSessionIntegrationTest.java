@@ -172,36 +172,70 @@ class LiveSessionIntegrationTest extends IntegrationTest {
                                 && r.get("exerciseName").stringValue().equals("Unilateral Bench Machine")))
                 .isTrue();
 
-        // No watch session: 58 minutes at the default 6 kcal a minute, recorded through M4's seam.
+        // No watch session: 58 minutes at the default 6 kcal a minute, as a gym activity for the day.
         assertThat(summary.get("activeKcal").intValue()).isEqualTo(348);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("DEFAULT");
-        StubTrainingSeams.Recorded recorded = StubTrainingSeams.ACTIVITIES.stream()
-                .filter(r -> r.userId().equals(f.user.id())
-                        && r.activity()
-                                .sessionId()
-                                .toString()
-                                .equals(done.get("id").stringValue()))
-                .findFirst()
-                .orElseThrow();
-        assertThat(recorded.activity().durationMinutes()).isEqualTo(58);
-        assertThat(recorded.activity().description()).isEqualTo("Push · Week 3");
-        assertThat(summary.get("activityEntryId").stringValue())
-                .isEqualTo(recorded.entryId().toString());
+        JsonNode entry = activityEntry(f, summary.get("activityEntryId").stringValue());
+        assertThat(entry.get("source").stringValue()).isEqualTo("WORKOUT");
+        assertThat(entry.get("provenance").stringValue()).isEqualTo("ESTIMATED");
+        assertThat(entry.get("description").stringValue()).isEqualTo("Push · Week 3");
+        assertThat(entry.get("activity").get("type").stringValue()).isEqualTo("gym");
+        assertThat(entry.get("activity").get("durationMin").intValue()).isEqualTo(58);
+        assertThat(entry.get("activity").get("activeKcal").intValue()).isEqualTo(348);
+        // And the day's energy balance counts it.
+        JsonNode effective = api.body(api.get(
+                        "/api/v1/effective?from=" + entry.get("occurredOn").stringValue() + "&to="
+                                + entry.get("occurredOn").stringValue(),
+                        f.user.accessToken()))
+                .get(0);
+        assertThat(effective.get("activeKcal").get("value").intValue()).isEqualTo(348);
     }
 
     @Test
-    void anOverlappingWatchSessionGivesTheCalories() {
+    void anOverlappingWatchSessionGivesTheCaloriesAndTheLibraryLearnsFromIt() {
         TrainingFixture f = TrainingFixture.library(api);
         String push = pushTemplate(f.createBlock("Block 4"));
-        StubTrainingSeams.WATCH_KCAL.put(f.user.id(), 512);
+        Instant start = now.minus(Duration.ofHours(2));
+        assertThat(api.post(
+                        "/api/v1/library/activities",
+                        f.user.accessToken(),
+                        Map.of("name", "Push", "type", "gym", "basis", "PER_HOUR", "typicalActiveKcal", 300)))
+                .hasStatus(HttpStatus.CREATED);
+        // The watch recorded it, and the phone synced it before the session was finished.
+        assertThat(api.post(
+                        "/api/v1/sync/health-connect",
+                        f.user.accessToken(),
+                        Map.of(
+                                "exercises",
+                                List.of(Map.of(
+                                        "externalId",
+                                        "e-push",
+                                        "version",
+                                        "v1",
+                                        "startAt",
+                                        start.plus(Duration.ofMinutes(2)).toString(),
+                                        "endAt",
+                                        start.plus(Duration.ofMinutes(60)).toString(),
+                                        "exerciseType",
+                                        "STRENGTH_TRAINING",
+                                        "activeKcal",
+                                        512.0)))))
+                .hasStatusOk();
 
-        JsonNode done = new SessionLog(f).session(push, 1, now.minus(Duration.ofHours(2)), PUSH_WEEK_1);
+        JsonNode done = new SessionLog(f).session(push, 1, start, PUSH_WEEK_1);
 
         assertThat(done.get("summary").get("activeKcal").intValue()).isEqualTo(512);
         assertThat(done.get("summary").get("kcalSource").stringValue()).isEqualTo("WATCH");
+        assertThat(activityEntry(f, done.get("summary").get("activityEntryId").stringValue())
+                        .get("provenance")
+                        .stringValue())
+                .isEqualTo("PRECISE");
         // With no earlier Push, there's nothing to beat and no records.
         assertThat(done.get("previousVolume").isNull()).isTrue();
         assertThat(done.get("summary").get("records")).isEmpty();
+        // The library's Push learned the watch's burn.
+        JsonNode activities = api.body(api.get("/api/v1/library/activities", f.user.accessToken()));
+        assertThat(activities.toString()).contains("DEVICE");
     }
 
     @Test
@@ -347,7 +381,19 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         assertThat(set.get("bodyweightUsed").decimalValue()).isEqualByComparingTo("100");
 
         // With a weigh-in for the day, the app needn't send it.
-        StubTrainingSeams.BODYWEIGHT.put(f.user.id(), new java.math.BigDecimal("98.5"));
+        assertThat(api.post(
+                        "/api/v1/entries",
+                        f.user.accessToken(),
+                        Map.of(
+                                "entries",
+                                List.of(Map.of(
+                                        "kind",
+                                        "MEASUREMENT",
+                                        "occurredOn",
+                                        live.get("occurredOn").stringValue(),
+                                        "measurement",
+                                        Map.of("typeKey", "weight", "value", 98.5))))))
+                .hasStatus(HttpStatus.CREATED);
         live = log.set(live, 2, 2, s("30", 7));
         assertThat(live.get("exercises")
                         .get(2)
@@ -469,9 +515,11 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         assertThat(api.delete("/api/v1/workouts/" + id, f.user.accessToken(), null))
                 .hasStatus(HttpStatus.NO_CONTENT);
         assertThat(api.get("/api/v1/workouts/" + id, f.user.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(StubTrainingSeams.REMOVED)
-                .contains(java.util.UUID.fromString(
-                        done.get("summary").get("activityEntryId").stringValue()));
+        // Its activity entry goes with it.
+        assertThat(activityEntry(f, done.get("summary").get("activityEntryId").stringValue())
+                        .get("deleted")
+                        .booleanValue())
+                .isTrue();
     }
 
     @Test
@@ -524,5 +572,9 @@ class LiveSessionIntegrationTest extends IntegrationTest {
     private static String suggested(JsonNode row) {
         JsonNode s = row.get("suggestion");
         return s.get("load").decimalValue().setScale(2) + " × " + s.get("reps").intValue();
+    }
+
+    private JsonNode activityEntry(TrainingFixture f, String id) {
+        return api.body(api.get("/api/v1/entries/" + id, f.user.accessToken()));
     }
 }

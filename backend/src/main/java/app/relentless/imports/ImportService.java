@@ -172,7 +172,7 @@ public class ImportService {
             List<GridSession> sessions = sheet.gymGrid() ? GymGrid.sessions(sheet.name(), sheet.rows()) : List.of();
             sheets.add(new SheetView(sheet.name(), sheet.headers(), sheet.rows().size(), sheet.gymGrid(), sessions));
             if (sheet.gymGrid()) {
-                // INTEGRATION(M7): import the grid's sets as past sessions once Train can take them
+                // A gym grid is shown, not imported: Train has no way to take past sessions yet.
                 notes.add(gymGridNote(sheet.name(), sessions));
                 continue;
             }

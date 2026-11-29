@@ -16,6 +16,10 @@ interface ExternalRefRepository extends JpaRepository<ExternalRef, UUID> {
 
     List<ExternalRef> findByUserIdAndEntityIdInAndLink(UUID userId, Collection<UUID> entityIds, RefLink link);
 
+    /** Records of a type that overlap [from, to) at all. */
+    List<ExternalRef> findByUserIdAndRecordTypeAndRecordStartAtBeforeAndRecordEndAtAfter(
+            UUID userId, String recordType, Instant to, Instant from);
+
     List<ExternalRef> findByUserIdOrderByRecordTypeAscRecordStartAtAsc(UUID userId);
 
     /** Per type: how many records, how many since a time, and when the newest ended. */

@@ -250,7 +250,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
     }
 
     /** "STRENGTH_TRAINING" becomes "Strength training". */
-    private static String exerciseName(DeviceExercise exercise) {
+    static String exerciseName(DeviceExercise exercise) {
         String title = exercise.title();
         if (title != null && !title.isBlank()) {
             return title.strip();
@@ -262,7 +262,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
         return words.isEmpty() ? "Exercise" : Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 
-    private static String activityType(String exerciseType) {
+    static String activityType(String exerciseType) {
         String key = exerciseType
                 .toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "_")

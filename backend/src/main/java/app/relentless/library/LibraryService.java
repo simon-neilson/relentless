@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -338,10 +339,9 @@ public class LibraryService {
 
     /**
      * Learns an activity's typical burn from one more observation (FR-ACT-04): from watch data
-     * where it exists (M5, M7), otherwise from estimates the person confirmed.
+     * where it exists (a synced watch session, or a gym session the watch recorded), otherwise from
+     * estimates the person confirmed.
      */
-    // INTEGRATION(M5): call with fromDevice=true when a watch session matches a library activity.
-    // INTEGRATION(M7): call for a finished workout's library activity.
     @Transactional(propagation = Propagation.MANDATORY)
     public void observeActivity(
             UUID userId, UUID id, BigDecimal activeKcal, BigDecimal durationMin, boolean fromDevice) {
@@ -349,6 +349,37 @@ public class LibraryService {
             return;
         }
         activities.findByIdAndUserId(id, userId).ifPresent(item -> item.observe(activeKcal, durationMin, fromDevice));
+    }
+
+    /**
+     * {@link #observeActivity} for the library activity that an activity done elsewhere matches: by
+     * name or alias, or else the only one of its type. A watch session or a finished gym session
+     * calls it, so the library learns from the watch (FR-ACT-04).
+     *
+     * @return whether an activity matched
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean observeMatching(
+            UUID userId, String name, String type, BigDecimal activeKcal, BigDecimal durationMin, boolean fromDevice) {
+        if (activeKcal == null) {
+            return false;
+        }
+        List<ActivityItem> all = activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId);
+        String wanted = name == null ? "" : Library.normalise(name);
+        Optional<ActivityItem> match = all.stream()
+                .filter(item -> Library.normalise(item.getName()).equals(wanted)
+                        || item.getAliases().stream()
+                                .anyMatch(a -> Library.normalise(a).equals(wanted)))
+                .findFirst();
+        if (match.isEmpty() && type != null) {
+            List<ActivityItem> ofType =
+                    all.stream().filter(item -> type.equals(item.getType())).toList();
+            if (ofType.size() == 1) {
+                match = Optional.of(ofType.getFirst());
+            }
+        }
+        match.ifPresent(item -> item.observe(activeKcal, durationMin, fromDevice));
+        return match.isPresent();
     }
 
     // --- Chips and suggestions ---
