@@ -31,7 +31,9 @@ env:
 jobs:
   deploy:
     name: Build and deploy
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    # Always GitHub's runners, never CI_RUNS_ON: this job holds production deploy rights, and a
+    # self-hosted runner also runs pull request code (infra/README.md, "CI runners").
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
