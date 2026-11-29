@@ -3,7 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../reminders/reminders.dart';
 import 'conversation.dart';
 import 'log_date.dart';
 import 'log_features.dart';
@@ -29,6 +31,14 @@ final class CoachSaid extends ChatItem {
   const CoachSaid(super.key, this.text);
 
   final String text;
+}
+
+/// The coach's short reaction to something just logged (FR-COACH-02), with
+/// its figures cited like any coaching output.
+final class CoachReacted extends ChatItem {
+  const CoachReacted(super.key, this.output);
+
+  final CoachOutput output;
 }
 
 /// Something saved, shown as a confirmation card with Undo (FR-NLI-06).
@@ -382,6 +392,7 @@ class LogChatController extends Notifier<LogChatState> {
     );
     _add([AppliedCard(_nextKey++, applied)]);
     _signals.add(Saved(applied, undoSeconds: result.undoSeconds));
+    unawaited(_react(applied));
   }
 
   /// The change was undone: its card says so and loses its Undo.
@@ -445,7 +456,10 @@ class LogChatController extends Notifier<LogChatState> {
             continue;
           }
           items.add(AppliedCard(_nextKey++, applied));
-          if (live) _signals.add(Saved(applied));
+          if (live) {
+            _signals.add(Saved(applied));
+            _afterSave(applied);
+          }
         case CoachEventType.question || CoachEventType.confirm:
           final question = event.question;
           // From the history, only the pending question is still open; it's
@@ -557,6 +571,33 @@ class LogChatController extends Notifier<LogChatState> {
       orElse: () => const CoachEvent(type: CoachEventType.done),
     );
     _follow(Turn(waiting: done.text == 'WAITING', events: events));
+  }
+
+  /// What a save sets off: the coach's reaction to a log, and the
+  /// reminders rescheduled after a settings change, which can be to them.
+  void _afterSave(CoachApplied applied) {
+    if (applied.kind == 'settings_changed') {
+      unawaited(ref.read(remindersProvider).refresh());
+    }
+    unawaited(_react(applied));
+  }
+
+  /// The coach's short reaction to a log (FR-COACH-02), added once it's
+  /// written. The backend sends none (204) when `feedback.postLog` is off or
+  /// the coach can't run; that, or any failure, adds nothing.
+  Future<void> _react(CoachApplied applied) async {
+    if (applied.kind != 'entries_logged' || applied.summary.isEmpty) return;
+    final CoachOutput output;
+    try {
+      output = await ref
+          .read(apiProvider)
+          .coach
+          .postCoachFeedback(body: FeedbackRequest(logged: applied.summary));
+    } on Object {
+      return;
+    }
+    if (!ref.mounted || (output.bodyMd ?? '').trim().isEmpty) return;
+    _add([CoachReacted(_nextKey++, output)]);
   }
 
   void _remove(ChatItem gone) {

@@ -1,4 +1,6 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/coaching/coach_output_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/log/log_screen.dart';
 import 'package:relentless/features/settings/settings_screen.dart';
@@ -6,6 +8,7 @@ import 'package:relentless/features/settings/settings_screen.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_log_backend.dart';
+import '../coaching/coach_fixtures.dart';
 import 'log_test_helpers.dart';
 
 void main() {
@@ -367,6 +370,82 @@ void main() {
         find.text("Sorry, that didn't work. Nothing was saved."),
         findsOneWidget,
       );
+    });
+
+    testWidgets(
+      'after a log, the coach reacts in a line or two (FR-COACH-02)',
+      (tester) async {
+        final log = await openLog(tester);
+        log.backend.handlers['POST /api/v1/coach/feedback'] = (_) =>
+            FakeBackend.json(
+              200,
+              coachOutput(
+                task: 'post_log_feedback',
+                body: 'Protein is off to a good start.',
+              ),
+            );
+        log.onMessage = (_, _) => [
+          log.logged([
+            log.food('Banana', kcal: 105),
+          ], summary: 'Logged a banana at 9:10 am'),
+          FakeLogBackend.text('Banana logged.'),
+        ];
+
+        await tester.say('a banana');
+
+        expect(log.backend.sentTo('POST /api/v1/coach/feedback').single.body, {
+          'logged': 'Logged a banana at 9:10 am',
+        });
+        expect(
+          find.text('Protein is off to a good start.', findRichText: true),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('with nothing to say, or feedback off, no reaction shows', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.backend.handlers['POST /api/v1/coach/feedback'] = (_) =>
+          ResponseBody.fromString('', 204);
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Banana', kcal: 105)], summary: 'Logged a banana'),
+        FakeLogBackend.text('Banana logged.'),
+      ];
+
+      await tester.say('a banana');
+
+      expect(log.backend.sentTo('POST /api/v1/coach/feedback'), hasLength(1));
+      expect(find.text('Banana logged.'), findsOneWidget);
+      expect(find.byType(CoachOutputView), findsNothing);
+    });
+
+    testWidgets('a settings change from the coach reschedules reminders', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      final before = log.backend.sentTo('GET /api/v1/settings').length;
+      log.onMessage = (_, _) => [
+        {
+          'type': 'APPLIED',
+          'applied': {
+            'kind': 'settings_changed',
+            'summary': 'Changed reminders.evening.minuteOfDay',
+            'changesetId': null,
+            'detail': {'reminders.evening.minuteOfDay': 1230},
+          },
+        },
+        FakeLogBackend.text('The evening reminder is at 8:30 pm now.'),
+      ];
+
+      await tester.say('move my evening reminder to 8:30');
+
+      expect(
+        log.backend.sentTo('GET /api/v1/settings').length,
+        greaterThan(before),
+      );
+      expect(log.backend.sentTo('POST /api/v1/coach/feedback'), isEmpty);
     });
 
     testWidgets('the coach can open a screen', (tester) async {

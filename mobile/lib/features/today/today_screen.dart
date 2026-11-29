@@ -18,11 +18,13 @@ import '../../ui/stat_line.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import 'today_cards.dart';
 import 'today_data.dart';
 
 /// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
 /// Estimated BMR and the balance; macros against derived targets; the day's
-/// weight, waist and steps; and the timeline of entries. Swipe or use the
+/// weight, waist and steps; the next session and the coach card, on today
+/// only; and the timeline of entries. Swipe or use the
 /// arrows to change day. Every calculated figure opens Show the working.
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -69,6 +71,10 @@ class TodayScreen extends ConsumerWidget {
               _EnergyCard(day: value, date: day),
               _MacrosCard(day: value),
               _MetricTiles(day: value),
+              if (!day.isBefore(today)) ...[
+                const TodayNextSessionCard(),
+                const TodayCoachCard(),
+              ],
               _Timeline(entries: entries),
             ],
             AsyncError(:final error) => [

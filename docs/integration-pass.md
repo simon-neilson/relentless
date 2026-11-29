@@ -141,12 +141,16 @@ Tests: an assistant context edit appears as a proposal, and accepting it writes 
 | [x] | `backend/.../sync/SyncApi.java:205` | M9 | Already wired: `reminder_facts.dart` uses `syncedMeasurementTypes`. Tag removed |
 
 Also from the PR bodies, not tagged:
-- Today's coach card (FR-TRD-01), reusing `CoachOutputView` and `todayBriefingProvider` (#94, #96).
-- Today's next-session card from Train (#96).
-- The session summary starts the review through `POST /api/v1/reviews/sessions/{id}` (#94).
-- After each log, post-log feedback through `POST /api/v1/coach/feedback` (#94), unless D does it on the backend.
-- A true "recently used" order in the exercise picker (#95). It now ranks by newest block; it needs a backend query of sessions by exercise.
-- The measurement definitions linked from Profile → Your coach (§7.4, #89).
+
+| ✓ | What | Where it landed |
+|---|---|---|
+| [x] | Today's coach card (FR-TRD-01, #94, #96) | `today/today_cards.dart`: the briefing's opening line and the way to it on Coach, or a pointer to Coach before it's written. Hidden while AI isn't agreed to or is paused, and on earlier days |
+| [x] | Today's next session (FR-TRD-01, #96) | `today/today_cards.dart`: the session under way, or the next in the block, from `nextSessionProvider` |
+| [x] | The session summary's review (FR-TRN-13, FR-COACH-03, #94) | `session_summary_screen.dart` streams `POST /api/v1/reviews/sessions/{id}` as it opens; one already written comes straight back |
+| [x] | Post-log feedback (FR-COACH-02, #94) | `log_chat.dart`: after each log, `POST /api/v1/coach/feedback`; the reaction shows as a coach output in the chat. A 204 (off, paused, no consent) adds nothing |
+| [x] | Measurement definitions from Your coach (§7.4, #89) | Your coach links to the measurement types and to Health Connect (connected data) |
+| [x] | Reminders after the assistant changes them (G's `set_reminder` decision) | A `settings_changed` save reschedules reminders straight away |
+| [x] | "Recently used" in the exercise picker (#95) | **Deferred** (see Deferred) |
 
 Tests: widget tests for each route (reminder payload → screen, `navigate` target → screen); `entriesChanged` is called after log, undo and back-fill.
 
@@ -174,6 +178,7 @@ Filled in as PRs land. Each entry says why and where it's tracked.
 | Past sessions from an imported gym grid (`ImportService`, M7) | Train has no API for sessions in the past: workouts are logged live. The import shows the grid's sessions and notes that they weren't imported. Needs a back-fill endpoint in training first. |
 | The watch's heart rate on a workout (M5 ↔ M7) | Sync keeps the session's heart rate on the device record. Showing it on the workout is a new feature, not a stub. |
 | Coaching on `ai.AgentLoop` (`CoachAgent`, M8 ↔ M4) | `CoachAgent` is a complete loop, not a stub: one-off reports on the beta Messages API, with a citation check and a correction round. `AgentLoop` is built for conversations with pausing tools. They already share the budget, the ledger, the task settings and the tools (`ConnectedTools`). Merging the loops is a refactor with real regression risk for no user-visible change. |
+| A true "recently used" order in the exercise picker (M7, #95) | It ranks by the newest block now. Ordering by when each exercise was last done needs a backend query of sessions by exercise: a small feature, not a stub. |
 
 ## Risks and questions
 

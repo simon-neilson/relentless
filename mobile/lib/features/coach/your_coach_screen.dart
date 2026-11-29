@@ -117,6 +117,29 @@ class YourCoachScreen extends ConsumerWidget {
               ],
               _ => [const Center(child: CircularProgressIndicator())],
             },
+            const SizedBox(height: TokenSpace.s16),
+            // The rest of what the coach works from (§7.4 Your coach).
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(LucideIcons.ruler),
+                    title: Text(l10n.coachMeasurementDefinitions),
+                    subtitle: Text(l10n.coachMeasurementDefinitionsDetail),
+                    trailing: const Icon(LucideIcons.chevronRight),
+                    onTap: () => context.push(AppRoutes.logMeasurementTypes),
+                  ),
+                  ListTile(
+                    leading: const Icon(LucideIcons.heartPulse),
+                    title: Text(l10n.coachConnectedData),
+                    subtitle: Text(l10n.coachConnectedDataDetail),
+                    trailing: const Icon(LucideIcons.chevronRight),
+                    onTap: () => context.push(AppRoutes.healthConnect),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
