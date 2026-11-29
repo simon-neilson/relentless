@@ -167,7 +167,7 @@
   - **Reading view:** formatted text, with the section's derived targets and active dates alongside.
   - **Editing:** a rich text editor (headings, lists, tables, dates) with keyboard dictation, autosave, and drafts that survive leaving the screen.
   - **Ask the coach:** select text and ask Claude to rewrite, expand, tighten or turn it into a checklist. The result comes back as a suggestion to accept or reject.
-  - **Changes:** coach-proposed edits and new versions show as a side-by-side diff. You accept or reject each change on its own.
+  - **Changes:** coach-proposed edits and new versions show what changed, line by line, in one column (D23). You accept or reject each change on its own.
   - **History:** a timeline of versions, with one-tap restore.
   - **Quick add:** common items such as a trip, an injury, a medication change or a new goal, without opening the full section.
   - **Search** across all sections.
@@ -1489,6 +1489,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D20 | In a session, beating last time's volume is the headline motivator; the rest timer starts automatically; next-set weights are suggested by a tunable double-progression method | Your request; the patterns proven by leading gym loggers |
 | D21 | Volume counts towards muscles: primary fully, secondary at half (a setting) | Gives reports by muscle and group without double counting |
 | D22 | First launch shows a skippable, self-paced welcome tour before sign-up, once per phone, built from the app's own components with sample data | Your request; shows what the app does before asking for an invite code and consent, and real components keep it accurate as the app changes |
+| D23 | Differences between versions of a section are shown in one column, with removed lines marked − and added lines marked +, not side by side | On a phone each side of a side-by-side view is too narrow to read. Your call, 29 November 2026 |
 
 ---
 
