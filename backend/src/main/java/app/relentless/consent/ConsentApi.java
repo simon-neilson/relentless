@@ -1,5 +1,6 @@
 package app.relentless.consent;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -32,9 +33,9 @@ public final class ConsentApi {
     public record ConsentStatus(
             ConsentKind kind,
             int currentVersion,
-            Integer grantedVersion,
-            Instant grantedAt,
-            Instant withdrawnAt,
+            @Schema(nullable = true) Integer grantedVersion,
+            @Schema(nullable = true) Instant grantedAt,
+            @Schema(nullable = true) Instant withdrawnAt,
             boolean current) {}
 
     /** @param complete every consent is current, so onboarding can continue */

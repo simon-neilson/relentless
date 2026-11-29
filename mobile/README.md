@@ -96,7 +96,7 @@ All three are checked in, and CI fails if they're out of date.
   dart run swagger_parser
   ```
 
-  The backend sends empty fields as `null`, but its spec doesn't mark them nullable. `NullFieldsInterceptor` drops the nulls so the generated models accept them.
+  The backend sends empty fields as `null`. Its spec marks the fields that can be (`@Schema(nullable = true)` on the Java record), so the generated models accept them. A response field that's null without being marked fails to parse, and `test/api/generated_models_test.dart` is where to pin that down.
 
 ## Fonts
 

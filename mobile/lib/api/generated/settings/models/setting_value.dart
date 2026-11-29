@@ -34,8 +34,8 @@ class SettingValue {
         ? json["description"] as String
         : null,
     key: json.containsKey("key") ? json["key"] as String : null,
-    max: json.containsKey("max") ? json["max"] as num : null,
-    min: json.containsKey("min") ? json["min"] as num : null,
+    max: json.containsKey("max") ? json["max"] as num? : null,
+    min: json.containsKey("min") ? json["min"] as num? : null,
     nullable: json.containsKey("nullable") ? json["nullable"] as bool : null,
     overridden: json.containsKey("overridden")
         ? json["overridden"] as bool

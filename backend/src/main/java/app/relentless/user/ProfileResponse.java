@@ -1,5 +1,6 @@
 package app.relentless.user;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -9,13 +10,13 @@ import java.util.UUID;
 public record ProfileResponse(
         UUID id,
         String email,
-        String preferredName,
+        @Schema(nullable = true) String preferredName,
         String timezone,
         Units units,
         DayOfWeek weekStart,
-        LocalDate dob,
-        Sex sex,
-        BigDecimal heightCm,
+        @Schema(nullable = true) LocalDate dob,
+        @Schema(nullable = true) Sex sex,
+        @Schema(nullable = true) BigDecimal heightCm,
         Instant createdAt) {
 
     static ProfileResponse from(AppUser user) {

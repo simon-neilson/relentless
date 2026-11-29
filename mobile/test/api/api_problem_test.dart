@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/api_problem.dart';
-import 'package:relentless/api/null_fields_interceptor.dart';
 
 void main() {
   group('ApiProblem', () {
@@ -46,23 +45,5 @@ void main() {
 
       expect(problem.kind, ApiProblemKind.offline);
     });
-  });
-
-  test('NullFieldsInterceptor drops null values at every depth', () {
-    expect(
-      NullFieldsInterceptor.withoutNulls({
-        'complete': false,
-        'grantedAt': null,
-        'consents': [
-          {'kind': 'TERMS', 'grantedVersion': null},
-        ],
-      }),
-      {
-        'complete': false,
-        'consents': [
-          {'kind': 'TERMS'},
-        ],
-      },
-    );
   });
 }
