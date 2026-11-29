@@ -64,6 +64,7 @@ export 'conversations/models/post_api_v1_conversations_by_id_photos_request.dart
 export 'conversations/models/sse_emitter.dart';
 export 'drafts/drafts_client.dart';
 export 'drafts/models/activity_fields.dart';
+export 'drafts/models/changeset_ref.dart';
 export 'drafts/models/draft_commit_request.dart';
 export 'drafts/models/draft_commit_result.dart';
 export 'drafts/models/draft_day.dart';

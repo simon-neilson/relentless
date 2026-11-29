@@ -1,5 +1,6 @@
 package app.relentless.drafts;
 
+import app.relentless.history.HistoryApi;
 import app.relentless.logging.EntriesApi.EntryInput;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -60,6 +61,10 @@ public final class DraftsApi {
         REJECTED
     }
 
+    /**
+     * @param changesets the changesets its saved items went into, oldest first, so the whole batch can be undone
+     *     or put back together (FR-HIST-02, FR-HIST-03)
+     */
     public record DraftView(
             UUID id,
             DraftOrigin origin,
@@ -69,7 +74,8 @@ public final class DraftsApi {
             @Schema(nullable = true) UUID conversationId,
             @Schema(nullable = true) UUID importJobId,
             List<DraftDay> days,
-            List<Proposal> proposals) {}
+            List<Proposal> proposals,
+            List<HistoryApi.ChangesetRef> changesets) {}
 
     /** @param days how many days it covers */
     public record DraftSummary(

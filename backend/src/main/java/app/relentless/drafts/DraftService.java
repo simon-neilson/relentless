@@ -9,6 +9,7 @@ import app.relentless.drafts.DraftsApi.DraftItemView;
 import app.relentless.drafts.DraftsApi.DraftView;
 import app.relentless.drafts.DraftsApi.ItemChange;
 import app.relentless.drafts.DraftsApi.Proposal;
+import app.relentless.history.ChangesetService;
 import app.relentless.logging.ChangeMeta;
 import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntriesApi.EntryInput;
@@ -27,6 +28,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -51,6 +53,7 @@ public class DraftService {
     private final DraftItemRepository items;
     private final EntryService entries;
     private final ContextService context;
+    private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
     private final Validator validator;
     private final JsonMapper json;
@@ -60,6 +63,7 @@ public class DraftService {
             DraftItemRepository items,
             EntryService entries,
             ContextService context,
+            ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
             Validator validator,
             JsonMapper json) {
@@ -67,6 +71,7 @@ public class DraftService {
         this.items = items;
         this.entries = entries;
         this.context = context;
+        this.changesets = changesets;
         this.rowLevelSecurity = rowLevelSecurity;
         this.validator = validator;
         this.json = json;
@@ -365,7 +370,13 @@ public class DraftService {
                 draft.getConversationId(),
                 draft.getImportJobId(),
                 days,
-                proposals(draft));
+                proposals(draft),
+                changesets.creating(
+                        userId,
+                        all.stream()
+                                .map(DraftItem::getCommittedEntryId)
+                                .filter(Objects::nonNull)
+                                .toList()));
     }
 
     /**
