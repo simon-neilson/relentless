@@ -44,6 +44,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "coverage",
                         "logging",
                         "history",
+                        "calcProfiles",
                         "exercises",
                         "auditEvents");
         assertThat(sections.get("profile").get("preferredName").stringValue()).isEqualTo("Sam");

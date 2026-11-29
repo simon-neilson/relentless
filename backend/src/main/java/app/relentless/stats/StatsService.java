@@ -227,7 +227,8 @@ public class StatsService {
                 EngineSettings.hash(snapshot.params()));
     }
 
-    ChartResponse bodyEnergy(Snapshot snapshot, ResolvedWindow window) {
+    /** The body and energy chart from a snapshot, for the preview (FR-ENG-02). */
+    public ChartResponse bodyEnergy(Snapshot snapshot, ResolvedWindow window) {
         LocalDate end = window.to().isAfter(snapshot.today()) ? snapshot.today() : window.to();
         LocalDate start = snapshot.earliest().orElse(window.from());
         NavigableMap<LocalDate, Double> waist = new TreeMap<>();

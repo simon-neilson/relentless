@@ -32,4 +32,13 @@
         <Class name="app.relentless.common.crypto.UserDataKey"/>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
+    <!--
+      The engine names each parameter set by a hash of its settings (FR-ENG-04). It's an identifier,
+      like a version number, not a secret or a credential, so comparing it in constant time
+      protects nothing.
+    -->
+    <Match>
+        <Class name="app.relentless.stats.calc.CalcProfileService"/>
+        <Bug pattern="UNSAFE_HASH_EQUALS"/>
+    </Match>
 </FindBugsFilter>
