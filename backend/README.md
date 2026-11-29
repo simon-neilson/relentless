@@ -17,6 +17,8 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `history` | Changesets: every change to an entry keeps its before-and-after state. `/api/v1/history`, undo (`/api/v1/changesets/{id}/undo`) and putting a day, range or batch back as it was (`/api/v1/revert`, with a dry run), asking when later edits touched the same entries | FR-HIST-01 to FR-HIST-03, D15 |
 | `drafts` | Proposed entries from back-fills, imports and photos (`/api/v1/drafts`), reviewed day by day and saved as one changeset per commit | FR-BACK-03, FR-BACK-06 |
 | `coach.usage` | The monthly AI budget (warn at 80%, pause at 100%, from the `ai.monthlyBudgetAud` setting) and `GET /api/v1/usage`, spend by task. It reads the usage ledger through an interface shaped like M4's `ai.usage.UsageLedger`; until that lands, an in-memory stand-in costs calls with [`coach/model-prices.yml`](src/main/resources/coach/model-prices.yml) and forgets them on restart | FR-SET-04, FR-AI-05, §6.8 |
+| `library` | Your usual foods (per 100 g, 100 ml, piece or serving), meal templates and habitual activities, at `/api/v1/library`. Tapping one logs it with no AI call, scaled in code. Also the one-tap chips, suggestions to save what you log often, and the estimate cache of confirmed estimates | FR-FOOD-05, FR-FOOD-09, FR-ACT-04 |
+| `assistant` | The universal input's tools for Claude: logging, correcting, deleting, undo, revert (confirmed first), overrides, the library, settings and context proposals (confirmed first), back-fill drafts and the person's typical day | FR-NLI-02, FR-NLI-03, FR-NLI-06, FR-BACK-03, FR-BACK-04 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 
 ### How user data is isolated
@@ -110,6 +112,9 @@ Claude is called only from the backend, through `ClaudeGateway` (the official Ja
 - **Tools** are beans implementing `AiTool`. Each call runs in its own transaction bound to the user, with an idempotency key, so a retried loop never logs twice (§6.6). `ask_user` and confirmations pause the loop, and the person's answer becomes the tool's result.
 - **Conversations** keep every message exactly as returned, thinking blocks included, and never edit them. A very long one continues in a new conversation seeded with a summary (§6.5).
 - **Usage.** Every call is written to `usage_ledger`, with its tokens and an estimated A$ cost (§6.8). `UsageLedger` gives month-to-date spend and use by task for the budget and usage screen (M8). Before each call the loop asks any `BudgetGuard` bean whether the person's AI use is paused.
+
+- **Photos** for the `photo` task (`POST /api/v1/conversations/{id}/photos`) are re-encoded as small JPEGs without metadata and held in memory for 30 minutes; the conversation stores a placeholder, so photos are never stored (§9.2).
+- **Evaluations.** [`evals/`](../evals) holds cases with reference ranges, and a runner that compares models on them. It calls Claude, so it runs only on request (`evals/README.md`).
 
 Tests never call Claude: `RecordedClaude` replays recorded API responses from `src/test/resources/ai/recorded/`.
 
