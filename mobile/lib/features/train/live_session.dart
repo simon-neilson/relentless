@@ -1,0 +1,562 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
+import '../../core/device_store.dart';
+import 'overview_math.dart';
+import 'training_ids.dart';
+import 'training_providers.dart';
+import 'weight_rules.dart';
+
+/// A change to the session still to reach the server: replayed in order.
+/// Every one carries ids made on the phone, so replaying it twice is harmless.
+class TrainingOp {
+  const TrainingOp(this.method, this.path, this.body);
+
+  factory TrainingOp.fromJson(Map<String, Object?> json) => TrainingOp(
+    json['method']! as String,
+    json['path']! as String,
+    json['body'] as Map<String, Object?>?,
+  );
+
+  final String method;
+  final String path;
+  final Map<String, Object?>? body;
+
+  Map<String, Object?> toJson() => {
+    'method': method,
+    'path': path,
+    'body': body,
+  };
+}
+
+/// The session under way, as the live screen shows it.
+class LiveSessionState {
+  const LiveSessionState({
+    this.view,
+    this.pending = 0,
+    this.offline = false,
+    this.error,
+    this.exerciseIndex = 0,
+    this.currentSets = const {},
+    this.draftLoad,
+    this.draftReps,
+    this.touched = false,
+    this.draftKind = 'WORKING',
+    this.busy = false,
+  });
+
+  /// The overview, as the API's `WorkoutView` JSON with any local changes.
+  final Map<String, Object?>? view;
+
+  /// Changes waiting to be sent.
+  final int pending;
+
+  /// The last attempt to send them found no connection.
+  final bool offline;
+
+  /// What went wrong last, ready to show.
+  final ApiProblem? error;
+
+  /// The exercise card on screen.
+  final int exerciseIndex;
+
+  /// The expanded set of each exercise entry, by entry id.
+  final Map<String, int> currentSets;
+
+  /// The current set's weight and reps: the suggestion until touched.
+  final num? draftLoad;
+  final int? draftReps;
+  final bool touched;
+  final String draftKind;
+  final bool busy;
+
+  WorkoutView? get workout => view == null ? null : WorkoutView.fromJson(view!);
+
+  ExerciseView? get exercise {
+    final exercises = workout?.exercises ?? const [];
+    if (exercises.isEmpty) return null;
+    return exercises[exerciseIndex.clamp(0, exercises.length - 1)];
+  }
+
+  /// The expanded set's number in the exercise on screen.
+  int? get currentSetNo {
+    final e = exercise;
+    if (e == null) return null;
+    return currentSets[e.id] ?? firstPending(e);
+  }
+
+  static int? firstPending(ExerciseView e) {
+    for (final s in e.sets ?? const <SetView>[]) {
+      if (s.done != true) return s.setNo;
+    }
+    return null;
+  }
+
+  LiveSessionState copyWith({
+    Map<String, Object?>? view,
+    int? pending,
+    bool? offline,
+    ApiProblem? error,
+    bool clearError = false,
+    int? exerciseIndex,
+    Map<String, int>? currentSets,
+    num? draftLoad,
+    int? draftReps,
+    bool? touched,
+    String? draftKind,
+    bool? busy,
+    bool clearDraft = false,
+  }) => LiveSessionState(
+    view: view ?? this.view,
+    pending: pending ?? this.pending,
+    offline: offline ?? this.offline,
+    error: clearError ? null : error ?? this.error,
+    exerciseIndex: exerciseIndex ?? this.exerciseIndex,
+    currentSets: currentSets ?? this.currentSets,
+    draftLoad: clearDraft ? null : draftLoad ?? this.draftLoad,
+    draftReps: clearDraft ? null : draftReps ?? this.draftReps,
+    touched: touched ?? this.touched,
+    draftKind: draftKind ?? this.draftKind,
+    busy: busy ?? this.busy,
+  );
+}
+
+/// What to rest for after a set, and what comes next.
+class RestCue {
+  const RestCue({
+    required this.seconds,
+    required this.nextLabel,
+    required this.exerciseName,
+  });
+
+  final int seconds;
+
+  /// "Set 3 · 78.2 kg × 6", or null when the session is done.
+  final String? nextLabel;
+  final String exerciseName;
+}
+
+final liveSessionProvider =
+    NotifierProvider<LiveSessionController, LiveSessionState>(
+      LiveSessionController.new,
+    );
+
+/// Runs the session under way (FR-TRN-08 to FR-TRN-12, FR-TRN-15): changes
+/// show at once, are kept on the phone, and reach the server in order when it
+/// can be reached.
+class LiveSessionController extends Notifier<LiveSessionState> {
+  Future<void>? _flushing;
+
+  @override
+  LiveSessionState build() {
+    final store = ref.read(deviceStoreProvider);
+    final cached = store.getString(DeviceKeys.trainingSession);
+    final outbox = _outbox();
+    final initial = LiveSessionState(
+      view: cached == null
+          ? null
+          : (jsonDecode(cached) as Map).cast<String, Object?>(),
+      pending: outbox.length,
+    );
+    return _withDraft(initial);
+  }
+
+  /// Opens a session: the copy on the phone straight away, then the server's.
+  Future<void> open(String workoutId) async {
+    if (state.view?['id'] != workoutId) {
+      state = _withDraft(
+        LiveSessionState(view: null, pending: _outbox().length),
+      );
+    }
+    if (_outbox().isNotEmpty) {
+      await sync();
+      return;
+    }
+    try {
+      final fresh = await ref
+          .read(apiProvider)
+          .training
+          .getWorkoutsById(id: workoutId);
+      _show(fresh.toJson(), keepPlace: state.view?['id'] == workoutId);
+    } on Object catch (error) {
+      final problem = ApiProblem.from(error);
+      state = state.copyWith(
+        error: problem,
+        offline: problem.kind == ApiProblemKind.offline,
+      );
+    }
+  }
+
+  /// Starts a session from a template (FR-TRN-07). With no connection it
+  /// starts from the preview kept on the phone, and the start reaches the
+  /// server with everything after it (FR-TRN-15).
+  Future<String> start(String sessionTemplateId, {int? weekNo}) async {
+    final store = ref.read(deviceStoreProvider);
+    final preview = TrainingCache.preview(store, sessionTemplateId, weekNo);
+    final id = TrainingIds.next();
+    final exerciseIds = preview == null
+        ? null
+        : [for (final _ in preview['exercises']! as List) TrainingIds.next()];
+    final request = StartWorkoutRequest(
+      id: id,
+      sessionTemplateId: sessionTemplateId,
+      weekNo: weekNo,
+      exerciseIds: exerciseIds,
+    );
+    try {
+      final view = await ref
+          .read(apiProvider)
+          .training
+          .postWorkouts(body: request);
+      _show(view.toJson(), keepPlace: false);
+      return view.id!;
+    } on Object catch (error) {
+      if (preview == null ||
+          ApiProblem.from(error).kind != ApiProblemKind.offline) {
+        rethrow;
+      }
+    }
+    final startedAt = ref.read(clockProvider)().toUtc().toIso8601String();
+    final view = (jsonDecode(jsonEncode(preview)) as Map)
+        .cast<String, Object?>();
+    view['id'] = id;
+    view['startedAt'] = startedAt;
+    view['status'] = 'ACTIVE';
+    final exercises = (view['exercises']! as List).cast<Map<String, Object?>>();
+    for (var i = 0; i < exercises.length; i++) {
+      exercises[i]['id'] = exerciseIds![i];
+    }
+    _enqueue(
+      TrainingOp('POST', '/api/v1/workouts', {
+        ...request.toJson(),
+        'startedAt': startedAt,
+      }),
+    );
+    _show(view, keepPlace: false);
+    await TrainingCache.started(store, id);
+    return id;
+  }
+
+  void selectExercise(int index) {
+    state = _withDraft(state.copyWith(exerciseIndex: index));
+  }
+
+  void selectSet(int setNo) {
+    final e = state.exercise;
+    if (e == null) return;
+    state = _withDraft(
+      state.copyWith(currentSets: {...state.currentSets, e.id!: setNo}),
+    );
+  }
+
+  /// The previous or next set, crossing into the neighbouring exercise.
+  void moveSet(int by) {
+    final e = state.exercise;
+    final setNo = state.currentSetNo;
+    if (e == null) return;
+    final count = e.sets?.length ?? 0;
+    final next = (setNo ?? count) + by;
+    if (next >= 1 && next <= count) {
+      selectSet(next);
+    } else if (by > 0 &&
+        state.exerciseIndex + 1 < (state.workout?.exercises?.length ?? 0)) {
+      selectExercise(state.exerciseIndex + 1);
+    } else if (by < 0 && state.exerciseIndex > 0) {
+      selectExercise(state.exerciseIndex - 1);
+    }
+  }
+
+  void setLoad(num load) =>
+      state = state.copyWith(draftLoad: load < 0 ? 0 : load, touched: true);
+
+  void setReps(int reps) =>
+      state = state.copyWith(draftReps: reps < 0 ? 0 : reps, touched: true);
+
+  /// Moves the weight by the exercise's step, or the reps by one (FR-TRN-08).
+  void stepLoad(int direction) {
+    final step = state.exercise?.weightStep ?? 2.5;
+    final next = ((state.draftLoad ?? 0) + direction * step) * 100;
+    setLoad(next.round() / 100);
+  }
+
+  void stepReps(int direction) => setReps((state.draftReps ?? 0) + direction);
+
+  void setKind(String kind) => state = state.copyWith(draftKind: kind);
+
+  /// Logs the current set and moves to the next. Returns what to rest for.
+  RestCue? completeSet({num? bodyweight}) {
+    final view = state.view;
+    final e = state.exercise;
+    final setNo = state.currentSetNo;
+    final load = state.draftLoad;
+    final reps = state.draftReps;
+    if (view == null ||
+        e == null ||
+        setNo == null ||
+        load == null ||
+        reps == null) {
+      return null;
+    }
+    final setId =
+        e.sets?.where((s) => s.setNo == setNo).firstOrNull?.id ??
+        TrainingIds.next();
+    final known = bodyweight ?? _lastBodyweight();
+    final at = ref.read(clockProvider)();
+    final updated = OverviewMath.logSet(
+      view,
+      entryId: e.id!,
+      setNo: setNo,
+      setId: setId,
+      entered: load,
+      reps: reps,
+      kind: state.draftKind,
+      bodyweight: known,
+      at: at,
+    );
+    _enqueue(
+      TrainingOp('POST', '/api/v1/workouts/${view['id']}/sets', {
+        'id': setId,
+        'workoutExerciseId': e.id,
+        'setNo': setNo,
+        'kind': state.draftKind,
+        'loadEntered': load,
+        'reps': reps,
+        'completedAt': at.toUtc().toIso8601String(),
+        if (known != null &&
+            WeightRule.parse(e.weightRule?.value).needsBodyweight)
+          'bodyweightKg': known,
+      }),
+    );
+    // Move on: the next set still to do here, else the next exercise.
+    final remaining = Map<String, int>.from(state.currentSets)..remove(e.id);
+    var next = state.copyWith(
+      view: updated,
+      currentSets: remaining,
+      draftKind: 'WORKING',
+    );
+    final after = next.exercise;
+    var index = next.exerciseIndex;
+    if (after != null && LiveSessionState.firstPending(after) == null) {
+      final exercises = next.workout!.exercises!;
+      final pendingIndex = exercises.indexWhere(
+        (x) => LiveSessionState.firstPending(x) != null,
+      );
+      if (pendingIndex >= 0) index = pendingIndex;
+    }
+    next = _withDraft(next.copyWith(exerciseIndex: index));
+    state = next;
+    _cache();
+    unawaited(sync());
+
+    final nextExercise = next.exercise;
+    final nextSet = next.currentSetNo;
+    final nextRow = nextExercise?.sets
+        ?.where((s) => s.setNo == nextSet)
+        .firstOrNull;
+    return RestCue(
+      seconds: e.restSeconds ?? 90,
+      exerciseName: nextExercise?.name ?? e.name ?? '',
+      nextLabel: nextRow == null || nextSet == null
+          ? null
+          : '$nextSet · ${_label(nextRow.suggestion?.load)} kg × '
+                '${nextRow.suggestion?.reps ?? '–'}',
+    );
+  }
+
+  /// Adds a set to the exercise on screen (FR-TRN-12).
+  void addSet() {
+    final view = state.view;
+    final e = state.exercise;
+    if (view == null || e == null) return;
+    final planned = (e.sets?.length ?? 0) + 1;
+    if (planned > 12) return;
+    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
+    final exercise = (copy['exercises']! as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere((x) => x['id'] == e.id);
+    exercise['plannedSets'] = planned;
+    (exercise['sets']! as List).add({
+      'setNo': planned,
+      'done': false,
+      'notes': '',
+    });
+    copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + 1;
+    _enqueue(
+      TrainingOp('PATCH', '/api/v1/workouts/${view['id']}/exercises/${e.id}', {
+        'plannedSets': planned,
+      }),
+    );
+    state = _withDraft(state.copyWith(view: copy));
+    _cache();
+    unawaited(sync());
+  }
+
+  /// Sends what's waiting, in order. Safe to call any time.
+  Future<void> sync() =>
+      _flushing ??= _flush().whenComplete(() => _flushing = null);
+
+  Future<void> _flush() async {
+    final dio = ref.read(dioProvider);
+    var outbox = _outbox();
+    Map<String, Object?>? latest;
+    while (outbox.isNotEmpty) {
+      final op = outbox.first;
+      try {
+        final response = await dio.request<Object?>(
+          op.path,
+          data: op.body,
+          options: Options(method: op.method),
+        );
+        if (response.data case final Map<dynamic, dynamic> body
+            when body.containsKey('exercises')) {
+          latest = body.cast<String, Object?>();
+        }
+      } on DioException catch (error) {
+        final problem = ApiProblem.from(error);
+        if (problem.kind == ApiProblemKind.offline) {
+          state = state.copyWith(offline: true, pending: outbox.length);
+          return;
+        }
+        // The server refused it: drop it, say why, and take the server's view.
+        state = state.copyWith(error: problem);
+      }
+      outbox = outbox.sublist(1);
+      _saveOutbox(outbox);
+    }
+    state = state.copyWith(offline: false, pending: 0);
+    if (latest != null) {
+      _show(latest, keepPlace: true);
+    }
+  }
+
+  /// Finishes the session (FR-TRN-13) once everything has been sent.
+  Future<WorkoutView> finish() async {
+    final id = state.view!['id']! as String;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await sync();
+      if (_outbox().isNotEmpty) {
+        throw const ApiProblem(kind: ApiProblemKind.offline);
+      }
+      final done = await ref
+          .read(apiProvider)
+          .training
+          .postWorkoutsByIdFinish(id: id, body: const FinishWorkoutRequest());
+      _clear();
+      return done;
+    } finally {
+      state = state.copyWith(busy: false);
+    }
+  }
+
+  /// Discards the session and everything in it.
+  Future<void> discard() async {
+    final id = state.view?['id'] as String?;
+    if (id != null) {
+      await ref.read(apiProvider).training.deleteWorkoutsById(id: id);
+    }
+    _clear();
+  }
+
+  void dismissError() => state = state.copyWith(clearError: true);
+
+  // --- Inside ---
+
+  void _show(Map<String, Object?> view, {required bool keepPlace}) {
+    final next = keepPlace
+        ? state.copyWith(view: view, clearError: true)
+        : LiveSessionState(view: view, pending: state.pending);
+    state = _withDraft(next, keepTouched: keepPlace);
+    _cache();
+  }
+
+  /// Fills the current set's weight and reps from its suggestion, or from
+  /// what was logged, unless the user has already changed them.
+  LiveSessionState _withDraft(LiveSessionState s, {bool keepTouched = false}) {
+    if (keepTouched && s.touched) return s;
+    final e = s.exercise;
+    final setNo = s.currentSetNo;
+    final row = e?.sets?.where((x) => x.setNo == setNo).firstOrNull;
+    if (row == null) return s.copyWith(clearDraft: true, touched: false);
+    final earlier = e!.sets!
+        .where((x) => x.done == true && (x.setNo ?? 0) < setNo!)
+        .lastOrNull;
+    return s.copyWith(
+      draftLoad: row.done == true
+          ? row.loadEntered
+          : row.suggestion?.load ?? earlier?.loadEntered,
+      draftReps: row.done == true
+          ? row.reps
+          : row.suggestion?.reps ?? earlier?.reps ?? e.repMin,
+      touched: false,
+      draftKind: row.done == true ? row.kind?.value ?? 'WORKING' : 'WORKING',
+    );
+  }
+
+  num? _lastBodyweight() {
+    for (final e in state.workout?.exercises ?? const <ExerciseView>[]) {
+      for (final s in e.sets ?? const <SetView>[]) {
+        if (s.bodyweightUsed != null) return s.bodyweightUsed;
+      }
+    }
+    return null;
+  }
+
+  static String _label(num? load) {
+    if (load == null) return '–';
+    return load == load.roundToDouble()
+        ? load.round().toString()
+        : load.toString();
+  }
+
+  List<TrainingOp> _outbox() {
+    final raw = ref
+        .read(deviceStoreProvider)
+        .getString(DeviceKeys.trainingOutbox);
+    if (raw == null) return [];
+    return (jsonDecode(raw) as List)
+        .map((e) => TrainingOp.fromJson((e as Map).cast<String, Object?>()))
+        .toList();
+  }
+
+  void _enqueue(TrainingOp op) {
+    final outbox = [..._outbox(), op];
+    _saveOutbox(outbox);
+    state = state.copyWith(pending: outbox.length);
+  }
+
+  void _saveOutbox(List<TrainingOp> outbox) {
+    unawaited(
+      ref
+          .read(deviceStoreProvider)
+          .setString(
+            DeviceKeys.trainingOutbox,
+            jsonEncode([for (final op in outbox) op.toJson()]),
+          ),
+    );
+  }
+
+  void _cache() {
+    final view = state.view;
+    if (view == null) return;
+    unawaited(
+      ref
+          .read(deviceStoreProvider)
+          .setString(DeviceKeys.trainingSession, jsonEncode(view)),
+    );
+  }
+
+  void _clear() {
+    final store = ref.read(deviceStoreProvider);
+    unawaited(store.remove(DeviceKeys.trainingSession));
+    unawaited(store.remove(DeviceKeys.trainingOutbox));
+    state = const LiveSessionState();
+  }
+}

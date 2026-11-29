@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Exercise names from the user's gym block grid, as they appear on the design canvas (Train page)
- * and in the spec's examples, grouped by session.
+ * Example exercise names, as they appear on the design canvas's block grid (Train page) and in the
+ * spec's examples, grouped by session.
  */
 final class GymGrid {
 

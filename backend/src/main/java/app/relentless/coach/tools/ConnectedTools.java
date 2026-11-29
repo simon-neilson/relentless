@@ -5,6 +5,7 @@ import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.stats.tools.ReadTool;
 import app.relentless.stats.tools.StatsTools;
 import app.relentless.sync.GetSyncStatusTool;
+import app.relentless.training.TrainingTool;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Other milestones' tools, offered to the coach under the names its stand-ins hold (SPEC §6.4):
  * {@code get_day} and {@code get_entries} from M4's tool registry, {@code get_stats} and {@code
- * get_trend} from the engine (M6), and {@code get_sync_status} from device data (M5).
+ * get_trend} from the engine (M6), {@code get_sync_status} from device data (M5), and {@code
+ * get_exercise_history} from training (M7).
  *
  * <p>Each takes over from its stand-in in {@code coach/pending-tools.yml}, and is citable when the
  * stand-in is, so its figures get a reference (FR-COACH-06). A {@link CoachTool} bean of the same
@@ -43,6 +45,7 @@ public final class ConnectedTools {
             ObjectProvider<AiTool> aiTools,
             ObjectProvider<StatsTools> stats,
             ObjectProvider<GetSyncStatusTool> syncStatus,
+            ObjectProvider<TrainingTool> training,
             RowLevelSecurity rowLevelSecurity,
             PlatformTransactionManager transactionManager,
             JsonMapper json) {
@@ -59,6 +62,18 @@ public final class ConnectedTools {
                     .filter(tool -> tool.name().equals(name))
                     .findFirst()
                     .ifPresent(tool -> found.add(new FromReadTool(tool, citable, json))));
+            training.orderedStream()
+                    .filter(tool -> tool.name().equals(name))
+                    .findFirst()
+                    .ifPresent(tool ->
+                            found.add(new Connected(name, tool.description(), tool.inputSchema(), citable, call -> {
+                                try {
+                                    return ToolResult.ok(json.valueToTree(tool.call(call.userId(), call.input())));
+                                } catch (IllegalArgumentException e) {
+                                    // M7's tools say why, such as an exercise that doesn't exist.
+                                    return error(e.getMessage(), json);
+                                }
+                            })));
             if (name.equals(GetSyncStatusTool.NAME)) {
                 syncStatus.ifAvailable(tool -> found.add(new Connected(
                         name,

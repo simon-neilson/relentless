@@ -1,0 +1,535 @@
+package app.relentless.training;
+
+import static app.relentless.training.TrainingProblems.notFound;
+
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.settings.SettingsService;
+import app.relentless.training.ReportApi.CellStatus;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The block grid and the training reports (FR-TRN-16 to FR-TRN-19), worked out from logged sets
+ * with the calculations of SPEC §5.6.
+ */
+@Service
+public class ReportService {
+
+    static final int MAX_WEEKS = 52;
+
+    private final BlockService blocks;
+    private final ExerciseService exercises;
+    private final WorkoutSessionRepository sessions;
+    private final SetEntryRepository sets;
+    private final TrainingHistory history;
+    private final UserCalendar calendar;
+    private final SettingsService settings;
+    private final RowLevelSecurity rowLevelSecurity;
+
+    ReportService(
+            BlockService blocks,
+            ExerciseService exercises,
+            WorkoutSessionRepository sessions,
+            SetEntryRepository sets,
+            TrainingHistory history,
+            UserCalendar calendar,
+            SettingsService settings,
+            RowLevelSecurity rowLevelSecurity) {
+        this.blocks = blocks;
+        this.exercises = exercises;
+        this.sessions = sessions;
+        this.sets = sets;
+        this.history = history;
+        this.calendar = calendar;
+        this.settings = settings;
+        this.rowLevelSecurity = rowLevelSecurity;
+    }
+
+    // --- Block grid (FR-TRN-16) ---
+
+    /** The grid for a block: the one given, else the active one, else the latest. */
+    @Transactional(readOnly = true)
+    public ReportApi.BlockGrid blockGrid(UUID userId, UUID blockId) {
+        rowLevelSecurity.bindUser(userId);
+        return grid(userId, block(userId, blockId));
+    }
+
+    Block block(UUID userId, UUID blockId) {
+        if (blockId != null) {
+            return blocks.load(userId, blockId);
+        }
+        return blocks.active(userId)
+                .or(() -> blocks.all(userId).stream().findFirst())
+                .orElseThrow(() -> notFound("block"));
+    }
+
+    ReportApi.BlockGrid grid(UUID userId, Block block) {
+        List<WorkoutSession> inBlock = new ArrayList<>();
+        inBlock.addAll(sessions.findByUserIdAndBlockIdAndStatusOrderByStartedAtAsc(
+                userId, block.getId(), WorkoutStatus.FINISHED));
+        inBlock.addAll(sessions.findByUserIdAndBlockIdAndStatusOrderByStartedAtAsc(
+                userId, block.getId(), WorkoutStatus.ACTIVE));
+        Map<String, WorkoutSession> cells = new HashMap<>();
+        for (WorkoutSession s : inBlock) {
+            if (s.getSessionTemplateId() != null && s.getWeekNo() != null) {
+                cells.put(s.getSessionTemplateId() + "/" + s.getWeekNo(), s);
+            }
+        }
+        Map<UUID, WorkoutSession> previous = new HashMap<>();
+        for (WorkoutSession s : cells.values()) {
+            WorkoutSession p = s.isFinished() && s.getPreviousSessionId() != null
+                    ? history.sessionsById(userId, Set.of(s.getPreviousSessionId()))
+                            .get(s.getPreviousSessionId())
+                    : history.previousSame(userId, s.getName(), s.getStartedAt(), s.getId())
+                            .orElse(null);
+            if (p != null) {
+                previous.put(s.getId(), p);
+            }
+        }
+        List<WorkoutSession> all = new ArrayList<>(cells.values());
+        all.addAll(previous.values());
+        Map<UUID, Map<UUID, List<SetEntry>>> setsOf = history.setsBySessionAndExercise(all);
+
+        Set<UUID> exerciseIds = new HashSet<>();
+        block.getSessions().forEach(t -> t.getExercises().forEach(e -> exerciseIds.add(e.getExerciseId())));
+        cells.values()
+                .forEach(s -> exerciseIds.addAll(
+                        setsOf.getOrDefault(s.getId(), Map.of()).keySet()));
+        Map<UUID, Exercise> library = exerciseIds.isEmpty() ? Map.of() : exercises.byId(userId, exerciseIds);
+
+        List<ReportApi.GridSession> rows = new ArrayList<>();
+        BigDecimal[] weekVolume = new BigDecimal[block.getWeeks() + 1];
+        BigDecimal[] weekPrevious = new BigDecimal[block.getWeeks() + 1];
+        int[] weekDone = new int[block.getWeeks() + 1];
+        int done = 0;
+        for (SessionTemplate template : block.getSessions()) {
+            List<ReportApi.GridCell> sessionCells = new ArrayList<>();
+            LinkedHashSet<UUID> order = new LinkedHashSet<>();
+            template.getExercises().forEach(e -> order.add(e.getExerciseId()));
+            for (int week = 1; week <= block.getWeeks(); week++) {
+                WorkoutSession s = cells.get(template.getId() + "/" + week);
+                if (s == null) {
+                    sessionCells.add(
+                            new ReportApi.GridCell(week, CellStatus.NOT_DONE, null, null, null, null, null, null));
+                    continue;
+                }
+                order.addAll(setsOf.getOrDefault(s.getId(), Map.of()).keySet());
+                BigDecimal volume = volume(setsOf.getOrDefault(s.getId(), Map.of()));
+                WorkoutSession p = previous.get(s.getId());
+                BigDecimal before = p == null ? null : TrainingMaths.kg(p.getVolume());
+                weekVolume[week] = add(weekVolume[week], volume);
+                if (before != null) {
+                    weekPrevious[week] = add(weekPrevious[week], before);
+                }
+                if (s.isFinished()) {
+                    weekDone[week]++;
+                    done++;
+                }
+                sessionCells.add(new ReportApi.GridCell(
+                        week,
+                        s.isFinished() ? CellStatus.DONE : CellStatus.LIVE,
+                        s.getId(),
+                        s.getOccurredOn(),
+                        volume,
+                        before,
+                        TrainingMaths.percent(TrainingMaths.change(volume, before)),
+                        s.isFinished() || before == null || before.signum() == 0
+                                ? null
+                                : volume.divide(before, 4, RoundingMode.HALF_EVEN)
+                                        .doubleValue()));
+            }
+            List<ReportApi.GridExercise> exerciseRows = new ArrayList<>();
+            for (UUID exerciseId : order) {
+                List<ReportApi.GridExerciseCell> exerciseCells = new ArrayList<>();
+                for (int week = 1; week <= block.getWeeks(); week++) {
+                    WorkoutSession s = cells.get(template.getId() + "/" + week);
+                    List<SetEntry> mine = s == null
+                            ? List.of()
+                            : setsOf.getOrDefault(s.getId(), Map.of()).getOrDefault(exerciseId, List.of());
+                    if (mine.isEmpty()) {
+                        exerciseCells.add(new ReportApi.GridExerciseCell(week, List.of(), null, null, null));
+                        continue;
+                    }
+                    BigDecimal volume = volume(mine);
+                    WorkoutSession p = previous.get(s.getId());
+                    List<SetEntry> theirs = p == null
+                            ? List.of()
+                            : setsOf.getOrDefault(p.getId(), Map.of()).getOrDefault(exerciseId, List.of());
+                    BigDecimal before = theirs.isEmpty() ? null : volume(theirs);
+                    exerciseCells.add(new ReportApi.GridExerciseCell(
+                            week,
+                            gridSets(mine),
+                            volume,
+                            before,
+                            TrainingMaths.percent(TrainingMaths.change(volume, before))));
+                }
+                Exercise exercise = library.get(exerciseId);
+                exerciseRows.add(new ReportApi.GridExercise(
+                        exerciseId, exercise == null ? "" : exercise.getName(), exerciseCells));
+            }
+            rows.add(new ReportApi.GridSession(template.getId(), template.getName(), sessionCells, exerciseRows));
+        }
+        List<ReportApi.GridWeek> weeks = new ArrayList<>();
+        BigDecimal blockVolume = BigDecimal.ZERO;
+        for (int week = 1; week <= block.getWeeks(); week++) {
+            BigDecimal volume = weekVolume[week] == null ? BigDecimal.ZERO : weekVolume[week];
+            blockVolume = blockVolume.add(volume);
+            weeks.add(new ReportApi.GridWeek(
+                    week,
+                    volume,
+                    weekPrevious[week],
+                    TrainingMaths.percent(TrainingMaths.change(weekVolume[week], weekPrevious[week])),
+                    weekDone[week],
+                    block.getSessions().size()));
+        }
+        Optional<Block> before = Optional.ofNullable(block.getCopiedFromBlockId())
+                .flatMap(id -> blocks.all(userId).stream()
+                        .filter(b -> Objects.equals(b.getId(), id))
+                        .findFirst());
+        BigDecimal previousBlockVolume = before.map(b -> totalVolume(userId, b)).orElse(null);
+        return new ReportApi.BlockGrid(
+                block.getId(),
+                block.getName(),
+                block.getWeeks(),
+                block.getStatus(),
+                rows,
+                weeks,
+                TrainingMaths.kg(blockVolume),
+                before.map(Block::getId).orElse(null),
+                previousBlockVolume,
+                TrainingMaths.percent(TrainingMaths.change(blockVolume, previousBlockVolume)),
+                done,
+                block.getWeeks() * block.getSessions().size());
+    }
+
+    private BigDecimal totalVolume(UUID userId, Block block) {
+        return TrainingMaths.kg(
+                sessions
+                        .findByUserIdAndBlockIdAndStatusOrderByStartedAtAsc(
+                                userId, block.getId(), WorkoutStatus.FINISHED)
+                        .stream()
+                        .map(WorkoutSession::getVolume)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
+    // --- By exercise (FR-TRN-17) ---
+
+    @Transactional(readOnly = true)
+    public ReportApi.ExerciseReport exercise(UUID userId, UUID exerciseId, LocalDate from, LocalDate to) {
+        rowLevelSecurity.bindUser(userId);
+        Exercise exercise = exercises.load(userId, exerciseId);
+        int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
+        List<SetEntry> all = sets.findByUserIdAndExerciseId(userId, exerciseId).stream()
+                .filter(s -> s.getKind().counts())
+                .toList();
+        Map<UUID, WorkoutSession> byId = history.sessionsById(
+                userId, all.stream().map(SetEntry::getSessionId).collect(Collectors.toSet()));
+        List<WorkoutSession> done = byId.values().stream()
+                .filter(WorkoutSession::isFinished)
+                .filter(s -> (from == null || !s.getOccurredOn().isBefore(from))
+                        && (to == null || !s.getOccurredOn().isAfter(to)))
+                .sorted(Comparator.comparing(WorkoutSession::getStartedAt))
+                .toList();
+        Map<UUID, List<SetEntry>> bySession = all.stream()
+                .collect(Collectors.groupingBy(SetEntry::getSessionId, LinkedHashMap::new, Collectors.toList()));
+
+        List<ReportApi.ExerciseSession> historyRows = new ArrayList<>();
+        List<ReportApi.BestSet> candidates = new ArrayList<>();
+        TreeMap<BigDecimal, ReportApi.RepsAtLoad> repsAtLoad = new TreeMap<>(Comparator.reverseOrder());
+        BigDecimal heaviest = null;
+        BigDecimal bestE1rm = null;
+        BigDecimal bestVolume = null;
+        DayOfWeek weekStart = calendar.weekStart(userId);
+        TreeMap<LocalDate, Stalls.Week> weekly = new TreeMap<>();
+        for (WorkoutSession s : done) {
+            List<SetEntry> mine = bySession.get(s.getId()).stream()
+                    .sorted(Comparator.comparing(SetEntry::getSetNo))
+                    .toList();
+            BigDecimal top = mine.stream()
+                    .map(SetEntry::getLoadCounted)
+                    .max(Comparator.naturalOrder())
+                    .orElse(BigDecimal.ZERO);
+            BigDecimal e1rm = mine.stream()
+                    .map(e -> TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps))
+                    .filter(Objects::nonNull)
+                    .max(Comparator.naturalOrder())
+                    .orElse(null);
+            BigDecimal volume = volume(mine);
+            historyRows.add(new ReportApi.ExerciseSession(
+                    s.getId(), s.getOccurredOn(), s.getName(), s.getWeekNo(), gridSets(mine), top, e1rm, volume));
+            heaviest = max(heaviest, top);
+            bestE1rm = max(bestE1rm, e1rm);
+            bestVolume = max(bestVolume, volume);
+            for (SetEntry e : mine) {
+                if (e.getReps() < 1) {
+                    continue;
+                }
+                candidates.add(new ReportApi.BestSet(
+                        s.getOccurredOn(),
+                        e.getLoadEntered(),
+                        e.getLoadCounted(),
+                        e.getReps(),
+                        TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps)));
+                ReportApi.RepsAtLoad best = repsAtLoad.get(e.getLoadCounted());
+                if (best == null || e.getReps() > best.reps()) {
+                    repsAtLoad.put(
+                            e.getLoadCounted(),
+                            new ReportApi.RepsAtLoad(e.getLoadCounted(), e.getReps(), s.getOccurredOn()));
+                }
+            }
+            LocalDate week = s.getOccurredOn().with(TemporalAdjusters.previousOrSame(weekStart));
+            Stalls.Week was = weekly.get(week);
+            weekly.put(
+                    week,
+                    new Stalls.Week(
+                            was == null ? e1rm : max(was.bestE1rm(), e1rm),
+                            was == null ? volume : max(was.volume(), volume)));
+        }
+        List<ReportApi.BestSet> bestSets = candidates.stream()
+                .sorted(Comparator.comparing((ReportApi.BestSet b) -> b.e1rm() == null ? BigDecimal.ZERO : b.e1rm())
+                        .thenComparing(ReportApi.BestSet::loadCounted)
+                        .reversed())
+                .limit(5)
+                .toList();
+        return new ReportApi.ExerciseReport(
+                exercise.getId(),
+                exercise.getName(),
+                exercise.getWeightRule(),
+                historyRows,
+                bestSets,
+                new ReportApi.ExerciseRecords(
+                        heaviest,
+                        bestE1rm,
+                        bestVolume,
+                        repsAtLoad.values().stream().limit(8).toList()),
+                Stalls.weeksWithoutImprovement(List.copyOf(weekly.values())));
+    }
+
+    // --- By muscle and group (FR-TRN-18) ---
+
+    /**
+     * @param byGroup by muscle group rather than muscle
+     * @param weeks how many weeks, ending with this one
+     */
+    @Transactional(readOnly = true)
+    public ReportApi.MuscleReport muscles(UUID userId, boolean byGroup, int weeks, LocalDate until) {
+        rowLevelSecurity.bindUser(userId);
+        int span = Math.max(1, Math.min(MAX_WEEKS, weeks));
+        DayOfWeek weekStart = calendar.weekStart(userId);
+        LocalDate last =
+                (until == null ? calendar.today(userId) : until).with(TemporalAdjusters.previousOrSame(weekStart));
+        LocalDate first = last.minusWeeks(span - 1L);
+        List<LocalDate> starts = new ArrayList<>();
+        for (int i = 0; i < span; i++) {
+            starts.add(first.plusWeeks(i));
+        }
+        BigDecimal secondary =
+                settings.value(userId, "training.secondaryMuscleWeight").decimalValue();
+        ExerciseService.Lookup lookup = exercises.lookup();
+        List<WorkoutSession> done = sessions.findByUserIdAndStatusAndOccurredOnBetweenOrderByStartedAtAsc(
+                userId, WorkoutStatus.FINISHED, first, last.plusDays(6));
+        Map<UUID, Map<UUID, List<SetEntry>>> setsOf = history.setsBySessionAndExercise(done);
+        Set<UUID> exerciseIds =
+                setsOf.values().stream().flatMap(m -> m.keySet().stream()).collect(Collectors.toSet());
+        Map<UUID, Exercise> library = exerciseIds.isEmpty() ? Map.of() : exercises.byId(userId, exerciseIds);
+
+        Map<UUID, MuscleAttribution.Credit[]> perMuscle = new HashMap<>();
+        for (WorkoutSession s : done) {
+            int index = (int) java.time.temporal.ChronoUnit.WEEKS.between(
+                    first, s.getOccurredOn().with(TemporalAdjusters.previousOrSame(weekStart)));
+            for (Map.Entry<UUID, List<SetEntry>> e :
+                    setsOf.getOrDefault(s.getId(), Map.of()).entrySet()) {
+                Exercise exercise = library.get(e.getKey());
+                if (exercise == null) {
+                    continue;
+                }
+                for (SetEntry set : e.getValue()) {
+                    if (!set.getKind().counts()) {
+                        continue;
+                    }
+                    MuscleAttribution.credit(
+                                    exercise.getMuscles(), set.figures().volume(), secondary)
+                            .forEach((muscleId, credit) -> {
+                                MuscleAttribution.Credit[] row = perMuscle.computeIfAbsent(muscleId, k -> empty(span));
+                                row[index] = row[index].plus(credit);
+                            });
+                }
+            }
+        }
+        List<ReportApi.MuscleRow> rows = new ArrayList<>();
+        if (byGroup) {
+            for (MuscleGroup group : lookup.groups().values()) {
+                MuscleAttribution.Credit[] sum = empty(span);
+                lookup.muscles().values().stream()
+                        .filter(m -> m.getGroupId().equals(group.getId()))
+                        .map(m -> perMuscle.get(m.getId()))
+                        .filter(Objects::nonNull)
+                        .forEach(row -> {
+                            for (int i = 0; i < span; i++) {
+                                sum[i] = sum[i].plus(row[i]);
+                            }
+                        });
+                rows.add(row(group.getKey(), group.getName(), group.getKey(), sum));
+            }
+        } else {
+            for (Muscle m : lookup.muscles().values()) {
+                rows.add(row(
+                        m.getKey(),
+                        m.getName(),
+                        lookup.groupKey(m.getGroupId()),
+                        perMuscle.getOrDefault(m.getId(), empty(span))));
+            }
+        }
+        List<ReportApi.MuscleRow> muscleRows = byGroup
+                ? lookup.muscles().values().stream()
+                        .map(m -> row(
+                                m.getKey(),
+                                m.getName(),
+                                lookup.groupKey(m.getGroupId()),
+                                perMuscle.getOrDefault(m.getId(), empty(span))))
+                        .toList()
+                : rows;
+        BigDecimal busiest = muscleRows.stream()
+                .map(ReportApi.MuscleRow::averageWeeklyVolume)
+                .max(Comparator.naturalOrder())
+                .orElse(BigDecimal.ZERO);
+        List<ReportApi.BodyMapShade> map = muscleRows.stream()
+                .map(r -> new ReportApi.BodyMapShade(
+                        r.key(),
+                        busiest.signum() == 0
+                                ? 0
+                                : r.averageWeeklyVolume()
+                                        .divide(busiest, 4, RoundingMode.HALF_EVEN)
+                                        .doubleValue()))
+                .toList();
+        return new ReportApi.MuscleReport(byGroup ? "group" : "muscle", starts, rows, map, secondary);
+    }
+
+    private static MuscleAttribution.Credit[] empty(int span) {
+        MuscleAttribution.Credit[] row = new MuscleAttribution.Credit[span];
+        java.util.Arrays.fill(row, MuscleAttribution.Credit.NONE);
+        return row;
+    }
+
+    private static ReportApi.MuscleRow row(String key, String name, String groupKey, MuscleAttribution.Credit[] weeks) {
+        List<BigDecimal> setCounts = new ArrayList<>();
+        List<BigDecimal> volumes = new ArrayList<>();
+        BigDecimal totalSets = BigDecimal.ZERO;
+        BigDecimal totalVolume = BigDecimal.ZERO;
+        for (MuscleAttribution.Credit c : weeks) {
+            setCounts.add(c.sets().setScale(1, RoundingMode.HALF_EVEN));
+            volumes.add(TrainingMaths.kg(c.volume()));
+            totalSets = totalSets.add(c.sets());
+            totalVolume = totalVolume.add(c.volume());
+        }
+        BigDecimal n = BigDecimal.valueOf(weeks.length);
+        return new ReportApi.MuscleRow(
+                key,
+                name,
+                groupKey,
+                setCounts,
+                volumes,
+                totalSets.divide(n, 1, RoundingMode.HALF_EVEN),
+                totalVolume.divide(n, 2, RoundingMode.HALF_EVEN));
+    }
+
+    // --- By session and block (FR-TRN-19) ---
+
+    /** @param stallWeeks weeks without improvement that count as a stall; the Training context sets it */
+    @Transactional(readOnly = true)
+    public ReportApi.SessionReport sessions(UUID userId, UUID blockId, int stallWeeks) {
+        rowLevelSecurity.bindUser(userId);
+        Block block = block(userId, blockId);
+        ReportApi.BlockGrid grid = grid(userId, block);
+        List<ReportApi.SessionSeries> series = grid.sessions().stream()
+                .map(s -> new ReportApi.SessionSeries(
+                        s.name(),
+                        s.cells().stream()
+                                .map(c -> new ReportApi.SeriesWeek(c.week(), c.volume(), c.percentChange()))
+                                .toList()))
+                .toList();
+        List<ReportApi.Stall> stalls = new ArrayList<>();
+        Set<UUID> seen = new HashSet<>();
+        for (ReportApi.GridSession s : grid.sessions()) {
+            for (ReportApi.GridExercise e : s.exercises()) {
+                if (seen.add(e.exerciseId())) {
+                    int weeks = exercise(userId, e.exerciseId(), null, null).stallWeeks();
+                    if (weeks >= stallWeeks) {
+                        stalls.add(new ReportApi.Stall(e.exerciseId(), e.name(), weeks));
+                    }
+                }
+            }
+        }
+        String previousName = grid.previousBlockId() == null
+                ? null
+                : blocks.all(userId).stream()
+                        .filter(b -> Objects.equals(b.getId(), grid.previousBlockId()))
+                        .map(Block::getName)
+                        .findFirst()
+                        .orElse(null);
+        return new ReportApi.SessionReport(
+                grid.blockId(),
+                grid.name(),
+                series,
+                grid.blockVolume(),
+                grid.previousBlockId(),
+                previousName,
+                grid.previousBlockVolume(),
+                grid.blockPercentChange(),
+                grid.sessionsDone(),
+                grid.sessionsPlanned(),
+                stallWeeks,
+                stalls);
+    }
+
+    // --- Helpers ---
+
+    private static BigDecimal volume(Map<UUID, List<SetEntry>> byExercise) {
+        return TrainingMaths.kg(TrainingMaths.volume(byExercise.values().stream()
+                .flatMap(List::stream)
+                .map(SetEntry::figures)
+                .toList()));
+    }
+
+    private static BigDecimal volume(List<SetEntry> of) {
+        return TrainingMaths.kg(
+                TrainingMaths.volume(of.stream().map(SetEntry::figures).toList()));
+    }
+
+    private static List<ReportApi.GridSet> gridSets(List<SetEntry> of) {
+        return of.stream()
+                .map(s -> new ReportApi.GridSet(s.getLoadEntered(), s.getReps(), s.getKind()))
+                .toList();
+    }
+
+    private static BigDecimal add(BigDecimal a, BigDecimal b) {
+        return a == null ? b : a.add(b);
+    }
+
+    private static BigDecimal max(BigDecimal a, BigDecimal b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null || a.compareTo(b) >= 0 ? a : b;
+    }
+}

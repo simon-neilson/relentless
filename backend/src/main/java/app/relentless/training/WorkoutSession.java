@@ -1,0 +1,179 @@
+package app.relentless.training;
+
+import app.relentless.common.persistence.AbstractEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+/** One training session, live or finished (FR-TRN-07). */
+@Entity
+@Table(name = "workout_session")
+public class WorkoutSession extends AbstractEntity {
+
+    @Column(nullable = false)
+    private UUID userId;
+
+    private UUID blockId;
+
+    private Integer weekNo;
+
+    private UUID sessionTemplateId;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private Instant startedAt;
+
+    private Instant endedAt;
+
+    @Column(nullable = false)
+    private LocalDate occurredOn;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WorkoutStatus status;
+
+    private BigDecimal volume;
+
+    private UUID previousSessionId;
+
+    private BigDecimal previousVolume;
+
+    private Integer activeKcal;
+
+    @Enumerated(EnumType.STRING)
+    private KcalSource kcalSource;
+
+    private UUID activityEntryId;
+
+    @Column(nullable = false)
+    private String notes = "";
+
+    protected WorkoutSession() {}
+
+    WorkoutSession(UUID id, UUID userId, String name, Instant startedAt, LocalDate occurredOn) {
+        super(id);
+        this.userId = userId;
+        this.name = name;
+        this.startedAt = startedAt;
+        this.occurredOn = occurredOn;
+        this.status = WorkoutStatus.ACTIVE;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public UUID getBlockId() {
+        return blockId;
+    }
+
+    public Integer getWeekNo() {
+        return weekNo;
+    }
+
+    public UUID getSessionTemplateId() {
+        return sessionTemplateId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public Instant getEndedAt() {
+        return endedAt;
+    }
+
+    public LocalDate getOccurredOn() {
+        return occurredOn;
+    }
+
+    public WorkoutStatus getStatus() {
+        return status;
+    }
+
+    public boolean isFinished() {
+        return status == WorkoutStatus.FINISHED;
+    }
+
+    public BigDecimal getVolume() {
+        return volume;
+    }
+
+    public UUID getPreviousSessionId() {
+        return previousSessionId;
+    }
+
+    public BigDecimal getPreviousVolume() {
+        return previousVolume;
+    }
+
+    public Integer getActiveKcal() {
+        return activeKcal;
+    }
+
+    public KcalSource getKcalSource() {
+        return kcalSource;
+    }
+
+    public UUID getActivityEntryId() {
+        return activityEntryId;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    void planFrom(UUID blockId, Integer weekNo, UUID sessionTemplateId) {
+        this.blockId = blockId;
+        this.weekNo = weekNo;
+        this.sessionTemplateId = sessionTemplateId;
+    }
+
+    void setName(String name) {
+        this.name = name;
+    }
+
+    void setTimes(Instant startedAt, Instant endedAt, LocalDate occurredOn) {
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.occurredOn = occurredOn;
+    }
+
+    void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    void setPrevious(UUID previousSessionId, BigDecimal previousVolume) {
+        this.previousSessionId = previousSessionId;
+        this.previousVolume = previousVolume;
+    }
+
+    void finish(Instant endedAt) {
+        this.status = WorkoutStatus.FINISHED;
+        if (this.endedAt == null) {
+            this.endedAt = endedAt;
+        }
+    }
+
+    void setVolume(BigDecimal volume) {
+        this.volume = volume;
+    }
+
+    void setCalories(Integer activeKcal, KcalSource source, UUID activityEntryId) {
+        this.activeKcal = activeKcal;
+        this.kcalSource = source;
+        this.activityEntryId = activityEntryId;
+    }
+}

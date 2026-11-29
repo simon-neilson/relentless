@@ -19,6 +19,16 @@ abstract final class DeviceKeys {
   static const appLockEnabled = 'appLock.enabled';
   static const appLockTimeoutMinutes = 'appLock.timeoutMinutes';
 
+  /// The training session under way, as last seen, and the changes to it
+  /// still to reach the server, so a session keeps going offline (FR-TRN-15).
+  static const trainingSession = 'training.session';
+  static const trainingOutbox = 'training.outbox';
+
+  /// The next session as last seen, and a preview of it with its suggested
+  /// weights, so a session can start with no connection (FR-TRN-15).
+  static const trainingNext = 'training.next';
+  static const trainingPreview = 'training.preview';
+
   /// A copy of the user's reminder settings, as JSON (FR-NOT-01).
   static const reminderSettings = 'reminders.settings';
 
@@ -40,6 +50,10 @@ abstract final class DeviceKeys {
     profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,
+    trainingSession,
+    trainingOutbox,
+    trainingNext,
+    trainingPreview,
     reminderSettings,
     reminderPlan,
     notificationsAsked,

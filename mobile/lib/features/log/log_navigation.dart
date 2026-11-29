@@ -34,7 +34,8 @@ void openCoachScreen(BuildContext context, CoachNavigation navigation) {
     'library' when LogFeatures.library => AppRoutes.logLibrary,
     'measurement_types' when LogFeatures.library =>
       AppRoutes.logMeasurementTypes,
-    // INTEGRATION(M7): exercise_history. INTEGRATION(M8): usage.
+    'usage' => AppRoutes.usage,
+    // INTEGRATION(M7): exercise_history.
     _ => null,
   };
   if (route != null) context.push(route);

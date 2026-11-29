@@ -30,8 +30,7 @@ enum ReminderKind {
 
   /// Where tapping the reminder goes.
   String get route => switch (this) {
-    // INTEGRATION(M8): open the briefing screen itself once it has a route.
-    // Until then this is the Coach tab, where today's briefing will live.
+    // Today's briefing is the top of the Coach tab.
     ReminderKind.morning => AppRoutes.coach,
     ReminderKind.evening => AppRoutes.log,
     // INTEGRATION(M4): open the quick measurement form, and the back-fill
