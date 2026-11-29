@@ -97,6 +97,98 @@
         ],
         "type": "object"
       },
+      "BestSet": {
+        "properties": {
+          "e1rm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "loadCounted": {
+            "type": "number"
+          },
+          "loadEntered": {
+            "type": "number"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "reps": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BlockGrid": {
+        "properties": {
+          "blockId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "blockPercentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "blockVolume": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "previousBlockId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousBlockVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/GridSession"
+            },
+            "type": "array"
+          },
+          "sessionsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsPlanned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "PLANNED",
+              "ACTIVE",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "weekTotals": {
+            "items": {
+              "$ref": "#/components/schemas/GridWeek"
+            },
+            "type": "array"
+          },
+          "weeks": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "BlockItem": {
         "properties": {
           "copiedFromBlockId": {
@@ -155,6 +247,18 @@
               "$ref": "#/components/schemas/BlockItem"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BodyMapShade": {
+        "properties": {
+          "intensity": {
+            "format": "double",
+            "type": "number"
+          },
+          "muscleKey": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -530,6 +634,118 @@
         },
         "type": "object"
       },
+      "ExerciseRecords": {
+        "properties": {
+          "bestE1rm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bestVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "heaviestLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mostRepsAtLoad": {
+            "items": {
+              "$ref": "#/components/schemas/RepsAtLoad"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseReport": {
+        "properties": {
+          "bestSets": {
+            "items": {
+              "$ref": "#/components/schemas/BestSet"
+            },
+            "type": "array"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSession"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "records": {
+            "$ref": "#/components/schemas/ExerciseRecords"
+          },
+          "stallWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseSession": {
+        "properties": {
+          "bestE1rm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "sessionName": {
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/GridSet"
+            },
+            "type": "array"
+          },
+          "topLoad": {
+            "type": "number"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "weekNo": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "workoutId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ExerciseTotal": {
         "properties": {
           "exerciseId": {
@@ -702,6 +918,192 @@
           "endedAt": {
             "format": "date-time",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GridCell": {
+        "properties": {
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "progress": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "LIVE",
+              "NOT_DONE"
+            ],
+            "type": "string"
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "workoutId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "GridExercise": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/GridExerciseCell"
+            },
+            "type": "array"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GridExerciseCell": {
+        "properties": {
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/GridSet"
+            },
+            "type": "array"
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "GridSession": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/GridCell"
+            },
+            "type": "array"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/GridExercise"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessionTemplateId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GridSet": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP"
+            ],
+            "type": "string"
+          },
+          "loadEntered": {
+            "type": "number"
+          },
+          "reps": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "GridWeek": {
+        "properties": {
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sessionsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsPlanned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -963,6 +1365,68 @@
           },
           "name": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MuscleReport": {
+        "properties": {
+          "bodyMap": {
+            "items": {
+              "$ref": "#/components/schemas/BodyMapShade"
+            },
+            "type": "array"
+          },
+          "by": {
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleRow"
+            },
+            "type": "array"
+          },
+          "secondaryWeight": {
+            "type": "number"
+          },
+          "weeks": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MuscleRow": {
+        "properties": {
+          "averageWeeklySets": {
+            "type": "number"
+          },
+          "averageWeeklyVolume": {
+            "type": "number"
+          },
+          "groupKey": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "volume": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -1255,6 +1719,22 @@
         },
         "type": "object"
       },
+      "RepsAtLoad": {
+        "properties": {
+          "load": {
+            "type": "number"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "reps": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SaveBlockRequest": {
         "properties": {
           "name": {
@@ -1535,6 +2015,92 @@
         },
         "type": "object"
       },
+      "SessionReport": {
+        "properties": {
+          "blockId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "blockName": {
+            "type": "string"
+          },
+          "blockPercentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "blockVolume": {
+            "type": "number"
+          },
+          "previousBlockId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousBlockName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousBlockVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSeries"
+            },
+            "type": "array"
+          },
+          "sessionsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsPlanned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stallWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stalls": {
+            "items": {
+              "$ref": "#/components/schemas/Stall"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SessionSeries": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "percentChanges": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "volumes": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "SetCoverageItemRequest": {
         "properties": {
           "note": {
@@ -1719,6 +2285,22 @@
             "type": "array"
           },
           "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Stall": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "weeks": {
             "format": "int32",
             "type": "integer"
           }
@@ -3826,6 +4408,39 @@
         ]
       }
     },
+    "/api/v1/training/block-grid": {
+      "get": {
+        "description": "For the block given, else the active one, else the latest.",
+        "operationId": "getBlockGrid",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "blockId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockGrid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The block grid: weeks across, sessions and exercises down",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/api/v1/training/next": {
       "get": {
         "description": "The template after the last one finished in the active block, wrapping into the next week.",
@@ -3843,6 +4458,151 @@
           }
         },
         "summary": "The next session in your block, with the volume to beat",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/reports/exercises/{exerciseId}": {
+      "get": {
+        "operationId": "getExerciseReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exerciseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An exercise over time: weight, estimated one-rep max, volume, best sets, records, stalls",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/reports/muscles": {
+      "get": {
+        "description": "by=muscle or group. Primary muscles count fully; secondary at training.secondaryMuscleWeight.",
+        "operationId": "getMuscleReport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "default": "muscle",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "weeks",
+            "required": false,
+            "schema": {
+              "default": 4,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuscleReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Weekly sets and volume by muscle or group, with body-map shading",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/reports/sessions": {
+      "get": {
+        "description": "stallWeeks is how many weeks without improvement count as a stall, from your Training context.",
+        "operationId": "getSessionReport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "blockId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stallWeeks",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each session's volume across the weeks, block against block, sessions done and stalls",
         "tags": [
           "Training"
         ]

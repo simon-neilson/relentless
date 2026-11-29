@@ -8,6 +8,7 @@ import 'models/add_muscle_request.dart' as models show AddMuscleRequest;
 import 'models/add_workout_exercise_request.dart'
     as models
     show AddWorkoutExerciseRequest;
+import 'models/block_grid.dart' as models show BlockGrid;
 import 'models/block_item.dart' as models show BlockItem;
 import 'models/blocks_response.dart' as models show BlocksResponse;
 import 'models/copy_block_request.dart' as models show CopyBlockRequest;
@@ -15,6 +16,7 @@ import 'models/create_exercise_request.dart'
     as models
     show CreateExerciseRequest;
 import 'models/exercise_item.dart' as models show ExerciseItem;
+import 'models/exercise_report.dart' as models show ExerciseReport;
 import 'models/exercises_response.dart' as models show ExercisesResponse;
 import 'models/finish_workout_request.dart' as models show FinishWorkoutRequest;
 import 'models/get_api_v1_exercises_equipment.dart'
@@ -29,11 +31,13 @@ import 'models/import_exercises_response.dart'
 import 'models/log_set_request.dart' as models show LogSetRequest;
 import 'models/merge_exercise_request.dart' as models show MergeExerciseRequest;
 import 'models/muscle_groups_response.dart' as models show MuscleGroupsResponse;
+import 'models/muscle_report.dart' as models show MuscleReport;
 import 'models/next_session.dart' as models show NextSession;
 import 'models/remove_exercise_response.dart'
     as models
     show RemoveExerciseResponse;
 import 'models/save_block_request.dart' as models show SaveBlockRequest;
+import 'models/session_report.dart' as models show SessionReport;
 import 'models/start_workout_request.dart' as models show StartWorkoutRequest;
 import 'models/suggestions_response.dart' as models show SuggestionsResponse;
 import 'models/update_exercise_request.dart'
@@ -797,6 +801,43 @@ class TrainingClient {
     return models.WorkoutView.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// The block grid: weeks across, sessions and exercises down
+  ///
+  /// For the block given, else the active one, else the latest.
+  Future<models.BlockGrid> getTrainingBlockGrid({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? blockId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/block-grid",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (blockId != null) "blockId": blockId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.BlockGrid.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// The next session in your block, with the volume to beat
   ///
   /// The template after the last one finished in the active block, wrapping into the next week.
@@ -828,6 +869,129 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.NextSession.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// An exercise over time: weight, estimated one-rep max, volume, best sets, records, stalls
+  Future<models.ExerciseReport> getTrainingReportsExercisesByExerciseId({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String exerciseId,
+    String? from,
+    String? to,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(exerciseId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/reports/exercises/" + Uri.encodeComponent(exerciseId),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (from != null) "from": from,
+        if (to != null) "to": to,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseReport.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Weekly sets and volume by muscle or group, with body-map shading
+  ///
+  /// by=muscle or group. Primary muscles count fully; secondary at training.secondaryMuscleWeight.
+  Future<models.MuscleReport> getTrainingReportsMuscles({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? by,
+    int? weeks,
+    String? until,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/reports/muscles",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (by != null) "by": by,
+        if (weeks != null) "weeks": weeks,
+        if (until != null) "until": until,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.MuscleReport.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Each session's volume across the weeks, block against block, sessions done and stalls
+  ///
+  /// stallWeeks is how many weeks without improvement count as a stall, from your Training context.
+  Future<models.SessionReport> getTrainingReportsSessions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? blockId,
+    int? stallWeeks,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/reports/sessions",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (blockId != null) "blockId": blockId,
+        if (stallWeeks != null) "stallWeeks": stallWeeks,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.SessionReport.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Suggested weights for the sets still to do in a session

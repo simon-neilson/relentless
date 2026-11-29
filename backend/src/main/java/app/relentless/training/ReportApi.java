@@ -1,0 +1,188 @@
+package app.relentless.training;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Response shapes for {@code /api/v1/training/block-grid} and {@code /api/v1/training/reports}
+ * (FR-TRN-16 to FR-TRN-19). Volumes are in kg of counted load; percentages are against the
+ * previous same session, week or block, and null when there is nothing to compare with.
+ */
+public final class ReportApi {
+
+    private ReportApi() {}
+
+    /** Where a cell of the grid stands. */
+    public enum CellStatus {
+        DONE,
+        LIVE,
+        NOT_DONE
+    }
+
+    /**
+     * The block grid (FR-TRN-16): weeks across, sessions and their exercises down.
+     *
+     * @param previousBlockId the block this one was copied from, for block against block
+     * @param previousBlockVolume that block's total
+     */
+    public record BlockGrid(
+            UUID blockId,
+            String name,
+            int weeks,
+            BlockStatus status,
+            List<GridSession> sessions,
+            List<GridWeek> weekTotals,
+            BigDecimal blockVolume,
+            @Schema(nullable = true) UUID previousBlockId,
+            @Schema(nullable = true) BigDecimal previousBlockVolume,
+            @Schema(nullable = true) Double blockPercentChange,
+            int sessionsDone,
+            int sessionsPlanned) {}
+
+    public record GridSession(
+            UUID sessionTemplateId, String name, List<GridCell> cells, List<GridExercise> exercises) {}
+
+    /**
+     * One session in one week.
+     *
+     * @param previousVolume the previous same session's volume: the week before, or for week 1 the
+     *     last block's
+     * @param progress for a live session, its volume as a share of the previous one (0.27 is 27%)
+     */
+    public record GridCell(
+            int week,
+            CellStatus status,
+            @Schema(nullable = true) UUID workoutId,
+            @Schema(nullable = true) LocalDate occurredOn,
+            @Schema(nullable = true) BigDecimal volume,
+            @Schema(nullable = true) BigDecimal previousVolume,
+            @Schema(nullable = true) Double percentChange,
+            @Schema(nullable = true) Double progress) {}
+
+    public record GridExercise(UUID exerciseId, String name, List<GridExerciseCell> cells) {}
+
+    /** One exercise in one week: its sets (weight × reps), volume and change. */
+    public record GridExerciseCell(
+            int week,
+            List<GridSet> sets,
+            @Schema(nullable = true) BigDecimal volume,
+            @Schema(nullable = true) BigDecimal previousVolume,
+            @Schema(nullable = true) Double percentChange) {}
+
+    public record GridSet(BigDecimal loadEntered, int reps, SetKind kind) {}
+
+    public record GridWeek(
+            int week,
+            BigDecimal volume,
+            @Schema(nullable = true) BigDecimal previousVolume,
+            @Schema(nullable = true) Double percentChange,
+            int sessionsDone,
+            int sessionsPlanned) {}
+
+    /**
+     * An exercise over time (FR-TRN-17).
+     *
+     * @param stallWeeks weeks in a row, up to the latest, with no new best estimated one-rep max or
+     *     volume (SPEC §5.6)
+     */
+    public record ExerciseReport(
+            UUID exerciseId,
+            String name,
+            WeightRule weightRule,
+            List<ExerciseSession> history,
+            List<BestSet> bestSets,
+            ExerciseRecords records,
+            int stallWeeks) {}
+
+    /**
+     * One session's work on the exercise, oldest first.
+     *
+     * @param topLoad the heaviest counted load
+     * @param bestE1rm the best estimated one-rep max (Epley); null if every set was above
+     *     {@code training.e1rmMaxReps}
+     */
+    public record ExerciseSession(
+            UUID workoutId,
+            LocalDate occurredOn,
+            String sessionName,
+            @Schema(nullable = true) Integer weekNo,
+            List<GridSet> sets,
+            BigDecimal topLoad,
+            @Schema(nullable = true) BigDecimal bestE1rm,
+            BigDecimal volume) {}
+
+    public record BestSet(
+            LocalDate occurredOn,
+            BigDecimal loadEntered,
+            BigDecimal loadCounted,
+            int reps,
+            @Schema(nullable = true) BigDecimal e1rm) {}
+
+    /** The standing records. Any is null until the exercise has been done. */
+    public record ExerciseRecords(
+            @Schema(nullable = true) BigDecimal heaviestLoad,
+            @Schema(nullable = true) BigDecimal bestE1rm,
+            @Schema(nullable = true) BigDecimal bestVolume,
+            List<RepsAtLoad> mostRepsAtLoad) {}
+
+    public record RepsAtLoad(BigDecimal load, int reps, LocalDate occurredOn) {}
+
+    /**
+     * Weekly sets and volume by muscle or muscle group (FR-TRN-18). Primary muscles count fully,
+     * secondary ones at {@code training.secondaryMuscleWeight}.
+     *
+     * @param weeks the weeks covered, each starting on your week start
+     * @param bodyMap each muscle's share of the busiest muscle's weekly average volume, 0 to 1, for
+     *     shading the body map
+     */
+    public record MuscleReport(
+            String by,
+            List<LocalDate> weeks,
+            List<MuscleRow> rows,
+            List<BodyMapShade> bodyMap,
+            BigDecimal secondaryWeight) {}
+
+    /**
+     * @param key a muscle key, or a group key when by group
+     * @param groupKey the group it belongs to (itself, by group)
+     * @param sets weekly sets credited, one per week in order
+     * @param volume weekly volume credited, one per week in order
+     */
+    public record MuscleRow(
+            String key,
+            String name,
+            String groupKey,
+            List<BigDecimal> sets,
+            List<BigDecimal> volume,
+            BigDecimal averageWeeklySets,
+            BigDecimal averageWeeklyVolume) {}
+
+    public record BodyMapShade(String muscleKey, double intensity) {}
+
+    /**
+     * Sessions and blocks (FR-TRN-19).
+     *
+     * @param stalls exercises that haven't improved for at least {@code stallWeeks} weeks
+     */
+    public record SessionReport(
+            UUID blockId,
+            String blockName,
+            List<SessionSeries> sessions,
+            BigDecimal blockVolume,
+            @Schema(nullable = true) UUID previousBlockId,
+            @Schema(nullable = true) String previousBlockName,
+            @Schema(nullable = true) BigDecimal previousBlockVolume,
+            @Schema(nullable = true) Double blockPercentChange,
+            int sessionsDone,
+            int sessionsPlanned,
+            int stallWeeks,
+            List<Stall> stalls) {}
+
+    /** One session template's volume in each week, null for weeks not done. */
+    public record SessionSeries(String name, List<BigDecimal> volumes, List<Double> percentChanges) {}
+
+    public record Stall(UUID exerciseId, String name, int weeks) {}
+}
