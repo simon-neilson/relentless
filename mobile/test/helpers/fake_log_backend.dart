@@ -79,6 +79,22 @@ class FakeLogBackend {
           'dryRun': dryRun,
         });
       },
+      'POST /api/v1/measurement-types': (request) {
+        final body = request.body! as Json;
+        createdTypes.add(body);
+        final type =
+            addMeasurementType(
+                body['key']! as String,
+                body['label']! as String,
+                body['unit']! as String,
+                confirmed: true,
+              )
+              ..['valueKind'] = body['valueKind']
+              ..['aliases'] = body['aliases'] ?? const <String>[]
+              ..['definition'] = body['definition']
+              ..['seeded'] = false;
+        return FakeBackend.json(201, type);
+      },
       'GET /api/v1/library/chips': (_) => FakeBackend.json(200, {
         'foods': chipFoods,
         'meals': chipMeals,
@@ -753,6 +769,9 @@ class FakeLogBackend {
   // --- Measurement types ---
 
   final measurementTypes = <Json>[];
+
+  /// The bodies sent to `POST /measurement-types`.
+  final createdTypes = <Json>[];
   final _definitionVersions = <String, List<Json>>{};
 
   /// A measurement type with a seeded definition.
@@ -797,6 +816,9 @@ class FakeLogBackend {
     backend.handlers['PATCH /api/v1/measurement-types/$id'] = (request) {
       final change = request.body! as Json;
       if (change['confirm'] == true) type['definitionConfirmed'] = true;
+      if (change['archived'] case final bool archived) {
+        type['archivedAt'] = archived ? '2026-11-29T02:00:00Z' : null;
+      }
       if (change['definition'] case final Json definition) {
         final version = (type['definitionVersion']! as int) + 1;
         type

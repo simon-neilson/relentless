@@ -2186,4 +2186,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importPutBackDone => 'Import put back';
+
+  @override
+  String get measurementAdd => 'Add a measurement type';
+
+  @override
+  String measurementAdded(String name) {
+    return '$name added';
+  }
+
+  @override
+  String get measurementArchive => 'Archive';
+
+  @override
+  String measurementArchivedToast(String name) {
+    return '$name archived. Its values are kept.';
+  }
+
+  @override
+  String get measurementArchived => 'Archived';
+
+  @override
+  String get measurementRestore => 'Bring back';
+
+  @override
+  String measurementRestoredToast(String name) {
+    return '$name is back';
+  }
+
+  @override
+  String get measurementNewTitle => 'A measurement type of your own';
+
+  @override
+  String get measurementNewBody =>
+      'Give it a name and a unit, and say exactly how you measure it, so every value means the same thing.';
+
+  @override
+  String get measurementNewName => 'Name';
+
+  @override
+  String get measurementNewNameHint => 'Like \"Calf (left)\"';
+
+  @override
+  String get measurementNewUnit => 'Unit';
+
+  @override
+  String get measurementNewUnitHint =>
+      'Like cm, kg or mmol/L. Leave it blank for text.';
+
+  @override
+  String get measurementKindNumber => 'A number';
+
+  @override
+  String get measurementKindPair => 'A pair';
+
+  @override
+  String get measurementKindText => 'Text';
+
+  @override
+  String get measurementNewAliases => 'Other words for it';
+
+  @override
+  String get measurementNewAliasesHint =>
+      'Separated by commas, like \"calf, lower leg\"';
+
+  @override
+  String get measurementNewNeeds =>
+      'Give it a name, and say what and where it\'s measured.';
+
+  @override
+  String get measurementNewSave => 'Add it';
 }

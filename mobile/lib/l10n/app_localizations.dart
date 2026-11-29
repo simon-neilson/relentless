@@ -3807,6 +3807,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import put back'**
   String get importPutBackDone;
+
+  /// No description provided for @measurementAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a measurement type'**
+  String get measurementAdd;
+
+  /// No description provided for @measurementAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String measurementAdded(String name);
+
+  /// No description provided for @measurementArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get measurementArchive;
+
+  /// No description provided for @measurementArchivedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} archived. Its values are kept.'**
+  String measurementArchivedToast(String name);
+
+  /// No description provided for @measurementArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get measurementArchived;
+
+  /// No description provided for @measurementRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back'**
+  String get measurementRestore;
+
+  /// No description provided for @measurementRestoredToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back'**
+  String measurementRestoredToast(String name);
+
+  /// No description provided for @measurementNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A measurement type of your own'**
+  String get measurementNewTitle;
+
+  /// No description provided for @measurementNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name and a unit, and say exactly how you measure it, so every value means the same thing.'**
+  String get measurementNewBody;
+
+  /// No description provided for @measurementNewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get measurementNewName;
+
+  /// No description provided for @measurementNewNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like \"Calf (left)\"'**
+  String get measurementNewNameHint;
+
+  /// No description provided for @measurementNewUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get measurementNewUnit;
+
+  /// No description provided for @measurementNewUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like cm, kg or mmol/L. Leave it blank for text.'**
+  String get measurementNewUnitHint;
+
+  /// No description provided for @measurementKindNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A number'**
+  String get measurementKindNumber;
+
+  /// No description provided for @measurementKindPair.
+  ///
+  /// In en, this message translates to:
+  /// **'A pair'**
+  String get measurementKindPair;
+
+  /// No description provided for @measurementKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get measurementKindText;
+
+  /// No description provided for @measurementNewAliases.
+  ///
+  /// In en, this message translates to:
+  /// **'Other words for it'**
+  String get measurementNewAliases;
+
+  /// No description provided for @measurementNewAliasesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas, like \"calf, lower leg\"'**
+  String get measurementNewAliasesHint;
+
+  /// No description provided for @measurementNewNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name, and say what and where it\'s measured.'**
+  String get measurementNewNeeds;
+
+  /// No description provided for @measurementNewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it'**
+  String get measurementNewSave;
 }
 
 class _AppLocalizationsDelegate

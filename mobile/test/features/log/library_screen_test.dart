@@ -214,7 +214,7 @@ void main() {
     });
   });
 
-  group('measurement types (FR-MEAS-04, FR-MEAS-05)', () {
+  group('measurement types (FR-MEAS-01, FR-MEAS-04, FR-MEAS-05)', () {
     late Json waist;
 
     void withTypes(FakeLogBackend log) {
@@ -287,6 +287,103 @@ void main() {
       expect(find.text('VERSION 2'), findsOneWidget);
       expect(find.text('VERSION 1'), findsOneWidget);
       expect(find.textContaining('Morning, after the toilet'), findsWidgets);
+    });
+
+    testWidgets('a type of your own can be added (FR-MEAS-01)', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Measurement types',
+        prepare: withTypes,
+      );
+      final sheet = find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      Future<void> save() async {
+        await tester.scrollUntilVisible(
+          find.text('Add it'),
+          200,
+          scrollable: sheet,
+        );
+        await tester.pump();
+        await tester.tap(find.text('Add it'));
+        await tester.settle();
+      }
+
+      await tester.tap(find.text('Add a measurement type'));
+      await tester.settle();
+      await save();
+      expect(
+        find.text("Give it a name, and say what and where it's measured."),
+        findsOneWidget,
+      );
+
+      await tester.drag(sheet, const Offset(0, 2000));
+      await tester.settle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name'),
+        'Calf (left)',
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Unit'), 'cm');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Other words for it'),
+        'calf, lower leg',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'What and where'),
+        'Widest part of the left calf',
+      );
+      await save();
+
+      expect(log.createdTypes.single, {
+        'key': 'calf_left',
+        'label': 'Calf (left)',
+        'unit': 'cm',
+        'valueKind': 'NUMBER',
+        'aliases': ['calf', 'lower leg'],
+        'definition': {
+          'what': 'Widest part of the left calf',
+          'how': '',
+          'timing': '',
+          'equipment': '',
+        },
+      });
+      expect(find.text('Calf (left) added'), findsOneWidget);
+      expect(find.text('Calf (left) (cm)'), findsOneWidget);
+    });
+
+    testWidgets('a type can be archived, then brought back', (tester) async {
+      final log = await openFromMenu(
+        tester,
+        'Measurement types',
+        prepare: withTypes,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Archive'));
+      await tester.settle();
+      expect(
+        log.backend
+            .sentTo('PATCH /api/v1/measurement-types/${waist['id']}')
+            .single
+            .body,
+        {'archived': true},
+      );
+      expect(find.text('Waist archived. Its values are kept.'), findsOneWidget);
+      expect(find.text('Waist (cm)'), findsNothing);
+      expect(find.text('ARCHIVED'), findsOneWidget);
+
+      await tester.tap(find.text('Bring back'));
+      await tester.settle();
+      expect(
+        log.backend
+            .sentTo('PATCH /api/v1/measurement-types/${waist['id']}')
+            .last
+            .body,
+        {'archived': false},
+      );
+      expect(find.text('Waist (cm)'), findsOneWidget);
+      expect(find.text('ARCHIVED'), findsNothing);
     });
   });
 }
