@@ -48,6 +48,21 @@ void main() {
     );
   });
 
+  testWidgets('data and privacy', skip: skipGoldens, (tester) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp();
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Data & privacy'));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/data_privacy.png'),
+    );
+  });
+
   testWidgets('welcome tour, first step', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);

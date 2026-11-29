@@ -8,6 +8,7 @@ import '../features/auth/sign_in_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
+import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/profile_setup.dart';
@@ -88,6 +89,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.profileDetails,
         builder: (_, _) => const ProfileDetailsScreen(onboarding: false),
+      ),
+      GoRoute(
+        path: AppRoutes.dataPrivacy,
+        builder: (_, _) => const DataPrivacyScreen(),
       ),
       GoRoute(
         path: AppRoutes.settings,

@@ -214,6 +214,126 @@ abstract class AppLocalizations {
   /// **'Your details'**
   String get profileYourDetails;
 
+  /// No description provided for @privacyConsentsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your consents'**
+  String get privacyConsentsHeading;
+
+  /// No description provided for @privacyConsentAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} · agreed {date}'**
+  String privacyConsentAgreed(int version, String date);
+
+  /// No description provided for @privacyConsentWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn {date}'**
+  String privacyConsentWithdrawn(String date);
+
+  /// No description provided for @privacyConsentNotAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not agreed'**
+  String get privacyConsentNotAgreed;
+
+  /// No description provided for @privacyWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get privacyWithdraw;
+
+  /// No description provided for @privacyAgreeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree again'**
+  String get privacyAgreeAgain;
+
+  /// No description provided for @privacyAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get privacyAgree;
+
+  /// No description provided for @privacyCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get privacyCancel;
+
+  /// No description provided for @privacyWithdrawAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop AI coaching?'**
+  String get privacyWithdrawAiTitle;
+
+  /// No description provided for @privacyWithdrawAiBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless will stop sending anything to Anthropic, so your coach and the other AI features stop. Logging by hand and your charts keep working. You can agree again here at any time.'**
+  String get privacyWithdrawAiBody;
+
+  /// No description provided for @privacyWithdrawHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop storing health information?'**
+  String get privacyWithdrawHealthTitle;
+
+  /// No description provided for @privacyWithdrawHealthBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless can\'t work without storing what you log, so it will ask you to agree again before you can carry on. What\'s already stored stays until you delete your account.'**
+  String get privacyWithdrawHealthBody;
+
+  /// No description provided for @privacyYourDataHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get privacyYourDataHeading;
+
+  /// No description provided for @privacyExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export my data'**
+  String get privacyExport;
+
+  /// No description provided for @privacyExportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of everything Relentless holds about you, as a JSON file to save or send.'**
+  String get privacyExportBody;
+
+  /// No description provided for @privacyDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get privacyDelete;
+
+  /// No description provided for @privacyDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes your account and everything in it.'**
+  String get privacyDeleteBody;
+
+  /// No description provided for @privacyDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get privacyDeleteTitle;
+
+  /// No description provided for @privacyDeleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes your account and all of its data for good. It can\'t be undone. Export your data first if you want a copy.\n\nEnter your password to confirm.'**
+  String get privacyDeleteWarning;
+
+  /// No description provided for @privacyDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get privacyDeleteConfirm;
+
   /// No description provided for @profileSetupTitle.
   ///
   /// In en, this message translates to:

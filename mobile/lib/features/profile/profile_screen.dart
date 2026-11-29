@@ -40,8 +40,8 @@ class ProfileScreen extends StatelessWidget {
       (
         LucideIcons.shieldCheck,
         l10n.profileDataPrivacy,
-        route: null,
-        milestone: 'M2',
+        route: AppRoutes.dataPrivacy,
+        milestone: null,
       ),
       (
         LucideIcons.chartColumn,

@@ -19,6 +19,7 @@ abstract final class AppRoutes {
   static const coach = '/coach';
 
   static const profile = '/profile';
+  static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';
 
   /// The Quick profile again, from Profile (FR-ACC-04).

@@ -82,6 +82,10 @@ class SessionController extends Notifier<SessionStatus> {
     await _end();
   }
 
+  /// The account was deleted, and its tokens with it (FR-DATA-03): only the
+  /// phone is left to clear.
+  Future<void> accountDeleted() => _end();
+
   /// The server refused the refresh token, so the session is over.
   void ended() => _end().ignore();
 

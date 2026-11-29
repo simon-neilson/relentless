@@ -79,6 +79,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileYourDetails => 'Your details';
 
   @override
+  String get privacyConsentsHeading => 'Your consents';
+
+  @override
+  String privacyConsentAgreed(int version, String date) {
+    return 'Version $version · agreed $date';
+  }
+
+  @override
+  String privacyConsentWithdrawn(String date) {
+    return 'Withdrawn $date';
+  }
+
+  @override
+  String get privacyConsentNotAgreed => 'Not agreed';
+
+  @override
+  String get privacyWithdraw => 'Withdraw';
+
+  @override
+  String get privacyAgreeAgain => 'Agree again';
+
+  @override
+  String get privacyAgree => 'Agree';
+
+  @override
+  String get privacyCancel => 'Cancel';
+
+  @override
+  String get privacyWithdrawAiTitle => 'Stop AI coaching?';
+
+  @override
+  String get privacyWithdrawAiBody =>
+      'Relentless will stop sending anything to Anthropic, so your coach and the other AI features stop. Logging by hand and your charts keep working. You can agree again here at any time.';
+
+  @override
+  String get privacyWithdrawHealthTitle => 'Stop storing health information?';
+
+  @override
+  String get privacyWithdrawHealthBody =>
+      'Relentless can\'t work without storing what you log, so it will ask you to agree again before you can carry on. What\'s already stored stays until you delete your account.';
+
+  @override
+  String get privacyYourDataHeading => 'Your data';
+
+  @override
+  String get privacyExport => 'Export my data';
+
+  @override
+  String get privacyExportBody =>
+      'A copy of everything Relentless holds about you, as a JSON file to save or send.';
+
+  @override
+  String get privacyDelete => 'Delete my account';
+
+  @override
+  String get privacyDeleteBody => 'Removes your account and everything in it.';
+
+  @override
+  String get privacyDeleteTitle => 'Delete your account?';
+
+  @override
+  String get privacyDeleteWarning =>
+      'This deletes your account and all of its data for good. It can\'t be undone. Export your data first if you want a copy.\n\nEnter your password to confirm.';
+
+  @override
+  String get privacyDeleteConfirm => 'Delete account';
+
+  @override
   String get profileSetupTitle => 'About you';
 
   @override
