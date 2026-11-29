@@ -314,8 +314,8 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// The Log tab's other screens: drafts to review, the library and
-/// measurement types.
+/// The Log tab's other screens: drafts to review, importing a file, the
+/// library and measurement types.
 class LogMenu extends StatelessWidget {
   const LogMenu({super.key});
 
@@ -325,6 +325,8 @@ class LogMenu extends StatelessWidget {
     final items = [
       if (LogFeatures.drafts)
         (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
+      if (LogFeatures.imports)
+        (LucideIcons.fileUp, l10n.importsTitle, AppRoutes.logImports),
       if (LogFeatures.library) ...[
         (LucideIcons.bookOpen, l10n.libraryTitle, AppRoutes.logLibrary),
         (

@@ -3219,6 +3219,492 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in Log'**
   String get quickLogOpenInLog;
+
+  /// No description provided for @importsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a file'**
+  String get importsTitle;
+
+  /// No description provided for @importsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in past days from a CSV, an XLSX workbook or text such as diary notes, up to 10 MB. Your old Diet sheet is recognised as it is. Nothing is saved until you\'ve checked each day in the draft.'**
+  String get importsIntro;
+
+  /// No description provided for @importsChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get importsChoose;
+
+  /// No description provided for @importsEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier imports'**
+  String get importsEarlier;
+
+  /// No description provided for @importChooseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file couldn\'t be opened. Try choosing it again.'**
+  String get importChooseFailed;
+
+  /// No description provided for @importTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 10 MB. Split it, or export fewer rows.'**
+  String get importTooLarge;
+
+  /// No description provided for @importStatusNeedsMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs mapping'**
+  String get importStatusNeedsMapping;
+
+  /// No description provided for @importStatusMapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to run'**
+  String get importStatusMapped;
+
+  /// No description provided for @importStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to start'**
+  String get importStatusQueued;
+
+  /// No description provided for @importStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Itemising'**
+  String get importStatusRunning;
+
+  /// No description provided for @importStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft ready'**
+  String get importStatusReady;
+
+  /// No description provided for @importStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get importStatusFailed;
+
+  /// No description provided for @importTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importTitle;
+
+  /// No description provided for @importRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row} other{{count} rows}}'**
+  String importRows(int count);
+
+  /// No description provided for @importNeedsMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Which column is which? Claude can propose it from the headers and a few rows, or you can map it yourself.'**
+  String get importNeedsMapping;
+
+  /// No description provided for @importPropose.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Claude to map it'**
+  String get importPropose;
+
+  /// No description provided for @importMapMyself.
+  ///
+  /// In en, this message translates to:
+  /// **'Map it myself'**
+  String get importMapMyself;
+
+  /// No description provided for @importMappingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapping'**
+  String get importMappingSection;
+
+  /// No description provided for @importEditMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the mapping'**
+  String get importEditMapping;
+
+  /// No description provided for @importSourceDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognised as your old Diet sheet.'**
+  String get importSourceDetected;
+
+  /// No description provided for @importSourceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Each passage that starts with a date is read as that day\'s notes.'**
+  String get importSourceText;
+
+  /// No description provided for @importSourceAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed by Claude. Check it against the preview before you run it.'**
+  String get importSourceAi;
+
+  /// No description provided for @importSourceUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapped by you.'**
+  String get importSourceUser;
+
+  /// No description provided for @importFieldSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet'**
+  String get importFieldSheet;
+
+  /// No description provided for @importFieldDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get importFieldDate;
+
+  /// No description provided for @importFieldDateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get importFieldDateFormat;
+
+  /// No description provided for @importFieldDateFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it blank to read dates day first.'**
+  String get importFieldDateFormatHint;
+
+  /// No description provided for @importFieldKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories'**
+  String get importFieldKcal;
+
+  /// No description provided for @importFieldProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein (g)'**
+  String get importFieldProtein;
+
+  /// No description provided for @importFieldCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs (g)'**
+  String get importFieldCarbs;
+
+  /// No description provided for @importFieldFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat (g)'**
+  String get importFieldFat;
+
+  /// No description provided for @importFieldSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar (g)'**
+  String get importFieldSugar;
+
+  /// No description provided for @importFieldFibre.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibre (g)'**
+  String get importFieldFibre;
+
+  /// No description provided for @importFieldAlcohol.
+  ///
+  /// In en, this message translates to:
+  /// **'Alcohol'**
+  String get importFieldAlcohol;
+
+  /// No description provided for @importFieldAlcoholMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Alcohol (a mark)'**
+  String get importFieldAlcoholMark;
+
+  /// No description provided for @importFieldAlcoholDrinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Alcohol (standard drinks)'**
+  String get importFieldAlcoholDrinks;
+
+  /// No description provided for @importFieldNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get importFieldNotes;
+
+  /// No description provided for @importFieldActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity: {type}'**
+  String importFieldActivity(String type);
+
+  /// No description provided for @importFieldProvenance.
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers are'**
+  String get importFieldProvenance;
+
+  /// No description provided for @importProvenancePrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise: weighed or from labels'**
+  String get importProvenancePrecise;
+
+  /// No description provided for @importProvenanceEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated at the time'**
+  String get importProvenanceEstimated;
+
+  /// No description provided for @importProvenanceReconstructed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed later from memory'**
+  String get importProvenanceReconstructed;
+
+  /// No description provided for @importModeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'How the days come in'**
+  String get importModeSection;
+
+  /// No description provided for @importModeTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily totals, notes kept'**
+  String get importModeTotals;
+
+  /// No description provided for @importModeTotalsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One entry a day from the sheet\'s numbers. No AI, so no cost.'**
+  String get importModeTotalsHint;
+
+  /// No description provided for @importModeTotalsNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a calories, measurement or activity column.'**
+  String get importModeTotalsNeeds;
+
+  /// No description provided for @importModeItemised.
+  ///
+  /// In en, this message translates to:
+  /// **'Itemised by Claude'**
+  String get importModeItemised;
+
+  /// No description provided for @importModeItemisedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude reads each day\'s notes and lists what was eaten and done.'**
+  String get importModeItemisedHint;
+
+  /// No description provided for @importModeItemisedCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude reads each day\'s notes and lists what was eaten and done. About {cost} for {days, plural, =1{1 day} other{{days} days}}.'**
+  String importModeItemisedCost(String cost, int days);
+
+  /// No description provided for @importModeItemisedNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a notes column for Claude to read.'**
+  String get importModeItemisedNeeds;
+
+  /// No description provided for @importCostUnderACent.
+  ///
+  /// In en, this message translates to:
+  /// **'under 1c'**
+  String get importCostUnderACent;
+
+  /// No description provided for @importRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the import'**
+  String get importRun;
+
+  /// No description provided for @importRunCosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it, about {cost}'**
+  String importRunCosting(String cost);
+
+  /// No description provided for @importItemising.
+  ///
+  /// In en, this message translates to:
+  /// **'Itemising'**
+  String get importItemising;
+
+  /// No description provided for @importQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get importQueued;
+
+  /// No description provided for @importProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} days'**
+  String importProgress(int done, int total);
+
+  /// No description provided for @importCarriesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave this screen. The import carries on, and its draft waits under Drafts to review.'**
+  String get importCarriesOn;
+
+  /// No description provided for @importReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The draft is ready. Check each day before it\'s saved.'**
+  String get importReady;
+
+  /// No description provided for @importNothingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new to import: every day in this file is already saved or waiting in a draft.'**
+  String get importNothingNew;
+
+  /// No description provided for @importReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the draft'**
+  String get importReview;
+
+  /// No description provided for @importPreviewSection.
+  ///
+  /// In en, this message translates to:
+  /// **'The first rows'**
+  String get importPreviewSection;
+
+  /// No description provided for @importMappingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which column is which'**
+  String get importMappingTitle;
+
+  /// No description provided for @importMappingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the column for each thing the file holds. Leave the rest as none.'**
+  String get importMappingBody;
+
+  /// No description provided for @importMappingNeedsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the date column.'**
+  String get importMappingNeedsDate;
+
+  /// No description provided for @importMappingBadActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'An activity type is a word or two, such as workout or golf.'**
+  String get importMappingBadActivity;
+
+  /// No description provided for @importColumnChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a column'**
+  String get importColumnChoose;
+
+  /// No description provided for @importColumnNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get importColumnNone;
+
+  /// No description provided for @importAlcoholMark.
+  ///
+  /// In en, this message translates to:
+  /// **'A mark'**
+  String get importAlcoholMark;
+
+  /// No description provided for @importAlcoholDrinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard drinks'**
+  String get importAlcoholDrinks;
+
+  /// No description provided for @importMeasurementsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get importMeasurementsSection;
+
+  /// No description provided for @importActivitiesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get importActivitiesSection;
+
+  /// No description provided for @importFieldColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Column'**
+  String get importFieldColumn;
+
+  /// No description provided for @importFieldMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement'**
+  String get importFieldMeasurement;
+
+  /// No description provided for @importFieldUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get importFieldUnit;
+
+  /// No description provided for @importFieldUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if it\'s not the measurement\'s own, such as lb.'**
+  String get importFieldUnitHint;
+
+  /// No description provided for @importFieldActivityType.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity type'**
+  String get importFieldActivityType;
+
+  /// No description provided for @importFieldActivityTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A mark in this column means the activity happened that day.'**
+  String get importFieldActivityTypeHint;
+
+  /// No description provided for @importAddMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a measurement column'**
+  String get importAddMeasurement;
+
+  /// No description provided for @importAddActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an activity column'**
+  String get importAddActivity;
+
+  /// No description provided for @importRemoveColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this column out'**
+  String get importRemoveColumn;
+
+  /// No description provided for @importMappingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this mapping'**
+  String get importMappingSave;
 }
 
 class _AppLocalizationsDelegate

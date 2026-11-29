@@ -27,6 +27,11 @@ abstract final class AppRoutes {
   static const logDrafts = '/log/drafts';
   static String logDraft(String id) => '$logDrafts/$id';
 
+  /// Bulk back-load: choose a file, then one import from mapping to draft
+  /// (FR-BACK-06).
+  static const logImports = '/log/imports';
+  static String logImport(String id) => '$logImports/$id';
+
   /// Your food and activity library, and your measurement types
   /// (FR-FOOD-05, FR-MEAS-04).
   static const logLibrary = '/log/library';
