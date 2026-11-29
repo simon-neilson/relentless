@@ -39,7 +39,7 @@ concurrency:
 jobs:
   apk:
     name: Release APK
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 30
     permissions:
       # To create the pre-release and replace its asset.

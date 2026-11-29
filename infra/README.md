@@ -115,3 +115,21 @@ To see what tonight's sweep would delete, without deleting anything:
 ```bash
 GCP_PROJECT_ID=relentless-prod-4f56 infra/retention-sweep.sh --dry-run
 ```
+
+## CI runners
+
+The CI, Deploy and Android APK workflows run where the repo variable `CI_RUNS_ON` says. It holds a JSON label or list of labels; without it, they use GitHub's `ubuntu-latest`.
+
+When the private repo's included Actions minutes run out, point it at the self-hosted runners on the owner's Mac (two runners, both labelled `relentless-mac`, in `~/actions-runner/r1` and `r2`):
+
+```bash
+gh variable set CI_RUNS_ON --repo simon-neilson/relentless --body '["self-hosted","relentless-mac"]'
+```
+
+To go back to GitHub's runners:
+
+```bash
+gh variable delete CI_RUNS_ON --repo simon-neilson/relentless
+```
+
+On the Mac, the golden tests are skipped, because they're rendered on Linux. The deploy image is built for `linux/amd64` under emulation, which is slower. The nightly backup always uses GitHub's runners.
