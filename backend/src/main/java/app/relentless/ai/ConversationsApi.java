@@ -20,6 +20,7 @@ public final class ConversationsApi {
      * @param task an AI task key, such as {@code assistant} or {@code backfill}
      * @param fresh start a new conversation even if the day's is open
      */
+    @Schema(name = "ConversationStartRequest")
     public record StartRequest(
             @NotBlank @Size(max = 40) String task,
             @Schema(nullable = true) Boolean fresh) {}
@@ -30,6 +31,7 @@ public final class ConversationsApi {
      *
      * @param screen what's on screen, so "add a latte" goes to the day being viewed (FR-NLI-04)
      */
+    @Schema(name = "ConversationMessageRequest")
     public record MessageRequest(
             @NotBlank @Size(max = MAX_TEXT) String text,
             @Schema(nullable = true) JsonNode screen) {}
@@ -41,6 +43,7 @@ public final class ConversationsApi {
      * @param skipped the person skipped the question
      * @param confirmed for a confirmation, whether they confirmed
      */
+    @Schema(name = "ConversationAnswerRequest")
     public record AnswerRequest(
             @NotBlank @Size(max = 100) String toolUseId,
             @Schema(nullable = true) JsonNode value,
@@ -52,13 +55,16 @@ public final class ConversationsApi {
      *
      * @param status ACTIVE, or WAITING when a question needs an answer
      */
+    @Schema(name = "ConversationTurnResult")
     public record TurnResult(UUID conversationId, String status, List<AgentEvent> events) {}
 
     /** @param from {@code person} or {@code coach} */
+    @Schema(name = "ConversationChatMessage")
     public record ChatMessage(
             int seq, String from, @Schema(nullable = true) String text, List<AgentEvent> events, Instant at) {}
 
     /** @param pendingQuestion the question waiting for an answer, if any */
+    @Schema(name = "ConversationView")
     public record ConversationView(
             UUID id,
             String task,

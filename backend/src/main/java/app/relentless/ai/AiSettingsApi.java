@@ -14,6 +14,7 @@ public final class AiSettingsApi {
      *
      * @param inputUsdPerMTok US$ per million input tokens; the other prices likewise
      */
+    @Schema(name = "AiModel")
     public record ModelView(
             String id,
             String label,
@@ -24,6 +25,7 @@ public final class AiSettingsApi {
             boolean images,
             List<String> efforts) {}
 
+    @Schema(name = "AiModelsResponse")
     public record ModelsResponse(List<ModelView> models) {}
 
     /**
@@ -33,6 +35,7 @@ public final class AiSettingsApi {
      * @param contextScope the section types it receives; null when each section's own task scope decides
      * @param changed the keys you changed from the defaults
      */
+    @Schema(name = "AiTaskSettings")
     public record TaskSettingsView(
             String task,
             String description,
@@ -45,5 +48,6 @@ public final class AiSettingsApi {
             @Schema(nullable = true) List<String> contextScope,
             List<String> changed) {}
 
+    @Schema(name = "AiTasksResponse")
     public record TasksResponse(List<TaskSettingsView> tasks) {}
 }

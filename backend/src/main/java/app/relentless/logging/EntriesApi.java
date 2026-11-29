@@ -136,6 +136,7 @@ public final class EntriesApi {
             @Schema(nullable = true) @Valid MeasurementFields measurement) {}
 
     /** Entries saved together, as one changeset that can be undone (FR-HIST-01). */
+    @Schema(name = "LogEntriesRequest")
     public record LogRequest(
             @NotEmpty @Size(max = MAX_ENTRIES) List<@Valid @NotNull EntryInput> entries,
             @Schema(nullable = true) @Size(max = 300) String description) {}
@@ -224,6 +225,7 @@ public final class EntriesApi {
      * @param changesetId undo it with {@code POST /changesets/{id}/undo}
      * @param undoSeconds how long the app offers Undo on its toast ({@code undo.seconds})
      */
+    @Schema(name = "EntryChangeResult")
     public record ChangeResult(UUID changesetId, List<Entry> entries, int undoSeconds) {}
 
     public record EntriesResponse(List<Entry> entries) {}

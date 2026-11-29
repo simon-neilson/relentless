@@ -156,22 +156,44 @@
         ],
         "type": "object"
       },
+      "AgentApplied": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AgentEvent": {
         "properties": {
           "applied": {
-            "$ref": "#/components/schemas/Applied",
+            "$ref": "#/components/schemas/AgentApplied",
             "type": "null"
           },
           "handoff": {
-            "$ref": "#/components/schemas/Handoff",
+            "$ref": "#/components/schemas/AgentHandoff",
             "type": "null"
           },
           "navigation": {
-            "$ref": "#/components/schemas/Navigation",
+            "$ref": "#/components/schemas/AgentNavigation",
             "type": "null"
           },
           "question": {
-            "$ref": "#/components/schemas/Question",
+            "$ref": "#/components/schemas/AgentQuestion",
             "type": "null"
           },
           "text": {
@@ -197,77 +219,192 @@
         },
         "type": "object"
       },
-      "AnswerRequest": {
+      "AgentHandoff": {
         "properties": {
-          "confirmed": {
-            "type": [
-              "boolean",
-              "null"
-            ]
+          "input": {
+            "type": "string"
           },
-          "skipped": {
-            "type": [
-              "boolean",
-              "null"
-            ]
+          "task": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentNavigation": {
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
           },
-          "toolUseId": {
-            "maxLength": 100,
-            "minLength": 0,
+          "screen": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentOption": {
+        "properties": {
+          "label": {
             "type": "string"
           },
           "value": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
+            "type": "string"
           }
         },
-        "required": [
-          "toolUseId"
-        ],
         "type": "object"
       },
-      "Applied": {
+      "AgentQuestion": {
         "properties": {
-          "changesetId": {
-            "format": "uuid",
+          "allowSkip": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/AgentOption"
+            },
+            "type": "array"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "toolUseId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
             "type": [
               "string",
               "null"
             ]
           },
-          "detail": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "summary": {
-            "type": "string"
+          "why": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
       },
-      "ApplyResult": {
+      "AiModel": {
         "properties": {
-          "changes": {
+          "cacheReadUsdPerMTok": {
+            "type": "number"
+          },
+          "cacheWriteUsdPerMTok": {
+            "type": "number"
+          },
+          "efforts": {
             "items": {
-              "$ref": "#/components/schemas/EntityChange"
+              "type": "string"
             },
             "type": "array"
           },
-          "changeset": {
-            "$ref": "#/components/schemas/ChangesetView",
-            "type": "null"
+          "id": {
+            "type": "string"
           },
-          "conflicts": {
-            "items": {
-              "$ref": "#/components/schemas/EntityChange"
-            },
-            "type": "array"
-          },
-          "dryRun": {
+          "images": {
             "type": "boolean"
+          },
+          "inputUsdPerMTok": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "outputUsdPerMTok": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AiModelsResponse": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/AiModel"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AiTaskSettings": {
+        "properties": {
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "contextScope": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "effort": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "escalation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxOutputTokens": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AiTasksResponse": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/AiTaskSettings"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -303,21 +440,19 @@
         },
         "type": "object"
       },
-      "ChangeResult": {
+      "ChangesetUndoRequest": {
         "properties": {
-          "changesetId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "entries": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array"
-          },
-          "undoSeconds": {
-            "format": "int32",
-            "type": "integer"
+          "conflictMode": {
+            "enum": [
+              "ASK",
+              "KEEP_LATER",
+              "DISCARD_LATER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -376,66 +511,6 @@
               "string",
               "null"
             ]
-          }
-        },
-        "type": "object"
-      },
-      "ChatMessage": {
-        "properties": {
-          "at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "events": {
-            "items": {
-              "$ref": "#/components/schemas/AgentEvent"
-            },
-            "type": "array"
-          },
-          "from": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "text": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "CommitRequest": {
-        "properties": {
-          "dates": {
-            "items": {
-              "format": "date",
-              "type": "string"
-            },
-            "maxItems": 400,
-            "minItems": 0,
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "CommitResult": {
-        "properties": {
-          "changesetId": {
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "draft": {
-            "$ref": "#/components/schemas/DraftView"
           }
         },
         "type": "object"
@@ -526,6 +601,117 @@
         },
         "type": "object"
       },
+      "ConversationAnswerRequest": {
+        "properties": {
+          "confirmed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "skipped": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "toolUseId": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          }
+        },
+        "required": [
+          "toolUseId"
+        ],
+        "type": "object"
+      },
+      "ConversationChatMessage": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEvent"
+            },
+            "type": "array"
+          },
+          "from": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ConversationMessageRequest": {
+        "properties": {
+          "screen": {
+            "$ref": "#/components/schemas/JsonNode",
+            "type": "null"
+          },
+          "text": {
+            "maxLength": 8000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ConversationStartRequest": {
+        "properties": {
+          "fresh": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "task": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "ConversationTurnResult": {
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEvent"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ConversationView": {
         "properties": {
           "day": {
@@ -541,12 +727,12 @@
           },
           "messages": {
             "items": {
-              "$ref": "#/components/schemas/ChatMessage"
+              "$ref": "#/components/schemas/ConversationChatMessage"
             },
             "type": "array"
           },
           "pendingQuestion": {
-            "$ref": "#/components/schemas/Question",
+            "$ref": "#/components/schemas/AgentQuestion",
             "type": "null"
           },
           "status": {
@@ -698,20 +884,7 @@
         ],
         "type": "object"
       },
-      "CreateSectionRequest": {
-        "properties": {
-          "title": {
-            "maxLength": 80,
-            "minLength": 0,
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "type": "object"
-      },
-      "CreateTypeRequest": {
+      "CreateMeasurementTypeRequest": {
         "properties": {
           "aliases": {
             "items": {
@@ -724,7 +897,7 @@
             "type": "array"
           },
           "definition": {
-            "$ref": "#/components/schemas/Definition"
+            "$ref": "#/components/schemas/MeasurementDefinition"
           },
           "key": {
             "minLength": 1,
@@ -756,6 +929,19 @@
           "label",
           "unit",
           "valueKind"
+        ],
+        "type": "object"
+      },
+      "CreateSectionRequest": {
+        "properties": {
+          "title": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
         ],
         "type": "object"
       },
@@ -877,67 +1063,6 @@
         },
         "type": "object"
       },
-      "Definition": {
-        "properties": {
-          "equipment": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          },
-          "how": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          },
-          "timing": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          },
-          "what": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          }
-        },
-        "required": [
-          "equipment",
-          "how",
-          "timing",
-          "what"
-        ],
-        "type": "object"
-      },
-      "DefinitionVersion": {
-        "properties": {
-          "changedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "definition": {
-            "$ref": "#/components/schemas/Definition"
-          },
-          "equivalentToPrevious": {
-            "type": "boolean"
-          },
-          "version": {
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "DefinitionVersionsResponse": {
-        "properties": {
-          "versions": {
-            "items": {
-              "$ref": "#/components/schemas/DefinitionVersion"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -949,6 +1074,38 @@
         "required": [
           "password"
         ],
+        "type": "object"
+      },
+      "DraftCommitRequest": {
+        "properties": {
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 400,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DraftCommitResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "draft": {
+            "$ref": "#/components/schemas/DraftView"
+          }
+        },
         "type": "object"
       },
       "DraftDay": {
@@ -970,6 +1127,43 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "DraftItemChange": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/EntryInput",
+            "type": "null"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "op": {
+            "enum": [
+              "ADD",
+              "UPDATE",
+              "REMOVE",
+              "EXCLUDE",
+              "INCLUDE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
         "type": "object"
       },
       "DraftItemView": {
@@ -1009,6 +1203,70 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "DraftProposal": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CONTEXT_EVENT"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "ACCEPTED",
+              "REJECTED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DraftProposalDecision": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "ACCEPTED",
+              "REJECTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
         "type": "object"
       },
       "DraftSummary": {
@@ -1091,7 +1349,7 @@
           },
           "proposals": {
             "items": {
-              "$ref": "#/components/schemas/Proposal"
+              "$ref": "#/components/schemas/DraftProposal"
             },
             "type": "array"
           },
@@ -1288,6 +1546,25 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "EntryChangeResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array"
+          },
+          "undoSeconds": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1684,13 +1961,26 @@
         },
         "type": "object"
       },
-      "Handoff": {
+      "HistoryApplyResult": {
         "properties": {
-          "input": {
-            "type": "string"
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/EntityChange"
+            },
+            "type": "array"
           },
-          "task": {
-            "type": "string"
+          "changeset": {
+            "$ref": "#/components/schemas/ChangesetView",
+            "type": "null"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/EntityChange"
+            },
+            "type": "array"
+          },
+          "dryRun": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -1766,45 +2056,8 @@
         ],
         "type": "object"
       },
-      "ItemChange": {
-        "properties": {
-          "entry": {
-            "$ref": "#/components/schemas/EntryInput",
-            "type": "null"
-          },
-          "id": {
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "note": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "op": {
-            "enum": [
-              "ADD",
-              "UPDATE",
-              "REMOVE",
-              "EXCLUDE",
-              "INCLUDE"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "op"
-        ],
-        "type": "object"
-      },
       "JsonNode": {},
-      "LogRequest": {
+      "LogEntriesRequest": {
         "properties": {
           "description": {
             "maxLength": 300,
@@ -1845,6 +2098,67 @@
           "email",
           "password"
         ],
+        "type": "object"
+      },
+      "MeasurementDefinition": {
+        "properties": {
+          "equipment": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "how": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "timing": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "what": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "equipment",
+          "how",
+          "timing",
+          "what"
+        ],
+        "type": "object"
+      },
+      "MeasurementDefinitionVersion": {
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/MeasurementDefinition"
+          },
+          "equivalentToPrevious": {
+            "type": "boolean"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MeasurementDefinitionVersionsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementDefinitionVersion"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MeasurementFields": {
@@ -1922,7 +2236,7 @@
             ]
           },
           "definition": {
-            "$ref": "#/components/schemas/Definition"
+            "$ref": "#/components/schemas/MeasurementDefinition"
           },
           "definitionConfirmed": {
             "type": "boolean"
@@ -2034,66 +2348,6 @@
         ],
         "type": "object"
       },
-      "MessageRequest": {
-        "properties": {
-          "screen": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
-          },
-          "text": {
-            "maxLength": 8000,
-            "minLength": 0,
-            "type": "string"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "type": "object"
-      },
-      "ModelView": {
-        "properties": {
-          "cacheReadUsdPerMTok": {
-            "type": "number"
-          },
-          "cacheWriteUsdPerMTok": {
-            "type": "number"
-          },
-          "efforts": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "id": {
-            "type": "string"
-          },
-          "images": {
-            "type": "boolean"
-          },
-          "inputUsdPerMTok": {
-            "type": "number"
-          },
-          "label": {
-            "type": "string"
-          },
-          "outputUsdPerMTok": {
-            "type": "number"
-          }
-        },
-        "type": "object"
-      },
-      "ModelsResponse": {
-        "properties": {
-          "models": {
-            "items": {
-              "$ref": "#/components/schemas/ModelView"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "MuscleAssignment": {
         "properties": {
           "muscleId": {
@@ -2162,31 +2416,6 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "Navigation": {
-        "properties": {
-          "params": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "screen": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "Option": {
-        "properties": {
-          "label": {
-            "type": "string"
-          },
-          "value": {
             "type": "string"
           }
         },
@@ -2380,121 +2609,6 @@
               "SUNDAY"
             ],
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "Proposal": {
-        "properties": {
-          "body": {
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "CONTEXT_EVENT"
-            ],
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "PROPOSED",
-              "ACCEPTED",
-              "REJECTED"
-            ],
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "validFrom": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "validTo": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "ProposalDecision": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "PROPOSED",
-              "ACCEPTED",
-              "REJECTED"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "status"
-        ],
-        "type": "object"
-      },
-      "Question": {
-        "properties": {
-          "allowSkip": {
-            "type": "boolean"
-          },
-          "max": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "min": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "options": {
-            "items": {
-              "$ref": "#/components/schemas/Option"
-            },
-            "type": "array"
-          },
-          "preview": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
-          },
-          "prompt": {
-            "type": "string"
-          },
-          "toolUseId": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "unit": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "why": {
-            "type": [
-              "string",
-              "null"
-            ]
           }
         },
         "type": "object"
@@ -2934,74 +3048,6 @@
         },
         "type": "object"
       },
-      "StartRequest": {
-        "properties": {
-          "fresh": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "task": {
-            "maxLength": 40,
-            "minLength": 0,
-            "type": "string"
-          }
-        },
-        "required": [
-          "task"
-        ],
-        "type": "object"
-      },
-      "TaskSettingsView": {
-        "properties": {
-          "changed": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "contextScope": {
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "description": {
-            "type": "string"
-          },
-          "effort": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "escalation": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "maxOutputTokens": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "model": {
-            "type": "string"
-          },
-          "task": {
-            "type": "string"
-          },
-          "timeoutSeconds": {
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
       "TaskSpend": {
         "properties": {
           "averageLatencyMs": {
@@ -3033,17 +3079,6 @@
         },
         "type": "object"
       },
-      "TasksResponse": {
-        "properties": {
-          "tasks": {
-            "items": {
-              "$ref": "#/components/schemas/TaskSettingsView"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "TokenResponse": {
         "properties": {
           "accessToken": {
@@ -3066,46 +3101,11 @@
         },
         "type": "object"
       },
-      "TurnResult": {
-        "properties": {
-          "conversationId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "events": {
-            "items": {
-              "$ref": "#/components/schemas/AgentEvent"
-            },
-            "type": "array"
-          },
-          "status": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "UndoRequest": {
-        "properties": {
-          "conflictMode": {
-            "enum": [
-              "ASK",
-              "KEEP_LATER",
-              "DISCARD_LATER",
-              null
-            ],
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
       "UpdateDraftRequest": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ItemChange"
+              "$ref": "#/components/schemas/DraftItemChange"
             },
             "maxItems": 500,
             "minItems": 0,
@@ -3116,7 +3116,7 @@
           },
           "proposalDecisions": {
             "items": {
-              "$ref": "#/components/schemas/ProposalDecision"
+              "$ref": "#/components/schemas/DraftProposalDecision"
             },
             "maxItems": 20,
             "minItems": 0,
@@ -3214,6 +3214,38 @@
         },
         "type": "object"
       },
+      "UpdateMeasurementTypeRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/MeasurementDefinition"
+          },
+          "equivalentToPrevious": {
+            "type": "boolean"
+          },
+          "label": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateProfileRequest": {
         "properties": {
           "dob": {
@@ -3305,38 +3337,6 @@
         ],
         "type": "object"
       },
-      "UpdateTypeRequest": {
-        "properties": {
-          "aliases": {
-            "items": {
-              "maxLength": 40,
-              "minLength": 0,
-              "type": "string"
-            },
-            "maxItems": 10,
-            "minItems": 0,
-            "type": "array"
-          },
-          "archived": {
-            "type": "boolean"
-          },
-          "confirm": {
-            "type": "boolean"
-          },
-          "definition": {
-            "$ref": "#/components/schemas/Definition"
-          },
-          "equivalentToPrevious": {
-            "type": "boolean"
-          },
-          "label": {
-            "maxLength": 60,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "UsageResponse": {
         "properties": {
           "budget": {
@@ -3400,7 +3400,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModelsResponse"
+                  "$ref": "#/components/schemas/AiModelsResponse"
                 }
               }
             },
@@ -3421,7 +3421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TasksResponse"
+                  "$ref": "#/components/schemas/AiTasksResponse"
                 }
               }
             },
@@ -3466,7 +3466,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TaskSettingsView"
+                  "$ref": "#/components/schemas/AiTaskSettings"
                 }
               }
             },
@@ -3608,7 +3608,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UndoRequest"
+                "$ref": "#/components/schemas/ChangesetUndoRequest"
               }
             }
           }
@@ -3618,7 +3618,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplyResult"
+                  "$ref": "#/components/schemas/HistoryApplyResult"
                 }
               }
             },
@@ -3682,7 +3682,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UndoRequest"
+                "$ref": "#/components/schemas/ChangesetUndoRequest"
               }
             }
           }
@@ -3692,7 +3692,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplyResult"
+                  "$ref": "#/components/schemas/HistoryApplyResult"
                 }
               }
             },
@@ -4089,7 +4089,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StartRequest"
+                "$ref": "#/components/schemas/ConversationStartRequest"
               }
             }
           },
@@ -4163,7 +4163,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnswerRequest"
+                "$ref": "#/components/schemas/ConversationAnswerRequest"
               }
             }
           },
@@ -4174,7 +4174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TurnResult"
+                  "$ref": "#/components/schemas/ConversationTurnResult"
                 }
               },
               "text/event-stream": {
@@ -4211,7 +4211,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MessageRequest"
+                "$ref": "#/components/schemas/ConversationMessageRequest"
               }
             }
           },
@@ -4222,7 +4222,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TurnResult"
+                  "$ref": "#/components/schemas/ConversationTurnResult"
                 }
               },
               "text/event-stream": {
@@ -4513,7 +4513,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CommitRequest"
+                "$ref": "#/components/schemas/DraftCommitRequest"
               }
             }
           }
@@ -4523,7 +4523,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommitResult"
+                  "$ref": "#/components/schemas/DraftCommitResult"
                 }
               }
             },
@@ -4665,7 +4665,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LogRequest"
+                "$ref": "#/components/schemas/LogEntriesRequest"
               }
             }
           },
@@ -4676,7 +4676,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -4716,7 +4716,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -4794,7 +4794,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -4834,7 +4834,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -5368,7 +5368,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateTypeRequest"
+                "$ref": "#/components/schemas/CreateMeasurementTypeRequest"
               }
             }
           },
@@ -5411,7 +5411,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateTypeRequest"
+                "$ref": "#/components/schemas/UpdateMeasurementTypeRequest"
               }
             }
           },
@@ -5454,7 +5454,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DefinitionVersionsResponse"
+                  "$ref": "#/components/schemas/MeasurementDefinitionVersionsResponse"
                 }
               }
             },
@@ -5649,7 +5649,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplyResult"
+                  "$ref": "#/components/schemas/HistoryApplyResult"
                 }
               }
             },

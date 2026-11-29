@@ -4,10 +4,10 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/ai_models_response.dart' as models show AiModelsResponse;
+import 'models/ai_task_settings.dart' as models show AiTaskSettings;
+import 'models/ai_tasks_response.dart' as models show AiTasksResponse;
 import 'models/json_node.dart' as models show JsonNode;
-import 'models/models_response.dart' as models show ModelsResponse;
-import 'models/task_settings_view.dart' as models show TaskSettingsView;
-import 'models/tasks_response.dart' as models show TasksResponse;
 
 class AiSettingsClient {
   AiSettingsClient(this._transport);
@@ -15,7 +15,7 @@ class AiSettingsClient {
   final Dio _transport;
 
   /// The models tasks can use, with their prices
-  Future<models.ModelsResponse> getAiModels({
+  Future<models.AiModelsResponse> getAiModels({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -42,13 +42,13 @@ class AiSettingsClient {
       options: _options,
       cancelToken: cancelToken,
     );
-    return models.ModelsResponse.fromJson(
+    return models.AiModelsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }
 
   /// Each AI task's settings
-  Future<models.TasksResponse> getAiTasks({
+  Future<models.AiTasksResponse> getAiTasks({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -75,13 +75,15 @@ class AiSettingsClient {
       options: _options,
       cancelToken: cancelToken,
     );
-    return models.TasksResponse.fromJson(response.data as Map<String, Object?>);
+    return models.AiTasksResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Change a task's settings
   ///
   /// A JSON merge patch of model, effort, escalation ("none" for none), maxOutputTokens, timeoutSeconds, enabled and contextScope. null puts a setting back to its default.
-  Future<models.TaskSettingsView> patchAiTasksByTask({
+  Future<models.AiTaskSettings> patchAiTasksByTask({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -120,7 +122,7 @@ class AiSettingsClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.TaskSettingsView.fromJson(
+    return models.AiTaskSettings.fromJson(
       response.data as Map<String, Object?>,
     );
   }

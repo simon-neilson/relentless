@@ -4,11 +4,19 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import 'models/answer_request.dart' as models show AnswerRequest;
+import 'models/conversation_answer_request.dart'
+    as models
+    show ConversationAnswerRequest;
+import 'models/conversation_message_request.dart'
+    as models
+    show ConversationMessageRequest;
+import 'models/conversation_start_request.dart'
+    as models
+    show ConversationStartRequest;
+import 'models/conversation_turn_result.dart'
+    as models
+    show ConversationTurnResult;
 import 'models/conversation_view.dart' as models show ConversationView;
-import 'models/message_request.dart' as models show MessageRequest;
-import 'models/start_request.dart' as models show StartRequest;
-import 'models/turn_result.dart' as models show TurnResult;
 
 class ConversationsClient {
   ConversationsClient(this._transport);
@@ -32,7 +40,7 @@ class ConversationsClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required models.StartRequest body,
+    required models.ConversationStartRequest body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
@@ -96,7 +104,7 @@ class ConversationsClient {
   }
 
   /// Answer a question or confirm a change, and get the result
-  Future<models.TurnResult> postConversationsByIdAnswers({
+  Future<models.ConversationTurnResult> postConversationsByIdAnswers({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -111,7 +119,7 @@ class ConversationsClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
-    required models.AnswerRequest body,
+    required models.ConversationAnswerRequest body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -135,13 +143,15 @@ class ConversationsClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.TurnResult.fromJson(response.data as Map<String, Object?>);
+    return models.ConversationTurnResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Send what you typed or said, and get the result
   ///
   /// Server-Sent Events, each named after its AgentEvent type, ending with DONE.
-  Future<models.TurnResult> postConversationsByIdMessages({
+  Future<models.ConversationTurnResult> postConversationsByIdMessages({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -156,7 +166,7 @@ class ConversationsClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
-    required models.MessageRequest body,
+    required models.ConversationMessageRequest body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -180,6 +190,8 @@ class ConversationsClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.TurnResult.fromJson(response.data as Map<String, Object?>);
+    return models.ConversationTurnResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 }

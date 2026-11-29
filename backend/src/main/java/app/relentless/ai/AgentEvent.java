@@ -22,6 +22,7 @@ public record AgentEvent(
         @Schema(nullable = true) Navigation navigation,
         @Schema(nullable = true) Handoff handoff) {
 
+    @Schema(name = "AgentEventType")
     public enum Type {
         /** Working, or moved to a stronger model. */
         STATUS,
@@ -49,6 +50,7 @@ public record AgentEvent(
      * @param changesetId undo it with {@code POST /changesets/{id}/undo}; null when there's nothing to undo
      * @param detail what was saved, such as the entries, for confirmation cards
      */
+    @Schema(name = "AgentApplied")
     public record Applied(
             String kind,
             String summary,
@@ -64,6 +66,7 @@ public record AgentEvent(
      * @param why why it's being asked
      * @param preview for a confirmation, what will change
      */
+    @Schema(name = "AgentQuestion")
     public record Question(
             String toolUseId,
             String type,
@@ -76,11 +79,14 @@ public record AgentEvent(
             @Schema(nullable = true) String why,
             @Schema(nullable = true) JsonNode preview) {}
 
+    @Schema(name = "AgentOption")
     public record Option(String value, String label) {}
 
     /** @param screen a screen key such as {@code day}, {@code trends} or {@code exercise_history} */
+    @Schema(name = "AgentNavigation")
     public record Navigation(String screen, Map<String, String> params) {}
 
+    @Schema(name = "AgentHandoff")
     public record Handoff(String task, String input) {}
 
     public static AgentEvent status(String text) {

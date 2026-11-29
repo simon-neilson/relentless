@@ -38,6 +38,7 @@ public final class DraftsApi {
     public record DraftDay(LocalDate date, BigDecimal kcal, boolean committed, List<DraftItemView> items) {}
 
     /** Something proposed with the draft, such as an Events context entry for the trip (FR-BACK-05). */
+    @Schema(name = "DraftProposal")
     public record Proposal(
             UUID id,
             ProposalKind kind,
@@ -47,10 +48,12 @@ public final class DraftsApi {
             @Schema(nullable = true) LocalDate validTo,
             ProposalStatus status) {}
 
+    @Schema(name = "DraftProposalKind")
     public enum ProposalKind {
         CONTEXT_EVENT
     }
 
+    @Schema(name = "DraftProposalStatus")
     public enum ProposalStatus {
         PROPOSED,
         ACCEPTED,
@@ -74,6 +77,7 @@ public final class DraftsApi {
 
     public record DraftsResponse(List<DraftSummary> drafts) {}
 
+    @Schema(name = "DraftItemOperation")
     public enum ItemOperation {
         ADD,
         UPDATE,
@@ -88,6 +92,7 @@ public final class DraftsApi {
      * @param id the item, for everything but ADD
      * @param entry the new or changed entry, for ADD and UPDATE
      */
+    @Schema(name = "DraftItemChange")
     public record ItemChange(
             @NotNull ItemOperation op,
             @Schema(nullable = true) UUID id,
@@ -97,6 +102,7 @@ public final class DraftsApi {
     /**
      * @param proposalDecisions accept or reject proposals by id
      */
+    @Schema(name = "UpdateDraftRequest")
     public record UpdateDraftRequest(
             @Schema(nullable = true) @Size(min = 1, max = 200)
             String title,
@@ -104,10 +110,12 @@ public final class DraftsApi {
             @Schema(nullable = true) @Size(max = 500) List<@Valid @NotNull ItemChange> items,
             @Schema(nullable = true) @Size(max = 20) List<@Valid @NotNull ProposalDecision> proposalDecisions) {}
 
+    @Schema(name = "DraftProposalDecision")
     public record ProposalDecision(
             @NotNull UUID id, @NotNull ProposalStatus status) {}
 
     /** @param dates the days to save; all of them when left out */
+    @Schema(name = "DraftCommitRequest")
     public record CommitRequest(
             @Schema(nullable = true) @Size(max = 400) List<LocalDate> dates) {}
 }

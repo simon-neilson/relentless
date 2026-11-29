@@ -12,6 +12,7 @@ import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntriesApi.EntryInput;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
@@ -303,6 +304,7 @@ public class DraftService {
     /**
      * @param changesetId the saved entries' changeset, which undoes the whole batch; null if nothing was saved
      */
+    @Schema(name = "DraftCommitResult")
     public record CommitResult(
             @io.swagger.v3.oas.annotations.media.Schema(nullable = true)
             UUID changesetId,
