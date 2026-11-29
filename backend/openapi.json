@@ -392,6 +392,37 @@
         },
         "type": "object"
       },
+      "BudgetStatus": {
+        "properties": {
+          "limitAud": {
+            "type": "number"
+          },
+          "monthStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "percentUsed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "resetsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "spentAud": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "OK",
+              "WARNING",
+              "PAUSED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ChangeResult": {
         "properties": {
           "changesetId": {
@@ -4006,6 +4037,37 @@
         },
         "type": "object"
       },
+      "TaskSpend": {
+        "properties": {
+          "averageLatencyMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "costAud": {
+            "type": "number"
+          },
+          "escalationRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "escalations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "estimatesReused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "task": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TemplateExerciseInput": {
         "properties": {
           "exerciseId": {
@@ -4499,6 +4561,26 @@
           "startedAt": {
             "format": "date-time",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UsageResponse": {
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "month": {
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSpend"
+            },
+            "type": "array"
+          },
+          "totalCostAud": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -7326,6 +7408,39 @@
         ]
       }
     },
+    "/api/v1/usage": {
+      "get": {
+        "description": "Calls, average latency, estimated cost, escalations and reused estimates for each task, plus where this month's budget stands.",
+        "operationId": "getUsage",
+        "parameters": [
+          {
+            "description": "The month as yyyy-MM, in your timezone; this month if left out",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A month of AI use, by task",
+        "tags": [
+          "Usage"
+        ]
+      }
+    },
     "/api/v1/workouts": {
       "get": {
         "operationId": "listWorkouts",
@@ -7765,6 +7880,10 @@
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",
       "name": "Settings"
+    },
+    {
+      "description": "AI spend by task, and the monthly budget (FR-SET-04, FR-AI-05)",
+      "name": "Usage"
     }
   ]
 }
