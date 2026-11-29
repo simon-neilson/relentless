@@ -15,6 +15,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `context` | `/api/v1/context/sections`: the sections that tell the coach who you are, seeded from [`context/section-templates.yml`](src/main/resources/context/section-templates.yml). Read, change, add your own, delete, history and restore. Every change is a new version; Health & medical is stored encrypted | FR-CTX-01 to FR-CTX-05, §9.2 |
 | `logging` | Days, food and drink, activity and measurements: `/api/v1/days`, `/api/v1/entries`, and `/api/v1/measurement-types` with definitions that are versioned, seeded from [`logging/measurement-types.yml`](src/main/resources/logging/measurement-types.yml). `EntryService` is the one way entries are written: forms, Claude's tools, drafts, imports, device sync and workouts all go through it. Blood pressure is stored encrypted | FR-FOOD-06, FR-FOOD-07, FR-ACT-02, FR-MEAS-01 to FR-MEAS-05, §5.1 |
 | `history` | Changesets: every change to an entry keeps its before-and-after state. `/api/v1/history`, undo (`/api/v1/changesets/{id}/undo`) and putting a day, range or batch back as it was (`/api/v1/revert`, with a dry run), asking when later edits touched the same entries | FR-HIST-01 to FR-HIST-03, D15 |
+| `drafts` | Proposed entries from back-fills, imports and photos (`/api/v1/drafts`), reviewed day by day and saved as one changeset per commit | FR-BACK-03, FR-BACK-06 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 
 ### How user data is isolated
@@ -52,6 +53,8 @@ Every write to an entry goes through `EntryService`, which opens a changeset (`C
 - **Undo** puts each entry back to its state before the changeset. If a later change touched the same entry, the API answers 409 with the conflicts, and the app asks whether to keep those later changes (`KEEP_LATER`) or discard them (`DISCARD_LATER`). An undo is a changeset too, so it can be undone.
 - **Revert** puts every entry dated in a range, or touched by some changesets (an import's batches), back to its state at a chosen moment. `dryRun` shows what would change first.
 - **Idempotency.** Send `Idempotency-Key` on writes. A retry with the same key returns the first result and changes nothing.
+
+- **Overrides** (`/api/v1/overrides`) replace, top up or exclude a device value, and are changesets too. `GET /api/v1/effective` gives each day's steps and active calories after them: the override if there is one, otherwise the device value, otherwise the logged value (FR-HIST-04).
 
 Another feature's entities can join the history by providing a `RevisionStore` bean.
 

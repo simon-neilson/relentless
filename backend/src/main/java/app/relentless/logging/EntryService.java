@@ -70,6 +70,7 @@ public class EntryService {
     private final ActivityEntryRepository activities;
     private final MeasurementRepository measurements;
     private final MeasurementTypeRepository typeRepository;
+    private final OverrideRepository overrideRepository;
     private final MeasurementTypeService types;
     private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
@@ -86,6 +87,7 @@ public class EntryService {
             ActivityEntryRepository activities,
             MeasurementRepository measurements,
             MeasurementTypeRepository typeRepository,
+            OverrideRepository overrideRepository,
             MeasurementTypeService types,
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
@@ -100,6 +102,7 @@ public class EntryService {
         this.activities = activities;
         this.measurements = measurements;
         this.typeRepository = typeRepository;
+        this.overrideRepository = overrideRepository;
         this.types = types;
         this.changesets = changesets;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -285,6 +288,13 @@ public class EntryService {
         Context context = context(userId);
         Stored stored = current(userId, load(userId, entryId).id());
         return view(context, stored, new boolean[1]);
+    }
+
+    /** One entry, for callers bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Entry getBound(UUID userId, UUID entryId) {
+        Context context = context(userId);
+        return view(context, current(userId, load(userId, entryId).id()), new boolean[1]);
     }
 
     /** Entries dated in a range, in time order, for callers bound to the user. */
@@ -749,6 +759,7 @@ public class EntryService {
                         s.confidence(),
                         s.assumptions(),
                         s.deletedAt() != null,
+                        context.excluded(e.getId()),
                         createdAt(e.getCreatedAt()),
                         new FoodFields(
                                 s.mealSlot(),
@@ -778,6 +789,7 @@ public class EntryService {
                         s.confidence(),
                         s.assumptions(),
                         s.deletedAt() != null,
+                        context.excluded(e.getId()),
                         createdAt(e.getCreatedAt()),
                         null,
                         new EntriesApi.ActivityView(
@@ -809,6 +821,7 @@ public class EntryService {
                         null,
                         List.of(),
                         s.deletedAt() != null,
+                        context.excluded(e.getId()),
                         createdAt(e.getCreatedAt()),
                         null,
                         null,
@@ -847,6 +860,7 @@ public class EntryService {
         private final ZoneId zone;
         private final int cutoffHour;
         private final Map<UUID, MeasurementType> typesById = new HashMap<>();
+        private Set<UUID> excluded;
 
         Context(UUID userId, ZoneId zone, int cutoffHour) {
             this.userId = userId;
@@ -872,6 +886,13 @@ public class EntryService {
 
         LocalTime localNow() {
             return clock.instant().atZone(zone).toLocalTime();
+        }
+
+        boolean excluded(UUID entryId) {
+            if (excluded == null) {
+                excluded = overrideRepository.excludedEntryIds(userId);
+            }
+            return excluded.contains(entryId);
         }
 
         MeasurementType type(UUID typeId) {
