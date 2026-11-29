@@ -34,6 +34,7 @@ jobs:
         run: ./mvnw -B -ntp spotless:check
 
       # Unit and Testcontainers integration tests (Postgres 18), then SpotBugs with FindSecBugs.
+      # OpenApiSpecIntegrationTest also fails if backend/openapi.json no longer matches the API.
       - name: Build, test and analyse
         run: ./mvnw -B -ntp verify -Dspotless.check.skip=true
 
@@ -45,6 +46,7 @@ jobs:
           path: |
             backend/target/surefire-reports/
             backend/target/spotbugsXml.xml
+            backend/target/openapi.json
           retention-days: 7
 
   image:
