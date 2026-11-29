@@ -125,4 +125,49 @@ void main() {
       });
     },
   );
+
+  testWidgets('a duplicate can be merged into another exercise (FR-TRN-02)', (
+    tester,
+  ) async {
+    final backend = await openTrain(tester);
+    await tester.tap(find.text('Exercises'));
+    await tester.settle();
+    await tester.tap(find.text('Bulgarian Split Squats (smith)'));
+    await tester.settle();
+
+    await tester.tap(find.byTooltip('Merge into another'));
+    await tester.settle();
+    await tester.tap(find.text('Unilateral Bench Machine').last);
+    await tester.settle();
+    expect(find.text('Merge these exercises?'), findsOneWidget);
+    await tester.tap(find.text('Merge into another').last);
+    await tester.settle();
+
+    final merge = backend.requests.lastWhere(
+      (r) => r.key == 'POST /api/v1/exercises/ex-bss/merge',
+    );
+    expect(merge.body, {'intoId': 'ex-bench'});
+  });
+
+  testWidgets('the picker filters by muscle group and equipment (FR-TRN-06)', (
+    tester,
+  ) async {
+    await openTrain(tester);
+    await tester.tap(find.text('Build a block'));
+    await tester.settle();
+    await tester.tapText('Add exercise from library');
+
+    expect(find.text('Unilateral Bench Machine'), findsOneWidget);
+    expect(find.text('Bulgarian Split Squats (smith)'), findsOneWidget);
+    // Smith is further along the equipment row.
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Smith'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilterChip, 'Smith'));
+    await tester.pump();
+    expect(find.text('Unilateral Bench Machine'), findsNothing);
+    expect(find.text('Bulgarian Split Squats (smith)'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'Chest'));
+    await tester.pump();
+    expect(find.text('No exercises match.'), findsOneWidget);
+  });
 }

@@ -1346,5 +1346,27 @@
         "type": "int"
       }
     }
+  },
+  "trainRecentlyUsed": "In your blocks",
+  "trainMerge": "Merge into another",
+  "trainMergeTitle": "Merge these exercises?",
+  "trainMergeInto": "Merge {exercise} into…",
+  "@trainMergeInto": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainMergeBody": "{from} becomes an alias of {into}, its history moves there, and it’s archived.",
+  "@trainMergeBody": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
   }
 }

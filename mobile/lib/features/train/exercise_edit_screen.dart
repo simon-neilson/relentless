@@ -194,6 +194,85 @@ class _FormState extends ConsumerState<_Form> {
     }
   }
 
+  /// Merges this exercise into another: its history moves there and its name
+  /// becomes an alias (FR-TRN-02).
+  Future<void> _merge() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final self = widget.exercise!;
+    final others = (await ref.read(exercisesProvider.future))
+        .where((e) => e.id != self.id)
+        .toList();
+    if (!mounted) return;
+    final into = await showModalBottomSheet<ExerciseItem>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: TokenColors.bgBase,
+      builder: (context) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * 0.7,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  l10n.trainMergeInto(self.name ?? ''),
+                  style: TokenText.title,
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final e in others)
+                      ListTile(
+                        minTileHeight: 52,
+                        title: Text(e.name ?? ''),
+                        onTap: () => Navigator.of(context).pop(e),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (into == null || !mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.trainMergeTitle),
+        content: Text(l10n.trainMergeBody(self.name ?? '', into.name ?? '')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.trainMerge),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref
+          .read(dioProvider)
+          .post<Object?>(
+            '/api/v1/exercises/${self.id}/merge',
+            data: {'intoId': into.id},
+          );
+      ref.invalidate(exercisesProvider);
+      router.pop();
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -225,6 +304,12 @@ class _FormState extends ConsumerState<_Form> {
                       style: TokenText.displayL.copyWith(fontSize: 22),
                     ),
                   ),
+                  if (widget.exercise != null)
+                    IconButton(
+                      icon: const Icon(LucideIcons.merge),
+                      tooltip: l10n.trainMerge,
+                      onPressed: _merge,
+                    ),
                   if (widget.exercise != null)
                     IconButton(
                       icon: const Icon(LucideIcons.trash2),

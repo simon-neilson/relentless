@@ -1918,4 +1918,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String trainNoStalls(int weeks) {
     return 'Nothing has gone $weeks weeks without a new best.';
   }
+
+  @override
+  String get trainRecentlyUsed => 'In your blocks';
+
+  @override
+  String get trainMerge => 'Merge into another';
+
+  @override
+  String get trainMergeTitle => 'Merge these exercises?';
+
+  @override
+  String trainMergeInto(String exercise) {
+    return 'Merge $exercise into…';
+  }
+
+  @override
+  String trainMergeBody(String from, String into) {
+    return '$from becomes an alias of $into, its history moves there, and it’s archived.';
+  }
 }

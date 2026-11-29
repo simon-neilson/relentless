@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
+import 'exercise_library_screen.dart';
 import 'library_providers.dart';
 import 'stepper_field.dart';
 import 'training_providers.dart';
@@ -732,7 +733,8 @@ class _Labelled extends StatelessWidget {
   }
 }
 
-/// Pick an exercise from the library, with search (FR-TRN-06).
+/// Pick an exercise from the library (FR-TRN-06): search, filter by muscle
+/// group or equipment, or show the ones in your recent blocks first.
 class _ExercisePicker extends ConsumerStatefulWidget {
   const _ExercisePicker();
 
@@ -742,28 +744,60 @@ class _ExercisePicker extends ConsumerStatefulWidget {
 
 class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
   String _query = '';
+  String? _group;
+  String? _equipment;
+  bool _recent = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final exercises =
         ref.watch(exercisesProvider).value ?? const <ExerciseItem>[];
+    final groups =
+        ref.watch(musclesProvider).value ?? const <MuscleGroupItem>[];
+    final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
+    // Newest block first, so the most recently planned exercises rank first.
+    final recent = <String>[
+      for (final b in blocks)
+        for (final s in b.sessions ?? const <SessionItem>[])
+          for (final e in s.exercises ?? const <TemplateExerciseItem>[])
+            ?e.exerciseId,
+    ];
     final q = _query.toLowerCase();
-    final shown = exercises
-        .where(
-          (e) =>
-              q.isEmpty ||
-              (e.name ?? '').toLowerCase().contains(q) ||
-              (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q)),
-        )
-        .toList();
+    var shown = exercises.where((e) {
+      if (q.isNotEmpty &&
+          !(e.name ?? '').toLowerCase().contains(q) &&
+          !(e.aliases ?? const []).any((a) => a.toLowerCase().contains(q))) {
+        return false;
+      }
+      if (_group != null &&
+          !(e.muscles ?? const []).any((m) => m.groupKey == _group)) {
+        return false;
+      }
+      if (_equipment != null && e.equipment?.value != _equipment) return false;
+      if (_recent && !recent.contains(e.id)) return false;
+      return true;
+    }).toList();
+    if (_recent) {
+      shown = [
+        ...shown,
+      ]..sort((a, b) => recent.indexOf(a.id!).compareTo(recent.indexOf(b.id!)));
+    }
+    Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: FilterChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      ),
+    );
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.75,
+        height: MediaQuery.sizeOf(context).height * 0.8,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: TextField(
                 autofocus: true,
                 decoration: InputDecoration(
@@ -773,20 +807,73 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
                 onChanged: (t) => setState(() => _query = t),
               ),
             ),
-            Expanded(
+            SizedBox(
+              height: TokenLayout.minTouchTarget,
               child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
-                  for (final e in shown)
-                    ListTile(
-                      minTileHeight: 52,
-                      title: Text(e.name ?? ''),
-                      subtitle: Text(
-                        (e.muscles ?? const []).map((m) => m.name).join(', '),
+                  chip(
+                    l10n.trainRecentlyUsed,
+                    _recent,
+                    () => setState(() => _recent = !_recent),
+                  ),
+                  for (final g in groups)
+                    chip(
+                      g.name ?? '',
+                      _group == g.key,
+                      () => setState(
+                        () => _group = _group == g.key ? null : g.key,
                       ),
-                      onTap: () => Navigator.of(context).pop(e),
                     ),
                 ],
               ),
+            ),
+            SizedBox(
+              height: TokenLayout.minTouchTarget,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final (value, _) in equipmentKinds)
+                    chip(
+                      equipmentLabel(l10n, value),
+                      _equipment == value,
+                      () => setState(
+                        () => _equipment = _equipment == value ? null : value,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: shown.isEmpty
+                  ? Center(
+                      child: Text(
+                        l10n.trainNoExercises,
+                        style: TokenText.bodyS.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    )
+                  : ListView(
+                      children: [
+                        for (final e in shown)
+                          ListTile(
+                            minTileHeight: 52,
+                            title: Text(e.name ?? ''),
+                            subtitle: Text(
+                              [
+                                equipmentLabel(l10n, e.equipment?.value),
+                                ...(e.muscles ?? const []).map(
+                                  (m) => m.name ?? '',
+                                ),
+                              ].join(' · '),
+                            ),
+                            onTap: () => Navigator.of(context).pop(e),
+                          ),
+                      ],
+                    ),
             ),
           ],
         ),

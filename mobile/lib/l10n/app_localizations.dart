@@ -3375,6 +3375,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing has gone {weeks} weeks without a new best.'**
   String trainNoStalls(int weeks);
+
+  /// No description provided for @trainRecentlyUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'In your blocks'**
+  String get trainRecentlyUsed;
+
+  /// No description provided for @trainMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into another'**
+  String get trainMerge;
+
+  /// No description provided for @trainMergeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge these exercises?'**
+  String get trainMergeTitle;
+
+  /// No description provided for @trainMergeInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {exercise} into…'**
+  String trainMergeInto(String exercise);
+
+  /// No description provided for @trainMergeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} becomes an alias of {into}, its history moves there, and it’s archived.'**
+  String trainMergeBody(String from, String into);
 }
 
 class _AppLocalizationsDelegate
