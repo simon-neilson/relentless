@@ -8,8 +8,8 @@ import java.time.LocalDate;
  * One day's logged facts, as the stats service reads them from the entries model (M4). Every value
  * is the effective one: overrides applied, excluded readings left out (FR-HIST-04).
  *
- * @param storedStatus the status on the day's own record, or null when it has none. The engine
- *     works out the status in effect (cut-off hour, auto-close)
+ * @param status the status in effect, or null when the source doesn't know it; the engine then works
+ *     it out from the cut-off hour (see {@link app.relentless.engine.DayRules})
  * @param entryCount food and activity entries on the day
  * @param nutrition totals of the day's food and drink, or null when none was logged
  * @param intakeMix the intake's kcal by provenance
@@ -21,7 +21,7 @@ import java.time.LocalDate;
  */
 public record DayRecord(
         LocalDate date,
-        DayStatus storedStatus,
+        DayStatus status,
         int entryCount,
         NutritionTotals nutrition,
         ProvenanceMix intakeMix,

@@ -6,8 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The stats service's read model of logged entries. The entries model (M4) implements it; until
- * then {@link NoEntries} stands in, so every figure is empty rather than wrong.
+ * The stats service's read model of logged entries: daily totals and measurement readings. {@link
+ * EntryTables} reads them from the entries model's tables (M4).
  *
  * <p>Implementations run inside the caller's transaction, which is already bound to the user for
  * row-level security.

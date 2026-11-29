@@ -84,6 +84,11 @@ relentless:
       max-failures-per-account: 5
       max-failures-per-address: 20
 
+  # The calculation engine's reading of logged activity (SPEC §5.5). Activity entries of these
+  # types, and any entry from a logged gym session, count towards workouts.count.
+  stats:
+    workout-activity-types: [gym, workout, strength, weights, run, cycle, swim, hiit, class, sport, rowing]
+
   profile-defaults:
     units: METRIC
     week-start: MONDAY

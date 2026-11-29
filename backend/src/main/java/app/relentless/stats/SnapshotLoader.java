@@ -11,7 +11,6 @@ import app.relentless.engine.Timeline;
 import app.relentless.stats.source.DailyEntries;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.MeasurementReading;
-import app.relentless.stats.source.NoEntries;
 import app.relentless.user.ProfileResponse;
 import app.relentless.user.ProfileService;
 import java.time.Clock;
@@ -25,7 +24,6 @@ import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,14 +34,14 @@ public class SnapshotLoader {
 
     static final String WEIGHT = "weight";
 
-    private final ObjectProvider<DailyEntries> entries;
+    private final DailyEntries entries;
     private final ProfileService profiles;
     private final EngineSettings engineSettings;
     private final EnergyModel model;
     private final Clock clock;
 
     SnapshotLoader(
-            ObjectProvider<DailyEntries> entries,
+            DailyEntries entries,
             ProfileService profiles,
             EngineSettings engineSettings,
             EnergyModel model,
@@ -68,8 +66,6 @@ public class SnapshotLoader {
      */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Snapshot load(UUID userId, Map<String, ?> changes) {
-        // M4 provides the real entries model; until then there's nothing to read.
-        DailyEntries entries = this.entries.getIfAvailable(NoEntries::new);
         EngineParams params = engineSettings.forUser(userId);
         if (changes != null && !changes.isEmpty()) {
             params = params.with(changes);
@@ -90,13 +86,11 @@ public class SnapshotLoader {
         if (earliest.isPresent()) {
             for (DayRecord record : entries.days(userId, earliest.get(), today)) {
                 records.put(record.date(), record);
-                DayStatus status = DayRules.effectiveStatus(
-                        record.date(),
-                        record.storedStatus(),
-                        record.entryCount() > 0,
-                        now,
-                        zone,
-                        params.dayCutoffHour());
+                // The entries model knows reopened days; otherwise the cut-off rule decides.
+                DayStatus status = record.status() != null
+                        ? record.status()
+                        : DayRules.effectiveStatus(
+                                record.date(), null, record.entryCount() > 0, now, zone, params.dayCutoffHour());
                 inputs.put(record.date(), toInput(record, status));
             }
             weight = entries.measurements(userId, WEIGHT, earliest.get(), today);

@@ -65,9 +65,9 @@ Another feature's entities can join the history by providing a `RevisionStore` b
 
 The engine never reads the database itself. `stats.SnapshotLoader` reads one user's data through interfaces in `stats.source`, works out each day's status (`engine.DayRules`), and runs `engine.EnergyModel` over the whole history. Nothing derived is stored, so a change to a setting, an entry or an override shows up everywhere straight away (FR-ENG-03).
 
-| Interface | Owner | Until it's on main |
+| Interface | Owner | Status |
 |---|---|---|
-| `DailyEntries`: day records, food and activity totals, measurements | Entries model (M4) | `NoEntries`: no data, so every figure is null with coverage 0 |
+| `DailyEntries`: day records, food and activity totals, measurements | Entries model (M4) | Done: `EntryTables` reads M4's tables, with M4's day statuses. Overrides (FR-HIST-04) apply once they're stored |
 | `MetricProvider`: heart rate, sleep, training volume | Device data (M5), training (M7) | Those metrics report `available: false` |
 | `DerivedTargets`: target lines and macro targets | Context (M3) | No targets |
 
