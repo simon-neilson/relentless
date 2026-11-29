@@ -13,6 +13,12 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/profile/` | Profile, opened from the avatar | §7.3 |
 | `lib/routing/` | Routes ([go_router](https://pub.dev/packages/go_router)) | §8.2 |
 | `lib/l10n/` | All the app's copy, in `app_en.arb` | FR-ACC-08 |
+| `lib/api/` | The API client generated from the backend's OpenAPI spec, with Dio, the token refresh and error handling | §8.2, §8.5 |
+| `lib/features/tour/` | The welcome tour. Steps for later milestones are switched off in `tour_steps.dart` | FR-ACC-08, FR-ACC-09 |
+| `lib/features/auth/` | Registration with an invite code, sign-in and sign-out, and the tokens in secure storage | FR-ACC-01, FR-ACC-02 |
+| `lib/features/consent/` | The four first-run consents | FR-ACC-03 |
+| `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
+| `lib/features/settings/` | Settings: the app lock, the tour again, sign out | FR-SET-01 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
 
@@ -23,6 +29,21 @@ You need Flutter 3.50 (stable) and the Android SDK. Plug in the phone with USB d
 ```bash
 flutter run
 ```
+
+The app talks to the deployed API on Cloud Run. To use a backend running on this Mac instead ([backend/README.md](../backend/README.md), on port 8081), from the Android emulator:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081
+```
+
+Debug builds allow plain HTTP to `10.0.2.2` and `localhost` only. Release builds are HTTPS only.
+
+## How it fits together
+
+- **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen. Screens never navigate after signing in or out: the redirect does it.
+- **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent with the API and wakes it from a cold start, all while the animation plays.
+- **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
+- **App lock.** It locks on a cold start, and when you come back after the timeout. The settings live on the server, with a copy on the phone so the lock works offline.
 
 ## Tests and checks
 
@@ -36,7 +57,7 @@ flutter test
 
 CI runs these, checks formatting and generated code, and builds a debug APK (`.github/workflows/ci.yml`, job `mobile`).
 
-- **Widget tests** sit next to what they test, under `test/`.
+- **Widget tests** sit under `test/`, mirroring `lib/`. Most start the whole app against `FakeBackend` (`test/helpers/`), an in-process stand-in for the API, so the real routing, interceptors and generated client run.
 - **Golden tests** in `test/goldens/` render whole screens with the real fonts, as a phone would. They're rendered and checked on Linux, as in CI; other platforms anti-alias text slightly differently, so a Mac skips them. When you change how a screen looks on purpose, CI's golden tests fail and the run keeps a `goldens` artifact with the diffs and a fresh set of images. Check the diffs, then copy the new images into `test/goldens/images/` and commit them:
 
   ```bash
@@ -49,7 +70,7 @@ CI runs these, checks formatting and generated code, and builds a debug APK (`.g
 
 ## Generated code
 
-Both are checked in, and CI fails if they're out of date.
+All three are checked in, and CI fails if they're out of date.
 
 - **Design tokens.** After changing `docs/design/tokens.json`:
 
@@ -60,6 +81,14 @@ Both are checked in, and CI fails if they're out of date.
   This writes `lib/theme/tokens.g.dart` and the Android colours in `android/app/src/main/res/values/tokens_colors.xml`, which the launcher icon and system splash use.
 
 - **Strings.** After changing `lib/l10n/app_en.arb`, run `flutter gen-l10n` (or any `flutter` command that builds).
+
+- **API client.** `lib/api/generated/` comes from the backend's committed spec, [`backend/openapi.json`](../backend/openapi.json), by [swagger_parser](https://pub.dev/packages/swagger_parser) (see `swagger_parser.yaml`). It's plain Dio calls and plain model classes, so there's no build_runner step. After the backend's API changes and its spec is updated:
+
+  ```bash
+  dart run swagger_parser
+  ```
+
+  The backend sends empty fields as `null`, but its spec doesn't mark them nullable. `NullFieldsInterceptor` drops the nulls so the generated models accept them.
 
 ## Fonts
 

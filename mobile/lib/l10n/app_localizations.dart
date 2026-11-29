@@ -196,12 +196,6 @@ abstract class AppLocalizations {
   /// **'Your coach'**
   String get profileYourCoach;
 
-  /// No description provided for @profileSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get profileSettings;
-
   /// No description provided for @profileDataPrivacy.
   ///
   /// In en, this message translates to:
@@ -213,6 +207,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Usage'**
   String get profileUsage;
+
+  /// No description provided for @errorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach Relentless. Check your connection and try again.'**
+  String get errorOffline;
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get errorUnexpected;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @tourSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get tourSkip;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tourNext;
+
+  /// No description provided for @tourBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get tourBack;
+
+  /// No description provided for @tourDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tourDone;
+
+  /// No description provided for @tourGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get tourGetStarted;
+
+  /// No description provided for @tourHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get tourHaveAccount;
+
+  /// No description provided for @tourSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get tourSignIn;
+
+  /// Screen-reader label for the tour dots.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {count}'**
+  String tourStepOf(int step, int count);
+
+  /// No description provided for @tourWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Relentless'**
+  String get tourWelcomeTitle;
+
+  /// No description provided for @tourWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal AI health coach. It keeps your numbers exact and coaches you the way you want to be coached.'**
+  String get tourWelcomeBody;
+
+  /// No description provided for @tourLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log it in seconds'**
+  String get tourLogTitle;
+
+  /// No description provided for @tourLogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Just say or type what you had, like \"two flat whites and a banana\". Or snap a photo of your meal or the label, or tap a favourite.'**
+  String get tourLogBody;
+
+  /// No description provided for @tourNeverBlankTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Never a blank day'**
+  String get tourNeverBlankTitle;
+
+  /// No description provided for @tourNeverBlankBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure of the details? The coach asks a quick question or makes a sensible estimate, and shows how sure it is. Missed a few days? Fill them in later.'**
+  String get tourNeverBlankBody;
+
+  /// No description provided for @tourTrainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Train to beat last time'**
+  String get tourTrainTitle;
+
+  /// No description provided for @tourTrainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every set sits next to last week\'s. Big + and − buttons, a rest timer that starts itself, and a bar that fills as you close in on last time\'s volume.'**
+  String get tourTrainBody;
+
+  /// No description provided for @tourWatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your watch does the rest'**
+  String get tourWatchTitle;
+
+  /// No description provided for @tourWatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Health Connect, and your steps, workouts, sleep and heart rate arrive on their own. If the watch missed something, just tell the coach.'**
+  String get tourWatchBody;
+
+  /// No description provided for @tourNumbersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers you can trust'**
+  String get tourNumbersTitle;
+
+  /// No description provided for @tourNumbersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app does the maths, not the AI. Trend weight, energy balance and your daily burn come from tested formulas. Tap any number to see how it was worked out.'**
+  String get tourNumbersBody;
+
+  /// No description provided for @tourCoachTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A coach built around you'**
+  String get tourCoachTitle;
+
+  /// No description provided for @tourCoachBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell it your goals, your health, your training rules and how blunt you like it. You get a morning briefing, session reviews and a weekly review, on your terms.'**
+  String get tourCoachBody;
+
+  /// No description provided for @tourPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data stays yours'**
+  String get tourPrivacyTitle;
+
+  /// No description provided for @tourPrivacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree.'**
+  String get tourPrivacyBody;
+
+  /// No description provided for @fieldEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get fieldEmail;
+
+  /// No description provided for @fieldPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get fieldPassword;
+
+  /// No description provided for @fieldInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get fieldInviteCode;
+
+  /// No description provided for @fieldPreferredName.
+  ///
+  /// In en, this message translates to:
+  /// **'What should your coach call you?'**
+  String get fieldPreferredName;
+
+  /// No description provided for @fieldOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get fieldOptional;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'12 to 128 characters'**
+  String get passwordHint;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @validationEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address'**
+  String get validationEmail;
+
+  /// No description provided for @validationPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get validationPassword;
+
+  /// No description provided for @validationPasswordLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 12 to 128 characters'**
+  String get validationPasswordLength;
+
+  /// No description provided for @validationInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your invite code'**
+  String get validationInviteCode;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get signInTitle;
+
+  /// No description provided for @signInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInButton;
+
+  /// No description provided for @signInCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New here? Create an account'**
+  String get signInCreateAccount;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get registerTitle;
+
+  /// No description provided for @registerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless is invite-only for now. Enter the code you were given.'**
+  String get registerIntro;
+
+  /// No description provided for @registerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get registerButton;
+
+  /// No description provided for @registerHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get registerHaveAccount;
+
+  /// Shown under the form. The timezone is an IANA name such as Australia/Sydney.
+  ///
+  /// In en, this message translates to:
+  /// **'Timezone: {timezone}'**
+  String registerTimezone(String timezone);
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before we start'**
+  String get consentTitle;
+
+  /// No description provided for @consentIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless needs your agreement to these four things. Nothing about your health is stored until you agree.'**
+  String get consentIntro;
+
+  /// No description provided for @consentTermsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get consentTermsTitle;
+
+  /// No description provided for @consentTermsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How Relentless works and the rules for using it. It\'s a coach, not a doctor: it never diagnoses or changes medication, and it defers to your clinicians.'**
+  String get consentTermsBody;
+
+  /// No description provided for @consentPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy notice'**
+  String get consentPrivacyTitle;
+
+  /// No description provided for @consentPrivacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s collected and why, where it\'s kept, who processes it, and your right to export or delete it at any time.'**
+  String get consentPrivacyBody;
+
+  /// No description provided for @consentHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store my health information'**
+  String get consentHealthTitle;
+
+  /// No description provided for @consentHealthBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your food, training, body measurements and watch data, encrypted and kept for you alone. Never sold or used for ads.'**
+  String get consentHealthBody;
+
+  /// No description provided for @consentAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use AI coaching from Anthropic'**
+  String get consentAiTitle;
+
+  /// No description provided for @consentAiBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To coach you, Relentless sends what each task needs to Claude, Anthropic\'s AI. Anthropic processes it outside Australia, in the United States.'**
+  String get consentAiBody;
+
+  /// No description provided for @consentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String consentVersion(int version);
+
+  /// No description provided for @consentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get consentAgree;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @lockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless is locked'**
+  String get lockTitle;
+
+  /// No description provided for @lockUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get lockUnlock;
+
+  /// Shown in the system fingerprint or face prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Relentless'**
+  String get lockReason;
+
+  /// No description provided for @lockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t confirm it\'s you. Try again.'**
+  String get lockFailed;
+
+  /// No description provided for @profileSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get profileSettingsTitle;
+
+  /// No description provided for @settingsAppLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get settingsAppLock;
+
+  /// No description provided for @settingsAppLockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint, face or screen lock when you come back to Relentless.'**
+  String get settingsAppLockBody;
+
+  /// No description provided for @settingsAppLockUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a fingerprint, face or screen lock on your phone to use app lock.'**
+  String get settingsAppLockUnavailable;
+
+  /// No description provided for @settingsLockAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock after'**
+  String get settingsLockAfter;
+
+  /// No description provided for @lockAfterImmediately.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediately'**
+  String get lockAfterImmediately;
+
+  /// No description provided for @lockAfterMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String lockAfterMinutes(int minutes);
+
+  /// No description provided for @settingsTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the tour again'**
+  String get settingsTour;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurity;
 }
 
 class _AppLocalizationsDelegate

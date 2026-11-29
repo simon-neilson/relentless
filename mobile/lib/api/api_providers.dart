@@ -1,0 +1,57 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../features/auth/session.dart';
+import '../features/auth/token_store.dart';
+import 'api_config.dart';
+import 'auth_interceptor.dart';
+import 'generated/relentless_api.dart';
+import 'null_fields_interceptor.dart';
+
+final tokenStoreProvider = Provider<TokenStore>(
+  (ref) => TokenStore(const FlutterSecureStorage()),
+);
+
+/// The one Dio instance every API call goes through.
+final dioProvider = Provider<Dio>((ref) {
+  final dio = buildDio(
+    tokens: ref.watch(tokenStoreProvider),
+    onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
+  );
+  ref.onDispose(dio.close);
+  return dio;
+});
+
+/// Sets up Dio for the API. Tests pass a fake [adapter] in place of the network.
+Dio buildDio({
+  required TokenStore tokens,
+  required void Function() onSessionEnded,
+  HttpClientAdapter? adapter,
+}) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: ApiConfig.baseUrl,
+      connectTimeout: ApiConfig.connectTimeout,
+      receiveTimeout: ApiConfig.receiveTimeout,
+    ),
+  );
+  if (adapter != null) dio.httpClientAdapter = adapter;
+  dio.interceptors.addAll([
+    NullFieldsInterceptor(),
+    AuthInterceptor(dio: dio, tokens: tokens, onSessionEnded: onSessionEnded),
+  ]);
+  return dio;
+}
+
+/// The generated API client (SPEC §8.2), one property per area: `auth`, `me`,
+/// `consents`, `settings` and `privacy`.
+final apiProvider = Provider<RelentlessApi>(
+  (ref) => RelentlessApi(ref.watch(dioProvider)),
+);
+
+/// Pokes the API so a scaled-to-zero service starts while the splash plays
+/// (NFR-UX-07). Nothing waits for the answer.
+void wakeApi(Dio dio) {
+  dio.get<void>('/actuator/health').ignore();
+}

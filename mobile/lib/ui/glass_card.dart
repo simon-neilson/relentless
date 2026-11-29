@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.g.dart';
 
@@ -41,7 +41,11 @@ class GlassCard extends StatelessWidget {
               width: TokenColors.borderGlassWidth,
             ),
           ),
-          child: Padding(padding: padding, child: child),
+          // Lets list tiles and buttons inside draw their ink on the glass.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );

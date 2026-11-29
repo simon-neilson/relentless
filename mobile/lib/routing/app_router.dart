@@ -2,26 +2,62 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/register_screen.dart';
+import '../features/auth/session.dart';
+import '../features/auth/sign_in_screen.dart';
+import '../features/consent/consent_screen.dart';
+import '../features/consent/consents_complete.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
+import '../features/tour/tour_screen.dart';
+import '../features/tour/tour_seen.dart';
 import '../theme/tokens.g.dart';
 import 'app_routes.dart';
 
-/// The app's routes (SPEC §7.3): the splash, then the five tabs, with Profile
-/// opening over them.
+/// The app's routes (SPEC §7.3, §7.4): the splash, onboarding, then the five
+/// tabs, with Profile and Settings opening over them.
+///
+/// [_redirect] keeps people where they belong as their session and onboarding
+/// change, so screens never decide where to go after signing in or out.
 final routerProvider = Provider<GoRouter>((ref) {
+  final changes = ValueNotifier(0);
+  void changed(Object? _, Object? _) => changes.value++;
+  ref
+    ..listen(sessionProvider, changed)
+    ..listen(consentsCompleteProvider, changed)
+    ..listen(tourSeenProvider, changed);
+
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
+    refreshListenable: changes,
+    redirect: (_, state) => _redirect(ref, state.matchedLocation),
     routes: [
       GoRoute(
         path: AppRoutes.splash,
         pageBuilder: (_, _) => const NoTransitionPage(child: SplashScreen()),
       ),
+      GoRoute(
+        path: AppRoutes.welcome,
+        // The splash fades into the tour without a cut.
+        pageBuilder: (_, state) => _fadeIn(state, const TourScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.signIn,
+        pageBuilder: (_, state) => _fadeIn(state, const SignInScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        pageBuilder: (_, state) => _fadeIn(state, const RegisterScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.consent,
+        pageBuilder: (_, state) => _fadeIn(state, const ConsentScreen()),
+      ),
       StatefulShellRoute.indexedStack(
-        // The app fades in over the end of the splash.
         pageBuilder: (_, state, shell) =>
             _fadeIn(state, AppShell(shell: shell)),
         branches: [
@@ -40,11 +76,47 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.profile,
         builder: (_, _) => const ProfileScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.tour,
+        builder: (_, _) => const TourScreen(replay: true),
+      ),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    router.dispose();
+    changes.dispose();
+  });
   return router;
 });
+
+/// Where someone at [location] should be instead, if anywhere.
+///
+/// - Signed out: only the tour, sign-in and registration. The tour comes first
+///   on a phone that hasn't seen it (FR-ACC-08).
+/// - Signed in without every consent: only the consent screen (FR-ACC-03).
+/// - Otherwise: anywhere but onboarding.
+String? _redirect(Ref ref, String location) {
+  if (location == AppRoutes.splash) return null;
+
+  final signedIn = ref.read(sessionProvider) == SessionStatus.signedIn;
+  if (!signedIn) {
+    if (AppRoutes.signedOut.contains(location)) return null;
+    return ref.read(tourSeenProvider) ? AppRoutes.signIn : AppRoutes.welcome;
+  }
+
+  if (!ref.read(consentsCompleteProvider)) {
+    return location == AppRoutes.consent ? null : AppRoutes.consent;
+  }
+
+  if (AppRoutes.signedOut.contains(location) || location == AppRoutes.consent) {
+    return AppRoutes.today;
+  }
+  return null;
+}
 
 Page<void> _fadeIn(GoRouterState state, Widget child) => CustomTransitionPage(
   key: state.pageKey,

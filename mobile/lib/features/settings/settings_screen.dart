@@ -1,0 +1,194 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/screen_background.dart';
+import '../../ui/section_label.dart';
+import '../auth/session.dart';
+import '../lock/app_lock_settings.dart';
+import '../lock/device_auth.dart';
+
+/// Whether the phone can check a fingerprint, face or screen lock at all.
+final _canLockProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(deviceAuthProvider).isAvailable(),
+);
+
+/// Settings (FR-SET-01). For now: the app lock, the tour replay and signing out.
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  /// The choices for the lock timeout, in minutes, within the setting's 0–60.
+  static const _lockAfterChoices = [0, 1, 5, 15, 30, 60];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final lock = ref.watch(appLockSettingsProvider);
+    final canLock = ref.watch(_canLockProvider).value ?? true;
+
+    return ScreenBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: context.pop,
+          ),
+          title: Text(l10n.profileSettingsTitle),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            TokenLayout.screenPaddingX,
+            TokenSpace.s8,
+            TokenLayout.screenPaddingX,
+            TokenSpace.s24,
+          ),
+          children: [
+            SectionLabel(l10n.settingsSecurity),
+            const SizedBox(height: TokenSpace.s8),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    value: lock.enabled && canLock,
+                    onChanged: canLock
+                        ? (on) => _setLockEnabled(context, ref, on)
+                        : null,
+                    secondary: const Icon(LucideIcons.fingerprint),
+                    title: Text(l10n.settingsAppLock),
+                    subtitle: Text(
+                      canLock
+                          ? l10n.settingsAppLockBody
+                          : l10n.settingsAppLockUnavailable,
+                    ),
+                  ),
+                  if (lock.enabled && canLock) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(LucideIcons.timer),
+                      title: Text(l10n.settingsLockAfter),
+                      trailing: Text(
+                        _lockAfterLabel(l10n, lock.timeoutMinutes),
+                        style: TokenText.bodyS.copyWith(
+                          color: TokenColors.accentLight,
+                        ),
+                      ),
+                      onTap: () =>
+                          _chooseLockAfter(context, ref, lock.timeoutMinutes),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s24),
+            SectionLabel(l10n.settingsAccount),
+            const SizedBox(height: TokenSpace.s8),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(LucideIcons.map),
+                    title: Text(l10n.settingsTour),
+                    onTap: () => context.push(AppRoutes.tour),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(LucideIcons.logOut),
+                    title: Text(l10n.signOut),
+                    onTap: () => ref.read(sessionProvider.notifier).signOut(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _lockAfterLabel(AppLocalizations l10n, int minutes) =>
+      minutes == 0 ? l10n.lockAfterImmediately : l10n.lockAfterMinutes(minutes);
+
+  Future<void> _setLockEnabled(
+    BuildContext context,
+    WidgetRef ref,
+    bool enabled,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    // Turning the lock off needs the same check as unlocking.
+    if (!enabled) {
+      final confirmed = await ref
+          .read(deviceAuthProvider)
+          .authenticate(l10n.lockReason);
+      if (!confirmed) return;
+    }
+    if (!context.mounted) return;
+    await _save(
+      context,
+      () => ref.read(appLockSettingsProvider.notifier).update(enabled: enabled),
+    );
+  }
+
+  Future<void> _chooseLockAfter(
+    BuildContext context,
+    WidgetRef ref,
+    int current,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        // Scrolls when the text is large.
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final minutes in _lockAfterChoices)
+              ListTile(
+                title: Text(_lockAfterLabel(l10n, minutes)),
+                trailing: minutes == current
+                    ? const Icon(
+                        LucideIcons.check,
+                        color: TokenColors.accentLight,
+                      )
+                    : null,
+                selected: minutes == current,
+                onTap: () => Navigator.of(context).pop(minutes),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || chosen == current || !context.mounted) return;
+    await _save(
+      context,
+      () => ref
+          .read(appLockSettingsProvider.notifier)
+          .update(timeoutMinutes: chosen),
+    );
+  }
+
+  Future<void> _save(
+    BuildContext context,
+    Future<void> Function() change,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await change();
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+}
