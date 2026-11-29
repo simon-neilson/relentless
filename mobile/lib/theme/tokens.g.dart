@@ -276,9 +276,6 @@ abstract final class TokenSplash {
   static const Duration ringDrawStart = Duration(milliseconds: 150);
   static const Duration ringDrawDuration = Duration(milliseconds: 1300);
   static const double ringDrawEndFraction = 0.83;
-  static const Duration markRiseStart = Duration(milliseconds: 100);
-  static const Duration markRiseDuration = Duration(milliseconds: 600);
-  static const double markRiseOffsetPx = 10;
   static const Duration wordmarkRiseStart = Duration(milliseconds: 550);
   static const Duration wordmarkRiseDuration = Duration(milliseconds: 700);
   static const double wordmarkRiseOffsetPx = 10;

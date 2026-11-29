@@ -3,14 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../theme/tokens.g.dart';
+import 'brand_geometry.dart';
 import 'gradient_text.dart';
 
-/// The Relentless mark: two rising chevrons, lit by the brand gradient from
-/// blue at the bottom to white at the top.
+/// The Relentless mark: a monoline R, lit by the brand gradient from blue at
+/// the baseline to white at the top.
 ///
-/// A placeholder until the app icon is designed (DESIGN.md §8). The launcher
-/// icon (`android/app/src/main/res/drawable/ic_launcher_foreground.xml`) draws
-/// the same shapes.
+/// It sits inside [BrandRing] on the splash, and the two together are the app
+/// icon (DESIGN.md §9). The shape comes from [BrandGeometry], which the icon
+/// generator (`tool/generate_icons.dart`) draws from too.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 56});
 
@@ -18,29 +19,23 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: Size.square(size), painter: _ChevronsPainter());
+    return CustomPaint(size: Size.square(size), painter: _MarkPainter());
   }
 }
 
-class _ChevronsPainter extends CustomPainter {
-  // In a unit square. The launcher icon uses the same points.
-  static const _upper = [
-    Offset(0.22, 0.50),
-    Offset(0.50, 0.24),
-    Offset(0.78, 0.50),
-  ];
-  static const _lower = [
-    Offset(0.22, 0.76),
-    Offset(0.50, 0.50),
-    Offset(0.78, 0.76),
-  ];
-  static const _strokeFraction = 0.13;
-
+class _MarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
+    final unit = size.width;
+    final ink = Rect.fromLTRB(
+      0,
+      BrandGeometry.markInkTop * unit,
+      unit,
+      BrandGeometry.markInkBottom * unit,
+    );
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * _strokeFraction
+      ..strokeWidth = BrandGeometry.markStroke * unit
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..shader = const LinearGradient(
@@ -48,20 +43,30 @@ class _ChevronsPainter extends CustomPainter {
         end: Alignment.topCenter,
         colors: TokenGradients.brandColors,
         stops: TokenGradients.brandStops,
-      ).createShader(Offset.zero & size);
+      ).createShader(ink);
 
-    for (final points in [_upper, _lower]) {
-      final path = Path()
-        ..moveTo(points[0].dx * size.width, points[0].dy * size.height);
-      for (final point in points.skip(1)) {
-        path.lineTo(point.dx * size.width, point.dy * size.height);
-      }
-      canvas.drawPath(path, paint);
-    }
+    const stem = BrandGeometry.markStemX;
+    const top = BrandGeometry.markTop;
+    const waist = BrandGeometry.markWaist;
+    const bottom = BrandGeometry.markBottom;
+    const turn = BrandGeometry.markBowlTurnX;
+    // Up the stem, round the bowl and back to the stem, then the leg.
+    final path = Path()
+      ..moveTo(stem * unit, bottom * unit)
+      ..lineTo(stem * unit, top * unit)
+      ..lineTo(turn * unit, top * unit)
+      ..arcToPoint(
+        Offset(turn * unit, waist * unit),
+        radius: const Radius.circular(BrandGeometry.markBowlRadius) * unit,
+      )
+      ..lineTo(stem * unit, waist * unit)
+      ..moveTo(BrandGeometry.markLegStartX * unit, waist * unit)
+      ..lineTo(BrandGeometry.markLegEndX * unit, bottom * unit);
+    canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(_ChevronsPainter oldDelegate) => false;
+  bool shouldRepaint(_MarkPainter oldDelegate) => false;
 }
 
 /// The brand ring: a gradient arc over a faint track, starting at the top and
