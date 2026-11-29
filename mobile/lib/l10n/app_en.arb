@@ -1026,5 +1026,9 @@
   "workingDayNothing": "Nothing logged",
   "@workingDayNothing": {
     "description": "A day with nothing logged."
+  },
+  "newLowMarked": "○ latest new low",
+  "@newLowMarked": {
+    "description": "Explains the ring around the latest new low on the chart (FR-TRD-04)."
   }
 }

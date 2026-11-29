@@ -5,6 +5,8 @@ import 'package:relentless/features/lock/lock_screen.dart';
 import 'package:relentless/features/settings/settings_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/features/shell/placeholder_tab.dart';
+import 'package:relentless/features/today/today_screen.dart';
+import 'package:relentless/features/trends/trends_screen.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -16,10 +18,20 @@ const evening = 9102;
 
 void main() {
   /// The tab on screen.
-  AppTab currentTab(WidgetTester tester) => tester
-      .widgetList<PlaceholderTab>(find.byType(PlaceholderTab).hitTestable())
-      .single
-      .tab;
+  /// The tab on screen. Today and Trends are real screens (M6); the rest
+  /// are still placeholders.
+  AppTab currentTab(WidgetTester tester) {
+    if (find.byType(TodayScreen).hitTestable().evaluate().isNotEmpty) {
+      return AppTab.today;
+    }
+    if (find.byType(TrendsScreen).hitTestable().evaluate().isNotEmpty) {
+      return AppTab.trends;
+    }
+    return tester
+        .widgetList<PlaceholderTab>(find.byType(PlaceholderTab).hitTestable())
+        .single
+        .tab;
+  }
 
   Future<void> openSettings(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Profile'));

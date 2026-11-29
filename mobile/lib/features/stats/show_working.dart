@@ -52,8 +52,11 @@ final explanationProvider = FutureProvider.autoDispose
 Future<void> showWorking(BuildContext context, WorkingQuery query) {
   return showModalBottomSheet<void>(
     context: context,
+    // Over the bottom bar, not under it.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
     backgroundColor: TokenColors.bgBase,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
@@ -88,22 +91,11 @@ class WorkingPanel extends ConsumerWidget {
       controller: controller,
       padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
-        TokenSpace.s12,
+        0,
         TokenLayout.screenPaddingX,
         TokenSpace.s28,
       ),
       children: [
-        Center(
-          child: Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: TokenColors.surfaceTrack,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s16),
         SectionLabel(l10n.workingTitle),
         const SizedBox(height: TokenSpace.s8),
         ...switch (explanation) {

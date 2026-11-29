@@ -2470,6 +2470,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing logged'**
   String get workingDayNothing;
+
+  /// Explains the ring around the latest new low on the chart (FR-TRD-04).
+  ///
+  /// In en, this message translates to:
+  /// **'○ latest new low'**
+  String get newLowMarked;
 }
 
 class _AppLocalizationsDelegate

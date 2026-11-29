@@ -480,13 +480,6 @@ class BodyEnergyPainter extends CustomPainter {
             ..strokeWidth = 1.5
             ..color = TokenColors.accentLight,
         );
-        _text(
-          canvas,
-          labels.newLow,
-          p.translate(0, 14),
-          align: _Align.center,
-          size: 9.5,
-        );
         return;
       }
     }

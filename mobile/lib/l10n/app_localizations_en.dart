@@ -1359,4 +1359,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workingDayNothing => 'Nothing logged';
+
+  @override
+  String get newLowMarked => '○ latest new low';
 }

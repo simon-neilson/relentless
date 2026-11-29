@@ -252,6 +252,7 @@ class _ChartCard extends StatelessWidget {
                 ),
                 l10n.shadedNotLogged,
                 if (hasReconstructed) l10n.reconstructedMarked,
+                l10n.newLowMarked,
                 l10n.pinchToZoom,
               ].join(' · '),
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
@@ -293,86 +294,92 @@ class _Headlines extends StatelessWidget {
     final lowConfidence = last?.bmrLowConfidence ?? false;
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _Headline(
-                label: l10n.weightTrend,
-                value: StatsFormat.oneDp(summary?.weightTrend),
-                unit: l10n.kg,
-                change: summary?.weightChange == null
-                    ? null
-                    : l10n.changeSince(
-                        StatsFormat.change(summary!.weightChange),
-                        from ?? '',
-                      ),
-                onTap: summary?.weightTrend == null
-                    ? null
-                    : () => showWorking(
-                        context,
-                        workingFor('weight.trend', on: end),
-                      ),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Headline(
+                  label: l10n.weightTrend,
+                  value: StatsFormat.oneDp(summary?.weightTrend),
+                  unit: l10n.kg,
+                  change: summary?.weightChange == null
+                      ? null
+                      : l10n.changeSince(
+                          StatsFormat.change(summary!.weightChange),
+                          from ?? '',
+                        ),
+                  onTap: summary?.weightTrend == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('weight.trend', on: end),
+                        ),
+                ),
               ),
-            ),
-            const SizedBox(width: TokenSpace.s10),
-            Expanded(
-              child: _Headline(
-                label: l10n.waistTrend,
-                value: StatsFormat.oneDp(summary?.waistTrend),
-                unit: l10n.cm,
-                change: summary?.waistChange == null
-                    ? null
-                    : l10n.changeSince(
-                        StatsFormat.change(summary!.waistChange),
-                        from ?? '',
-                      ),
-                onTap: summary?.waistTrend == null
-                    ? null
-                    : () => showWorking(
-                        context,
-                        workingFor('measurement.waist.trend', on: end),
-                      ),
+              const SizedBox(width: TokenSpace.s10),
+              Expanded(
+                child: _Headline(
+                  label: l10n.waistTrend,
+                  value: StatsFormat.oneDp(summary?.waistTrend),
+                  unit: l10n.cm,
+                  change: summary?.waistChange == null
+                      ? null
+                      : l10n.changeSince(
+                          StatsFormat.change(summary!.waistChange),
+                          from ?? '',
+                        ),
+                  onTap: summary?.waistTrend == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('measurement.waist.trend', on: end),
+                        ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: TokenSpace.s10),
-        Row(
-          children: [
-            Expanded(
-              child: _Headline(
-                label: l10n.smoothedDeficit,
-                value: StatsFormat.whole(summary?.balanceSmoothed),
-                unit: l10n.kcal,
-                onTap: summary?.balanceSmoothed == null
-                    ? null
-                    : () => showWorking(
-                        context,
-                        workingFor('energy.balanceSmoothed', on: end),
-                      ),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Headline(
+                  label: l10n.smoothedDeficit,
+                  value: StatsFormat.whole(summary?.balanceSmoothed),
+                  unit: l10n.kcal,
+                  onTap: summary?.balanceSmoothed == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('energy.balanceSmoothed', on: end),
+                        ),
+                ),
               ),
-            ),
-            const SizedBox(width: TokenSpace.s10),
-            Expanded(
-              child: _Headline(
-                label: l10n.estimatedBmrShort,
-                value: StatsFormat.whole(summary?.bmr),
-                unit: l10n.kcal,
-                note: lowConfidence
-                    ? l10n.bmrLowConfidence
-                    : leaning
-                    ? l10n.bmrLeaningOnStart
-                    : null,
-                warning: lowConfidence,
-                onTap: summary?.bmr == null
-                    ? null
-                    : () => showWorking(
-                        context,
-                        workingFor('bmr.estimate', on: end),
-                      ),
+              const SizedBox(width: TokenSpace.s10),
+              Expanded(
+                child: _Headline(
+                  label: l10n.estimatedBmrShort,
+                  value: StatsFormat.whole(summary?.bmr),
+                  unit: l10n.kcal,
+                  note: lowConfidence
+                      ? l10n.bmrLowConfidence
+                      : leaning
+                      ? l10n.bmrLeaningOnStart
+                      : null,
+                  warning: lowConfidence,
+                  onTap: summary?.bmr == null
+                      ? null
+                      : () => showWorking(
+                          context,
+                          workingFor('bmr.estimate', on: end),
+                        ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
