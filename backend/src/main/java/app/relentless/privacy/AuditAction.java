@@ -1,6 +1,9 @@
 package app.relentless.privacy;
 
-/** The audited events (SPEC §9.3: auth, consent changes, exports, deletions and admin actions). */
+/**
+ * The audited events (SPEC §9.3: auth, consent changes, exports, deletions and admin actions), plus
+ * changes to context and reads of the sensitive health class (§9.2).
+ */
 public enum AuditAction {
     AUTH_REGISTERED,
     AUTH_LOGGED_IN,
@@ -11,5 +14,11 @@ public enum AuditAction {
     CONSENT_GRANTED,
     CONSENT_WITHDRAWN,
     EXPORT_CREATED,
-    ACCOUNT_DELETED
+    ACCOUNT_DELETED,
+    CONTEXT_SECTION_CREATED,
+    CONTEXT_SECTION_UPDATED,
+    CONTEXT_SECTION_RESTORED,
+    CONTEXT_SECTION_DELETED,
+    /** A section of the sensitive health class was decrypted and returned (SPEC §9.2). */
+    SENSITIVE_CONTEXT_READ
 }

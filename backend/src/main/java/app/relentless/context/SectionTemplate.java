@@ -8,5 +8,6 @@ import java.util.List;
  * @param type the stable key, for example {@code health_medical}
  * @param covers a one-line hint of what belongs in the section
  * @param tasks the AI tasks that receive the section by default (FR-CTX-05)
+ * @param sensitive the section's text is stored with field-level encryption (SPEC §9.2)
  */
-public record SectionTemplate(String type, String title, String covers, List<String> tasks) {}
+public record SectionTemplate(String type, String title, String covers, List<String> tasks, boolean sensitive) {}

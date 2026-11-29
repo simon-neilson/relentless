@@ -24,15 +24,12 @@
         <Bug pattern="URF_UNREAD_FIELD"/>
     </Match>
     <!--
-      Rows that are inserted with SQL ("insert ... on conflict do nothing", so two first requests
-      can't collide) and loaded by Hibernate, which sets fields by reflection. No Java code writes
-      these fields: the section's two dates until the editor arrives, and the data key ever.
+      A data key row is inserted with SQL ("insert ... on conflict do nothing", so two first uses
+      can't collide) and loaded by Hibernate, which sets fields by reflection. No Java code ever
+      writes these fields.
     -->
     <Match>
-        <Or>
-            <Class name="app.relentless.context.ContextSection"/>
-            <Class name="app.relentless.common.crypto.UserDataKey"/>
-        </Or>
+        <Class name="app.relentless.common.crypto.UserDataKey"/>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
 </FindBugsFilter>

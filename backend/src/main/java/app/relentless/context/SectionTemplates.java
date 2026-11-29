@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
@@ -28,6 +29,7 @@ public final class SectionTemplates {
     private static final Pattern TYPE = Pattern.compile("[a-z][a-z0-9_]{0,39}");
 
     private final Map<String, SectionTemplate> byType;
+    private final List<String> tasks;
 
     public SectionTemplates() {
         this(new ClassPathResource(RESOURCE));
@@ -43,6 +45,12 @@ public final class SectionTemplates {
             }
         }
         this.byType = templates;
+        this.tasks = List.copyOf(file.tasks());
+    }
+
+    /** The key of every AI task a section can feed (SPEC §6.2). */
+    public List<String> tasks() {
+        return tasks;
     }
 
     /** Every default type, in the order sections are shown. */
@@ -56,7 +64,11 @@ public final class SectionTemplates {
 
     private static TemplatesFile read(Resource resource) {
         try (InputStream in = resource.getInputStream()) {
-            return YAMLMapper.builder().build().readValue(in, TemplatesFile.class);
+            return YAMLMapper.builder()
+                    // `sensitive` is false when left out.
+                    .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                    .build()
+                    .readValue(in, TemplatesFile.class);
         } catch (IOException e) {
             throw new UncheckedIOException("Can't read " + RESOURCE, e);
         }
