@@ -192,30 +192,6 @@
         ],
         "type": "object"
       },
-      "ApplyRequest": {
-        "properties": {
-          "activate": {
-            "type": "boolean"
-          },
-          "bodyMd": {
-            "maxLength": 20000,
-            "minLength": 0,
-            "type": "string"
-          },
-          "mode": {
-            "enum": [
-              "APPEND",
-              "REPLACE"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "bodyMd",
-          "mode"
-        ],
-        "type": "object"
-      },
       "ApplyResult": {
         "properties": {
           "changes": {
@@ -263,6 +239,37 @@
         "required": [
           "bodyMd"
         ],
+        "type": "object"
+      },
+      "BudgetStatus": {
+        "properties": {
+          "limitAud": {
+            "type": "number"
+          },
+          "monthStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "percentUsed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "resetsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "spentAud": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "OK",
+              "WARNING",
+              "PAUSED"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ChangeResult": {
@@ -2159,69 +2166,6 @@
         ],
         "type": "object"
       },
-      "ProposalView": {
-        "properties": {
-          "bodyMd": {
-            "type": "string"
-          },
-          "decision": {
-            "enum": [
-              "PENDING",
-              "APPLIED",
-              "DISMISSED"
-            ],
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ProposedItem"
-            },
-            "type": "array"
-          },
-          "position": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "sectionHasText": {
-            "type": "boolean"
-          },
-          "sectionId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "sectionTitle": {
-            "type": "string"
-          },
-          "sectionType": {
-            "type": "string"
-          },
-          "summary": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ProposedItem": {
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "NOT_COVERED",
-              "COVERED",
-              "PARTIAL",
-              "SKIPPED",
-              "NOT_RELEVANT"
-            ],
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "QuestionView": {
         "properties": {
           "fields": {
@@ -2966,6 +2910,37 @@
         },
         "type": "object"
       },
+      "TaskSpend": {
+        "properties": {
+          "averageLatencyMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "costAud": {
+            "type": "number"
+          },
+          "escalationRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "escalations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "estimatesReused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "task": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TokenResponse": {
         "properties": {
           "accessToken": {
@@ -3252,71 +3227,22 @@
         },
         "type": "object"
       },
-      "UploadRequest": {
+      "UsageResponse": {
         "properties": {
-          "contentBase64": {
-            "maxLength": 14000000,
-            "minLength": 0,
+          "budget": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "month": {
             "type": "string"
           },
-          "fileName": {
-            "maxLength": 200,
-            "minLength": 0,
-            "type": "string"
-          },
-          "mediaType": {
-            "maxLength": 120,
-            "minLength": 0,
-            "type": "string"
-          },
-          "text": {
-            "maxLength": 100000,
-            "minLength": 0,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "UploadView": {
-        "properties": {
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "fileName": {
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "proposals": {
+          "tasks": {
             "items": {
-              "$ref": "#/components/schemas/ProposalView"
+              "$ref": "#/components/schemas/TaskSpend"
             },
             "type": "array"
           },
-          "status": {
-            "enum": [
-              "REVIEW",
-              "DONE",
-              "DISCARDED"
-            ],
-            "type": "string"
-          },
-          "unmapped": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "UploadsResponse": {
-        "properties": {
-          "uploads": {
-            "items": {
-              "$ref": "#/components/schemas/UploadView"
-            },
-            "type": "array"
+          "totalCostAud": {
+            "type": "number"
           }
         },
         "type": "object"
@@ -4512,205 +4438,6 @@
         ]
       }
     },
-    "/api/v1/context/uploads": {
-      "get": {
-        "operationId": "getOpenUploads",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Uploads waiting for review",
-        "tags": [
-          "Uploads"
-        ]
-      },
-      "post": {
-        "description": "PDF, Word (.docx), Markdown or plain text, up to 10 MB, or pasted text. The coach sorts it into your sections as proposals to review; nothing changes in a section until you accept one. The upload itself isn't kept. Takes up to a minute.",
-        "operationId": "createUpload",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UploadRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadView"
-                }
-              }
-            },
-            "description": "Created"
-          }
-        },
-        "summary": "Upload a document or paste text",
-        "tags": [
-          "Uploads"
-        ]
-      }
-    },
-    "/api/v1/context/uploads/{id}": {
-      "delete": {
-        "operationId": "discardUpload",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          }
-        },
-        "summary": "Throw an upload's proposals away",
-        "tags": [
-          "Uploads"
-        ]
-      },
-      "get": {
-        "operationId": "getUpload",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadView"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "An upload and its proposals",
-        "tags": [
-          "Uploads"
-        ]
-      }
-    },
-    "/api/v1/context/uploads/{id}/proposals/{position}/apply": {
-      "post": {
-        "description": "As you've edited it, added after the section's text or replacing it, as a new version. The checklist items it covers are marked.",
-        "operationId": "applyUploadProposal",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "position",
-            "required": true,
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplyRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadView"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Accept a proposal into its section",
-        "tags": [
-          "Uploads"
-        ]
-      }
-    },
-    "/api/v1/context/uploads/{id}/proposals/{position}/dismiss": {
-      "post": {
-        "operationId": "dismissUploadProposal",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "position",
-            "required": true,
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadView"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Leave a proposal out",
-        "tags": [
-          "Uploads"
-        ]
-      }
-    },
     "/api/v1/days": {
       "get": {
         "operationId": "getDays",
@@ -5838,6 +5565,39 @@
           "Settings"
         ]
       }
+    },
+    "/api/v1/usage": {
+      "get": {
+        "description": "Calls, average latency, estimated cost, escalations and reused estimates for each task, plus where this month's budget stands.",
+        "operationId": "getUsage",
+        "parameters": [
+          {
+            "description": "The month as yyyy-MM, in your timezone; this month if left out",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A month of AI use, by task",
+        "tags": [
+          "Usage"
+        ]
+      }
     }
   },
   "security": [
@@ -5905,8 +5665,8 @@
       "name": "Targets"
     },
     {
-      "description": "Documents and pasted text sorted into your sections (FR-INT-07)",
-      "name": "Uploads"
+      "description": "AI spend by task, and the monthly budget (FR-SET-04, FR-AI-05)",
+      "name": "Usage"
     }
   ]
 }
