@@ -1,0 +1,170 @@
+# Integration pass
+
+M3–M9 were built in parallel, each coding against stubs for the other milestones' pieces. Every seam
+is tagged `INTEGRATION(Mx)` in the code and listed under "Seams left" in the milestone roll-up PRs
+(#89 M4, #93 M3, #92 M5, #96 M6, #95 M7, #94 M8, #61 M9 reminders). This is the checklist for
+replacing each stub with the real feature now on main.
+
+**Done when** `git grep 'INTEGRATION('` on main returns nothing. A seam deliberately left for later
+loses its tag and is listed under [Deferred](#deferred), with the reason.
+
+Inventory taken from main at 398c2f0 (55 tagged lines) plus `rollup/m8` at a1f020e (8 more, which
+arrive with #94). Line numbers are as of those commits. #94's are approximate, because it still has
+to merge main.
+
+## Order
+
+The groups below are PRs, in this order. Each removes its own tags and adds tests.
+
+1. **A. AI core adoption** (backend). Needs #94. Everything that calls Claude goes through `ai.ClaudeGateway`, the task settings, `BudgetGuard` and the usage ledger.
+2. **B. Engine and stats feeds** (backend). Independent of #94, so it can start first.
+3. **C. Training, sync and logging links** (backend). Independent of #94. Can run alongside B; they touch different files.
+4. **D. Tool registry and coaching on the agent loop** (backend). After A, B and C, because the tools it registers read their feeds.
+5. **E. Context edits and targets for the coach** (backend). After D.
+6. **F. Mobile navigation, reminders and coach screens** (mobile). After #94. The coach parts come after D.
+7. **G. Retention and docs** (backend docs and SQL). Any time; last is simplest.
+
+After each backend PR that changes the API: regenerate `openapi.json` and the Dart client, don't hand-merge them.
+
+## A. AI core adoption
+
+| ✓ | Where (file:line) | Owner | What to wire |
+|---|---|---|---|
+| [ ] | `ai/BudgetGuard.java:10` | M8 | `coach.usage.BudgetService` implements `ai.BudgetGuard`; `check(userId)` calls `requireAvailable(userId)` |
+| [ ] | `coach/usage/BudgetService.java:32` | M4 | Same seam, M8's side. Reads `ai.usage.UsageLedger` |
+| [ ] | `coach/usage/InMemoryUsageLedger.java:26` | M4 | Delete. The ledger is `ai.usage.UsageLedger` (table `usage_ledger`) |
+| [ ] | `coach/usage/UsageRecorder.java:12` | M4 | Delete. `AgentLoop` records its own calls; the other callers record through `UsageLedger.record` |
+| [ ] | `coach/usage/ModelPrices.java:23` | M4 | Delete, with `coach/model-prices.yml`. Prices come from `ai/models.yml` (`ModelCatalogue`) |
+| [ ] | `coach/usage/UsageLedger.java:17` | M4 | Delete; callers use `ai.usage.UsageLedger` (same `monthToDateAud`, `byTask`) |
+| [ ] | `coach/usage/TaskUsage.java:10` | M4 | Delete; use `ai.usage.TaskUsage` (same fields). Keep the DTO names unique for springdoc |
+| [ ] | `context/ai/ClaudeContextModel.java:106` | M4 | Budget check through `BudgetGuard` |
+| [ ] | `context/ai/ClaudeContextModel.java:152` | M4 | Record each attempt with `ai.usage.UsageLedger.record`; call Claude through `ai.ClaudeGateway`, so tests use recorded responses |
+| [ ] | `context/ai/ContextAiProperties.java:16` | M4 | Delete. Model, effort, escalation, output length and timeout come from `AiSettingsService` for the `interview` and `context_extract` tasks, which are already in `ai/tasks.yml`. Remove `relentless.context.ai.tasks` from config |
+| [ ] | `context/ai/ContextModel.java:12` | M4 | Implementation is on the gateway and the task settings (above). The interview's move onto `AgentLoop` is `InterviewService.java:50` |
+| [ ] | `context/interview/InterviewService.java:50` | M4 | Run interview steps on `ai.AgentLoop` with `ask_user` and `update_coverage` tools, streaming over SSE; the app streams questions. **Likely deferred** (see below) |
+| [ ] | `training/ClaudeExerciseProposer.java:17` | M4 | Through `ClaudeGateway`, with its own task key (for example `exercise_setup`) in `ai/tasks.yml`, the budget and the ledger. `TaskCatalogue` requires `tasks.yml` to match `context/section-templates.yml`, so the key goes there too, with no context sections |
+
+Tests: the usage screen and `/usage` read the real ledger after a recorded interview call; the budget pauses the interview, an Ask and an exercise import; `ModelPrices` tests go.
+
+## B. Engine and stats feeds
+
+| ✓ | Where | Owner | What to wire |
+|---|---|---|---|
+| [ ] | `stats/source/DerivedTargets.java:11` | M3 | Implement over `TargetService.confirmed(userId, date)`, mapping each target to a stats metric (`intake.protein`, `energy.balanceSmoothed`, …). Today's macro ticks and the chart's target lines then appear |
+| [ ] | `context/targets/TargetService.java:44` | M6 | Same seam, M3's side |
+| [ ] | `stats/source/MetricProvider.java:13` | M5 | A `MetricProvider` in `sync` for `heart.min/avg/max/resting`, `sleep.duration`, `sleep.<stage>`, reading `DeviceSummaryService.dailyBound` |
+| [ ] | `sync/HrDailyRepository.java:12` | M6 | Same seam, M5's side |
+| [ ] | `sync/DeviceSummaryService.java:76` | M6 | Same seam (the second tag on the line pair 75–76) |
+| [ ] | `stats/source/MetricProvider.java:14` | M7 | A `MetricProvider` over `training.TrainingStats` for `training.volume[.<template>\|.<exercise>]`, `training.e1rm.<exercise>`, `workouts.count` |
+| [ ] | `training/TrainingStats.java:8` | M6 | Same seam, M7's side |
+| [ ] | `sync/seams/NoEstimatedBmr.java:9` | M6 | Implement `EstimatedBmr.kcalPerDay` from the engine's smoothed Estimated BMR, then delete the stand-in. **Check for a loop:** device active kcal = total − BMR feeds the energy balance the BMR comes from. Use the estimate from the days before, not the day itself |
+
+Tests: stats integration tests for each new metric; the Trends sleep, heart and training charts show data; Today shows target ticks.
+
+## C. Training, sync and logging links
+
+| ✓ | Where | Owner | What to wire |
+|---|---|---|---|
+| [ ] | `training/UnwiredTrainingActivities.java:7` | M4 | Adapter over `logging.EntryService.logBound/updateBound/deleteBound`: an ACTIVITY entry of type gym, keyed by session id, source DEVICE when the kcal are the watch's |
+| [ ] | `training/UnwiredBodyweights.java:9` | M4 | The day's weigh-in from logging measurements (`weight`) |
+| [ ] | `training/UnwiredBodyweights.java:10` | M6 | Else the engine's trend weight, per `training.bodyweightSource` |
+| [ ] | `training/UnwiredWatchSessions.java:8` | M5 | Active kcal of an overlapping Health Connect exercise session |
+| [ ] | `sync/seams/NoWorkouts.java:9` | M7 | Implement `WorkoutSessions` over training's finished workouts (overlap, attach, detach) |
+| [ ] | `sync/SyncIngestService.java:481` | M7 | When a workout finishes after its watch session synced, move the overlapping `external_ref` (exercise, link own) onto the workout |
+| [ ] | `library/LibraryService.java:343` | M5 | Sync calls `observeActivity(…, fromDevice=true)` when a watch session matches a library activity |
+| [ ] | `library/LibraryService.java:344` | M7 | Finishing a workout calls `observeActivity` for its library activity |
+| [ ] | `imports/ImportService.java:175` | M7 | Import a gym grid's past sets as Train sessions. Train has no past-session API yet. **Likely deferred** |
+
+Watch for a bean cycle: sync needs training (`WorkoutSessions`) and training needs sync (`WatchSessions`). Put the adapters on one side, or have one take an `ObjectProvider`.
+
+Tests: an end-to-end path. Finish a workout, then sync an overlapping watch session (and the reverse order): one activity entry, with the watch's kcal, and the energy balance counts it once.
+
+## D. Tool registry and coaching on the agent loop
+
+| ✓ | Where | Owner | What to wire |
+|---|---|---|---|
+| [ ] | `stats/tools/ReadTool.java:11` | M4 | Adapt `StatsTools.tools()` (`get_stats`, `get_trend`) to `ai.AiTool`, with the coach and assistant task keys |
+| [ ] | `sync/GetSyncStatusTool.java:19` | M4 | Register `get_sync_status` as an `AiTool` |
+| [ ] | `sync/DeviceSummaryService.java:75` | M4 | `get_day` and `get_stats` include the device summaries, with `forCoach` true |
+| [ ] | `training/TrainingTool.java:7` | M4 | Register `get_block_grid`, `get_exercise_history`, `get_muscle_volume` as `AiTool`s |
+| [ ] | `coach/tools/CoachTool.java:15` (#94) | M4 | Adapt `CoachTool` to `AiTool`, keeping `citable()` for stat refs |
+| [ ] | `coach/agent/CoachAgent.java:57` (#94) | M4 | Coaching runs on `ai.AgentLoop`; keep the citation check, `StatRefs` and `RunNotes` by wrapping the loop. Then delete `CoachAgent`, its `ClaudeGateway` and `StreamingClaudeGateway` |
+| [ ] | `coach/agent/ClaudeGateway.java:13` (#94) | M4 | Delete with `CoachAgent` (M4's `ai.ClaudeGateway` replaces it) |
+| [ ] | `coach/tools/PendingTools.java:19` (#94) | M4–M7 | Delete each `coach/pending-tools.yml` entry as its real tool is registered: `get_stats`, `get_trend` (M6), `get_day`, `get_entries` (M4), `get_sync_status` (M5), `get_exercise_history`, `get_program`, `get_session`, `compare_sessions` (M7) |
+| [ ] | `coach/pending-tools.yml:6` (#94) | M4–M7 | Same. **Gap:** M7 has no `get_program`, `get_session` or `compare_sessions`; build them in `training` (or map `get_program` to `get_block_grid`) |
+
+Also from #94's body, not tagged:
+- `CoachTestConfig`'s fixture tools named `get_stats`, `get_trend`, `get_day`, `get_session` and `get_program` clash with the real ones. Rename them or drop them for the real tools.
+- Coach reports store `paramsHash` and `params` from stats responses in `coach_output.stats_refs` (FR-ENG-04, from #96).
+- Post-log feedback: call `PostLogFeedback.react(...)` after each save (backend) or `POST /api/v1/coach/feedback` (app).
+
+Tests: a recorded briefing that calls the real `get_stats` and cites it; a tool called for one user can't read another's data.
+
+## E. Context edits and targets for the coach
+
+| ✓ | Where | Owner | What to wire |
+|---|---|---|---|
+| [ ] | `assistant/AssistantTools.java:946` | M3 | `propose_context_edit` goes through coach-proposed edits (FR-CTX-08, M8's `ProposalService`), so the change shows as a diff to approve |
+| [ ] | `drafts/DraftService.java:386` | M3 | Accepted Events proposals from back-fills go through the same path |
+| [ ] | `coach/proposals/ProposalService.java:133` (#94) | M3 | `ContextService.update` takes a `changedBy`; accepted proposals record `COACH_APPROVED` |
+| [ ] | `coach/prompt/PromptAssembler.java:61` (#94) | M3 | A context read method for prompts, audited with the coach or system actor, not `USER` |
+| [ ] | `ai/ContextSectionSource.java:21` | M3 | Read through the same `ContextService` method instead of SQL |
+| [ ] | `context/targets/TargetService.java:311` | M8 | The coach's `propose_targets` tool calls `addProposalsBound(…, TargetOrigin.COACH)` with `TargetProposal.SCHEMA` |
+| [ ] | `context/refresh/RefreshService.java:30` | M8 | The briefing and weekly review mention `suggestionsBound` |
+
+Also from #94's body: add `TargetService.confirmedLines` as a `PromptContributor`, unless M4's `ai.TargetSource` (already wired by M3) covers coaching once it's on the agent loop.
+
+Tests: an assistant context edit appears as a proposal, and accepting it writes a `COACH_APPROVED` version.
+
+## F. Mobile navigation, reminders and coach screens
+
+| ✓ | Where | Owner | What to wire |
+|---|---|---|---|
+| [ ] | `mobile/lib/features/log/conversation.dart:19` | M4 | Move `open`, `send` and `answer` to the generated `ConversationsClient`; streaming stays hand-written |
+| [ ] | `mobile/lib/features/log/log_navigation.dart:37` | M7 | The assistant's `navigate` target `exercise_history` opens Train's exercise history |
+| [ ] | `mobile/lib/features/log/log_navigation.dart:37` | M8 | Target `usage` opens the usage screen |
+| [ ] | `mobile/lib/features/reminders/reminder_spec.dart:33` | M8 | The morning reminder opens the briefing screen |
+| [ ] | `mobile/lib/features/reminders/reminder_spec.dart:37` | M4 | The measurement reminder opens the quick measurement form, the unlogged-day prompt opens the back-fill |
+| [ ] | `mobile/lib/features/reminders/reminders.dart:150` | M4 | Call `remindersProvider.entriesChanged()` after a log, an undo or a back-fill is saved |
+| [ ] | `mobile/lib/features/coaching/coach_output_view.dart:135` (#94) | M6 | `ChartEmbed` draws M6's body and energy chart over the marker's dates |
+| [ ] | `backend/.../sync/SyncApi.java:205` | M9 | Already wired: `reminder_facts.dart` uses `HealthSyncedMeasurements` (`syncedMeasurementTypes`). Remove the tag; `UnwiredDeviceSyncedMeasurements` stays as a test double |
+
+Also from the PR bodies, not tagged:
+- Today's coach card (FR-TRD-01), reusing `CoachOutputView` and `todayBriefingProvider` (#94, #96).
+- Today's next-session card from Train (#96).
+- The session summary starts the review through `POST /api/v1/reviews/sessions/{id}` (#94).
+- After each log, post-log feedback through `POST /api/v1/coach/feedback` (#94), unless D does it on the backend.
+- A true "recently used" order in the exercise picker (#95). It now ranks by newest block; it needs a backend query of sessions by exercise.
+- The measurement definitions linked from Profile → Your coach (§7.4, #89).
+
+Tests: widget tests for each route (reminder payload → screen, `navigate` target → screen); `entriesChanged` is called after log, undo and back-fill.
+
+## G. Retention and docs
+
+| ✓ | Where | Owner | What to wire |
+|---|---|---|---|
+| [ ] | `db/retention/README.md:33` | M5 | Add a retention rule for `hr_sample` past the setting, so samples go when a user stops syncing |
+| [ ] | `db/retention/README.md:35` | M8 | Add the `usage_ledger` rule (24 months); the table is on main |
+| [ ] | `db/retention/README.md:34` | M8 | Conversations past 12 months are summarised by Claude, then their messages deleted. **Likely deferred** |
+| [ ] | `db/retention/README.md:36` | M4 | Photo rule. There's no `photo` table: photos are never stored. **Deferred with `PhotoStore`** |
+| [ ] | `db/retention/README.md:37` | M4 | Drafts: the spec sets no period. **Deferred** until one is agreed |
+| [ ] | `db/retention/README.md:38` | export archive | The export is still returned as JSON. **Deferred** until it becomes a file |
+| [ ] | `ai/PhotoStore.java:26` | M9 | `photos.retention` 30d/forever. **Deferred**: needs Cloud Storage and a bucket lifecycle rule |
+| [ ] | `assistant/AssistantTools.java:947` | M9 | A `set_reminder` tool. Reminders are scheduled on the phone from settings; the assistant can use `update_settings` on the reminder settings. Decide between that and deferring |
+| [ ] | `README.md:40`, `backend/README.md:82` | — | Prose about the pass, not seams. Reword when the pass is done |
+
+## Deferred
+
+Filled in as PRs land. Each entry says why and where it's tracked.
+
+| Seam | Why |
+|---|---|
+| | |
+
+## Risks and questions
+
+- **#94 has to merge main first.** It's based on e00c522, before M3–M7's roll-ups and M4's AI core, and shows as conflicting. Its `coach.usage` and `coach.agent` seams may change while it's resolved, so group A starts from main after #94 merges.
+- **Tool-name clashes.** `ToolRegistry` refuses two tools with one name. `CoachTestConfig`'s fixtures, `pending-tools.yml` and the real tools share names, so D has to land them together.
+- **The Estimated BMR loop** in B (above).
+- **The sync and training bean cycle** in C (above).
+- **The interview on the agent loop with SSE** is a large change to M3's screens. A moves the model onto the gateway, settings, budget and ledger; the streaming rewrite is likely deferred.
