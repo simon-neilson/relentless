@@ -91,7 +91,9 @@ class SettingsIntegrationTest extends IntegrationTest {
                         .get("value")
                         .intValue())
                 .isEqualTo(1230);
-        assertThat(setting(defaults, "reminders.measurements.minuteOfDay").get("value").intValue())
+        assertThat(setting(defaults, "reminders.measurements.minuteOfDay")
+                        .get("value")
+                        .intValue())
                 .isEqualTo(435);
         assertThat(setting(defaults, "reminders.unlogged.enabled").get("value").booleanValue())
                 .isTrue();
