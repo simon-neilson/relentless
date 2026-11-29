@@ -599,8 +599,16 @@ class FakeLogBackend {
       )) {
         draft['status'] = 'COMMITTED';
       }
+      final changesetId = saved.isEmpty ? null : _changeset(saved);
+      if (changesetId != null) {
+        ((draft['changesets'] ??= <Json>[]) as List).add(<String, Object?>{
+          'id': changesetId,
+          'createdAt': '2026-11-29T02:00:00Z',
+          'revertedAt': null,
+        });
+      }
       return FakeBackend.json(200, {
-        'changesetId': saved.isEmpty ? null : _changeset(saved),
+        'changesetId': changesetId,
         'draft': _draftView(draft),
       });
     };
@@ -625,6 +633,7 @@ class FakeLogBackend {
         'proposals',
       ])
         key: draft[key],
+      'changesets': draft['changesets'] ?? const <Json>[],
       'days': [
         for (final date in dates)
           () {

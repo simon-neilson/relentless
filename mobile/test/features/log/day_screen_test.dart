@@ -260,5 +260,51 @@ void main() {
       expect(log.backend.sentTo('POST /api/v1/revert'), hasLength(1));
       expect(find.textContaining('Nothing to change'), findsOneWidget);
     });
+
+    testWidgets('a range of days can be put back too', (tester) async {
+      final log = await openHistory(tester);
+      log.revertChanges = [
+        {
+          'entityType': 'entry',
+          'entityId': log.entries.keys.first,
+          'action': 'DELETED',
+          'description': 'Flat white',
+          'occurredOn': '2026-11-29',
+        },
+      ];
+
+      await tester.tap(find.text('Put a range of days back…'));
+      await tester.settle();
+      // Choose 27 to 29 November in the range picker.
+      await tester.tap(find.text('27').last);
+      await tester.pump();
+      await tester.tap(find.text('29').last);
+      await tester.settle();
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+      // Back to how they were today, at 10:00 am.
+      await tester.tap(find.text('OK'));
+      await tester.settle();
+      await tester.tap(find.text('OK'));
+      await tester.settle();
+
+      final dryRun =
+          log.backend.sentTo('POST /api/v1/revert').single.body! as Json;
+      expect(dryRun['scope'], {
+        'kind': 'RANGE',
+        'from': '2026-11-27',
+        'to': '2026-11-29',
+      });
+      expect(
+        find.text(
+          'Put 27 Nov – 29 Nov back as they were at Sun 29 Nov, 10:00 am?',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Put it back'));
+      await tester.settle();
+      expect(find.text('Days put back'), findsOneWidget);
+    });
   });
 }
