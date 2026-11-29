@@ -95,12 +95,20 @@ jobs:
       - name: Test
         run: flutter test
 
-      - name: Keep golden failures
+      # When a golden differs, keep the diffs and a fresh set rendered here, ready to review
+      # and commit (mobile/README.md, "Tests and checks").
+      - name: Render goldens
+        if: failure()
+        run: flutter test --update-goldens test/goldens
+
+      - name: Keep goldens
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: golden-failures
-          path: mobile/test/**/failures/
+          name: goldens
+          path: |
+            mobile/test/**/failures/
+            mobile/test/goldens/images/
           retention-days: 7
 
       - name: Build debug APK
