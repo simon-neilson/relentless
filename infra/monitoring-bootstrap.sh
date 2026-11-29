@@ -15,8 +15,9 @@
 # Alerting is free until Google starts charging, no sooner than 1 September 2027. After that,
 # these two policies cost about US$0.75 a month. Email and Error Reporting are free.
 #
-# Safe to re-run: the channel is reused and the policies are updated in place. Passing a new
-# address adds a channel and points both policies at it; the old channel stays until you delete it.
+# Safe to re-run: the channel is reused, and a policy is updated in place only if it changed.
+# Passing a new address adds a channel and points both policies at it; the old channel stays
+# until you delete it.
 # Usage: infra/monitoring-bootstrap.sh <project-id> <alert-email> [--send-test]
 #   --send-test  also writes one ERROR log entry, so a real alert email reaches you
 set -euo pipefail
@@ -69,7 +70,9 @@ else
   echo "reusing $CHANNEL"
 fi
 
-# Creates the policy, or replaces the one with the same display name.
+# Creates the policy, or replaces the one with the same display name if it differs. Unchanged
+# policies are left alone: replacing a log-based policy makes it miss entries for a few minutes.
+POLICIES_CHANGED=""
 apply_policy() {
   local file="$1" name existing
   name="$(jq -r .displayName "$file")"
@@ -77,9 +80,15 @@ apply_policy() {
     | awk -F'\t' -v want="$name" '$2 == want { print $1; exit }')"
   if [ -z "$existing" ]; then
     gcloud monitoring policies create --project="$PROJECT_ID" --policy-from-file="$file" --format='value(name)'
+    POLICIES_CHANGED=1
+  elif gcloud monitoring policies describe "$existing" --project="$PROJECT_ID" --format=json \
+      | jq -e --slurpfile want "$file" \
+          'del(.name, .creationRecord, .mutationRecord, .conditions[].name) == $want[0]' >/dev/null; then
+    echo "unchanged $existing"
   else
     gcloud monitoring policies update "$existing" --project="$PROJECT_ID" --policy-from-file="$file" \
       --format='value(name)'
+    POLICIES_CHANGED=1
   fi
 }
 
@@ -139,8 +148,11 @@ apply_policy "$TMP/5xx-policy.json"
 
 if [ "$SEND_TEST" = "--send-test" ]; then
   step "Test alert"
-  # A new log-based policy can take a minute to start matching.
-  sleep 60
+  if [ -n "$POLICIES_CHANGED" ]; then
+    # A new or changed log-based policy can take a few minutes to start matching.
+    echo "waiting 3 minutes for the new policies to start matching"
+    sleep 180
+  fi
   gcloud logging write relentless-alert-test \
     '{"message":"Test alert from infra/monitoring-bootstrap.sh --send-test. No action needed."}' \
     --payload-type=json --severity=ERROR --project="$PROJECT_ID" \
