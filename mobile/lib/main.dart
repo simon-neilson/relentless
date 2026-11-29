@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/device_store.dart';
+import 'features/reminders/reminders_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,3 +30,9 @@ Future<void> main() async {
     ),
   );
 }
+
+/// Run by Android when the phone's timezone changes and the app isn't open
+/// (TimezoneChangedReceiver.kt). Named there, so it can't be renamed or
+/// tree-shaken away.
+@pragma('vm:entry-point')
+Future<void> remindersBackground() => rescheduleRemindersInBackground();

@@ -1,0 +1,120 @@
+# Nightly jobs (SPEC §8.6, §9.5, §10): an encrypted database backup to Cloud Storage, then the
+# retention sweep. The sweep only runs once the backup has succeeded.
+#
+# GitHub signs in to Google Cloud through Workload Identity Federation as the relentless-backup
+# service account, so no keys are stored here; Google only accepts tokens from this repo's main
+# branch. The work is in infra/backup.sh and infra/retention-sweep.sh; restoring is
+# infra/restore.sh (infra/README.md, "Backups").
+#
+# If a run fails you hear twice: GitHub emails whoever last changed the schedule below (or
+# started the run by hand), and the alert job writes an ERROR log entry that sets off the
+# "relentless-api: error logged" email alert.
+name: Nightly backup
+
+on:
+  schedule:
+    # 16:17 UTC is 03:17 in Sydney in summer and 02:17 in winter.
+    - cron: "17 16 * * *"
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "Fail on purpose, to check the failure alerts reach you (no backup is made)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_KMS_KEY: ${{ vars.GCP_KMS_KEY }}
+
+jobs:
+  backup:
+    name: Encrypted backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fail on purpose (alert test)
+        if: ${{ inputs.test_alert }}
+        run: |
+          echo "Alert test: failing on purpose. No backup was made." >&2
+          exit 1
+
+      - uses: actions/checkout@v7
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BACKUP_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Install age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends age
+          age --version
+
+      # Reads the connection string from Secret Manager and masks it; the dump is encrypted
+      # as it streams, so nothing unencrypted is written to the runner's disk.
+      - name: Back up the database
+        run: infra/backup.sh
+
+  retention:
+    name: Retention sweep
+    needs: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BACKUP_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      # Prints only how many rows each rule deleted.
+      - name: Delete data past its retention period
+        run: infra/retention-sweep.sh
+
+  # The existing alert policy emails on any ERROR log entry for the API service, so the entry
+  # is written against that service. It says which run failed; it carries no data.
+  alert:
+    name: Alert on failure
+    needs: [backup, retention]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BACKUP_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Write an ERROR log entry
+        env:
+          REGION: ${{ vars.GCP_REGION }}
+          SERVICE: relentless-api
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BACKUP_RESULT: ${{ needs.backup.result }}
+          RETENTION_RESULT: ${{ needs.retention.result }}
+        run: |
+          message="The nightly backup job failed (backup: $BACKUP_RESULT, retention sweep: $RETENTION_RESULT). Run: $RUN_URL"
+          gcloud logging write relentless-nightly-backup \
+            "$(jq -cn --arg message "$message" '{message: $message}')" \
+            --payload-type=json --severity=ERROR --project="$GCP_PROJECT_ID" \
+            --monitored-resource-type=cloud_run_revision \
+            --monitored-resource-labels="project_id=$GCP_PROJECT_ID,location=$REGION,service_name=$SERVICE,configuration_name=$SERVICE,revision_name=$SERVICE-nightly-backup"
