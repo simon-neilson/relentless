@@ -100,6 +100,21 @@ public class ContextService {
     }
 
     /**
+     * The user's sections with their texts, for building a prompt (SPEC §6.3). No empty defaults are
+     * added. When any of them is sensitive and has text, the read is audited once, with the app as the
+     * actor, since no person is reading it (SPEC §9.2).
+     */
+    @Transactional
+    public List<ContextApi.Section> forPrompt(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        List<ContextSection> found = existingSections(userId);
+        if (found.stream().anyMatch(s -> s.isBodyEncrypted() && !s.getBodyMd().isEmpty())) {
+            audit.record(userId, AuditActor.SYSTEM, AuditAction.SENSITIVE_CONTEXT_READ, "prompt", null);
+        }
+        return found.stream().map(s -> toApi(s, plainBody(s))).toList();
+    }
+
+    /**
      * One section with its text in the clear, for the parts of "Your coach" that work from it: the
      * interview, uploads and derived targets. For callers already inside a transaction bound to the
      * user. Decrypting a sensitive section is audited, as any read of one is.

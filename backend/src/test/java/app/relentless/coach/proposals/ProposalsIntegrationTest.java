@@ -7,7 +7,11 @@ import static app.relentless.coach.support.CoachTesting.last;
 import static app.relentless.coach.support.CoachTesting.section;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.coach.CoachTask;
 import app.relentless.coach.support.RecordedClaudeGateway;
+import app.relentless.coach.tools.RunNotes;
+import app.relentless.coach.tools.ToolCall;
+import app.relentless.coach.tools.ToolResult;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.util.Map;
@@ -30,6 +34,9 @@ class ProposalsIntegrationTest extends IntegrationTest {
 
     @Autowired
     private ProposalService proposals;
+
+    @Autowired
+    private ProposeTargetsTool proposeTargets;
 
     private TestUser user;
 
@@ -90,8 +97,51 @@ class ProposalsIntegrationTest extends IntegrationTest {
         JsonNode goals = section(api, user, "goals_phases");
         assertThat(goals.get("bodyMd").stringValue()).isEqualTo("Phase two: get to 90 kg by March.");
         assertThat(goals.get("version").intValue()).isEqualTo(before + 1);
+        // The history says the coach proposed it and the user approved it (FR-CTX-08).
+        JsonNode versions = api.body(
+                api.get("/api/v1/context/sections/" + goals.get("id").stringValue() + "/versions", user.accessToken()));
+        assertThat(versions.get("versions").get(0).get("changedBy").stringValue())
+                .isEqualTo("COACH_APPROVED");
         assertThat(api.post(PROPOSALS + "/" + id + "/accept", user.accessToken(), null))
                 .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void theCoachProposesTargetsForTheUserToConfirm() {
+        activeSection(api, user, "nutrition", "Protein at least 180 g a day.");
+        JsonNode protein = json.valueToTree(Map.of(
+                "name", "Daily protein",
+                "metric", "protein_g",
+                "comparator", "at_least",
+                "value", 180,
+                "unit", "g",
+                "cadence", "daily",
+                "rationale", "The section asks for at least 180 g."));
+
+        ToolResult added = proposeTargets("nutrition", protein);
+        ToolResult again = proposeTargets("nutrition", protein);
+
+        assertThat(added.error()).isFalse();
+        assertThat(added.content().get("proposed").intValue()).isEqualTo(1);
+        assertThat(again.content().get("proposed").intValue()).isZero();
+        JsonNode proposed = api.body(api.get("/api/v1/context/targets?status=PROPOSED", user.accessToken()))
+                .get("targets");
+        assertThat(proposed).singleElement().satisfies(t -> {
+            assertThat(t.get("metric").stringValue()).isEqualTo("protein_g");
+            assertThat(t.get("origin").stringValue()).isEqualTo("COACH");
+        });
+        assertThat(proposeTargets("no_such_section", protein).error()).isTrue();
+    }
+
+    private ToolResult proposeTargets(String sectionType, JsonNode target) {
+        return proposeTargets.call(new ToolCall(
+                user.id(),
+                CoachTask.ASK,
+                json.valueToTree(Map.of("sectionType", sectionType, "targets", java.util.List.of(target))),
+                java.time.LocalDate.now(),
+                java.time.ZoneId.of("Australia/Sydney"),
+                null,
+                new RunNotes()));
     }
 
     @Test

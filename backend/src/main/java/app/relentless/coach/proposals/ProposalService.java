@@ -2,6 +2,7 @@ package app.relentless.coach.proposals;
 
 import app.relentless.common.crypto.FieldCipher;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.context.ChangedBy;
 import app.relentless.context.ContextApi;
 import app.relentless.context.ContextService;
 import java.time.Clock;
@@ -130,12 +131,9 @@ public class ProposalService {
                     HttpStatus.CONFLICT,
                     "This section has changed since the coach suggested this. Look at it again before accepting.");
         }
-        // INTEGRATION(M3): ContextService.update records the version as changed by USER; FR-CTX-08's
-        // versions should say COACH_APPROVED (ChangedBy exists) once the service takes a changedBy.
-        ContextApi.Section updated = context.update(
-                userId,
-                proposal.getSectionId(),
-                new ContextApi.UpdateSectionRequest(proposal.getBaseVersion(), null, body, null, null, null));
+        // The version says the coach proposed it and the user approved it (FR-CTX-08).
+        ContextApi.Section updated =
+                context.replaceBodyBound(userId, proposal.getSectionId(), body, false, ChangedBy.COACH_APPROVED);
         proposal.decide(ProposalsApi.ContextEditStatus.ACCEPTED, clock.instant());
         return toApi(proposals.saveAndFlush(proposal), updated);
     }

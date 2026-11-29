@@ -48,6 +48,38 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
         assertThat(exists(kept)).isTrue();
     }
 
+    @Test
+    void heartRateSamplesGoAfterTheirSettingEvenWithoutASync() throws IOException {
+        UUID byDefault = user();
+        UUID keepsAWeek = user();
+        owner.update(
+                "insert into app.setting (id, user_id, key, value) values (?, ?, 'sync.hrRawRetentionDays', '7'::jsonb)",
+                UUID.randomUUID(),
+                keepsAWeek);
+        sampleAged(byDefault, "31 days");
+        sampleAged(byDefault, "29 days");
+        sampleAged(keepsAWeek, "8 days");
+        sampleAged(keepsAWeek, "6 days");
+
+        sweep();
+
+        assertThat(sampleAges(byDefault)).containsExactly(29);
+        assertThat(sampleAges(keepsAWeek)).containsExactly(6);
+    }
+
+    @Test
+    void theUsageLedgerIsKeptForTwentyFourMonths() throws IOException {
+        UUID user = user();
+        UUID expired = ledgerRowAged(user, "25 months");
+        UUID kept = ledgerRowAged(user, "23 months");
+
+        sweep();
+
+        assertThat(owner.queryForList("select id from app.usage_ledger where user_id = ?", UUID.class, user))
+                .containsExactly(kept)
+                .doesNotContain(expired);
+    }
+
     /** The job's log shows what psql prints, so a rule must only ever print a row count. */
     @Test
     void rulesOnlyDeleteOrUpdateAndReturnNoRows() throws IOException {
@@ -92,5 +124,38 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
     private boolean exists(UUID id) {
         return Boolean.TRUE.equals(
                 owner.queryForObject("select exists (select from app.audit_event where id = ?)", Boolean.class, id));
+    }
+
+    private UUID user() {
+        UUID id = UUID.randomUUID();
+        owner.update(
+                "insert into app.app_user (id, email, password_hash, status, timezone, units, week_start)"
+                        + " values (?, ?, 'x', 'ACTIVE', 'UTC', 'METRIC', 'MONDAY')",
+                id,
+                "retention-" + id + "@example.com");
+        return id;
+    }
+
+    private void sampleAged(UUID user, String age) {
+        owner.update("insert into app.hr_sample (user_id, at, bpm) values (?, now() - ?::interval, 60)", user, age);
+    }
+
+    private List<Integer> sampleAges(UUID user) {
+        return owner.queryForList(
+                "select extract(day from now() - at)::int from app.hr_sample where user_id = ? order by at",
+                Integer.class,
+                user);
+    }
+
+    private UUID ledgerRowAged(UUID user, String age) {
+        UUID id = UUID.randomUUID();
+        owner.update(
+                "insert into app.usage_ledger (id, user_id, task, model, input_tokens, output_tokens,"
+                        + " cache_read_tokens, cache_write_tokens, est_cost_aud, latency_ms, escalated, at)"
+                        + " values (?, ?, 'assistant', 'test-model', 0, 0, 0, 0, 0, 0, false, now() - ?::interval)",
+                id,
+                user,
+                age);
+        return id;
     }
 }

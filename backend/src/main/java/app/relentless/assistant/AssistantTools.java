@@ -17,6 +17,7 @@ import app.relentless.ai.AgentEvent;
 import app.relentless.ai.AiTool;
 import app.relentless.ai.ToolCall;
 import app.relentless.ai.ToolResult;
+import app.relentless.coach.proposals.ProposalService;
 import app.relentless.common.web.Problems;
 import app.relentless.context.ContextApi;
 import app.relentless.context.ContextService;
@@ -92,6 +93,7 @@ class AssistantTools {
     private final OverrideService overrides;
     private final SettingsService settings;
     private final ContextService context;
+    private final ProposalService proposals;
     private final DeviceSummaryService device;
     private final JsonMapper json;
 
@@ -105,6 +107,7 @@ class AssistantTools {
             OverrideService overrides,
             SettingsService settings,
             ContextService context,
+            ProposalService proposals,
             DeviceSummaryService device,
             JsonMapper json) {
         this.entries = entries;
@@ -116,6 +119,7 @@ class AssistantTools {
         this.overrides = overrides;
         this.settings = settings;
         this.context = context;
+        this.proposals = proposals;
         this.device = device;
         this.json = json;
     }
@@ -906,8 +910,10 @@ class AssistantTools {
     AiTool updateSettingsTool() {
         return new Tool(
                 "update_settings",
-                "Change the person's settings, such as undo.seconds or day.cutoffHour. They see the change and tap"
-                        + " to confirm. Values are JSON, such as 20, true or \"logged\".",
+                "Change the person's settings, such as undo.seconds or day.cutoffHour. Reminders are settings too:"
+                        + " reminders.<morning|evening|measurements|unlogged>.enabled and .minuteOfDay (minutes"
+                        + " after midnight). They see the change and tap to confirm. Values are JSON, such as 20,"
+                        + " true or \"logged\".",
                 object(
                         properties(prop(
                                 "changes",
@@ -956,15 +962,13 @@ class AssistantTools {
                 });
     }
 
-    // INTEGRATION(M3): route through coach-proposed edits (FR-CTX-08) so the change shows as a diff.
-    // INTEGRATION(M9): a set_reminder tool, once reminders have a setting the phone schedules from.
     @Bean
     AiTool proposeContextEditTool() {
         return new Tool(
                 "propose_context_edit",
                 "Propose adding to one of the person's context sections, such as a new medication in Health &"
-                        + " medical or a trip in Events. They see it and approve it; nothing changes until they do."
-                        + " Write the addition in their words.",
+                        + " medical or a trip in Events. It's filed as a suggested edit they accept or reject in Your"
+                        + " coach; nothing changes until they do. Write the addition in their words.",
                 object(
                         properties(
                                 prop("sectionType", string("The section type, such as events or health_medical")),
@@ -979,33 +983,20 @@ class AssistantTools {
                             .filter(s -> s.type().equals(type))
                             .findFirst()
                             .orElseThrow(() -> Problems.badRequest("No section of type " + type + "."));
-                    if (!call.confirmed()) {
-                        ObjectNode preview = json.createObjectNode();
-                        preview.put("section", section.title());
-                        preview.put("addition", addition);
-                        return ToolResult.pause(new AgentEvent.Question(
-                                call.toolUseId(),
-                                "confirm",
-                                "Add this to " + section.title() + "?",
-                                List.of(),
-                                null,
-                                null,
-                                null,
-                                false,
-                                Inputs.requiredText(call.input(), "reason"),
-                                preview));
-                    }
                     String body = section.bodyMd().isBlank()
                             ? addition
                             : section.bodyMd().stripTrailing() + "\n\n" + addition;
-                    ContextApi.Section saved = context.update(
-                            call.userId(),
-                            section.id(),
-                            new ContextApi.UpdateSectionRequest(section.version(), null, body, null, null, null));
+                    // Filed as a proposed edit (FR-CTX-08): they see it as a change to accept or reject.
+                    ProposalService.Result filed = proposals.propose(
+                            call.userId(), type, body, Inputs.requiredText(call.input(), "reason"), null);
+                    if (filed.problem() != null) {
+                        throw Problems.badRequest(filed.problem());
+                    }
                     return ToolResult.ok(
-                            "Added to " + saved.title() + ".",
+                            "Suggested an addition to " + section.title()
+                                    + ". They'll see it in Your coach to accept or reject; tell them so.",
                             AgentEvent.applied(new AgentEvent.Applied(
-                                    "context_changed", "Added to " + saved.title(), null, null)));
+                                    "context_proposed", "Suggested an addition to " + section.title(), null, null)));
                 });
     }
 

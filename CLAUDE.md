@@ -12,7 +12,7 @@ Read this before changing anything. The specification is [docs/SPEC.md](docs/SPE
 
 - GitHub Flow: one feature branch per slice, a pull request to `main`, squash merges. Never push to `main` or force-push a shared branch.
 - When several sessions work in parallel, a coordinator session merges pull requests once they're green and conflict-free. Don't merge your own unless the owner asks you to.
-- List any stub that stands in for another area's unfinished work in the pull request body, and tag it in code as `INTEGRATION(Mx): what to wire`.
+- List any stub that stands in for another area's unfinished work in the pull request body, and tag it in code with a comment that starts `INTEGRATION`, then the milestone in brackets and what to wire, so `git grep` finds every one.
 
 ## Backend (Java 25, Spring Boot 4, Maven)
 

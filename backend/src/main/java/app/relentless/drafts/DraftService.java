@@ -2,6 +2,7 @@ package app.relentless.drafts;
 
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
+import app.relentless.context.ChangedBy;
 import app.relentless.context.ContextApi;
 import app.relentless.context.ContextService;
 import app.relentless.drafts.DraftsApi.DraftDay;
@@ -381,9 +382,10 @@ public class DraftService {
 
     /**
      * An accepted Events proposal is added to the person's Events section (FR-BACK-05), as a new
-     * version they can see and undo in its history (FR-CTX-04).
+     * version they can see and undo in its history (FR-CTX-04). Claude proposed it and they approved
+     * it on the review screen, so the version is marked as a coach-proposed edit they approved
+     * (FR-CTX-08), and they aren't asked a second time.
      */
-    // INTEGRATION(M3): once coach-proposed edits (FR-CTX-08) exist, send this through them instead.
     private void accept(UUID userId, Proposal p) {
         if (p.kind() != DraftsApi.ProposalKind.CONTEXT_EVENT) {
             return;
@@ -398,10 +400,7 @@ public class DraftService {
                         + (p.validTo() == null || p.validTo().equals(p.validFrom()) ? "" : " to " + p.validTo()) + ")";
         String line = "- **" + p.title() + "**" + dates + ": " + p.body();
         String body = events.bodyMd().isBlank() ? line : events.bodyMd().stripTrailing() + "\n" + line;
-        context.update(
-                userId,
-                events.id(),
-                new ContextApi.UpdateSectionRequest(events.version(), null, body, null, null, null));
+        context.replaceBodyBound(userId, events.id(), body, false, ChangedBy.COACH_APPROVED);
     }
 
     private List<Proposal> proposals(Draft draft) {
