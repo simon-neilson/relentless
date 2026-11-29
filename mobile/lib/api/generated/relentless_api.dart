@@ -4,7 +4,13 @@ import 'package:dio/dio.dart' as transport;
 
 import 'exports.dart'
     as clients
-    show AuthClient, ConsentsClient, MeClient, PrivacyClient, SettingsClient;
+    show
+        AuthClient,
+        ConsentsClient,
+        ContextClient,
+        MeClient,
+        PrivacyClient,
+        SettingsClient;
 
 export 'exports.dart';
 
@@ -23,6 +29,7 @@ final class RelentlessApi {
 
   late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);
+  late final clients.ContextClient context = clients.ContextClient(_client);
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
