@@ -257,6 +257,49 @@ public final class SyncApi {
      */
     public record DisconnectResponse(boolean dataDeleted, int deletedRecords) {}
 
+    /**
+     * Each day's sleep, heart rate and steps hour by hour from Health Connect, as daily summaries:
+     * never raw samples (FR-DEV-02). A day with none of them is left out.
+     */
+    public record DeviceDailySummaries(List<DeviceDailySummary> days) {}
+
+    /**
+     * @param sleep the sleep that ended that day; null if none, or sleep is off
+     * @param heartRate null if none, or heart rate is off
+     * @param stepsByHour 24 hourly totals from local midnight; the day's total is its device activity
+     *     entry. Null if none, or steps are off
+     */
+    public record DeviceDailySummary(
+            LocalDate date,
+            @Schema(nullable = true) SleepSummary sleep,
+            @Schema(nullable = true) HeartRateSummary heartRate,
+            @Schema(nullable = true) List<Integer> stepsByHour) {}
+
+    /**
+     * @param asleepMinutes time asleep: the stages that aren't awake or out of bed, or the whole session
+     *     when it has no stages
+     * @param inBedMinutes from the start of the first session to the end of the last, less any gaps
+     * @param deepMinutes null when the sessions have no stages; likewise light, REM and awake
+     */
+    public record SleepSummary(
+            int sessions,
+            Instant startAt,
+            Instant endAt,
+            int asleepMinutes,
+            int inBedMinutes,
+            @Schema(nullable = true) Integer deepMinutes,
+            @Schema(nullable = true) Integer lightMinutes,
+            @Schema(nullable = true) Integer remMinutes,
+            @Schema(nullable = true) Integer awakeMinutes) {}
+
+    /** @param restingBpm from that day's resting heart rate record */
+    public record HeartRateSummary(
+            @Schema(nullable = true) Integer minBpm,
+            @Schema(nullable = true) Double avgBpm,
+            @Schema(nullable = true) Integer maxBpm,
+            @Schema(nullable = true) Integer restingBpm,
+            int samples) {}
+
     public enum TypeHealth {
         OFF,
         OK,

@@ -91,6 +91,7 @@ public class SyncIngestService {
     private final SleepRevisionStore sleepRevisions;
     private final HrDailyRepository heartRateDays;
     private final HrSamples heartRateSamples;
+    private final StepsByHourRepository stepsByHour;
     private final HealthSyncStateRepository states;
     private final DeviceEntryWriter entries;
     private final EntryReader entryReader;
@@ -111,6 +112,7 @@ public class SyncIngestService {
             SleepRevisionStore sleepRevisions,
             HrDailyRepository heartRateDays,
             HrSamples heartRateSamples,
+            StepsByHourRepository stepsByHour,
             HealthSyncStateRepository states,
             DeviceEntryWriter entries,
             EntryReader entryReader,
@@ -129,6 +131,7 @@ public class SyncIngestService {
         this.sleepRevisions = sleepRevisions;
         this.heartRateDays = heartRateDays;
         this.heartRateSamples = heartRateSamples;
+        this.stepsByHour = stepsByHour;
         this.states = states;
         this.entries = entries;
         this.entryReader = entryReader;
@@ -369,6 +372,7 @@ public class SyncIngestService {
                 refs.delete(ref);
             }
         });
+        saveHours(batch, totals.date(), present.containsKey("steps") ? totals.stepsByHour() : null);
         if (versions.isEmpty()) {
             // Every total of the day has gone: so does its entry.
             batch.delete(EntryKind.ACTIVITY, existingId);
@@ -399,6 +403,18 @@ public class SyncIngestService {
             point.accept(existingId);
             batch.updated++;
         }
+    }
+
+    /** Keeps the day's steps hour by hour, or removes them when the day has no steps any more. */
+    private void saveHours(Batch batch, LocalDate date, @Nullable List<Integer> hours) {
+        Optional<StepsByHour> stored = stepsByHour.findByUserIdAndDate(batch.userId, date);
+        if (hours == null) {
+            stored.ifPresent(stepsByHour::delete);
+            return;
+        }
+        StepsByHour row = stored.orElseGet(() -> new StepsByHour(batch.userId, date));
+        row.setHours(json.writeValueAsString(hours));
+        stepsByHour.save(row);
     }
 
     /** The basal metabolic rate in force at a time: from this batch, or stored before. */

@@ -812,6 +812,44 @@
         ],
         "type": "object"
       },
+      "DeviceDailySummaries": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceDailySummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DeviceDailySummary": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "heartRate": {
+            "$ref": "#/components/schemas/HeartRateSummary",
+            "type": "null"
+          },
+          "sleep": {
+            "$ref": "#/components/schemas/SleepSummary",
+            "type": "null"
+          },
+          "stepsByHour": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DeviceDayTotals": {
         "properties": {
           "activeKcal": {
@@ -1766,6 +1804,43 @@
         "required": [
           "at"
         ],
+        "type": "object"
+      },
+      "HeartRateSummary": {
+        "properties": {
+          "avgBpm": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "maxBpm": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "minBpm": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "restingBpm": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "samples": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "HistoryResponse": {
@@ -2978,6 +3053,59 @@
           "stage",
           "startAt"
         ],
+        "type": "object"
+      },
+      "SleepSummary": {
+        "properties": {
+          "asleepMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "awakeMinutes": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deepMinutes": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "endAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "inBedMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lightMinutes": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "remMinutes": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sessions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "SyncBatchRequest": {
@@ -5716,6 +5844,48 @@
         "summary": "Change settings",
         "tags": [
           "Settings"
+        ]
+      }
+    },
+    "/api/v1/sync/daily": {
+      "get": {
+        "description": "Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.",
+        "operationId": "getDeviceDailySummaries",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceDailySummaries"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each day's sleep, heart rate and hourly steps",
+        "tags": [
+          "Device sync"
         ]
       }
     },

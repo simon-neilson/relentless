@@ -26,6 +26,7 @@ class SyncExportContributor implements ExportContributor {
     private final SleepSessionRepository sleeps;
     private final HrDailyRepository heartRateDays;
     private final HrSamples heartRateSamples;
+    private final StepsByHourRepository stepsByHour;
     private final JsonMapper json;
 
     SyncExportContributor(
@@ -34,12 +35,14 @@ class SyncExportContributor implements ExportContributor {
             SleepSessionRepository sleeps,
             HrDailyRepository heartRateDays,
             HrSamples heartRateSamples,
+            StepsByHourRepository stepsByHour,
             JsonMapper json) {
         this.states = states;
         this.refs = refs;
         this.sleeps = sleeps;
         this.heartRateDays = heartRateDays;
         this.heartRateSamples = heartRateSamples;
+        this.stepsByHour = stepsByHour;
         this.json = json;
     }
 
@@ -92,6 +95,9 @@ class SyncExportContributor implements ExportContributor {
                         .toList(),
                 heartRateSamples.all(userId).stream()
                         .map(s -> new HeartRateSample(s.at(), s.bpm()))
+                        .toList(),
+                stepsByHour.findByUserIdOrderByDateAsc(userId).stream()
+                        .map(s -> new StepsHourly(s.getDate(), json.readTree(s.getHours())))
                         .toList());
     }
 
@@ -100,7 +106,8 @@ class SyncExportContributor implements ExportContributor {
             List<Record> records,
             List<Sleep> sleep,
             List<HeartRateDay> heartRateDays,
-            List<HeartRateSample> heartRateSamples) {}
+            List<HeartRateSample> heartRateSamples,
+            List<StepsHourly> stepsByHour) {}
 
     record TypeState(
             String type,
@@ -138,4 +145,6 @@ class SyncExportContributor implements ExportContributor {
             int samples) {}
 
     record HeartRateSample(Instant at, int bpm) {}
+
+    record StepsHourly(LocalDate date, JsonNode hours) {}
 }
