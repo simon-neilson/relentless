@@ -6,6 +6,9 @@ import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
 import 'models/coach_output.dart' as models show CoachOutput;
+import 'models/coach_outputs_response.dart' as models show CoachOutputsResponse;
+import 'models/feedback_request.dart' as models show FeedbackRequest;
+import 'models/question_request.dart' as models show QuestionRequest;
 import 'models/today_briefing.dart' as models show TodayBriefing;
 
 class CoachClient {
@@ -178,6 +181,335 @@ class CoachClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/briefings/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.CoachOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A short reaction to something just logged
+  ///
+  /// One to three sentences in your coach's voice (FR-COACH-02). 204 when there's nothing to say: feedback.postLog is off, AI is paused or not agreed to, or one is already being written.
+  Future<models.CoachOutput> postCoachFeedback({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.FeedbackRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/coach/feedback",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.CoachOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Your questions and the coach's answers, newest first
+  Future<models.CoachOutputsResponse> getCoachQuestions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    int? limit,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/coach/questions",
+      options: _options,
+      queryParameters: <String, Object?>{if (limit != null) "limit": limit},
+      cancelToken: cancelToken,
+    );
+    return models.CoachOutputsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Ask the coach anything, streamed
+  ///
+  /// Answered from your own data and context (FR-COACH-05). Give followUpOf to carry on from an earlier answer. Streams like POST /briefings/today.
+  Stream<Map<String, Object?>> postCoachQuestions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.QuestionRequest body,
+  }) {
+    final _cancelToken = CancelToken();
+    if (cancelToken?.isCancelled ?? false)
+      _cancelToken.cancel(cancelToken!.cancelError);
+    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
+    return _cancelStream(() async* {
+      final _options = (options ?? Options()).copyWith(
+        method: "POST",
+        responseType: ResponseType.stream,
+        extra: {...?options?.extra, ...extra},
+        contentType: "application/json",
+        headers: {
+          for (final entry
+              in (options?.headers ?? const <String, Object?>{}).entries)
+            if (entry.key.toLowerCase() != 'content-type')
+              entry.key: entry.value,
+          'Accept': "text/event-stream",
+        },
+        validateStatus: (status) => status != null && (status == 200),
+      );
+      final response = await _transport.request<dynamic>(
+        "/api/v1/coach/questions",
+        options: _options,
+        data: convert.jsonEncode(body),
+        cancelToken: _cancelToken,
+      );
+      yield* _readEvents((response.data as ResponseBody).stream);
+    }(), _cancelToken.cancel);
+  }
+
+  /// One answer, with its question
+  Future<models.CoachOutput> getCoachQuestionsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/coach/questions/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.CoachOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Your weekly and session reviews, newest first
+  Future<models.CoachOutputsResponse> getReviews({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Only weekly_review or session_review
+    String? task,
+    int? limit,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/reviews",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (task != null) "task": task,
+        if (limit != null) "limit": limit,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.CoachOutputsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Review a gym session, streamed
+  ///
+  /// For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review already written for the session is sent as just done, unless regenerate is true.
+  Stream<Map<String, Object?>> postReviewsSessionsBySessionId({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sessionId,
+    bool? regenerate,
+  }) {
+    final _cancelToken = CancelToken();
+    if (cancelToken?.isCancelled ?? false)
+      _cancelToken.cancel(cancelToken!.cancelError);
+    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
+    return _cancelStream(() async* {
+      if (const {'', '.', '..'}.contains(Uri.encodeComponent(sessionId))) {
+        throw ArgumentError('Invalid path segment.');
+      }
+      final _options = (options ?? Options()).copyWith(
+        method: "POST",
+        responseType: ResponseType.stream,
+        extra: {...?options?.extra, ...extra},
+        headers: {...?options?.headers, 'Accept': "text/event-stream"},
+        validateStatus: (status) => status != null && (status == 200),
+      );
+      final response = await _transport.request<dynamic>(
+        "/api/v1/reviews/sessions/" + Uri.encodeComponent(sessionId),
+        options: _options,
+        queryParameters: <String, Object?>{
+          if (regenerate != null) "regenerate": regenerate,
+        },
+        cancelToken: _cancelToken,
+      );
+      yield* _readEvents((response.data as ResponseBody).stream);
+    }(), _cancelToken.cancel);
+  }
+
+  /// Write a weekly review, streamed
+  ///
+  /// For the last full week by your week start, or the week from weekStart. It always embeds the body and energy chart (FR-COACH-04). Streams like POST /briefings/today; a review already written for the week is sent as just done, unless regenerate is true.
+  Stream<Map<String, Object?>> postReviewsWeekly({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The week's first day; the last full week if left out
+    String? weekStart,
+    bool? regenerate,
+  }) {
+    final _cancelToken = CancelToken();
+    if (cancelToken?.isCancelled ?? false)
+      _cancelToken.cancel(cancelToken!.cancelError);
+    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
+    return _cancelStream(() async* {
+      final _options = (options ?? Options()).copyWith(
+        method: "POST",
+        responseType: ResponseType.stream,
+        extra: {...?options?.extra, ...extra},
+        headers: {...?options?.headers, 'Accept': "text/event-stream"},
+        validateStatus: (status) => status != null && (status == 200),
+      );
+      final response = await _transport.request<dynamic>(
+        "/api/v1/reviews/weekly",
+        options: _options,
+        queryParameters: <String, Object?>{
+          if (weekStart != null) "weekStart": weekStart,
+          if (regenerate != null) "regenerate": regenerate,
+        },
+        cancelToken: _cancelToken,
+      );
+      yield* _readEvents((response.data as ResponseBody).stream);
+    }(), _cancelToken.cancel);
+  }
+
+  /// One review
+  Future<models.CoachOutput> getReviewsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/reviews/" + Uri.encodeComponent(id),
       options: _options,
       cancelToken: cancelToken,
     );

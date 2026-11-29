@@ -1,0 +1,25 @@
+{
+  "id": "msg_rec_q1_01",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "rec-sig-q1"
+    },
+    {
+      "type": "text",
+      "text": "Yes. Eggs are a good fit for your protein target, and the yolks are fine in your plan."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 500,
+    "output_tokens": 200,
+    "cache_creation_input_tokens": 5000,
+    "cache_read_input_tokens": 0
+  }
+}

@@ -86,6 +86,14 @@ public class CoachService {
         this.clock = clock;
     }
 
+    /** The first day of the last full week, by the user's week start (FR-COACH-04). */
+    public LocalDate lastWeekStart(UUID userId) {
+        ProfileResponse profile = profiles.get(userId);
+        return LocalDate.now(clock.withZone(zone(profile)))
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(profile.weekStart()))
+                .minusWeeks(1);
+    }
+
     /** The user's local date now. */
     public LocalDate today(UUID userId) {
         return LocalDate.now(clock.withZone(zone(profiles.get(userId))));

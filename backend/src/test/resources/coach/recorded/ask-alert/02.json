@@ -1,0 +1,20 @@
+{
+  "id": "msg_rec_alert_02",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Fainting after a session isn't something to wait out. Get checked today, and don't train until a doctor has cleared you."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 500,
+    "output_tokens": 200,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 4000
+  }
+}

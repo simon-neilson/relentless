@@ -385,6 +385,61 @@
         },
         "type": "object"
       },
+      "CoachOutputSummary": {
+        "properties": {
+          "hasAlert": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "periodEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "task": {
+            "enum": [
+              "briefing",
+              "weekly_review",
+              "session_review",
+              "ask",
+              "post_log_feedback"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CoachOutputsResponse": {
+        "properties": {
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/CoachOutputSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -1092,6 +1147,26 @@
         },
         "type": "object"
       },
+      "FeedbackRequest": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logged": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "logged"
+        ],
+        "type": "object"
+      },
       "FoodFields": {
         "properties": {
           "alcoholStd": {
@@ -1507,6 +1582,26 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "QuestionRequest": {
+        "properties": {
+          "followUpOf": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
         "type": "object"
       },
       "RecordConsentsRequest": {
@@ -2562,6 +2657,145 @@
         "summary": "Undo a change",
         "tags": [
           "History"
+        ]
+      }
+    },
+    "/api/v1/coach/feedback": {
+      "post": {
+        "description": "One to three sentences in your coach's voice (FR-COACH-02). 204 when there's nothing to say: feedback.postLog is off, AI is paused or not agreed to, or one is already being written.",
+        "operationId": "reactToLog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "The reaction"
+          },
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "No reaction"
+          }
+        },
+        "summary": "A short reaction to something just logged",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/coach/questions": {
+      "get": {
+        "operationId": "getQuestions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutputsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your questions and the coach's answers, newest first",
+        "tags": [
+          "Coach"
+        ]
+      },
+      "post": {
+        "description": "Answered from your own data and context (FR-COACH-05). Give followUpOf to carry on from an earlier answer. Streams like POST /briefings/today.",
+        "operationId": "askCoach",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ask the coach anything, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/coach/questions/{id}": {
+      "get": {
+        "operationId": "getAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One answer, with its question",
+        "tags": [
+          "Coach"
         ]
       }
     },
@@ -3687,6 +3921,167 @@
         "summary": "Put a day, range or import back as it was",
         "tags": [
           "History"
+        ]
+      }
+    },
+    "/api/v1/reviews": {
+      "get": {
+        "operationId": "getReviews",
+        "parameters": [
+          {
+            "description": "Only weekly_review or session_review",
+            "in": "query",
+            "name": "task",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutputsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your weekly and session reviews, newest first",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/reviews/sessions/{sessionId}": {
+      "post": {
+        "description": "For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review already written for the session is sent as just done, unless regenerate is true.",
+        "operationId": "writeSessionReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "regenerate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Review a gym session, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/reviews/weekly": {
+      "post": {
+        "description": "For the last full week by your week start, or the week from weekStart. It always embeds the body and energy chart (FR-COACH-04). Streams like POST /briefings/today; a review already written for the week is sent as just done, unless regenerate is true.",
+        "operationId": "writeWeeklyReview",
+        "parameters": [
+          {
+            "description": "The week's first day; the last full week if left out",
+            "in": "query",
+            "name": "weekStart",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "regenerate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Write a weekly review, streamed",
+        "tags": [
+          "Coach"
+        ]
+      }
+    },
+    "/api/v1/reviews/{id}": {
+      "get": {
+        "operationId": "getReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOutput"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One review",
+        "tags": [
+          "Coach"
         ]
       }
     },

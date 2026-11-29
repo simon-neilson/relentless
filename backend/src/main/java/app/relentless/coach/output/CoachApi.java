@@ -52,7 +52,7 @@ public final class CoachApi {
     /**
      * An output in a list.
      *
-     * @param title its first heading, or the start of its first line
+     * @param title the question, for an answer; otherwise its first heading, or the start of its first line
      */
     public record CoachOutputSummary(
             UUID id,
@@ -66,6 +66,29 @@ public final class CoachApi {
 
     /** @param outputs newest first */
     public record CoachOutputsResponse(List<CoachOutputSummary> outputs) {}
+
+    /**
+     * A question for the coach (FR-COACH-05).
+     *
+     * @param followUpOf an earlier answer this follows up, to carry on that conversation
+     */
+    public record QuestionRequest(
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2000)
+            String question,
+
+            @Schema(nullable = true) UUID followUpOf) {}
+
+    /**
+     * Something just logged, for the coach to react to (FR-COACH-02).
+     *
+     * @param logged what was logged, in plain words, such as "2 flat whites and a banana, 9:10 am"
+     * @param date the day it was logged for; today if left out
+     */
+    public record FeedbackRequest(
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2000)
+            String logged,
+
+            @Schema(nullable = true) LocalDate date) {}
 
     /** Whether coaching can run for the user right now. */
     public enum Availability {

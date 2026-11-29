@@ -226,13 +226,15 @@ public class CoachOutputStore {
     private CoachApi.CoachOutputSummary summary(CoachOutputEntity output) {
         UUID userId = output.getUserId();
         String body = output.getBodyMd().isEmpty() ? "" : cipher.decrypt(userId, BODY_FIELD, output.getBodyMd());
+        String question =
+                output.getQuestion().isEmpty() ? "" : cipher.decrypt(userId, QUESTION_FIELD, output.getQuestion());
         return new CoachApi.CoachOutputSummary(
                 output.getId(),
                 output.getTask(),
                 output.getPeriodStart(),
                 output.getPeriodEnd(),
                 output.getSubjectId(),
-                title(body),
+                title(question.isEmpty() ? body : question),
                 !"[]".equals(output.getAlerts().replace(" ", "")),
                 output.getStartedAt());
     }

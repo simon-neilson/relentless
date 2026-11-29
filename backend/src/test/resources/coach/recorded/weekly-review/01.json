@@ -1,0 +1,91 @@
+{
+  "id": "msg_rec_week_01",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "rec-sig-week-01"
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_w1",
+      "name": "get_stats",
+      "input": {
+        "metric": "weight.trend",
+        "aggregation": "delta",
+        "window": {
+          "kind": "lastDays",
+          "days": 7,
+          "endingOn": "2026-11-28"
+        }
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_w2",
+      "name": "get_stats",
+      "input": {
+        "metric": "measurement.waist",
+        "aggregation": "delta",
+        "window": {
+          "kind": "lastDays",
+          "days": 7,
+          "endingOn": "2026-11-28"
+        }
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_w3",
+      "name": "get_stats",
+      "input": {
+        "metric": "energy.balanceSmoothed",
+        "aggregation": "mean",
+        "window": {
+          "kind": "lastDays",
+          "days": 7,
+          "endingOn": "2026-11-28"
+        }
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_w4",
+      "name": "get_stats",
+      "input": {
+        "metric": "bmr.estimate",
+        "aggregation": "last",
+        "window": {
+          "kind": "lastDays",
+          "days": 21,
+          "endingOn": "2026-11-28"
+        }
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_w5",
+      "name": "get_stats",
+      "input": {
+        "metric": "workouts.count",
+        "aggregation": "count",
+        "window": {
+          "kind": "lastDays",
+          "days": 7,
+          "endingOn": "2026-11-28"
+        }
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 500,
+    "output_tokens": 200,
+    "cache_creation_input_tokens": 6000,
+    "cache_read_input_tokens": 0
+  }
+}
