@@ -277,16 +277,117 @@
 
 ### 4.8 Training
 
-- **FR-TRN-01** (Must) Programs are data.
-  - A program has blocks. A block has a number of weeks and an ordered list of session templates, such as Push, Pull, Legs, Upper and Lower/Core.
-  - A session template has ordered exercises. Each exercise has a rest time, notes and load attributes: a base load for bodyweight movements and a multiplier for paired dumbbells.
-  - Planned loads and reps per week are optional.
-- **FR-TRN-02** (Must) A program can be entered by form, by chat ("set up a 4-week block: …") or by file upload, using the same mapping flow as FR-BACK-06.
-- **FR-TRN-03** (Must) The app shows the next session in sequence. While you log, each exercise shows that session's sets from the previous week alongside.
-- **FR-TRN-04** (Must) Set logging has steppers for load and reps, one-tap copy of the previous set, optional RPE, and a rest timer with a haptic alert.
-- **FR-TRN-05** (Must) Gym sessions can also be logged in chat ("w2d3 done, hack squats 107×10, 107×8 …").
-- **FR-TRN-06** (Must) Completing a session triggers a session review (§4.9) and records an activity entry with estimated active kcal.
-- **FR-TRN-07** (Must) When a block ends, the coach applies the Training context, for example by recommending a deload or designing the next block. It can draft the next block for approval.
+Gym training is a daily, in-the-moment activity, so this area is built for one-handed use between sets. The patterns come from the leading gym loggers (Strong, Hevy, JEFIT, Fitbod, Boostcamp):
+
+- last time's numbers shown right next to the set you're doing
+- large up and down buttons for weight and reps
+- a rest timer that starts automatically
+- live volume and personal-record celebrations
+- a muscle body map
+- a block builder that copies the last block
+
+#### Exercise library
+
+- **FR-TRN-01** (Must) Each exercise in the library has:
+  - a name and aliases
+  - equipment: machine, cable, barbell, dumbbell, Smith machine, bodyweight or other
+  - primary and secondary muscles (FR-TRN-03)
+  - a load type: added weight, bodyweight plus a base load (e.g. 50 kg for hamstring bends), or assisted
+  - whether it's unilateral (one side at a time), and whether a dumbbell pair is counted together
+  - the weight step for the up and down buttons (e.g. 2.5 kg, or the machine's stack step)
+  - a default rest time
+  - notes
+- **FR-TRN-02** (Must) Managing the library.
+  - The library starts from your own gym log: the exercises in your spreadsheet's block grid, loaded with the back-load importer (FR-BACK-06).
+  - Claude proposes muscles, equipment and weight steps for each exercise, and you confirm them.
+  - You can add, edit, merge duplicates and delete. An exercise that has history is archived instead of deleted, so past sessions and reports stay intact.
+- **FR-TRN-03** (Must) Muscles and muscle groups are data, and editable.
+  - Groups: Chest, Back, Shoulders, Arms, Legs, Core.
+  - Muscles within each group, e.g. Shoulders: front, side and rear delts. Legs: quads, hamstrings, glutes, calves, adductors.
+
+#### Block builder
+
+- **FR-TRN-04** (Must) A **block** is a set of session templates repeated for a number of weeks, e.g. Push, Pull, Legs, Upper and Lower/Core for 4 weeks. The number of sessions (1–7) and weeks (1–12) is up to you.
+- **FR-TRN-05** (Must) Each session template is an ordered list of exercises. Each exercise has:
+  - **1 to 6 sets**
+  - a target rep range
+  - a rest time (defaulting to the exercise's)
+  - optionally, a superset link (done back to back with the next exercise) and a note
+- **FR-TRN-06** (Must) Building is quick.
+  - Pick exercises from the library with search and filters (muscle, equipment, recently used).
+  - Drag to reorder, swipe to remove, duplicate a session.
+  - Start a new block by copying the last one.
+  - A block can also be described in chat or uploaded (FR-BACK-06).
+  - Your Training context's rules apply, e.g. deload weeks.
+
+#### Logging a session
+
+- **FR-TRN-07** (Must) Starting.
+  - The app suggests the next session in the block and shows the volume to beat.
+  - The start date and time are recorded automatically, and the end time when you finish. Both can be edited, and sessions can be back-dated.
+- **FR-TRN-08** (Must) Set rows. Each exercise shows its sets as rows: set number, **previous** (the same set in the same session last week, e.g. "98.2 × 7"), weight, reps and a tick.
+  - Weight and reps have large − and + buttons. Weight moves by the exercise's step and reps by 1. Press and hold to repeat quickly.
+  - Tapping the number opens a number pad.
+  - Completed sets fill with the brand gradient.
+- **FR-TRN-09** (Must) Suggested weight. Each upcoming set is pre-filled with an estimate, shown in a lighter style until you touch it. The estimate comes from:
+  - the same set last time and the reps you got
+  - the exercise's weight step and target rep range
+  - your earlier sets today
+
+  The method is in §5.6.
+- **FR-TRN-10** (Must) Rest timer.
+  - Ticking a set (reps recorded) starts the rest timer automatically, for that exercise's rest time.
+  - The countdown stays visible as a floating pill on every screen, with −15 s, +15 s and skip.
+  - **When it finishes:** a gradient pulse across the screen, a strong vibration and an optional sound.
+  - With the phone locked or the app in the background, a notification shows the next set instead.
+  - The screen stays awake during a session (a setting).
+- **FR-TRN-11** (Must) **Beat last volume.** This is the main motivator during a session.
+  - The session header shows live volume against the previous same session, e.g. "4,980 / 5,202 kg", as a bar that fills with the gradient.
+  - Passing it triggers a celebration: a vibration and an animation.
+  - Each exercise card shows its own volume against last time.
+- **FR-TRN-12** (Must) Changing things mid-session. You can:
+  - add or remove sets
+  - swap an exercise for another (the template stays as it is)
+  - add an unplanned exercise
+  - mark a set as a warm-up (not counted in volume) or a drop set
+  - add RPE (effort) and notes
+  - log sets by voice ("107 for 8"), per FR-NLI-04
+- **FR-TRN-13** (Must) Finishing shows a summary:
+  - the duration
+  - total volume against last time, with % change
+  - personal records: heaviest weight, best estimated one-rep max, most reps at a weight, highest exercise volume and highest session volume
+  - the coach's session review (FR-COACH-03)
+
+  (Should) Shareable as an image.
+- **FR-TRN-14** (Must) **Calories.** A finished session becomes an activity entry automatically, and feeds the day's energy balance straight away. Its active kcal come from:
+  - the watch's exercise session, if one overlaps (FR-DEV-06)
+  - otherwise, the activity library's learned figure for that session (FR-ACT-04), scaled by duration and volume
+- **FR-TRN-15** (Must) A session works with no connection and syncs later.
+
+#### Block totals and reports
+
+- **FR-TRN-16** (Must) **Block grid**, like your spreadsheet.
+  - Weeks run across; sessions and exercises run down.
+  - Each cell shows the sets (weight × reps) and the volume.
+  - Each exercise and session shows its volume, last week's volume and the % change.
+  - Totals for each week and for the whole block.
+  - On the phone: a scrolling table with the first column fixed and % change shaded by colour, or a compact card view.
+- **FR-TRN-17** (Must) **Reports by exercise:**
+  - weight, estimated one-rep max and volume over time
+  - best sets
+  - personal records
+  - full history
+- **FR-TRN-18** (Must) **Reports by muscle and muscle group:**
+  - weekly sets and volume for each muscle and group. Primary muscles count fully and secondary muscles count half (a setting).
+  - balance against what your Training context prioritises, e.g. arms, shoulders and chest
+  - a body map shaded by weekly volume
+- **FR-TRN-19** (Must) **Reports by session and block:**
+  - volume for each session type across weeks
+  - block against block
+  - sessions done against the plan
+  - stalls (§5.6)
+- **FR-TRN-20** (Should) A plate calculator for barbell exercises, and suggested warm-up sets.
+- **FR-TRN-21** (Must) When a block ends, the coach applies your Training context (e.g. a deload week) and can draft the next block for you to approve.
 
 ### 4.9 Coaching outputs
 
@@ -596,12 +697,26 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 ### 5.6 Training metrics
 
-- **Effective load** = (entered load × `loadMultiplier`) + `baseLoad`. Both are set per exercise, with defaults of 1 and 0.
-- **Set volume** = effective load × reps. **Session volume** = the sum of set volumes.
-- **e1RM** (estimated one-rep max, Epley formula) = load × (1 + reps ÷ 30), for reps up to `training.e1rmMaxReps` (12).
-- **Session comparison**: the same session template in week n against week n−1, per exercise and in total, as absolute and % change.
-- **Stalls**: for each exercise, the engine counts consecutive weeks without improvement in best e1RM or volume. How many weeks counts as a stall is set in the Training context.
-- **Program cursor**: the next session is the template after the last completed one in the active block. A block is complete when every week's sessions are done, or when the user ends it.
+- **Effective load** = (entered load × `loadMultiplier`) + `baseLoad`. Both are set for each exercise, defaulting to 1 and 0.
+- **Volume**
+  - Set volume = effective load × reps. Warm-up sets aren't counted.
+  - Exercise volume = the sum of its sets. Session volume = the sum of its exercises.
+  - Week volume and block volume = the sum of their sessions.
+  - Unilateral exercises are counted as logged, one side's figures, unless `training.unilateralCountsBothSides` is on. That matches your spreadsheet.
+- **Previous and % change.** "Previous" means the most recent completed occurrence of the same session template, normally last week. Every exercise, session, week and block shows its volume, the previous volume and the % change, plus block totals (FR-TRN-16).
+- **Estimated one-rep max** (Epley formula) = load × (1 + reps ÷ 30), for reps up to `training.e1rmMaxReps` (12).
+- **Personal records.** For each exercise: heaviest load, best estimated one-rep max, most reps at a given load, and highest exercise volume in a session. Also the highest session volume for each session template.
+- **Muscle attribution.** A set's volume counts fully towards each of its exercise's primary muscles, and at `training.secondaryMuscleWeight` (0.5) towards each secondary muscle. Groups add up their muscles.
+- **Suggested weight for the next set** uses `training.progression`, default `doubleProgression`:
+  1. Take the same set in the last occurrence, with its load L and reps r, and the target rep range [min, max].
+  2. If r ≥ max, suggest L + step. If r < min by `training.dropRepsThreshold` (2) or more, suggest L − step. Otherwise, suggest L.
+  3. Within today's session: if the previous set came in at least `training.fatigueRepDrop` (2) reps below its suggestion, lower the next set by one step.
+  4. With no history, use the template's starting load if there is one; otherwise leave it blank.
+
+  The method and its parameters are settings. The Training context can describe other rules, which Claude turns into a proposed settings change for you to approve. New methods are added as strategies (FR-ENG-05).
+- **Stalls.** For each exercise, count the consecutive weeks without improvement in best estimated one-rep max or in volume. How many weeks counts as a stall is set in the Training context.
+- **Program cursor.** The next session is the template after the last completed one in the active block. A block is complete when every week's sessions are done, or when you end it.
+- **Session calories**, when there's no overlapping watch session: active kcal = duration in minutes × a kcal-per-minute rate learned for that session template. The rate is learned from past sessions where the watch did record (FR-ACT-04). Until enough sessions exist, it uses `training.defaultKcalPerMin` (6).
 
 ### 5.7 Testing
 
@@ -689,7 +804,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `get_entries(from, to, types)`
 - `get_stats(metric, window, aggregation, series?)`
 - `get_trend(metric, window)`
-- `get_program()`
+- `get_program()`, `get_block_grid(block)`, `get_exercise_history(exercise, window)`, `get_muscle_volume(window, by)`
 - `get_session(date | id)`
 - `compare_sessions(template, weekA, weekB)`
 - `search_food_library(query)`
@@ -810,10 +925,16 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - Confirmations appear as editable cards.
   - A draft review screen handles back-fills and imports.
 - **Train:**
-  - the next session
-  - exercise cards showing last week's sets inline
-  - set steppers and a rest timer
-  - the session summary and review
+  - the next session, with its volume to beat
+  - the live session:
+    - a header bar filling with the gradient as live volume approaches the target
+    - exercise cards with set rows: previous, weight and reps with − and + buttons, and a tick
+    - suggested weights shown lighter
+    - the floating rest-timer pill
+  - the session summary, personal records and the coach's review
+  - the block builder: sessions × weeks, exercise picker, sets 1–6, rep range, rest
+  - the exercise library: add, edit, merge, archive, with muscles and equipment
+  - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
 - **Trends:**
   - the body and energy chart first (FR-TRD-05), with Show the working on every figure
   - metric and range pickers
@@ -955,9 +1076,15 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
 | `external_ref` | user_id, source, external_id, entity_type, entity_id, version: the dedupe key for synced records |
 | `health_sync_state` | user_id, record_type, last_synced_at, change_token, last_error |
-| `program`, `program_block`, `session_template`, `exercise_template`, `planned_set` | Program structure (FR-TRN-01) |
-| `workout_session` | id, user_id, occurred_on, session_template_id, block_id, week_no, notes, active_kcal |
-| `set_entry` | session_id, exercise_template_id, set_no, load, reps, rpe |
+| `exercise` | id, user_id, name, aliases[], equipment, load_type, base_load, load_multiplier, unilateral, weight_step, default_rest_s, notes, archived_at |
+| `muscle_group`, `muscle` | id, user_id (null = system), name; muscle.group_id |
+| `exercise_muscle` | exercise_id, muscle_id, role (primary / secondary) |
+| `block` | id, user_id, name, weeks, start_date, status, copied_from_block_id |
+| `session_template` | id, block_id, ord, name |
+| `template_exercise` | id, session_template_id, ord, exercise_id, sets (1–6), rep_min, rep_max, rest_s, start_load, superset_group, notes |
+| `workout_session` | id, user_id, block_id, week_no, session_template_id, started_at, ended_at, occurred_on, volume, previous_volume, active_kcal, kcal_source, notes |
+| `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load, reps, rpe, suggested_load, completed_at, rest_s_actual |
+| `personal_record` | user_id, exercise_id, kind, value, set_entry_id, achieved_at |
 | `draft`, `draft_item` | id, user_id, origin (backfill / import / photo), status, payload (jsonb) |
 | `import_job` | id, user_id, file_ref, kind, mapping (jsonb), status, idempotency_key |
 | `conversation`, `conversation_message` | task, status; seq, role, content (jsonb, verbatim), model, usage |
@@ -993,7 +1120,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
-| Training | `GET` / `POST` / `PATCH /programs/…`, `GET /training/next`, `POST /workouts`, `PATCH /workouts/{id}` |
+| Training | `/exercises` (list, create, edit, merge, archive), `/muscles`, `/blocks` (create, edit, copy), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
 | Device sync | `POST /sync/health-connect` (batches of records from the phone, idempotent), `GET /sync/status`, `DELETE /sync/health-connect` (delete imported data) |
 | History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
 | Overrides | `GET` / `POST` / `DELETE /overrides` |
@@ -1258,7 +1385,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M4 | Logging | Universal type-or-talk input with voice, photo with description, food and activity libraries, estimate cache, corrections, measurements, activity, back-dating, back-fill, bulk back-load (including reading your old sheet), drafts, undo, history and revert | A week can be logged and back-loaded in minutes, and any batch can be undone |
 | M5 | Device data | Health Connect connection, data-type registry, background sync, history back-fill, overlap and merge rules, overrides, sync status | Watch data arrives on its own, with no duplicates, and can be overridden |
 | M6 | Engine and trends | Trend weight, Estimated BMR, smoothed deficit, stats service, Show the working, calculation tuning with preview, Today and Trends screens, the body and energy chart | Figures match the test fixtures, and every figure shows its working |
-| M7 | Training | Programs, next session, set logging, watch session linking, comparisons, session review | A full session is logged and reviewed |
+| M7 | Training | Exercise library (seeded from your log), muscles, block builder, live session logging (steppers, previous, suggested weights, auto rest timer, beat-last-volume), summary and PRs, calorie integration, block grid, reports by exercise, muscle and group | A full session logged one-handed, with the rest timer and volume target working, and a block's totals matching your spreadsheet's method |
 | M8 | Coaching | Briefing, weekly review, ask, post-log feedback, budgets and usage | The daily briefing follows your Reports context |
 | M9 | Polish and hardening | Reminders, offline, accessibility, performance, security review | Everyday use with the old system switched off |
 
@@ -1285,6 +1412,9 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D15 | Every change goes into a changeset, so undo and revert work everywhere | Back-dating and bulk loads must be safe to undo |
 | D16 | All typed and spoken input goes through Claude's intent handling; speech is recognised on the phone | Natural interaction, and audio stays on the phone |
 | D17 | The app is called **Relentless**. Technical identifiers use `relentless`: the GitHub repo, the Google Cloud project (`relentless-prod-…`), the Neon project and database, the Claude Console workspace and key, and the Android app ID. | Your choice of name; consistent identifiers everywhere |
+| D19 | Training is built around blocks of session templates × weeks, with 1–6 sets per exercise; the exercise library is seeded from your own log | Matches how you train and your spreadsheet |
+| D20 | In a session, beating last time's volume is the headline motivator; the rest timer starts automatically; next-set weights are suggested by a tunable double-progression method | Your request; the patterns proven by leading gym loggers |
+| D21 | Volume counts towards muscles: primary fully, secondary at half (a setting) | Gives reports by muscle and group without double counting |
 
 ---
 
@@ -1406,7 +1536,16 @@ These are starter templates and are editable configuration. ● marks core items
 | `bmr.priorFactor` | 1.0 | Multiplier on Mifflin–St Jeor when no starting estimate is set |
 | `bmr.bandLow` / `bmr.bandHigh` | 0.75 / 1.35 | Plausible band relative to the starting estimate (values outside are flagged, not clamped) |
 | `energy.smoothingDays` | 14 | Window for the smoothed deficit |
-| `training.e1rmMaxReps` | 12 | Highest rep count used for e1RM |
+| `training.e1rmMaxReps` | 12 | Highest rep count used for estimated one-rep max |
+| `training.progression` | `doubleProgression` | Method for suggested next-set weights (§5.6) |
+| `training.dropRepsThreshold` | 2 | Reps below the target range that lower the next suggestion by one step |
+| `training.fatigueRepDrop` | 2 | Reps below today's suggestion that lower the next set by one step |
+| `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
+| `training.unilateralCountsBothSides` | false | Count unilateral sets twice in volume |
+| `training.defaultRestSeconds` | 90 | Rest time for new exercises |
+| `training.timerSound` | true | Play a sound when rest ends |
+| `training.keepScreenAwake` | true | Keep the screen on during a session |
+| `training.defaultKcalPerMin` | 6 | Session burn rate until one has been learned from your watch |
 | `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
