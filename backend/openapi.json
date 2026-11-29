@@ -138,6 +138,24 @@
         ],
         "type": "object"
       },
+      "AddMuscleRequest": {
+        "properties": {
+          "groupId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupId",
+          "name"
+        ],
+        "type": "object"
+      },
       "ApplyResult": {
         "properties": {
           "changes": {
@@ -547,6 +565,84 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "CreateExerciseRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "baseLoad": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "defaultRestSeconds": {
+            "format": "int32",
+            "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "equipment": {
+            "enum": [
+              "MACHINE",
+              "CABLE",
+              "BARBELL",
+              "DUMBBELL",
+              "SMITH",
+              "BODYWEIGHT",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleAssignment"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "type": "number"
+          }
+        },
+        "required": [
+          "equipment",
+          "name",
+          "weightRule",
+          "weightStep"
+        ],
         "type": "object"
       },
       "CreateSectionRequest": {
@@ -1320,6 +1416,122 @@
         },
         "type": "object"
       },
+      "ExerciseItem": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "archivedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "defaultRestSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "equipment": {
+            "enum": [
+              "MACHINE",
+              "CABLE",
+              "BARBELL",
+              "DUMBBELL",
+              "SMITH",
+              "BODYWEIGHT",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mergedIntoId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseMuscleItem"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "reviewed": {
+            "type": "boolean"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseMuscleItem": {
+        "properties": {
+          "groupKey": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "muscleId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "PRIMARY",
+              "SECONDARY"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExercisesResponse": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ExportBundle": {
         "properties": {
           "exportedAt": {
@@ -1444,6 +1656,66 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "ImportExercisesRequest": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSession"
+            },
+            "maxItems": 14,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "type": "object"
+      },
+      "ImportExercisesResponse": {
+        "properties": {
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseItem"
+            },
+            "type": "array"
+          },
+          "existing": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseItem"
+            },
+            "type": "array"
+          },
+          "proposedByCoach": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ImportSession": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "exercises",
+          "name"
+        ],
         "type": "object"
       },
       "ItemChange": {
@@ -1718,6 +1990,91 @@
             "type": "string"
           },
           "signs": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MergeExerciseRequest": {
+        "properties": {
+          "intoId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intoId"
+        ],
+        "type": "object"
+      },
+      "MuscleAssignment": {
+        "properties": {
+          "muscleId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "PRIMARY",
+              "SECONDARY"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "muscleId",
+          "role"
+        ],
+        "type": "object"
+      },
+      "MuscleGroupItem": {
+        "properties": {
+          "custom": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleItem"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MuscleGroupsResponse": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleGroupItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MuscleItem": {
+        "properties": {
+          "custom": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           }
         },
@@ -2041,6 +2398,14 @@
           "password",
           "timezone"
         ],
+        "type": "object"
+      },
+      "RemoveExerciseResponse": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "RevertRequest": {
@@ -2582,6 +2947,84 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "UpdateExerciseRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "baseLoad": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "defaultRestSeconds": {
+            "format": "int32",
+            "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "equipment": {
+            "enum": [
+              "MACHINE",
+              "CABLE",
+              "BARBELL",
+              "DUMBBELL",
+              "SMITH",
+              "BODYWEIGHT",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleAssignment"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "recalculatePastSets": {
+            "type": "boolean"
+          },
+          "reviewed": {
+            "type": "boolean"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "type": "number"
           }
         },
         "type": "object"
@@ -4059,6 +4502,312 @@
         ]
       }
     },
+    "/api/v1/exercises": {
+      "get": {
+        "description": "Filtered by name or alias (q), a muscle or group key (muscle) and equipment.",
+        "operationId": "listExercises",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "muscle",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "equipment",
+            "required": false,
+            "schema": {
+              "enum": [
+                "MACHINE",
+                "CABLE",
+                "BARBELL",
+                "DUMBBELL",
+                "SMITH",
+                "BODYWEIGHT",
+                "OTHER"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeArchived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExercisesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your exercise library",
+        "tags": [
+          "Training"
+        ]
+      },
+      "post": {
+        "operationId": "createExercise",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExerciseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseItem"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add an exercise to your library",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/import": {
+      "post": {
+        "description": "Names already in your library are matched. New ones carry the coach's proposal for equipment, muscles, weight rule and step, to review.",
+        "operationId": "importExercises",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportExercisesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportExercisesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add the exercises named in your gym log",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/{id}": {
+      "delete": {
+        "description": "An exercise with history is archived instead, so past sessions and reports stay intact.",
+        "operationId": "removeExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveExerciseResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Delete an exercise",
+        "tags": [
+          "Training"
+        ]
+      },
+      "get": {
+        "operationId": "getExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One exercise",
+        "tags": [
+          "Training"
+        ]
+      },
+      "patch": {
+        "description": "Changing the weight rule asks whether to recount past sets: recalculatePastSets.",
+        "operationId": "updateExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExerciseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change an exercise",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/{id}/merge": {
+      "post": {
+        "description": "Its history moves to the exercise kept, its name becomes an alias there, and it is archived.",
+        "operationId": "mergeExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeExerciseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Merge a duplicate into another exercise",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/{id}/restore": {
+      "post": {
+        "operationId": "restoreExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Bring an archived exercise back",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/api/v1/history": {
       "get": {
         "description": "With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100.",
@@ -4370,6 +5119,56 @@
         "summary": "Every version of a type's definition",
         "tags": [
           "Measurement types"
+        ]
+      }
+    },
+    "/api/v1/muscles": {
+      "get": {
+        "operationId": "listMuscles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuscleGroupsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Muscle groups and their muscles",
+        "tags": [
+          "Training"
+        ]
+      },
+      "post": {
+        "operationId": "addMuscle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMuscleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuscleGroupsResponse"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a muscle of your own to a group",
+        "tags": [
+          "Training"
         ]
       }
     },

@@ -1,0 +1,118 @@
+package app.relentless.training;
+
+import app.relentless.common.web.CurrentUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1")
+@Tag(name = "Training")
+class ExerciseController {
+
+    private final ExerciseService exercises;
+
+    ExerciseController(ExerciseService exercises) {
+        this.exercises = exercises;
+    }
+
+    @GetMapping("/muscles")
+    @Operation(operationId = "listMuscles", summary = "Muscle groups and their muscles")
+    ExerciseApi.MuscleGroupsResponse muscles(CurrentUser user) {
+        return exercises.muscles(user.id());
+    }
+
+    @PostMapping("/muscles")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "addMuscle", summary = "Add a muscle of your own to a group")
+    ExerciseApi.MuscleGroupsResponse addMuscle(
+            CurrentUser user, @Valid @RequestBody ExerciseApi.AddMuscleRequest request) {
+        return exercises.addMuscle(user.id(), request);
+    }
+
+    @GetMapping("/exercises")
+    @Operation(
+            operationId = "listExercises",
+            summary = "Your exercise library",
+            description = "Filtered by name or alias (q), a muscle or group key (muscle) and equipment.")
+    ExerciseApi.ExercisesResponse list(
+            CurrentUser user,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String muscle,
+            @RequestParam(required = false) Equipment equipment,
+            @RequestParam(defaultValue = "false") boolean includeArchived) {
+        return exercises.list(user.id(), q, muscle, equipment, includeArchived);
+    }
+
+    @PostMapping("/exercises")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "createExercise", summary = "Add an exercise to your library")
+    ExerciseApi.ExerciseItem create(CurrentUser user, @Valid @RequestBody ExerciseApi.CreateExerciseRequest request) {
+        return exercises.create(user.id(), request);
+    }
+
+    @PostMapping("/exercises/import")
+    @Operation(
+            operationId = "importExercises",
+            summary = "Add the exercises named in your gym log",
+            description = "Names already in your library are matched. New ones carry the coach's proposal for"
+                    + " equipment, muscles, weight rule and step, to review.")
+    ExerciseApi.ImportExercisesResponse importExercises(
+            CurrentUser user, @Valid @RequestBody ExerciseApi.ImportExercisesRequest request) {
+        return exercises.importFromGrid(user.id(), request);
+    }
+
+    @GetMapping("/exercises/{id}")
+    @Operation(operationId = "getExercise", summary = "One exercise")
+    ExerciseApi.ExerciseItem get(CurrentUser user, @PathVariable UUID id) {
+        return exercises.get(user.id(), id);
+    }
+
+    @PatchMapping("/exercises/{id}")
+    @Operation(
+            operationId = "updateExercise",
+            summary = "Change an exercise",
+            description = "Changing the weight rule asks whether to recount past sets: recalculatePastSets.")
+    ExerciseApi.ExerciseItem update(
+            CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ExerciseApi.UpdateExerciseRequest request) {
+        return exercises.update(user.id(), id, request);
+    }
+
+    @DeleteMapping("/exercises/{id}")
+    @Operation(
+            operationId = "removeExercise",
+            summary = "Delete an exercise",
+            description = "An exercise with history is archived instead, so past sessions and reports stay intact.")
+    ExerciseApi.RemoveExerciseResponse remove(CurrentUser user, @PathVariable UUID id) {
+        return exercises.remove(user.id(), id);
+    }
+
+    @PostMapping("/exercises/{id}/restore")
+    @Operation(operationId = "restoreExercise", summary = "Bring an archived exercise back")
+    ExerciseApi.ExerciseItem restore(CurrentUser user, @PathVariable UUID id) {
+        return exercises.restore(user.id(), id);
+    }
+
+    @PostMapping("/exercises/{id}/merge")
+    @Operation(
+            operationId = "mergeExercise",
+            summary = "Merge a duplicate into another exercise",
+            description =
+                    "Its history moves to the exercise kept, its name becomes an alias there, and it is archived.")
+    ExerciseApi.ExerciseItem merge(
+            CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ExerciseApi.MergeExerciseRequest request) {
+        return exercises.merge(user.id(), id, request.intoId());
+    }
+}

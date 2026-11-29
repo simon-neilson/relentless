@@ -145,15 +145,15 @@ The splash plays on a cold start only, and runs about 1.4 s.
 
 | Time | What happens |
 |---|---|
-| 0 ms | Android's system splash: a `bg.base` background with the app icon, handing over seamlessly |
+| 0 ms | Android's system splash: the mark inside the ring's faint track, on `bg.base` (§9). The Flutter splash's first frame is the same picture, so the handover has no cut |
 | 0–1,400 ms | A blue bloom swells behind the mark, peaking at about 770 ms |
-| 150–1,450 ms | The ring draws itself with the brand gradient, stopping at 83% |
-| 100–700 ms | The mark rises 10 px and fades in |
+| 150–1,450 ms | The ring draws itself round the mark with the brand gradient, stopping at 83% |
 | 550–1,250 ms | The RELENTLESS wordmark rises and fades in |
 | 250–1,750 ms | A faint diagonal light sweep passes across the screen |
 
+- The ring (132 px) sits at the centre of the screen, where the system splash draws it, with the mark (56 px) inside and the wordmark below.
 - A tap skips it, and it never replays when you come back from the background.
-- With reduced motion on, the mark and wordmark simply fade in.
+- With reduced motion on, the ring appears whole and the wordmark simply fades in.
 - It plays while cached data loads and the API wakes, so it covers the cold start instead of adding to it.
 
 ---
@@ -200,4 +200,38 @@ These screens are designed in this style before or alongside their milestones:
 - The Show the working sheet
 - History, undo and revert
 - Settings
-- The app icon
+- ~~The app icon~~: done, see §9
+
+---
+
+## 9. App icon
+
+The splash's ring and mark, on midnight: the brand ring drawn to 83% round a monoline R.
+
+![The icon under launcher masks, at 48 dp, themed, as the notification icon and on the system splash](icon/preview.png)
+
+| Part | What it is |
+|---|---|
+| Ring | The brand ring (`BrandRing`): `surface.track` under an arc of `gradient.brand` that runs clockwise from the top to 83% of a turn, blue at the start and white at the end, with round caps. On the icon it's 6 dp on a 49 dp circle, heavier than the splash's 8 on 132 so it holds up at 48 dp. |
+| Mark | A monoline R (`BrandMark`): one stroke with round ends and joins, lit with `gradient.brand` from blue at the baseline to white at the top. Its stroke is 13% of its box. |
+| Background | `bg.base`, with `bg.glow` behind the top of the ring and `bg.deep` in the corners, as on every screen |
+
+**The files.** Everything is generated, so change the generator, not the output:
+
+```bash
+mobile/tool/gen_icons.sh
+```
+
+- `mobile/lib/ui/brand_geometry.dart` holds the mark's shape. `BrandMark` draws it in the app and `mobile/tool/generate_icons.dart` draws it into every icon, so they can't drift apart.
+- `generate_icons.dart` writes the SVG sources in [`icon/`](icon/) and the Android vector drawables. `gen_icons.sh` runs it, then renders the PNGs from the SVGs with headless Chrome.
+
+| Asset | Source | Android resource |
+|---|---|---|
+| Adaptive icon, Android 8+ | `icon_background.svg`, `icon_foreground.svg` (108 dp; everything inside the 66 dp safe zone, so any mask works) | `mipmap-anydpi-v26/ic_launcher.xml` with `drawable/ic_launcher_background.xml` and `ic_launcher_foreground.xml` |
+| Themed icon, Android 13+ | `icon_monochrome.svg`: the ring and mark in one colour, which Android tints | `drawable/ic_launcher_monochrome.xml` |
+| Legacy icon | `icon_legacy.svg`: a rounded square | `mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher.png` at 48, 72, 96, 144 and 192 px |
+| System splash, Android 12+ | `icon_splash.svg`: the mark in the ring's track, with no arc, at the Flutter splash's sizes (§5) | `drawable/ic_splash.xml`, set in `values-v31/styles.xml` |
+| Notification small icon | `icon_notification.svg`: white on transparent, 24 dp | `drawable/ic_stat_relentless.xml` |
+| Play Store | `icon.svg`: the 72 dp a launcher shows, full bleed. Google Play applies its own mask. | `icon/play_store_512.png`, 512 × 512 |
+
+SVG has no sweep gradient, so the SVGs draw the ring as a fan of thin wedges behind a mask in the shape of the arc. The vector drawables use Android's own sweep gradient.

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 /** Exports every briefing, review and answer the coach has written, in the clear. */
 @Component
-@Order(70)
+@Order(80)
 class CoachExportContributor implements ExportContributor {
 
     private final CoachOutputStore store;
