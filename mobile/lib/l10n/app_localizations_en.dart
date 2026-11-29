@@ -2167,4 +2167,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importMappingSave => 'Use this mapping';
+
+  @override
+  String importGymTitle(String sheet) {
+    return 'Gym grid: $sheet';
+  }
+
+  @override
+  String importGymAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add its $count exercises to Train',
+      one: 'Add its exercise to Train',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importGymAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count exercises to Train\'s library.',
+      one: 'Added 1 exercise to Train\'s library.',
+      zero: 'Nothing new: every exercise was already in Train\'s library.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importGymExisting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count were already there.',
+      one: '1 was already there.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importGymReview =>
+      'The coach proposed muscles, equipment and weight steps for the new ones. Check them in Train.';
+
+  @override
+  String get importGymPlain =>
+      'The new ones have plain defaults. Add their muscles and equipment in Train.';
 }

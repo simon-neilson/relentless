@@ -55,6 +55,30 @@ void main() {
     expect(find.byType(ImportScreen), findsOneWidget);
   }
 
+  /// Scrolls the import screen's list until [text] is built and visible. (The
+  /// preview's sideways scroller is the screen's last Scrollable, so
+  /// tapText won't do.)
+  Future<void> scrollTo(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(
+      find.text(text),
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byType(ImportScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pump();
+  }
+
+  /// Scrolls to [text] and taps it.
+  Future<void> tapOnImport(WidgetTester tester, String text) async {
+    await scrollTo(tester, text);
+    await tester.tap(find.text(text));
+    await tester.settle();
+  }
+
   GradientButton button(WidgetTester tester, String label) =>
       tester.widget<GradientButton>(
         find.ancestor(
@@ -76,28 +100,29 @@ void main() {
       expect(imports.uploads.single.name, 'Diet.xlsx');
       expect(find.text('Diet.xlsx'), findsOneWidget);
       expect(find.text('Recognised as your old Diet sheet.'), findsOneWidget);
-      expect(find.textContaining('gym-block grid'), findsOneWidget);
+      expect(find.textContaining('is a gym-block grid'), findsOneWidget);
       expect(find.text('Activity: workout'), findsOneWidget);
+      await scrollTo(tester, 'Run the import');
       expect(
         button(tester, 'Run the import').onPressed,
         isNull,
         reason: 'how the days come in has to be chosen first',
       );
 
-      await tester.tapText('Daily totals, notes kept');
+      await tapOnImport(tester, 'Daily totals, notes kept');
       await tester.settle();
       final request = imports.mappingRequests.single;
       expect(request['mode'], 'DAILY_TOTALS');
       expect((request['mapping']! as Json)['dateColumn'], 'Date');
 
-      await tester.tapText('Run the import');
+      await tapOnImport(tester, 'Run the import');
       await tester.settle();
       expect(
         find.text("The draft is ready. Check each day before it's saved."),
         findsOneWidget,
       );
 
-      await tester.tapText('Review the draft');
+      await tapOnImport(tester, 'Review the draft');
       await tester.settle();
       expect(find.byType(DraftScreen), findsOneWidget);
       expect(find.text('2,100 kcal'), findsWidgets);
@@ -120,13 +145,13 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tapText('Itemised by Claude');
+      await tapOnImport(tester, 'Itemised by Claude');
       await tester.settle();
       expect(imports.mappingRequests.single['mode'], 'ITEMISED');
       expect(find.textContaining(r'About A$0.42 for 30 days.'), findsOneWidget);
 
-      // tapText settles for 1.2 s after the tap, within the first poll.
-      await tester.tapText(r'Run it, about A$0.42');
+      // tapOnImport settles for 1.2 s after the tap, within the first poll.
+      await tapOnImport(tester, r'Run it, about A$0.42');
       expect(find.text('0 of 30 days'), findsOneWidget);
 
       await tester.pump(ImportScreen.pollEvery);
@@ -225,14 +250,46 @@ void main() {
             imports.runProblem = (429, 'This month’s AI budget is used up.'),
       );
       await upload(tester);
-      await tester.tapText('Itemised by Claude');
+      await tapOnImport(tester, 'Itemised by Claude');
       await tester.settle();
 
-      await tester.tapText(r'Run it, about A$0.42');
+      await tapOnImport(tester, r'Run it, about A$0.42');
       await tester.settle();
 
       expect(find.text('This month’s AI budget is used up.'), findsOneWidget);
       expect(find.text('Review the draft'), findsNothing);
+    });
+
+    testWidgets("a gym grid's exercises go to Train's library, once", (
+      tester,
+    ) async {
+      await openImports(
+        tester,
+        chosen: file('Diet.xlsx'),
+        upload: FakeImportBackend.dietSheet(),
+      );
+      await upload(tester);
+
+      expect(find.text('Gym grid: Gym'), findsOneWidget);
+      expect(
+        find.text('Push: Machine decline press, Cable flies flat'),
+        findsOneWidget,
+      );
+      await tapOnImport(tester, 'Add its 3 exercises to Train');
+
+      expect(imports.gymGridRequests, ['Gym']);
+      expect(
+        find.text("Added 3 exercises to Train's library."),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'The coach proposed muscles, equipment and weight steps for the new '
+          'ones. Check them in Train.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Add its 3 exercises to Train'), findsNothing);
     });
 
     testWidgets('earlier imports are listed, and open where they left off', (

@@ -17,6 +17,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import 'import_gym_grid.dart';
 import 'import_mapping_sheet.dart';
 import 'imports_screen.dart';
 
@@ -31,6 +32,7 @@ enum _Busy { propose, mapping, mode, run }
 ///   with the estimated cost shown before it runs
 /// - the run, with progress while Claude itemises in the background
 /// - the draft, reviewed day by day before anything is saved
+/// - a gym grid's exercises, added to Train's exercise library
 class ImportScreen extends ConsumerStatefulWidget {
   const ImportScreen({super.key, required this.importId});
 
@@ -199,6 +201,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           padding: const EdgeInsets.only(top: TokenSpace.s12),
           child: ErrorMessage(error),
         ),
+      for (final sheet in job.sheets ?? const <SheetView>[])
+        if (sheet.gymGrid == true && (sheet.sessions ?? const []).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s16),
+            child: GymGridCard(importId: widget.importId, sheet: sheet),
+          ),
       const SizedBox(height: TokenSpace.s20),
       if (canMap && mapping == null) ...[
         Text(
