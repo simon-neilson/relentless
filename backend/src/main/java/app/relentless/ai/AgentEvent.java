@@ -12,7 +12,9 @@ import tools.jackson.databind.JsonNode;
  * undo), a question with native controls, a confirmation, a screen to open or a hand-off. Sent as
  * Server-Sent Events, the event name being {@link #type} (§6.6, NFR-UX-02).
  *
- * <p>The field for the event's type is set; the others are null.
+ * <p>The field for the event's type is set; the others are null. Free-form JSON fields such as
+ * {@code detail} and {@code preview} aren't marked nullable in the spec, because the generated
+ * client's {@code JsonNode} already holds any value, null included.
  */
 public record AgentEvent(
         Type type,
@@ -55,7 +57,7 @@ public record AgentEvent(
             String kind,
             String summary,
             @Schema(nullable = true) UUID changesetId,
-            @Schema(nullable = true) JsonNode detail) {}
+            JsonNode detail) {}
 
     /**
      * A structured question (§6.4 ask_user) or a confirmation.
@@ -77,7 +79,7 @@ public record AgentEvent(
             @Schema(nullable = true) BigDecimal max,
             boolean allowSkip,
             @Schema(nullable = true) String why,
-            @Schema(nullable = true) JsonNode preview) {}
+            JsonNode preview) {}
 
     @Schema(name = "AgentOption")
     public record Option(String value, String label) {}

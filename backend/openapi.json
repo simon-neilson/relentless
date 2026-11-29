@@ -166,8 +166,7 @@
             ]
           },
           "detail": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
+            "$ref": "#/components/schemas/JsonNode"
           },
           "kind": {
             "type": "string"
@@ -279,8 +278,7 @@
             "type": "array"
           },
           "preview": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
+            "$ref": "#/components/schemas/JsonNode"
           },
           "prompt": {
             "type": "string"
@@ -621,8 +619,7 @@
             "type": "string"
           },
           "value": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
+            "$ref": "#/components/schemas/JsonNode"
           }
         },
         "required": [
@@ -661,8 +658,7 @@
       "ConversationMessageRequest": {
         "properties": {
           "screen": {
-            "$ref": "#/components/schemas/JsonNode",
-            "type": "null"
+            "$ref": "#/components/schemas/JsonNode"
           },
           "text": {
             "maxLength": 8000,

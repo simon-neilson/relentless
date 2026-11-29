@@ -33,8 +33,7 @@ public final class ConversationsApi {
      */
     @Schema(name = "ConversationMessageRequest")
     public record MessageRequest(
-            @NotBlank @Size(max = MAX_TEXT) String text,
-            @Schema(nullable = true) JsonNode screen) {}
+            @NotBlank @Size(max = MAX_TEXT) String text, JsonNode screen) {}
 
     /**
      * The answer to a question, or to a confirmation.
@@ -46,7 +45,7 @@ public final class ConversationsApi {
     @Schema(name = "ConversationAnswerRequest")
     public record AnswerRequest(
             @NotBlank @Size(max = 100) String toolUseId,
-            @Schema(nullable = true) JsonNode value,
+            JsonNode value,
             @Schema(nullable = true) Boolean skipped,
             @Schema(nullable = true) Boolean confirmed) {}
 
