@@ -2,6 +2,8 @@
 #
 # Builds the release APK for the owner's phone from the current checkout, and with --publish
 # uploads it to the rolling GitHub pre-release the phone downloads from (docs/SETUP.md §4).
+# GitHub Actions runs it on every merge to main that changes the app
+# (.github/workflows/android-apk.yml); it works the same on a Mac.
 #
 #   tool/build_phone_apk.sh              build, then print the APK's path and size
 #   tool/build_phone_apk.sh --publish    build, then replace relentless.apk on `latest-android`
@@ -14,8 +16,9 @@
 #   - gets a new versionCode every time: minutes since 1970 (UTC), so a later build always
 #     installs over an earlier one. Set BUILD_NUMBER to choose it yourself.
 #   - is for 64-bit ARM, which every current Galaxy phone is. That keeps the APK small.
-#   - is signed with this Mac's debug key (~/.android/debug.keystore) until there's a release
-#     key. Android only updates an app from the same key, so always build on the same Mac.
+#   - is signed with the debug key of the machine that builds it, until there's a release key.
+#     Android only updates an app from the same key, and a GitHub Actions runner makes a new
+#     one on every run, so a build from there installs only after uninstalling the last one.
 #
 # Needs Flutter and the Android SDK; --publish also needs the GitHub CLI, signed in.
 
@@ -33,7 +36,7 @@ for arg in "$@"; do
     --publish) publish=true ;;
     --no-minify) minify=false ;;
     -h | --help)
-      sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -113,7 +116,10 @@ trap 'rm -f "$notes"' EXIT
     echo "Built without R8 (--no-minify)."
   fi
   echo
-  echo "Install or update: download **$ASSET_NAME** below on the phone and open it (docs/SETUP.md §4)."
+  echo "To install: download **$ASSET_NAME** below on the phone and open it (docs/SETUP.md §4)."
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    echo "Uninstall the previous build first: this one is signed with a one-off debug key."
+  fi
   echo
   echo "Latest changes:"
   echo

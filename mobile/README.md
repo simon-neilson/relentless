@@ -42,15 +42,13 @@ Debug builds allow plain HTTP to `10.0.2.2` and `localhost` only. Release builds
 
 ### A build for the phone
 
-From the repo root:
+GitHub Actions builds the release APK (R8 on, 64-bit ARM, pointing at the deployed API) whenever a change to the app is merged, and replaces `relentless.apk` on the `latest-android` pre-release, which is where the phone downloads it ([SETUP.md](../docs/SETUP.md) §4). The workflow is `.github/workflows/android-apk.yml`. On a pull request that touches the Android build it builds without publishing.
 
-```bash
-tool/build_phone_apk.sh
-```
+The workflow runs `tool/build_phone_apk.sh`, which also works on a Mac (from the repo root; `--publish` to upload). Each build gets a higher versionCode.
 
-This builds the release APK (R8 on, 64-bit ARM, pointing at the deployed API) and prints its path and size. Each build gets a higher versionCode, so it installs over the last one. With `--publish` it also replaces `relentless.apk` on the `latest-android` pre-release on GitHub, which is where the phone downloads it ([SETUP.md](../docs/SETUP.md) §4).
+Release builds are signed with the debug key of the machine that builds them until there's a release key, and a runner's key is new each time, so a new build installs only after uninstalling the old one.
 
-Release builds are signed with this Mac's debug key until there's a release key. The keep rules for R8 are in `android/app/proguard-rules.pro`; if a plugin starts calling Java by reflection or JNI, add its classes there.
+The keep rules for R8 are in `android/app/proguard-rules.pro`; if a plugin starts calling Java by reflection or JNI, add its classes there.
 
 ### The Health Connect probe (M2)
 

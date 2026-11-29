@@ -52,7 +52,7 @@ The key goes straight into Google Secret Manager. It never shows on screen or in
 
 ### Installing a build without the cable
 
-I publish each build as `relentless.apk` on a GitHub pre-release called `latest-android` (`tool/build_phone_apk.sh --publish`). The repo is private, so the phone has to be signed in to GitHub.
+Every change to the app that's merged is built by GitHub and published as `relentless.apk` on a pre-release called `latest-android` (the **Android APK** workflow). It takes about ten minutes after the merge. The repo is private, so the phone has to be signed in to GitHub.
 
 **The first time**
 
@@ -68,11 +68,13 @@ I publish each build as `relentless.apk` on a GitHub pre-release called `latest-
 
 **Updating**
 
-Download `relentless.apk` from the same page again, open it and tap **Update**. You stay signed in and nothing is lost. The release notes say which build it is.
+1. Uninstall Relentless from the phone: hold its icon, then **Uninstall**.
+2. Download `relentless.apk` from the same page again, open it and tap **Install**.
+3. Sign in again. Your data is on the server, so it comes back. The welcome tour shows once more, and Android asks again for the permissions you'd given, such as Health Connect.
 
-If Android says the app can't be installed because it conflicts with an existing package, the copy on the phone was signed on a different computer. Uninstall Relentless, install the new one and sign in again. Your data is on the server, so it comes back.
+The release notes say which build it is.
 
-For now these builds are signed with the debug key on my Mac. A proper release key is a later step, and I'll ask before creating it.
+The uninstall is needed for now because each build is signed with a throwaway debug key, and Android only updates an app in place when the key matches. If you skip it, Android says the app conflicts with an existing package. A proper release key fixes this: it's a later step, and I'll ask before creating it.
 
 ## 5. Quick approvals as we go
 
