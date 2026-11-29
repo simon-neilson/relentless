@@ -199,6 +199,7 @@ public final class EntriesApi {
      *
      * @param provenance null for measurements, which are always measured
      * @param confidence null for measurements
+     * @param excluded an override leaves it out of charts and the engine (FR-HIST-04)
      */
     public record Entry(
             UUID id,
@@ -211,6 +212,7 @@ public final class EntriesApi {
             @Schema(nullable = true) BigDecimal confidence,
             List<String> assumptions,
             boolean deleted,
+            boolean excluded,
             Instant createdAt,
             @Schema(nullable = true) FoodFields food,
             @Schema(nullable = true) ActivityView activity,

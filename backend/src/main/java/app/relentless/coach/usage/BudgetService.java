@@ -29,6 +29,8 @@ import org.springframework.web.ErrorResponseException;
  * <p>When M4's agent loop lands, this becomes its {@code app.relentless.ai.BudgetGuard}: {@link
  * #requireAvailable} is the check it calls before every call to Claude.
  */
+// INTEGRATION(M4): implement app.relentless.ai.BudgetGuard (M4 PR #39), with check(userId) calling
+// requireAvailable(userId), so M4's AgentLoop checks the budget before every call to Claude.
 @Service
 public class BudgetService {
 
