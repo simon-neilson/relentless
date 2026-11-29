@@ -21,7 +21,6 @@ export 'coach/models/medical_alert.dart';
 export 'coach/models/medical_alert_level.dart';
 export 'coach/models/question_request.dart';
 export 'coach/models/stat_ref.dart';
-export 'coach/models/stat_ref_provenance_mix.dart';
 export 'coach/models/today_briefing.dart';
 export 'coach/models/today_briefing_availability.dart';
 export 'coach/models/today_briefing_briefing.dart';
