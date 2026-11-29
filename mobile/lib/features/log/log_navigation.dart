@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../routing/app_routes.dart';
 import 'conversation.dart';
+import 'log_date.dart';
+import 'log_features.dart';
 
 /// Opens the screen the coach asked for (FR-NLI-02), if the app has it.
 /// Tabs are switched to; other screens open over the Log tab. Screens that
@@ -19,11 +21,14 @@ void openCoachScreen(BuildContext context, CoachNavigation navigation) {
     context.go(tab);
     return;
   }
+  final date = navigation.params['date'] ?? isoDate(DateTime.now());
   final route = switch (navigation.screen) {
     'settings' => AppRoutes.settings,
     'your_coach' => AppRoutes.yourCoach,
-    // INTEGRATION(M4): day, history, drafts, library and measurement_types
-    // as their screens are built; exercise_history in M7, usage in M8.
+    'day' when LogFeatures.dayView => AppRoutes.logDay(date),
+    'history' when LogFeatures.dayView => AppRoutes.logDayHistory(date),
+    // INTEGRATION(M4): drafts, library and measurement_types as their
+    // screens are built; exercise_history in M7, usage in M8.
     _ => null,
   };
   if (route != null) context.push(route);

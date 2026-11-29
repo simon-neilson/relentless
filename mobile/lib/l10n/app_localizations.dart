@@ -2355,6 +2355,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I didn\'t catch that. Try again, or type instead.'**
   String get logVoiceFailed;
+
+  /// No description provided for @logSeeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'See {day}'**
+  String logSeeDay(String day);
+
+  /// No description provided for @logAnotherDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Log to another day'**
+  String get logAnotherDay;
+
+  /// No description provided for @dayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dayTitle;
+
+  /// No description provided for @dayPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day'**
+  String get dayPick;
+
+  /// No description provided for @dayHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get dayHistory;
+
+  /// No description provided for @dayClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the day'**
+  String get dayClose;
+
+  /// No description provided for @dayReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the day'**
+  String get dayReopen;
+
+  /// No description provided for @dayClosedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Day closed'**
+  String get dayClosedToast;
+
+  /// No description provided for @dayReopenedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Day reopened'**
+  String get dayReopenedToast;
+
+  /// No description provided for @dayPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Day before'**
+  String get dayPrevious;
+
+  /// No description provided for @dayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Day after'**
+  String get dayNext;
+
+  /// No description provided for @dayLogHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Log to {day}'**
+  String dayLogHere(String day);
+
+  /// No description provided for @dayTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get dayTimeline;
+
+  /// No description provided for @dayNothingLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged on this day yet.'**
+  String get dayNothingLogged;
+
+  /// No description provided for @dayDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get dayDeleted;
+
+  /// No description provided for @dayRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get dayRestore;
+
+  /// No description provided for @dayRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {name}'**
+  String dayRestored(String name);
+
+  /// No description provided for @dayEaten.
+  ///
+  /// In en, this message translates to:
+  /// **'eaten'**
+  String get dayEaten;
+
+  /// No description provided for @dayProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get dayProtein;
+
+  /// No description provided for @dayCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get dayCarbs;
+
+  /// No description provided for @dayFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get dayFat;
+
+  /// No description provided for @dayActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get dayActive;
+
+  /// No description provided for @daySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get daySteps;
+
+  /// No description provided for @dayGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g'**
+  String dayGrams(String grams);
+
+  /// No description provided for @dayStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get dayStatusOpen;
+
+  /// No description provided for @dayStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get dayStatusClosed;
+
+  /// No description provided for @dayStatusAutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed after the cut-off'**
+  String get dayStatusAutoClosed;
+
+  /// No description provided for @dayStatusReconstructed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconstructed'**
+  String get dayStatusReconstructed;
+
+  /// No description provided for @dayStatusUnlogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged'**
+  String get dayStatusUnlogged;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History, {day}'**
+  String historyTitle(String day);
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes to this day yet.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyRevert.
+  ///
+  /// In en, this message translates to:
+  /// **'Put this day back as it was at…'**
+  String get historyRevert;
+
+  /// No description provided for @historyRevertPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how it was at'**
+  String get historyRevertPickTime;
+
+  /// No description provided for @historyRevertNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to change: the day was already like this then.'**
+  String get historyRevertNothing;
+
+  /// No description provided for @historyRevertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the day back as it was at {time}?'**
+  String historyRevertTitle(String time);
+
+  /// No description provided for @historyRevertApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it back'**
+  String get historyRevertApply;
+
+  /// No description provided for @historyReverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Day put back'**
+  String get historyReverted;
+
+  /// No description provided for @historyFromChat.
+  ///
+  /// In en, this message translates to:
+  /// **'From chat'**
+  String get historyFromChat;
+
+  /// No description provided for @historyFromForm.
+  ///
+  /// In en, this message translates to:
+  /// **'By hand'**
+  String get historyFromForm;
+
+  /// No description provided for @historyFromPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'From a photo'**
+  String get historyFromPhoto;
+
+  /// No description provided for @historyFromImport.
+  ///
+  /// In en, this message translates to:
+  /// **'From an import'**
+  String get historyFromImport;
+
+  /// No description provided for @historyFromBackfill.
+  ///
+  /// In en, this message translates to:
+  /// **'From a back-fill'**
+  String get historyFromBackfill;
+
+  /// No description provided for @historyFromSync.
+  ///
+  /// In en, this message translates to:
+  /// **'From your watch'**
+  String get historyFromSync;
+
+  /// No description provided for @historyFromCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'From the coach'**
+  String get historyFromCoach;
+
+  /// No description provided for @historyFromWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'From a workout'**
+  String get historyFromWorkout;
+
+  /// No description provided for @historyFromUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'An undo'**
+  String get historyFromUndo;
+
+  /// No description provided for @historyFromRevert.
+  ///
+  /// In en, this message translates to:
+  /// **'A put-back'**
+  String get historyFromRevert;
 }
 
 class _AppLocalizationsDelegate

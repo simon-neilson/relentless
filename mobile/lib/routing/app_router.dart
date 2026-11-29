@@ -12,6 +12,8 @@ import '../features/coach/your_coach_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
+import '../features/log/day_history_screen.dart';
+import '../features/log/day_screen.dart';
 import '../features/log/log_screen.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
@@ -89,6 +91,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.logDay(':date'),
+        builder: (_, state) => DayScreen(date: _date(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.logDayHistory(':date'),
+        builder: (_, state) => DayHistoryScreen(date: _date(state)),
       ),
       GoRoute(
         path: AppRoutes.profile,
@@ -172,6 +182,10 @@ String? _redirect(Ref ref, String location) {
   }
   return null;
 }
+
+/// The `:date` in a route, or today if it isn't a date.
+DateTime _date(GoRouterState state) =>
+    DateTime.tryParse(state.pathParameters['date'] ?? '') ?? DateTime.now();
 
 Page<void> _fadeIn(GoRouterState state, Widget child) => CustomTransitionPage(
   key: state.pageKey,

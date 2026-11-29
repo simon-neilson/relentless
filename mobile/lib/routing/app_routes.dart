@@ -18,6 +18,11 @@ abstract final class AppRoutes {
   static const trends = '/trends';
   static const coach = '/coach';
 
+  /// One day of the log, and its history (FR-BACK-02, FR-HIST-02). Dates
+  /// are written as the API writes them: 2026-11-29.
+  static String logDay(String date) => '/log/day/$date';
+  static String logDayHistory(String date) => '/log/day/$date/history';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';

@@ -293,6 +293,8 @@ void main() {
         find.bySemanticsLabel('Logging to Today. Change the day'),
       );
       await tester.settle();
+      await tester.tap(find.text('Log to another day'));
+      await tester.settle();
       await tester.tap(find.text('28'));
       await tester.tap(find.text('OK'));
       await tester.settle();

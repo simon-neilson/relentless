@@ -1291,4 +1291,158 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get logVoiceFailed =>
       'I didn\'t catch that. Try again, or type instead.';
+
+  @override
+  String logSeeDay(String day) {
+    return 'See $day';
+  }
+
+  @override
+  String get logAnotherDay => 'Log to another day';
+
+  @override
+  String get dayTitle => 'Day';
+
+  @override
+  String get dayPick => 'Pick a day';
+
+  @override
+  String get dayHistory => 'History';
+
+  @override
+  String get dayClose => 'Close the day';
+
+  @override
+  String get dayReopen => 'Reopen the day';
+
+  @override
+  String get dayClosedToast => 'Day closed';
+
+  @override
+  String get dayReopenedToast => 'Day reopened';
+
+  @override
+  String get dayPrevious => 'Day before';
+
+  @override
+  String get dayNext => 'Day after';
+
+  @override
+  String dayLogHere(String day) {
+    return 'Log to $day';
+  }
+
+  @override
+  String get dayTimeline => 'Timeline';
+
+  @override
+  String get dayNothingLogged => 'Nothing logged on this day yet.';
+
+  @override
+  String get dayDeleted => 'Deleted';
+
+  @override
+  String get dayRestore => 'Restore';
+
+  @override
+  String dayRestored(String name) {
+    return 'Restored $name';
+  }
+
+  @override
+  String get dayEaten => 'eaten';
+
+  @override
+  String get dayProtein => 'Protein';
+
+  @override
+  String get dayCarbs => 'Carbs';
+
+  @override
+  String get dayFat => 'Fat';
+
+  @override
+  String get dayActive => 'Active';
+
+  @override
+  String get daySteps => 'Steps';
+
+  @override
+  String dayGrams(String grams) {
+    return '$grams g';
+  }
+
+  @override
+  String get dayStatusOpen => 'Open';
+
+  @override
+  String get dayStatusClosed => 'Closed';
+
+  @override
+  String get dayStatusAutoClosed => 'Closed after the cut-off';
+
+  @override
+  String get dayStatusReconstructed => 'Reconstructed';
+
+  @override
+  String get dayStatusUnlogged => 'Nothing logged';
+
+  @override
+  String historyTitle(String day) {
+    return 'History, $day';
+  }
+
+  @override
+  String get historyEmpty => 'No changes to this day yet.';
+
+  @override
+  String get historyRevert => 'Put this day back as it was at…';
+
+  @override
+  String get historyRevertPickTime => 'Back to how it was at';
+
+  @override
+  String get historyRevertNothing =>
+      'Nothing to change: the day was already like this then.';
+
+  @override
+  String historyRevertTitle(String time) {
+    return 'Put the day back as it was at $time?';
+  }
+
+  @override
+  String get historyRevertApply => 'Put it back';
+
+  @override
+  String get historyReverted => 'Day put back';
+
+  @override
+  String get historyFromChat => 'From chat';
+
+  @override
+  String get historyFromForm => 'By hand';
+
+  @override
+  String get historyFromPhoto => 'From a photo';
+
+  @override
+  String get historyFromImport => 'From an import';
+
+  @override
+  String get historyFromBackfill => 'From a back-fill';
+
+  @override
+  String get historyFromSync => 'From your watch';
+
+  @override
+  String get historyFromCoach => 'From the coach';
+
+  @override
+  String get historyFromWorkout => 'From a workout';
+
+  @override
+  String get historyFromUndo => 'An undo';
+
+  @override
+  String get historyFromRevert => 'A put-back';
 }
