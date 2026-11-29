@@ -20,5 +20,7 @@ public enum AuditAction {
     CONTEXT_SECTION_RESTORED,
     CONTEXT_SECTION_DELETED,
     /** A section of the sensitive health class was decrypted and returned (SPEC §9.2). */
-    SENSITIVE_CONTEXT_READ
+    SENSITIVE_CONTEXT_READ,
+    /** Measurements of a sensitive type, such as blood pressure, were decrypted and returned (SPEC §9.2). */
+    SENSITIVE_MEASUREMENT_READ
 }
