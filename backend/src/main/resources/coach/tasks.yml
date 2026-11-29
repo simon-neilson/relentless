@@ -24,6 +24,7 @@ toolSets:
     - compare_sessions
     - get_exercise_history
     - get_sync_status
+    - propose_context_edit
     - raise_medical_alert
 
 tasks:

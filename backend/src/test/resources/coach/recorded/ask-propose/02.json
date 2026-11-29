@@ -1,0 +1,6 @@
+{
+  "id": "msg_rec_prop_02", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+  "content": [{"type": "text", "text": "Well done on phase one. I've suggested an update to your goals so phase two takes over; have a look and accept it if it's right."}],
+  "stop_reason": "end_turn", "stop_sequence": null,
+  "usage": {"input_tokens": 700, "output_tokens": 60, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 5000}
+}

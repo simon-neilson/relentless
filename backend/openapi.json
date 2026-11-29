@@ -1,6 +1,16 @@
 {
   "components": {
     "schemas": {
+      "AcceptRequest": {
+        "properties": {
+          "bodyMd": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ActivityFields": {
         "properties": {
           "activeKcal": {
@@ -2054,6 +2064,17 @@
         ],
         "type": "object"
       },
+      "ProposalsResponse": {
+        "properties": {
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/Proposal"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "QuestionRequest": {
         "properties": {
           "followUpOf": {
@@ -3461,6 +3482,118 @@
         "summary": "Set where a checklist item stands",
         "tags": [
           "Context"
+        ]
+      }
+    },
+    "/api/v1/context/proposals": {
+      "get": {
+        "description": "Newest first, each with the section's text now and the suggested text, to show line by line.",
+        "operationId": "getProposals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDING",
+                "ACCEPTED",
+                "REJECTED",
+                "SUPERSEDED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Changes the coach has suggested",
+        "tags": [
+          "Proposals"
+        ]
+      }
+    },
+    "/api/v1/context/proposals/{id}/accept": {
+      "post": {
+        "description": "It becomes a new version of the section. Send bodyMd to keep only some of the changes. 409 if the section has changed since.",
+        "operationId": "acceptProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposal"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Accept a suggested change",
+        "tags": [
+          "Proposals"
+        ]
+      }
+    },
+    "/api/v1/context/proposals/{id}/reject": {
+      "post": {
+        "operationId": "rejectProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposal"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reject a suggested change",
+        "tags": [
+          "Proposals"
         ]
       }
     },
@@ -5064,6 +5197,10 @@
     {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",
       "name": "Privacy"
+    },
+    {
+      "description": "Changes the coach suggests to your context, for you to approve (FR-CTX-08)",
+      "name": "Proposals"
     },
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",
