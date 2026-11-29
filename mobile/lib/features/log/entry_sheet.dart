@@ -55,6 +55,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   );
   late final _amount = TextEditingController(text: _amountText());
   late String? _time = widget.entry.time;
+  late EntryFoodMealSlot? _slot = widget.entry.food?.mealSlot;
   bool _busy = false;
   Object? _error;
 
@@ -104,14 +105,21 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     final description = _description.text.trim();
     final amount = num.tryParse(_amount.text.trim());
     final amountChanged = amount != null && amount != _currentAmount;
+    final slotChanged =
+        _entry.kind == EntryKind.food &&
+        _slot != null &&
+        _slot != _entry.food?.mealSlot;
     final patch = EntryPatch(
       description: description.isNotEmpty && description != _entry.description
           ? description
           : null,
       time: _time != _entry.time ? _time : null,
       clearTime: _time == null && _entry.time != null ? true : null,
-      food: amountChanged && _entry.kind == EntryKind.food
-          ? EntryPatchFood(kcal: amount)
+      food: (amountChanged && _entry.kind == EntryKind.food) || slotChanged
+          ? EntryPatchFood(
+              kcal: amountChanged ? amount : null,
+              mealSlot: slotChanged ? _slot : null,
+            )
           : null,
       activity: amountChanged && _entry.kind == EntryKind.activity
           ? EntryPatchActivity(activeKcal: amount)
@@ -219,6 +227,26 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
                 suffixText: unit,
               ),
             ),
+          if (_entry.kind == EntryKind.food) ...[
+            const SizedBox(height: TokenSpace.s12),
+            Text(
+              l10n.logMealSlot,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+            const SizedBox(height: TokenSpace.s4),
+            Wrap(
+              spacing: TokenSpace.s8,
+              runSpacing: TokenSpace.s4,
+              children: [
+                for (final slot in EntryFoodMealSlot.values)
+                  ChoiceChip(
+                    label: Text(mealSlotLabel(l10n, slot)),
+                    selected: _slot == slot,
+                    onSelected: (_) => setState(() => _slot = slot),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: TokenSpace.s8),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -267,3 +295,13 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     );
   }
 }
+
+/// A meal slot in a word (FR-FOOD-07).
+String mealSlotLabel(AppLocalizations l10n, EntryFoodMealSlot slot) =>
+    switch (slot) {
+      EntryFoodMealSlot.breakfast => l10n.logSlotBreakfast,
+      EntryFoodMealSlot.lunch => l10n.logSlotLunch,
+      EntryFoodMealSlot.dinner => l10n.logSlotDinner,
+      EntryFoodMealSlot.snack => l10n.logSlotSnack,
+      EntryFoodMealSlot.drink => l10n.logSlotDrink,
+    };

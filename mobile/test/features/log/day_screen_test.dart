@@ -104,6 +104,33 @@ void main() {
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
     });
 
+    testWidgets("an entry's meal slot can be changed (FR-FOOD-07)", (
+      tester,
+    ) async {
+      final log = await openDay(tester);
+      final id = log.entries.entries
+          .firstWhere((entry) => entry.value['description'] == 'Banana')
+          .key;
+
+      await tester.tap(find.text('Banana'));
+      await tester.settle();
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Snack'))
+            .selected,
+        isTrue,
+      );
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Breakfast'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      expect(log.backend.sentTo('PATCH /api/v1/entries/$id').single.body, {
+        'food': {'mealSlot': 'BREAKFAST'},
+      });
+    });
+
     testWidgets('a deleted entry can be restored', (tester) async {
       final log = await openDay(tester);
       final id = log.entries.entries
