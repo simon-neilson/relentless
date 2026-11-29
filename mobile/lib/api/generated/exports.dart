@@ -200,3 +200,8 @@ export 'uploads/models/upload_view.dart';
 export 'uploads/models/upload_view_status.dart';
 export 'uploads/models/uploads_response.dart';
 export 'uploads/uploads_client.dart';
+export 'usage/models/budget_status.dart';
+export 'usage/models/budget_status_state.dart';
+export 'usage/models/task_spend.dart';
+export 'usage/models/usage_response.dart';
+export 'usage/usage_client.dart';

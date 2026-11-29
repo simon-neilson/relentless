@@ -1134,14 +1134,14 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `coverage_template` | id, owner (system / user), section_type, items (jsonb) |
 | `coverage_state` | section_id, item_key, status, note |
 | `derived_target` | id, user_id, source_section_id, name, metric, comparator, value, unit, valid_from, valid_to, status |
-| `day` | user_id, date, status, closed_at |
+| `day` | user_id, date, status (open or closed; unlogged and reconstructed are derived, ADR 0001), closed_at |
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
 | `food_item` | id, user_id, name, aliases[], basis (per 100 g / piece / serving), kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, use_count, last_used_at |
 | `meal_template` | id, user_id, name, items (jsonb), use_count |
 | `estimate_cache` | user_id, phrase_normalised, result (jsonb), model, confirmed_at, hits |
 | `activity_item` | id, user_id, name, aliases[], typical_active_kcal, basis (per session / per hour), learned_from |
 | `activity_entry` | id, user_id, occurred_on, occurred_at, type, description, duration_min, steps, active_kcal, source, provenance, confidence, deleted_at |
-| `measurement_type` | id, user_id (null = system), key, label, unit, value_kind, definition (what and where, how, when, equipment), definition_version |
+| `measurement_type` | id, user_id (a copy per user of the seeded types, ADR 0001), key, label, unit, value_kind, definition (what and where, how, when, equipment), definition_version |
 | `measurement` | id, user_id, type_id, definition_version, occurred_on, occurred_at, value_num, value_num2, value_text, source, deleted_at |
 | `sleep_session` | id, user_id, start_at, end_at, stages (jsonb), source, external_id |
 | `hr_daily` | user_id, date, min, avg, max, resting, samples_count |
@@ -1168,7 +1168,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `entity_revision` | changeset_id, entity_type, entity_id, before (jsonb), after (jsonb) |
 | `override` | id, user_id, date, metric, mode (replace / add / exclude), value, reason, target_record_id |
 | `calc_profile` | id, user_id, params (jsonb), created_at, active |
-| `photo` | id, user_id, storage_key, expires_at (only when retention is on) |
+| `photo` | id, user_id, storage_key, expires_at (only when retention is on; not built yet, so photos are held in memory only, ADR 0001) |
 
 Some defaults live in versioned resource files (YAML or Markdown) in the repo, loaded at start-up, not in Java constants:
 

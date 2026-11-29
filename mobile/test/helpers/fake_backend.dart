@@ -11,6 +11,7 @@ class FakeBackend implements HttpClientAdapter {
     bool profileComplete = true,
     bool lockEnabled = false,
     int lockTimeoutMinutes = 0,
+    Map<String, Object?> settings = const {},
   }) {
     consents = [
       for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
@@ -26,6 +27,13 @@ class FakeBackend implements HttpClientAdapter {
     _settings = {
       'appLock.enabled': lockEnabled,
       'appLock.timeoutMinutes': lockTimeoutMinutes,
+      // The defaults in the backend's settings/defaults.yml.
+      'reminders.morning.enabled': true,
+      'reminders.morning.minuteOfDay': 420,
+      'reminders.evening.enabled': true,
+      'reminders.evening.minuteOfDay': 1230,
+      'reminders.lockScreenDetails': false,
+      ...settings,
     };
     profile = {
       'id': '0b0f4e9c-1c5e-4c62-9d0e-3f1f8f0f6a11',

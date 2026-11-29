@@ -1,5 +1,10 @@
 package app.relentless.context.ai;
 
+import app.relentless.coach.usage.BudgetService;
+import app.relentless.coach.usage.TokenUsage;
+import app.relentless.coach.usage.UsageOutcome;
+import app.relentless.coach.usage.UsageRecord;
+import app.relentless.coach.usage.UsageRecorder;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.consent.ConsentKind;
@@ -22,6 +27,8 @@ import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlockParam;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -63,6 +70,9 @@ class ClaudeContextModel implements ContextModel {
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
     private final JsonMapper json;
+    private final ObjectProvider<BudgetService> budget;
+    private final ObjectProvider<UsageRecorder> usage;
+    private final Clock clock;
 
     ClaudeContextModel(
             ObjectProvider<AnthropicClient> client,
@@ -70,13 +80,19 @@ class ClaudeContextModel implements ContextModel {
             ConsentService consents,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
-            JsonMapper json) {
+            JsonMapper json,
+            ObjectProvider<BudgetService> budget,
+            ObjectProvider<UsageRecorder> usage,
+            Clock clock) {
         this.client = client;
         this.properties = properties;
         this.consents = consents;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transactions = transactions;
         this.json = json;
+        this.budget = budget;
+        this.usage = usage;
+        this.clock = clock;
     }
 
     @Override
@@ -86,12 +102,14 @@ class ClaudeContextModel implements ContextModel {
             throw new IllegalStateException("No settings for the AI task " + request.task());
         }
         requireAiConsent(request.userId());
-        // INTEGRATION(M8): check the monthly budget here, with ai.BudgetGuard (FR-SET-04).
+        // The monthly AI budget (FR-SET-04): 429 once it's used up.
+        // INTEGRATION(M4): use ai.BudgetGuard once the AI core lands.
+        budget.ifAvailable(b -> b.requireAvailable(request.userId()));
 
-        JsonNode answer = attempt(request, task, task.model());
+        JsonNode answer = attempt(request, task, task.model(), false);
         if (answer == null && StringUtils.hasText(task.escalation())) {
             log.info("Escalating a {} request from {} to {}", request.task(), task.model(), task.escalation());
-            answer = attempt(request, task, task.escalation());
+            answer = attempt(request, task, task.escalation(), true);
         }
         if (answer == null) {
             throw unavailable();
@@ -100,7 +118,7 @@ class ClaudeContextModel implements ContextModel {
     }
 
     /** The answer, or null when this model refused, was cut off or didn't return the JSON asked for. */
-    private JsonNode attempt(Request request, Task task, String model) {
+    private JsonNode attempt(Request request, Task task, String model, boolean escalated) {
         Message response;
         long started = System.nanoTime();
         try {
@@ -129,7 +147,27 @@ class ClaudeContextModel implements ContextModel {
                     e.getClass().getSimpleName());
             throw unavailable();
         }
-        // INTEGRATION(M4): write this call to ai.usage.UsageLedger, with its cost (§6.8).
+        StopReason stopped = response.stopReason().orElse(StopReason.END_TURN);
+        // Every call goes in the usage ledger, with its cost (§6.8).
+        // INTEGRATION(M4): M4's ai.usage.UsageLedger takes over from M8's recorder.
+        Duration latency = Duration.ofNanos(System.nanoTime() - started);
+        usage.ifAvailable(recorder -> recorder.record(
+                request.userId(),
+                new UsageRecord(
+                        request.task(),
+                        model,
+                        new TokenUsage(
+                                response.usage().inputTokens(),
+                                response.usage().outputTokens(),
+                                response.usage().cacheReadInputTokens().orElse(0L),
+                                response.usage().cacheCreationInputTokens().orElse(0L)),
+                        latency,
+                        escalated,
+                        false,
+                        stopped.equals(StopReason.END_TURN)
+                                ? UsageOutcome.OK
+                                : stopped.equals(StopReason.REFUSAL) ? UsageOutcome.REFUSED : UsageOutcome.FAILED,
+                        clock.instant())));
         log.info(
                 "{} on {}: {} ms, {} in, {} out, {} cache read, stop {}",
                 request.task(),
@@ -140,8 +178,7 @@ class ClaudeContextModel implements ContextModel {
                 response.usage().cacheReadInputTokens().orElse(0L),
                 response.stopReason().map(StopReason::asString).orElse("none"));
 
-        StopReason stop = response.stopReason().orElse(StopReason.END_TURN);
-        if (!stop.equals(StopReason.END_TURN)) {
+        if (!stopped.equals(StopReason.END_TURN)) {
             return null;
         }
         String text = response.content().stream()
