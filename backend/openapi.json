@@ -51,6 +51,52 @@
         ],
         "type": "object"
       },
+      "AddWorkoutExerciseRequest": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "ord": {
+            "format": "int32",
+            "maximum": 49,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "repMax": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sets": {
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exerciseId"
+        ],
+        "type": "object"
+      },
       "BlockItem": {
         "properties": {
           "copiedFromBlockId": {
@@ -484,6 +530,145 @@
         },
         "type": "object"
       },
+      "ExerciseTotal": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseView": {
+        "properties": {
+          "baseLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "equipment": {
+            "enum": [
+              "MACHINE",
+              "CABLE",
+              "BARBELL",
+              "DUMBBELL",
+              "SMITH",
+              "BODYWEIGHT",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastTime": {
+            "items": {
+              "$ref": "#/components/schemas/LastSet"
+            },
+            "type": "array"
+          },
+          "muscles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ord": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/Pace"
+          },
+          "plannedSets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "repMax": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetView"
+            },
+            "type": "array"
+          },
+          "setsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "supersetWithNext": {
+            "type": "boolean"
+          },
+          "swapped": {
+            "type": "boolean"
+          },
+          "unplanned": {
+            "type": "boolean"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "ExercisesResponse": {
         "properties": {
           "exercises": {
@@ -508,6 +693,15 @@
           "sections": {
             "additionalProperties": {},
             "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "FinishWorkoutRequest": {
+        "properties": {
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "type": "object"
@@ -573,6 +767,102 @@
         "type": "object"
       },
       "JsonNode": {},
+      "LastSet": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP"
+            ],
+            "type": "string"
+          },
+          "loadCounted": {
+            "type": "number"
+          },
+          "loadEntered": {
+            "type": "number"
+          },
+          "reps": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "setNo": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LogSetRequest": {
+        "properties": {
+          "bodyweightKg": {
+            "maximum": 400,
+            "minimum": 20,
+            "type": "number"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP"
+            ],
+            "type": "string"
+          },
+          "loadEntered": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "notes": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string"
+          },
+          "reps": {
+            "format": "int32",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "restSecondsActual": {
+            "format": "int32",
+            "maximum": 3600,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rpe": {
+            "maximum": 10,
+            "minimum": 1,
+            "type": "number"
+          },
+          "setNo": {
+            "format": "int32",
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "workoutExerciseId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loadEntered",
+          "reps",
+          "setNo",
+          "workoutExerciseId"
+        ],
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -677,6 +967,100 @@
         },
         "type": "object"
       },
+      "NextSession": {
+        "properties": {
+          "activeWorkoutId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blockComplete": {
+            "type": "boolean"
+          },
+          "blockId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blockName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exercises": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousSessionId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sessionTemplateId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "volumeToBeat": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weekNo": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "weeks": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Pace": {
+        "properties": {
+          "last": {
+            "type": "number"
+          },
+          "percent": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "today": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "ProfileResponse": {
         "properties": {
           "createdAt": {
@@ -758,6 +1142,60 @@
         "required": [
           "decisions"
         ],
+        "type": "object"
+      },
+      "RecordView": {
+        "properties": {
+          "achievedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "atLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exerciseName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "HEAVIEST_LOAD",
+              "BEST_E1RM",
+              "MOST_REPS_AT_LOAD",
+              "EXERCISE_VOLUME",
+              "SESSION_VOLUME"
+            ],
+            "type": "string"
+          },
+          "previousValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "setId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": "number"
+          }
+        },
         "type": "object"
       },
       "RefreshTokenRequest": {
@@ -1120,6 +1558,108 @@
         ],
         "type": "object"
       },
+      "SetSuggestion": {
+        "properties": {
+          "setNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/SuggestionView"
+          },
+          "workoutExerciseId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SetView": {
+        "properties": {
+          "bodyweightUsed": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last": {
+            "$ref": "#/components/schemas/LastSet",
+            "type": "null"
+          },
+          "loadCounted": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "loadEntered": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "reps": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rpe": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "setNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/SuggestionView",
+            "type": "null"
+          },
+          "volumeChange": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SettingValue": {
         "properties": {
           "choices": {
@@ -1179,6 +1719,127 @@
             "type": "array"
           },
           "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StartWorkoutRequest": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sessionTemplateId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "weekNo": {
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SuggestionView": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "load": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "reps": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "SuggestionsResponse": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SetSuggestion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Summary": {
+        "properties": {
+          "activeKcal": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "activityEntryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blockComplete": {
+            "type": "boolean"
+          },
+          "byExercise": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseTotal"
+            },
+            "type": "array"
+          },
+          "durationMinutes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kcalSource": {
+            "enum": [
+              "WATCH",
+              "LEARNED",
+              "DEFAULT",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordView"
+            },
+            "type": "array"
+          },
+          "sets": {
             "format": "int32",
             "type": "integer"
           }
@@ -1497,6 +2158,107 @@
         ],
         "type": "object"
       },
+      "UpdateSetRequest": {
+        "properties": {
+          "bodyweightKg": {
+            "maximum": 400,
+            "minimum": 20,
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP"
+            ],
+            "type": "string"
+          },
+          "loadEntered": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "notes": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string"
+          },
+          "reps": {
+            "format": "int32",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rpe": {
+            "maximum": 10,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateWorkoutExerciseRequest": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "ord": {
+            "format": "int32",
+            "maximum": 49,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "plannedSets": {
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "repMax": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateWorkoutRequest": {
+        "properties": {
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Validity": {
         "properties": {
           "from": {
@@ -1512,6 +2274,175 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "WorkoutItem": {
+        "properties": {
+          "activeKcal": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "FINISHED"
+            ],
+            "type": "string"
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weekNo": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorkoutView": {
+        "properties": {
+          "beatPrevious": {
+            "type": "boolean"
+          },
+          "blockId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseView"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/Pace"
+          },
+          "previousSessionId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sessionTemplateId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "setsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "setsPlanned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "FINISHED"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Summary",
+            "type": "null"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "weekNo": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorkoutsResponse": {
+        "properties": {
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutItem"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -2761,6 +3692,78 @@
         ]
       }
     },
+    "/api/v1/sets/{id}": {
+      "delete": {
+        "operationId": "deleteSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Remove a logged set",
+        "tags": [
+          "Training"
+        ]
+      },
+      "patch": {
+        "operationId": "updateSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a logged set",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "operationId": "getSettings",
@@ -2820,6 +3823,443 @@
         "summary": "Change settings",
         "tags": [
           "Settings"
+        ]
+      }
+    },
+    "/api/v1/training/next": {
+      "get": {
+        "description": "The template after the last one finished in the active block, wrapping into the next week.",
+        "operationId": "getNextSession",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextSession"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The next session in your block, with the volume to beat",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/suggestions": {
+      "get": {
+        "operationId": "getSuggestions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workoutId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Suggested weights for the sets still to do in a session",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts": {
+      "get": {
+        "operationId": "listWorkouts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your sessions: any under way, then finished ones, newest first",
+        "tags": [
+          "Training"
+        ]
+      },
+      "post": {
+        "description": "From a session template, or free with a name. Starting again with the same id returns it.",
+        "operationId": "startWorkout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartWorkoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Start a session",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/{id}": {
+      "delete": {
+        "operationId": "discardWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Discard a session and everything logged in it",
+        "tags": [
+          "Training"
+        ]
+      },
+      "get": {
+        "operationId": "getWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A session's overview: every exercise and set beside last time",
+        "tags": [
+          "Training"
+        ]
+      },
+      "patch": {
+        "operationId": "updateWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Rename, re-time, back-date or add notes to a session",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/{id}/exercises": {
+      "post": {
+        "operationId": "addWorkoutExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddWorkoutExerciseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add an exercise to this session only",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/{id}/exercises/{exerciseEntryId}": {
+      "delete": {
+        "operationId": "removeWorkoutExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exerciseEntryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Remove an exercise and its sets from this session",
+        "tags": [
+          "Training"
+        ]
+      },
+      "patch": {
+        "operationId": "updateWorkoutExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exerciseEntryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkoutExerciseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Swap an exercise, or change its sets, range, rest or place, for this session only",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/{id}/finish": {
+      "post": {
+        "description": "Works out the summary and records, and records the session's calories as an activity entry.",
+        "operationId": "finishWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishWorkoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Finish a session",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/{id}/sets": {
+      "post": {
+        "description": "Logging again with the same id replaces the set, so it's safe to resend after being offline.",
+        "operationId": "logSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Log a set",
+        "tags": [
+          "Training"
         ]
       }
     }

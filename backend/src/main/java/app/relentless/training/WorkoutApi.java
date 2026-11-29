@@ -1,0 +1,305 @@
+package app.relentless.training;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Request and response shapes for {@code /api/v1/workouts}, {@code /api/v1/sets} and {@code
+ * /api/v1/training}. Loads are in kg. "Entered" is what you type; "counted" follows the exercise's
+ * weight rule (FR-TRN-22) and is what volume, pace and records use.
+ */
+public final class WorkoutApi {
+
+    private WorkoutApi() {}
+
+    /**
+     * The whole live-session overview (FR-TRN-08, FR-TRN-11), or a finished session with its
+     * summary (FR-TRN-13).
+     *
+     * @param weekNo the block week; null for a session outside a block
+     * @param volume today's volume so far, from completed sets that count
+     * @param previousVolume the previous same session's volume: the one to beat; null if none
+     * @param previousSessionId that session, normally last week's
+     * @param pace today against the same sets last time
+     * @param beatPrevious today's volume has passed the previous session's
+     * @param summary set once the session is finished
+     */
+    public record WorkoutView(
+            UUID id,
+            String name,
+            @Schema(nullable = true) UUID blockId,
+            @Schema(nullable = true) Integer weekNo,
+            @Schema(nullable = true) UUID sessionTemplateId,
+            WorkoutStatus status,
+            Instant startedAt,
+            @Schema(nullable = true) Instant endedAt,
+            LocalDate occurredOn,
+            String notes,
+            BigDecimal volume,
+            @Schema(nullable = true) BigDecimal previousVolume,
+            @Schema(nullable = true) UUID previousSessionId,
+            Pace pace,
+            boolean beatPrevious,
+            int setsDone,
+            int setsPlanned,
+            List<ExerciseView> exercises,
+            @Schema(nullable = true) Summary summary) {}
+
+    /**
+     * @param today today's volume for the sets that have a counterpart last time
+     * @param last last time's volume for those same sets
+     * @param percent today against last, e.g. 15.3; null when nothing can be compared yet
+     */
+    public record Pace(
+            BigDecimal today,
+            BigDecimal last,
+            @Schema(nullable = true) Double percent) {}
+
+    /**
+     * One exercise card.
+     *
+     * @param id this session's entry for the exercise (not the library exercise)
+     * @param muscles the primary muscles' names, for the card's subtitle
+     * @param swapped a different exercise from the template's, for this session only
+     * @param unplanned added during the session
+     * @param volume today's volume on this exercise
+     * @param previousVolume this exercise's volume last time it was done; null if never
+     * @param lastTime every set from the last time, for the "Up next" preview
+     * @param sets one row per set: done, current or still to do
+     */
+    public record ExerciseView(
+            UUID id,
+            int ord,
+            UUID exerciseId,
+            String name,
+            Equipment equipment,
+            WeightRule weightRule,
+            @Schema(nullable = true) BigDecimal baseLoad,
+            BigDecimal weightStep,
+            List<String> muscles,
+            int repMin,
+            int repMax,
+            int restSeconds,
+            boolean supersetWithNext,
+            boolean swapped,
+            boolean unplanned,
+            int plannedSets,
+            int setsDone,
+            BigDecimal volume,
+            @Schema(nullable = true) BigDecimal previousVolume,
+            Pace pace,
+            List<LastSet> lastTime,
+            List<SetView> sets) {}
+
+    /** A set from last time. */
+    public record LastSet(int setNo, SetKind kind, BigDecimal loadEntered, BigDecimal loadCounted, int reps) {}
+
+    /**
+     * One set row.
+     *
+     * @param id null while the set is still to do
+     * @param last the same set last time ("98.2 × 7"); null if there wasn't one
+     * @param volumeChange today's volume for the set minus last time's; null until done or with no
+     *     counterpart
+     * @param suggestion the suggested weight and reps (FR-TRN-09); kept on a done set as it was
+     */
+    public record SetView(
+            int setNo,
+            @Schema(nullable = true) UUID id,
+            boolean done,
+            @Schema(nullable = true) SetKind kind,
+            @Schema(nullable = true) BigDecimal loadEntered,
+            @Schema(nullable = true) BigDecimal loadCounted,
+            @Schema(nullable = true) BigDecimal bodyweightUsed,
+            @Schema(nullable = true) Integer reps,
+            @Schema(nullable = true) BigDecimal rpe,
+            String notes,
+            @Schema(nullable = true) Instant completedAt,
+            @Schema(nullable = true) LastSet last,
+            @Schema(nullable = true) BigDecimal volumeChange,
+            @Schema(nullable = true) SuggestionView suggestion) {}
+
+    /**
+     * @param basis {@code LAST_TIME}, {@code EARLIER_TODAY}, {@code START_LOAD} or {@code NONE}
+     */
+    public record SuggestionView(
+            @Schema(nullable = true) BigDecimal load,
+            @Schema(nullable = true) Integer reps,
+            String basis) {}
+
+    /**
+     * The finished session (FR-TRN-13, FR-TRN-14).
+     *
+     * @param percentChange total volume against the previous same session; null if none
+     * @param activeKcal recorded as an activity entry for the day
+     * @param activityEntryId null until M4's activity entries are wired in
+     * @param blockComplete this session completed its block (FR-TRN-21)
+     */
+    public record Summary(
+            long durationMinutes,
+            int sets,
+            @Schema(nullable = true) Double percentChange,
+            List<ExerciseTotal> byExercise,
+            List<RecordView> records,
+            @Schema(nullable = true) Integer activeKcal,
+            @Schema(nullable = true) KcalSource kcalSource,
+            @Schema(nullable = true) UUID activityEntryId,
+            boolean blockComplete) {}
+
+    public record ExerciseTotal(
+            UUID exerciseId,
+            String name,
+            BigDecimal volume,
+            @Schema(nullable = true) BigDecimal previousVolume,
+            @Schema(nullable = true) Double percentChange) {}
+
+    /**
+     * @param exerciseId null for a session-volume record
+     * @param value the load, estimated one-rep max or volume in kg; for most reps, the reps
+     * @param atLoad for most reps at a load: that load
+     * @param previousValue the record it beat
+     */
+    public record RecordView(
+            RecordKind kind,
+            @Schema(nullable = true) UUID exerciseId,
+            @Schema(nullable = true) String exerciseName,
+            BigDecimal value,
+            @Schema(nullable = true) BigDecimal atLoad,
+            @Schema(nullable = true) BigDecimal previousValue,
+            @Schema(nullable = true) UUID setId,
+            Instant achievedAt) {}
+
+    /** Finished sessions, newest first. */
+    public record WorkoutsResponse(List<WorkoutItem> workouts) {}
+
+    public record WorkoutItem(
+            UUID id,
+            String name,
+            @Schema(nullable = true) Integer weekNo,
+            WorkoutStatus status,
+            LocalDate occurredOn,
+            Instant startedAt,
+            @Schema(nullable = true) Instant endedAt,
+            @Schema(nullable = true) BigDecimal volume,
+            @Schema(nullable = true) BigDecimal previousVolume,
+            @Schema(nullable = true) Integer activeKcal) {}
+
+    /**
+     * The next session in the active block (FR-TRN-07, SPEC §5.6 program cursor).
+     *
+     * @param sessionTemplateId null when there is no active block, or it is complete
+     * @param volumeToBeat the previous same session's volume
+     * @param blockComplete every week's sessions are done (FR-TRN-21)
+     * @param activeWorkoutId a session already under way, to go back to
+     */
+    public record NextSession(
+            @Schema(nullable = true) UUID blockId,
+            @Schema(nullable = true) String blockName,
+            @Schema(nullable = true) Integer weekNo,
+            @Schema(nullable = true) Integer weeks,
+            @Schema(nullable = true) UUID sessionTemplateId,
+            @Schema(nullable = true) String name,
+            int exercises,
+            int sets,
+            @Schema(nullable = true) BigDecimal volumeToBeat,
+            @Schema(nullable = true) UUID previousSessionId,
+            boolean blockComplete,
+            @Schema(nullable = true) UUID activeWorkoutId) {}
+
+    /** Suggestions for the sets still to do in a session (FR-TRN-09). */
+    public record SuggestionsResponse(List<SetSuggestion> suggestions) {}
+
+    public record SetSuggestion(UUID workoutExerciseId, int setNo, SuggestionView suggestion) {}
+
+    /**
+     * Starts a session (FR-TRN-07).
+     *
+     * @param id made on the phone, so a session started offline syncs once (FR-TRN-15)
+     * @param sessionTemplateId the session to do; leave out for a free session, and give a name
+     * @param weekNo leave out to follow the block's cursor
+     * @param startedAt leave out for now; set it to back-date
+     */
+    public record StartWorkoutRequest(
+            UUID id,
+            UUID sessionTemplateId,
+            @Size(min = 1, max = 40) String name,
+            @Min(1) @Max(12) Integer weekNo,
+            Instant startedAt) {}
+
+    /** Changes the fields that are present: rename, re-time or back-date, notes. */
+    public record UpdateWorkoutRequest(
+            @Size(min = 1, max = 40) String name,
+            Instant startedAt,
+            Instant endedAt,
+            @Size(max = 1000) String notes) {}
+
+    /** @param endedAt leave out for now */
+    public record FinishWorkoutRequest(Instant endedAt) {}
+
+    /**
+     * Logs a set, or replaces it when the id is already known: safe to resend after being offline.
+     *
+     * @param id made on the phone
+     * @param bodyweightKg for bodyweight-based rules, when the app knows it; otherwise the day's
+     *     weigh-in or trend weight is used
+     * @param completedAt leave out for now
+     */
+    public record LogSetRequest(
+            UUID id,
+            @NotNull UUID workoutExerciseId,
+            @NotNull @Min(1) @Max(30) Integer setNo,
+            SetKind kind,
+            @NotNull @DecimalMin("0") @DecimalMax("9999") BigDecimal loadEntered,
+            @NotNull @Min(0) @Max(200) Integer reps,
+            @DecimalMin("1") @DecimalMax("10") BigDecimal rpe,
+            @Size(max = 300) String notes,
+            Instant completedAt,
+            @Min(0) @Max(3600) Integer restSecondsActual,
+            @DecimalMin("20") @DecimalMax("400") BigDecimal bodyweightKg) {}
+
+    /** Changes the fields that are present. */
+    public record UpdateSetRequest(
+            SetKind kind,
+            @DecimalMin("0") @DecimalMax("9999") BigDecimal loadEntered,
+            @Min(0) @Max(200) Integer reps,
+            @DecimalMin("1") @DecimalMax("10") BigDecimal rpe,
+            @Size(max = 300) String notes,
+            @DecimalMin("20") @DecimalMax("400") BigDecimal bodyweightKg) {}
+
+    /**
+     * Adds an exercise the template didn't have (FR-TRN-12).
+     *
+     * @param id made on the phone
+     * @param ord where it goes; leave out for the end
+     */
+    public record AddWorkoutExerciseRequest(
+            UUID id,
+            @NotNull UUID exerciseId,
+            @Min(0) @Max(12) Integer sets,
+            @Min(1) @Max(100) Integer repMin,
+            @Min(1) @Max(100) Integer repMax,
+            @Min(0) @Max(900) Integer restSeconds,
+            @Min(0) @Max(49) Integer ord) {}
+
+    /**
+     * Changes an exercise for this session only: swap it, add or remove sets, change the range, the
+     * rest or its place. The template stays as it is.
+     */
+    public record UpdateWorkoutExerciseRequest(
+            UUID exerciseId,
+            @Min(0) @Max(12) Integer plannedSets,
+            @Min(1) @Max(100) Integer repMin,
+            @Min(1) @Max(100) Integer repMax,
+            @Min(0) @Max(900) Integer restSeconds,
+            @Min(0) @Max(49) Integer ord) {}
+}

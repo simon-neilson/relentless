@@ -1,0 +1,29 @@
+package app.relentless.training;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
+
+    Optional<WorkoutSession> findByIdAndUserId(UUID id, UUID userId);
+
+    Optional<WorkoutSession> findByUserIdAndStatus(UUID userId, WorkoutStatus status);
+
+    List<WorkoutSession> findByUserIdAndStatusOrderByStartedAtDesc(UUID userId, WorkoutStatus status);
+
+    List<WorkoutSession> findByUserIdAndStatusAndStartedAtBeforeOrderByStartedAtDesc(
+            UUID userId, WorkoutStatus status, Instant before);
+
+    List<WorkoutSession> findByUserIdAndBlockIdAndStatusOrderByStartedAtAsc(
+            UUID userId, UUID blockId, WorkoutStatus status);
+
+    List<WorkoutSession> findByUserIdAndStatusAndOccurredOnBetweenOrderByStartedAtAsc(
+            UUID userId, WorkoutStatus status, LocalDate from, LocalDate to);
+
+    List<WorkoutSession> findByUserIdAndIdIn(UUID userId, Collection<UUID> ids);
+}

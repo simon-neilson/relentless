@@ -1,29 +1,76 @@
 package app.relentless.training;
 
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
-/** Template entries and logged sets that refer to an exercise. */
+/** Template entries, session entries and logged sets that refer to an exercise. */
 @Component
 class JdbcExerciseHistory implements ExerciseHistory {
 
     private final TemplateExerciseRepository templateExercises;
+    private final WorkoutExerciseRepository workoutExercises;
+    private final SetEntryRepository sets;
+    private final WorkoutSessionRepository sessions;
 
-    JdbcExerciseHistory(TemplateExerciseRepository templateExercises) {
+    JdbcExerciseHistory(
+            TemplateExerciseRepository templateExercises,
+            WorkoutExerciseRepository workoutExercises,
+            SetEntryRepository sets,
+            WorkoutSessionRepository sessions) {
         this.templateExercises = templateExercises;
+        this.workoutExercises = workoutExercises;
+        this.sets = sets;
+        this.sessions = sessions;
     }
 
     @Override
     public boolean isUsed(UUID userId, UUID exerciseId) {
-        return templateExercises.existsByUserIdAndExerciseId(userId, exerciseId);
+        return templateExercises.existsByUserIdAndExerciseId(userId, exerciseId)
+                || workoutExercises.existsByUserIdAndExerciseId(userId, exerciseId)
+                || sets.existsByUserIdAndExerciseId(userId, exerciseId);
     }
 
     @Override
     public void move(UUID userId, Exercise from, Exercise to) {
         templateExercises.findByUserIdAndExerciseId(userId, from.getId()).forEach(item -> item.moveTo(to.getId()));
+        workoutExercises.findByUserIdAndExerciseId(userId, from.getId()).forEach(item -> item.swapTo(to.getId()));
+        sets.findByUserIdAndExerciseId(userId, from.getId()).forEach(set -> set.moveTo(to.getId()));
         templateExercises.flush();
+        workoutExercises.flush();
+        sets.flush();
     }
 
+    /**
+     * Recounts every logged set under the exercise's current rule, using the bodyweight each set
+     * saved (FR-TRN-22), and updates the stored volume of the sessions affected. A set that needs a
+     * bodyweight it never saved keeps its counted load.
+     */
     @Override
-    public void recount(UUID userId, Exercise exercise) {}
+    public void recount(UUID userId, Exercise exercise) {
+        List<SetEntry> logged = sets.findByUserIdAndExerciseId(userId, exercise.getId());
+        Set<UUID> touched = new HashSet<>();
+        for (SetEntry set : logged) {
+            if (exercise.getWeightRule().needsBodyweight() && set.getBodyweightUsed() == null) {
+                continue;
+            }
+            set.recount(
+                    exercise.getWeightRule(),
+                    TrainingMaths.kg(exercise.counted(set.getLoadEntered(), set.getBodyweightUsed())));
+            touched.add(set.getSessionId());
+        }
+        sets.saveAllAndFlush(logged);
+        for (WorkoutSession session : sessions.findByUserIdAndIdIn(userId, touched)) {
+            if (session.getVolume() != null) {
+                BigDecimal volume = TrainingMaths.volume(sets.findBySessionIdOrderBySetNoAsc(session.getId()).stream()
+                        .map(SetEntry::figures)
+                        .toList());
+                session.setVolume(TrainingMaths.kg(volume));
+            }
+        }
+        sessions.flush();
+    }
 }
