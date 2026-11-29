@@ -18,6 +18,7 @@ These scripts set up the budget hosting described in [SPEC §10](../docs/SPEC.md
 | Database roles | `relentless_owner` (migrations and backups), `relentless_app` (app, restricted to the `app` schema) |
 | Cloud Run service | `relentless-api`, created and updated by [the deploy workflow](../.github/workflows/deploy.yml) on every merge to `main` |
 | Error alerts | Email channel `Relentless alerts (email)`, policies `relentless-api: error logged` and `relentless-api: 5xx responses` |
+| Backups | Nightly, encrypted, in `gs://relentless-prod-4f56-backups/nightly/`, kept for 30 days ([the nightly workflow](../.github/workflows/backup.yml)) |
 
 ## Adding the Claude API key
 
@@ -53,3 +54,64 @@ infra/monitoring-bootstrap.sh relentless-prod-4f56 you@example.com --send-test
 ```
 
 Use your own address. It's passed to the script, never saved in the repo. `--send-test` writes one `ERROR` log entry for the service, so a real alert email should reach you within a few minutes. If you change the address, both policies move to the new channel. The old channel stays until you delete it under Monitoring → Alerting → Edit notification channels.
+
+## Backups
+
+[The "Nightly backup" workflow](../.github/workflows/backup.yml) runs at 16:17 UTC every night, which is 03:17 in Sydney in summer and 02:17 in winter. You can also start it by hand under Actions → Nightly backup → Run workflow. It signs in to Google Cloud as the `relentless-backup` service account, with no stored keys, and runs `infra/backup.sh`:
+
+1. It reads the owner connection string from Secret Manager. The string is masked in the log and never printed.
+2. It dumps the whole database with Postgres 18's `pg_dump`, in custom format.
+3. It encrypts the dump as it streams, so nothing unencrypted is written to disk. Each backup gets its own [age](https://age-encryption.org) key pair. The dump is encrypted to the public key, and the private key is encrypted by the Cloud KMS key `field-encryption`.
+4. It uploads two files to `gs://relentless-prod-4f56-backups/nightly/<UTC timestamp>/`: `relentless.dump.age` and `relentless.key.enc`.
+
+The backup account can encrypt with the KMS key but not decrypt, and can add files to the bucket but not read or delete them. So the nightly job can't read or remove older backups; reading one takes a project owner. The bucket deletes files after 30 days (SPEC §9.5).
+
+A dump holds the schema, the data and the table grants. It doesn't hold the roles or their passwords; `infra/neon-bootstrap.sh` creates those.
+
+### If a night fails
+
+You hear about it two ways:
+
+- GitHub emails you, as long as "Actions → Notify me for failed workflows only" (or all workflows) is ticked in your [notification settings](https://github.com/settings/notifications). For scheduled runs the email goes to whoever last changed the schedule in the workflow file.
+- The workflow writes an `ERROR` log entry against `relentless-api`, which sets off the `relentless-api: error logged` email alert. The entry links to the failed run.
+
+To check both reach you, start the workflow by hand with "Fail on purpose" ticked. That run makes no backup.
+
+### Restoring
+
+`infra/restore.sh` restores a backup into the Neon `dev` branch, never production. It uses a scratch database called `relentless_restore`, so the dev branch's own database is left alone too. Run it now and then to prove the backups work:
+
+```bash
+infra/restore.sh relentless-prod-4f56
+```
+
+That takes the newest nightly backup. To pick one, list them and pass its folder:
+
+```bash
+gcloud storage ls gs://relentless-prod-4f56-backups/nightly/
+```
+
+```bash
+infra/restore.sh relentless-prod-4f56 nightly/2026-11-30T161702Z
+```
+
+It needs `gcloud` and `neonctl` signed in as you, Docker running, and `age` (`brew install age`). It downloads the two files, has Cloud KMS decrypt the backup's private key, and decrypts the dump as it streams into Postgres 18's `pg_restore`. Then it prints how many rows each table has and the latest migration, and drops the scratch database. Add `--keep` to leave `relentless_restore` in place so you can look around; it holds real data, so drop it afterwards with the command the script prints.
+
+Two things it does that you might not expect:
+
+- It skips two entries in the dump: default privileges for Neon's own `cloud_admin` role. Only Neon can set those, and every new Neon database already has them.
+- It creates `relentless_app` on the dev branch if it's missing, as a role that can't log in, because the dump grants table rights to it.
+
+This was rehearsed on 29 November 2026 with a backup of production made by `infra/backup.sh` (`rehearsal/2026-11-29T120938Z`): all 23 tables came back, up to migration `202611291058`.
+
+Getting production itself back is a different job, and it hasn't been rehearsed. For a recent mistake, Neon's own point-in-time restore of the `main` branch is quicker than a backup. For anything older, restore with `--keep`, check the data, then load it into production by hand, with the API stopped.
+
+## Retention sweep
+
+After each night's backup succeeds, the same workflow runs `infra/retention-sweep.sh`. It deletes data that has outlived its retention period (SPEC §9.5), using the SQL rules in [`backend/src/main/resources/db/retention/`](../backend/src/main/resources/db/retention/README.md). That README lists what each milestone still has to add. The log shows only how many rows each rule deleted.
+
+To see what tonight's sweep would delete, without deleting anything:
+
+```bash
+GCP_PROJECT_ID=relentless-prod-4f56 infra/retention-sweep.sh --dry-run
+```
