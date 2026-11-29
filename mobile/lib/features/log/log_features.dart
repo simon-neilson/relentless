@@ -4,9 +4,10 @@
 /// on the phone. Turn one on once its screens are done and tested.
 abstract final class LogFeatures {
   /// Streams the coach's reply as it's written, from the `text/event-stream`
-  /// form of `POST /conversations/{id}/messages` (§6.6). Off: the app waits
-  /// for the whole TurnResult as JSON.
-  // INTEGRATION(M4): read the SSE stream into the same events.
+  /// form of `POST /conversations/{id}/messages` and `/answers` (§6.6,
+  /// NFR-UX-02): events show as they happen and the reply's text grows in
+  /// place. Off: the app waits for the whole TurnResult as JSON. Off until
+  /// it's been tried on the phone over the real network.
   static const streaming = false;
 
   /// The mic in the composer: hold or tap to talk (FR-NLI-07).

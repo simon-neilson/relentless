@@ -1,20 +1,23 @@
 import 'dart:typed_data';
 
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 
 /// The assistant conversation (§4.16, §8.5), called by hand rather than
 /// through the generated client.
 ///
-/// The backend types a few fields as free-form JSON (`MessageRequest.screen`,
-/// `AnswerRequest.value`, `Applied.detail` and `Question.preview`), and the
-/// generator turns those into classes that only hold null. So a TurnResult
-/// with entries in it can't be read, and the screen context can't be sent.
-// INTEGRATION(M4): use the generated ConversationsClient once the spec gives
-// those fields an object schema.
+/// The generated client can't stream (Server-Sent Events), and it couldn't
+/// read the free-form JSON fields (`MessageRequest.screen`,
+/// `AnswerRequest.value`, `Applied.detail`, `Question.preview`) until #46
+/// typed them as `JsonNode`. The JSON calls could move to it now.
+// INTEGRATION(M4): move open, send and answer to the generated
+// ConversationsClient; keep the streaming calls here.
 class ConversationApi {
   ConversationApi(this._dio);
 
@@ -112,6 +115,107 @@ class ConversationApi {
       options: _secured,
     );
     return Turn.fromJson(response.data!);
+  }
+
+  /// As [send], streamed over Server-Sent Events (§6.6, NFR-UX-02): each
+  /// event as it happens, with the reply in DELTA pieces before it comes
+  /// whole in TEXT.
+  Stream<CoachEvent> streamSend(
+    String conversationId,
+    String text, {
+    required Map<String, Object?> screen,
+  }) => _stream('$_base/${Uri.encodeComponent(conversationId)}/messages', {
+    'text': text,
+    'screen': screen,
+  });
+
+  /// As [answer], streamed.
+  Stream<CoachEvent> streamAnswer(
+    String conversationId,
+    String toolUseId, {
+    Object? value,
+    bool? skipped,
+    bool? confirmed,
+  }) => _stream('$_base/${Uri.encodeComponent(conversationId)}/answers', {
+    'toolUseId': toolUseId,
+    'value': ?value,
+    'skipped': ?skipped,
+    'confirmed': ?confirmed,
+  });
+
+  Stream<CoachEvent> _stream(String path, Map<String, Object?> body) async* {
+    final Response<ResponseBody> response;
+    try {
+      response = await _dio.post<ResponseBody>(
+        path,
+        data: body,
+        options: _secured.copyWith(
+          responseType: ResponseType.stream,
+          headers: {'Accept': 'text/event-stream'},
+          // A turn can take a while; the stream's DONE ends it, not a timer.
+          receiveTimeout: const Duration(minutes: 3),
+        ),
+      );
+    } on DioException catch (error) {
+      // A refusal's problem document arrives as a stream too.
+      final failed = error.response;
+      if (failed?.data case final ResponseBody problem) {
+        throw await _problem(problem, failed!.statusCode);
+      }
+      rethrow;
+    }
+    yield* parseEvents(_lines(response.data!));
+  }
+
+  static Stream<String> _lines(ResponseBody body) => body.stream
+      .cast<List<int>>()
+      .transform(utf8.decoder)
+      .transform(const LineSplitter());
+
+  static Future<ApiProblem> _problem(ResponseBody body, int? status) async {
+    final text = (await _lines(body).toList()).join('\n');
+    try {
+      if (jsonDecode(text) case final Map<String, Object?> problem) {
+        return ApiProblem(
+          kind: ApiProblemKind.refused,
+          status: status,
+          detail: problem['detail'] as String?,
+        );
+      }
+    } on FormatException {
+      // Not a problem document.
+    }
+    return ApiProblem(kind: ApiProblemKind.unexpected, status: status);
+  }
+
+  /// Turns Server-Sent Event lines into events: each event's `data` is one
+  /// AgentEvent as JSON. Comments and unreadable events are skipped.
+  static Stream<CoachEvent> parseEvents(Stream<String> lines) async* {
+    final data = StringBuffer();
+    CoachEvent? take() {
+      final text = data.toString();
+      data.clear();
+      if (text.trim().isEmpty) return null;
+      try {
+        if (jsonDecode(text) case final Map<String, Object?> event) {
+          return CoachEvent.fromJson(event);
+        }
+      } on FormatException {
+        // Skipped.
+      }
+      return null;
+    }
+
+    await for (final line in lines) {
+      if (line.isEmpty) {
+        if (take() case final event?) yield event;
+      } else if (line.startsWith('data:')) {
+        if (data.isNotEmpty) data.write('\n');
+        final value = line.substring(5);
+        data.write(value.startsWith(' ') ? value.substring(1) : value);
+      }
+    }
+    if (take() case final event?) yield event;
   }
 }
 
@@ -253,6 +357,9 @@ class CoachEvent {
 
 enum CoachEventType {
   status,
+
+  /// More of the reply as it's written, when streaming; TEXT then has it whole.
+  delta,
   text,
   applied,
   question,

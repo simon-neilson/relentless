@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/generated/relentless_api.dart';
 import 'conversation.dart';
 import 'log_date.dart';
+import 'log_features.dart';
 
 /// One thing in the chat, oldest first. [key] is stable, so a card keeps its
 /// state as the list grows.
@@ -166,6 +167,9 @@ final class OpenDraft extends LogSignal {
 
 /// Today's chat with the coach (§7.4 Log). It lives as long as the app, so
 /// the chat is still there after switching tabs.
+/// Whether turns stream ([LogFeatures.streaming]); tests turn it on.
+final logStreamingProvider = Provider<bool>((_) => LogFeatures.streaming);
+
 final logChatProvider = NotifierProvider<LogChatController, LogChatState>(
   LogChatController.new,
 );
@@ -227,16 +231,13 @@ class LogChatController extends Notifier<LogChatState> {
     final said = PersonSaid(_nextKey++, trimmed);
     _closeQuestions();
     state = state.copyWith(items: [...state.items, said], sending: true);
+    final shown =
+        screen ?? {'screen': 'log', 'date': isoDate(ref.read(logDateProvider))};
     try {
-      final turn = await _api.send(
-        id,
-        trimmed,
-        screen:
-            screen ??
-            {'screen': 'log', 'date': isoDate(ref.read(logDateProvider))},
+      await _run(
+        () => _api.send(id, trimmed, screen: shown),
+        () => _api.streamSend(id, trimmed, screen: shown),
       );
-      _follow(turn);
-      _add(_itemsFor(turn.events, live: true));
     } on Object catch (error) {
       _replace(said, PersonSaid(said.key, trimmed, failed: error));
     } finally {
@@ -345,15 +346,22 @@ class LogChatController extends Notifier<LogChatState> {
     final said = PersonSaid(_nextKey++, shown);
     state = state.copyWith(items: [...state.items, said], sending: true);
     try {
-      final turn = await _api.answer(
-        id,
-        asked.question.toolUseId,
-        value: value,
-        skipped: skipped,
-        confirmed: confirmed,
+      await _run(
+        () => _api.answer(
+          id,
+          asked.question.toolUseId,
+          value: value,
+          skipped: skipped,
+          confirmed: confirmed,
+        ),
+        () => _api.streamAnswer(
+          id,
+          asked.question.toolUseId,
+          value: value,
+          skipped: skipped,
+          confirmed: confirmed,
+        ),
       );
-      _follow(turn);
-      _add(_itemsFor(turn.events, live: true));
     } on Object catch (error) {
       // Put the question back, so it can be answered again.
       _replace(said, PersonSaid(said.key, shown, failed: error));
@@ -457,6 +465,7 @@ class LogChatController extends Notifier<LogChatState> {
         case CoachEventType.error:
           items.add(Notice(_nextKey++, NoticeKind.error, text: event.text));
         case CoachEventType.status ||
+            CoachEventType.delta ||
             CoachEventType.done ||
             CoachEventType.unknown:
           break;
@@ -489,6 +498,74 @@ class LogChatController extends Notifier<LogChatState> {
     if (id != null && id != state.conversationId) {
       state = state.copyWith(conversationId: id);
     }
+  }
+
+  /// Runs a turn: streamed when [logStreamingProvider] is on, otherwise as
+  /// one JSON result. Streamed, each event shows as it arrives and the reply
+  /// grows in a bubble of its own, which the whole TEXT then replaces. Text
+  /// that turns out not to be the reply (a STATUS of `reset` or `escalated`)
+  /// is taken away again.
+  Future<void> _run(
+    Future<Turn> Function() whole,
+    Stream<CoachEvent> Function() streamed,
+  ) async {
+    if (!ref.read(logStreamingProvider)) {
+      final turn = await whole();
+      _follow(turn);
+      _add(_itemsFor(turn.events, live: true));
+      return;
+    }
+    final events = <CoachEvent>[];
+    CoachSaid? writing;
+    void drop() {
+      if (writing case final bubble?) _remove(bubble);
+      writing = null;
+    }
+
+    try {
+      await for (final event in streamed()) {
+        switch (event.type) {
+          case CoachEventType.delta:
+            final text = '${writing?.text ?? ''}${event.text ?? ''}';
+            if (writing case final bubble?) {
+              writing = CoachSaid(bubble.key, text);
+              _replace(bubble, writing!);
+            } else {
+              writing = CoachSaid(_nextKey++, text);
+              _add([writing!]);
+            }
+          case CoachEventType.status
+              when event.text == 'reset' || event.text == 'escalated':
+            drop();
+            events.add(event);
+          case CoachEventType.text when writing != null:
+            // The reply, whole, in the bubble it was written in.
+            _replace(writing!, CoachSaid(writing!.key, event.text ?? ''));
+            writing = null;
+            events.add(event);
+          default:
+            if (event.type == CoachEventType.done) drop();
+            events.add(event);
+            _add(_itemsFor([event], live: true));
+        }
+      }
+    } finally {
+      drop();
+    }
+    final done = events.lastWhere(
+      (event) => event.type == CoachEventType.done,
+      orElse: () => const CoachEvent(type: CoachEventType.done),
+    );
+    _follow(Turn(waiting: done.text == 'WAITING', events: events));
+  }
+
+  void _remove(ChatItem gone) {
+    state = state.copyWith(
+      items: [
+        for (final item in state.items)
+          if (item.key != gone.key) item,
+      ],
+    );
   }
 
   void _add(List<ChatItem> items) {

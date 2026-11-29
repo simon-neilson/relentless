@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import 'fake_backend.dart';
@@ -33,7 +36,10 @@ class FakeLogBackend {
         final body = request.body! as Json;
         final text = body['text']! as String;
         messages.add({'from': 'person', 'text': text});
-        return _turn(onMessage(text, body['screen'] as Json?));
+        return _turn(
+          onMessage(text, body['screen'] as Json?),
+          request: request,
+        );
       },
       'POST $_conversation/answers': (request) {
         final body = request.body! as Json;
@@ -44,7 +50,7 @@ class FakeLogBackend {
           );
         }
         pendingQuestion = null;
-        return _turn(onAnswer(body));
+        return _turn(onAnswer(body), request: request);
       },
       'GET /api/v1/entries': (request) {
         final query = request.options.queryParameters;
@@ -97,6 +103,9 @@ class FakeLogBackend {
 
   static const conversationId = 'c0000000-0000-4000-8000-000000000001';
   static const _conversation = '/api/v1/conversations/$conversationId';
+
+  /// When streaming, the wait before each event, to see text arrive.
+  Duration? streamPause;
 
   /// What's been said, as `GET /conversations/{id}` returns it.
   final messages = <Json>[];
@@ -171,7 +180,11 @@ class FakeLogBackend {
     final path = '/api/v1/conversations/$id';
     backend.handlers['POST $path/messages'] = (request) {
       final text = (request.body! as Json)['text']! as String;
-      return _turn(onSideMessage(task, text), conversationId: id);
+      return _turn(
+        onSideMessage(task, text),
+        conversationId: id,
+        request: request,
+      );
     };
     backend.handlers['POST $path/answers'] = (request) {
       final body = request.body! as Json;
@@ -182,7 +195,7 @@ class FakeLogBackend {
         );
       }
       pendingQuestion = null;
-      return _turn(onAnswer(body), conversationId: id);
+      return _turn(onAnswer(body), conversationId: id, request: request);
     };
     backend.handlers['POST $path/photos'] = (request) {
       final form = request.options.data as FormData;
@@ -228,6 +241,12 @@ class FakeLogBackend {
   };
 
   static Json text(String text) => {'type': 'TEXT', 'text': text};
+
+  /// More of the reply as it's written; only when streaming.
+  static Json delta(String text) => {'type': 'DELTA', 'text': text};
+
+  /// Drop what's streamed so far; only when streaming.
+  static Json reset() => {'type': 'STATUS', 'text': 'reset'};
 
   static Json error(String text) => {'type': 'ERROR', 'text': text};
 
@@ -914,8 +933,20 @@ class FakeLogBackend {
     ],
   };
 
-  ResponseBody _turn(List<Json> events, {String? conversationId}) {
+  ResponseBody _turn(
+    List<Json> events, {
+    String? conversationId,
+    FakeRequest? request,
+  }) {
     final waiting = pendingQuestion != null;
+    final done = {'type': 'DONE', 'text': waiting ? 'WAITING' : 'ACTIVE'};
+    if (request?.options.responseType == ResponseType.stream) {
+      return _stream([...events, done]);
+    }
+    events = [
+      for (final event in events)
+        if (!_streamingOnly(event)) event,
+    ];
     // Only the assistant's turns are in its history.
     if (conversationId == null) {
       messages.add({
@@ -933,10 +964,39 @@ class FakeLogBackend {
     return FakeBackend.json(200, {
       'conversationId': conversationId ?? FakeLogBackend.conversationId,
       'status': waiting ? 'WAITING' : 'ACTIVE',
-      'events': [
-        ...events,
-        {'type': 'DONE', 'text': waiting ? 'WAITING' : 'ACTIVE'},
-      ],
+      'events': [...events, done],
     });
+  }
+
+  static bool _streamingOnly(Json event) =>
+      event['type'] == 'DELTA' ||
+      (event['type'] == 'STATUS' && event['text'] == 'reset');
+
+  /// The turn as Server-Sent Events, as `text/event-stream` sends it: each
+  /// reply first in DELTA pieces, a word at a time, then whole.
+  ResponseBody _stream(List<Json> events) {
+    final chunks = <String>[];
+    void send(Json event) =>
+        chunks.add('event:${event['type']}\ndata:${jsonEncode(event)}\n\n');
+    for (final event in events) {
+      if (event['type'] == 'TEXT') {
+        final words = (event['text']! as String).split(' ');
+        for (final (index, word) in words.indexed) {
+          send(delta(index == 0 ? word : ' $word'));
+        }
+      }
+      send(event);
+    }
+    final pause = streamPause;
+    return ResponseBody(
+      Stream.fromIterable(chunks).asyncMap((chunk) async {
+        if (pause != null) await Future<void>.delayed(pause);
+        return Uint8List.fromList(utf8.encode(chunk));
+      }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['text/event-stream'],
+      },
+    );
   }
 }
