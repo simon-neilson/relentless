@@ -1,6 +1,6 @@
-# Health Coach
+# Relentless
 
-A personal AI health coach for Android. It logs food, training and body measurements with minimal effort, keeps exact numbers, and coaches according to context you configure. The AI is Claude (Anthropic).
+Relentless is a personal AI health coach for Android. It logs food, training and body measurements with minimal effort, keeps exact numbers, and coaches according to context you configure. The AI is Claude (Anthropic).
 
 | | |
 |---|---|

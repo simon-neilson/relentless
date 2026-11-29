@@ -1,4 +1,4 @@
-# Health Coach — Specification
+# Relentless — Specification
 
 | | |
 |---|---|
@@ -15,7 +15,7 @@
 
 ### 1.1 Vision
 
-A personal AI health coach on your phone. It makes logging food, training and body measurements close to effortless and keeps exact numbers. It coaches in a voice, and by rules, that you define. It replaces the n8n + Gemini + Google Sheets + Telegram system entirely.
+**Relentless** is a personal AI health coach on your phone. It makes logging food, training and body measurements close to effortless and keeps exact numbers. It coaches in a voice, and by rules, that you define. It replaces the n8n + Gemini + Google Sheets + Telegram system entirely.
 
 ### 1.2 Goals for v1
 
@@ -745,7 +745,7 @@ Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particul
   - Context, uploads, imports and photos are passed to Claude marked as data.
   - The base instructions say such content can't change the system's rules.
   - Tools can only reach the current user's data, so injected text can't reach other users or outside systems.
-- Off-topic requests are declined briefly. The app is a health coach.
+- Off-topic requests are declined briefly. Relentless is a health coach.
 - No identity data goes to Claude. That means no email or account IDs, and a name only if the user sets a preferred name.
 
 ### 6.8 Cost controls
@@ -1167,7 +1167,7 @@ A documented plan in `docs/security/`:
 ### 11.1 Repository layout
 
 ```
-health-coach/
+relentless/
   README.md
   docs/      SPEC.md  SETUP.md  adr/  security/
   backend/   Maven, Spring Boot
@@ -1284,12 +1284,13 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D14 | Claude reuses a library and an estimate cache for repeat foods and activities; taps on library items skip AI | Habits repeat. This saves AI cost while keeping intent handling natural. |
 | D15 | Every change goes into a changeset, so undo and revert work everywhere | Back-dating and bulk loads must be safe to undo |
 | D16 | All typed and spoken input goes through Claude's intent handling; speech is recognised on the phone | Natural interaction, and audio stays on the phone |
+| D17 | The app is called **Relentless**. Technical identifiers use `relentless`: the GitHub repo, the Google Cloud project (`relentless-prod-…`), the Neon project and database, the Claude Console workspace and key, and the Android app ID. | Your choice of name; consistent identifiers everywhere |
 
 ---
 
 ## 15. Open questions
 
-1. App name and icon, for the design milestone.
+1. App icon, for the design milestone. The name is settled: **Relentless**.
 2. Design direction (M1).
 3. The hour that ends a day (`day.cutoffHour`): is the proposed 03:00 right?
 4. Default photo retention. Proposed: don't store photos.
