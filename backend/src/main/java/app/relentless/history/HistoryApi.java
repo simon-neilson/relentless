@@ -38,6 +38,7 @@ public final class HistoryApi {
      * @param revertedAt when this changeset was undone; null while it stands
      * @param revertedBy the changeset that undid it
      */
+    @Schema(name = "ChangesetView")
     public record ChangesetView(
             UUID id,
             ChangeOrigin origin,
@@ -48,10 +49,17 @@ public final class HistoryApi {
             @Schema(nullable = true) UUID revertedBy,
             List<EntityChange> changes) {}
 
+    /** A changeset in brief, such as one a draft's items were saved in. */
+    public record ChangesetRef(
+            UUID id,
+            Instant createdAt,
+            @Schema(nullable = true) Instant revertedAt) {}
+
     /** @param changesets newest first */
     public record HistoryResponse(List<ChangesetView> changesets) {}
 
     /** @param conflictMode what to do if later changes touched the same entries; ASK by default */
+    @Schema(name = "ChangesetUndoRequest")
     public record UndoRequest(@Schema(nullable = true) ConflictMode conflictMode) {}
 
     /**
@@ -59,6 +67,7 @@ public final class HistoryApi {
      * @param changes what was (or, for a preview, would be) changed
      * @param conflicts entries that later changes touched too
      */
+    @Schema(name = "HistoryApplyResult")
     public record ApplyResult(
             @Schema(nullable = true) ChangesetView changeset,
             List<EntityChange> changes,
@@ -93,6 +102,6 @@ public final class HistoryApi {
     public record RevertRequest(
             @NotNull @Valid RevertScope scope,
             @NotNull Instant at,
-            boolean dryRun,
+            @Schema(nullable = true) Boolean dryRun,
             @Schema(nullable = true) ConflictMode conflictMode) {}
 }

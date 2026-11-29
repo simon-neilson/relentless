@@ -1,6 +1,36 @@
 {
   "components": {
     "schemas": {
+      "ActivitiesResponse": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityItemView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ActivityColumn": {
+        "properties": {
+          "column": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{0,39}",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "type"
+        ],
+        "type": "object"
+      },
       "ActivityFields": {
         "properties": {
           "activeKcal": {
@@ -50,6 +80,120 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "ActivityItemInput": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "PER_SESSION",
+              "PER_HOUR"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{0,39}",
+            "type": "string"
+          },
+          "typicalActiveKcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "typicalDurationMin": {
+            "maximum": 2880,
+            "minimum": 1,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "basis",
+          "name",
+          "type",
+          "typicalActiveKcal"
+        ],
+        "type": "object"
+      },
+      "ActivityItemView": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "basis": {
+            "enum": [
+              "PER_SESSION",
+              "PER_HOUR"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "learnedFrom": {
+            "enum": [
+              "DEVICE",
+              "CONFIRMED",
+              "EDITED"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "samples": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "typicalActiveKcal": {
+            "type": "number"
+          },
+          "typicalDurationMin": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "useCount": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -156,6 +300,265 @@
         ],
         "type": "object"
       },
+      "AgentApplied": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentEvent": {
+        "properties": {
+          "applied": {
+            "$ref": "#/components/schemas/AgentApplied",
+            "type": "null"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handoff": {
+            "$ref": "#/components/schemas/AgentHandoff",
+            "type": "null"
+          },
+          "navigation": {
+            "$ref": "#/components/schemas/AgentNavigation",
+            "type": "null"
+          },
+          "question": {
+            "$ref": "#/components/schemas/AgentQuestion",
+            "type": "null"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "STATUS",
+              "DELTA",
+              "TEXT",
+              "APPLIED",
+              "QUESTION",
+              "CONFIRM",
+              "NAVIGATE",
+              "HANDOFF",
+              "ERROR",
+              "DONE"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentHandoff": {
+        "properties": {
+          "input": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentNavigation": {
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "screen": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentOption": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentQuestion": {
+        "properties": {
+          "allowSkip": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/AgentOption"
+            },
+            "type": "array"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "toolUseId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AiModel": {
+        "properties": {
+          "cacheReadUsdPerMTok": {
+            "type": "number"
+          },
+          "cacheWriteUsdPerMTok": {
+            "type": "number"
+          },
+          "efforts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "images": {
+            "type": "boolean"
+          },
+          "inputUsdPerMTok": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "outputUsdPerMTok": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AiModelsResponse": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/AiModel"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AiTaskSettings": {
+        "properties": {
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "contextScope": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "effort": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "escalation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxOutputTokens": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AiTasksResponse": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/AiTaskSettings"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "AnswerRequest": {
         "properties": {
           "choices": {
@@ -234,30 +637,6 @@
         ],
         "type": "object"
       },
-      "ApplyResult": {
-        "properties": {
-          "changes": {
-            "items": {
-              "$ref": "#/components/schemas/EntityChange"
-            },
-            "type": "array"
-          },
-          "changeset": {
-            "$ref": "#/components/schemas/ChangesetView",
-            "type": "null"
-          },
-          "conflicts": {
-            "items": {
-              "$ref": "#/components/schemas/EntityChange"
-            },
-            "type": "array"
-          },
-          "dryRun": {
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
       "ApproveRequest": {
         "properties": {
           "activate": {
@@ -314,21 +693,39 @@
         },
         "type": "object"
       },
-      "ChangeResult": {
+      "ChangesetRef": {
         "properties": {
-          "changesetId": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
             "format": "uuid",
             "type": "string"
           },
-          "entries": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array"
-          },
-          "undoSeconds": {
-            "format": "int32",
-            "type": "integer"
+          "revertedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ChangesetUndoRequest": {
+        "properties": {
+          "conflictMode": {
+            "enum": [
+              "ASK",
+              "KEEP_LATER",
+              "DISCARD_LATER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -391,34 +788,25 @@
         },
         "type": "object"
       },
-      "CommitRequest": {
+      "ChipsResponse": {
         "properties": {
-          "dates": {
+          "activities": {
             "items": {
-              "format": "date",
-              "type": "string"
+              "$ref": "#/components/schemas/ActivityItemView"
             },
-            "maxItems": 400,
-            "minItems": 0,
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "CommitResult": {
-        "properties": {
-          "changesetId": {
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "array"
           },
-          "draft": {
-            "$ref": "#/components/schemas/DraftView"
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodItemView"
+            },
+            "type": "array"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealTemplateView"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -529,6 +917,147 @@
         "required": [
           "control"
         ],
+        "type": "object"
+      },
+      "ConversationAnswerRequest": {
+        "properties": {
+          "confirmed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "skipped": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "toolUseId": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        },
+        "required": [
+          "toolUseId"
+        ],
+        "type": "object"
+      },
+      "ConversationChatMessage": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEvent"
+            },
+            "type": "array"
+          },
+          "from": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ConversationMessageRequest": {
+        "properties": {
+          "screen": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "text": {
+            "maxLength": 8000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ConversationStartRequest": {
+        "properties": {
+          "fresh": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "task": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "ConversationTurnResult": {
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEvent"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConversationView": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationChatMessage"
+            },
+            "type": "array"
+          },
+          "pendingQuestion": {
+            "$ref": "#/components/schemas/AgentQuestion",
+            "type": "null"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CoverageItem": {
@@ -671,6 +1200,54 @@
         ],
         "type": "object"
       },
+      "CreateMeasurementTypeRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/MeasurementDefinition"
+          },
+          "key": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{0,39}",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "valueKind": {
+            "enum": [
+              "NUMBER",
+              "PAIR",
+              "TEXT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition",
+          "key",
+          "label",
+          "unit",
+          "valueKind"
+        ],
+        "type": "object"
+      },
       "CreateSectionRequest": {
         "properties": {
           "title": {
@@ -740,54 +1317,6 @@
           "metric",
           "name",
           "value"
-        ],
-        "type": "object"
-      },
-      "CreateTypeRequest": {
-        "properties": {
-          "aliases": {
-            "items": {
-              "maxLength": 40,
-              "minLength": 0,
-              "type": "string"
-            },
-            "maxItems": 10,
-            "minItems": 0,
-            "type": "array"
-          },
-          "definition": {
-            "$ref": "#/components/schemas/Definition"
-          },
-          "key": {
-            "minLength": 1,
-            "pattern": "[a-z][a-z0-9_]{0,39}",
-            "type": "string"
-          },
-          "label": {
-            "maxLength": 60,
-            "minLength": 0,
-            "type": "string"
-          },
-          "unit": {
-            "maxLength": 20,
-            "minLength": 0,
-            "type": "string"
-          },
-          "valueKind": {
-            "enum": [
-              "NUMBER",
-              "PAIR",
-              "TEXT"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "definition",
-          "key",
-          "label",
-          "unit",
-          "valueKind"
         ],
         "type": "object"
       },
@@ -909,67 +1438,6 @@
         },
         "type": "object"
       },
-      "Definition": {
-        "properties": {
-          "equipment": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          },
-          "how": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          },
-          "timing": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          },
-          "what": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string"
-          }
-        },
-        "required": [
-          "equipment",
-          "how",
-          "timing",
-          "what"
-        ],
-        "type": "object"
-      },
-      "DefinitionVersion": {
-        "properties": {
-          "changedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "definition": {
-            "$ref": "#/components/schemas/Definition"
-          },
-          "equivalentToPrevious": {
-            "type": "boolean"
-          },
-          "version": {
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "DefinitionVersionsResponse": {
-        "properties": {
-          "versions": {
-            "items": {
-              "$ref": "#/components/schemas/DefinitionVersion"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -981,6 +1449,38 @@
         "required": [
           "password"
         ],
+        "type": "object"
+      },
+      "DraftCommitRequest": {
+        "properties": {
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 400,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DraftCommitResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "draft": {
+            "$ref": "#/components/schemas/DraftView"
+          }
+        },
         "type": "object"
       },
       "DraftDay": {
@@ -1002,6 +1502,43 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "DraftItemChange": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/EntryInput",
+            "type": "null"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "op": {
+            "enum": [
+              "ADD",
+              "UPDATE",
+              "REMOVE",
+              "EXCLUDE",
+              "INCLUDE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
         "type": "object"
       },
       "DraftItemView": {
@@ -1041,6 +1578,70 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "DraftProposal": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CONTEXT_EVENT"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "ACCEPTED",
+              "REJECTED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DraftProposalDecision": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "ACCEPTED",
+              "REJECTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
         "type": "object"
       },
       "DraftSummary": {
@@ -1100,6 +1701,12 @@
       },
       "DraftView": {
         "properties": {
+          "changesets": {
+            "items": {
+              "$ref": "#/components/schemas/ChangesetRef"
+            },
+            "type": "array"
+          },
           "conversationId": {
             "format": "uuid",
             "type": [
@@ -1138,7 +1745,7 @@
           },
           "proposals": {
             "items": {
-              "$ref": "#/components/schemas/Proposal"
+              "$ref": "#/components/schemas/DraftProposal"
             },
             "type": "array"
           },
@@ -1339,6 +1946,25 @@
         },
         "type": "object"
       },
+      "EntryChangeResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array"
+          },
+          "undoSeconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "EntryInput": {
         "properties": {
           "activity": {
@@ -1496,6 +2122,29 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "Estimate": {
+        "properties": {
+          "costAud": {
+            "type": "number"
+          },
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "inputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "outputTokens": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1731,6 +2380,300 @@
         },
         "type": "object"
       },
+      "FoodItemInput": {
+        "properties": {
+          "alcoholStd": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "aliases": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "PER_100G",
+              "PER_100ML",
+              "PER_PIECE",
+              "PER_SERVING"
+            ],
+            "type": "string"
+          },
+          "carbsG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fatG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "proteinG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servingNote": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "basis",
+          "kcal",
+          "name"
+        ],
+        "type": "object"
+      },
+      "FoodItemView": {
+        "properties": {
+          "alcoholStd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "basis": {
+            "enum": [
+              "PER_100G",
+              "PER_100ML",
+              "PER_PIECE",
+              "PER_SERVING"
+            ],
+            "type": "string"
+          },
+          "carbsG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fatG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "proteinG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED"
+            ],
+            "type": "string"
+          },
+          "servingNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "useCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FoodSuggestion": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "example": {
+            "$ref": "#/components/schemas/EntryInput"
+          },
+          "times": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FoodsResponse": {
+        "properties": {
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodItemView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "GapsResponse": {
+        "properties": {
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "windowDays": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "GridSession": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GymGridRequest": {
+        "properties": {
+          "sheet": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet"
+        ],
+        "type": "object"
+      },
+      "HistoryApplyResult": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/EntityChange"
+            },
+            "type": "array"
+          },
+          "changeset": {
+            "$ref": "#/components/schemas/ChangesetView",
+            "type": "null"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/EntityChange"
+            },
+            "type": "array"
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "HistoryResponse": {
         "properties": {
           "changesets": {
@@ -1778,6 +2721,144 @@
         },
         "type": "object"
       },
+      "ImportMapping": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityColumn"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "alcohol": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alcoholAs": {
+            "enum": [
+              "MARK",
+              "STD_DRINKS",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dateColumn": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "dateFormat": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fatG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kcal": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementColumn"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "notes": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proteinG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sheet": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "dateColumn"
+        ],
+        "type": "object"
+      },
       "ImportSession": {
         "properties": {
           "exercises": {
@@ -1800,6 +2881,182 @@
           "exercises",
           "name"
         ],
+        "type": "object"
+      },
+      "ImportSummary": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "draftId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CSV",
+              "XLSX",
+              "TEXT"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NEEDS_MAPPING",
+              "MAPPED",
+              "QUEUED",
+              "RUNNING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "draftId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/Estimate",
+            "type": "null"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CSV",
+              "XLSX",
+              "TEXT"
+            ],
+            "type": "string"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/ImportMapping",
+            "type": "null"
+          },
+          "mappingSource": {
+            "enum": [
+              "DETECTED",
+              "AI",
+              "USER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "DAILY_TOTALS",
+              "ITEMISED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "preview": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "rows": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sheet": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/SheetView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "NEEDS_MAPPING",
+              "MAPPED",
+              "QUEUED",
+              "RUNNING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ImportsResponse": {
+        "properties": {
+          "imports": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSummary"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "InterviewDraft": {
@@ -1939,45 +3196,35 @@
         },
         "type": "object"
       },
-      "ItemChange": {
+      "JsonNode": {},
+      "LogActivityRequest": {
         "properties": {
-          "entry": {
-            "$ref": "#/components/schemas/EntryInput",
-            "type": "null"
+          "durationMin": {
+            "maximum": 2880,
+            "minimum": 1,
+            "type": [
+              "number",
+              "null"
+            ]
           },
-          "id": {
-            "format": "uuid",
+          "occurredOn": {
+            "format": "date",
             "type": [
               "string",
               "null"
             ]
           },
-          "note": {
-            "maxLength": 500,
-            "minLength": 0,
+          "time": {
+            "format": "time-local",
             "type": [
               "string",
               "null"
             ]
-          },
-          "op": {
-            "enum": [
-              "ADD",
-              "UPDATE",
-              "REMOVE",
-              "EXCLUDE",
-              "INCLUDE"
-            ],
-            "type": "string"
           }
         },
-        "required": [
-          "op"
-        ],
         "type": "object"
       },
-      "JsonNode": {},
-      "LogRequest": {
+      "LogEntriesRequest": {
         "properties": {
           "description": {
             "maxLength": 300,
@@ -2001,6 +3248,88 @@
         ],
         "type": "object"
       },
+      "LogFoodRequest": {
+        "properties": {
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "maximum": 100000,
+            "minimum": 0.01,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "LogMealRequest": {
+        "properties": {
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2018,6 +3347,327 @@
           "email",
           "password"
         ],
+        "type": "object"
+      },
+      "MappingRequest": {
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/ImportMapping"
+          },
+          "mode": {
+            "enum": [
+              "DAILY_TOTALS",
+              "ITEMISED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mapping",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "MealItem": {
+        "properties": {
+          "alcoholStd": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "description": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "fatG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "foodItemId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "proteinG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quantity": {
+            "maximum": 100000,
+            "minimum": 0.01,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "type": "object"
+      },
+      "MealSuggestion": {
+        "properties": {
+          "descriptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "times": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MealTemplateInput": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MealItem"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "name"
+        ],
+        "type": "object"
+      },
+      "MealTemplateView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MealItem"
+            },
+            "type": "array"
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "useCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MealsResponse": {
+        "properties": {
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealTemplateView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MeasurementColumn": {
+        "properties": {
+          "column": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "typeKey": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "column",
+          "typeKey"
+        ],
+        "type": "object"
+      },
+      "MeasurementDefinition": {
+        "properties": {
+          "equipment": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "how": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "timing": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "what": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "equipment",
+          "how",
+          "timing",
+          "what"
+        ],
+        "type": "object"
+      },
+      "MeasurementDefinitionVersion": {
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/MeasurementDefinition"
+          },
+          "equivalentToPrevious": {
+            "type": "boolean"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MeasurementDefinitionVersionsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementDefinitionVersion"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MeasurementFields": {
@@ -2095,7 +3745,7 @@
             ]
           },
           "definition": {
-            "$ref": "#/components/schemas/Definition"
+            "$ref": "#/components/schemas/MeasurementDefinition"
           },
           "definitionConfirmed": {
             "type": "boolean"
@@ -2483,68 +4133,17 @@
         },
         "type": "object"
       },
-      "Proposal": {
+      "Progress": {
         "properties": {
-          "body": {
-            "type": "string"
+          "daysDone": {
+            "format": "int32",
+            "type": "integer"
           },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "CONTEXT_EVENT"
-            ],
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "PROPOSED",
-              "ACCEPTED",
-              "REJECTED"
-            ],
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "validFrom": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "validTo": {
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
+          "daysTotal": {
+            "format": "int32",
+            "type": "integer"
           }
         },
-        "type": "object"
-      },
-      "ProposalDecision": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "PROPOSED",
-              "ACCEPTED",
-              "REJECTED"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "status"
-        ],
         "type": "object"
       },
       "ProposalView": {
@@ -2776,7 +4375,10 @@
             ]
           },
           "dryRun": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "scope": {
             "$ref": "#/components/schemas/RevertScope"
@@ -3108,6 +4710,42 @@
         },
         "type": "object"
       },
+      "SheetView": {
+        "properties": {
+          "gymGrid": {
+            "type": "boolean"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rows": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/GridSession"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SseEmitter": {
+        "properties": {
+          "timeout": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "StartInterviewRequest": {
         "properties": {
           "itemKey": {
@@ -3152,6 +4790,23 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "SuggestionsResponse": {
+        "properties": {
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodSuggestion"
+            },
+            "type": "array"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealSuggestion"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -3441,28 +5096,11 @@
         },
         "type": "object"
       },
-      "UndoRequest": {
-        "properties": {
-          "conflictMode": {
-            "enum": [
-              "ASK",
-              "KEEP_LATER",
-              "DISCARD_LATER",
-              null
-            ],
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
       "UpdateDraftRequest": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ItemChange"
+              "$ref": "#/components/schemas/DraftItemChange"
             },
             "maxItems": 500,
             "minItems": 0,
@@ -3473,7 +5111,7 @@
           },
           "proposalDecisions": {
             "items": {
-              "$ref": "#/components/schemas/ProposalDecision"
+              "$ref": "#/components/schemas/DraftProposalDecision"
             },
             "maxItems": 20,
             "minItems": 0,
@@ -3567,6 +5205,38 @@
             "exclusiveMinimum": 0,
             "maximum": 100,
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateMeasurementTypeRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/MeasurementDefinition"
+          },
+          "equivalentToPrevious": {
+            "type": "boolean"
+          },
+          "label": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "type": "object"
@@ -3725,38 +5395,6 @@
         ],
         "type": "object"
       },
-      "UpdateTypeRequest": {
-        "properties": {
-          "aliases": {
-            "items": {
-              "maxLength": 40,
-              "minLength": 0,
-              "type": "string"
-            },
-            "maxItems": 10,
-            "minItems": 0,
-            "type": "array"
-          },
-          "archived": {
-            "type": "boolean"
-          },
-          "confirm": {
-            "type": "boolean"
-          },
-          "definition": {
-            "$ref": "#/components/schemas/Definition"
-          },
-          "equivalentToPrevious": {
-            "type": "boolean"
-          },
-          "label": {
-            "maxLength": 60,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "UploadRequest": {
         "properties": {
           "contentBase64": {
@@ -3881,6 +5519,93 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/models": {
+      "get": {
+        "operationId": "getAiModels",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The models tasks can use, with their prices",
+        "tags": [
+          "AI settings"
+        ]
+      }
+    },
+    "/api/v1/ai/tasks": {
+      "get": {
+        "operationId": "getAiTasks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTasksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each AI task's settings",
+        "tags": [
+          "AI settings"
+        ]
+      }
+    },
+    "/api/v1/ai/tasks/{task}": {
+      "patch": {
+        "description": "A JSON merge patch of model, effort, escalation (\"none\" for none), maxOutputTokens, timeoutSeconds, enabled and contextScope. null puts a setting back to its default.",
+        "operationId": "updateAiTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonNode"
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTaskSettings"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a task's settings",
+        "tags": [
+          "AI settings"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login",
@@ -4010,7 +5735,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UndoRequest"
+                "$ref": "#/components/schemas/ChangesetUndoRequest"
               }
             }
           }
@@ -4020,7 +5745,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplyResult"
+                  "$ref": "#/components/schemas/HistoryApplyResult"
                 }
               }
             },
@@ -4084,7 +5809,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UndoRequest"
+                "$ref": "#/components/schemas/ChangesetUndoRequest"
               }
             }
           }
@@ -4094,7 +5819,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplyResult"
+                  "$ref": "#/components/schemas/HistoryApplyResult"
                 }
               }
             },
@@ -5236,6 +6961,222 @@
         ]
       }
     },
+    "/api/v1/conversations": {
+      "post": {
+        "description": "For the assistant, today's conversation is reused unless fresh is set.",
+        "operationId": "startConversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Open a conversation for a task",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}": {
+      "get": {
+        "operationId": "getConversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A conversation as the chat shows it",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/answers": {
+      "post": {
+        "operationId": "sendAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationTurnResult"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Answer a question or confirm a change, and get the result",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/messages": {
+      "post": {
+        "description": "Server-Sent Events, each named after its AgentEvent type, ending with DONE.",
+        "operationId": "sendMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationTurnResult"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Send what you typed or said, and get the result",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/photos": {
+      "post": {
+        "description": "For a photo conversation (task photo). Up to 4 JPEG or PNG photos, each under 8 MB. They're cleaned of metadata and kept in memory only; nothing is stored (SPEC §9.2). The coach proposes the items as a draft to confirm (FR-FOOD-04).",
+        "operationId": "sendPhotos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "photos": {
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "photos"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationTurnResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Send photos of a meal or a label, with an optional description",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
     "/api/v1/days": {
       "get": {
         "operationId": "getDays",
@@ -5272,6 +7213,28 @@
           }
         },
         "summary": "A summary of each day in a range, for the day picker",
+        "tags": [
+          "Entries"
+        ]
+      }
+    },
+    "/api/v1/days/gaps": {
+      "get": {
+        "description": "For the \"tell me roughly what happened\" prompt (FR-BACK-07).",
+        "operationId": "getDayGaps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GapsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Recent days with nothing logged",
         "tags": [
           "Entries"
         ]
@@ -5509,7 +7472,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CommitRequest"
+                "$ref": "#/components/schemas/DraftCommitRequest"
               }
             }
           }
@@ -5519,7 +7482,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommitResult"
+                  "$ref": "#/components/schemas/DraftCommitResult"
                 }
               }
             },
@@ -5661,7 +7624,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LogRequest"
+                "$ref": "#/components/schemas/LogEntriesRequest"
               }
             }
           },
@@ -5672,7 +7635,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -5712,7 +7675,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -5790,7 +7753,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -5830,7 +7793,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeResult"
+                  "$ref": "#/components/schemas/EntryChangeResult"
                 }
               }
             },
@@ -6191,6 +8154,803 @@
         ]
       }
     },
+    "/api/v1/imports": {
+      "get": {
+        "operationId": "getImports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your imports, newest first",
+        "tags": [
+          "Imports"
+        ]
+      },
+      "post": {
+        "description": "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import, with the same 200, so a client needs only one success status.",
+        "operationId": "uploadImport",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Upload a CSV, XLSX or text file to import",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}": {
+      "get": {
+        "operationId": "getImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An import: its status, headers, a preview, the mapping, the cost estimate and its draft",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/gym-grid": {
+      "post": {
+        "description": "The grid's sessions and exercise names go to Train's exercise import (FR-TRN-02). Names already in the library, by name or alias, are matched rather than added; new ones come with the coach's proposals for muscles, equipment and weight rule, to review in Train. Running it again adds nothing new. The sets themselves aren't imported.",
+        "operationId": "importGymGrid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GymGridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportExercisesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a gym grid's exercises to Train's exercise library",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/mapping": {
+      "post": {
+        "description": "DAILY_TOTALS costs no AI. ITEMISED has Claude read the notes; the estimate shows what it would cost before you run it.",
+        "operationId": "setImportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Confirm or edit the mapping, and choose how the days come in",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/propose-mapping": {
+      "post": {
+        "description": "Claude sees the headers and a sample of rows, marked as data. Check the mapping, then confirm or edit it.",
+        "operationId": "proposeImportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ask Claude to propose a mapping",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/run": {
+      "post": {
+        "description": "Daily totals are ready at once. Itemising runs in the background: poll the import until it's READY, then review its draft day by day. Days already saved or waiting in a draft are left out.",
+        "operationId": "runImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Run the import into a draft",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/library/activities": {
+      "get": {
+        "operationId": "getLibraryActivities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivitiesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your habitual activities",
+        "tags": [
+          "Library"
+        ]
+      },
+      "post": {
+        "operationId": "createLibraryActivity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityItemView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a habitual activity",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/activities/{id}": {
+      "delete": {
+        "operationId": "archiveLibraryActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a habitual activity",
+        "tags": [
+          "Library"
+        ]
+      },
+      "put": {
+        "operationId": "updateLibraryActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityItemView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a habitual activity's typical burn",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/activities/{id}/log": {
+      "post": {
+        "operationId": "logLibraryActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogActivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Log a habitual activity, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/chips": {
+      "get": {
+        "operationId": "getLibraryChips",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "slot",
+            "required": false,
+            "schema": {
+              "enum": [
+                "BREAKFAST",
+                "LUNCH",
+                "DINNER",
+                "SNACK",
+                "DRINK"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChipsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The one-tap chips, most used first",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods": {
+      "get": {
+        "operationId": "getLibraryFoods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your library foods",
+        "tags": [
+          "Library"
+        ]
+      },
+      "post": {
+        "operationId": "createLibraryFood",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodItemView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a food to your library",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods/{id}": {
+      "delete": {
+        "operationId": "archiveLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a food from your library",
+        "tags": [
+          "Library"
+        ]
+      },
+      "put": {
+        "operationId": "updateLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodItemView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a library food",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods/{id}/log": {
+      "post": {
+        "operationId": "logLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Log a library food, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/meals": {
+      "get": {
+        "operationId": "getLibraryMeals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your meal templates",
+        "tags": [
+          "Library"
+        ]
+      },
+      "post": {
+        "operationId": "createLibraryMeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealTemplateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealTemplateView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save foods you eat together as a meal",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/meals/{id}": {
+      "delete": {
+        "operationId": "archiveLibraryMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a meal template",
+        "tags": [
+          "Library"
+        ]
+      },
+      "put": {
+        "operationId": "updateLibraryMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealTemplateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealTemplateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a meal template",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/meals/{id}/log": {
+      "post": {
+        "operationId": "logLibraryMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogMealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Log a whole meal, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/suggestions": {
+      "get": {
+        "operationId": "getLibrarySuggestions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Foods and meals you log often, offered for saving",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/me": {
       "delete": {
         "description": "Asks for the password again.",
@@ -6364,7 +9124,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateTypeRequest"
+                "$ref": "#/components/schemas/CreateMeasurementTypeRequest"
               }
             }
           },
@@ -6407,7 +9167,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateTypeRequest"
+                "$ref": "#/components/schemas/UpdateMeasurementTypeRequest"
               }
             }
           },
@@ -6450,7 +9210,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DefinitionVersionsResponse"
+                  "$ref": "#/components/schemas/MeasurementDefinitionVersionsResponse"
                 }
               }
             },
@@ -6645,7 +9405,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplyResult"
+                  "$ref": "#/components/schemas/HistoryApplyResult"
                 }
               }
             },
@@ -6767,6 +9527,10 @@
   ],
   "tags": [
     {
+      "description": "The model catalogue and each task's settings (FR-AI-01, FR-AI-04)",
+      "name": "AI settings"
+    },
+    {
       "description": "Registration and sign-in (FR-ACC-01, FR-ACC-02)",
       "name": "Auth"
     },
@@ -6777,6 +9541,10 @@
     {
       "description": "What you've told your coach, in sections (FR-CTX-01 to FR-CTX-04)",
       "name": "Context"
+    },
+    {
+      "description": "Type-or-talk input and every other AI task (§4.16, §6)",
+      "name": "Conversations"
     },
     {
       "description": "Proposed entries from back-fills, imports and photos, reviewed day by day",
@@ -6791,8 +9559,16 @@
       "name": "History"
     },
     {
+      "description": "Bulk back-load from CSV, XLSX and text (FR-BACK-06)",
+      "name": "Imports"
+    },
+    {
       "description": "The guided context interview (FR-INT-02 to FR-INT-09)",
       "name": "Interview"
+    },
+    {
+      "description": "Your usual foods, meals and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04)",
+      "name": "Library"
     },
     {
       "description": "Your profile (FR-ACC-04)",

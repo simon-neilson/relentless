@@ -76,7 +76,7 @@ flutter analyze
 flutter test
 ```
 
-CI runs these, checks formatting and generated code, and builds a debug APK (`.github/workflows/ci.yml`, job `mobile`).
+CI runs these and checks formatting and generated code (`.github/workflows/ci.yml`, job `mobile`). It builds a debug APK too, but only when the Android build changes (`android/`, `pubspec.yaml` or `pubspec.lock`), because that step takes about 9 minutes.
 
 - **Widget tests** sit under `test/`, mirroring `lib/`. Most start the whole app against `FakeBackend` (`test/helpers/`), an in-process stand-in for the API, so the real routing, interceptors and generated client run.
 - **Golden tests** in `test/goldens/` render whole screens with the real fonts, as a phone would. They're rendered and checked on Linux, as in CI; other platforms anti-alias text slightly differently, so a Mac skips them. When you change how a screen looks on purpose, CI's golden tests fail and the run keeps a `goldens` artifact with the diffs and a fresh set of images. Check the diffs, then copy the new images into `test/goldens/images/` and commit them:

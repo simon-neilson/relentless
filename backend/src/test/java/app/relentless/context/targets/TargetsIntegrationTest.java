@@ -5,6 +5,7 @@ import static app.relentless.context.support.ContextFixtures.write;
 import static app.relentless.support.Consents.consentedUser;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.ai.TargetSource;
 import app.relentless.context.ai.ContextModel;
 import app.relentless.context.ai.ScriptedContextModel;
 import app.relentless.support.IntegrationTest;
@@ -42,6 +43,9 @@ class TargetsIntegrationTest extends IntegrationTest {
     @Autowired
     private ScriptedContextModel claude;
 
+    @Autowired
+    private TargetSource promptTargets;
+
     @Test
     void theCoachProposesTargetsFromASectionAndTheUserDecidesOnEach() {
         TestUser user = consentedUser(api);
@@ -75,6 +79,9 @@ class TargetsIntegrationTest extends IntegrationTest {
 
         assertThat(targets(user, "?status=CONFIRMED").findValuesAsString("name"))
                 .containsExactly("Daily protein");
+        // The coach's prompts get the confirmed one, with where it came from.
+        assertThat(promptTargets.confirmedTargets(user.id()))
+                .containsExactly("Daily protein: at least 190 g a day (from Nutrition)");
 
         // Asking again doesn't bring back what's there, rejected or not.
         claude.answer(user.id(), TWO_TARGETS_AND_A_BAD_ONE);

@@ -14,6 +14,16 @@ import '../features/coach/your_coach_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/consents_complete.dart';
 import '../features/health_connect/probe_screen.dart';
+import '../features/log/day_history_screen.dart';
+import '../features/log/day_screen.dart';
+import '../features/log/draft_screen.dart';
+import '../features/log/drafts_screen.dart';
+import '../features/log/import_screen.dart';
+import '../features/log/imports_screen.dart';
+import '../features/log/library_screen.dart';
+import '../features/log/log_screen.dart';
+import '../features/log/measurement_types_screen.dart';
+import '../features/log/universal_input.dart';
 import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -45,6 +55,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: changes,
+    // Lets the floating type-or-talk button hide under dialogs and sheets.
+    observers: [QuickLogObserver()],
     redirect: (_, state) => _redirect(ref, state.matchedLocation),
     routes: [
       GoRoute(
@@ -79,14 +91,52 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           for (final tab in AppTab.values)
             StatefulShellBranch(
+              observers: [QuickLogObserver()],
               routes: [
                 GoRoute(
                   path: tab.path,
-                  builder: (_, _) => PlaceholderTab(tab: tab),
+                  builder: (_, _) => switch (tab) {
+                    AppTab.log => const LogScreen(),
+                    _ => PlaceholderTab(tab: tab),
+                  },
                 ),
               ],
             ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.logDay(':date'),
+        builder: (_, state) => DayScreen(date: _date(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.logDayHistory(':date'),
+        builder: (_, state) => DayHistoryScreen(date: _date(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.logDrafts,
+        builder: (_, _) => const DraftsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logDraft(':id'),
+        builder: (_, state) =>
+            DraftScreen(draftId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.logImports,
+        builder: (_, _) => const ImportsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logImport(':id'),
+        builder: (_, state) =>
+            ImportScreen(importId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.logLibrary,
+        builder: (_, _) => const LibraryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logMeasurementTypes,
+        builder: (_, _) => const MeasurementTypesScreen(),
       ),
       GoRoute(
         path: AppRoutes.profile,
@@ -186,6 +236,10 @@ String? _redirect(Ref ref, String location) {
   }
   return null;
 }
+
+/// The `:date` in a route, or today if it isn't a date.
+DateTime _date(GoRouterState state) =>
+    DateTime.tryParse(state.pathParameters['date'] ?? '') ?? DateTime.now();
 
 Page<void> _fadeIn(GoRouterState state, Widget child) => CustomTransitionPage(
   key: state.pageKey,

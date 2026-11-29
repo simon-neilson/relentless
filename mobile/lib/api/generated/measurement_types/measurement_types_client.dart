@@ -4,15 +4,19 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import 'models/create_type_request.dart' as models show CreateTypeRequest;
-import 'models/definition_versions_response.dart'
+import 'models/create_measurement_type_request.dart'
     as models
-    show DefinitionVersionsResponse;
+    show CreateMeasurementTypeRequest;
+import 'models/measurement_definition_versions_response.dart'
+    as models
+    show MeasurementDefinitionVersionsResponse;
 import 'models/measurement_type_view.dart' as models show MeasurementTypeView;
 import 'models/measurement_types_response.dart'
     as models
     show MeasurementTypesResponse;
-import 'models/update_type_request.dart' as models show UpdateTypeRequest;
+import 'models/update_measurement_type_request.dart'
+    as models
+    show UpdateMeasurementTypeRequest;
 
 class MeasurementTypesClient {
   MeasurementTypesClient(this._transport);
@@ -69,7 +73,7 @@ class MeasurementTypesClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required models.CreateTypeRequest body,
+    required models.CreateMeasurementTypeRequest body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
@@ -113,7 +117,7 @@ class MeasurementTypesClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
-    required models.UpdateTypeRequest body,
+    required models.UpdateMeasurementTypeRequest body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -143,7 +147,8 @@ class MeasurementTypesClient {
   }
 
   /// Every version of a type's definition
-  Future<models.DefinitionVersionsResponse> getMeasurementTypesByIdVersions({
+  Future<models.MeasurementDefinitionVersionsResponse>
+  getMeasurementTypesByIdVersions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -174,7 +179,7 @@ class MeasurementTypesClient {
       options: _options,
       cancelToken: cancelToken,
     );
-    return models.DefinitionVersionsResponse.fromJson(
+    return models.MeasurementDefinitionVersionsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

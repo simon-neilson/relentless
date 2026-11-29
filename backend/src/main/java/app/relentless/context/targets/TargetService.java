@@ -39,8 +39,7 @@ import org.springframework.web.ErrorResponseException;
  * belongs to a section, and every change keeps a version. The name and rationale of a target from
  * a sensitive section are stored encrypted, like the section (SPEC §9.2).
  *
- * <p>INTEGRATION(M4): {@link #confirmedLines} is what {@code ai.TargetSource} needs; once the AI
- * core is on main, a small adapter bean implementing it should call this.
+ * <p>{@link #confirmedLines} feeds the coach's prompts, through {@link TargetPromptSource}.
  *
  * <p>INTEGRATION(M6): the engine and Today can read confirmed targets through {@link #confirmed}
  * to show progress against them.

@@ -7,6 +7,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      # Imports are at most 10 MB (FR-BACK-06); a bigger upload is refused with 413.
+      max-file-size: 10MB
+      max-request-size: 11MB
   datasource:
     # url, username and password come from DB_URL_APP (DatabaseUrlEnvironmentPostProcessor).
     hikari:

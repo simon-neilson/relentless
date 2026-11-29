@@ -23,6 +23,7 @@ public final class MeasurementTypesApi {
      * @param timing when it's taken
      * @param equipment what it's taken with
      */
+    @Schema(name = "MeasurementDefinition")
     public record Definition(
             @NotNull @Size(max = 500) String what,
             @NotNull @Size(max = 500) String how,
@@ -53,6 +54,7 @@ public final class MeasurementTypesApi {
     public record MeasurementTypesResponse(List<MeasurementTypeView> types) {}
 
     /** A type of your own (FR-MEAS-01). */
+    @Schema(name = "CreateMeasurementTypeRequest")
     public record CreateTypeRequest(
             @NotBlank @Pattern(regexp = "[a-z][a-z0-9_]{0,39}")
             String key,
@@ -71,6 +73,7 @@ public final class MeasurementTypesApi {
      * @param confirm confirm the current definition as it is
      * @param archived archive or bring back the type
      */
+    @Schema(name = "UpdateMeasurementTypeRequest")
     public record UpdateTypeRequest(
             @Size(min = 1, max = 60) String label,
             @Size(max = 10) List<@NotBlank @Size(max = 40) String> aliases,
@@ -82,9 +85,11 @@ public final class MeasurementTypesApi {
     /**
      * @param equivalentToPrevious you said values under this version compare with the one before
      */
+    @Schema(name = "MeasurementDefinitionVersion")
     public record DefinitionVersion(
             int version, Definition definition, boolean equivalentToPrevious, Instant changedAt) {}
 
     /** @param versions newest first */
+    @Schema(name = "MeasurementDefinitionVersionsResponse")
     public record DefinitionVersionsResponse(List<DefinitionVersion> versions) {}
 }

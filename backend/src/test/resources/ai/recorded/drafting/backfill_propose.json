@@ -1,0 +1,26 @@
+{
+  "id": "msg_backfill_propose",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+  {"type": "tool_use", "id": "toolu_b4", "name": "propose_draft", "input": {
+    "title": "Melbourne trip",
+    "items": [
+      {"date": "{{from}}", "kind": "food", "description": "Meals out", "mealSlot": null, "time": null, "kcal": 2400,
+       "proteinG": 110, "carbsG": 240, "fatG": 95, "alcoholStd": null, "activityType": null, "durationMin": null,
+       "activeKcal": null, "confidence": 0.5, "assumptions": ["A usual day for you, eating out"], "foodItemId": null, "quantity": null},
+      {"date": "{{from}}", "kind": "food", "description": "3 to 4 pints of beer", "mealSlot": "drink", "time": null, "kcal": 750,
+       "proteinG": null, "carbsG": null, "fatG": null, "alcoholStd": 7, "activityType": null, "durationMin": null,
+       "activeKcal": null, "confidence": 0.6, "assumptions": ["3.5 pints"], "foodItemId": null, "quantity": null},
+      {"date": "{{to}}", "kind": "activity", "description": "Walking around the city", "mealSlot": null, "time": null, "kcal": null,
+       "proteinG": null, "carbsG": null, "fatG": null, "alcoholStd": null, "activityType": "walk", "durationMin": 120,
+       "activeKcal": 350, "confidence": 0.4, "assumptions": ["About two hours on foot"], "foodItemId": null, "quantity": null}
+    ],
+    "events": [{"title": "Trip to Melbourne", "body": "Away, ate out most meals; treat as a holiday.", "from": "{{from}}", "to": "{{to}}"}]
+  }}
+],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1500, "output_tokens": 400, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 3000}
+}
