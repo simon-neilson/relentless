@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -22,8 +23,15 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 class RowLevelSecurityIntegrationTest extends IntegrationTest {
 
-    private static final List<String> USER_OWNED_TABLES =
-            List.of("refresh_token", "consent", "setting", "audit_event", "context_section", "user_data_key");
+    private static final List<String> USER_OWNED_TABLES = List.of(
+            "refresh_token",
+            "consent",
+            "setting",
+            "audit_event",
+            "context_section",
+            "user_data_key",
+            "coverage_template",
+            "coverage_state");
 
     /** Connects as the app role, like the app itself. */
     @Autowired
@@ -167,15 +175,29 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> rowLevelSecurity.bindUser(alice.id())).isInstanceOf(IllegalStateException.class);
     }
 
-    /** A user with rows in every user-owned table: tokens, consents, a setting and audit events. */
+    /** A user with rows in every user-owned table: tokens, consents, a setting, audit events, context and coverage. */
     private TestUser userWithData() {
         TestUser user = api.registerUser();
         api.post(
                 "/api/v1/me/consents",
                 user.accessToken(),
-                Map.of("decisions", List.of(Map.of("kind", "TERMS", "action", "GRANT", "version", 1))));
+                Map.of(
+                        "decisions",
+                        List.of(
+                                Map.of("kind", "TERMS", "action", "GRANT", "version", 1),
+                                Map.of("kind", "HEALTH_DATA", "action", "GRANT", "version", 1))));
         api.patch("/api/v1/settings", user.accessToken(), Map.of("undo.seconds", 20));
-        api.get("/api/v1/context/sections", user.accessToken());
+        String sectionId = api.body(api.get("/api/v1/context/sections", user.accessToken()))
+                .get("sections")
+                .get(0)
+                .get("id")
+                .stringValue();
+        // A checklist item of the user's own, and a status on a default one.
+        String items = "/api/v1/context/coverage/" + sectionId + "/items";
+        assertThat(api.post(items, user.accessToken(), Map.of("label", "Shift pattern", "importance", "USEFUL")))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(api.put(items + "/age_sex_height", user.accessToken(), Map.of("status", "COVERED")))
+                .hasStatusOk();
         // Encrypting anything gives the user a data key.
         transaction.executeWithoutResult(status -> {
             rowLevelSecurity.bindUser(user.id());

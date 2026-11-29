@@ -74,6 +74,10 @@ public class TestApi {
         return send(HttpMethod.POST, path, accessToken, body);
     }
 
+    public MvcTestResult put(String path, String accessToken, Object body) {
+        return send(HttpMethod.PUT, path, accessToken, body);
+    }
+
     public MvcTestResult patch(String path, String accessToken, Object body) {
         return send(HttpMethod.PATCH, path, accessToken, body);
     }

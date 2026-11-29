@@ -4,18 +4,207 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/add_coverage_item_request.dart'
+    as models
+    show AddCoverageItemRequest;
+import 'models/coverage_response.dart' as models show CoverageResponse;
 import 'models/create_section_request.dart' as models show CreateSectionRequest;
 import 'models/section.dart' as models show Section;
+import 'models/section_coverage.dart' as models show SectionCoverage;
 import 'models/section_versions_response.dart'
     as models
     show SectionVersionsResponse;
 import 'models/sections_response.dart' as models show SectionsResponse;
+import 'models/set_coverage_item_request.dart'
+    as models
+    show SetCoverageItemRequest;
 import 'models/update_section_request.dart' as models show UpdateSectionRequest;
 
 class ContextClient {
   ContextClient(this._transport);
 
   final Dio _transport;
+
+  /// Your coverage checklists
+  ///
+  /// Each section's checklist with where every item stands, a coverage figure for the section, whether it is due for review, and the figure overall. A core item weighs twice a useful one, a partly covered item earns half, and items marked not relevant are left out.
+  Future<models.CoverageResponse> getContextCoverage({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/context/coverage",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.CoverageResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Add a checklist item of your own to a section
+  Future<models.SectionCoverage> postContextCoverageBySectionIdItems({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sectionId,
+    required models.AddCoverageItemRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sectionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/context/coverage/" + Uri.encodeComponent(sectionId) + "/items",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SectionCoverage.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Set where a checklist item stands
+  ///
+  /// With an optional note. NOT_COVERED clears the status and the note.
+  Future<models.SectionCoverage> putContextCoverageBySectionIdItemsByItemKey({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sectionId,
+    required String itemKey,
+    required models.SetCoverageItemRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sectionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(itemKey))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/context/coverage/" +
+          Uri.encodeComponent(sectionId) +
+          "/items/" +
+          Uri.encodeComponent(itemKey),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SectionCoverage.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Remove a checklist item of your own
+  ///
+  /// With its status. A default item can be marked not relevant instead, and answers 409 here.
+  Future<models.SectionCoverage>
+  deleteContextCoverageBySectionIdItemsByItemKey({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sectionId,
+    required String itemKey,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sectionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(itemKey))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/context/coverage/" +
+          Uri.encodeComponent(sectionId) +
+          "/items/" +
+          Uri.encodeComponent(itemKey),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SectionCoverage.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
 
   /// Your context sections
   ///

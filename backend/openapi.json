@@ -1,6 +1,38 @@
 {
   "components": {
     "schemas": {
+      "AddCoverageItemRequest": {
+        "properties": {
+          "hint": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string"
+          },
+          "importance": {
+            "enum": [
+              "CORE",
+              "USEFUL"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "reviewIntervalDays": {
+            "format": "int32",
+            "maximum": 3650,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "importance",
+          "label"
+        ],
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -81,6 +113,68 @@
           "consents": {
             "items": {
               "$ref": "#/components/schemas/ConsentStatus"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CoverageItem": {
+        "properties": {
+          "custom": {
+            "type": "boolean"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "importance": {
+            "enum": [
+              "CORE",
+              "USEFUL"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "reviewIntervalDays": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "NOT_COVERED",
+              "COVERED",
+              "PARTIAL",
+              "SKIPPED",
+              "NOT_RELEVANT"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CoverageResponse": {
+        "properties": {
+          "overallPercent": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionCoverage"
             },
             "type": "array"
           }
@@ -348,6 +442,64 @@
         },
         "type": "object"
       },
+      "SectionCoverage": {
+        "properties": {
+          "coreCovered": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "coreTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageItem"
+            },
+            "type": "array"
+          },
+          "percent": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reviewIntervalDays": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionStatus": {
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "sectionUpdatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SectionVersion": {
         "properties": {
           "bodyMd": {
@@ -422,6 +574,29 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "SetCoverageItemRequest": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NOT_COVERED",
+              "COVERED",
+              "PARTIAL",
+              "SKIPPED",
+              "NOT_RELEVANT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "SettingValue": {
@@ -756,6 +931,160 @@
         "summary": "Create an account with an invite code, and sign in",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/context/coverage": {
+      "get": {
+        "description": "Each section's checklist with where every item stands, a coverage figure for the section, whether it is due for review, and the figure overall. A core item weighs twice a useful one, a partly covered item earns half, and items marked not relevant are left out.",
+        "operationId": "getContextCoverage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your coverage checklists",
+        "tags": [
+          "Context"
+        ]
+      }
+    },
+    "/api/v1/context/coverage/{sectionId}/items": {
+      "post": {
+        "operationId": "addCoverageItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCoverageItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionCoverage"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a checklist item of your own to a section",
+        "tags": [
+          "Context"
+        ]
+      }
+    },
+    "/api/v1/context/coverage/{sectionId}/items/{itemKey}": {
+      "delete": {
+        "description": "With its status. A default item can be marked not relevant instead, and answers 409 here.",
+        "operationId": "removeCoverageItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionCoverage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Remove a checklist item of your own",
+        "tags": [
+          "Context"
+        ]
+      },
+      "put": {
+        "description": "With an optional note. NOT_COVERED clears the status and the note.",
+        "operationId": "setCoverageItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverageItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionCoverage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Set where a checklist item stands",
+        "tags": [
+          "Context"
         ]
       }
     },
