@@ -6,6 +6,7 @@ import '../../api/generated/relentless_api.dart';
 import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
+import '../profile/profile_setup.dart';
 import 'token_store.dart';
 
 enum SessionStatus { signedOut, signedIn }
@@ -95,9 +96,11 @@ class SessionController extends Notifier<SessionStatus> {
   Future<void> _begin(TokenResponse response) async {
     await _tokens.write(AuthTokens.fromResponse(response, now: DateTime.now()));
     // Learn where onboarding stands and how the lock is set before moving on.
-    // If either fails, the consent screen and the next start-up try again.
+    // If any of these fails, the onboarding screens and the next start-up try
+    // again.
     await Future.wait([
       ref.read(consentsCompleteProvider.notifier).refresh().catchError((_) {}),
+      ref.read(profileSetupDoneProvider.notifier).refresh().catchError((_) {}),
       ref.read(appLockSettingsProvider.notifier).sync().catchError((_) {}),
     ]);
     state = SessionStatus.signedIn;
@@ -106,6 +109,7 @@ class SessionController extends Notifier<SessionStatus> {
   Future<void> _end() async {
     await _tokens.clear();
     await ref.read(consentsCompleteProvider.notifier).forget();
+    await ref.read(profileSetupDoneProvider.notifier).forget();
     ref.read(appLockProvider.notifier).release();
     state = SessionStatus.signedOut;
   }

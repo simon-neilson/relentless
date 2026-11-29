@@ -40,6 +40,7 @@ Future<SharedPreferencesWithCache> phoneStorage({
   bool tourSeen = true,
   bool signedIn = true,
   bool consentsComplete = true,
+  bool profileSetupDone = true,
 }) async {
   FlutterSecureStorage.setMockInitialValues({
     if (signedIn) 'auth.tokens': jsonEncode(freshTokens().toJson()),
@@ -48,6 +49,7 @@ Future<SharedPreferencesWithCache> phoneStorage({
       InMemorySharedPreferencesAsync.withData({
         if (tourSeen) DeviceKeys.tourSeen: true,
         if (consentsComplete) DeviceKeys.consentsComplete: true,
+        if (profileSetupDone) DeviceKeys.profileSetupDone: true,
       });
   return SharedPreferencesWithCache.create(
     cacheOptions: const SharedPreferencesWithCacheOptions(
@@ -86,13 +88,17 @@ extension AppHarness on WidgetTester {
 
   /// Starts the whole app at the splash, against a fake backend.
   ///
-  /// By default someone is signed in, has seen the tour and given every
-  /// consent, and the app lock is off. The real start-up runs, unless
+  /// By default someone is signed in, has seen the tour, given every consent
+  /// and filled in their profile, and the app lock is off. [profileSetupDone]
+  /// is the phone's memory of the Quick profile step, when it differs from
+  /// what the server has ([profileComplete]). The real start-up runs, unless
   /// [startup] stands in for it.
   Future<FakeBackend> pumpApp({
     bool tourSeen = true,
     bool signedIn = true,
     bool consentsComplete = true,
+    bool profileComplete = true,
+    bool? profileSetupDone,
     bool lockEnabled = false,
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
@@ -103,12 +109,14 @@ extension AppHarness on WidgetTester {
         backend ??
         FakeBackend(
           consentsComplete: consentsComplete,
+          profileComplete: profileComplete,
           lockEnabled: lockEnabled,
         );
     final store = await phoneStorage(
       tourSeen: tourSeen,
       signedIn: signedIn,
       consentsComplete: consentsComplete,
+      profileSetupDone: profileSetupDone ?? profileComplete,
     );
     if (lockEnabled) await store.setBool(DeviceKeys.appLockEnabled, true);
     await pumpWidget(
@@ -149,6 +157,8 @@ extension AppHarness on WidgetTester {
       120,
       scrollable: find.byType(Scrollable).last,
     );
+    // Lay out at the new scroll position, so the tap lands on the target.
+    await pump();
     await tap(target);
     await settle();
   }

@@ -76,6 +76,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileUsage => 'Usage';
 
   @override
+  String get profileYourDetails => 'Your details';
+
+  @override
+  String get profileSetupTitle => 'About you';
+
+  @override
+  String get profileDetailsIntro =>
+      'Your coach uses these for its starting estimates. Leave out anything you\'d rather not give: you can add or change it later in Profile.';
+
+  @override
+  String get profileUnits => 'Units';
+
+  @override
+  String get profileUnitsMetric => 'Metric';
+
+  @override
+  String get profileUnitsImperial => 'Imperial';
+
+  @override
+  String get profileDateOfBirth => 'Date of birth';
+
+  @override
+  String get profileSex => 'Sex';
+
+  @override
+  String get profileSexFemale => 'Female';
+
+  @override
+  String get profileSexMale => 'Male';
+
+  @override
+  String get profileSexHelp => 'Used to estimate the energy you burn.';
+
+  @override
+  String get profileHeight => 'Height';
+
+  @override
+  String get profileHeightCm => 'Height (cm)';
+
+  @override
+  String get profileHeightFeet => 'Feet';
+
+  @override
+  String get profileHeightInches => 'Inches';
+
+  @override
+  String get profileHeightRangeMetric => 'Enter a height between 50 and 272 cm';
+
+  @override
+  String get profileHeightRangeImperial =>
+      'Enter a height between 1 ft 8 in and 8 ft 11 in';
+
+  @override
+  String get profileSaveAndContinue => 'Save and continue';
+
+  @override
+  String get profileSave => 'Save';
+
+  @override
+  String get profileSkip => 'Skip for now';
+
+  @override
   String get errorOffline =>
       'Couldn\'t reach Relentless. Check your connection and try again.';
 

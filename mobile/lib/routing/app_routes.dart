@@ -9,6 +9,7 @@ abstract final class AppRoutes {
 
   // Signed in, before onboarding is done.
   static const consent = '/consent';
+  static const profileSetup = '/profile-setup';
 
   // The tabs.
   static const today = '/today';
@@ -20,11 +21,17 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const settings = '/settings';
 
+  /// The Quick profile again, from Profile (FR-ACC-04).
+  static const profileDetails = '/profile/details';
+
   /// The M2 Health Connect probe (SPEC §4.14).
   static const healthConnectProbe = '/health-connect-probe';
 
   /// The tour again, from Settings (FR-ACC-09).
   static const tour = '/tour';
+
+  /// Onboarding after sign-in, in order. Nobody goes back to these.
+  static const onboarding = {consent, profileSetup};
 
   /// The only routes someone who isn't signed in can see.
   static const signedOut = {welcome, signIn, register};

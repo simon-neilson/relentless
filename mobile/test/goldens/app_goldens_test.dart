@@ -35,6 +35,19 @@ void main() {
     );
   });
 
+  testWidgets('quick profile, in onboarding', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp(profileComplete: false);
+    await tester.skipSplash();
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/quick_profile.png'),
+    );
+  });
+
   testWidgets('welcome tour, first step', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);

@@ -10,7 +10,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/ui/` | Design-system widgets: `GlassCard`, `GradientText`, `BrandRing`, `BrandMark`, `Wordmark`, `BottomNav`, `SectionLabel` | [DESIGN.md](../docs/design/DESIGN.md) §6 |
 | `lib/features/startup/` | The animated splash, and the start-up work it hides | NFR-UX-07 |
 | `lib/features/shell/` | The five tabs and the bottom bar. The tabs are placeholders until their milestones | §7.3 |
-| `lib/features/profile/` | Profile, opened from the avatar | §7.3 |
+| `lib/features/profile/` | Profile, opened from the avatar, and the Quick profile: onboarding's step 5, and "Your details" afterwards | §7.3, FR-ACC-04 |
 | `lib/routing/` | Routes ([go_router](https://pub.dev/packages/go_router)) | §8.2 |
 | `lib/l10n/` | All the app's copy, in `app_en.arb` | FR-ACC-08 |
 | `lib/api/` | The API client generated from the backend's OpenAPI spec, with Dio, the token refresh and error handling | §8.2, §8.5 |
@@ -47,8 +47,8 @@ The `health` plugin needs `compileSdk` 37, so the Android SDK needs platform 37 
 
 ## How it fits together
 
-- **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen. Screens never navigate after signing in or out: the redirect does it.
-- **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent with the API and wakes it from a cold start, all while the animation plays.
+- **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen; then only the Quick profile, until it's saved or skipped. Screens never navigate after signing in or out: the redirect does it.
+- **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent and the profile with the API and wakes it from a cold start, all while the animation plays.
 - **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
 - **App lock.** It locks on a cold start, and when you come back after the timeout. The settings live on the server, with a copy on the phone so the lock works offline.
 

@@ -208,6 +208,126 @@ abstract class AppLocalizations {
   /// **'Usage'**
   String get profileUsage;
 
+  /// No description provided for @profileYourDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get profileYourDetails;
+
+  /// No description provided for @profileSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About you'**
+  String get profileSetupTitle;
+
+  /// No description provided for @profileDetailsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach uses these for its starting estimates. Leave out anything you\'d rather not give: you can add or change it later in Profile.'**
+  String get profileDetailsIntro;
+
+  /// No description provided for @profileUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get profileUnits;
+
+  /// No description provided for @profileUnitsMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric'**
+  String get profileUnitsMetric;
+
+  /// No description provided for @profileUnitsImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'Imperial'**
+  String get profileUnitsImperial;
+
+  /// No description provided for @profileDateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get profileDateOfBirth;
+
+  /// No description provided for @profileSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex'**
+  String get profileSex;
+
+  /// No description provided for @profileSexFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get profileSexFemale;
+
+  /// No description provided for @profileSexMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get profileSexMale;
+
+  /// No description provided for @profileSexHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to estimate the energy you burn.'**
+  String get profileSexHelp;
+
+  /// No description provided for @profileHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get profileHeight;
+
+  /// No description provided for @profileHeightCm.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (cm)'**
+  String get profileHeightCm;
+
+  /// No description provided for @profileHeightFeet.
+  ///
+  /// In en, this message translates to:
+  /// **'Feet'**
+  String get profileHeightFeet;
+
+  /// No description provided for @profileHeightInches.
+  ///
+  /// In en, this message translates to:
+  /// **'Inches'**
+  String get profileHeightInches;
+
+  /// No description provided for @profileHeightRangeMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a height between 50 and 272 cm'**
+  String get profileHeightRangeMetric;
+
+  /// No description provided for @profileHeightRangeImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a height between 1 ft 8 in and 8 ft 11 in'**
+  String get profileHeightRangeImperial;
+
+  /// No description provided for @profileSaveAndContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get profileSaveAndContinue;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get profileSave;
+
+  /// No description provided for @profileSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get profileSkip;
+
   /// No description provided for @errorOffline.
   ///
   /// In en, this message translates to:
