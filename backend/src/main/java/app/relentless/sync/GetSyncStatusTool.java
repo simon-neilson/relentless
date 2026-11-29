@@ -16,6 +16,8 @@ import org.springframework.stereotype.Component;
  * what {@link #call} returns as the tool result. Only types Claude may see (the registry's {@code
  * claudeSees}) are listed, and only as when they arrived and how many: never values.
  */
+// INTEGRATION(M4): register this with the ai tool registry as a read tool (NAME, DESCRIPTION,
+// INPUT_SCHEMA; the result of call(userId) serialised as the tool result).
 @Component
 public class GetSyncStatusTool {
 

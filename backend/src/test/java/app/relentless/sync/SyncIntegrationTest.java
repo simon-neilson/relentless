@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
-import app.relentless.sync.seams.DeviceOverride;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -36,12 +35,6 @@ class SyncIntegrationTest extends IntegrationTest {
 
     @Autowired
     private FakeWorkouts workouts;
-
-    @Autowired
-    private FakeOverrides overrides;
-
-    @Autowired
-    private DeviceDayService days;
 
     @Autowired
     private GetSyncStatusTool tool;
@@ -182,7 +175,7 @@ class SyncIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void deviceStepsReplaceChatStepsUnlessOverridden() {
+    void deviceStepsReplaceChatStepsAndOverridesSurviveResyncs() {
         TestUser user = consentedUser();
         LocalDate yesterday = LocalDate.now(SYDNEY).minusDays(1);
         logByHand(
@@ -198,19 +191,60 @@ class SyncIntegrationTest extends IntegrationTest {
                         Map.of("type", "walk", "steps", 3_000, "activeKcal", 250)));
         sync(user, batch("days", List.of(day(yesterday, 6_000, null))));
 
-        DeviceDayService.EffectiveDay plain = days.effective(user.id(), yesterday);
-        assertThat(plain.steps()).isEqualTo(new OverlapRules.Effective(6_000.0, OverlapRules.Basis.DEVICE));
+        JsonNode plain = effective(user, yesterday);
+        assertThat(plain.get("steps").get("value").intValue()).isEqualTo(6_000);
+        assertThat(plain.get("steps").get("logged").intValue()).isEqualTo(3_000);
         // No device active calories without a total, so deviceWhenAvailable uses what was logged.
-        assertThat(plain.activeKcal()).isEqualTo(new OverlapRules.Effective(250.0, OverlapRules.Basis.LOGGED));
+        assertThat(plain.get("activeKcal").get("value").intValue()).isEqualTo(250);
 
-        overrides.set(user.id(), yesterday, "steps", new DeviceOverride(DeviceOverride.Mode.ADD, 4_000.0, null));
-        assertThat(days.effective(user.id(), yesterday).steps().value()).isEqualTo(10_000.0);
+        // "Add 4,000 steps, the watch was in the golf bag."
+        MvcTestResult added = api.post(
+                "/api/v1/overrides",
+                user.accessToken(),
+                Map.of(
+                        "date", yesterday.toString(),
+                        "metric", "STEPS",
+                        "mode", "ADD",
+                        "value", 4_000,
+                        "reason", "Watch was in the golf bag"));
+        assertThat(added).hasStatus(HttpStatus.CREATED);
+        assertThat(effective(user, yesterday).get("steps").get("value").intValue())
+                .isEqualTo(10_000);
 
-        // The override survives a re-sync with a new total, and removing it brings the device value back.
+        // The override survives a re-sync with a new total; removing it brings the device value back.
         sync(user, batch("days", List.of(day(yesterday, 6_500, null))));
-        assertThat(days.effective(user.id(), yesterday).steps().value()).isEqualTo(10_500.0);
-        overrides.remove(user.id(), yesterday, "steps");
-        assertThat(days.effective(user.id(), yesterday).steps().value()).isEqualTo(6_500.0);
+        assertThat(effective(user, yesterday).get("steps").get("value").intValue())
+                .isEqualTo(10_500);
+        String overrideId = api.body(added).get("override").get("id").stringValue();
+        assertThat(api.delete("/api/v1/overrides/" + overrideId, user.accessToken(), null))
+                .hasStatusOk();
+        assertThat(effective(user, yesterday).get("steps").get("value").intValue())
+                .isEqualTo(6_500);
+    }
+
+    @Test
+    void aWatchSessionsCaloriesAreNotCountedTwice() {
+        TestUser user = consentedUser();
+        LocalDate yesterday = LocalDate.now(SYDNEY).minusDays(1);
+        Instant morning = yesterday.atTime(6, 0).atZone(SYDNEY).toInstant();
+        Instant gym = yesterday.atTime(9, 0).atZone(SYDNEY).toInstant();
+        sync(
+                user,
+                batch(
+                        "measurements", List.of(measurement("basalMetabolicRate", "b-1", "v1", morning, 2400)),
+                        "days", List.of(day(yesterday, 9_000, 3_000.0)),
+                        "exercises", List.of(exercise("e-1", "v1", gym, gym.plus(Duration.ofHours(1))))));
+
+        // The day's 600 (3,000 less 2,400) already has the session's 300 in it.
+        assertThat(effective(user, yesterday).get("activeKcal").get("device").intValue())
+                .isEqualTo(600);
+        assertThat(entries(user).stream().filter(e -> "strength_training".equals(activityType(e))))
+                .singleElement()
+                .satisfies(e -> {
+                    assertThat(e.get("activity").get("activeKcal").isNull()).isTrue();
+                    assertThat(e.get("assumptions").valueStream().map(JsonNode::stringValue))
+                            .contains("Active calories 300 kcal, counted in the day's total");
+                });
     }
 
     // --- Measurement merge (FR-DEV-06) ---
@@ -566,6 +600,19 @@ class SyncIntegrationTest extends IntegrationTest {
                 "/api/v1/entries?from=" + today.minusDays(300) + "&to=" + today.plusDays(1), user.accessToken());
         assertThat(result).hasStatusOk();
         return api.body(result).get("entries").valueStream().toList();
+    }
+
+    private JsonNode effective(TestUser user, LocalDate date) {
+        MvcTestResult result = api.get("/api/v1/effective?from=" + date + "&to=" + date, user.accessToken());
+        assertThat(result).hasStatusOk();
+        return api.body(result).get(0);
+    }
+
+    private static String activityType(JsonNode entry) {
+        JsonNode activity = entry.get("activity");
+        return activity == null || activity.isNull()
+                ? null
+                : activity.get("type").stringValue();
     }
 
     private static String kindOf(JsonNode entry) {

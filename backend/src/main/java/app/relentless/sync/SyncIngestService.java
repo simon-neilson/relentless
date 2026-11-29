@@ -462,6 +462,9 @@ public class SyncIngestService {
             batch.updated++;
             return;
         }
+        // INTEGRATION(M7): a workout finished after its watch session synced isn't linked here, as the
+        // record comes again only if it changes. When a workout finishes, look for an external_ref of
+        // type exercise, link own, that OverlapRules.sameSession matches, and move it onto the workout.
         Optional<LoggedWorkout> workout = workouts.overlapping(batch.userId, record.startAt(), record.endAt()).stream()
                 .filter(w -> OverlapRules.sameSession(w.startedAt(), w.endedAt(), record.startAt(), record.endAt()))
                 .findFirst();

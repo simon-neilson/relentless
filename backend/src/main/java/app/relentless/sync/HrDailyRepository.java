@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+// INTEGRATION(M6): provide stats MetricProviders for heart.min, heart.avg, heart.max and heart.resting
+// from hr_daily, and sleep.duration from sleep_session, for the sleep and heart rate charts (FR-TRD-02).
 interface HrDailyRepository extends JpaRepository<HrDaily, UUID> {
 
     Optional<HrDaily> findByUserIdAndDate(UUID userId, LocalDate date);

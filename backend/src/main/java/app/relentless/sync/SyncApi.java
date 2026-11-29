@@ -202,7 +202,7 @@ public final class SyncApi {
      *
      * @param lastSyncedAt the latest successful sync of any type; null if never
      * @param syncedMeasurementTypes measurement types that arrive from a device, which get no
-     *     measurement reminder (FR-DEV-09)
+     *     measurement reminder (FR-DEV-09). INTEGRATION(M9): measurement reminders skip these types
      * @param backgroundIntervalMinutes how often to sync in the background (a setting)
      * @param historyDays how far back the first sync reads (a setting)
      * @param hrRawRetentionDays how long raw heart-rate samples are kept; 0 sends none

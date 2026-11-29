@@ -19,7 +19,6 @@ import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.DeviceProvenance;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryReader;
-import app.relentless.sync.seams.LoggedDay;
 import app.relentless.sync.seams.LoggedMeasurement;
 import app.relentless.user.ProfileService;
 import java.math.BigDecimal;
@@ -54,7 +53,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>Daily totals become an activity of type {@value #DAY_TYPE}. Entries have no columns for total
  * calories, floors or how active calories were worked out, so those go in the entry's assumptions,
- * which is also where its working is shown.
+ * which is also where its working is shown. An exercise session's active calories go there too, not
+ * in the entry's own figure: the day's total already includes them, and the effective device figure
+ * adds up every device activity of the day.
  */
 @Component
 class LoggedEntries implements DeviceEntryWriter, EntryReader {
@@ -201,7 +202,8 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 BigDecimal.valueOf(exercise.durationMinutes()),
                 null,
                 km(exercise.distanceM()),
-                decimal(exercise.activeKcal()),
+                // The day's device total already has these: counting them here too would count them twice.
+                null,
                 null);
     }
 
@@ -210,6 +212,10 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
         Double total = exercise.totalKcal();
         if (total != null) {
             notes.add("Total calories %s kcal".formatted(whole(total)));
+        }
+        Double active = exercise.activeKcal();
+        if (active != null) {
+            notes.add("Active calories %s kcal, counted in the day's total".formatted(whole(active)));
         }
         activeNote(exercise.activeKcalMethod()).ifPresent(notes::add);
         Double average = exercise.avgHeartRate();
@@ -301,54 +307,8 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 .orElse(OptionalDouble.empty());
     }
 
-    @Override
-    public LoggedDay loggedDay(UUID userId, LocalDate date) {
-        Integer steps = null;
-        Double kcal = null;
-        for (Entry e : activities(userId, date)) {
-            if (e.source() == EntrySource.HEALTH_CONNECT) {
-                continue;
-            }
-            if (e.activity().steps() != null) {
-                steps = (steps == null ? 0 : steps) + e.activity().steps();
-            }
-            if (e.activity().activeKcal() != null) {
-                kcal = (kcal == null ? 0 : kcal) + e.activity().activeKcal().doubleValue();
-            }
-        }
-        return new LoggedDay(steps, kcal);
-    }
-
-    @Override
-    public Optional<DeviceDay> deviceDay(UUID userId, LocalDate date) {
-        return activities(userId, date).stream()
-                .filter(e -> e.source() == EntrySource.HEALTH_CONNECT)
-                .filter(e -> DAY_TYPE.equals(e.activity().type()))
-                .findFirst()
-                .map(e -> new DeviceDay(
-                        date,
-                        e.activity().steps(),
-                        null,
-                        null,
-                        e.activity().activeKcal() == null
-                                ? null
-                                : e.activity().activeKcal().doubleValue(),
-                        ActiveKcalMethod.UNKNOWN,
-                        e.activity().distanceKm() == null
-                                ? null
-                                : e.activity().distanceKm().doubleValue() * 1000,
-                        null,
-                        e.createdAt(),
-                        new DeviceProvenance(
-                                e.activity().sourceApp(), e.activity().sourceDevice())));
-    }
-
     private List<Entry> measurements(UUID userId, LocalDate from, LocalDate to) {
         return entries.entriesBound(userId, from, to, EnumSet.of(app.relentless.logging.EntryKind.MEASUREMENT), false);
-    }
-
-    private List<Entry> activities(UUID userId, LocalDate date) {
-        return entries.entriesBound(userId, date, date, EnumSet.of(app.relentless.logging.EntryKind.ACTIVITY), false);
     }
 
     // --- Helpers ---
