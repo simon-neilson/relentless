@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/device_store.dart';
+import 'package:relentless/features/reminders/reminder_facts.dart';
 import 'package:relentless/features/reminders/reminder_scheduler.dart';
 import 'package:relentless/features/reminders/reminder_settings.dart';
 import 'package:relentless/features/reminders/reminder_spec.dart';
@@ -155,6 +156,45 @@ void main() {
       'cancel $morning',
       'cancel $evening',
     ]);
+  });
+
+  test('a reminder already done today starts tomorrow', () async {
+    // 10:00 am: 7:15 has passed, 8:30 pm hasn't.
+    final evening = both.last;
+    final skip = ReminderSpec(
+      kind: evening.kind,
+      minuteOfDay: evening.minuteOfDay,
+      title: evening.title,
+      body: evening.body,
+      channelName: evening.channelName,
+      showOnLockScreen: false,
+      skipToday: true,
+    );
+
+    await scheduler().apply([skip]);
+
+    final sydney = tz.getLocation('Australia/Sydney');
+    expect(
+      gateway.scheduled[evening.id]!.firstAt,
+      tz.TZDateTime(sydney, 2026, 12, 1, 20, 30),
+    );
+  });
+
+  test('a one-off is scheduled once, and never again from storage', () async {
+    final once = buildReminderSpecs(
+      const ReminderSettings(morningEnabled: false, eveningEnabled: false),
+      l10n,
+      facts: const ReminderFacts(unloggedDays: 2),
+    );
+    await scheduler().apply([...both, ...once]);
+    expect(gateway.scheduled[9104]!.repeats, isFalse);
+    expect(gateway.scheduled[morning]!.repeats, isTrue);
+
+    // A timezone change: the one-off may have shown already, so it's left
+    // for the app to work out again.
+    zone = 'Australia/Perth';
+    await scheduler().rescheduleIfStale();
+    expect(gateway.scheduled.keys, [morning, evening]);
   });
 
   group('when the app comes back', () {

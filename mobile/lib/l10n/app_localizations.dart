@@ -1012,6 +1012,90 @@ abstract class AppLocalizations {
   /// **'Evening nudge'**
   String get reminderEveningChannel;
 
+  /// No description provided for @reminderMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get reminderMeasurements;
+
+  /// No description provided for @reminderMeasurementsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For the ones you take yourself. Ones a device syncs get no reminder.'**
+  String get reminderMeasurementsBody;
+
+  /// No description provided for @reminderMeasurementsTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement reminder'**
+  String get reminderMeasurementsTimeHelp;
+
+  /// No description provided for @reminderUnlogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with nothing logged'**
+  String get reminderUnlogged;
+
+  /// No description provided for @reminderUnloggedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A prompt to tell your coach roughly what happened.'**
+  String get reminderUnloggedBody;
+
+  /// No description provided for @reminderUnloggedTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt for days with nothing logged'**
+  String get reminderUnloggedTimeHelp;
+
+  /// Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Time to measure'**
+  String get reminderMeasurementsNotificationTitle;
+
+  /// No description provided for @reminderMeasurementsNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to log today\'s measurements.'**
+  String get reminderMeasurementsNotificationBody;
+
+  /// Only used when the user has allowed details in notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today: {types}.'**
+  String reminderMeasurementsNotificationDetails(String types);
+
+  /// No description provided for @reminderMeasurementsChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get reminderMeasurementsChannel;
+
+  /// Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02).
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in recent days'**
+  String get reminderUnloggedNotificationTitle;
+
+  /// No description provided for @reminderUnloggedNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell your coach roughly what happened.'**
+  String get reminderUnloggedNotificationBody;
+
+  /// Only used when the user has allowed details in notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{A recent day has nothing logged.} other{{days} recent days have nothing logged.}} Tell your coach roughly what happened.'**
+  String reminderUnloggedNotificationDetails(int days);
+
+  /// No description provided for @reminderUnloggedChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with nothing logged'**
+  String get reminderUnloggedChannel;
+
   /// No description provided for @settingsTour.
   ///
   /// In en, this message translates to:

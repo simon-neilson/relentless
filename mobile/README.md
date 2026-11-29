@@ -20,7 +20,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/privacy/` | Data & privacy: the consents on record and withdrawing them, the data export, and deleting the account | FR-DATA-01, FR-DATA-03, FR-DATA-04 |
 | `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
 | `lib/features/settings/` | Settings: the app lock, reminders, the tour again, sign out | FR-SET-01 |
-| `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing and the evening nudge, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
+| `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing, the evening nudge, measurements you take by hand and days with nothing logged, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
 | `lib/features/health_connect/sync/` | Health Connect sync: the phone's side of the data-type registry, the sync engine, background sync with WorkManager, syncing when the app opens, and Settings → Health Connect (connect, status, Sync now, types on and off, disconnect) | FR-DEV-01 to FR-DEV-09 |
 
@@ -66,7 +66,7 @@ Settings → **Health Connect**. **Connect** lists each data type that's on and 
 
 ## How it fits together
 
-- **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details.
+- **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details. The measurement and unlogged-day reminders are worked out from the API (`ReminderFacts`) when the reminders are scheduled, and again when the app comes back after 30 minutes or on a new day; offline, the last ones scheduled are kept.
 - **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen; then only the Quick profile, until it's saved or skipped. Screens never navigate after signing in or out: the redirect does it. Withdrawing health-data consent in Data & privacy brings the consent screen back; withdrawing AI processing doesn't, because the app keeps working without its AI features (FR-DATA-04).
 - **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent and the profile with the API and wakes it from a cold start, all while the animation plays.
 - **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
@@ -82,7 +82,7 @@ flutter analyze
 flutter test
 ```
 
-CI runs these, checks formatting and generated code, and builds a debug APK (`.github/workflows/ci.yml`, job `mobile`).
+CI runs these and checks formatting and generated code (`.github/workflows/ci.yml`, job `mobile`). It builds a debug APK too, but only when the Android build changes (`android/`, `pubspec.yaml` or `pubspec.lock`), because that step takes about 9 minutes.
 
 - **Widget tests** sit under `test/`, mirroring `lib/`. Most start the whole app against `FakeBackend` (`test/helpers/`), an in-process stand-in for the API, so the real routing, interceptors and generated client run.
 - **Golden tests** in `test/goldens/` render whole screens with the real fonts, as a phone would. They're rendered and checked on Linux, as in CI; other platforms anti-alias text slightly differently, so a Mac skips them. When you change how a screen looks on purpose, CI's golden tests fail and the run keeps a `goldens` artifact with the diffs and a fresh set of images. Check the diffs, then copy the new images into `test/goldens/images/` and commit them:

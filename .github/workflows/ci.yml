@@ -1,8 +1,14 @@
-# Checks every pull request (SPEC §11.3). All jobs must pass before merging.
+# Checks every pull request (SPEC §11.3). All jobs that run must pass before merging.
+#
+# To save Actions minutes, each job runs only when its part of the repo changed, and draft pull
+# requests aren't checked until they're marked ready. The secret scan always runs, and works out
+# which parts changed. A job that's skipped shows as skipped, which counts as passing. Running the
+# workflow by hand checks everything.
 name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -17,8 +23,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  secrets:
+    name: Secret scan
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    outputs:
+      backend: ${{ steps.changes.outputs.backend }}
+      mobile: ${{ steps.changes.outputs.mobile }}
+      android: ${{ steps.changes.outputs.android }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Scans the whole history, not just this change. Findings are redacted in the output.
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose --no-banner
+
+      # Which parts of the repo this pull request changes. A change to this workflow checks
+      # everything, and so does a run by hand.
+      - name: Work out what changed
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            files="(run by hand)"
+            all=true
+          else
+            files="$(git diff --name-only "$BASE_SHA" HEAD)"
+            all=false
+            if printf '%s\n' "$files" | grep -qx '.github/workflows/ci.yml'; then all=true; fi
+          fi
+          changed() { [ "$all" = true ] || printf '%s\n' "$files" | grep -qE "$1"; }
+          # The app's theme, icons and API client are generated from docs/design and openapi.json.
+          backend=false; mobile=false; android=false
+          if changed '^backend/'; then backend=true; fi
+          if changed '^(mobile/|docs/design/|backend/openapi\.json$)'; then mobile=true; fi
+          if changed '^mobile/(android/|pubspec\.(yaml|lock)$)'; then android=true; fi
+          {
+            echo "backend=$backend"
+            echo "mobile=$mobile"
+            echo "android=$android"
+          } >> "$GITHUB_OUTPUT"
+          echo "backend=$backend mobile=$mobile android=$android"
+
   backend:
     name: Backend
+    needs: secrets
+    if: ${{ needs.secrets.outputs.backend == 'true' }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     defaults:
@@ -55,6 +111,8 @@ jobs:
 
   mobile:
     name: Mobile
+    needs: secrets
+    if: ${{ needs.secrets.outputs.mobile == 'true' }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 30
     defaults:
@@ -123,11 +181,17 @@ jobs:
             mobile/test/goldens/images/
           retention-days: 7
 
+      # About 9 minutes on GitHub's runners, so only when the Android build itself changes:
+      # Gradle files, the manifest, or the packages (which bring native plugins). Dart code is
+      # already checked by analyse and test above.
       - name: Build debug APK
+        if: ${{ needs.secrets.outputs.android == 'true' }}
         run: flutter build apk --debug
 
   image:
     name: Container image
+    needs: secrets
+    if: ${{ needs.secrets.outputs.backend == 'true' }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
@@ -151,18 +215,3 @@ jobs:
           # the account's Actions billing is blocked.
           cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
           cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
-
-  secrets:
-    name: Secret scan
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      # Scans the whole history, not just this change. Findings are redacted in the output.
-      - name: gitleaks
-        run: |
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
-            git /repo --redact --verbose --no-banner

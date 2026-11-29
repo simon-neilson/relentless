@@ -525,6 +525,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderEveningChannel => 'Evening nudge';
 
   @override
+  String get reminderMeasurements => 'Measurements';
+
+  @override
+  String get reminderMeasurementsBody =>
+      'For the ones you take yourself. Ones a device syncs get no reminder.';
+
+  @override
+  String get reminderMeasurementsTimeHelp => 'Measurement reminder';
+
+  @override
+  String get reminderUnlogged => 'Days with nothing logged';
+
+  @override
+  String get reminderUnloggedBody =>
+      'A prompt to tell your coach roughly what happened.';
+
+  @override
+  String get reminderUnloggedTimeHelp => 'Prompt for days with nothing logged';
+
+  @override
+  String get reminderMeasurementsNotificationTitle => 'Time to measure';
+
+  @override
+  String get reminderMeasurementsNotificationBody =>
+      'Tap to log today\'s measurements.';
+
+  @override
+  String reminderMeasurementsNotificationDetails(String types) {
+    return 'Due today: $types.';
+  }
+
+  @override
+  String get reminderMeasurementsChannel => 'Measurements';
+
+  @override
+  String get reminderUnloggedNotificationTitle => 'Fill in recent days';
+
+  @override
+  String get reminderUnloggedNotificationBody =>
+      'Tell your coach roughly what happened.';
+
+  @override
+  String reminderUnloggedNotificationDetails(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days recent days have nothing logged.',
+      one: 'A recent day has nothing logged.',
+    );
+    return '$_temp0 Tell your coach roughly what happened.';
+  }
+
+  @override
+  String get reminderUnloggedChannel => 'Days with nothing logged';
+
+  @override
   String get settingsTour => 'Take the tour again';
 
   @override
