@@ -4,12 +4,12 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import 'models/accept_request.dart' as models show AcceptRequest;
+import 'models/accept_edit_request.dart' as models show AcceptEditRequest;
+import 'models/context_edit.dart' as models show ContextEdit;
+import 'models/context_edits_response.dart' as models show ContextEditsResponse;
 import 'models/get_api_v1_context_proposals_status.dart'
     as models
     show GetApiV1ContextProposalsStatus;
-import 'models/proposal.dart' as models show Proposal;
-import 'models/proposals_response.dart' as models show ProposalsResponse;
 
 class ProposalsClient {
   ProposalsClient(this._transport);
@@ -19,7 +19,7 @@ class ProposalsClient {
   /// Changes the coach has suggested
   ///
   /// Newest first, each with the section's text now and the suggested text, to show line by line.
-  Future<models.ProposalsResponse> getContextProposals({
+  Future<models.ContextEditsResponse> getContextProposals({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -50,7 +50,7 @@ class ProposalsClient {
       },
       cancelToken: cancelToken,
     );
-    return models.ProposalsResponse.fromJson(
+    return models.ContextEditsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }
@@ -58,7 +58,7 @@ class ProposalsClient {
   /// Accept a suggested change
   ///
   /// It becomes a new version of the section. Send bodyMd to keep only some of the changes. 409 if the section has changed since.
-  Future<models.Proposal> postContextProposalsByIdAccept({
+  Future<models.ContextEdit> postContextProposalsByIdAccept({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -73,7 +73,7 @@ class ProposalsClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
-    models.AcceptRequest? body,
+    models.AcceptEditRequest? body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -97,11 +97,11 @@ class ProposalsClient {
       data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.Proposal.fromJson(response.data as Map<String, Object?>);
+    return models.ContextEdit.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Reject a suggested change
-  Future<models.Proposal> postContextProposalsByIdReject({
+  Future<models.ContextEdit> postContextProposalsByIdReject({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -132,6 +132,6 @@ class ProposalsClient {
       options: _options,
       cancelToken: cancelToken,
     );
-    return models.Proposal.fromJson(response.data as Map<String, Object?>);
+    return models.ContextEdit.fromJson(response.data as Map<String, Object?>);
   }
 }

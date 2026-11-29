@@ -30,7 +30,7 @@ class ContextProposal extends AbstractEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private ProposalsApi.ProposalStatus status;
+    private ProposalsApi.ContextEditStatus status;
 
     private UUID sourceOutputId;
 
@@ -46,11 +46,11 @@ class ContextProposal extends AbstractEntity {
         this.baseVersion = baseVersion;
         this.bodyMd = storedBody;
         this.reason = storedReason;
-        this.status = ProposalsApi.ProposalStatus.PENDING;
+        this.status = ProposalsApi.ContextEditStatus.PENDING;
         this.sourceOutputId = sourceOutputId;
     }
 
-    void decide(ProposalsApi.ProposalStatus status, Instant at) {
+    void decide(ProposalsApi.ContextEditStatus status, Instant at) {
         this.status = status;
         this.decidedAt = at;
     }
@@ -75,7 +75,7 @@ class ContextProposal extends AbstractEntity {
         return reason;
     }
 
-    ProposalsApi.ProposalStatus getStatus() {
+    ProposalsApi.ContextEditStatus getStatus() {
         return status;
     }
 

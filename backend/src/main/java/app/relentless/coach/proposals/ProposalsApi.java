@@ -6,12 +6,16 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Request and response shapes for {@code /api/v1/context/proposals} (FR-CTX-08). */
+/**
+ * Request and response shapes for {@code /api/v1/context/proposals} (FR-CTX-08). The names start
+ * with ContextEdit because OpenAPI schemas are named by simple class name, and drafts already has a
+ * Proposal.
+ */
 public final class ProposalsApi {
 
     private ProposalsApi() {}
 
-    public enum ProposalStatus {
+    public enum ContextEditStatus {
         /** Waiting for the user. */
         PENDING,
         ACCEPTED,
@@ -29,7 +33,7 @@ public final class ProposalsApi {
      * @param proposedBodyMd the whole new text the coach suggests
      * @param sourceOutputId the briefing, review or answer it was proposed in
      */
-    public record Proposal(
+    public record ContextEdit(
             UUID id,
             UUID sectionId,
             String sectionType,
@@ -39,12 +43,12 @@ public final class ProposalsApi {
             String currentBodyMd,
             String proposedBodyMd,
             String reason,
-            ProposalStatus status,
+            ContextEditStatus status,
             @Schema(nullable = true) UUID sourceOutputId,
             Instant createdAt,
             @Schema(nullable = true) Instant decidedAt) {}
 
-    public record ProposalsResponse(List<Proposal> proposals) {}
+    public record ContextEditsResponse(List<ContextEdit> proposals) {}
 
     /**
      * Accepts a proposal.
@@ -52,5 +56,5 @@ public final class ProposalsApi {
      * @param bodyMd the text to save instead of the proposal's, for accepting only some of its changes
      *     (FR-CTX-10); the proposal's text if left out
      */
-    public record AcceptRequest(@Size(max = 20_000) String bodyMd) {}
+    public record AcceptEditRequest(@Size(max = 20_000) String bodyMd) {}
 }

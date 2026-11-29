@@ -74,8 +74,8 @@ public class ProposalService {
             return Result.problem("That's the section's text as it is now.");
         }
         for (ContextProposal earlier : proposals.findByUserIdAndSectionIdAndStatus(
-                userId, section.id(), ProposalsApi.ProposalStatus.PENDING)) {
-            earlier.decide(ProposalsApi.ProposalStatus.SUPERSEDED, clock.instant());
+                userId, section.id(), ProposalsApi.ContextEditStatus.PENDING)) {
+            earlier.decide(ProposalsApi.ContextEditStatus.SUPERSEDED, clock.instant());
         }
         ContextProposal proposal = proposals.saveAndFlush(new ContextProposal(
                 userId,
@@ -99,13 +99,13 @@ public class ProposalService {
     }
 
     @Transactional
-    public ProposalsApi.ProposalsResponse list(UUID userId, ProposalsApi.ProposalStatus status) {
+    public ProposalsApi.ContextEditsResponse list(UUID userId, ProposalsApi.ContextEditStatus status) {
         rowLevelSecurity.bindUser(userId);
         List<ContextProposal> found = status == null
                 ? proposals.findByUserIdOrderByCreatedAtDesc(userId)
                 : proposals.findByUserIdAndStatusOrderByCreatedAtDesc(userId, status);
         Map<UUID, ContextApi.Section> sections = sections(userId);
-        return new ProposalsApi.ProposalsResponse(found.stream()
+        return new ProposalsApi.ContextEditsResponse(found.stream()
                 .filter(p -> sections.containsKey(p.getSectionId()))
                 .map(p -> toApi(p, sections.get(p.getSectionId())))
                 .toList());
@@ -118,7 +118,7 @@ public class ProposalService {
      * @throws ErrorResponseException 409 if the section has changed since the coach proposed this
      */
     @Transactional
-    public ProposalsApi.Proposal accept(UUID userId, UUID id, ProposalsApi.AcceptRequest request) {
+    public ProposalsApi.ContextEdit accept(UUID userId, UUID id, ProposalsApi.AcceptEditRequest request) {
         rowLevelSecurity.bindUser(userId);
         ContextProposal proposal = pending(userId, id);
         String body = request != null && request.bodyMd() != null
@@ -136,20 +136,20 @@ public class ProposalService {
                 userId,
                 proposal.getSectionId(),
                 new ContextApi.UpdateSectionRequest(proposal.getBaseVersion(), null, body, null, null, null));
-        proposal.decide(ProposalsApi.ProposalStatus.ACCEPTED, clock.instant());
+        proposal.decide(ProposalsApi.ContextEditStatus.ACCEPTED, clock.instant());
         return toApi(proposals.saveAndFlush(proposal), updated);
     }
 
     @Transactional
-    public ProposalsApi.Proposal reject(UUID userId, UUID id) {
+    public ProposalsApi.ContextEdit reject(UUID userId, UUID id) {
         rowLevelSecurity.bindUser(userId);
         ContextProposal proposal = pending(userId, id);
-        proposal.decide(ProposalsApi.ProposalStatus.REJECTED, clock.instant());
+        proposal.decide(ProposalsApi.ContextEditStatus.REJECTED, clock.instant());
         return toApi(proposals.saveAndFlush(proposal), context.get(userId, proposal.getSectionId()));
     }
 
     /** Every proposal, for the data export. For a transaction already bound to the user. */
-    List<ProposalsApi.Proposal> export(UUID userId) {
+    List<ProposalsApi.ContextEdit> export(UUID userId) {
         Map<UUID, ContextApi.Section> sections = sections(userId);
         return proposals.findByUserIdOrderByCreatedAtDesc(userId).stream()
                 .filter(p -> sections.containsKey(p.getSectionId()))
@@ -161,7 +161,7 @@ public class ProposalService {
         ContextProposal proposal = proposals
                 .findByIdAndUserId(id, userId)
                 .orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such proposal"));
-        if (proposal.getStatus() != ProposalsApi.ProposalStatus.PENDING) {
+        if (proposal.getStatus() != ProposalsApi.ContextEditStatus.PENDING) {
             throw problem(HttpStatus.CONFLICT, "This proposal has already been dealt with.");
         }
         return proposal;
@@ -172,9 +172,9 @@ public class ProposalService {
                 .collect(Collectors.toMap(ContextApi.Section::id, Function.identity()));
     }
 
-    private ProposalsApi.Proposal toApi(ContextProposal proposal, ContextApi.Section section) {
+    private ProposalsApi.ContextEdit toApi(ContextProposal proposal, ContextApi.Section section) {
         UUID userId = proposal.getUserId();
-        return new ProposalsApi.Proposal(
+        return new ProposalsApi.ContextEdit(
                 proposal.getId(),
                 section.id(),
                 section.type(),

@@ -23,7 +23,7 @@ class ProposalsExportContributor implements ExportContributor {
     }
 
     @Override
-    public List<ProposalsApi.Proposal> export(UUID userId) {
+    public List<ProposalsApi.ContextEdit> export(UUID userId) {
         return proposals.export(userId);
     }
 }
