@@ -18,6 +18,10 @@ abstract final class AppRoutes {
   static const trends = '/trends';
   static const coach = '/coach';
 
+  /// Training (SPEC §7.4): a session under way, full screen, and its summary.
+  static String trainSession(String id) => '/train-session/$id';
+  static String trainSummary(String id) => '/train-summary/$id';
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
   static const settings = '/settings';

@@ -1,0 +1,162 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/clock.dart';
+import 'rest_alerts.dart';
+
+/// The rest between sets (FR-TRN-10).
+class RestState {
+  const RestState({
+    required this.endsAt,
+    required this.total,
+    required this.now,
+    required this.exerciseName,
+    this.nextLabel,
+    this.done = false,
+  });
+
+  final DateTime endsAt;
+  final Duration total;
+  final DateTime now;
+  final String exerciseName;
+
+  /// "Set 3 · 78.2 kg × 6"; null after the last set.
+  final String? nextLabel;
+
+  /// The rest has ended and the "Go" screen is showing.
+  final bool done;
+
+  Duration get remaining {
+    final left = endsAt.difference(now);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// How much of the rest is still to go, 1 to 0, for the ring.
+  double get fraction => total.inMilliseconds == 0
+      ? 0
+      : (remaining.inMilliseconds / total.inMilliseconds).clamp(0, 1);
+
+  RestState copyWith({
+    DateTime? endsAt,
+    Duration? total,
+    DateTime? now,
+    bool? done,
+  }) => RestState(
+    endsAt: endsAt ?? this.endsAt,
+    total: total ?? this.total,
+    now: now ?? this.now,
+    exerciseName: exerciseName,
+    nextLabel: nextLabel,
+    done: done ?? this.done,
+  );
+}
+
+/// Whether the rest-done sound plays (`training.timerSound`). The Train
+/// screen sets it from the user's settings.
+final restSoundProvider = NotifierProvider<RestSound, bool>(RestSound.new);
+
+class RestSound extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void set(bool on) => state = on;
+}
+
+final restTimerProvider = NotifierProvider<RestTimerController, RestState?>(
+  RestTimerController.new,
+);
+
+/// Starts when a set is ticked, counts down on every screen, and at the end
+/// vibrates, sounds and shows "Go" (FR-TRN-10).
+class RestTimerController extends Notifier<RestState?> {
+  Timer? _ticker;
+
+  @override
+  RestState? build() {
+    ref.onDispose(() => _ticker?.cancel());
+    return null;
+  }
+
+  DateTime _now() => ref.read(clockProvider)();
+
+  void start({
+    required int seconds,
+    required String exerciseName,
+    String? nextLabel,
+    required String notificationTitle,
+    required String notificationBody,
+  }) {
+    final now = _now();
+    state = RestState(
+      endsAt: now.add(Duration(seconds: seconds)),
+      total: Duration(seconds: seconds),
+      now: now,
+      exerciseName: exerciseName,
+      nextLabel: nextLabel,
+    );
+    _title = notificationTitle;
+    _body = notificationBody;
+    _reschedule();
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  String _title = '';
+  String _body = '';
+
+  /// −15 s or +15 s (or the "+30 s" on the Go screen).
+  void adjust(int seconds) {
+    final current = state;
+    if (current == null) return;
+    final endsAt = current.endsAt.add(Duration(seconds: seconds));
+    final total = current.total + Duration(seconds: seconds);
+    state = current.copyWith(
+      endsAt: endsAt,
+      total: total.isNegative ? Duration.zero : total,
+      now: _now(),
+      done: false,
+    );
+    if (current.done && seconds > 0) {
+      _ticker?.cancel();
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    }
+    _reschedule();
+    _tick();
+  }
+
+  /// Skips the rest, or puts away the Go screen.
+  void dismiss() {
+    _ticker?.cancel();
+    unawaited(ref.read(restAlertsProvider).cancel());
+    state = null;
+  }
+
+  void _tick() {
+    final current = state;
+    if (current == null || current.done) return;
+    final now = _now();
+    if (!now.isBefore(current.endsAt)) {
+      _ticker?.cancel();
+      state = current.copyWith(now: now, done: true);
+      unawaited(ref.read(restAlertsProvider).cancel());
+      unawaited(
+        ref
+            .read(restAlertsProvider)
+            .finished(sound: ref.read(restSoundProvider)),
+      );
+    } else {
+      state = current.copyWith(now: now);
+    }
+  }
+
+  void _reschedule() {
+    final current = state;
+    if (current == null) return;
+    unawaited(
+      ref
+          .read(restAlertsProvider)
+          .schedule(current.endsAt, title: _title, body: _body),
+    );
+  }
+}

@@ -1,0 +1,200 @@
+import 'package:clock/clock.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/train/live_session_screen.dart';
+import 'package:relentless/features/train/rest_alerts.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_training.dart';
+
+/// Records what the phone was asked to do around the rest timer.
+class FakeRestAlerts implements RestAlerts {
+  final scheduled = <(DateTime, String, String)>[];
+  var cancelled = 0;
+  var finishedCount = 0;
+  bool? awake;
+
+  @override
+  Future<void> schedule(
+    DateTime at, {
+    required String title,
+    required String body,
+  }) async => scheduled.add((at, title, body));
+
+  @override
+  Future<void> cancel() async => cancelled++;
+
+  @override
+  Future<void> finished({required bool sound}) async => finishedCount++;
+
+  @override
+  Future<void> tick() async {}
+
+  @override
+  Future<void> keepAwake(bool on) async => awake = on;
+}
+
+void main() {
+  Future<(FakeBackend, FakeRestAlerts)> openLiveSession(
+    WidgetTester tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend()..serveTraining();
+    final alerts = FakeRestAlerts();
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [
+        restAlertsProvider.overrideWithValue(alerts),
+        // Fake time, so the rest timer counts down as the test pumps.
+        clockProvider.overrideWithValue(clock.now),
+      ],
+    );
+    await tester.skipSplash();
+    await tester.tap(find.text('Train').last);
+    await tester.settle();
+    return (backend, alerts);
+  }
+
+  testWidgets(
+    'the Train tab offers the next session with its volume to beat (FR-TRN-07)',
+    (tester) async {
+      await openLiveSession(tester);
+
+      expect(find.text('Push · Week 3'), findsOneWidget);
+      expect(find.text('Block 4 · 5 exercises · 18 sets'), findsOneWidget);
+      expect(find.text('5,202 kg'), findsOneWidget);
+      expect(find.text('Start Push'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'the live overview shows every set beside last week, with pace (FR-TRN-08, FR-TRN-11)',
+    (tester) async {
+      final (backend, alerts) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      expect(find.byType(LiveSessionScreen), findsOneWidget);
+      expect(alerts.awake, isTrue);
+      expect(find.text('Push · Week 3'), findsOneWidget);
+      expect(find.text('1,403'), findsOneWidget);
+      expect(find.text('/ 5,202 kg last Push'), findsOneWidget);
+      expect(find.text('2 of 18 sets'), findsOneWidget);
+      expect(find.text('+15.3%'), findsOneWidget);
+      expect(
+        find.text('ahead of last Push for the same sets (1,217 kg)'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Unilateral Bench Machine, 2 of 4 sets done'),
+        findsOneWidget,
+      );
+      expect(find.text('98.2 × 7'), findsWidgets);
+      expect(find.text('98.2 × 8'), findsOneWidget);
+      expect(find.text('+98'), findsOneWidget);
+      expect(find.text('Now · suggested 78.2 × 6'), findsOneWidget);
+      // The steppers start at the suggestion: 78.2 kg, 6 reps.
+      expect(find.text('78.2'), findsOneWidget);
+      expect(find.text('kg · as shown'), findsOneWidget);
+      expect(find.text('Up next · Incline smith press'), findsOneWidget);
+      expect(
+        find.text('Last week: 40 × 11 · 40 × 7 · 35 × 6 · 30 × 8'),
+        findsOneWidget,
+      );
+      expect(find.text('Complete set 3'), findsOneWidget);
+
+      // Every stepper button is at least 44 × 44 (DESIGN.md §3).
+      final plus = find.bySemanticsLabel('Increase weight by 10 kg');
+      expect(tester.getSize(plus).width, greaterThanOrEqualTo(44));
+      expect(tester.getSize(plus).height, greaterThanOrEqualTo(44));
+
+      // Up a step, and a rep fewer.
+      await tester.tap(plus);
+      await tester.tap(find.bySemanticsLabel('Decrease reps'));
+      await tester.pump();
+      expect(find.text('88.2'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+      expect(
+        backend.requests.where(
+          (r) => r.key.startsWith('POST /api/v1/workouts/'),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'completing a set starts the rest timer, and its end shows Go (FR-TRN-10)',
+    (tester) async {
+      final (backend, alerts) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      await tester.tap(find.text('Complete set 3'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final sent = backend.requests
+          .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
+          .single;
+      expect((sent.body! as Map)['loadEntered'], 78.2);
+      expect((sent.body! as Map)['reps'], 6);
+      expect(find.text('1,872'), findsOneWidget);
+      expect(find.text('3 of 18 sets'), findsOneWidget);
+      expect(find.text('Complete set 4'), findsOneWidget);
+      expect(find.text('Now · suggested 68.2 × 7'), findsOneWidget);
+      // The rest counts down from the exercise's 90 s, with the lock-screen
+      // notification booked for the end.
+      expect(find.text('1:30'), findsOneWidget);
+      expect(alerts.scheduled.single.$2, 'Relentless · Rest done');
+      expect(
+        alerts.scheduled.single.$3,
+        'Set 4 · 68.2 kg × 7 · Unilateral Bench Machine',
+      );
+
+      await tester.pump(const Duration(seconds: 42));
+      expect(find.text('0:48'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 49));
+      await tester.pump();
+      expect(find.text('Go'), findsOneWidget);
+      expect(find.text('90 s complete'), findsOneWidget);
+      expect(find.text('Set 4 · 68.2 kg × 7'), findsOneWidget);
+      expect(find.text('Beat it: last week 68.2 × 7'), findsOneWidget);
+      expect(alerts.finishedCount, 1);
+
+      await tester.tap(find.text('Start the next set'));
+      await tester.pump();
+      expect(find.text('Go'), findsNothing);
+    },
+  );
+
+  testWidgets('with no connection, sets are kept and sent later (FR-TRN-15)', (
+    tester,
+  ) async {
+    final (backend, _) = await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+    backend.dropSets();
+
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Offline · 1 to sync'), findsOneWidget);
+    expect(find.text('1,872'), findsOneWidget);
+
+    backend.serveTraining();
+    await tester.tap(find.text('Complete set 4'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final sent = backend.requests
+        .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
+        .toList();
+    // Set 3 once while offline, then sets 3 and 4 in order once back.
+    expect([for (final r in sent) (r.body! as Map)['setNo']], [3, 3, 4]);
+    expect(find.textContaining('to sync'), findsNothing);
+    await tester.pump(const Duration(seconds: 100));
+  });
+}

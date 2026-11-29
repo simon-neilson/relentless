@@ -19,12 +19,19 @@ abstract final class DeviceKeys {
   static const appLockEnabled = 'appLock.enabled';
   static const appLockTimeoutMinutes = 'appLock.timeoutMinutes';
 
+  /// The training session under way, as last seen, and the changes to it
+  /// still to reach the server, so a session keeps going offline (FR-TRN-15).
+  static const trainingSession = 'training.session';
+  static const trainingOutbox = 'training.outbox';
+
   static const all = {
     tourSeen,
     consentsComplete,
     profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,
+    trainingSession,
+    trainingOutbox,
   };
 }
 

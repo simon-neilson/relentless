@@ -977,4 +977,457 @@ class AppLocalizationsEn extends AppLocalizations {
   String profileCoverage(int percent) {
     return '$percent% of your context covered';
   }
+
+  @override
+  String get trainActive => 'Active';
+
+  @override
+  String get trainAddSet => 'Add set';
+
+  @override
+  String get trainAllSetsDone => 'All sets done';
+
+  @override
+  String get trainBackToSession => 'Back to the session';
+
+  @override
+  String get trainBeatLastVolume => 'Past last time’s volume';
+
+  @override
+  String get trainBeatLastWeek => 'You beat last week’s volume';
+
+  @override
+  String get trainShortOfLastWeek => 'Short of last week’s volume';
+
+  @override
+  String get trainBlockComplete => 'That was the last session of the block.';
+
+  @override
+  String get trainBlockCompleteLabel => 'Block complete';
+
+  @override
+  String trainBlockCompleteBody(String block) {
+    return 'Every session of $block is done. Copy it to start the next block.';
+  }
+
+  @override
+  String get trainByExercise => 'By exercise vs last time';
+
+  @override
+  String get trainColumnSet => 'Set';
+
+  @override
+  String get trainColumnLastWeek => 'Last week';
+
+  @override
+  String get trainColumnToday => 'Today';
+
+  @override
+  String get trainColumnChange => '± kg';
+
+  @override
+  String get trainDecreaseReps => 'Decrease reps';
+
+  @override
+  String get trainIncreaseReps => 'Increase reps';
+
+  @override
+  String trainDecreaseWeight(String step) {
+    return 'Decrease weight by $step kg';
+  }
+
+  @override
+  String trainIncreaseWeight(String step) {
+    return 'Increase weight by $step kg';
+  }
+
+  @override
+  String get trainDone => 'Done';
+
+  @override
+  String get trainDropSet => 'Drop set';
+
+  @override
+  String get trainWarmUp => 'Warm-up';
+
+  @override
+  String get trainWorkingSet => 'Working';
+
+  @override
+  String get trainDuration => 'Duration';
+
+  @override
+  String get trainSets => 'Sets';
+
+  @override
+  String get trainFinish => 'Finish';
+
+  @override
+  String get trainFinishTitle => 'Finish this session?';
+
+  @override
+  String get trainFinishBody =>
+      'Sets still to do are left out. You can edit the session afterwards.';
+
+  @override
+  String get trainKg => 'kg';
+
+  @override
+  String get trainLogByVoice => 'Log a set by voice';
+
+  @override
+  String get trainVoiceLater =>
+      'Logging sets by voice arrives with the type-or-talk bar.';
+
+  @override
+  String get trainMinimise => 'Back to Train; the session keeps going';
+
+  @override
+  String get trainNext => 'Next';
+
+  @override
+  String get trainPrevious => 'Previous';
+
+  @override
+  String trainSetN(int number) {
+    return 'Set $number';
+  }
+
+  @override
+  String get trainNextSession => 'Next session';
+
+  @override
+  String get trainNextUp => 'Next up';
+
+  @override
+  String get trainNoBlock => 'No block yet';
+
+  @override
+  String get trainNoBlockBody =>
+      'Build a block of sessions to train from, or import your gym log.';
+
+  @override
+  String get trainNoHistory => 'No history yet';
+
+  @override
+  String get trainNotificationTitle => 'Relentless · Rest done';
+
+  @override
+  String trainNotificationBody(String next, String exercise) {
+    return 'Set $next · $exercise';
+  }
+
+  @override
+  String get trainNow => 'Now';
+
+  @override
+  String trainNowSuggested(String set) {
+    return 'Now · suggested $set';
+  }
+
+  @override
+  String get trainReps => 'reps';
+
+  @override
+  String get trainWeight => 'Weight';
+
+  @override
+  String get trainRestDone => 'Rest done';
+
+  @override
+  String get trainRestDoneSemantics => 'Rest done. Time for the next set.';
+
+  @override
+  String get trainRestGo => 'Go';
+
+  @override
+  String get trainRestLabel => 'Rest';
+
+  @override
+  String get trainRestMinus15 => '−15 s';
+
+  @override
+  String get trainRestPlus15 => '+15 s';
+
+  @override
+  String get trainRestPlus30 => '+30 s';
+
+  @override
+  String get trainRestSkip => 'Skip';
+
+  @override
+  String trainRestComplete(int seconds) {
+    return '$seconds s complete';
+  }
+
+  @override
+  String trainRestSemantics(String time) {
+    return 'Rest timer, $time left. Tap for more time or to skip.';
+  }
+
+  @override
+  String get trainResume => 'Back to the session';
+
+  @override
+  String get trainUnderWay => 'Session under way';
+
+  @override
+  String get trainUnderWayBody => 'Pick up where you left off.';
+
+  @override
+  String get trainSessionComplete => 'Session complete';
+
+  @override
+  String get trainShare => 'Share';
+
+  @override
+  String get trainStartNextSet => 'Start the next set';
+
+  @override
+  String get trainSuggested => 'suggested';
+
+  @override
+  String get trainTapToType => 'Tap to type a number';
+
+  @override
+  String get trainUseNumber => 'Use';
+
+  @override
+  String get trainVolumeToBeat => 'Volume to beat';
+
+  @override
+  String get trainRuleAsShown => 'As shown';
+
+  @override
+  String get trainRuleAsShownHint => 'The weight on the stack, bar or plates';
+
+  @override
+  String get trainRuleDumbbellPair => 'Pair of dumbbells';
+
+  @override
+  String get trainRuleDumbbellPairHint =>
+      'Enter one dumbbell · 15 kg each counts 30 kg';
+
+  @override
+  String get trainRuleEachSide => 'Each side, both sides';
+
+  @override
+  String get trainRuleEachSideHint =>
+      'Enter one leg or arm · both are added together';
+
+  @override
+  String get trainRuleBodyweightMinus => 'Bodyweight minus assist';
+
+  @override
+  String get trainRuleBodyweightMinusHint =>
+      'Enter the offset · e.g. offset pull-ups';
+
+  @override
+  String get trainRuleBodyweightPlus => 'Bodyweight plus added';
+
+  @override
+  String get trainRuleBodyweightPlusHint =>
+      'Enter the belt or vest weight · e.g. weighted dips';
+
+  @override
+  String get trainRuleBasePlus => 'Fixed base plus added';
+
+  @override
+  String get trainRuleBasePlusHint =>
+      'e.g. hamstring bends, 50 kg base + what you add';
+
+  @override
+  String get trainUnitAsShown => 'kg · as shown';
+
+  @override
+  String get trainUnitEach => 'kg each';
+
+  @override
+  String get trainUnitEachSide => 'kg each side';
+
+  @override
+  String get trainUnitAssist => 'kg assist';
+
+  @override
+  String get trainUnitAdded => 'kg added';
+
+  @override
+  String trainCounts(String unit, String load) {
+    return '$unit · counts $load kg';
+  }
+
+  @override
+  String trainAheadOfLast(String session, String volume) {
+    return 'ahead of last $session for the same sets ($volume kg)';
+  }
+
+  @override
+  String trainBehindLast(String session, String volume) {
+    return 'behind last $session for the same sets ($volume kg)';
+  }
+
+  @override
+  String trainBeatIt(String set) {
+    return 'Beat it: last week $set';
+  }
+
+  @override
+  String trainChipSemantics(String exercise, int done, int planned) {
+    return '$exercise, $done of $planned sets done';
+  }
+
+  @override
+  String trainCompleteSet(int number) {
+    return 'Complete set $number';
+  }
+
+  @override
+  String trainKcal(int kcal) {
+    return '$kcal kcal';
+  }
+
+  @override
+  String trainKcalFromWatch(int kcal) {
+    return '$kcal active kcal added to today’s energy balance · from your watch';
+  }
+
+  @override
+  String trainKcalLearned(int kcal) {
+    return '$kcal active kcal added to today’s energy balance · estimated from your past sessions';
+  }
+
+  @override
+  String trainKcalEstimated(int kcal) {
+    return '$kcal active kcal added to today’s energy balance · estimated';
+  }
+
+  @override
+  String trainLastSession(String session, String volume) {
+    return 'Last $session: $volume kg';
+  }
+
+  @override
+  String trainLastSessionWeek(String session, int week, String volume) {
+    return 'Last $session (week $week): $volume kg';
+  }
+
+  @override
+  String trainLastVolume(String volume) {
+    return 'last $volume kg';
+  }
+
+  @override
+  String trainLastWeekSets(String sets) {
+    return 'Last week: $sets';
+  }
+
+  @override
+  String trainMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String trainNextDetail(String block, int exercises, int sets) {
+    return '$block · $exercises exercises · $sets sets';
+  }
+
+  @override
+  String trainOfLast(String volume, String session) {
+    return '/ $volume kg last $session';
+  }
+
+  @override
+  String trainOfflinePending(int count) {
+    return 'Offline · $count to sync';
+  }
+
+  @override
+  String trainProgressSemantics(int percent) {
+    return '$percent% of last time’s volume';
+  }
+
+  @override
+  String trainRecordE1rm(String exercise, String set, String load) {
+    return '$exercise · $set · best est. 1RM $load kg';
+  }
+
+  @override
+  String trainRecordExerciseVolume(String exercise, String volume) {
+    return '$exercise · most volume in a session, $volume kg';
+  }
+
+  @override
+  String trainRecordHeaviest(String exercise, String load) {
+    return '$exercise · heaviest yet, $load kg';
+  }
+
+  @override
+  String trainRecordReps(String exercise, String set, String load) {
+    return '$exercise · $set · most reps at $load kg';
+  }
+
+  @override
+  String trainRecordSessionVolume(String session, String volume) {
+    return '$session · most volume in a session, $volume kg';
+  }
+
+  @override
+  String trainRecords(int count) {
+    return 'Personal records · $count';
+  }
+
+  @override
+  String trainRepRange(int min, int max) {
+    return '$min–$max reps';
+  }
+
+  @override
+  String trainRestSeconds(int seconds) {
+    return 'rest $seconds s';
+  }
+
+  @override
+  String trainSameSets(String percent) {
+    return '$percent same sets';
+  }
+
+  @override
+  String trainSessionTitle(String session, int week) {
+    return '$session · Week $week';
+  }
+
+  @override
+  String trainWeekSession(int week, String session) {
+    return 'Week $week · $session';
+  }
+
+  @override
+  String trainSetDoneSemantics(int number, String today, String last) {
+    return 'Set $number done, $today. Last week $last. Tap to change it.';
+  }
+
+  @override
+  String trainSetToDoSemantics(int number, String today) {
+    return 'Set $number, to do, suggested $today. Tap to do it now.';
+  }
+
+  @override
+  String trainSetLabel(String label) {
+    return 'Set $label';
+  }
+
+  @override
+  String trainSetsOf(int done, int planned) {
+    return '$done of $planned sets';
+  }
+
+  @override
+  String trainStart(String session) {
+    return 'Start $session';
+  }
+
+  @override
+  String trainUpNext(String exercise) {
+    return 'Up next · $exercise';
+  }
 }

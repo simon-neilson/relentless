@@ -22,6 +22,9 @@ import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
 import '../features/tour/tour_screen.dart';
+import '../features/train/live_session_screen.dart';
+import '../features/train/session_summary_screen.dart';
+import '../features/train/train_screen.dart';
 import '../features/tour/tour_seen.dart';
 import '../theme/tokens.g.dart';
 import 'app_routes.dart';
@@ -80,11 +83,23 @@ final routerProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: tab.path,
-                  builder: (_, _) => PlaceholderTab(tab: tab),
+                  builder: (_, _) => tab == AppTab.train
+                      ? const TrainScreen()
+                      : PlaceholderTab(tab: tab),
                 ),
               ],
             ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.trainSession(':id'),
+        builder: (_, state) =>
+            LiveSessionScreen(workoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.trainSummary(':id'),
+        builder: (_, state) =>
+            SessionSummaryScreen(workoutId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.profile,

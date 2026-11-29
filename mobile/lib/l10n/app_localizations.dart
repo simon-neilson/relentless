@@ -1791,6 +1791,720 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% of your context covered'**
   String profileCoverage(int percent);
+
+  /// No description provided for @trainActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get trainActive;
+
+  /// No description provided for @trainAddSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add set'**
+  String get trainAddSet;
+
+  /// No description provided for @trainAllSetsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All sets done'**
+  String get trainAllSetsDone;
+
+  /// No description provided for @trainBackToSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the session'**
+  String get trainBackToSession;
+
+  /// No description provided for @trainBeatLastVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Past last time’s volume'**
+  String get trainBeatLastVolume;
+
+  /// No description provided for @trainBeatLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'You beat last week’s volume'**
+  String get trainBeatLastWeek;
+
+  /// No description provided for @trainShortOfLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Short of last week’s volume'**
+  String get trainShortOfLastWeek;
+
+  /// No description provided for @trainBlockComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'That was the last session of the block.'**
+  String get trainBlockComplete;
+
+  /// No description provided for @trainBlockCompleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Block complete'**
+  String get trainBlockCompleteLabel;
+
+  /// No description provided for @trainBlockCompleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every session of {block} is done. Copy it to start the next block.'**
+  String trainBlockCompleteBody(String block);
+
+  /// No description provided for @trainByExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'By exercise vs last time'**
+  String get trainByExercise;
+
+  /// No description provided for @trainColumnSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get trainColumnSet;
+
+  /// No description provided for @trainColumnLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get trainColumnLastWeek;
+
+  /// No description provided for @trainColumnToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get trainColumnToday;
+
+  /// No description provided for @trainColumnChange.
+  ///
+  /// In en, this message translates to:
+  /// **'± kg'**
+  String get trainColumnChange;
+
+  /// No description provided for @trainDecreaseReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease reps'**
+  String get trainDecreaseReps;
+
+  /// No description provided for @trainIncreaseReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase reps'**
+  String get trainIncreaseReps;
+
+  /// No description provided for @trainDecreaseWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease weight by {step} kg'**
+  String trainDecreaseWeight(String step);
+
+  /// No description provided for @trainIncreaseWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase weight by {step} kg'**
+  String trainIncreaseWeight(String step);
+
+  /// No description provided for @trainDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get trainDone;
+
+  /// No description provided for @trainDropSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop set'**
+  String get trainDropSet;
+
+  /// No description provided for @trainWarmUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up'**
+  String get trainWarmUp;
+
+  /// No description provided for @trainWorkingSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get trainWorkingSet;
+
+  /// No description provided for @trainDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get trainDuration;
+
+  /// No description provided for @trainSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get trainSets;
+
+  /// No description provided for @trainFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get trainFinish;
+
+  /// No description provided for @trainFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish this session?'**
+  String get trainFinishTitle;
+
+  /// No description provided for @trainFinishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets still to do are left out. You can edit the session afterwards.'**
+  String get trainFinishBody;
+
+  /// No description provided for @trainKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get trainKg;
+
+  /// No description provided for @trainLogByVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a set by voice'**
+  String get trainLogByVoice;
+
+  /// No description provided for @trainVoiceLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging sets by voice arrives with the type-or-talk bar.'**
+  String get trainVoiceLater;
+
+  /// No description provided for @trainMinimise.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Train; the session keeps going'**
+  String get trainMinimise;
+
+  /// No description provided for @trainNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get trainNext;
+
+  /// No description provided for @trainPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get trainPrevious;
+
+  /// No description provided for @trainSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {number}'**
+  String trainSetN(int number);
+
+  /// No description provided for @trainNextSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Next session'**
+  String get trainNextSession;
+
+  /// No description provided for @trainNextUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Next up'**
+  String get trainNextUp;
+
+  /// No description provided for @trainNoBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'No block yet'**
+  String get trainNoBlock;
+
+  /// No description provided for @trainNoBlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a block of sessions to train from, or import your gym log.'**
+  String get trainNoBlockBody;
+
+  /// No description provided for @trainNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No history yet'**
+  String get trainNoHistory;
+
+  /// No description provided for @trainNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless · Rest done'**
+  String get trainNotificationTitle;
+
+  /// No description provided for @trainNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {next} · {exercise}'**
+  String trainNotificationBody(String next, String exercise);
+
+  /// No description provided for @trainNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get trainNow;
+
+  /// No description provided for @trainNowSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Now · suggested {set}'**
+  String trainNowSuggested(String set);
+
+  /// No description provided for @trainReps.
+  ///
+  /// In en, this message translates to:
+  /// **'reps'**
+  String get trainReps;
+
+  /// No description provided for @trainWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get trainWeight;
+
+  /// No description provided for @trainRestDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest done'**
+  String get trainRestDone;
+
+  /// No description provided for @trainRestDoneSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest done. Time for the next set.'**
+  String get trainRestDoneSemantics;
+
+  /// No description provided for @trainRestGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get trainRestGo;
+
+  /// No description provided for @trainRestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest'**
+  String get trainRestLabel;
+
+  /// No description provided for @trainRestMinus15.
+  ///
+  /// In en, this message translates to:
+  /// **'−15 s'**
+  String get trainRestMinus15;
+
+  /// No description provided for @trainRestPlus15.
+  ///
+  /// In en, this message translates to:
+  /// **'+15 s'**
+  String get trainRestPlus15;
+
+  /// No description provided for @trainRestPlus30.
+  ///
+  /// In en, this message translates to:
+  /// **'+30 s'**
+  String get trainRestPlus30;
+
+  /// No description provided for @trainRestSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get trainRestSkip;
+
+  /// No description provided for @trainRestComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s complete'**
+  String trainRestComplete(int seconds);
+
+  /// No description provided for @trainRestSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer, {time} left. Tap for more time or to skip.'**
+  String trainRestSemantics(String time);
+
+  /// No description provided for @trainResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the session'**
+  String get trainResume;
+
+  /// No description provided for @trainUnderWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Session under way'**
+  String get trainUnderWay;
+
+  /// No description provided for @trainUnderWayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up where you left off.'**
+  String get trainUnderWayBody;
+
+  /// No description provided for @trainSessionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Session complete'**
+  String get trainSessionComplete;
+
+  /// No description provided for @trainShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get trainShare;
+
+  /// No description provided for @trainStartNextSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the next set'**
+  String get trainStartNextSet;
+
+  /// No description provided for @trainSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'suggested'**
+  String get trainSuggested;
+
+  /// No description provided for @trainTapToType.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to type a number'**
+  String get trainTapToType;
+
+  /// No description provided for @trainUseNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get trainUseNumber;
+
+  /// No description provided for @trainVolumeToBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume to beat'**
+  String get trainVolumeToBeat;
+
+  /// No description provided for @trainRuleAsShown.
+  ///
+  /// In en, this message translates to:
+  /// **'As shown'**
+  String get trainRuleAsShown;
+
+  /// No description provided for @trainRuleAsShownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The weight on the stack, bar or plates'**
+  String get trainRuleAsShownHint;
+
+  /// No description provided for @trainRuleDumbbellPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair of dumbbells'**
+  String get trainRuleDumbbellPair;
+
+  /// No description provided for @trainRuleDumbbellPairHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one dumbbell · 15 kg each counts 30 kg'**
+  String get trainRuleDumbbellPairHint;
+
+  /// No description provided for @trainRuleEachSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Each side, both sides'**
+  String get trainRuleEachSide;
+
+  /// No description provided for @trainRuleEachSideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one leg or arm · both are added together'**
+  String get trainRuleEachSideHint;
+
+  /// No description provided for @trainRuleBodyweightMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyweight minus assist'**
+  String get trainRuleBodyweightMinus;
+
+  /// No description provided for @trainRuleBodyweightMinusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the offset · e.g. offset pull-ups'**
+  String get trainRuleBodyweightMinusHint;
+
+  /// No description provided for @trainRuleBodyweightPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyweight plus added'**
+  String get trainRuleBodyweightPlus;
+
+  /// No description provided for @trainRuleBodyweightPlusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the belt or vest weight · e.g. weighted dips'**
+  String get trainRuleBodyweightPlusHint;
+
+  /// No description provided for @trainRuleBasePlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed base plus added'**
+  String get trainRuleBasePlus;
+
+  /// No description provided for @trainRuleBasePlusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. hamstring bends, 50 kg base + what you add'**
+  String get trainRuleBasePlusHint;
+
+  /// No description provided for @trainUnitAsShown.
+  ///
+  /// In en, this message translates to:
+  /// **'kg · as shown'**
+  String get trainUnitAsShown;
+
+  /// No description provided for @trainUnitEach.
+  ///
+  /// In en, this message translates to:
+  /// **'kg each'**
+  String get trainUnitEach;
+
+  /// No description provided for @trainUnitEachSide.
+  ///
+  /// In en, this message translates to:
+  /// **'kg each side'**
+  String get trainUnitEachSide;
+
+  /// No description provided for @trainUnitAssist.
+  ///
+  /// In en, this message translates to:
+  /// **'kg assist'**
+  String get trainUnitAssist;
+
+  /// No description provided for @trainUnitAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'kg added'**
+  String get trainUnitAdded;
+
+  /// No description provided for @trainCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit} · counts {load} kg'**
+  String trainCounts(String unit, String load);
+
+  /// No description provided for @trainAheadOfLast.
+  ///
+  /// In en, this message translates to:
+  /// **'ahead of last {session} for the same sets ({volume} kg)'**
+  String trainAheadOfLast(String session, String volume);
+
+  /// No description provided for @trainBehindLast.
+  ///
+  /// In en, this message translates to:
+  /// **'behind last {session} for the same sets ({volume} kg)'**
+  String trainBehindLast(String session, String volume);
+
+  /// No description provided for @trainBeatIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat it: last week {set}'**
+  String trainBeatIt(String set);
+
+  /// No description provided for @trainChipSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise}, {done} of {planned} sets done'**
+  String trainChipSemantics(String exercise, int done, int planned);
+
+  /// No description provided for @trainCompleteSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete set {number}'**
+  String trainCompleteSet(int number);
+
+  /// No description provided for @trainKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal'**
+  String trainKcal(int kcal);
+
+  /// No description provided for @trainKcalFromWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} active kcal added to today’s energy balance · from your watch'**
+  String trainKcalFromWatch(int kcal);
+
+  /// No description provided for @trainKcalLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} active kcal added to today’s energy balance · estimated from your past sessions'**
+  String trainKcalLearned(int kcal);
+
+  /// No description provided for @trainKcalEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} active kcal added to today’s energy balance · estimated'**
+  String trainKcalEstimated(int kcal);
+
+  /// No description provided for @trainLastSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {session}: {volume} kg'**
+  String trainLastSession(String session, String volume);
+
+  /// No description provided for @trainLastSessionWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {session} (week {week}): {volume} kg'**
+  String trainLastSessionWeek(String session, int week, String volume);
+
+  /// No description provided for @trainLastVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'last {volume} kg'**
+  String trainLastVolume(String volume);
+
+  /// No description provided for @trainLastWeekSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week: {sets}'**
+  String trainLastWeekSets(String sets);
+
+  /// No description provided for @trainMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String trainMinutes(int minutes);
+
+  /// No description provided for @trainNextDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{block} · {exercises} exercises · {sets} sets'**
+  String trainNextDetail(String block, int exercises, int sets);
+
+  /// No description provided for @trainOfLast.
+  ///
+  /// In en, this message translates to:
+  /// **'/ {volume} kg last {session}'**
+  String trainOfLast(String volume, String session);
+
+  /// No description provided for @trainOfflinePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · {count} to sync'**
+  String trainOfflinePending(int count);
+
+  /// No description provided for @trainProgressSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of last time’s volume'**
+  String trainProgressSemantics(int percent);
+
+  /// No description provided for @trainRecordE1rm.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} · {set} · best est. 1RM {load} kg'**
+  String trainRecordE1rm(String exercise, String set, String load);
+
+  /// No description provided for @trainRecordExerciseVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} · most volume in a session, {volume} kg'**
+  String trainRecordExerciseVolume(String exercise, String volume);
+
+  /// No description provided for @trainRecordHeaviest.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} · heaviest yet, {load} kg'**
+  String trainRecordHeaviest(String exercise, String load);
+
+  /// No description provided for @trainRecordReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} · {set} · most reps at {load} kg'**
+  String trainRecordReps(String exercise, String set, String load);
+
+  /// No description provided for @trainRecordSessionVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} · most volume in a session, {volume} kg'**
+  String trainRecordSessionVolume(String session, String volume);
+
+  /// No description provided for @trainRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal records · {count}'**
+  String trainRecords(int count);
+
+  /// No description provided for @trainRepRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{min}–{max} reps'**
+  String trainRepRange(int min, int max);
+
+  /// No description provided for @trainRestSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'rest {seconds} s'**
+  String trainRestSeconds(int seconds);
+
+  /// No description provided for @trainSameSets.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} same sets'**
+  String trainSameSets(String percent);
+
+  /// No description provided for @trainSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} · Week {week}'**
+  String trainSessionTitle(String session, int week);
+
+  /// No description provided for @trainWeekSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} · {session}'**
+  String trainWeekSession(int week, String session);
+
+  /// No description provided for @trainSetDoneSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {number} done, {today}. Last week {last}. Tap to change it.'**
+  String trainSetDoneSemantics(int number, String today, String last);
+
+  /// No description provided for @trainSetToDoSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {number}, to do, suggested {today}. Tap to do it now.'**
+  String trainSetToDoSemantics(int number, String today);
+
+  /// No description provided for @trainSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {label}'**
+  String trainSetLabel(String label);
+
+  /// No description provided for @trainSetsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {planned} sets'**
+  String trainSetsOf(int done, int planned);
+
+  /// No description provided for @trainStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {session}'**
+  String trainStart(String session);
+
+  /// No description provided for @trainUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next · {exercise}'**
+  String trainUpNext(String exercise);
 }
 
 class _AppLocalizationsDelegate

@@ -56,14 +56,20 @@
   "privacyConsentAgreed": "Version {version} · agreed {date}",
   "@privacyConsentAgreed": {
     "placeholders": {
-      "version": {"type": "int"},
-      "date": {"type": "String"}
+      "version": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "privacyConsentWithdrawn": "Withdrawn {date}",
   "@privacyConsentWithdrawn": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "privacyConsentNotAgreed": "Not agreed",
@@ -306,7 +312,9 @@
   "coachSectionUpdated": "Updated {date}",
   "@coachSectionUpdated": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "coachSectionEmptyTitle": "Nothing here yet",
@@ -319,20 +327,28 @@
   "coachSectionDatesFrom": "From {from}",
   "@coachSectionDatesFrom": {
     "placeholders": {
-      "from": {"type": "String"}
+      "from": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDatesUntil": "Until {to}",
   "@coachSectionDatesUntil": {
     "placeholders": {
-      "to": {"type": "String"}
+      "to": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDatesRange": "{from} to {to}",
   "@coachSectionDatesRange": {
     "placeholders": {
-      "from": {"type": "String"},
-      "to": {"type": "String"}
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
     }
   },
   "coachSectionMissing": "This section isn't available any more.",
@@ -360,7 +376,9 @@
   "coachEditorSaved": "Saved as version {version}",
   "@coachEditorSaved": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachEditorTitleLabel": "Title",
@@ -380,7 +398,9 @@
   "coachHistoryVersion": "Version {version}",
   "@coachHistoryVersion": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryCurrent": "Current",
@@ -390,7 +410,9 @@
   "coachHistoryRestored": "Restored as version {version}",
   "@coachHistoryRestored": {
     "placeholders": {
-      "version": {"type": "int"}
+      "version": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryFirst": "Where this section started.",
@@ -398,14 +420,20 @@
   "coachHistoryTitleChange": "Title: {before} → {after}",
   "@coachHistoryTitleChange": {
     "placeholders": {
-      "before": {"type": "String"},
-      "after": {"type": "String"}
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
     }
   },
   "coachHistoryUnchanged": "{count, plural, =1{1 line unchanged} other{{count} lines unchanged}}",
   "@coachHistoryUnchanged": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "coachHistoryAdded": "Added:",
@@ -418,7 +446,9 @@
   "coachSectionDeleteBody": "This deletes “{title}” and its history for good.",
   "@coachSectionDeleteBody": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "coachSectionDeleteConfirm": "Delete",
@@ -453,11 +483,543 @@
   "coverageRemoveItem": "Remove item",
   "coverageDueForReview": "Due for review",
   "coverageDueForReviewBody": "This section hasn't changed in over {days} days. Check it's still right, and update anything that has changed.",
-  "@coverageDueForReviewBody": {"placeholders": {"days": {"type": "int"}}},
+  "@coverageDueForReviewBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "coveragePercent": "{percent}% covered",
-  "@coveragePercent": {"placeholders": {"percent": {"type": "int"}}},
+  "@coveragePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "coverageCore": "{covered} of {total} core",
-  "@coverageCore": {"placeholders": {"covered": {"type": "int"}, "total": {"type": "int"}}},
+  "@coverageCore": {
+    "placeholders": {
+      "covered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "profileCoverage": "{percent}% of your context covered",
-  "@profileCoverage": {"placeholders": {"percent": {"type": "int"}}}
+  "@profileCoverage": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "trainActive": "Active",
+  "trainAddSet": "Add set",
+  "trainAllSetsDone": "All sets done",
+  "trainBackToSession": "Back to the session",
+  "trainBeatLastVolume": "Past last time’s volume",
+  "trainBeatLastWeek": "You beat last week’s volume",
+  "trainShortOfLastWeek": "Short of last week’s volume",
+  "trainBlockComplete": "That was the last session of the block.",
+  "trainBlockCompleteLabel": "Block complete",
+  "trainBlockCompleteBody": "Every session of {block} is done. Copy it to start the next block.",
+  "@trainBlockCompleteBody": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "trainByExercise": "By exercise vs last time",
+  "trainColumnSet": "Set",
+  "trainColumnLastWeek": "Last week",
+  "trainColumnToday": "Today",
+  "trainColumnChange": "± kg",
+  "trainDecreaseReps": "Decrease reps",
+  "trainIncreaseReps": "Increase reps",
+  "trainDecreaseWeight": "Decrease weight by {step} kg",
+  "@trainDecreaseWeight": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "trainIncreaseWeight": "Increase weight by {step} kg",
+  "@trainIncreaseWeight": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "trainDone": "Done",
+  "trainDropSet": "Drop set",
+  "trainWarmUp": "Warm-up",
+  "trainWorkingSet": "Working",
+  "trainDuration": "Duration",
+  "trainSets": "Sets",
+  "trainFinish": "Finish",
+  "trainFinishTitle": "Finish this session?",
+  "trainFinishBody": "Sets still to do are left out. You can edit the session afterwards.",
+  "trainKg": "kg",
+  "trainLogByVoice": "Log a set by voice",
+  "trainVoiceLater": "Logging sets by voice arrives with the type-or-talk bar.",
+  "trainMinimise": "Back to Train; the session keeps going",
+  "trainNext": "Next",
+  "trainPrevious": "Previous",
+  "trainSetN": "Set {number}",
+  "@trainSetN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "trainNextSession": "Next session",
+  "trainNextUp": "Next up",
+  "trainNoBlock": "No block yet",
+  "trainNoBlockBody": "Build a block of sessions to train from, or import your gym log.",
+  "trainNoHistory": "No history yet",
+  "trainNotificationTitle": "Relentless · Rest done",
+  "trainNotificationBody": "Set {next} · {exercise}",
+  "@trainNotificationBody": {
+    "placeholders": {
+      "next": {
+        "type": "String"
+      },
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainNow": "Now",
+  "trainNowSuggested": "Now · suggested {set}",
+  "@trainNowSuggested": {
+    "placeholders": {
+      "set": {
+        "type": "String"
+      }
+    }
+  },
+  "trainReps": "reps",
+  "trainWeight": "Weight",
+  "trainRestDone": "Rest done",
+  "trainRestDoneSemantics": "Rest done. Time for the next set.",
+  "trainRestGo": "Go",
+  "trainRestLabel": "Rest",
+  "trainRestMinus15": "−15 s",
+  "trainRestPlus15": "+15 s",
+  "trainRestPlus30": "+30 s",
+  "trainRestSkip": "Skip",
+  "trainRestComplete": "{seconds} s complete",
+  "@trainRestComplete": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trainRestSemantics": "Rest timer, {time} left. Tap for more time or to skip.",
+  "@trainRestSemantics": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trainResume": "Back to the session",
+  "trainUnderWay": "Session under way",
+  "trainUnderWayBody": "Pick up where you left off.",
+  "trainSessionComplete": "Session complete",
+  "trainShare": "Share",
+  "trainStartNextSet": "Start the next set",
+  "trainSuggested": "suggested",
+  "trainTapToType": "Tap to type a number",
+  "trainUseNumber": "Use",
+  "trainVolumeToBeat": "Volume to beat",
+  "trainRuleAsShown": "As shown",
+  "trainRuleAsShownHint": "The weight on the stack, bar or plates",
+  "trainRuleDumbbellPair": "Pair of dumbbells",
+  "trainRuleDumbbellPairHint": "Enter one dumbbell · 15 kg each counts 30 kg",
+  "trainRuleEachSide": "Each side, both sides",
+  "trainRuleEachSideHint": "Enter one leg or arm · both are added together",
+  "trainRuleBodyweightMinus": "Bodyweight minus assist",
+  "trainRuleBodyweightMinusHint": "Enter the offset · e.g. offset pull-ups",
+  "trainRuleBodyweightPlus": "Bodyweight plus added",
+  "trainRuleBodyweightPlusHint": "Enter the belt or vest weight · e.g. weighted dips",
+  "trainRuleBasePlus": "Fixed base plus added",
+  "trainRuleBasePlusHint": "e.g. hamstring bends, 50 kg base + what you add",
+  "trainUnitAsShown": "kg · as shown",
+  "trainUnitEach": "kg each",
+  "trainUnitEachSide": "kg each side",
+  "trainUnitAssist": "kg assist",
+  "trainUnitAdded": "kg added",
+  "trainCounts": "{unit} · counts {load} kg",
+  "@trainCounts": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "trainAheadOfLast": "ahead of last {session} for the same sets ({volume} kg)",
+  "@trainAheadOfLast": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainBehindLast": "behind last {session} for the same sets ({volume} kg)",
+  "@trainBehindLast": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainBeatIt": "Beat it: last week {set}",
+  "@trainBeatIt": {
+    "placeholders": {
+      "set": {
+        "type": "String"
+      }
+    }
+  },
+  "trainChipSemantics": "{exercise}, {done} of {planned} sets done",
+  "@trainChipSemantics": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "trainCompleteSet": "Complete set {number}",
+  "@trainCompleteSet": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "trainKcal": "{kcal} kcal",
+  "@trainKcal": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "trainKcalFromWatch": "{kcal} active kcal added to today’s energy balance · from your watch",
+  "@trainKcalFromWatch": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "trainKcalLearned": "{kcal} active kcal added to today’s energy balance · estimated from your past sessions",
+  "@trainKcalLearned": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "trainKcalEstimated": "{kcal} active kcal added to today’s energy balance · estimated",
+  "@trainKcalEstimated": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "trainLastSession": "Last {session}: {volume} kg",
+  "@trainLastSession": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainLastSessionWeek": "Last {session} (week {week}): {volume} kg",
+  "@trainLastSessionWeek": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "week": {
+        "type": "int"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainLastVolume": "last {volume} kg",
+  "@trainLastVolume": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainLastWeekSets": "Last week: {sets}",
+  "@trainLastWeekSets": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "trainMinutes": "{minutes} min",
+  "@trainMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trainNextDetail": "{block} · {exercises} exercises · {sets} sets",
+  "@trainNextDetail": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      },
+      "exercises": {
+        "type": "int"
+      },
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "trainOfLast": "/ {volume} kg last {session}",
+  "@trainOfLast": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      },
+      "session": {
+        "type": "String"
+      }
+    }
+  },
+  "trainOfflinePending": "Offline · {count} to sync",
+  "@trainOfflinePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainProgressSemantics": "{percent}% of last time’s volume",
+  "@trainProgressSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "trainRecordE1rm": "{exercise} · {set} · best est. 1RM {load} kg",
+  "@trainRecordE1rm": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "set": {
+        "type": "String"
+      },
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "trainRecordExerciseVolume": "{exercise} · most volume in a session, {volume} kg",
+  "@trainRecordExerciseVolume": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainRecordHeaviest": "{exercise} · heaviest yet, {load} kg",
+  "@trainRecordHeaviest": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "trainRecordReps": "{exercise} · {set} · most reps at {load} kg",
+  "@trainRecordReps": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "set": {
+        "type": "String"
+      },
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "trainRecordSessionVolume": "{session} · most volume in a session, {volume} kg",
+  "@trainRecordSessionVolume": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainRecords": "Personal records · {count}",
+  "@trainRecords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainRepRange": "{min}–{max} reps",
+  "@trainRepRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "trainRestSeconds": "rest {seconds} s",
+  "@trainRestSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trainSameSets": "{percent} same sets",
+  "@trainSameSets": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSessionTitle": "{session} · Week {week}",
+  "@trainSessionTitle": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "trainWeekSession": "Week {week} · {session}",
+  "@trainWeekSession": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "session": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetDoneSemantics": "Set {number} done, {today}. Last week {last}. Tap to change it.",
+  "@trainSetDoneSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "today": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetToDoSemantics": "Set {number}, to do, suggested {today}. Tap to do it now.",
+  "@trainSetToDoSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "today": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetLabel": "Set {label}",
+  "@trainSetLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetsOf": "{done} of {planned} sets",
+  "@trainSetsOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "trainStart": "Start {session}",
+  "@trainStart": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUpNext": "Up next · {exercise}",
+  "@trainUpNext": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  }
 }

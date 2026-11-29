@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/bottom_nav.dart';
 import '../../ui/screen_background.dart';
+import '../train/rest_done_view.dart';
+import '../train/rest_pill.dart';
 import 'app_tab.dart';
 
 /// The signed-in app: the tabs over one shared background, with the bottom bar.
@@ -22,7 +24,11 @@ class AppShell extends StatelessWidget {
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: shell,
+        // The rest timer floats over every tab, and "Go" covers them when rest
+        // ends (FR-TRN-10).
+        body: Stack(
+          children: [shell, const FloatingRestPill(), const RestDoneOverlay()],
+        ),
         bottomNavigationBar: BottomNav(
           currentIndex: shell.currentIndex,
           // Tapping the current tab again goes back to its first screen.
