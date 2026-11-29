@@ -85,6 +85,7 @@ public class AgentLoop {
     private final ModelCatalogue models;
     private final UsageLedger ledger;
     private final ObjectProvider<BudgetGuard> budget;
+    private final List<InputShortcut> shortcuts;
     private final ConsentService consents;
     private final EntryService entries;
     private final DayService days;
@@ -103,6 +104,7 @@ public class AgentLoop {
             ModelCatalogue models,
             UsageLedger ledger,
             ObjectProvider<BudgetGuard> budget,
+            List<InputShortcut> shortcuts,
             ConsentService consents,
             EntryService entries,
             DayService days,
@@ -119,6 +121,7 @@ public class AgentLoop {
         this.models = models;
         this.ledger = ledger;
         this.budget = budget;
+        this.shortcuts = List.copyOf(shortcuts);
         this.consents = consents;
         this.entries = entries;
         this.days = days;
@@ -165,6 +168,28 @@ public class AgentLoop {
             content.add(toolResult(pending.toolUseId(), "The person didn't answer and wrote instead.", false));
             store.setState(userId, conversationId, Conversation.Status.ACTIVE, null);
             pendingEvents = pending.events();
+        }
+        if (pending == null) {
+            Optional<InputShortcut.Handled> handled = bound(
+                    userId,
+                    () -> shortcuts.stream()
+                            .map(s -> s.handle(userId, conversationId, conversation.task(), text, turn.day()))
+                            .flatMap(Optional::stream)
+                            .findFirst());
+            if (handled.isPresent()) {
+                // Kept in the history so Claude knows next time, as a note on the person's turn.
+                store.append(
+                        userId,
+                        conversationId,
+                        ConversationMessage.Role.USER,
+                        MessageParam.ofUser("(Logged again from a confirmed estimate, without you: " + text + ")"),
+                        text,
+                        handled.get().events(),
+                        null);
+                handled.get().events().forEach(sink);
+                sink.accept(AgentEvent.done("ACTIVE"));
+                return;
+            }
         }
         if (conversation.continues() != null
                 && store.history(userId, conversationId).isEmpty()) {

@@ -1,6 +1,17 @@
 {
   "components": {
     "schemas": {
+      "ActivitiesResponse": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityItemView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ActivityFields": {
         "properties": {
           "activeKcal": {
@@ -50,6 +61,120 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "ActivityItemInput": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "PER_SESSION",
+              "PER_HOUR"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{0,39}",
+            "type": "string"
+          },
+          "typicalActiveKcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "typicalDurationMin": {
+            "maximum": 2880,
+            "minimum": 1,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "basis",
+          "name",
+          "type",
+          "typicalActiveKcal"
+        ],
+        "type": "object"
+      },
+      "ActivityItemView": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "basis": {
+            "enum": [
+              "PER_SESSION",
+              "PER_HOUR"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "learnedFrom": {
+            "enum": [
+              "DEVICE",
+              "CONFIRMED",
+              "EDITED"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "samples": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "typicalActiveKcal": {
+            "type": "number"
+          },
+          "typicalDurationMin": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "useCount": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -509,6 +634,29 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "ChipsResponse": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityItemView"
+            },
+            "type": "array"
+          },
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodItemView"
+            },
+            "type": "array"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealTemplateView"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -1957,6 +2105,233 @@
         },
         "type": "object"
       },
+      "FoodItemInput": {
+        "properties": {
+          "alcoholStd": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "aliases": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "PER_100G",
+              "PER_100ML",
+              "PER_PIECE",
+              "PER_SERVING"
+            ],
+            "type": "string"
+          },
+          "carbsG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fatG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "proteinG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servingNote": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "basis",
+          "kcal",
+          "name"
+        ],
+        "type": "object"
+      },
+      "FoodItemView": {
+        "properties": {
+          "alcoholStd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "basis": {
+            "enum": [
+              "PER_100G",
+              "PER_100ML",
+              "PER_PIECE",
+              "PER_SERVING"
+            ],
+            "type": "string"
+          },
+          "carbsG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fatG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "proteinG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "PRECISE",
+              "ESTIMATED",
+              "RECONSTRUCTED"
+            ],
+            "type": "string"
+          },
+          "servingNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "useCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FoodSuggestion": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "example": {
+            "$ref": "#/components/schemas/EntryInput"
+          },
+          "times": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FoodsResponse": {
+        "properties": {
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodItemView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "HistoryApplyResult": {
         "properties": {
           "changes": {
@@ -2053,6 +2428,33 @@
         "type": "object"
       },
       "JsonNode": {},
+      "LogActivityRequest": {
+        "properties": {
+          "durationMin": {
+            "maximum": 2880,
+            "minimum": 1,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "LogEntriesRequest": {
         "properties": {
           "description": {
@@ -2077,6 +2479,88 @@
         ],
         "type": "object"
       },
+      "LogFoodRequest": {
+        "properties": {
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "maximum": 100000,
+            "minimum": 0.01,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "LogMealRequest": {
+        "properties": {
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2094,6 +2578,220 @@
           "email",
           "password"
         ],
+        "type": "object"
+      },
+      "MealItem": {
+        "properties": {
+          "alcoholStd": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "description": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "fatG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fibreG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "foodItemId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kcal": {
+            "maximum": 20000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "proteinG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quantity": {
+            "maximum": 100000,
+            "minimum": 0.01,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sugarG": {
+            "maximum": 2000,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "type": "object"
+      },
+      "MealSuggestion": {
+        "properties": {
+          "descriptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "times": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MealTemplateInput": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MealItem"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "name"
+        ],
+        "type": "object"
+      },
+      "MealTemplateView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MealItem"
+            },
+            "type": "array"
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mealSlot": {
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "DINNER",
+              "SNACK",
+              "DRINK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "useCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MealsResponse": {
+        "properties": {
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealTemplateView"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MeasurementDefinition": {
@@ -3040,6 +3738,23 @@
           "timeout": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SuggestionsResponse": {
+        "properties": {
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodSuggestion"
+            },
+            "type": "array"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealSuggestion"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -5191,6 +5906,560 @@
         ]
       }
     },
+    "/api/v1/library/activities": {
+      "get": {
+        "operationId": "getLibraryActivities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivitiesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your habitual activities",
+        "tags": [
+          "Library"
+        ]
+      },
+      "post": {
+        "operationId": "createLibraryActivity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityItemView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a habitual activity",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/activities/{id}": {
+      "delete": {
+        "operationId": "archiveLibraryActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a habitual activity",
+        "tags": [
+          "Library"
+        ]
+      },
+      "put": {
+        "operationId": "updateLibraryActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityItemView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a habitual activity's typical burn",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/activities/{id}/log": {
+      "post": {
+        "operationId": "logLibraryActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogActivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Log a habitual activity, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/chips": {
+      "get": {
+        "operationId": "getLibraryChips",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "slot",
+            "required": false,
+            "schema": {
+              "enum": [
+                "BREAKFAST",
+                "LUNCH",
+                "DINNER",
+                "SNACK",
+                "DRINK"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChipsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The one-tap chips, most used first",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods": {
+      "get": {
+        "operationId": "getLibraryFoods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your library foods",
+        "tags": [
+          "Library"
+        ]
+      },
+      "post": {
+        "operationId": "createLibraryFood",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodItemView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a food to your library",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods/{id}": {
+      "delete": {
+        "operationId": "archiveLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a food from your library",
+        "tags": [
+          "Library"
+        ]
+      },
+      "put": {
+        "operationId": "updateLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodItemInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodItemView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a library food",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods/{id}/log": {
+      "post": {
+        "operationId": "logLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Log a library food, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/meals": {
+      "get": {
+        "operationId": "getLibraryMeals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your meal templates",
+        "tags": [
+          "Library"
+        ]
+      },
+      "post": {
+        "operationId": "createLibraryMeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealTemplateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealTemplateView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save foods you eat together as a meal",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/meals/{id}": {
+      "delete": {
+        "operationId": "archiveLibraryMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a meal template",
+        "tags": [
+          "Library"
+        ]
+      },
+      "put": {
+        "operationId": "updateLibraryMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealTemplateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealTemplateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a meal template",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/meals/{id}/log": {
+      "post": {
+        "operationId": "logLibraryMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogMealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Log a whole meal, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/suggestions": {
+      "get": {
+        "operationId": "getLibrarySuggestions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Foods and meals you log often, offered for saving",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/me": {
       "delete": {
         "description": "Asks for the password again.",
@@ -5797,6 +7066,10 @@
     {
       "description": "Every change, with undo and revert (FR-HIST-01 to FR-HIST-03)",
       "name": "History"
+    },
+    {
+      "description": "Your usual foods, meals and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04)",
+      "name": "Library"
     },
     {
       "description": "Your profile (FR-ACC-04)",

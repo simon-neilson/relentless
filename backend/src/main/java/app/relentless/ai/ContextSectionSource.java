@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
  * field cipher, and each prompt that includes one records an audit event (SPEC §9.2).
  */
 @Component
+// INTEGRATION(M3): could read through a public ContextService method instead of SQL, if M3 adds one.
 class ContextSectionSource implements ContextSource {
 
     /** The name {@code ContextService} encrypts sensitive bodies under. */

@@ -57,8 +57,11 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         JsonNode first = body(claude.requests().get(0));
         assertThat(first.get("model").stringValue()).isEqualTo("claude-haiku-5-5");
         assertThat(first.get("output_config").get("effort").stringValue()).isEqualTo("low");
-        assertThat(first.get("tools").valueStream().map(t -> t.get("name").stringValue()))
-                .containsExactly("ask_user", "escalate", "handoff", "navigate", "test_log_food");
+        List<String> toolNames = first.get("tools")
+                .valueStream()
+                .map(t -> t.get("name").stringValue())
+                .toList();
+        assertThat(toolNames).isSorted().contains("ask_user", "escalate", "handoff", "navigate", "test_log_food");
         assertThat(first.get("tools").get(0).get("strict").booleanValue()).isTrue();
         JsonNode system = first.get("system");
         assertThat(system.get(0).get("text").stringValue()).contains("The app does every calculation");

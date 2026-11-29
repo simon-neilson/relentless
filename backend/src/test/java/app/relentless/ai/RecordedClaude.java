@@ -31,6 +31,12 @@ public class RecordedClaude implements ClaudeGateway {
         return this;
     }
 
+    /** Queues one recorded response, replacing {@code {{name}}} placeholders with values known only at run time. */
+    public synchronized RecordedClaude enqueue(String name, java.util.Map<String, String> values) {
+        responses.add(load(name, values));
+        return this;
+    }
+
     public synchronized List<MessageCreateParams> requests() {
         return List.copyOf(requests);
     }
@@ -50,9 +56,16 @@ public class RecordedClaude implements ClaudeGateway {
     }
 
     static Message load(String name) {
+        return load(name, java.util.Map.of());
+    }
+
+    static Message load(String name, java.util.Map<String, String> values) {
         try (InputStream in = new ClassPathResource("ai/recorded/" + name + ".json").getInputStream()) {
-            return ObjectMappers.jsonMapper()
-                    .readValue(new String(in.readAllBytes(), StandardCharsets.UTF_8), Message.class);
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            for (var value : values.entrySet()) {
+                text = text.replace("{{" + value.getKey() + "}}", value.getValue());
+            }
+            return ObjectMappers.jsonMapper().readValue(text, Message.class);
         } catch (IOException e) {
             throw new IllegalStateException("Can't read recorded response " + name, e);
         }
