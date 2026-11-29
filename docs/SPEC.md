@@ -103,6 +103,28 @@
 - **FR-ACC-05** (Must) Onboarding ends in **Build your coach** (§4.3).
 - **FR-ACC-06** (Should) Passkey sign-in. Email verification and password reset through a transactional email provider; both are required before other users join.
 - **FR-ACC-07** (Must) Biometric app lock, on by default, with auto-lock after a period of inactivity (a setting).
+- **FR-ACC-08** (Must) Welcome tour. On the very first launch, the splash (NFR-UX-07) hands over to a short, step-by-step tour of what Relentless does, before sign-up.
+  - **One idea per step.** Each step has a title, one or two plain sentences, and a short looping animation. The animations are built from the app's real components with sample data (never yours), so they look like the app and stay accurate as it changes.
+  - **You set the pace.** Nothing advances on its own. Swipe or tap **Next** to go on, and swipe or tap **Back** to go back. Dots show where you are ("Step 3 of 8" for screen readers). Read at a normal pace, the whole tour takes under a minute.
+  - **Skip at any time.** **Skip** sits in the top corner of every step and ends the tour at once. The last step offers **Get started** (to the invite code) and **I already have an account** (to sign in); the first step also has a **Sign in** link for returning users. System back goes to the previous step.
+  - **Shown once.** Once the tour is skipped or finished, it doesn't show again on that phone. If the app is closed part-way through, it starts from the beginning next time. This is remembered on the phone only, because there's no account yet.
+  - **Private and offline.** Everything is bundled in the app. The tour makes no network calls, sends no analytics and collects nothing, so it can run before consent (FR-ACC-03).
+  - **Accessible.** With reduced motion on, the animations become still images with simple fades. Text scales with the system size and scrolls rather than clipping. Every control has a screen-reader label (NFR-UX-05).
+  - **Easy to keep current.** All the copy lives in one strings file, ready for translation. Each step can be switched off in configuration, so while milestones are still landing the tour only shows what's built.
+  - **Draft steps.** The wording and animations are finalised in the design milestone (M1).
+
+| # | Title | What it says | Animation |
+|---|---|---|---|
+| 1 | Welcome to Relentless | Your personal AI health coach. It keeps your numbers exact and coaches you the way you want to be coached. | The splash logo settles into place |
+| 2 | Log it in seconds | Just say or type what you had, like "two flat whites and a banana". Or snap a photo of your meal or the label, or tap a favourite. | A spoken sentence turning into entries |
+| 3 | Never a blank day | Not sure of the details? The coach asks a quick question or makes a sensible estimate, and shows how sure it is. Missed a few days? Fill them in later. | An entry gaining its "estimated" badge |
+| 4 | Train to beat last time | Every set sits next to last week's. Big + and − buttons, a rest timer that starts itself, and a bar that fills as you close in on last time's volume. | The live-session header filling with the gradient |
+| 5 | Your watch does the rest | Connect Health Connect, and your steps, workouts, sleep and heart rate arrive on their own. If the watch missed something, just tell the coach. | Watch metrics flowing onto Today |
+| 6 | Numbers you can trust | The app does the maths, not the AI. Trend weight, energy balance and your daily burn come from tested formulas. Tap any number to see how it was worked out. | The body and energy chart opening Show the working |
+| 7 | A coach built around you | Tell it your goals, your health, your training rules and how blunt you like it. You get a morning briefing, session reviews and a weekly review, on your terms. | The coach card writing today's briefing |
+| 8 | Your data stays yours | It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree. | A gradient lock closing. Buttons: **Get started** · **I already have an account** |
+
+- **FR-ACC-09** (Should) Replay the tour from **Profile → Settings → Take the tour again**. It plays the same steps, the last step's buttons become **Done**, and you return to where you were.
 
 ### 4.2 Context: the user's configuration
 
@@ -468,7 +490,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 
 ### 4.13 Settings
 
-- **FR-SET-01** (Must) User settings: units, timezone, week start, reminders, app lock, post-log feedback and photo retention.
+- **FR-SET-01** (Must) User settings: units, timezone, week start, reminders, app lock, post-log feedback and photo retention. Settings also holds **Take the tour again** (FR-ACC-09).
 - **FR-SET-02** (Must) Engine parameters (Appendix B), with defaults. Editable under Advanced.
 - **FR-SET-03** (Must) AI settings for each task: model, effort, context scope and on/off (defaults in §6.2). Editable under Advanced.
 - **FR-SET-04** (Must) Monthly AI budget per user, in A$.
@@ -912,6 +934,7 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
   - It plays while the app loads cached data and wakes the API, so it covers the cold start instead of adding to the wait.
   - A tap skips it. It doesn't replay when you come back to the app from the background.
   - With Android's reduced-motion setting on, it becomes a simple fade.
+  - On the very first launch, the logo carries straight on into the welcome tour (FR-ACC-08) without a cut.
 
 ### 7.3 Navigation
 
@@ -960,7 +983,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - measurement definitions
   - connected data: Health Connect permissions and sync status
 - **Onboarding:**
-  1. welcome
+  1. welcome tour, skippable at any step (FR-ACC-08)
   2. invite code
   3. account
   4. consent
@@ -1387,8 +1410,8 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | # | Milestone | Scope | Done when |
 |---|---|---|---|
 | M0 | Spec | This document and SETUP.md | Spec approved |
-| M1 | Design | Design system in the midnight and blue-to-white gradient style; the splash screen; 2–3 variations of Today, Log, Train, Trends, the body and energy chart, and the context editor | Variation chosen; design tokens and splash defined |
-| M2 | Foundations | Repo, CI/CD, GCP and Neon, backend skeleton (auth, consent, settings, audit, privacy scaffolding), Flutter shell with the design system, onboarding. Also a **Health Connect probe**: a test screen listing which data types and how much history your phone actually shares. | You sign in on your phone against the deployed API; the probe results set the default data types |
+| M1 | Design | Design system in the midnight and blue-to-white gradient style; the splash screen and welcome tour (copy and animations); 2–3 variations of Today, Log, Train, Trends, the body and energy chart, and the context editor | Variation chosen; design tokens, splash and welcome tour defined |
+| M2 | Foundations | Repo, CI/CD, GCP and Neon, backend skeleton (auth, consent, settings, audit, privacy scaffolding), Flutter shell with the design system, onboarding with the welcome tour (steps for later milestones switched off until they ship). Also a **Health Connect probe**: a test screen listing which data types and how much history your phone actually shares. | You sign in on your phone against the deployed API; the probe results set the default data types |
 | M3 | Your coach | Context sections, templates, guided interview, upload, the context viewer and editor, versions, derived targets, measurement definitions | Your context is built, and easy to view and edit |
 | M4 | Logging | Universal type-or-talk input with voice, photo with description, food and activity libraries, estimate cache, corrections, measurements, activity, back-dating, back-fill, bulk back-load (including reading your old sheet), drafts, undo, history and revert | A week can be logged and back-loaded in minutes, and any batch can be undone |
 | M5 | Device data | Health Connect connection, data-type registry, background sync, history back-fill, overlap and merge rules, overrides, sync status | Watch data arrives on its own, with no duplicates, and can be overridden |
@@ -1423,6 +1446,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D19 | Training is built around blocks of session templates × weeks, with 1–6 sets per exercise; the exercise library is seeded from your own log | Matches how you train and your spreadsheet |
 | D20 | In a session, beating last time's volume is the headline motivator; the rest timer starts automatically; next-set weights are suggested by a tunable double-progression method | Your request; the patterns proven by leading gym loggers |
 | D21 | Volume counts towards muscles: primary fully, secondary at half (a setting) | Gives reports by muscle and group without double counting |
+| D22 | First launch shows a skippable, self-paced welcome tour before sign-up, once per phone, built from the app's own components with sample data | Your request; shows what the app does before asking for an invite code and consent, and real components keep it accurate as the app changes |
 
 ---
 
@@ -1438,6 +1462,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 8. GitHub Pro for enforced branch protection, or GitHub Free with protection by convention (SETUP.md §1).
 9. Confirm the seeded measurement definitions, starting with waist (just below the navel) and hip.
 10. Your starting BMR for the Start BMR line (`bmr.startKcal`; your sheet used 2,200).
+11. Welcome tour (FR-ACC-08): are the eight draft steps the right features, in the right order, or should it be shorter? Final wording is settled in M1.
 
 ---
 
