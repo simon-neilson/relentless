@@ -72,12 +72,25 @@ public class ContextService {
     @Transactional
     public ContextApi.SectionsResponse list(UUID userId) {
         rowLevelSecurity.bindUser(userId);
+        return new ContextApi.SectionsResponse(
+                sectionsWithDefaults(userId).stream().map(this::read).toList());
+    }
+
+    /**
+     * The user's sections in display order, after adding an empty one for each default type they
+     * lack. For callers already inside a transaction bound to the user.
+     */
+    List<ContextSection> sectionsWithDefaults(UUID userId) {
         List<ContextSection> found = sections.findByUserId(userId);
         if (addMissingDefaults(userId, found)) {
             found = sections.findByUserId(userId);
         }
-        return new ContextApi.SectionsResponse(
-                found.stream().sorted(displayOrder()).map(this::read).toList());
+        return found.stream().sorted(displayOrder()).toList();
+    }
+
+    /** The sections the user has now, in display order, without adding any. */
+    List<ContextSection> existingSections(UUID userId) {
+        return sections.findByUserId(userId).stream().sorted(displayOrder()).toList();
     }
 
     @Transactional
@@ -277,13 +290,13 @@ public class ContextService {
     }
 
     /** Health text may only be stored with the user's consent (SPEC §9.4). */
-    private void requireHealthDataConsent(UUID userId) {
+    void requireHealthDataConsent(UUID userId) {
         if (!consents.isCurrent(userId, ConsentKind.HEALTH_DATA)) {
             throw problem(HttpStatus.FORBIDDEN, "Agree to storing your health information first.");
         }
     }
 
-    private ContextSection load(UUID userId, UUID sectionId) {
+    ContextSection load(UUID userId, UUID sectionId) {
         return sections.findByIdAndUserId(sectionId, userId)
                 .orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such section"));
     }
@@ -311,7 +324,7 @@ public class ContextService {
                 .thenComparing(ContextSection::getTitle);
     }
 
-    private boolean isSensitive(ContextSection section) {
+    boolean isSensitive(ContextSection section) {
         return templates.find(section.getType()).map(SectionTemplate::sensitive).orElse(false);
     }
 

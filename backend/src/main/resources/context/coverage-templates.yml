@@ -1,0 +1,302 @@
+# Default coverage checklists (SPEC FR-INT-01, Appendix A): what a complete section of each
+# default type covers. The guided interview works through these; until it exists the user ticks
+# them off by hand. Users can add items of their own to any section (the coverage_template table).
+#
+# Loaded and checked at start-up by CoverageTemplates. Raise `version` whenever the file changes.
+# Changing an item's key orphans the statuses users have set for it, so keep keys stable.
+#
+# Each checklist has: section (a type from section-templates.yml), optionally reviewDays (how
+# long an active section can go unchanged before it is flagged as stale, FR-CTX-07) and items.
+# Each item has: key (stable, unique within the section), label, hint (what to find out, shown
+# under the label and given to the interview agent), importance (core or useful) and optionally
+# reviewDays (a shorter review interval that applies once the item is covered or partly covered).
+
+version: 1
+
+# How the coverage figure is worked out (CoverageMaths). Each item is worth its importance's
+# weight. A covered item earns all of it, a partly covered one earns `partialCredit` of it, and a
+# skipped or not yet covered one earns nothing. Items marked not relevant are left out entirely.
+weights:
+  core: 2
+  useful: 1
+partialCredit: 0.5
+
+checklists:
+  - section: profile
+    reviewDays: 365
+    items:
+      - key: age_sex_height
+        label: Age, sex, height
+        hint: Your age, sex and height, which set the starting energy estimates.
+        importance: core
+      - key: current_weight
+        label: Current weight, and how it's measured
+        hint: What you weigh now, and when and how you weigh yourself.
+        importance: core
+        reviewDays: 90
+      - key: occupation_activity
+        label: Occupation and daily activity pattern
+        hint: Your work and how active an ordinary day is.
+        importance: core
+      - key: training_history
+        label: Training history
+        hint: How long you've trained, and what you've done before.
+        importance: useful
+      - key: sleep_pattern
+        label: Sleep pattern
+        hint: When you usually sleep, and how well.
+        importance: useful
+      - key: household_constraints
+        label: Household or eating constraints
+        hint: Who you eat with, who cooks, and anything at home that shapes meals.
+        importance: useful
+
+  - section: goals_phases
+    reviewDays: 90
+    items:
+      - key: primary_goal
+        label: Primary goal, and why it matters
+        hint: The one outcome you most want, and the reason behind it.
+        importance: core
+      - key: measurable_targets
+        label: Measurable targets (body and performance)
+        hint: Numbers to aim for, such as weight, waist or a lift.
+        importance: core
+      - key: target_dates
+        label: Target dates
+        hint: When you want to reach each target.
+        importance: core
+      - key: success_definition
+        label: What success looks like
+        hint: How you'll know you've got there, beyond the numbers.
+        importance: core
+      - key: phases
+        label: Phases, and what each prioritises
+        hint: The stages you plan to go through, and the focus of each.
+        importance: useful
+      - key: secondary_goals
+        label: Secondary goals
+        hint: Other things you'd like along the way.
+        importance: useful
+      - key: non_negotiables
+        label: "Non-negotiables: things you won't give up"
+        hint: What stays in your life whatever the plan says.
+        importance: useful
+
+  - section: health_medical
+    reviewDays: 180
+    items:
+      - key: conditions
+        label: Diagnosed conditions
+        hint: Anything a doctor has diagnosed that affects training or eating.
+        importance: core
+      - key: medications
+        label: Medications (name, dose, timing)
+        hint: What you take, how much and when.
+        importance: core
+        reviewDays: 90
+      - key: doctor_guidance
+        label: Guidance or restrictions from your doctor
+        hint: What your doctor has cleared, limited or asked you to avoid.
+        importance: core
+      - key: warning_signs
+        label: Warning signs that mean seeing a doctor
+        hint: The symptoms that should stop a session or send you to a doctor.
+        importance: core
+      - key: injuries
+        label: Injuries and limitations
+        hint: Current or old injuries, and what they stop you doing.
+        importance: useful
+      - key: test_results
+        label: Recent test results
+        hint: Blood tests, blood pressure or scans worth knowing about.
+        importance: useful
+      - key: family_history
+        label: Relevant family history
+        hint: Conditions in your family that bear on your health goals.
+        importance: useful
+      - key: supplements
+        label: Supplements
+        hint: What you take, how much and why.
+        importance: useful
+
+  - section: training
+    reviewDays: 90
+    items:
+      - key: program_structure
+        label: Program structure (block length, sessions, split)
+        hint: How your training is laid out across a week and a block.
+        importance: core
+      - key: progression_rules
+        label: Progression rules
+        hint: When and by how much weights or reps go up.
+        importance: core
+      - key: deload_rules
+        label: Deload rules
+        hint: When you back off, and what a lighter week looks like.
+        importance: core
+      - key: session_judgement
+        label: "How to judge a session: what counts as progress, and what counts as a stall"
+        hint: What a good session is, and what should raise a flag.
+        importance: core
+      - key: target_frequency
+        label: Target frequency
+        hint: How many sessions a week you aim for.
+        importance: core
+      - key: equipment
+        label: Equipment and gym access
+        hint: Where you train and what you have to train with.
+        importance: useful
+      - key: exercise_preferences
+        label: Preferred and avoided exercises
+        hint: Movements you like, and ones you leave out.
+        importance: useful
+      - key: load_conventions
+        label: Load conventions (bodyweight base loads, dumbbell pairs)
+        hint: How you record weights, so the numbers are read the right way.
+        importance: useful
+      - key: recovery_signals
+        label: Recovery signals to watch
+        hint: The signs that you're under-recovered.
+        importance: useful
+
+  - section: nutrition
+    reviewDays: 90
+    items:
+      - key: energy_approach
+        label: Energy approach (deficit, maintenance or surplus, and how big)
+        hint: Whether you're eating under, at or over what you burn, and by how much.
+        importance: core
+      - key: protein_target
+        label: Protein target
+        hint: How much protein you aim for each day.
+        importance: core
+      - key: other_macros
+        label: Other macro targets
+        hint: Any targets for carbohydrate, fat or fibre.
+        importance: useful
+      - key: preferred_foods
+        label: Preferred foods
+        hint: What you like eating and eat often.
+        importance: useful
+      - key: foods_to_limit
+        label: Foods to limit
+        hint: What you're trying to have less of.
+        importance: useful
+      - key: meal_timing
+        label: Meal timing
+        hint: When you usually eat, including around training.
+        importance: useful
+      - key: cooking_portions
+        label: Cooking habits and typical portions
+        hint: How you cook, and what a normal serving is for you.
+        importance: useful
+      - key: allergies
+        label: Allergies and intolerances
+        hint: Foods you can't have or that don't agree with you.
+        importance: useful
+
+  - section: lifestyle_social
+    reviewDays: 180
+    items:
+      - key: alcohol
+        label: Approach to alcohol
+        hint: How much you drink, when, and how it should be counted.
+        importance: core
+      - key: social_eating
+        label: Approach to social eating
+        hint: How to handle meals out and occasions with other people.
+        importance: core
+      - key: sleep_targets
+        label: Sleep targets
+        hint: How much sleep you aim for.
+        importance: useful
+      - key: stress
+        label: Stress factors
+        hint: What weighs on you, and how it shows up.
+        importance: useful
+      - key: work_travel
+        label: Work and travel rhythm
+        hint: Busy seasons, shifts and regular trips.
+        importance: useful
+
+  - section: events
+    reviewDays: 30
+    items:
+      - key: events_dates
+        label: Upcoming or recent travel, illness or holidays, with dates
+        hint: What's coming up or just happened, and when.
+        importance: core
+      - key: event_treatment
+        label: How each one should be treated
+        hint: Whether to pause targets, relax them or carry on as normal.
+        importance: core
+
+  - section: coach_persona
+    items:
+      - key: voice_tone
+        label: Voice and tone
+        hint: How you'd like your coach to sound.
+        importance: core
+      - key: directness
+        label: Directness
+        hint: How blunt your coach should be.
+        importance: core
+      - key: praise_challenge
+        label: What to praise, and what to challenge
+        hint: What deserves a pat on the back, and what should be called out.
+        importance: core
+      - key: avoid_phrases
+        label: Phrases or habits to avoid
+        hint: Words or ways of talking that put you off.
+        importance: useful
+      - key: preferred_length
+        label: Preferred length
+        hint: How long answers and summaries should be.
+        importance: useful
+
+  - section: logging_style
+    items:
+      - key: clarifying_questions
+        label: How many clarifying questions are acceptable
+        hint: How much your coach may ask before logging something.
+        importance: core
+      - key: default_assumptions
+        label: Default assumptions (cooking fat, portion sizes)
+        hint: What to assume when you don't say.
+        importance: core
+      - key: activity_burn
+        label: How to estimate activity burn
+        hint: Where the calories burned in activity should come from.
+        importance: core
+      - key: ask_or_assume
+        label: When to ask and when to assume
+        hint: The cases worth a question, and the ones that aren't.
+        importance: useful
+      - key: missing_days
+        label: How to treat days with no information
+        hint: What to do about a day you didn't log.
+        importance: useful
+
+  - section: reports
+    items:
+      - key: daily_briefing
+        label: "Daily briefing: contents and order"
+        hint: What the morning briefing shows, and in what order.
+        importance: core
+      - key: weekly_review
+        label: "Weekly review: contents"
+        hint: What the weekly review covers.
+        importance: core
+      - key: session_review
+        label: "Session review: contents"
+        hint: What you want to see after a training session.
+        importance: core
+      - key: time_windows
+        label: Which time windows to report (e.g. 7 days, 30 days, all time)
+        hint: The periods your numbers are summed up over.
+        importance: useful
+      - key: format_length
+        label: Format and length
+        hint: Tables or prose, short or detailed.
+        importance: useful
