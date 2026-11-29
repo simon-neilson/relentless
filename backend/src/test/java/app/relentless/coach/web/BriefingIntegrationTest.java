@@ -4,6 +4,7 @@ import static app.relentless.coach.support.CoachTesting.activeSection;
 import static app.relentless.coach.support.CoachTesting.consentedUser;
 import static app.relentless.coach.support.CoachTesting.events;
 import static app.relentless.coach.support.CoachTesting.last;
+import static app.relentless.coach.support.CoachTesting.section;
 import static app.relentless.coach.support.CoachTesting.streamedText;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,6 +17,7 @@ import com.anthropic.models.beta.messages.MessageCreateParams;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -142,6 +144,36 @@ class BriefingIntegrationTest extends IntegrationTest {
         assertThat(results.get(4).get("content").stringValue())
                 .contains("\"types\":[")
                 .contains("\"status\":\"no_data\"");
+    }
+
+    @Test
+    void confirmedTargetsFollowTheContextInThePrompt() {
+        UUID nutrition =
+                UUID.fromString(section(api, user, "nutrition").get("id").stringValue());
+        assertThat(api.post(
+                        "/api/v1/context/sections/" + nutrition + "/targets",
+                        user.accessToken(),
+                        Map.of(
+                                "name", "Daily protein",
+                                "metric", "protein_g",
+                                "comparator", "AT_LEAST",
+                                "value", 160,
+                                "unit", "g",
+                                "cadence", "DAILY")))
+                .hasStatus(HttpStatus.CREATED);
+        claude.play("briefing");
+
+        api.post(TODAY, user.accessToken(), null);
+
+        String context = body(claude.requests().getFirst())
+                .get("system")
+                .get(1)
+                .get("text")
+                .stringValue();
+        assertThat(context)
+                .contains("<targets note=\"Confirmed by the user; measure against these.\">\n- Daily protein: at"
+                        + " least 160 g a day (from Nutrition)\n</targets>")
+                .endsWith("</user_context>");
     }
 
     @Test

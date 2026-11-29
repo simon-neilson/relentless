@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/coaching/coach_markdown.dart';
+import 'package:relentless/features/trends/body_energy_chart.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -41,6 +42,21 @@ void main() {
       );
       expect(find.text('Body and energy'), findsOneWidget);
       expect(find.text('2026-11-01 to 2026-11-28'), findsOneWidget);
+    });
+
+    testWidgets('an embedded chart draws the body and energy chart for its '
+        'dates (FR-TRD-05)', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(backend, today: todayBriefing(briefing: coachOutput()));
+
+      await openCoach(tester, backend);
+
+      final windows = backend
+          .sentTo('GET /api/v1/trends/body-energy')
+          .map((r) => r.options.queryParameters['window']);
+      expect(windows, contains('range:2026-11-01..2026-11-28'));
+      expect(find.byType(BodyEnergyChart), findsOneWidget);
+      expect(find.text('Open in Trends'), findsOneWidget);
     });
 
     testWidgets('a figure opens the stat behind it (FR-COACH-06)', (
@@ -175,7 +191,16 @@ void main() {
       };
 
       await openCoach(tester, backend);
-      await tester.ensureVisible(find.byType(TextField).first);
+      // The list builds lazily: scroll down past the briefing to the question box.
+      await tester.scrollUntilVisible(
+        find.byType(TextField),
+        300,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Are eggs OK?');
       await tester.tap(find.byTooltip('Send'));

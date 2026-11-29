@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,9 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../stats/stats_format.dart';
+import '../trends/body_energy_chart.dart';
+import '../trends/trends_data.dart';
 import 'coach_markdown.dart';
 
 /// A finished output: any prompt to seek care first (FR-COACH-08), then the
@@ -130,22 +134,25 @@ class MedicalAlertCard extends StatelessWidget {
   }
 }
 
-/// A chart the coaching text embeds.
-///
-/// INTEGRATION(M6): draw the live body and energy chart (FR-TRD-05) here for
-/// kind `body-energy`, over [ChartMarker.from] to [ChartMarker.to], once M6's
-/// chart widget is on main. Until then it names the chart and opens Trends.
-class ChartEmbed extends StatelessWidget {
+/// A chart the coaching text embeds: for `body-energy`, M6's live body and
+/// energy chart (FR-TRD-05) over the marker's dates. Until it loads, or if it
+/// can't, it names the chart; either way it opens Trends.
+class ChartEmbed extends ConsumerWidget {
   const ChartEmbed({super.key, required this.chart});
 
   final ChartMarker chart;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final title = chart.kind == 'body-energy'
-        ? l10n.coachChartBodyEnergy
-        : chart.kind;
+    final live = chart.kind == 'body-energy';
+    final title = live ? l10n.coachChartBodyEnergy : chart.kind;
+    final from = chart.from;
+    final to = chart.to;
+    final data = live && from != null && to != null
+        ? ref.watch(bodyEnergyProvider('range:$from..$to')).value
+        : null;
+    final summary = data?.summary;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,11 +168,33 @@ class ChartEmbed extends StatelessWidget {
               Expanded(child: Text(title, style: TokenText.title)),
             ],
           ),
-          if (chart.from != null && chart.to != null) ...[
+          if (from != null && to != null) ...[
             const SizedBox(height: TokenSpace.s4),
             Text(
-              l10n.coachChartPeriod(chart.from!, chart.to!),
+              l10n.coachChartPeriod(from, to),
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
+          if (data != null) ...[
+            const SizedBox(height: TokenSpace.s8),
+            BodyEnergyChart(
+              chart: data,
+              lines: ChartLine.values.toSet(),
+              height: 180,
+              labels: ChartLabels(
+                leftUnit: l10n.chartLeftUnit,
+                rightUnit: l10n.kcal,
+                startBmr: l10n.startBmr,
+                newLow: l10n.newLow,
+              ),
+              semanticLabel: l10n.chartSemantics(
+                StatsFormat.oneDp(summary?.weightTrend),
+                StatsFormat.change(summary?.weightChange),
+                StatsFormat.oneDp(summary?.waistTrend),
+                StatsFormat.change(summary?.waistChange),
+                StatsFormat.whole(summary?.balanceSmoothed),
+                StatsFormat.whole(summary?.bmr),
+              ),
             ),
           ],
           const SizedBox(height: TokenSpace.s8),
