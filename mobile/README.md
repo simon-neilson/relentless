@@ -19,6 +19,8 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/consent/` | The four first-run consents | FR-ACC-03 |
 | `lib/features/privacy/` | Data & privacy: the consents on record and withdrawing them, the data export, and deleting the account | FR-DATA-01, FR-DATA-03, FR-DATA-04 |
 | `lib/features/lock/` | The biometric app lock | FR-ACC-07 |
+| `lib/features/settings/` | Settings: the app lock, reminders, the tour again, sign out | FR-SET-01 |
+| `lib/features/reminders/` | Reminders scheduled on the phone: the morning briefing and the evening nudge, the notification and exact-alarm permissions, and rescheduling after a timezone change or a restart | FR-NOT-01, FR-NOT-02 |
 | `lib/features/settings/` | Settings: the app lock, the tour again, sign out | FR-SET-01 |
 | `lib/features/coaching/` | The Coach tab: today's briefing, written on the first open of the day and streamed in; Ask anything, with follow-ups; the weekly review; recent questions. Figures carry tappable references to the stats behind them, and medical alerts come first. Streams come from the backend over Server-Sent Events (`coach_stream.dart`) | FR-COACH-01, FR-COACH-04 to FR-COACH-08, NFR-UX-02 |
 | `lib/features/health_connect/` | The M2 Health Connect probe: which data types this phone shares, and how far back | §4.14, §13 |
@@ -41,6 +43,16 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081
 
 Debug builds allow plain HTTP to `10.0.2.2` and `localhost` only. Release builds are HTTPS only.
 
+### A build for the phone
+
+GitHub Actions builds the release APK (R8 on, 64-bit ARM, pointing at the deployed API) whenever a change to the app is merged, and replaces `relentless.apk` on the `latest-android` pre-release, which is where the phone downloads it ([SETUP.md](../docs/SETUP.md) §4). The workflow is `.github/workflows/android-apk.yml`. On a pull request that touches the Android build it builds without publishing.
+
+The workflow runs `tool/build_phone_apk.sh`, which also works on a Mac (from the repo root; `--publish` to upload). Each build gets a higher versionCode.
+
+Release builds are signed with the debug key of the machine that builds them until there's a release key, and a runner's key is new each time, so a new build installs only after uninstalling the old one.
+
+The keep rules for R8 are in `android/app/proguard-rules.pro`; if a plugin starts calling Java by reflection or JNI, add its classes there.
+
 ### The Health Connect probe (M2)
 
 Profile → **Health Connect probe**. Tap **Ask for access and run**, allow the types in Health Connect's screen (and history, if it asks), and the probe lists each type: shared or not, the oldest and newest record, the last week's count, and which app wrote them. **Copy results** puts a plain-text summary on the clipboard: dates, counts and app names, no health values. **Open Health Connect** goes to its settings, where you choose what Samsung Health shares ([SETUP.md](../docs/SETUP.md) §4).
@@ -49,6 +61,7 @@ The `health` plugin needs `compileSdk` 37, so the Android SDK needs platform 37 
 
 ## How it fits together
 
+- **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details.
 - **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen; then only the Quick profile, until it's saved or skipped. Screens never navigate after signing in or out: the redirect does it. Withdrawing health-data consent in Data & privacy brings the consent screen back; withdrawing AI processing doesn't, because the app keeps working without its AI features (FR-DATA-04).
 - **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent and the profile with the API and wakes it from a cold start, all while the animation plays.
 - **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.

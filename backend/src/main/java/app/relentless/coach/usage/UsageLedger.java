@@ -14,7 +14,7 @@ import java.util.UUID;
  * built before it lands; then this interface is replaced by M4's and {@link InMemoryUsageLedger}
  * goes. Both methods are for a transaction already bound to the user.
  */
-// INTEGRATION(M4): replace with app.relentless.ai.usage.UsageLedger (M4 PR #39), same methods.
+// INTEGRATION(M4): replace with app.relentless.ai.usage.UsageLedger (M4 PR #46), same methods.
 public interface UsageLedger {
 
     /** What the user has spent this calendar month, in their timezone, in A$. */
