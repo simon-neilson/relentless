@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * SPEC §5.6 against the user's real numbers, as the design canvas's Train page shows them: Push in
+ * SPEC §5.6 against its worked examples, the figures the design canvas's Train page shows: Push in
  * weeks 2 and 3 of the current block.
  */
 class TrainingMathsTest {

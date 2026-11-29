@@ -16,8 +16,8 @@ import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Logging a session (FR-TRN-07 to FR-TRN-15), replaying the user's Push sessions from the design
- * canvas. Week 2's bench and incline sets are the user's own; the other sets are chosen so each
+ * Logging a session (FR-TRN-07 to FR-TRN-15), replaying the example Push sessions from the design
+ * canvas. Week 2's bench and incline sets are the canvas's; the other sets are chosen so each
  * exercise's volume matches the block grid (week 1: 2,382 · 1,105 · 631 · 577 · 540; week 2:
  * 2,163 · 1,170 · 608 · 630 · 631).
  */

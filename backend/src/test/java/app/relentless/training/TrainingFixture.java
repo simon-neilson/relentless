@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The user's gym block as the design canvas shows it (Train page): Push, Pull, Legs, Upper and
+ * The example gym block the design canvas shows (Train page): Push, Pull, Legs, Upper and
  * Lower/Core for 4 weeks. Push is exactly as the block builder shows it (18 sets); the other
  * sessions' exercises come from the library screen, with plausible sets.
  */

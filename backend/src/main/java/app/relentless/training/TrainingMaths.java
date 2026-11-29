@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * The training calculations of SPEC §5.6: volume, % change, pace and estimated one-rep max. Loads
  * here are counted loads (FR-TRN-22). Pure functions, so they are tested on their own against the
- * user's real numbers.
+ * spec's worked examples.
  */
 public final class TrainingMaths {
 
