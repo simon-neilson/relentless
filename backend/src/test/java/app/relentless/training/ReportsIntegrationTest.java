@@ -179,6 +179,39 @@ class ReportsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void trainingFiguresAreStatsMetrics() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = f.createBlock("Block 4").get("sessions").get(0).get("id").stringValue();
+        SessionLog log = new SessionLog(f);
+        log.session(push, 1, now.minus(Duration.ofDays(14)), LiveSessionIntegrationTest.PUSH_WEEK_1);
+        log.session(push, 2, now.minus(Duration.ofDays(7)), LiveSessionIntegrationTest.PUSH_WEEK_2);
+        String token = f.user.accessToken();
+
+        JsonNode e1rm = api.body(api.get(
+                "/api/v1/stats?metric=training.e1rm.unilateral_bench_machine&window=last:30&aggregation=max", token));
+        assertThat(e1rm.get("available").booleanValue()).isTrue();
+        assertThat(e1rm.get("unit").stringValue()).isEqualTo("kg");
+        assertThat(e1rm.get("value").doubleValue()).isEqualTo(126.23);
+
+        JsonNode all = api.body(api.get("/api/v1/stats?metric=training.volume&window=last:30&aggregation=sum", token));
+        JsonNode pushOnly =
+                api.body(api.get("/api/v1/stats?metric=training.volume.Push&window=last:30&aggregation=sum", token));
+        JsonNode oneExercise = api.body(api.get(
+                "/api/v1/stats?metric=training.volume.Unilateral_Bench_Machine&window=last:30&aggregation=sum&series=true",
+                token));
+        assertThat(all.get("daysUsed").intValue()).isEqualTo(2);
+        assertThat(pushOnly.get("value").doubleValue())
+                .isEqualTo(all.get("value").doubleValue());
+        assertThat(oneExercise.get("value").doubleValue())
+                .isPositive()
+                .isLessThan(all.get("value").doubleValue());
+        assertThat(oneExercise.get("series").get(0).get("value").doubleValue()).isEqualTo(2382.4);
+
+        assertThat(api.get("/api/v1/stats?metric=training.e1rm.no_such_lift&window=last:30&aggregation=max", token))
+                .hasStatus(org.springframework.http.HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void volumeCountsFullyForPrimaryMusclesAndHalfForSecondary() {
         TrainingFixture f = TrainingFixture.library(api);
         api.patch(

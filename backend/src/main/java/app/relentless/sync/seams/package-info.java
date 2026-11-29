@@ -7,11 +7,12 @@
  *       app.relentless.sync.seams.EntryReader}: entries, implemented over the logging feature's
  *       {@code EntryService} by {@code app.relentless.sync.LoggedEntries}.
  *   <li>{@link app.relentless.sync.seams.WorkoutSessions}: workouts logged in the app (M7).
- *   <li>{@link app.relentless.sync.seams.EstimatedBmr}: the engine's Estimated BMR (M6).
+ *   <li>{@link app.relentless.sync.seams.EstimatedBmr}: the engine's Estimated BMR, implemented by
+ *       {@code app.relentless.stats.EngineEstimatedBmr}.
  * </ul>
  *
- * <p>The last two have stand-ins until their milestones provide them. When one lands, delete its
- * stand-in here: each is a plain component, so two beans of one interface stop the app from
- * starting rather than one silently winning.
+ * <p>{@code WorkoutSessions} still has a stand-in, {@code NoWorkouts}. Each implementation is a plain
+ * component, so a second bean of one interface stops the app from starting rather than one silently
+ * winning.
  */
 package app.relentless.sync.seams;

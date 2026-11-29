@@ -1,0 +1,112 @@
+package app.relentless.context.targets;
+
+import app.relentless.stats.source.DerivedTargets;
+import app.relentless.stats.source.Target;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+
+/**
+ * Confirmed derived targets (FR-CTX-06) as the stats service draws them: Today's ticks and the
+ * charts' target lines (FR-TRD-01, FR-TRD-02).
+ *
+ * <p>A target's metric is the key Claude or the person chose ({@code protein_g}); the stats service
+ * names metrics its own way ({@code intake.protein}). The keys the target prompt suggests are mapped
+ * here, a key that's already a stats metric is kept, and {@code <measurement>_<unit>} becomes that
+ * measurement. A target with no stats metric, such as water, isn't drawn.
+ *
+ * <p>Weekly targets are left out: the stats service draws daily figures, and a weekly figure on a
+ * daily line would mislead.
+ */
+@Component
+class StatsTargets implements DerivedTargets {
+
+    /** The keys {@code context/prompts/targets.md} suggests, and the stats metric each one is. */
+    static final Map<String, String> METRICS = Map.ofEntries(
+            Map.entry("weight_kg", "weight.trend"),
+            Map.entry("waist_cm", "measurement.waist"),
+            Map.entry("body_fat_pct", "measurement.body_fat_pct"),
+            Map.entry("energy_kcal", "intake.kcal"),
+            Map.entry("protein_g", "intake.protein"),
+            Map.entry("carbs_g", "intake.carbs"),
+            Map.entry("fat_g", "intake.fat"),
+            Map.entry("fibre_g", "intake.fibre"),
+            Map.entry("fiber_g", "intake.fibre"),
+            Map.entry("sugar_g", "intake.sugar"),
+            Map.entry("alcohol_std_drinks", "alcohol.stdDrinks"),
+            Map.entry("steps", "activity.steps"),
+            Map.entry("active_kcal", "activity.activeKcal"),
+            Map.entry("training_sessions", "workouts.count"),
+            Map.entry("sleep_hours", "sleep.duration"),
+            Map.entry("resting_hr_bpm", "heart.resting"));
+
+    /** Measurement types a {@code <key>_<unit>} metric can name. */
+    private static final List<String> UNITS = List.of("_cm", "_mm", "_kg", "_pct", "_bpm", "_mmhg");
+
+    private final TargetService targets;
+
+    StatsTargets(TargetService targets) {
+        this.targets = targets;
+    }
+
+    @Override
+    public List<Target> activeOn(UUID userId, LocalDate date) {
+        List<Target> drawn = new ArrayList<>();
+        for (TargetsApi.Target t : targets.confirmed(userId, date)) {
+            if (t.cadence() == TargetCadence.WEEKLY) {
+                continue;
+            }
+            Optional<String> metric = statsMetric(t.metric());
+            if (metric.isEmpty() || t.value() == null) {
+                continue;
+            }
+            switch (t.comparator()) {
+                case AT_LEAST ->
+                    drawn.add(target(t, metric.get(), "atLeast", t.value().doubleValue()));
+                case AT_MOST ->
+                    drawn.add(target(t, metric.get(), "atMost", t.value().doubleValue()));
+                case EQUAL ->
+                    drawn.add(target(t, metric.get(), "about", t.value().doubleValue()));
+                case BETWEEN -> {
+                    drawn.add(target(t, metric.get(), "atLeast", t.value().doubleValue()));
+                    if (t.valueHigh() != null) {
+                        drawn.add(
+                                target(t, metric.get(), "atMost", t.valueHigh().doubleValue()));
+                    }
+                }
+            }
+        }
+        return drawn;
+    }
+
+    /** The stats metric a target's key names, if it has one. */
+    static Optional<String> statsMetric(String key) {
+        if (key == null) {
+            return Optional.empty();
+        }
+        String k = key.toLowerCase(Locale.ROOT);
+        String mapped = METRICS.get(k);
+        if (mapped != null) {
+            return Optional.of(mapped);
+        }
+        if (k.contains(".")) {
+            // Already a stats metric, such as intake.protein.
+            return Optional.of(key);
+        }
+        for (String unit : UNITS) {
+            if (k.endsWith(unit) && k.length() > unit.length()) {
+                return Optional.of("measurement." + k.substring(0, k.length() - unit.length()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Target target(TargetsApi.Target t, String metric, String comparator, double value) {
+        return new Target(t.name(), metric, comparator, value, t.unit());
+    }
+}

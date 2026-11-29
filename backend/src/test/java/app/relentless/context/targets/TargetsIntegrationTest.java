@@ -288,6 +288,50 @@ class TargetsIntegrationTest extends IntegrationTest {
         assertThat(suggestions.get(1).get("date").stringValue()).isEqualTo(past);
     }
 
+    @Test
+    void confirmedTargetsAreDrawnOnTodayAgainstTheirStatsMetrics() {
+        TestUser user = consentedUser(api);
+        UUID goals = sectionId(api, user, "goals_phases");
+        create(user, goals, target("Daily protein", "protein_g", "AT_LEAST", 160, null, "g", "DAILY"));
+        create(user, goals, target("Sleep", "sleep_hours", "BETWEEN", 7, 9, "h", "DAILY"));
+        create(user, goals, target("Training", "training_sessions", "AT_LEAST", 4, null, "sessions", "WEEKLY"));
+        create(user, goals, target("Water", "water_ml", "AT_LEAST", 2000, null, "ml", "DAILY"));
+
+        JsonNode day = api.body(api.get(
+                "/api/v1/stats/days/" + java.time.LocalDate.now(java.time.ZoneId.of("Australia/Sydney")),
+                user.accessToken()));
+
+        assertThat(day.get("targets")
+                        .valueStream()
+                        .map(t -> t.get("metric").stringValue() + " "
+                                + t.get("comparator").stringValue() + " "
+                                + t.get("value").asInt()))
+                // Weekly targets and ones with no stats metric aren't drawn on a day.
+                .containsExactlyInAnyOrder(
+                        "intake.protein atLeast 160", "sleep.duration atLeast 7", "sleep.duration atMost 9");
+    }
+
+    private static Map<String, Object> target(
+            String name, String metric, String comparator, int value, Integer high, String unit, String cadence) {
+        Map<String, Object> target = new HashMap<>(Map.of(
+                "name",
+                name,
+                "metric",
+                metric,
+                "comparator",
+                comparator,
+                "value",
+                value,
+                "unit",
+                unit,
+                "cadence",
+                cadence));
+        if (high != null) {
+            target.put("valueHigh", high);
+        }
+        return target;
+    }
+
     private JsonNode propose(TestUser user, UUID sectionId) {
         MvcTestResult result = api.post(sectionTargets(sectionId) + "/propose", user.accessToken(), null);
         assertThat(result).hasStatusOk();

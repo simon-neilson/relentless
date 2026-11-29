@@ -34,7 +34,7 @@ public class DeviceSummaryService {
     /** Stages that aren't sleep. */
     private static final Set<String> AWAKE = Set.of("awake", "outOfBed", "awakeInBed");
 
-    private static final int MAX_DAYS = 366;
+    static final int MAX_DAYS = 366;
 
     private final HealthConnectTypes types;
     private final HealthSyncStateRepository states;
@@ -72,8 +72,8 @@ public class DeviceSummaryService {
      *
      * @param forCoach leave out types the registry says Claude doesn't see
      */
-    // INTEGRATION(M4): the day and stats tools (get_day, get_stats) include these summaries, with
-    // forCoach true. INTEGRATION(M6): stats MetricProviders for heart.* and sleep.* read from here.
+    // INTEGRATION(M4): the day tool (get_day) includes these summaries, with forCoach true. The stats
+    // metrics heart.* and sleep.* read from here (DeviceMetrics).
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public SyncApi.DeviceDailySummaries dailyBound(UUID userId, LocalDate from, LocalDate to, boolean forCoach) {
         if (to.isBefore(from) || from.plusDays(MAX_DAYS).isBefore(to)) {
