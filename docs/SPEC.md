@@ -1,0 +1,1420 @@
+# Health Coach — Specification
+
+| | |
+|---|---|
+| Status | Version 1.0, approved 29 Nov 2026. Changes from here go through pull requests. |
+| Date | 29 Nov 2026 |
+| Covers | Product, AI design, calculations, data, architecture, privacy, hosting, workflow, delivery |
+| Companion | [SETUP.md](SETUP.md): the manual setup steps only you can do |
+
+**How to read this.** Requirements have IDs (`FR-…` functional, `NFR-…` non-functional) so issues, pull requests and tests can point at them. **Must** means required for v1. **Should** means v1 if time allows. **Later** means the design allows for it, but v1 doesn't build it.
+
+---
+
+## 1. Purpose and scope
+
+### 1.1 Vision
+
+A personal AI health coach on your phone. It makes logging food, training and body measurements close to effortless and keeps exact numbers. It coaches in a voice, and by rules, that you define. It replaces the n8n + Gemini + Google Sheets + Telegram system entirely.
+
+### 1.2 Goals for v1
+
+- **G1** Log food, drink, activity, training and measurements in seconds, for any date. You can do it by chat, photo, one-tap favourites or a form.
+- **G2** Never leave a day blank because detail is missing. Estimate through short questioning, and record how each figure was obtained.
+- **G3** Coaching (briefings, session reviews, weekly reviews, questions) is driven by your context, not by rules in code.
+- **G4** Exact, tested calculations. Claude never does the arithmetic.
+- **G5** A polished, fast-feeling app that's a pleasure to use.
+- **G6** Running cost of about A$20–40 a month for one user on the budget hosting setup.
+- **G7** Handle health data to the standard expected of a health app, ready for more users.
+- **G8** Pull watch and phone health data in automatically through Health Connect, so most activity and vitals need no typing.
+
+### 1.3 Not in v1
+
+- Acting as a doctor. The coach may give a properly qualified medical opinion (FR-COACH-08). It never gives a definitive diagnosis, never changes medication, and defers to your treating clinicians.
+- An iOS build. The architecture keeps it possible.
+- Social features, sharing, leaderboards.
+- A third-party nutrition database. Claude estimates a food once, and your personal library and the estimate cache reuse those numbers for repeat foods and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04).
+- Shaping the data model around the legacy Google Sheets. The app starts clean. The back-load feature can still read and interpret your old Diet sheet and gym grid if you choose to load them (FR-BACK-06).
+- Cloud health connectors such as the Google Health API, which covers Fitbit and Pixel devices (Later). In v1, device data comes through Android Health Connect (§4.14).
+
+### 1.4 Users and rollout
+
+- **R1** One user (you) at launch. Registration is invite-only.
+- **R2** Multi-user architecture from day one: per-user data isolation, registration, consent, per-user context and per-user cost limits.
+- **R3** Opening the app to others needs a privacy policy, a legal check (§9.1) and Google Play internal-testing distribution.
+
+---
+
+## 2. Principles
+
+| # | Principle | In practice |
+|---|---|---|
+| P1 | **Configuration over code** | Everything about the person lives in their context: goals, targets, health factors, training rules, coaching style, report format. Code holds no user-specific constants. Engine parameters are settings with defaults. |
+| P2 | **Code calculates, Claude interprets** | The engine computes every number and reports how much data stood behind it. Claude chooses which numbers to ask for, guided by context. It then interprets them and writes the coaching. |
+| P3 | **Never blank, always honest** | Missing detail is estimated through short questioning. Every entry records whether its numbers are precise, estimated or reconstructed. Body measurements are never invented. |
+| P4 | **Privacy by design** | Data minimisation, consent, encryption, isolation, audit, export and deletion are built in from the start. |
+| P5 | **Feels premium** | Smooth motion, instant feedback, optimistic updates, considered visual design. |
+| P6 | **Reviewable** | Readable Java/Spring and Flutter code, tests alongside code, small feature-branch pull requests, recorded decisions. |
+| P7 | **Explainable and tunable** | Every calculated figure can show its working. Calculation parameters and methods are settings, so they can be tuned and compared without code changes. |
+| P8 | **Nothing is lost** | Every change can be undone, and any day or batch can be reverted to an earlier state. |
+| P9 | **Learn habits, save cost** | Repeat foods, meals and activities come from your own library and estimate cache, so Claude reuses known numbers instead of estimating them again. |
+| P10 | **Natural input** | Anything you type or say goes through Claude, so your intent is understood and applied as if you were talking to a person. Voice works everywhere. Taps on buttons and forms act directly. |
+
+---
+
+## 3. Glossary
+
+- **Entry**: a logged fact, such as a food or drink item, an activity, a measurement or a workout set. It has `occurredOn` (the date it happened), an optional time, and a provenance.
+- **Provenance**: how an entry's numbers were obtained, with a 0–1 confidence.
+  - `precise`: weighed, read from a label, measured, or imported from a device.
+  - `estimated`: from a description or photo.
+  - `reconstructed`: back-filled from general recall.
+- **Source**: where an entry came from: chat, photo, form, import, or a device through Health Connect. Device entries also record the app and device they came from, where reported (e.g. Samsung Health, Galaxy Watch).
+- **Day**: a calendar date in the user's timezone, with a status of `open`, `closed` (finished logging), `unlogged` or `reconstructed`.
+- **Context section**: a block of free text holding part of the user's configuration, of a given type (e.g. Goals). It can have a date range and a task scope.
+- **Coverage checklist**: a template listing the topics a context section should cover. It drives the guided interview.
+- **Derived target**: a measurable target, such as a protein minimum, that Claude extracts from context and the user confirms. The UI and engine use it.
+- **Task**: a kind of AI job (logging, interview, briefing…). Each task has its own model, effort, context scope and tools.
+- **Draft**: proposed entries not yet saved, awaiting the user's review. Drafts come from back-fills, imports and photos.
+- **Trend weight**: smoothed body weight.
+- **Estimated BMR**: daily energy use excluding logged activity. It's the gap between your logged calorie balance and the balance your weight change implies (§5.3), and it's shown smoothed.
+- **Smoothed deficit**: the rolling average of daily calorie balance (§5.4).
+- **Changeset**: a group of changes made together, such as one chat log, an import or a sync. It can be undone as a unit.
+- **Override**: a manual value that replaces, tops up or excludes a device value, for example adding steps the watch missed. Syncing never overwrites it.
+- **Measurement definition**: exactly what a measurement type measures, where and how, so values aren't ambiguous.
+- **Universal input**: the type-or-talk bar on every screen. Whatever you type or say goes through Claude's intent handling (§4.16).
+
+---
+
+## 4. Functional requirements
+
+### 4.1 Accounts and onboarding
+
+- **FR-ACC-01** (Must) Registration needs an invite code. Sign-in is by email and password, and passwords are hashed with Argon2id.
+- **FR-ACC-02** (Must) Sign-in issues a short-lived access token and a rotating refresh token. Sign-out revokes them.
+- **FR-ACC-03** (Must) First-run consent covers four things:
+  - acceptance of the terms (versioned)
+  - acknowledgement of the privacy notice (versioned)
+  - explicit consent to store health information
+  - explicit consent to send it to Anthropic for AI processing, outside Australia (§9.4)
+
+  No health data is collected before consent.
+- **FR-ACC-04** (Must) Basic profile: preferred name for the coach to use, timezone, units (metric by default), date of birth, sex and height. The engine uses these for its starting estimates, and Claude reads them as context.
+- **FR-ACC-05** (Must) Onboarding ends in **Build your coach** (§4.3).
+- **FR-ACC-06** (Should) Passkey sign-in. Email verification and password reset through a transactional email provider; both are required before other users join.
+- **FR-ACC-07** (Must) Biometric app lock, on by default, with auto-lock after a period of inactivity (a setting).
+
+### 4.2 Context: the user's configuration
+
+- **FR-CTX-01** (Must) Context is a set of sections. Each section has:
+  - a type and a title
+  - a body (free text, Markdown)
+  - optional valid-from and valid-to dates
+  - a task scope (which AI tasks receive it)
+  - a status: draft, active or archived
+  - a version history
+- **FR-CTX-02** (Must) The default section types below are seeded from templates. Users can add their own types.
+
+| Type | Covers, for example |
+|---|---|
+| Profile | Age, build, background, lifestyle, work pattern |
+| Goals & phases | Targets, dates, priorities, why they matter, phase definitions |
+| Health & medical | Conditions, medications and timing, clearances, injuries, warning signs |
+| Training | Program philosophy and structure, progression and deload rules, how to analyse sessions |
+| Nutrition | Targets, preferred foods, foods to limit, rules of thumb |
+| Lifestyle & social | Alcohol approach, social eating, sleep, stress |
+| Events | Travel, illness, holidays: dated, and how to treat them |
+| Coach persona | Voice, tone, directness, what to avoid |
+| Logging style | How much to ask, what to assume, estimation rules |
+| Reports | What the daily briefing, weekly review and session review contain and how they're laid out |
+
+- **FR-CTX-03** (Must) A section can be built three ways: by guided interview (§4.3), by uploading a document (§4.3), or by editing it directly.
+- **FR-CTX-04** (Must) Every change creates a version. The user can view the differences between versions and roll back.
+- **FR-CTX-05** (Must) Each section lists the tasks it feeds, with defaults from its template. A task's prompt includes only the sections that are in its scope, active, and valid for the date.
+- **FR-CTX-06** (Must) Derived targets.
+  - After a section changes, Claude proposes the measurable targets it implies: name, metric, comparator, value, unit, date range and source section.
+  - The user confirms, edits or rejects each one. Only confirmed targets reach the UI and the engine.
+  - A target can't exist without a source in context.
+- **FR-CTX-07** (Should) Staleness.
+  - Sections and checklist items can have a review interval.
+  - The coach suggests a refresh when an interval is due, when a goal date passes, or when an event ends.
+- **FR-CTX-08** (Should) Coach-proposed edits. Claude may propose a change to a section, for example "Phase 1 target reached". The change shows as a diff for the user to approve. Claude never edits context without approval.
+- **FR-CTX-09** (Must) Written and uploaded context is treated as data, never as instructions to the system. This guards against prompt injection (§6.7).
+- **FR-CTX-10** (Must) Viewing and editing context is quick and pleasant:
+  - **Overview:** every section as a card showing a coverage meter, when it was last updated, and a flag if it's stale.
+  - **Reading view:** formatted text, with the section's derived targets and active dates alongside.
+  - **Editing:** a rich text editor (headings, lists, tables, dates) with keyboard dictation, autosave, and drafts that survive leaving the screen.
+  - **Ask the coach:** select text and ask Claude to rewrite, expand, tighten or turn it into a checklist. The result comes back as a suggestion to accept or reject.
+  - **Changes:** coach-proposed edits and new versions show as a side-by-side diff. You accept or reject each change on its own.
+  - **History:** a timeline of versions, with one-tap restore.
+  - **Quick add:** common items such as a trip, an injury, a medication change or a new goal, without opening the full section.
+  - **Search** across all sections.
+
+### 4.3 Guided context interview
+
+- **FR-INT-01** (Must) Each section type has a coverage checklist template. Templates are configuration: they're editable, and users can add items. Each item has:
+  - a key and a label
+  - a prompt hint
+  - an importance (core or useful)
+  - an optional review interval
+- **FR-INT-02** (Must) The interview agent works through one section at a time, aiming to cover every core item. It asks each question with the best-suited input. The input types are:
+  - single choice
+  - multiple choice (chips or checkboxes)
+  - number with unit
+  - range slider
+  - date or date range
+  - yes/no
+  - short text
+  - long text
+  - list builder, for example medications with name, dose and timing
+- **FR-INT-03** (Must) Probing. When an answer opens a relevant thread, the agent follows up: for example, a condition leads to what triggers it, then to how it affects training. Each item has a follow-up budget (a setting, default 3) so the interview stays focused.
+- **FR-INT-04** (Must) These controls are always available: **Skip**, **Not relevant**, **That's enough** (ends the current item), **Pause** (resume later) and **Back** (revise the previous answer).
+- **FR-INT-05** (Must) Live coverage. Each checklist item shows as covered, partial, skipped or not relevant. Each section has a coverage meter, and the profile shows overall coverage.
+- **FR-INT-06** (Must) Finishing a section produces two things for the user to edit and approve before the section becomes active:
+  - a drafted section body, in the user's words
+  - a summary of what's covered and what's missing
+
+  Proposed derived targets follow (FR-CTX-06).
+- **FR-INT-07** (Must) Upload.
+  - The user uploads a document (PDF, DOCX, Markdown or plain text) or pastes text.
+  - Claude maps the content to section types and checklist items and shows the proposed sections.
+  - It then interviews the user only about the gaps.
+- **FR-INT-08** (Must) Staying on track. The agent declines off-topic requests during the interview and never gives medical advice during intake.
+- **FR-INT-09** (Should) A single section or item can be re-interviewed later, for example "update my medications".
+
+### 4.4 Logging food and drink
+
+- **FR-FOOD-01** (Must) Chat logging. The user writes free text such as "400 g kangaroo fillet with 300 g sweet potato mash, 20 g butter".
+  - Claude identifies the items and estimates each one's calories, protein, carbs, fat, sugar and fibre, plus alcohol in standard drinks, then saves them.
+  - Voice works through the app's microphone button (§4.16).
+- **FR-FOOD-02** (Must) When the user lists raw ingredients for a cooked dish, they're logged as the dish actually eaten.
+- **FR-FOOD-03** (Must) Clarifying questions.
+  - When a detail would change the estimate materially (portion, cooking fat, sauce), Claude asks, offering quick-answer chips.
+  - How much it asks is set by the Logging style context.
+  - For unknowns that barely matter, Claude makes sensible assumptions and records them on the entry.
+- **FR-FOOD-04** (Must) Photo logging. The user takes one or more photos of a meal or a nutrition label, with or without a description.
+  - Claude reads the photos and the text together. The text refines or corrects what's in the photo, for example:
+    - "ate about half"
+    - "left the chips"
+    - "items A, B and C left over"
+    - "shared with one other person"
+    - "light mayo"
+  - Before-and-after photos work too: what was eaten is what was served minus what's left.
+  - Claude lists each item with its portion and the amount eaten, and states its assumptions. The user confirms or adjusts before saving.
+  - Items in the photo are matched against the personal library first (FR-FOOD-05).
+- **FR-FOOD-05** (Must) Personal food library ("usuals").
+  - Library items hold nutrition per unit (per 100 g, per piece or per serving), so any quantity scales without asking Claude.
+  - Foods eaten together, such as a usual breakfast, are saved as meal templates.
+  - Items and meals you log repeatedly are offered for saving automatically. Any library item can be edited.
+  - Library items appear as one-tap chips, ordered by how often and when you eat them.
+- **FR-FOOD-09** (Must) Library and estimate cache, to save AI cost on repeat foods.
+  - Typed and spoken input always goes through Claude, so intent is read properly (P10).
+  - Claude looks items up in the library and estimate cache through tools, and reuses known numbers instead of estimating them again. That keeps calls short and cheap, and repeat entries consistent.
+  - Every Claude estimate you confirm is cached against its phrase.
+  - Tapping a library chip or meal template logs it directly, with no AI call.
+  - An optional setting, `ai.skipExactRepeats` (off by default), logs an exact repeat of a phrase you've already confirmed without calling Claude.
+  - The usage screen shows how many estimates were reused and roughly how much that saved.
+- **FR-FOOD-06** (Must) Corrections.
+  - Corrections in chat ("actually only 300 g", "remove the beer") update the right entries.
+  - Entries can also be edited or deleted directly.
+  - Every save can be undone for a few seconds (a setting).
+- **FR-FOOD-07** (Must) Each entry records a meal slot (breakfast, lunch, dinner, snack or drink; inferred and editable) and an optional time.
+- **FR-FOOD-08** (Later) Barcode scanning against an open food database.
+
+### 4.5 Logging activity
+
+- **FR-ACT-01** (Must) Activity can be logged in chat: steps, gym sessions, sports and physical labour such as gardening or moving furniture. Claude estimates the active calories. The estimation logic and caveats come from context, for example medication that makes heart-rate-based figures unreliable.
+- **FR-ACT-02** (Must) Each activity has a type, description, duration, optional steps, active kcal and provenance.
+- **FR-ACT-03** (Must) Steps, exercise sessions and calories from the watch arrive automatically through Health Connect (§4.14). Chat logging fills in whatever the watch doesn't capture.
+- **FR-ACT-04** (Must) Activity library.
+  - Habitual activities, such as a gym session template, 18 holes carrying clubs or an hour of mowing, store a typical active-calorie burn.
+  - The figure is learned from your watch data where it exists, otherwise from estimates you've confirmed, and it can be edited.
+  - Claude reuses these figures for repeat activities instead of estimating them again. Tapping a library activity logs it directly.
+
+### 4.6 Measurements
+
+- **FR-MEAS-01** (Must) Measurement types are data.
+  - Each type has a key, a label, a unit, a value kind (a number, a pair such as blood pressure, or text) and a **definition** (FR-MEAS-04).
+  - The seeded types are weight, waist, hip, chest, arm, thigh, neck, visceral fat area, blood pressure, resting heart rate, HRV, SpO2, body fat % and skeletal muscle mass.
+  - Users can add types without code changes.
+- **FR-MEAS-02** (Must) Measurements are logged by chat ("weight 101.4, waist 95.3") or a quick form, with a date and optional time. Context can state the conditions to measure under, such as morning, fasted. Types that sync from a device arrive automatically (§4.14).
+- **FR-MEAS-03** (Must) Measurements are never estimated or invented. A missing measurement stays missing.
+- **FR-MEAS-04** (Must) Every measurement type has a clear definition, so values aren't ambiguous. It covers:
+  - **What and where.** For example, waist is "around the belly, just below the navel", which is different from hip, "around the widest part of the buttocks".
+  - **How.** For example, "tape snug but not compressing, measured after a relaxed breath out", and which side for limbs.
+  - **When.** For example, "morning, after the toilet, before food or drink".
+  - **Equipment.** For example, the same scale each time, or a cuff rather than the watch.
+
+  The definition shows when you log and on charts. Claude uses it to work out which type an entry means ("belly 104" is waist). The seeded definitions are starting suggestions; you confirm or edit each one during setup.
+- **FR-MEAS-05** (Must) Each value records which version of its definition it was taken under.
+  - Changing a definition starts a new version, and charts mark the change.
+  - The engine doesn't compare values across definition versions unless you say they're equivalent.
+
+### 4.7 Back-dating and back-loading
+
+- **FR-BACK-01** (Must) Any log can target any past date.
+  - Natural references resolve in the user's timezone: "yesterday", "last Tuesday", "the weekend", "8–15 Feb".
+  - The app always shows the resolved dates before saving.
+- **FR-BACK-02** (Must) The log screen has a day picker, and you can swipe between days.
+- **FR-BACK-03** (Must) Conversational back-fill.
+  - The user describes a period, e.g. "I was away 8–15 Feb, ate out most meals, 3–4 beers a night."
+  - Claude asks a few targeted questions (as set by Logging style), then proposes entries for each day as a draft.
+  - The user reviews the draft day by day, edits it, then saves.
+  - Saved entries are `reconstructed`, with a confidence.
+- **FR-BACK-04** (Must) Back-fill estimates draw on the user's own history and food library where they exist ("a usual weekday for you is about X kcal").
+- **FR-BACK-05** (Must) A back-fill may also propose an Events context entry, such as the trip, for the user to approve.
+- **FR-BACK-06** (Must) Bulk back-load.
+  - The user uploads a file: CSV, XLSX, or text such as diary notes or a chat export.
+  - Claude proposes a mapping of columns or passages to entry types and dates, and the user confirms it.
+  - The import produces a draft, reviewed day by day before saving.
+  - Re-running an import doesn't create duplicates.
+  - **Reference case:** the importer must be able to read your old Diet sheet export and gym-block grid. That means the daily rows with notes, macros and Workout/Alcohol marks, and the week-by-session grid.
+  - You choose how those days come in:
+    - as daily totals with the notes kept, which costs no AI per row, or
+    - itemised from the notes by Claude, with the estimated cost shown before it runs.
+  - The old layout is mapped onto the app's normal entries; it doesn't shape the data model.
+- **FR-BACK-07** (Must) Unlogged days in the recent past get a "tell me roughly what happened" prompt instead of staying blank. How far back it looks is a setting.
+
+### 4.8 Training
+
+- **FR-TRN-01** (Must) Programs are data.
+  - A program has blocks. A block has a number of weeks and an ordered list of session templates, such as Push, Pull, Legs, Upper and Lower/Core.
+  - A session template has ordered exercises. Each exercise has a rest time, notes and load attributes: a base load for bodyweight movements and a multiplier for paired dumbbells.
+  - Planned loads and reps per week are optional.
+- **FR-TRN-02** (Must) A program can be entered by form, by chat ("set up a 4-week block: …") or by file upload, using the same mapping flow as FR-BACK-06.
+- **FR-TRN-03** (Must) The app shows the next session in sequence. While you log, each exercise shows that session's sets from the previous week alongside.
+- **FR-TRN-04** (Must) Set logging has steppers for load and reps, one-tap copy of the previous set, optional RPE, and a rest timer with a haptic alert.
+- **FR-TRN-05** (Must) Gym sessions can also be logged in chat ("w2d3 done, hack squats 107×10, 107×8 …").
+- **FR-TRN-06** (Must) Completing a session triggers a session review (§4.9) and records an activity entry with estimated active kcal.
+- **FR-TRN-07** (Must) When a block ends, the coach applies the Training context, for example by recommending a deload or designing the next block. It can draft the next block for approval.
+
+### 4.9 Coaching outputs
+
+- **FR-COACH-01** (Must) Daily briefing. It's generated on the first open of the day, and on demand. Its content, structure and tone come from the Reports and Coach persona context. New users get a default template to edit. Briefings and reviews can embed live app charts, such as the body and energy chart (FR-TRD-05).
+- **FR-COACH-02** (Must) Post-log feedback: a short reaction after each log. Its length and tone come from context, and it can be turned off.
+- **FR-COACH-03** (Must) A session review after each gym session.
+- **FR-COACH-04** (Must) A weekly review. It always includes the body and energy chart (FR-TRD-05), with commentary on waist and weight against the smoothed deficit and Estimated BMR. The day the week starts is a setting.
+- **FR-COACH-05** (Must) Ask anything. Questions are answered from the user's own data and context.
+- **FR-COACH-06** (Must) Every number in coaching output comes from an engine tool call. Outputs carry references to the stats used, which you can tap in the UI.
+- **FR-COACH-07** (Must) Time awareness. The coach knows the current local time and what's still likely to come today, such as dinner, as described in context.
+- **FR-COACH-08** (Must) Qualified medical opinion.
+  - The coach may give medical opinion where it's relevant, properly qualified:
+    - it says how confident it is
+    - it says what the opinion rests on: your data, your context or general evidence
+    - it says what a clinician would check
+    - it says that it isn't a substitute for your doctor
+  - It works within your clinicians' guidance as recorded in context and never contradicts it.
+  - It never recommends starting, stopping or changing medication, and never gives a definitive diagnosis.
+  - Warning signs trigger a clear prompt to seek medical care. These are the ones listed in context plus common red flags such as chest pain, fainting or a sustained irregular heartbeat.
+
+### 4.10 Today and trends
+
+- **FR-TRD-01** (Must) Today shows:
+  - energy in, active burn, Estimated BMR and balance
+  - macros against derived targets
+  - a timeline of entries
+  - the next session
+  - a coach card
+- **FR-TRD-02** (Must) Charts are available for:
+  - weight (raw points plus trend)
+  - any measurement type
+  - intake, energy balance and protein
+  - sleep and heart rate
+  - how often you work out and drink
+  - training volume per session and per exercise
+
+  Ranges are 7, 30, 90 and 365 days, all time, or custom.
+- **FR-TRD-03** (Must) Every chart shows how much of the period has data and marks reconstructed days.
+- **FR-TRD-04** (Should) New lows and highs are highlighted, and lines show targets from derived targets.
+- **FR-TRD-05** (Must) The body and energy chart is the main Trends view, modelled on your current sheet chart. Every line can be toggled, and you can pinch to zoom the period.
+  - **Left axis:** weight and waist, each as daily points plus a trend line.
+  - **Right axis:** the daily calorie deficit (faint) and the smoothed deficit; Estimated BMR (smoothed) and the starting BMR line; target lines from derived targets, such as the target deficit.
+- **FR-TRD-06** (Must) Show the working. Tapping any calculated figure (Estimated BMR, the smoothed deficit, trend weight, a weekly average) opens a panel with:
+  - the formula, filled in with the actual numbers
+  - the window used, and how much data was behind it
+  - which days and sources went in
+  - the settings applied
+  - a plain-English explanation
+
+  For Estimated BMR, the panel also shows when the estimate is leaning on the starting estimate because data was sparse (§5.3).
+
+### 4.11 Reminders
+
+- **FR-NOT-01** (Must) Reminders are scheduled locally on the phone, with no push service. They cover:
+  - a morning reminder that opens the briefing
+  - an evening logging nudge
+  - measurement reminders, only for types that don't sync from a device
+  - prompts for unlogged days
+
+  Times and on/off switches are settings.
+- **FR-NOT-02** (Must) Lock-screen notifications show no health details unless the user opts in.
+
+### 4.12 Data rights
+
+- **FR-DATA-01** (Must) Export all data as a downloadable archive: JSON and CSV for each entity, plus context as Markdown.
+- **FR-DATA-02** (Must) Any entry or context section can be corrected. History is kept as in FR-CTX-04.
+- **FR-DATA-03** (Must) Account deletion, after confirmation.
+  - All personal data is removed from the live database and storage immediately.
+  - Backups expire within the backup retention period (§9.5).
+- **FR-DATA-04** (Must) If the user withdraws consent to AI processing, AI features stop. Manual logging and charts keep working.
+
+### 4.13 Settings
+
+- **FR-SET-01** (Must) User settings: units, timezone, week start, reminders, app lock, post-log feedback and photo retention.
+- **FR-SET-02** (Must) Engine parameters (Appendix B), with defaults. Editable under Advanced.
+- **FR-SET-03** (Must) AI settings for each task: model, effort, context scope and on/off (defaults in §6.2). Editable under Advanced.
+- **FR-SET-04** (Must) Monthly AI budget per user, in A$.
+  - At 80% of the budget the user is warned.
+  - At 100%, AI features pause until the next month or until the limit is raised.
+  - A usage screen shows spend by task.
+
+### 4.14 Device health data (Health Connect)
+
+On Android, **Health Connect** is Google's on-device hub for health data. The Galaxy Watch syncs to Samsung Health, and Samsung Health shares with Health Connect, so the app reads Galaxy Watch data from Health Connect on the phone.
+
+Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it doesn't apply to a Galaxy Watch. It's a possible later connector (FR-DEV-10).
+
+- **FR-DEV-01** (Must) Connecting.
+  - You connect Health Connect during onboarding or from settings.
+  - The app explains each data type it wants and why, then opens Health Connect's own permission screen.
+  - Only enabled types are requested.
+- **FR-DEV-02** (Must) The data-type registry is configuration. For each Health Connect record type it holds:
+  - the internal metric or entry type it maps to
+  - an aggregation rule
+  - a retention period
+  - whether it's enabled
+  - whether Claude sees it, which is always as daily summaries, never raw samples
+
+  The defaults are:
+
+| Health Connect type | Stored as | Default |
+|---|---|---|
+| Steps | Activity: daily total plus hourly | On |
+| Exercise session | Activity, linked to a gym session when the times overlap | On |
+| Active and total calories burned | Activity: active kcal | On |
+| Distance, floors climbed | Activity | On |
+| Heart rate | Daily summary (min, average, max) and a summary per workout; raw samples optional | On; raw samples kept 30 days |
+| Resting heart rate | Measurement | On |
+| Heart rate variability | Measurement | On, if shared |
+| Blood pressure | Measurement: systolic and diastolic, with time | On |
+| Oxygen saturation | Measurement | On |
+| Sleep session, with stages | Sleep | On |
+| Weight, body fat, lean or skeletal muscle mass, basal metabolic rate | Measurement | On |
+| Respiratory rate, body temperature, VO2 max, blood glucose, hydration | Measurement | Off; switch on in settings |
+| Nutrition | Not imported; food comes from the app | Off |
+
+- **FR-DEV-03** (Must) Automatic sync.
+  - The app syncs when it opens, and in the background at an interval: a setting, default hourly, though Android may delay it.
+  - The first connection back-fills history: a setting, default 90 days.
+  - Anything from more than 30 days before you grant access needs Health Connect's history permission.
+- **FR-DEV-04** (Must) Each record's Health Connect ID is stored, so syncing again never creates duplicates. Edits and deletions made in Samsung Health carry through.
+- **FR-DEV-05** (Must) Device data is `precise`, with source `health_connect`. It also records the app and device it came from, where reported.
+- **FR-DEV-06** (Must) Overlap with manual logging.
+  - **Steps:** the device total replaces any steps logged in chat for that day, unless you override it (FR-HIST-04).
+  - **Exercise:** a watch session that overlaps a logged gym session attaches its duration, heart rate and calories to that session instead of adding a second activity.
+  - **Active calories:** a setting, `activity.activeKcalSource`, chooses which source the energy model uses: device, logged, or device when available. Keep the choice consistent, because Estimated BMR (§5.3) absorbs the bias of whichever source it's fed.
+  - **Measurements:** a manual entry that matches a device reading is merged with it. A match means the same type, a value within tolerance, and within 30 minutes.
+- **FR-DEV-07** (Must) Sync status in settings.
+  - It shows the last sync, counts per type, any errors, and a **Sync now** button.
+  - It gently warns when a type that usually syncs stops arriving, for example when the watch hasn't synced to the phone.
+- **FR-DEV-08** (Must) Disconnecting is done in the app or in Health Connect. Reading stops, and the app offers to keep or delete the imported data.
+- **FR-DEV-09** (Should) No measurement reminder for a type that syncs from a device.
+- **FR-DEV-10** (Later) Other connectors through the same registry:
+  - **Google Health API**, for Fitbit and Pixel devices. It's a cloud API whose scopes Google classes as restricted, and it needs Google's verification beyond test users.
+  - **Samsung Health Data SDK**, for types Samsung doesn't share with Health Connect. It needs Samsung partner approval before release.
+
+**To check on your phone, in the M2 probe:**
+
+- Galaxy Watch blood pressure needs calibrating against a cuff in Samsung Health Monitor. Samsung documents blood pressure as shared with Health Connect.
+- Continuous heart rate from the watch reaches the phone with a delay, which saves battery.
+- Samsung's documentation doesn't confirm that HRV is shared with Health Connect.
+
+### 4.15 Undo, history and overrides
+
+- **FR-HIST-01** (Must) Every change is recorded in a changeset with:
+  - its origin: chat message, form, photo, import, back-fill, sync or coach suggestion
+  - the time
+  - a plain description
+  - the before-and-after state of every entry it touched
+- **FR-HIST-02** (Must) Undo.
+  - Every save shows a toast with **Undo**.
+  - Any changeset can be undone later from the day's history, including a whole import or back-fill batch.
+  - Deleted entries can be restored.
+- **FR-HIST-03** (Must) Revert to an earlier state.
+  - A day, a date range or an import can be put back exactly as it was at a chosen time.
+  - Before applying, the app shows what will change.
+  - If later edits touched the same entries, it asks how to handle them.
+- **FR-HIST-04** (Must) Overrides of automatic entries.
+  - Any synced value can be replaced or topped up by hand, with a reason. For example, "add 4,000 steps, the watch was in the golf bag", or "steps were 12,000, not 6,000".
+  - A bad reading can be excluded, such as a blood-pressure reading taken mid-workout.
+  - Overrides survive re-syncs. Removing one brings back the device value.
+  - Charts and the engine use the **effective value**: the override if there is one, otherwise the device value, otherwise the logged value. Overrides are marked on charts.
+
+### 4.16 Natural language and voice input
+
+- **FR-NLI-01** (Must) Universal input.
+  - A type-or-talk bar is available on every screen. It collapses to a floating mic and compose button.
+  - Anything you can do in the app, you can ask for in plain language.
+- **FR-NLI-02** (Must) Every typed or spoken input goes through Claude to work out the intent before anything is applied. Claude handles these intents:
+  - log food, drink, activity, measurements or gym sets, for any date
+  - correct, delete, undo or revert ("undo the last thing", "put yesterday back how it was this morning")
+  - override device data ("the watch missed about 4,000 steps at golf")
+  - back-fill ("I was away 8–15 Feb…")
+  - ask a question or request a review ("how's my waist trending since March?")
+  - update context ("I've started a new medication", "trip to Bali 3–10 March"), always as a proposal for you to approve
+  - change settings or reminders ("remind me to weigh in at 6:30")
+  - navigate ("show my bench press history")
+- **FR-NLI-03** (Must) One input can hold several intents, e.g. "coffee and a banana, weight 101.2, and remove last night's beer". Claude applies and confirms each one separately.
+- **FR-NLI-04** (Must) Screen-aware. What's on screen is passed to Claude as context. On the Train screen, "107 for 8" logs a set to the current exercise. On a day view, "add a latte" goes to that day.
+- **FR-NLI-05** (Must) Understands everyday Australian phrasing and units:
+  - drinks: schooner, pint, middy, flat white
+  - amounts: "a handful", "two scoops"
+  - units: kg and lb, km and miles
+  - times: "this arvo", "last night"
+- **FR-NLI-06** (Must) Confirm and correct.
+  - Claude says in one line what it understood and did, with undo, e.g. "Logged 2 flat whites at 9:10 am".
+  - When it isn't confident, or a reference is ambiguous, it asks a quick question with tap answers rather than guessing.
+  - Destructive or wide-reaching actions (reverts, bulk deletes, context changes, settings) show a preview and need a tap to confirm.
+- **FR-NLI-07** (Must) Voice.
+  - Hold to talk, or tap to start and stop, with a live transcript as you speak.
+  - Speech is recognised on the phone by Android's on-device recogniser, in Australian English. The audio never leaves the phone; Claude only receives the text.
+  - The transcript sends automatically after a short pause, or you can choose to review and edit it first (a setting).
+  - In noisy places, the transcript shows for a moment before sending, and Claude asks if a word was unclear.
+  - Haptic and sound cues mark start, stop and sent.
+- **FR-NLI-08** (Should) Hands-free gym mode. During a session, the mic stays one tap away on the rest-timer screen, so you can log sets by voice.
+- **FR-NLI-09** (Later) Spoken replies, using the phone's text-to-speech.
+
+---
+
+## 5. Calculation engine
+
+All engine code is deterministic Java with unit tests. Parameters come from settings (Appendix B). Every result also reports:
+
+- `coverage`: the share of days in the window that have the required data, weighted by provenance
+- `provenanceMix`: the proportion of precise, estimated and reconstructed data behind it
+
+### 5.1 Days
+
+- A day is a calendar date in the user's timezone at the time of logging. Changing timezone later doesn't move past entries.
+- Entries logged after midnight but before `day.cutoffHour` are assumed to belong to the previous day. The app shows this and the user can change it.
+- A day's intake counts as complete once the day is `closed`.
+  - The user can close it ("done for today").
+  - Otherwise it closes automatically after the cut-off hour the next day.
+  - Open days are left out of the expenditure model.
+
+### 5.2 Trend weight
+
+Exponential smoothing, in the style of *The Hacker's Diet*:
+
+```
+T₁ = W₁
+Tₜ = Tₜ₋₁ + α · (Wₜ − Tₜ₋₁)    on days with a weigh-in
+Tₜ = Tₜ₋₁                      on days without
+```
+
+`α = trend.weightAlpha` (default 0.1).
+
+- **Method.** `trend.method` chooses `ewma` (above) or `rollingMean` over `trend.windowDays`, like the old sheet's weight_avg.
+- **Other measurements.** Waist and other measurements use the same trend settings unless they're set per type.
+- **Several weigh-ins in a day.** The first is used, or the one that best matches the measurement definition (FR-MEAS-04).
+
+### 5.3 Estimated BMR (smoothed)
+
+Your weight change shows what your real energy balance was over a period, at about 7,700 kcal per kg. **Estimated BMR** is the gap between that and what you logged:
+
+```
+implied daily balance = 7,700 × change in trend weight ÷ days
+Estimated BMR         = average intake − average activity − implied daily balance
+```
+
+**Worked example.** Over 21 days you averaged 2,300 kcal in and 700 kcal of activity, and trend weight fell 1.2 kg.
+
+- The implied daily balance is 7,700 × −1.2 ÷ 21 = −440 kcal.
+- So Estimated BMR = 2,300 − 700 + 440 = **2,040 kcal**.
+
+In full, for a window of `N = bmr.windowDays` days (default 21) ending on day `d`, using closed days only:
+
+```
+w(day)    provenance weight: precise 1.0,
+          estimated     = bmr.weightEstimated     (1.0),
+          reconstructed = bmr.weightReconstructed (0.5)
+coverage  = Σ w(day) / N
+Ī         = weighted mean intake (kcal/day) over closed days
+Ā         = weighted mean active kcal over the same days (effective values, FR-HIST-04)
+ΔT        = trend(d) − trend(d − N)                          (kg)
+B_obs     = Ī − Ā − ρ · ΔT / N                               ρ = bmr.kcalPerKg (7700)
+prior     = bmr.startKcal if set,
+            else Mifflin–St Jeor(profile, trend weight) × bmr.priorFactor (1.0)
+λ         = min(1, coverage / bmr.minCoverage (0.7))
+B_raw(d)  = λ · B_obs + (1 − λ) · prior
+B(d)      = B(d−1) + β · (B_raw(d) − B(d−1))                β = bmr.smoothingBeta (0.15)
+```
+
+- **What it absorbs.** Because the estimate is derived from what you log, it also absorbs any consistent error in logged food and activity.
+  - That's useful: it calibrates your deficit to your real weight change.
+  - It's also why the estimate can drift when logging thins out.
+  - Show the working (FR-TRD-06) makes this visible.
+- **Sparse data.** When coverage is low, `B_raw` leans towards the starting estimate instead of collapsing. This fixes the August dip to around 1,000 kcal in the old chart.
+- **Plausibility.** If `B` leaves the band `prior × [bmr.bandLow 0.75, bmr.bandHigh 1.35]`, it's flagged `lowConfidence` with a reason, but not clamped. Claude is told, and explains it.
+- **Method.** `bmr.method` chooses the method. The default is `windowed`, shown above. More methods can be added and compared (§5.8).
+
+### 5.4 Daily energy balance
+
+```
+out(d)     = B(d) + active(d)
+balance(d) = intake(d) − out(d)        negative = deficit
+```
+
+- `active(d)` is the effective value (FR-HIST-04), taken from the source set by `activity.activeKcalSource` (FR-DEV-06).
+- The **smoothed deficit** is the rolling mean of `balance` over `energy.smoothingDays` days (default 14), like the old sheet's Deficit_av.
+- Other rolling and average figures come from the generic stats service (§5.5).
+
+### 5.5 Generic stats service
+
+The UI and Claude's tools share one API that takes parameters, so context, not code, decides which windows and figures matter.
+
+- **Metrics:**
+  - `intake.kcal|protein|carbs|fat|sugar|fibre`, `alcohol.stdDrinks`, `alcohol.days`
+  - `activity.activeKcal`, `activity.steps`, `workouts.count`
+  - `measurement.<key>`, `weight.trend`
+  - `bmr.estimate`, `bmr.raw`, `energy.out`, `energy.balance`, `energy.balanceSmoothed`
+  - `training.volume[.<sessionTemplate>|.<exercise>]`, `training.e1rm.<exercise>`
+  - `heart.min|avg|max` (daily), `sleep.duration`, `sleep.<stage>`
+- **Windows:** the last N days ending today or on a given date, an explicit range, a calendar week or month, since a date, or all time.
+- **Aggregations:**
+  - sum, mean, median, min, max, count
+  - first, last, delta
+  - `perWeek` (a count or sum divided by the number of weeks)
+  - `slope` (a least-squares change per week)
+- **Response:**
+  - the value and unit
+  - the resolved window
+  - `coverage` and `provenanceMix`
+  - the number of days used
+  - the daily series, optionally
+- Empty data returns `null` with coverage 0, never zero.
+
+### 5.6 Training metrics
+
+- **Effective load** = (entered load × `loadMultiplier`) + `baseLoad`. Both are set per exercise, with defaults of 1 and 0.
+- **Set volume** = effective load × reps. **Session volume** = the sum of set volumes.
+- **e1RM** (estimated one-rep max, Epley formula) = load × (1 + reps ÷ 30), for reps up to `training.e1rmMaxReps` (12).
+- **Session comparison**: the same session template in week n against week n−1, per exercise and in total, as absolute and % change.
+- **Stalls**: for each exercise, the engine counts consecutive weeks without improvement in best e1RM or volume. How many weeks counts as a stall is set in the Training context.
+- **Program cursor**: the next session is the template after the last completed one in the active block. A block is complete when every week's sessions are done, or when the user ends it.
+
+### 5.7 Testing
+
+- Unit tests for every formula, using hand-worked synthetic datasets that include gaps, zero coverage, reconstructed days and timezone edge cases.
+- Property-based tests, for example: adding an unlogged day never changes `B`, and coverage always stays between 0 and 1.
+- A regression fixture shaped like the old sheet's sparse-logging failure, proving the fix that blends in the starting estimate.
+- Sync tests: syncing again never duplicates, and the overlap and merge rules hold (FR-DEV-04, FR-DEV-06).
+- History tests: undo and revert restore the exact earlier state, and overrides survive re-syncs (FR-HIST-01 to FR-HIST-04).
+
+### 5.8 Tuning and recalculation
+
+- **FR-ENG-01** (Must) Every parameter in Appendix B can be changed in the app under **Advanced → Calculations**, each with a plain description.
+- **FR-ENG-02** (Must) Preview before applying. Changing a parameter or method redraws the body and energy chart with the old and new values side by side, for any period, before you save.
+- **FR-ENG-03** (Must) Derived values (trends, Estimated BMR, smoothed deficit) are recalculated from raw entries whenever parameters, entries or overrides change, back to the earliest affected day. No derived value is ever typed in by hand.
+- **FR-ENG-04** (Must) Every calculated result and coach report records the parameter set it used. You can switch back to an earlier set.
+- **FR-ENG-05** (Should) New calculation methods are added as Java strategy classes behind a stable interface, chosen by a setting. That way methods can be compared in the preview without touching the rest of the app.
+
+---
+
+## 6. AI design
+
+### 6.1 Approach
+
+- All AI is Claude via the Anthropic API. It's called only from the backend, using the official Anthropic Java SDK.
+- **The agent loop runs in Spring** (the Messages API with tool use), not in Anthropic's Managed Agents service (D4), for three reasons:
+  - every tool lives inside the app
+  - health data stays in our database
+  - there's no session-runtime charge
+- Claude never computes figures; tools do (P2).
+- Claude never writes to the database directly. Its write tools create entries or drafts through the same validated service layer the UI uses.
+
+### 6.2 Tasks
+
+| Task | Purpose | Default model / effort → escalation model | Default context scope |
+|---|---|---|---|
+| `assistant` | Universal input, typed or spoken (§4.16). Works out intent; logs, corrects, undoes, overrides, navigates or changes settings through tools; hands questions, back-fills and reviews to the tasks below | Haiku 5.5 / low → Sonnet 5.5 | Logging style, Nutrition, Health & medical, Training, Events, Profile |
+| `photo` | Photo → items | Sonnet 5.5 / low → Opus 5.5 | Logging style, Nutrition |
+| `backfill` | Conversational back-fill | Sonnet 5.5 / medium → Opus 5.5 | Logging style, Nutrition, Events, Lifestyle & social |
+| `import_map` | Propose mappings for uploaded files | Sonnet 5.5 / medium → Opus 5.5 | none |
+| `interview` | Guided context intake | Sonnet 5.5 / medium → Opus 5.5 | The section being built, plus Profile |
+| `context_extract` | Upload → sections; derived targets | Opus 5.5 / medium | All |
+| `briefing` | Daily briefing | Opus 5.5 / high | All except Logging style |
+| `session_review` | Gym session review | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Coach persona, Reports |
+| `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
+| `ask` | Questions | Opus 5.5 / medium | All |
+
+- **FR-AI-01** (Must) For each task, these are settings (FR-SET-03), with the defaults above, and can be changed in the app without a release:
+  - the model
+  - the effort level
+  - the escalation model
+  - the context scope
+  - the maximum output length
+  - the timeout
+- **FR-AI-02** (Must) The defaults put a fast, cheap model on input and stronger ones where judgment matters:
+  - **Haiku 5.5** reads everything you type or say. It's quick to respond, and costs about 1/40th of Opus 5.5 per token.
+  - **Sonnet 5.5** handles photos, back-fills, imports and the interview, where judgment matters but speed still counts.
+  - **Opus 5.5** writes the coaching: briefings, reviews and answers to your questions, plus context extraction.
+- **FR-AI-03** (Must) Escalation.
+  - A request is retried once on the task's escalation model when the first model's answer fails validation, it says it isn't confident, or it declines.
+  - The assistant hands real questions to `ask`, which runs on Opus 5.5, rather than answering them itself.
+- **FR-AI-04** (Must) The model catalogue is configuration.
+  - It lists the available models with their prices (used by the usage ledger) and capabilities (images, effort levels).
+  - It's a versioned config file, checked against Anthropic's Models API at start-up.
+  - Adding a new model is a config change, not a code change.
+- **FR-AI-05** (Must) For each task, the usage screen shows calls, average latency, cost, how often requests escalated and how often estimates were reused, to guide tuning.
+- **FR-AI-06** (Should) Before you switch a task's model, the eval runner (§6.9) can compare candidate models on that task's test cases for quality, latency and cost.
+
+### 6.3 Prompt assembly and caching
+
+Each request is assembled from the most stable parts to the most changeable:
+
+1. **Tools** for the task, in a fixed order.
+2. **System prompt.** First the app's base instructions for the task: generic, and versioned in the repo. Then the user's in-scope context sections, sorted by type, then their confirmed derived targets. **The cache breakpoint goes here.**
+3. **Messages.** The conversation so far, then a mid-conversation system message. That message carries the current local date and time, the timezone and the day's status. It changes every request, so it sits after the cache point, which keeps the cached part valid.
+
+Base instructions are generic. They cover how to use tools, provenance rules, safety boundaries and the output format the app expects. They contain nothing user-specific.
+
+Prompt caches are kept separately for each model, so a task gets the most from caching when its model stays the same.
+
+### 6.4 Tools Claude can call
+
+**Read**
+
+- `get_day(date)`
+- `get_entries(from, to, types)`
+- `get_stats(metric, window, aggregation, series?)`
+- `get_trend(metric, window)`
+- `get_program()`
+- `get_session(date | id)`
+- `compare_sessions(template, weekA, weekB)`
+- `search_food_library(query)`
+- `get_context_section(type)`
+- `get_coverage(sectionType)`
+- `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
+
+**Write.** Every write is validated and limited to the current user and conversation.
+
+- `log_food(items[])`, `log_activity(items[])`, `log_measurements(items[])`, `log_sets(session, sets[])`
+- `update_entries(ids, changes)`
+- `delete_entries(ids)`: a soft delete with undo
+- `propose_draft(entries[])`: sends back-fills and imports to the review screen
+- `save_food_to_library(item)`
+- `propose_context_edit(section, newBody, reason)`
+- `propose_targets(targets[])`
+- `update_coverage(items[])`
+- `undo(changesetId | "last")`, and `revert(scope, at)`, which shows a preview to confirm
+- `set_override(metric, date, mode, value, reason)`
+- `update_settings(changes)` and `set_reminder(...)`, both confirmed before they apply
+
+**Interaction**
+
+- `ask_user(question)` shows a structured question in the app, with these fields: type, prompt, options, unit, min/max, `allowSkip` and why it's being asked. The loop pauses, and the user's answer comes back as the tool result.
+- `navigate(screen, params)` opens a screen, for example a chart for a given period.
+- `handoff(task, input)` passes a question, back-fill or review to the task that handles it.
+
+Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particular tool, so the instructions steer tool use, with `tool_choice: auto`. Outputs that must be pure JSON use structured outputs.
+
+### 6.5 Conversation state
+
+- Every assistant turn is stored exactly as returned, including thinking blocks, and replayed unchanged.
+- History is append-only: past turns are never edited or trimmed. Opus 5.5 checks this when it replays its earlier reasoning.
+- Each task instance has its own conversation: an assistant conversation per day, an interview per section, a briefing per day.
+- When a conversation gets long, the app starts a new one, seeded with a summary, rather than editing history.
+
+### 6.6 Reliability
+
+- Check the stop reason on every response before reading its content.
+  - Handle a refusal with Anthropic's server-side fallback on Opus 5.5 and Sonnet 5.5. Haiku 5.5 has no server-side fallback, so a refusal there escalates instead (FR-AI-03).
+  - If that also fails, show a graceful message.
+- Retry with backoff on rate-limit and server errors.
+- Write tools take idempotency keys, so a retried loop never logs twice.
+- Coach text and interview questions stream from the backend to the app over Server-Sent Events (SSE).
+- Each task has a timeout. A stuck loop ends with a polite failure and nothing half-saved:
+  - each write-tool call is a single transaction
+  - multi-entry work goes through drafts
+
+### 6.7 Safety and guardrails
+
+- The rules for qualified medical opinion (FR-COACH-08) are in the base instructions for every task.
+- Prompt-injection guard.
+  - Context, uploads, imports and photos are passed to Claude marked as data.
+  - The base instructions say such content can't change the system's rules.
+  - Tools can only reach the current user's data, so injected text can't reach other users or outside systems.
+- Off-topic requests are declined briefly. The app is a health coach.
+- No identity data goes to Claude. That means no email or account IDs, and a name only if the user sets a preferred name.
+
+### 6.8 Cost controls
+
+- Every call's usage is written to a usage ledger with an estimated A$ cost: input, output, cache reads and writes, and model.
+- Each user has a monthly budget (FR-SET-04).
+- Prompts are cached as described in §6.3.
+- The library and estimate cache (FR-FOOD-09, FR-ACT-04) let Claude reuse known numbers for repeat foods and activities, which keeps calls short. Taps on library items skip AI entirely. Because eating and training are habitual, this covers a large share of everyday logs.
+- Tool results are trimmed to what's needed; daily series are returned only when asked for.
+
+### 6.9 Evaluation
+
+`evals/` holds an evaluation set:
+
+- logging cases with reference macro ranges
+- back-fill cases
+- interview coverage scenarios
+- reports checked against a sample Reports context
+
+It's run on demand before changing prompts or models. It costs money, so it's never part of CI by default.
+
+---
+
+## 7. Experience and design
+
+### 7.1 Direction
+
+- **Signature style:** blue-to-white gradients on black or a very deep midnight blue.
+  - The gradients carry the brand: the splash screen, the energy ring, chart lines, highlights and key buttons.
+  - Everything else stays calm and dark, so the gradients and the data stand out.
+- **Theme:** dark is the primary theme. A light theme is optional.
+- **Typography:** confident and modern, with tabular numbers for data.
+- **Surfaces:** generous spacing, soft glows instead of hard shadows, and subtle glass layers for sheets and cards.
+- **Choosing:** the design milestone (M1) produces two or three variations within this style, and you choose one.
+
+### 7.2 Splash screen
+
+- **NFR-UX-07** (Must) An awesome splash screen on cold start, lasting roughly 1–1.5 s.
+  - Android's system splash (a deep midnight background with the app icon) hands over seamlessly to an animated Flutter splash.
+  - The animation is a blue-to-white gradient light sweep, or bloom, that resolves into the logo and wordmark, with a subtle haptic tick.
+  - It plays while the app loads cached data and wakes the API, so it covers the cold start instead of adding to the wait.
+  - A tap skips it. It doesn't replay when you come back to the app from the background.
+  - With Android's reduced-motion setting on, it becomes a simple fade.
+
+### 7.3 Navigation
+
+The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar opens Profile: your coach, settings, data & privacy, and usage.
+
+### 7.4 Key screens
+
+- **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
+- **Today:**
+  - energy-balance ring
+  - macro bars against targets
+  - timeline of entries, each with a provenance badge
+  - watch metrics (steps, resting heart rate, last night's sleep) with the time of the last sync
+  - the day's history, with undo and revert (FR-HIST-02, FR-HIST-03)
+  - next-session card and coach card
+  - day switcher
+- **Log:** a chat with the coach.
+  - The composer has camera, gallery, favourites chips and a date chip for back-dating.
+  - Confirmations appear as editable cards.
+  - A draft review screen handles back-fills and imports.
+- **Train:**
+  - the next session
+  - exercise cards showing last week's sets inline
+  - set steppers and a rest timer
+  - the session summary and review
+- **Trends:**
+  - the body and energy chart first (FR-TRD-05), with Show the working on every figure
+  - metric and range pickers
+  - charts shaded for missing data, with reconstructed days marked
+  - target lines
+- **Coach:** today's briefing, weekly reviews, and ask anything.
+- **Profile → Your coach:** the context viewer and editor (FR-CTX-10):
+  - section cards with coverage meters
+  - reading and editing
+  - ask-the-coach rewrites
+  - diffs and version history
+  - quick add
+  - the interview and upload
+  - derived targets
+  - measurement definitions
+  - connected data: Health Connect permissions and sync status
+- **Onboarding:**
+  1. welcome
+  2. invite code
+  3. account
+  4. consent
+  5. quick profile
+  6. connect Health Connect (optional)
+  7. Build your coach
+
+### 7.5 Interaction standards
+
+- **NFR-UX-01** Optimistic UI: entries appear instantly and reconcile with the server afterwards.
+- **NFR-UX-02** Coach text streams in. Questions appear as native controls, not as text.
+- **NFR-UX-03** Motion runs at 60–120 fps with meaningful transitions. Haptics fire on save, on the rest timer and at milestones.
+- **NFR-UX-04** Skeleton loading instead of blank screens. Cached data shows immediately on open.
+- **NFR-UX-05** Accessibility:
+  - dynamic text size
+  - AA contrast
+  - screen-reader labels
+  - colour never the only signal
+- **NFR-UX-06** Offline: logs queue and sync later, and cached views stay readable.
+- **NFR-UX-08** Voice feels instant.
+  - The live transcript appears as you speak.
+  - A simple spoken log is confirmed in about 3 seconds.
+  - Offline, speech is still transcribed on the phone and queued, then processed when you're back online.
+
+---
+
+## 8. Architecture
+
+### 8.1 Overview
+
+```
+ Galaxy Watch ─► Samsung Health ─► Health Connect (on the phone)
+                                          │ read on the phone
+ Galaxy phone ── Flutter app ◄────────────┘
+        │  HTTPS: JSON + SSE streaming, JWT auth
+        ▼
+ Cloud Run (australia-southeast1) ── Spring Boot API
+        ├── Neon Postgres (AWS Sydney) ── nightly encrypted backup ─► Cloud Storage
+        ├── Cloud Storage (exports, backups; photos only if retained)
+        ├── Secret Manager (+ Cloud KMS key for field encryption)
+        └── Anthropic API (Claude)
+
+ GitHub repo ── Actions CI/CD ──(Workload Identity Federation)──► Artifact Registry ─► Cloud Run
+```
+
+### 8.2 Mobile app (Flutter)
+
+- **Core:** Flutter (stable channel) and Dart. Riverpod for state and go_router for navigation.
+- **Networking:** Dio, with an API client generated from the backend's OpenAPI spec, and an SSE client for streaming.
+- **Local storage:** a cache in Drift (SQLite) encrypted with SQLCipher. Tokens go in the platform's secure storage.
+- **Visuals:** charts are custom-painted or a charting library styled to the design system. Rive or Lottie handle celebratory moments.
+- **Photos:** camera and gallery through an image picker. Photos are resized and compressed on the phone before upload, with location and other metadata (EXIF) stripped.
+- **Device features:** local notifications with background scheduling for reminders, and `local_auth` for the biometric lock.
+- **Voice:** the `speech_to_text` plugin over Android's on-device recogniser, in Australian English. Microphone permission is requested the first time you use it.
+- **Health Connect:**
+  - the `health` plugin handles permissions and reads
+  - if the plugin lacks incremental change tokens or background reads, a small Kotlin module adds them through a platform channel
+  - background sync runs through Android's WorkManager
+  - records are batched and uploaded to the backend
+- **Builds:** debug builds install over USB or wireless ADB. Release APKs are attached to GitHub Releases.
+
+### 8.3 Backend (Spring)
+
+- **Platform:** Java 25 (LTS), Spring Boot 4.x and Maven, in a single module to start, organised in packages by feature.
+- **Libraries:**
+  - Spring Web MVC, with SSE for streaming
+  - Spring Security: JWT resource server, Argon2 password encoder
+  - Spring Data JPA, Flyway, Bean Validation
+  - springdoc OpenAPI, Micrometer
+  - the Anthropic Java SDK
+- **Packages:**
+  - `auth`, `user`, `consent`
+  - `context`, `interview`
+  - `logging` (food, activity, measurement), `backfill`, `imports`, `training`
+  - `sync`: device data ingest, dedupe, overlap rules
+  - `history`: changesets, undo, revert, overrides
+  - `library`: food items, meal templates, activity items, the estimate cache
+  - `engine`, `stats`, `coach`
+  - `ai`: prompt assembly, tool registry, agent loop, usage ledger
+  - `privacy`: export, delete, audit
+  - `settings`, `common`
+- **Tests:**
+  - JUnit 5 and AssertJ
+  - jqwik for property tests
+  - Testcontainers for Postgres
+  - MockMvc for the API
+  - a client that replays recorded responses instead of calling Claude
+- **Fast start-up for scale-to-zero:**
+  - Class Data Sharing / AOT cache
+  - lazy initialisation where safe
+  - Cloud Run's startup CPU boost
+  - a GraalVM native image is a later option
+- **Database connections:** Neon's pooled endpoint with a small connection pool. Row-level security reads the user ID set for each transaction.
+
+### 8.4 Data model (core tables)
+
+Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with `deleted_at` use soft delete.
+
+| Table | Key columns |
+|---|---|
+| `app_user` | id, email, password_hash, status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `invite` | code_hash, created_by, expires_at, used_by |
+| `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at |
+| `consent` | user_id, kind (terms / privacy / health_data / ai_processing), version, granted_at, withdrawn_at |
+| `context_section` | id, user_id, type, title, body_md (encrypted for sensitive types), valid_from, valid_to, task_scope[], status, version |
+| `context_section_version` | section_id, version, body_md, changed_by (user / coach-approved), changed_at |
+| `coverage_template` | id, owner (system / user), section_type, items (jsonb) |
+| `coverage_state` | section_id, item_key, status, note |
+| `derived_target` | id, user_id, source_section_id, name, metric, comparator, value, unit, valid_from, valid_to, status |
+| `day` | user_id, date, status, closed_at |
+| `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
+| `food_item` | id, user_id, name, aliases[], basis (per 100 g / piece / serving), kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, use_count, last_used_at |
+| `meal_template` | id, user_id, name, items (jsonb), use_count |
+| `estimate_cache` | user_id, phrase_normalised, result (jsonb), model, confirmed_at, hits |
+| `activity_item` | id, user_id, name, aliases[], typical_active_kcal, basis (per session / per hour), learned_from |
+| `activity_entry` | id, user_id, occurred_on, occurred_at, type, description, duration_min, steps, active_kcal, source, provenance, confidence, deleted_at |
+| `measurement_type` | id, user_id (null = system), key, label, unit, value_kind, definition (what and where, how, when, equipment), definition_version |
+| `measurement` | id, user_id, type_id, definition_version, occurred_on, occurred_at, value_num, value_num2, value_text, source, deleted_at |
+| `sleep_session` | id, user_id, start_at, end_at, stages (jsonb), source, external_id |
+| `hr_daily` | user_id, date, min, avg, max, resting, samples_count |
+| `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
+| `external_ref` | user_id, source, external_id, entity_type, entity_id, version: the dedupe key for synced records |
+| `health_sync_state` | user_id, record_type, last_synced_at, change_token, last_error |
+| `program`, `program_block`, `session_template`, `exercise_template`, `planned_set` | Program structure (FR-TRN-01) |
+| `workout_session` | id, user_id, occurred_on, session_template_id, block_id, week_no, notes, active_kcal |
+| `set_entry` | session_id, exercise_template_id, set_no, load, reps, rpe |
+| `draft`, `draft_item` | id, user_id, origin (backfill / import / photo), status, payload (jsonb) |
+| `import_job` | id, user_id, file_ref, kind, mapping (jsonb), status, idempotency_key |
+| `conversation`, `conversation_message` | task, status; seq, role, content (jsonb, verbatim), model, usage |
+| `coach_output` | id, user_id, task, period_start, period_end, body_md, stats_refs (jsonb) |
+| `setting` | user_id, key, value (jsonb) |
+| `usage_ledger` | user_id, task, model, input / output / cache tokens, est_cost_aud, at |
+| `audit_event` | user_id, actor, action, resource_type, resource_id, at |
+| `changeset` | id, user_id, origin, description, created_at, reverted_at, reverted_by |
+| `entity_revision` | changeset_id, entity_type, entity_id, before (jsonb), after (jsonb) |
+| `override` | id, user_id, date, metric, mode (replace / add / exclude), value, reason, target_record_id |
+| `calc_profile` | id, user_id, params (jsonb), created_at, active |
+| `photo` | id, user_id, storage_key, expires_at (only when retention is on) |
+
+Some defaults live in versioned resource files (YAML or Markdown) in the repo, loaded at start-up, not in Java constants:
+
+- settings
+- section and coverage templates
+- seeded measurement types
+- AI task configuration
+- the default Reports template
+
+### 8.5 API
+
+REST under `/api/v1`, documented with OpenAPI.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` |
+| Me | `GET` / `PATCH /me`, `GET` / `POST /me/consents`, `POST /me/export`, `GET /me/export/{id}`, `DELETE /me` |
+| Context | `GET` / `POST /context/sections`, `GET` / `PATCH` / `DELETE /context/sections/{id}`, `GET /context/sections/{id}/versions`, `POST /context/uploads`, `GET /context/coverage`, `GET` / `POST` / `PATCH /context/targets` |
+| Conversations (all AI tasks) | `POST /conversations` {task, params}, `POST /conversations/{id}/messages` (SSE reply), `POST /conversations/{id}/answers` (answers to `ask_user`, SSE), `POST /attachments` (photos) |
+| Entries | `GET /days/{date}`, `POST /days/{date}/close`, `GET /entries`, `POST /entries`, `PATCH` / `DELETE /entries/{id}`, `POST /entries/{id}/restore` |
+| Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
+| Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
+| Measurements | `GET` / `POST /measurement-types` |
+| Training | `GET` / `POST` / `PATCH /programs/…`, `GET /training/next`, `POST /workouts`, `PATCH /workouts/{id}` |
+| Device sync | `POST /sync/health-connect` (batches of records from the phone, idempotent), `GET /sync/status`, `DELETE /sync/health-connect` (delete imported data) |
+| History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
+| Overrides | `GET` / `POST` / `DELETE /overrides` |
+| Calculations | `GET /stats/explain` (Show the working), `GET` / `POST /calc-profiles`, `POST /calc-profiles/preview` |
+| Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
+| Stats | `GET /stats`, `GET /trends` |
+| Coach | `GET /briefings/today`, `GET /reviews` |
+| Settings and usage | `GET` / `PATCH /settings`, `GET /usage` |
+
+### 8.6 Scheduled work
+
+The budget setup has no always-on scheduler.
+
+- Briefings are generated on the first open of the day.
+- Day auto-close and gap detection run when a request needs them.
+- Nightly jobs (backups, retention sweeps) run as scheduled GitHub Actions workflows.
+- Cloud Scheduler can be added later.
+
+### 8.7 Non-functional targets
+
+| ID | Target |
+|---|---|
+| NFR-PERF-01 | Non-AI API calls: p95 under 300 ms once the server is warm |
+| NFR-PERF-02 | Coach text: first words on screen in about 3 s for a typical request |
+| NFR-PERF-03 | App opens to cached content in under 1 s; the first request after idle may take a few seconds (cold start) |
+| NFR-REL-01 | No data loss: logs queue offline; write tools are idempotent |
+| NFR-OBS-01 | Structured logs with no health data or prompt content; error alerts by email |
+| NFR-MAINT-01 | Backend line coverage of at least 80% in the `engine`, `stats` and `ai` packages |
+
+---
+
+## 9. Security, privacy and compliance
+
+### 9.1 Legal and policy basis
+
+- **Australian Privacy Act 1988 and the Australian Privacy Principles (APPs).**
+  - Health information is "sensitive information": consent is required, plus APP 3, 6 and 11–13.
+  - The app is built to the APP standard from day one.
+- **Small-business exemption.** It may not apply, because a health-coaching service can count as a "health service". Get legal advice before inviting other users (R3).
+- **Notifiable Data Breaches (NDB) scheme.** There's a breach response plan (§9.7).
+- **APP 8, cross-border disclosure.** Anthropic processes AI requests outside Australia (in the US). This is disclosed in the privacy notice and consented to (FR-ACC-03).
+- **Google Play**, once distributing:
+  - the health apps declaration
+  - the Data safety form
+  - the Health Connect permissions policy: request only what's used, explain why, and never sell the data or use it for advertising
+- **Anthropic Usage Policy:** health use needs safeguards:
+  - disclose that the app uses AI
+  - qualify medical opinion (FR-COACH-08)
+  - make clear it isn't a substitute for professional care
+  - refer warning signs to a doctor
+
+### 9.2 Data classification
+
+| Class | Examples | Handling |
+|---|---|---|
+| Account | Email, password hash | Encrypted at rest; never sent to Claude |
+| Health: sensitive | Health & medical context, medications, conditions, blood pressure | Field-level encryption, using envelope encryption with a key in Cloud KMS. Smallest possible scope in prompts. Reads are audited. |
+| Health: general | Food, activity, measurements, training, and device data such as steps, heart rate and sleep | Encrypted at rest by the platform. Sent to Claude only when a task needs it; device data only as daily summaries. |
+| Media | Photos | Processed in memory and discarded by default. Stored only if the user turns retention on, with location and other metadata (EXIF) stripped. |
+| Voice | Speech | Recognised on the phone. Audio is never stored or uploaded; transcripts are kept like any other message. |
+| Operational | Logs, metrics | No health data or prompts |
+
+### 9.3 Controls
+
+- **Transport:** TLS everywhere, with HSTS.
+- **Encryption at rest:** platform encryption (Neon, Cloud Storage), plus field-level encryption for the sensitive health class.
+- **Isolation:**
+  - every query is scoped by `user_id` in the service layer
+  - Postgres row-level security adds a second layer
+  - integration tests prove that cross-user access fails
+- **Authentication:**
+  - Argon2id password hashing
+  - 15-minute JWTs, with rotating refresh tokens that detect reuse
+  - rate-limited login
+  - invite-only registration
+- **Least privilege:**
+  - separate database roles for the app and for migrations
+  - GCP service accounts with minimal roles
+  - GitHub reaches GCP through Workload Identity Federation, so no long-lived keys exist
+- **Secrets** live only in Secret Manager and GitHub encrypted secrets. Never in the repo, logs or chat.
+- **Audit trail** for sensitive reads, exports, deletions, consent changes and admin actions.
+- **Repo scanning:** Dependabot alerts and updates, which are free on private repos. CI also runs gitleaks to catch secrets and SpotBugs with FindSecBugs for security checks. GitHub's own CodeQL and secret scanning need a public repo or a paid GitHub security add-on.
+- **On the phone:**
+  - biometric lock
+  - encrypted local cache
+  - tokens in secure storage
+  - optional screenshot blocking on sensitive screens
+  - nothing sensitive on the lock screen
+- **Minimal data to Claude:** only in-scope context and what tools return. No email or IDs.
+
+### 9.4 Consent
+
+- The Terms and the Privacy notice are versioned.
+- There are separate consents for storing health data and for AI processing by Anthropic, including the cross-border transfer.
+- Every consent change is recorded with a timestamp and version. Material changes require consent again.
+
+### 9.5 Retention
+
+| Data | Default |
+|---|---|
+| Entries, context, training | Until the user deletes them or the account |
+| Photos | Not stored. Optional retention: 30 days or forever |
+| Raw heart-rate samples | 30 days; daily summaries are kept (a setting) |
+| Conversations | 12 months, then summarised and deleted (a setting) |
+| Exports | Download link valid for 24 hours; file deleted after 7 days |
+| Usage ledger, audit log | 24 months |
+| Backups | 30 days, rolling |
+| Deleted account | Live data removed immediately; gone from backups within 30 days |
+
+### 9.6 Rights
+
+- Access and export (FR-DATA-01)
+- Correction (FR-DATA-02)
+- Deletion (FR-DATA-03)
+- Withdrawing consent (FR-DATA-04)
+
+### 9.7 Breach response
+
+A documented plan in `docs/security/`:
+
+1. **Detect** through alerts.
+2. **Contain** by rotating keys and revoking tokens.
+3. **Assess** within 30 days, as the NDB scheme requires.
+4. **Notify** affected users, and the OAIC (the Office of the Australian Information Commissioner) if the breach is notifiable.
+5. **Record and review.**
+
+### 9.8 Main threats
+
+| Threat | Mitigation |
+|---|---|
+| Stolen phone | Biometric lock; tokens can be revoked |
+| Stolen token | Short lifetime; refresh-token rotation |
+| Cross-user access | Row-level security plus tests |
+| Prompt injection via uploads | Uploads marked as data; tools limited to the user's own data |
+| Runaway cost | Budgets and rate limits |
+| Leaked secrets | Secret scanning; Workload Identity Federation instead of keys |
+| Vendor exposure | Data minimisation; Anthropic's commercial terms |
+
+---
+
+## 10. Infrastructure: budget setup
+
+| Component | Service | Notes |
+|---|---|---|
+| API | Cloud Run, `australia-southeast1` (Sydney) | Scales to zero; 1 vCPU / 1 GiB; startup CPU boost; maximum 2 instances |
+| Database | Neon Postgres, AWS Sydney | Free tier; scales to zero; a branch for development |
+| Files | Cloud Storage, Sydney | Exports, backups, and retained photos only; lifecycle rules |
+| Secrets and keys | Secret Manager, Cloud KMS | Anthropic key, database URL, JWT signing key, field-encryption key |
+| Container images | Artifact Registry | Cleanup policy keeps the last 5 images |
+| CI/CD | GitHub Actions | Workload Identity Federation to GCP; free minutes are enough |
+| Monitoring | Cloud Logging, Error Reporting, Monitoring alerts by email | Replaces the n8n Error Handler workflow |
+| Backups | Nightly GitHub Actions job: `pg_dump`, encrypted, to Cloud Storage | 30-day lifecycle |
+
+- **Environments:**
+  - `local`: Postgres in Docker Compose, with Claude either mocked or called with a development key
+  - `prod`
+  - a Neon branch serves as a throwaway development database
+  - a staging environment is added before other users join
+- **Cold starts:** the first request after the server has been idle may take a few seconds. The app shows cached data instantly and wakes the API as soon as it opens.
+- **Upgrade path:**
+  - keep one Cloud Run instance always warm: about A$15–20 a month more
+  - move the database to Cloud SQL: about A$20–25 a month more
+- **Spending guards:**
+  - GCP budget alerts at A$10 and A$20
+  - a monthly spend limit in the Claude Console
+
+---
+
+## 11. Engineering workflow
+
+### 11.1 Repository layout
+
+```
+health-coach/
+  README.md
+  docs/      SPEC.md  SETUP.md  adr/  security/
+  backend/   Maven, Spring Boot
+  mobile/    Flutter
+  infra/     Cloud Run service config, setup scripts
+  evals/     AI evaluation sets and runner
+  .github/   workflows/  PULL_REQUEST_TEMPLATE.md  ISSUE_TEMPLATE/  dependabot.yml
+```
+
+### 11.2 Branching (GitHub Flow)
+
+- **`main` is always deployable and protected:**
+  - no direct pushes
+  - every change goes through a pull request
+  - CI checks must pass
+  - pull requests are squash-merged, keeping history linear
+  - branches are deleted after merging
+  - GitHub enforces these rules on a private repo only with GitHub Pro (US$4 a month). On GitHub Free they're followed by convention (SETUP.md §1).
+- **Branch names:** `feature/<issue>-<slug>`, `fix/<issue>-<slug>`, `chore/<slug>`, `docs/<slug>`.
+- **Commit messages** follow Conventional Commits (`feat:`, `fix:`, `docs:` …).
+- **Review:** you review and merge.
+  - GitHub doesn't let an author approve their own pull request.
+  - So while it's a one-person repo, protection requires passing checks rather than an approval count.
+  - Required approvals are added when collaborators join.
+- **Every pull request** references spec IDs and issues. The template asks for test evidence, and screenshots for UI changes.
+
+### 11.3 CI on every pull request
+
+- **Backend:**
+  - `mvn verify`, which runs unit, property and Testcontainers integration tests
+  - a formatting check
+  - the OpenAPI spec, regenerated and diffed
+- **Mobile:**
+  - `flutter analyze`
+  - `flutter test`, covering unit, widget and golden tests
+  - a debug APK build
+- **Security:** gitleaks secret scan, SpotBugs with FindSecBugs, and Dependabot.
+
+### 11.4 Deployment
+
+- **Merge to `main`:**
+  1. build the container image
+  2. push it to Artifact Registry
+  3. deploy to Cloud Run (prod)
+  4. Flyway migrations run at start-up, forward-only
+  5. a smoke test checks the deployment
+- **Tag `vX.Y.Z`:** a signed release APK is attached to a GitHub Release, ready to install on the phone.
+
+### 11.5 Definition of done
+
+- The spec IDs it covers are met.
+- Tests are added and CI is green.
+- Docs are updated: SPEC and an ADR (architecture decision record) if a decision changed.
+- No secrets or health data in logs.
+- UI changes have been checked on the phone.
+
+---
+
+## 12. Costs: budget setup, one user
+
+Estimates in AUD at about A$1.55 per US$1, before GST. They'll be confirmed with the GCP pricing calculator and the Claude Console during setup.
+
+| Item | A$ / month |
+|---|---|
+| Cloud Run (scales to zero) | 0–3 |
+| Neon Postgres (free tier) | 0 |
+| Cloud Storage, Secret Manager, KMS, Artifact Registry, Logging | 0–2 |
+| GitHub: Free, or Pro for enforced branch protection | 0–7 |
+| Claude API, typical daily use with the default model mix (§6.2) | 20–30 |
+| **Total** | **≈ 20–40** |
+
+Running every task on Opus 5.5 would put the Claude line at about A$40–55.
+
+A one-off cost comes later: a Google Play developer account (US$25), when other users join.
+
+---
+
+## 13. Delivery plan
+
+Work is delivered in vertical slices, each usable on your phone. Each milestone is a GitHub milestone, with issues that reference spec IDs. The universal input arrives in M4, and each later milestone adds its own intents to it.
+
+| # | Milestone | Scope | Done when |
+|---|---|---|---|
+| M0 | Spec | This document and SETUP.md | Spec approved |
+| M1 | Design | Design system in the midnight and blue-to-white gradient style; the splash screen; 2–3 variations of Today, Log, Train, Trends, the body and energy chart, and the context editor | Variation chosen; design tokens and splash defined |
+| M2 | Foundations | Repo, CI/CD, GCP and Neon, backend skeleton (auth, consent, settings, audit, privacy scaffolding), Flutter shell with the design system, onboarding. Also a **Health Connect probe**: a test screen listing which data types and how much history your phone actually shares. | You sign in on your phone against the deployed API; the probe results set the default data types |
+| M3 | Your coach | Context sections, templates, guided interview, upload, the context viewer and editor, versions, derived targets, measurement definitions | Your context is built, and easy to view and edit |
+| M4 | Logging | Universal type-or-talk input with voice, photo with description, food and activity libraries, estimate cache, corrections, measurements, activity, back-dating, back-fill, bulk back-load (including reading your old sheet), drafts, undo, history and revert | A week can be logged and back-loaded in minutes, and any batch can be undone |
+| M5 | Device data | Health Connect connection, data-type registry, background sync, history back-fill, overlap and merge rules, overrides, sync status | Watch data arrives on its own, with no duplicates, and can be overridden |
+| M6 | Engine and trends | Trend weight, Estimated BMR, smoothed deficit, stats service, Show the working, calculation tuning with preview, Today and Trends screens, the body and energy chart | Figures match the test fixtures, and every figure shows its working |
+| M7 | Training | Programs, next session, set logging, watch session linking, comparisons, session review | A full session is logged and reviewed |
+| M8 | Coaching | Briefing, weekly review, ask, post-log feedback, budgets and usage | The daily briefing follows your Reports context |
+| M9 | Polish and hardening | Reminders, offline, accessibility, performance, security review | Everyday use with the old system switched off |
+
+---
+
+## 14. Decisions
+
+| ID | Decision | Why |
+|---|---|---|
+| D1 | Flutter for the app | Most control over a polished, custom look; iOS stays possible |
+| D2 | Java 25, Spring Boot 4, Maven | Your skillset; easy for you to review |
+| D3 | Budget hosting: Cloud Run plus Neon, both in Sydney | About A$0–5 a month for infrastructure, with a clear upgrade path |
+| D4 | Agent loop in Spring via the Messages API | Tools live in the app, data stays in our database, no session fees |
+| D5 | A model per task: Haiku 5.5 for input; Sonnet 5.5 for photos, back-fill, imports and the interview; Opus 5.5 for coaching. All are settings, with escalation. | Fast, cheap input and high-quality coaching, tunable without code changes |
+| D6 | Clean start, with a generic back-load feature instead of a legacy import | Your choice; back-load can bring old data in later |
+| D7 | Install the APK directly to start | Single user for now; Google Play when others join |
+| D8 | GitHub Flow with a protected `main` | Feature branches, pull-request review, always deployable |
+| D9 | Context is configuration; derived targets are confirmed by the user | No user-specific code |
+| D10 | Single user, invite-only, on a multi-user database design | Start simple, ready to grow |
+| D11 | Device data through Android Health Connect, read on the phone; a cloud Google Health API connector later | A Galaxy Watch reaches Health Connect through Samsung Health. The Google Health API only covers Fitbit and Pixel devices. |
+| D12 | Qualified medical opinion is allowed; no definitive diagnosis or medication changes | Your request, within Anthropic's health safeguards |
+| D13 | Estimated BMR is the gap between logged and weight-implied balance, explained in the app, with a tunable method | Matches your model; Show the working makes it transparent |
+| D14 | Claude reuses a library and an estimate cache for repeat foods and activities; taps on library items skip AI | Habits repeat. This saves AI cost while keeping intent handling natural. |
+| D15 | Every change goes into a changeset, so undo and revert work everywhere | Back-dating and bulk loads must be safe to undo |
+| D16 | All typed and spoken input goes through Claude's intent handling; speech is recognised on the phone | Natural interaction, and audio stays on the phone |
+
+---
+
+## 15. Open questions
+
+1. App name and icon, for the design milestone.
+2. Design direction (M1).
+3. The hour that ends a day (`day.cutoffHour`): is the proposed 03:00 right?
+4. Default photo retention. Proposed: don't store photos.
+5. Conversation retention. Proposed: 12 months.
+6. Which device data types to turn on by default. This is settled by the M2 probe of what your phone actually shares.
+7. Whether to add a nutrition reference database later, for barcode scanning.
+8. GitHub Pro for enforced branch protection, or GitHub Free with protection by convention (SETUP.md §1).
+9. Confirm the seeded measurement definitions, starting with waist (just below the navel) and hip.
+10. Your starting BMR for the Start BMR line (`bmr.startKcal`; your sheet used 2,200).
+
+---
+
+## Appendix A: default coverage checklists
+
+These are starter templates and are editable configuration. ● marks core items; ○ marks useful items.
+
+**Profile**
+- ● Age, sex, height
+- ● Current weight, and how it's measured
+- ● Occupation and daily activity pattern
+- ○ Training history
+- ○ Sleep pattern
+- ○ Household or eating constraints
+
+**Goals & phases**
+- ● Primary goal, and why it matters
+- ● Measurable targets (body and performance)
+- ● Target dates
+- ● What success looks like
+- ○ Phases, and what each prioritises
+- ○ Secondary goals
+- ○ Non-negotiables: things you won't give up
+
+**Health & medical**
+- ● Diagnosed conditions
+- ● Medications (name, dose, timing)
+- ● Guidance or restrictions from your doctor
+- ● Warning signs that mean seeing a doctor
+- ○ Injuries and limitations
+- ○ Recent test results
+- ○ Relevant family history
+- ○ Supplements
+
+**Training**
+- ● Program structure (block length, sessions, split)
+- ● Progression rules
+- ● Deload rules
+- ● How to judge a session: what counts as progress, and what counts as a stall
+- ● Target frequency
+- ○ Equipment and gym access
+- ○ Preferred and avoided exercises
+- ○ Load conventions (bodyweight base loads, dumbbell pairs)
+- ○ Recovery signals to watch
+
+**Nutrition**
+- ● Energy approach (deficit, maintenance or surplus, and how big)
+- ● Protein target
+- ○ Other macro targets
+- ○ Preferred foods
+- ○ Foods to limit
+- ○ Meal timing
+- ○ Cooking habits and typical portions
+- ○ Allergies and intolerances
+
+**Lifestyle & social**
+- ● Approach to alcohol
+- ● Approach to social eating
+- ○ Sleep targets
+- ○ Stress factors
+- ○ Work and travel rhythm
+
+**Events**
+- ● Upcoming or recent travel, illness or holidays, with dates
+- ● How each one should be treated
+
+**Coach persona**
+- ● Voice and tone
+- ● Directness
+- ● What to praise, and what to challenge
+- ○ Phrases or habits to avoid
+- ○ Preferred length
+
+**Logging style**
+- ● How many clarifying questions are acceptable
+- ● Default assumptions (cooking fat, portion sizes)
+- ● How to estimate activity burn
+- ○ When to ask and when to assume
+- ○ How to treat days with no information
+
+**Reports**
+- ● Daily briefing: contents and order
+- ● Weekly review: contents
+- ● Session review: contents
+- ○ Which time windows to report (e.g. 7 days, 30 days, all time)
+- ○ Format and length
+
+## Appendix B: engine settings and defaults
+
+| Key | Default | Meaning |
+|---|---|---|
+| `day.cutoffHour` | 3 | Entries logged after midnight but before this hour default to the previous day; open days auto-close after this hour the next day |
+| `trend.weightAlpha` | 0.1 | Smoothing for trend weight |
+| `trend.method` | `ewma` | Trend method for weight, waist and other measurements: `ewma` or `rollingMean` |
+| `trend.windowDays` | 14 | Window used by `rollingMean` |
+| `bmr.method` | `windowed` | Estimated BMR method (§5.3) |
+| `bmr.windowDays` | 21 | Window for Estimated BMR |
+| `bmr.kcalPerKg` | 7700 | Energy per kg of change in trend weight |
+| `bmr.minCoverage` | 0.7 | Coverage needed to fully trust the observed value |
+| `bmr.weightEstimated` | 1.0 | Weight given to estimated days |
+| `bmr.weightReconstructed` | 0.5 | Weight given to reconstructed days |
+| `bmr.smoothingBeta` | 0.15 | Smoothing for Estimated BMR |
+| `bmr.startKcal` | (unset) | Your starting BMR estimate, e.g. 2200, also drawn as the Start BMR line |
+| `bmr.priorFactor` | 1.0 | Multiplier on Mifflin–St Jeor when no starting estimate is set |
+| `bmr.bandLow` / `bmr.bandHigh` | 0.75 / 1.35 | Plausible band relative to the starting estimate (values outside are flagged, not clamped) |
+| `energy.smoothingDays` | 14 | Window for the smoothed deficit |
+| `training.e1rmMaxReps` | 12 | Highest rep count used for e1RM |
+| `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look |
+| `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
+| `undo.seconds` | 10 | Undo window after saving |
+| `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |
+| `sync.backgroundIntervalMinutes` | 60 | Background sync interval (Android may delay it) |
+| `sync.historyDays` | 90 | History back-filled on first connection |
+| `sync.hrRawRetentionDays` | 30 | How long raw heart-rate samples are kept |
+| `sync.measurementMergeMinutes` | 30 | Time window for merging a manual entry with a matching device reading |
+| `activity.activeKcalSource` | `deviceWhenAvailable` | Active-calorie source for the energy model: `device`, `logged` or `deviceWhenAvailable` |
+| `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |
+| `voice.autoSend` | true | Send automatically after a pause; off means you review the transcript first |
+| `voice.pauseMs` | 1200 | Length of pause that ends a spoken input |
