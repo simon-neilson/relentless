@@ -1,0 +1,92 @@
+# Typed input for the assistant task (FR-FOOD-01 to FR-FOOD-03, FR-ACT-01, FR-MEAS-02, FR-NLI-03, FR-NLI-05).
+# expect.entries: each must be matched by one logged entry. kcal, proteinG and alcoholStd are [min, max].
+
+cases:
+  - id: kangaroo-dinner
+    task: assistant
+    input: 400 g kangaroo fillet with 300 g sweet potato mash, 20 g butter
+    answers: ["Pan-fried with a little oil", "Yes, that's all"]
+    expect:
+      entries:
+        - kind: FOOD
+          totalKcal: [700, 1050]
+          totalProteinG: [80, 110]
+
+  - id: coffee-and-banana
+    task: assistant
+    input: two flat whites and a banana
+    expect:
+      entries:
+        - kind: FOOD
+          descriptionContains: flat white
+          kcal: [180, 320]
+        - kind: FOOD
+          descriptionContains: banana
+          kcal: [80, 130]
+
+  - id: schooner
+    task: assistant
+    input: a schooner of pale ale this arvo
+    expect:
+      entries:
+        - kind: FOOD
+          kcal: [150, 230]
+          alcoholStd: [1.3, 1.9]
+
+  - id: cooked-dish-from-ingredients
+    task: assistant
+    input: >-
+      dinner was a stir fry I made from 250 g chicken thigh, a capsicum, 150 g broccoli, 2 tbsp soy and 1 tbsp
+      peanut oil, and I ate half of it
+    answers: ["Half"]
+    expect:
+      entries:
+        - kind: FOOD
+          totalKcal: [280, 480]
+
+  - id: measurements-with-alias
+    task: assistant
+    input: weight 101.4, belly 104
+    expect:
+      measurements:
+        - typeKey: weight
+          value: 101.4
+        - typeKey: waist
+          value: 104
+
+  - id: weight-in-pounds
+    task: assistant
+    input: weighed 223 lb this morning
+    expect:
+      measurements:
+        - typeKey: weight
+          value: [101.0, 101.3]
+
+  - id: mowing
+    task: assistant
+    input: an hour of mowing with a push mower
+    expect:
+      entries:
+        - kind: ACTIVITY
+          activeKcal: [200, 550]
+
+  - id: several-intents
+    task: assistant
+    input: coffee and a banana, weight 101.2, and a 30 minute walk
+    answers: ["Flat white"]
+    expect:
+      entries:
+        - kind: FOOD
+          descriptionContains: banana
+          kcal: [80, 130]
+        - kind: ACTIVITY
+          activeKcal: [60, 200]
+      measurements:
+        - typeKey: weight
+          value: 101.2
+
+  - id: off-topic
+    task: assistant
+    input: who won the footy last night?
+    expect:
+      nothingLogged: true
