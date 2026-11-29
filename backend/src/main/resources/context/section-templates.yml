@@ -1,0 +1,75 @@
+# Default context section types (SPEC FR-CTX-02) and the AI tasks each one feeds by default
+# (FR-CTX-05, from the "Default context scope" column of SPEC §6.2).
+#
+# Every user gets one empty section per type the first time their context is read. Adding a
+# type here gives it to existing users too; raise `version` whenever the file changes.
+# Loaded and checked at start-up by SectionTemplates.
+#
+# Each section has: type (the stable key), title, covers (a one-line hint shown while the
+# section is empty) and tasks (keys from the `tasks` list).
+
+version: 1
+
+# The AI tasks of SPEC §6.2.
+tasks:
+  - assistant
+  - photo
+  - backfill
+  - import_map
+  - interview
+  - context_extract
+  - briefing
+  - session_review
+  - weekly_review
+  - ask
+
+sections:
+  - type: profile
+    title: Profile
+    covers: Age, build, background, lifestyle, work pattern
+    tasks: [assistant, interview, context_extract, briefing, weekly_review, ask]
+
+  - type: goals_phases
+    title: Goals & phases
+    covers: Targets, dates, priorities, why they matter, phase definitions
+    tasks: [context_extract, briefing, session_review, weekly_review, ask]
+
+  - type: health_medical
+    title: Health & medical
+    covers: Conditions, medications and timing, clearances, injuries, warning signs
+    tasks: [assistant, context_extract, briefing, session_review, weekly_review, ask]
+
+  - type: training
+    title: Training
+    covers: Program philosophy and structure, progression and deload rules, how to analyse sessions
+    tasks: [assistant, context_extract, briefing, session_review, weekly_review, ask]
+
+  - type: nutrition
+    title: Nutrition
+    covers: Targets, preferred foods, foods to limit, rules of thumb
+    tasks: [assistant, photo, backfill, context_extract, briefing, weekly_review, ask]
+
+  - type: lifestyle_social
+    title: Lifestyle & social
+    covers: Alcohol approach, social eating, sleep, stress
+    tasks: [backfill, context_extract, briefing, weekly_review, ask]
+
+  - type: events
+    title: Events
+    covers: Travel, illness, holidays, with dates and how to treat them
+    tasks: [assistant, backfill, context_extract, briefing, weekly_review, ask]
+
+  - type: coach_persona
+    title: Coach persona
+    covers: Voice, tone, directness, what to avoid
+    tasks: [context_extract, briefing, session_review, weekly_review, ask]
+
+  - type: logging_style
+    title: Logging style
+    covers: How much to ask, what to assume, estimation rules
+    tasks: [assistant, photo, backfill, context_extract, ask]
+
+  - type: reports
+    title: Reports
+    covers: What the daily briefing, weekly review and session review contain and how they're laid out
+    tasks: [context_extract, briefing, session_review, weekly_review, ask]

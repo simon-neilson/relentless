@@ -269,6 +269,77 @@
         ],
         "type": "object"
       },
+      "Section": {
+        "properties": {
+          "bodyMd": {
+            "type": "string"
+          },
+          "covers": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "taskScope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SectionsResponse": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "SettingValue": {
         "properties": {
           "choices": {
@@ -542,6 +613,60 @@
         ]
       }
     },
+    "/api/v1/context/sections": {
+      "get": {
+        "description": "The first read creates an empty draft section for each default type.",
+        "operationId": "getContextSections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your context sections",
+        "tags": [
+          "Context"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{id}": {
+      "get": {
+        "operationId": "getContextSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Section"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One context section",
+        "tags": [
+          "Context"
+        ]
+      }
+    },
     "/api/v1/me": {
       "delete": {
         "description": "Asks for the password again.",
@@ -770,6 +895,10 @@
     {
       "description": "First-run and ongoing consent (FR-ACC-03, FR-DATA-04)",
       "name": "Consents"
+    },
+    {
+      "description": "What you've told your coach, in sections (FR-CTX-01, FR-CTX-02)",
+      "name": "Context"
     },
     {
       "description": "Your profile (FR-ACC-04)",
