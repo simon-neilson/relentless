@@ -86,6 +86,7 @@ public class AgentLoop {
     private final UsageLedger ledger;
     private final ObjectProvider<BudgetGuard> budget;
     private final List<InputShortcut> shortcuts;
+    private final PhotoStore photos;
     private final ConsentService consents;
     private final EntryService entries;
     private final DayService days;
@@ -105,6 +106,7 @@ public class AgentLoop {
             UsageLedger ledger,
             ObjectProvider<BudgetGuard> budget,
             List<InputShortcut> shortcuts,
+            PhotoStore photos,
             ConsentService consents,
             EntryService entries,
             DayService days,
@@ -122,6 +124,7 @@ public class AgentLoop {
         this.ledger = ledger;
         this.budget = budget;
         this.shortcuts = List.copyOf(shortcuts);
+        this.photos = photos;
         this.consents = consents;
         this.entries = entries;
         this.days = days;
@@ -211,6 +214,48 @@ public class AgentLoop {
         run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
+    /**
+     * Runs a turn for photos of a meal or a label, with or without a description (FR-FOOD-04). The
+     * photos are sent with the text; the stored conversation keeps a placeholder for each.
+     */
+    public void photos(
+            UUID userId,
+            UUID conversationId,
+            List<UUID> photoIds,
+            String text,
+            JsonNode screen,
+            Consumer<AgentEvent> sink) {
+        Snapshot conversation = store.load(userId, conversationId);
+        Turn turn = context(userId, conversation.task());
+        if (!models.get(turn.settings().model()).images()) {
+            throw Problems.conflict("This task's model doesn't read photos. Choose another in AI settings.");
+        }
+        if (conversation.pending() != null) {
+            throw Problems.conflict("Answer the question first.");
+        }
+        List<ContentBlockParam> content = new ArrayList<>();
+        for (UUID id : photoIds) {
+            content.add(ContentBlockParam.ofText(
+                    TextBlockParam.builder().text(PhotoStore.placeholder(id)).build()));
+        }
+        String said = text == null || text.isBlank() ? "(No description: just the photos.)" : text;
+        content.add(ContentBlockParam.ofText(TextBlockParam.builder()
+                .text("<person_said>\n" + PromptAssembler.escape(said) + "\n</person_said>")
+                .build()));
+        store.append(
+                userId,
+                conversationId,
+                ConversationMessage.Role.USER,
+                MessageParam.ofUserOfContentBlockParams(content),
+                photoIds.size()
+                        + (photoIds.size() == 1 ? " photo" : " photos")
+                        + (text == null || text.isBlank() ? "" : ": " + text),
+                null,
+                null);
+        appendNow(userId, conversationId, turn, screen);
+        run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
+    }
+
     /** Continues a paused turn with the person's answer, or their confirmation. */
     public void answer(
             UUID userId, UUID conversationId, ConversationsApi.AnswerRequest answer, Consumer<AgentEvent> sink) {
@@ -295,7 +340,8 @@ public class AgentLoop {
             Message response;
             long started = System.nanoTime();
             try {
-                response = claude.create(params(s, model, system, store.history(userId, conversation.id())), left);
+                response = claude.create(
+                        params(s, model, system, withPhotos(userId, store.history(userId, conversation.id()))), left);
             } catch (AnthropicException e) {
                 log.warn(
                         "Claude call failed for conversation {} on {}: {}",
@@ -484,6 +530,46 @@ public class AgentLoop {
                     e.getClass().getSimpleName());
             return ToolResult.error("The tool failed. Tell the person it didn't work, and don't retry it.");
         }
+    }
+
+    /**
+     * Puts each photo back in place of its placeholder. A photo no longer held (after {@link
+     * PhotoStore#KEEP}) is sent as a note saying so.
+     */
+    private List<MessageParam> withPhotos(UUID userId, List<MessageParam> history) {
+        List<MessageParam> out = new ArrayList<>(history.size());
+        for (MessageParam message : history) {
+            Optional<List<ContentBlockParam>> blocks =
+                    message.user().flatMap(u -> u.content().contentBlockParams());
+            if (blocks.isEmpty() || blocks.get().stream().noneMatch(AgentLoop::isPlaceholder)) {
+                out.add(message);
+                continue;
+            }
+            List<ContentBlockParam> expanded = new ArrayList<>();
+            for (ContentBlockParam block : blocks.get()) {
+                Optional<UUID> id = block.text().flatMap(t -> PhotoStore.fromPlaceholder(t.text()));
+                if (id.isEmpty()) {
+                    expanded.add(block);
+                    continue;
+                }
+                expanded.add(photos.get(userId, id.get())
+                        .map(p -> ContentBlockParam.ofImage(com.anthropic.models.messages.ImageBlockParam.builder()
+                                .source(com.anthropic.models.messages.Base64ImageSource.builder()
+                                        .data(p.base64Jpeg())
+                                        .mediaType(com.anthropic.models.messages.Base64ImageSource.MediaType.IMAGE_JPEG)
+                                        .build())
+                                .build()))
+                        .orElseGet(() -> ContentBlockParam.ofText(TextBlockParam.builder()
+                                .text("(A photo was here; it's no longer kept.)")
+                                .build())));
+            }
+            out.add(MessageParam.ofUserOfContentBlockParams(expanded));
+        }
+        return out;
+    }
+
+    private static boolean isPlaceholder(ContentBlockParam block) {
+        return block.text().flatMap(t -> PhotoStore.fromPlaceholder(t.text())).isPresent();
     }
 
     private MessageCreateParams params(

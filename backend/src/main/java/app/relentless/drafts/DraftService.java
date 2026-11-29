@@ -2,6 +2,8 @@ package app.relentless.drafts;
 
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
+import app.relentless.context.ContextApi;
+import app.relentless.context.ContextService;
 import app.relentless.drafts.DraftsApi.DraftDay;
 import app.relentless.drafts.DraftsApi.DraftItemView;
 import app.relentless.drafts.DraftsApi.DraftView;
@@ -48,6 +50,7 @@ public class DraftService {
     private final DraftRepository drafts;
     private final DraftItemRepository items;
     private final EntryService entries;
+    private final ContextService context;
     private final RowLevelSecurity rowLevelSecurity;
     private final Validator validator;
     private final JsonMapper json;
@@ -56,12 +59,14 @@ public class DraftService {
             DraftRepository drafts,
             DraftItemRepository items,
             EntryService entries,
+            ContextService context,
             RowLevelSecurity rowLevelSecurity,
             Validator validator,
             JsonMapper json) {
         this.drafts = drafts;
         this.items = items;
         this.entries = entries;
+        this.context = context;
         this.rowLevelSecurity = rowLevelSecurity;
         this.validator = validator;
         this.json = json;
@@ -237,6 +242,10 @@ public class DraftService {
             for (DraftsApi.ProposalDecision decision : request.proposalDecisions()) {
                 int index = indexOf(proposals, decision.id());
                 Proposal p = proposals.get(index);
+                if (decision.status() == DraftsApi.ProposalStatus.ACCEPTED
+                        && p.status() != DraftsApi.ProposalStatus.ACCEPTED) {
+                    accept(userId, p);
+                }
                 proposals.set(
                         index,
                         new Proposal(
@@ -357,6 +366,31 @@ public class DraftService {
                 draft.getImportJobId(),
                 days,
                 proposals(draft));
+    }
+
+    /**
+     * An accepted Events proposal is added to the person's Events section (FR-BACK-05), as a new
+     * version they can see and undo in its history (FR-CTX-04).
+     */
+    // INTEGRATION(M3): once coach-proposed edits (FR-CTX-08) exist, send this through them instead.
+    private void accept(UUID userId, Proposal p) {
+        if (p.kind() != DraftsApi.ProposalKind.CONTEXT_EVENT) {
+            return;
+        }
+        ContextApi.Section events = context.list(userId).sections().stream()
+                .filter(s -> s.type().equals("events"))
+                .findFirst()
+                .orElseThrow(() -> Problems.conflict("There's no Events section to add this to."));
+        String dates = p.validFrom() == null
+                ? ""
+                : " (" + p.validFrom()
+                        + (p.validTo() == null || p.validTo().equals(p.validFrom()) ? "" : " to " + p.validTo()) + ")";
+        String line = "- **" + p.title() + "**" + dates + ": " + p.body();
+        String body = events.bodyMd().isBlank() ? line : events.bodyMd().stripTrailing() + "\n" + line;
+        context.update(
+                userId,
+                events.id(),
+                new ContextApi.UpdateSectionRequest(events.version(), null, body, null, null, null));
     }
 
     private List<Proposal> proposals(Draft draft) {

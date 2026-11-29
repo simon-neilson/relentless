@@ -1,0 +1,13 @@
+{
+  "id": "msg_backfill_look",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+  {"type": "tool_use", "id": "toolu_b1", "name": "get_typical_day", "input": {}},
+  {"type": "tool_use", "id": "toolu_b2", "name": "get_entries", "input": {"from": "{{from}}", "to": "{{to}}", "kinds": []}}
+],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1500, "output_tokens": 400, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 3000}
+}

@@ -39,11 +39,50 @@ class ConversationsController {
 
     private final AgentLoop loop;
     private final ConversationStore store;
+    private final PhotoStore photos;
     private final ExecutorService streams = Executors.newVirtualThreadPerTaskExecutor();
 
-    ConversationsController(AgentLoop loop, ConversationStore store) {
+    ConversationsController(AgentLoop loop, ConversationStore store, PhotoStore photos) {
         this.loop = loop;
         this.store = store;
+        this.photos = photos;
+    }
+
+    @PostMapping(
+            value = "/{id}/photos",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "sendPhotos",
+            summary = "Send photos of a meal or a label, with an optional description",
+            description = "For a photo conversation (task photo). Up to 4 JPEG or PNG photos, each under 8 MB."
+                    + " They're cleaned of metadata and kept in memory only; nothing is stored (SPEC §9.2). The"
+                    + " coach proposes the items as a draft to confirm (FR-FOOD-04).")
+    ConversationsApi.TurnResult sendPhotos(
+            CurrentUser user,
+            @PathVariable UUID id,
+            @org.springframework.web.bind.annotation.RequestPart("photos")
+                    List<org.springframework.web.multipart.MultipartFile> files,
+            @org.springframework.web.bind.annotation.RequestPart(value = "text", required = false) String text) {
+        if (files == null || files.isEmpty() || files.size() > PhotoStore.MAX_PHOTOS) {
+            throw app.relentless.common.web.Problems.badRequest(
+                    "Send between 1 and " + PhotoStore.MAX_PHOTOS + " photos.");
+        }
+        if (text != null && text.length() > ConversationsApi.MAX_TEXT) {
+            throw app.relentless.common.web.Problems.badRequest("The description is too long.");
+        }
+        loop.checkCanRun(user.id(), id);
+        List<UUID> ids = new ArrayList<>();
+        for (var file : files) {
+            try {
+                ids.add(photos.put(user.id(), file.getBytes()));
+            } catch (IOException e) {
+                throw app.relentless.common.web.Problems.badRequest("A photo couldn't be read.");
+            }
+        }
+        List<AgentEvent> events = new ArrayList<>();
+        loop.photos(user.id(), id, ids, text, null, events::add);
+        return result(id, events);
     }
 
     @PostMapping

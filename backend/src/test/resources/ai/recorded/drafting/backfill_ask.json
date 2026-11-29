@@ -1,0 +1,15 @@
+{
+  "id": "msg_backfill_ask",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+  {"type": "tool_use", "id": "toolu_b3", "name": "ask_user", "input": {
+    "type": "single_choice", "prompt": "How many beers a night, roughly?",
+    "options": [{"value": "2", "label": "About 2"}, {"value": "3-4", "label": "3 to 4"}, {"value": "5+", "label": "5 or more"}],
+    "unit": null, "min": null, "max": null, "allowSkip": true, "why": "Drinks change the estimate most"}}
+],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1500, "output_tokens": 400, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 3000}
+}

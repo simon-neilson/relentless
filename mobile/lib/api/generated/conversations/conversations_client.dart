@@ -2,7 +2,8 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, FormData;
 
 import 'models/conversation_answer_request.dart'
     as models
@@ -188,6 +189,53 @@ class ConversationsClient {
       "/api/v1/conversations/" + Uri.encodeComponent(id) + "/messages",
       options: _options,
       data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ConversationTurnResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Send photos of a meal or a label, with an optional description
+  ///
+  /// For a photo conversation (task photo). Up to 4 JPEG or PNG photos, each under 8 MB. They're cleaned of metadata and kept in memory only; nothing is stored (SPEC §9.2). The coach proposes the items as a draft to confirm (FR-FOOD-04).
+  Future<models.ConversationTurnResult> postConversationsByIdPhotos({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    FormData? body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/conversations/" + Uri.encodeComponent(id) + "/photos",
+      options: _options,
+      data: body == null ? null : body,
       cancelToken: cancelToken,
     );
     return models.ConversationTurnResult.fromJson(

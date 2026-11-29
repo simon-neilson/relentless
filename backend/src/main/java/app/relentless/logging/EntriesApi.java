@@ -266,5 +266,11 @@ public final class EntriesApi {
     /** @param days one per date in the range, oldest first */
     public record DaysResponse(List<DaySummary> days) {}
 
+    /**
+     * @param days unlogged days, newest first
+     * @param windowDays how far back it looked ({@code gaps.promptWindowDays})
+     */
+    public record GapsResponse(List<LocalDate> days, int windowDays) {}
+
     public record DaySummary(LocalDate date, DayStatus status, BigDecimal kcal, int entryCount) {}
 }

@@ -11,6 +11,7 @@ import 'models/entries_response.dart' as models show EntriesResponse;
 import 'models/entry.dart' as models show Entry;
 import 'models/entry_change_result.dart' as models show EntryChangeResult;
 import 'models/entry_patch.dart' as models show EntryPatch;
+import 'models/gaps_response.dart' as models show GapsResponse;
 import 'models/get_api_v1_entries_kinds_item.dart'
     as models
     show GetApiV1EntriesKindsItem;
@@ -53,6 +54,39 @@ class EntriesClient {
       cancelToken: cancelToken,
     );
     return models.DaysResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Recent days with nothing logged
+  ///
+  /// For the "tell me roughly what happened" prompt (FR-BACK-07).
+  Future<models.GapsResponse> getDaysGaps({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/days/gaps",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.GapsResponse.fromJson(response.data as Map<String, Object?>);
   }
 
   /// A day, its status, totals and entries
