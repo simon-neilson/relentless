@@ -25,6 +25,13 @@ updates:
       interval: weekly
     labels: [type:chore, area:backend]
 
+  - package-ecosystem: pub
+    directory: /mobile
+    schedule:
+      interval: weekly
+    labels: [type:chore, area:mobile]
+    open-pull-requests-limit: 5
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

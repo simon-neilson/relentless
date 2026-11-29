@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brand ring and mark, as drawn by BrandRing and BrandMark in lib/ui/brand_mark.dart.
+     108dp canvas; everything sits inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Ring track -->
+    <path
+        android:pathData="M54,28 A26,26 0 1,1 54,80 A26,26 0 1,1 54,28"
+        android:strokeWidth="4.5"
+        android:strokeColor="@color/surface_track" />
+
+    <!-- Ring: 83% of a turn from the top, clockwise. The group turns the sweep gradient so it
+         starts just before the arc, so the start cap stays blue. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-94.958">
+        <path
+            android:pathData="M79.903,56.247 A26,26 0 1,1 68.448,32.384"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:centerX="54"
+                    android:centerY="54"
+                    android:type="sweep">
+                    <item android:color="@color/gradient_brand_0" android:offset="0" />
+                    <item android:color="@color/gradient_brand_1" android:offset="0.4717" />
+                    <item android:color="@color/gradient_brand_2" android:offset="0.8575" />
+                    <item android:color="@color/gradient_brand_2" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Mark: two rising chevrons, blue at the bottom to white at the top -->
+    <path
+        android:pathData="M47.28,54 L54,47.76 L60.72,54 M47.28,60.24 L54,54 L60.72,60.24"
+        android:strokeWidth="3.12"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="54"
+                android:endY="42"
+                android:startX="54"
+                android:startY="66"
+                android:type="linear">
+                <item android:color="@color/gradient_brand_0" android:offset="0" />
+                <item android:color="@color/gradient_brand_1" android:offset="0.55" />
+                <item android:color="@color/gradient_brand_2" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

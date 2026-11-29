@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window background while the app starts, before Android 12. Plain bg.base, the same
+     colour as the Flutter splash's first frame, so the handover has no visible cut. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/bg_base" />
+</layer-list>

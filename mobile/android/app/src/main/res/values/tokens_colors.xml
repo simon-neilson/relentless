@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED from docs/design/tokens.json. Do not edit by hand.
+     Regenerate with: dart run tool/generate_design_tokens.dart -->
+<resources>
+    <color name="bg_base">#FF070D22</color>
+    <color name="bg_deep">#FF03060F</color>
+    <color name="bg_glow">#FF13275A</color>
+    <color name="surface_glass">#0DFFFFFF</color>
+    <color name="surface_pill">#12FFFFFF</color>
+    <color name="surface_track">#17FFFFFF</color>
+    <color name="border_glass">#29A0BEFF</color>
+    <color name="user_bubble_fill">#3D2E6BFF</color>
+    <color name="user_bubble_border">#597FB2FF</color>
+    <color name="text_primary">#FFF3F6FF</color>
+    <color name="text_muted">#FFA3AFCC</color>
+    <color name="text_on_gradient">#FF061233</color>
+    <color name="accent_blue">#FF2E6BFF</color>
+    <color name="accent_light">#FF7FB2FF</color>
+    <color name="status_warning">#FFF5B94A</color>
+    <color name="status_error">#FFFF6B7A</color>
+    <color name="chart_weight">#FFF3F6FF</color>
+    <color name="chart_waist">#FF2E6BFF</color>
+    <color name="chart_deficit">#FF7FB2FF</color>
+    <color name="chart_bmr">#FFA3AFCC</color>
+    <color name="chart_reference">#80A3AFCC</color>
+    <color name="chart_grid">#0FFFFFFF</color>
+    <color name="gradient_brand_0">#FF2E6BFF</color>
+    <color name="gradient_brand_1">#FF7FB2FF</color>
+    <color name="gradient_brand_2">#FFFFFFFF</color>
+</resources>
