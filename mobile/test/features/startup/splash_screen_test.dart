@@ -20,6 +20,31 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('starts where the system splash left off', (tester) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp(startup: Completer<String>().future);
+
+    // The system splash shows the mark in the ring's track at the centre of
+    // the screen (ic_splash.xml). The first frame has to match it: the mark at
+    // full strength in the same place, and none of the ring drawn yet.
+    final screen = tester.getCenter(find.byType(SplashScreen));
+    expect(tester.getCenter(find.byType(BrandRing)), screen);
+    expect(tester.getCenter(find.byType(BrandMark)), screen);
+    expect(tester.widget<BrandRing>(find.byType(BrandRing)).progress, 0);
+    expect(
+      find.ancestor(
+        of: find.byType(BrandMark),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity || widget is Transform,
+        ),
+      ),
+      findsNothing,
+    );
+    // The sizes ic_splash.xml is drawn at.
+    expect(tester.getSize(find.byType(BrandRing)), const Size.square(132));
+    expect(tester.getSize(find.byType(BrandMark)), const Size.square(56));
+  });
+
   testWidgets('hands over to the app after the animation', (tester) async {
     await tester.pumpApp();
 
