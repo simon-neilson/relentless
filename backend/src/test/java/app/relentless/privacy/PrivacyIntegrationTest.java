@@ -44,6 +44,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "coverage",
                         "targets",
                         "interviews",
+                        "uploads",
                         "logging",
                         "history",
                         "auditEvents");

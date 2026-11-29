@@ -192,6 +192,30 @@
         ],
         "type": "object"
       },
+      "ApplyRequest": {
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          },
+          "bodyMd": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "APPEND",
+              "REPLACE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bodyMd",
+          "mode"
+        ],
+        "type": "object"
+      },
       "ApplyResult": {
         "properties": {
           "changes": {
@@ -2100,6 +2124,69 @@
         ],
         "type": "object"
       },
+      "ProposalView": {
+        "properties": {
+          "bodyMd": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "PENDING",
+              "APPLIED",
+              "DISMISSED"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedItem"
+            },
+            "type": "array"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sectionHasText": {
+            "type": "boolean"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "sectionType": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProposedItem": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NOT_COVERED",
+              "COVERED",
+              "PARTIAL",
+              "SKIPPED",
+              "NOT_RELEVANT"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "QuestionView": {
         "properties": {
           "fields": {
@@ -3126,6 +3213,75 @@
             "maxLength": 60,
             "minLength": 1,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadRequest": {
+        "properties": {
+          "contentBase64": {
+            "maxLength": 14000000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "fileName": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mediaType": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 100000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalView"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "REVIEW",
+              "DONE",
+              "DISCARDED"
+            ],
+            "type": "string"
+          },
+          "unmapped": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadsResponse": {
+        "properties": {
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/UploadView"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -4321,6 +4477,205 @@
         ]
       }
     },
+    "/api/v1/context/uploads": {
+      "get": {
+        "operationId": "getOpenUploads",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Uploads waiting for review",
+        "tags": [
+          "Uploads"
+        ]
+      },
+      "post": {
+        "description": "PDF, Word (.docx), Markdown or plain text, up to 10 MB, or pasted text. The coach sorts it into your sections as proposals to review; nothing changes in a section until you accept one. The upload itself isn't kept. Takes up to a minute.",
+        "operationId": "createUpload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Upload a document or paste text",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/v1/context/uploads/{id}": {
+      "delete": {
+        "operationId": "discardUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Throw an upload's proposals away",
+        "tags": [
+          "Uploads"
+        ]
+      },
+      "get": {
+        "operationId": "getUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An upload and its proposals",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/v1/context/uploads/{id}/proposals/{position}/apply": {
+      "post": {
+        "description": "As you've edited it, added after the section's text or replacing it, as a new version. The checklist items it covers are marked.",
+        "operationId": "applyUploadProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Accept a proposal into its section",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/v1/context/uploads/{id}/proposals/{position}/dismiss": {
+      "post": {
+        "operationId": "dismissUploadProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Leave a proposal out",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
     "/api/v1/days": {
       "get": {
         "operationId": "getDays",
@@ -5513,6 +5868,10 @@
     {
       "description": "Measurable targets your context implies (FR-CTX-06)",
       "name": "Targets"
+    },
+    {
+      "description": "Documents and pasted text sorted into your sections (FR-INT-07)",
+      "name": "Uploads"
     }
   ]
 }

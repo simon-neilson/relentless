@@ -119,6 +119,11 @@ public class ContextService {
                 .toList();
     }
 
+    /** A one-line hint of what belongs in a section of this type; null for a type the user added. */
+    public String coversOf(String type) {
+        return templates.find(type).map(SectionTemplate::covers).orElse(null);
+    }
+
     /** A section without its text, so nothing is decrypted. For callers inside a bound transaction. */
     public SectionRef refBound(UUID userId, UUID sectionId) {
         return ref(load(userId, sectionId));
