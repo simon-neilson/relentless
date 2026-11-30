@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
+import '../log/day_data.dart';
 import '../stats/stats_format.dart';
 
 /// The cut-off hour that ends a day (`day.cutoffHour`, SPEC §5.1), from the
@@ -51,16 +52,23 @@ final shownDayProvider = Provider<DateTime>((ref) {
   return todayAt(ref.watch(clockProvider)(), cutoff);
 });
 
-/// A day's energy figures (FR-TRD-01).
+/// A day's energy figures (FR-TRD-01). Reloads when an entry is saved,
+/// edited or undone anywhere in the app.
 final dayStatsProvider = FutureProvider.autoDispose.family<DayResponse, String>(
-  (ref, date) => ref.watch(apiProvider).stats.getStatsDaysByDate(date: date),
+  (ref, date) {
+    ref.watch(entriesChangedProvider);
+    return ref.watch(apiProvider).stats.getStatsDaysByDate(date: date);
+  },
   retry: (_, _) => null,
 );
 
-/// A day's entries, for the timeline.
-final dayEntriesProvider = FutureProvider.autoDispose.family<DayView, String>(
-  (ref, date) => ref.watch(apiProvider).entries.getDaysByDate(date: date),
-  retry: (_, _) => null,
-);
+/// A day's entries, for the timeline. Reloads with every change to entries.
+final dayEntriesProvider = FutureProvider.autoDispose.family<DayView, String>((
+  ref,
+  date,
+) {
+  ref.watch(entriesChangedProvider);
+  return ref.watch(apiProvider).entries.getDaysByDate(date: date);
+}, retry: (_, _) => null);
 
 String apiDate(DateTime day) => ApiDate.of(day);
