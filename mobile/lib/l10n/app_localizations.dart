@@ -2959,7 +2959,7 @@ abstract class AppLocalizations {
   /// No description provided for @trainChooseDifferentSplit.
   ///
   /// In en, this message translates to:
-  /// **'Choose a different split'**
+  /// **'Choose a different start'**
   String get trainChooseDifferentSplit;
 
   /// No description provided for @trainSplitSessions.
@@ -3037,8 +3037,74 @@ abstract class AppLocalizations {
   /// No description provided for @trainCopiedFrom.
   ///
   /// In en, this message translates to:
-  /// **'Copied from your last block'**
+  /// **'Copied from another of your blocks'**
   String get trainCopiedFrom;
+
+  /// No description provided for @trainCopiedFromBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied from {name}'**
+  String trainCopiedFromBlock(String name);
+
+  /// No description provided for @trainCopyAsNewBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as new block'**
+  String get trainCopyAsNewBlock;
+
+  /// No description provided for @trainCopyOneOfYourBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy one of your blocks'**
+  String get trainCopyOneOfYourBlocks;
+
+  /// No description provided for @trainCopyOneOfYourBlocksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Run a block again with small changes. The copy keeps its sessions, exercises and sets, and starts fresh.'**
+  String get trainCopyOneOfYourBlocksHint;
+
+  /// No description provided for @trainBlockCardDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{1 week} other{{weeks} weeks}} · {status}'**
+  String trainBlockCardDetail(int weeks, String status);
+
+  /// No description provided for @trainBlockStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'running'**
+  String get trainBlockStatusRunning;
+
+  /// No description provided for @trainBlockStatusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'planned'**
+  String get trainBlockStatusPlanned;
+
+  /// No description provided for @trainBlockStatusFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'finished {date}'**
+  String trainBlockStatusFinished(String date);
+
+  /// No description provided for @trainStartNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it now'**
+  String get trainStartNow;
+
+  /// No description provided for @trainStartNowOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {name} today. Its logged sessions stay.'**
+  String trainStartNowOn(String name);
+
+  /// No description provided for @trainStartNowOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as planned. {name} carries on.'**
+  String trainStartNowOff(String name);
 
   /// No description provided for @trainCountsLabel.
   ///

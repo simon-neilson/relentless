@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,9 @@ class _Item {
     this.repMin = 8,
     this.repMax = 12,
     this.rest,
+    this.startLoad,
+    this.superset = false,
+    this.notes = '',
   });
 
   final String? id;
@@ -45,6 +49,11 @@ class _Item {
   /// Null for the exercise's default.
   int? rest;
 
+  /// Kept as they were saved, so an edit or a copy doesn't lose them.
+  final num? startLoad;
+  final bool superset;
+  final String notes;
+
   /// The same place in the session, with sets, reps and rest kept, now
   /// planned for [exercise].
   _Item withExercise(ExerciseItem exercise) => _Item(
@@ -57,8 +66,12 @@ class _Item {
     repMin: repMin,
     repMax: repMax,
     rest: rest,
+    startLoad: startLoad,
+    superset: superset,
+    notes: notes,
   );
 
+  /// The same exercise and settings, as a new item.
   _Item copy() => _Item(
     exerciseId: exerciseId,
     name: name,
@@ -68,6 +81,9 @@ class _Item {
     repMin: repMin,
     repMax: repMax,
     rest: rest,
+    startLoad: startLoad,
+    superset: superset,
+    notes: notes,
   );
 
   Map<String, Object?> toJson() => {
@@ -77,6 +93,9 @@ class _Item {
     'repMin': repMin,
     'repMax': repMax,
     'restSeconds': ?rest,
+    'startLoad': ?startLoad,
+    if (superset) 'supersetWithNext': true,
+    if (notes.isNotEmpty) 'notes': notes,
   };
 }
 
@@ -89,13 +108,29 @@ class _Session {
   final List<_Item> items;
 }
 
+/// A copy's name: the original's with a number, "… 2", or the next one
+/// when it already ends in a number ("Block 4" makes "Block 5").
+@visibleForTesting
+String blockCopyName(String name) {
+  final numbered = RegExp(r'^(.*\S) (\d+)$').firstMatch(name.trim());
+  final (base, n) = numbered == null
+      ? (name.trim(), 2)
+      : (numbered.group(1)!, int.parse(numbered.group(2)!) + 1);
+  final suffix = ' $n';
+  final room = 60 - suffix.length;
+  return '${base.length > room ? base.substring(0, room).trimRight() : base}'
+      '$suffix';
+}
+
 /// The block builder (FR-TRN-04 to FR-TRN-06): sessions × weeks, each session
 /// an ordered list of exercises with 1 to 6 sets, a rep range and a rest. The
 /// steppers are 44 px, larger than the mockup's.
 ///
 /// A new block starts by choosing a standard split (FR-TRN-23), which fills in
 /// the sessions and exercises and names the block after the split, or from
-/// scratch, when the block is named after its sessions until you name it.
+/// scratch, when the block is named after its sessions until you name it, or
+/// as a copy of one of your blocks (FR-TRN-24). A saved block open here can be
+/// copied as a new one too.
 class BlockBuilderScreen extends ConsumerStatefulWidget {
   const BlockBuilderScreen({super.key, this.blockId});
 
@@ -115,7 +150,19 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   bool _loaded = false;
   bool _saving = false;
   String? _copiedFrom;
+
+  /// The name of the block this is a copy of, when it's known.
+  String? _copiedFromName;
+
+  /// The name the block was saved with.
+  String _savedName = '';
   ApiProblem? _error;
+
+  /// The block being edited; null for a new one, including a copy.
+  late String? _blockId = widget.blockId;
+
+  /// For a new block while another is running: start it now, ending that one.
+  bool _startNow = true;
 
   /// A new block shows the splits to start from first.
   late bool _choosing = widget.blockId == null;
@@ -156,42 +203,100 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         for (final e in await ref.read(exercisesProvider.future)) e.id: e,
       };
       setState(() {
-        _name.text = block.name ?? '';
-        _weeks = block.weeks ?? 4;
+        _fill(block, library, l10n);
+        _savedName = block.name ?? '';
         _copiedFrom = block.copiedFromBlockId;
-        for (final s in block.sessions ?? const <SessionItem>[]) {
-          _sessions.add(
-            _Session(
-              id: s.id,
-              name: s.name ?? '',
-              items: [
-                for (final e in s.exercises ?? const <TemplateExerciseItem>[])
-                  _Item(
-                    id: e.id,
-                    exerciseId: e.exerciseId!,
-                    name: e.exerciseName ?? '',
-                    rule: WeightRule.parse(e.weightRule?.value),
-                    defaultRest:
-                        library[e.exerciseId]?.defaultRestSeconds ??
-                        e.restSeconds ??
-                        90,
-                    sets: e.sets ?? 3,
-                    repMin: e.repMin ?? 8,
-                    repMax: e.repMax ?? 12,
-                    rest: e.restIsDefault == true ? null : e.restSeconds,
-                  ),
-              ],
-            ),
-          );
-        }
-        if (_sessions.isEmpty) {
-          _sessions.add(_Session(name: l10n.trainSessionN(1)));
-        }
         _loaded = true;
       });
     } on Object catch (error) {
       setState(() => _error = ApiProblem.from(error));
     }
+  }
+
+  /// Puts [block]'s weeks, sessions and exercises in the builder. For a copy
+  /// they carry no ids, so saving makes new ones.
+  void _fill(
+    BlockItem block,
+    Map<String?, ExerciseItem> library,
+    AppLocalizations l10n, {
+    bool asCopy = false,
+  }) {
+    _name.text = block.name ?? '';
+    _weeks = block.weeks ?? 4;
+    _sessions.clear();
+    for (final s in block.sessions ?? const <SessionItem>[]) {
+      _sessions.add(
+        _Session(
+          id: asCopy ? null : s.id,
+          name: s.name ?? '',
+          items: [
+            for (final e in s.exercises ?? const <TemplateExerciseItem>[])
+              _Item(
+                id: asCopy ? null : e.id,
+                exerciseId: e.exerciseId!,
+                name: e.exerciseName ?? '',
+                rule: WeightRule.parse(e.weightRule?.value),
+                defaultRest:
+                    library[e.exerciseId]?.defaultRestSeconds ??
+                    e.restSeconds ??
+                    90,
+                sets: e.sets ?? 3,
+                repMin: e.repMin ?? 8,
+                repMax: e.repMax ?? 12,
+                rest: e.restIsDefault == true ? null : e.restSeconds,
+                startLoad: e.startLoad,
+                superset: e.supersetWithNext ?? false,
+                notes: e.notes ?? '',
+              ),
+          ],
+        ),
+      );
+    }
+    if (_sessions.isEmpty) {
+      _sessions.add(_Session(name: l10n.trainSessionN(1)));
+    }
+    _selected = 0;
+    _expanded = null;
+  }
+
+  /// Fills a new block in as a copy of [block] (FR-TRN-24). Nothing is saved
+  /// until you save it.
+  Future<void> _copyFrom(BlockItem block) async {
+    final l10n = AppLocalizations.of(context);
+    final library = {
+      for (final e in await ref.read(exercisesProvider.future)) e.id: e,
+    };
+    if (!mounted) return;
+    setState(() {
+      _fill(block, library, l10n, asCopy: true);
+      _name.text = blockCopyName(block.name ?? l10n.trainNewBlockName);
+      _nameTouched = true;
+      _copiedFrom = block.id;
+      _copiedFromName = block.name;
+      _choosing = false;
+    });
+  }
+
+  /// Turns the block open here into a new one, copied from it (FR-TRN-24).
+  /// What's on screen goes into the copy; the original stays as it was saved.
+  void _copyAsNew() {
+    setState(() {
+      final sessions = [
+        for (final s in _sessions)
+          _Session(name: s.name, items: [for (final e in s.items) e.copy()]),
+      ];
+      _sessions
+        ..clear()
+        ..addAll(sessions);
+      _copiedFrom = _blockId;
+      _copiedFromName = _savedName;
+      _name.text = blockCopyName(_savedName);
+      _nameTouched = true;
+      _blockId = null;
+      _startNow = true;
+      _selected = 0;
+      _expanded = null;
+    });
   }
 
   /// Fills the block in from a split, named after it.
@@ -235,6 +340,8 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         }
         _selected = 0;
         _expanded = null;
+        _copiedFrom = null;
+        _copiedFromName = null;
         _choosing = false;
       });
     } on Object catch (error) {
@@ -257,6 +364,8 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       _expanded = null;
       _nameTouched = false;
       _name.text = l10n.trainNewBlockName;
+      _copiedFrom = null;
+      _copiedFromName = null;
       _choosing = false;
     });
   }
@@ -272,6 +381,15 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     ];
     final name = named.isEmpty ? l10n.trainNewBlockName : named.join('/');
     _name.text = name.length > 60 ? name.substring(0, 60) : name;
+  }
+
+  /// The block running now, when it isn't the one open here.
+  BlockItem? _running() {
+    final all = ref.read(blocksProvider).value ?? const <BlockItem>[];
+    for (final b in all) {
+      if (b.status == BlockItemStatus.active && b.id != _blockId) return b;
+    }
+    return null;
   }
 
   Future<void> _save() async {
@@ -291,11 +409,13 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             'exercises': [for (final e in s.items) e.toJson()],
           },
       ],
+      if (_blockId == null) 'copiedFromBlockId': ?_copiedFrom,
+      if (_blockId == null && _running() != null) 'activate': _startNow,
     };
     setState(() => _saving = true);
     try {
       final dio = ref.read(dioProvider);
-      if (widget.blockId == null) {
+      if (_blockId == null) {
         await dio.post<Object?>(
           '/api/v1/blocks',
           data: body,
@@ -303,7 +423,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         );
       } else {
         await dio.put<Object?>(
-          '/api/v1/blocks/${widget.blockId}',
+          '/api/v1/blocks/$_blockId',
           data: body,
           options: securedOptions,
         );
@@ -445,6 +565,11 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     }
     if (_choosing) return _chooser(context);
     final session = _sessions[_selected];
+    final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
+    final copiedFromName =
+        _copiedFromName ??
+        blocks.where((b) => b.id == _copiedFrom).firstOrNull?.name;
+    final running = _blockId == null ? _running() : null;
     final muted = TokenText.caption.copyWith(
       fontSize: 12,
       color: TokenColors.textMuted,
@@ -473,7 +598,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.blockId == null
+                                _blockId == null
                                     ? l10n.trainNewBlock
                                     : l10n.trainEditBlock,
                                 style: TokenText.displayL.copyWith(
@@ -481,17 +606,27 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                                 ),
                               ),
                               if (_copiedFrom != null)
-                                Text(l10n.trainCopiedFrom, style: muted),
-                              if (widget.blockId == null)
-                                GestureDetector(
-                                  onTap: () => setState(() => _choosing = true),
-                                  child: Text(
-                                    l10n.trainChooseDifferentSplit,
-                                    style: muted.copyWith(
-                                      color: TokenColors.accentLight,
-                                    ),
+                                Text(
+                                  copiedFromName == null
+                                      ? l10n.trainCopiedFrom
+                                      : l10n.trainCopiedFromBlock(
+                                          copiedFromName,
+                                        ),
+                                  style: muted,
+                                ),
+                              GestureDetector(
+                                onTap: _blockId == null
+                                    ? () => setState(() => _choosing = true)
+                                    : _copyAsNew,
+                                child: Text(
+                                  _blockId == null
+                                      ? l10n.trainChooseDifferentSplit
+                                      : l10n.trainCopyAsNewBlock,
+                                  style: muted.copyWith(
+                                    color: TokenColors.accentLight,
                                   ),
                                 ),
+                              ),
                             ],
                           ),
                         ),
@@ -644,6 +779,15 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                   ],
                 ),
               ),
+              if (running != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: _StartNowSwitch(
+                    value: _startNow,
+                    runningName: running.name ?? '',
+                    onChanged: (on) => setState(() => _startNow = on),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 child: GradientButton(
@@ -665,6 +809,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   Widget _chooser(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final templates = ref.watch(splitTemplatesProvider);
+    final yours = ref.watch(blocksProvider).value ?? const <BlockItem>[];
     final muted = TokenText.caption.copyWith(
       fontSize: 12,
       color: TokenColors.textMuted,
@@ -694,6 +839,27 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              if (yours.isNotEmpty) ...[
+                SectionLabel(l10n.trainCopyOneOfYourBlocks),
+                const SizedBox(height: 4),
+                Text(l10n.trainCopyOneOfYourBlocksHint, style: muted),
+                const SizedBox(height: 12),
+                for (final b in yours)
+                  _StartCard(
+                    title: b.name ?? '',
+                    sessions: [
+                      for (final s in b.sessions ?? const <SessionItem>[])
+                        s.name ?? '',
+                    ],
+                    note: l10n.trainBlockCardDetail(
+                      b.weeks ?? 4,
+                      _statusText(b, l10n),
+                    ),
+                    busy: false,
+                    onTap: _drafting == null ? () => _copyFrom(b) : null,
+                  ),
+                const SizedBox(height: 12),
+              ],
               SectionLabel(l10n.trainStartFromSplit),
               const SizedBox(height: 4),
               Text(l10n.trainStartFromSplitHint, style: muted),
@@ -701,8 +867,14 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
               ...switch (templates) {
                 AsyncData(:final value) => [
                   for (final t in value)
-                    _SplitCard(
-                      template: t,
+                    _StartCard(
+                      title: t.name ?? '',
+                      sessions: [
+                        for (final s
+                            in t.sessions ?? const <SplitTemplateSession>[])
+                          s.name ?? '',
+                      ],
+                      note: t.description,
                       busy: _drafting == t.key,
                       onTap: _drafting == null ? () => _startFrom(t) : null,
                     ),
@@ -738,23 +910,43 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       ),
     );
   }
+
+  /// "running", "planned" or "finished 12 Oct".
+  static String _statusText(BlockItem block, AppLocalizations l10n) =>
+      switch (block.status) {
+        BlockItemStatus.active => l10n.trainBlockStatusRunning,
+        BlockItemStatus.completed =>
+          l10n
+              .trainBlockStatusFinished(
+                block.endedAt == null
+                    ? ''
+                    : DateFormat('d MMM').format(block.endedAt!.toLocal()),
+              )
+              .trim(),
+        _ => l10n.trainBlockStatusPlanned,
+      };
 }
 
-/// A split to start from: its name, its sessions and what it's for.
-class _SplitCard extends StatelessWidget {
-  const _SplitCard({required this.template, required this.busy, this.onTap});
+/// Something a new block can start from (the `SplitCard`): a split, or one of
+/// your blocks to copy. Its name, its sessions, and a muted note.
+class _StartCard extends StatelessWidget {
+  const _StartCard({
+    required this.title,
+    required this.sessions,
+    required this.note,
+    required this.busy,
+    this.onTap,
+  });
 
-  final SplitTemplateItem template;
+  final String title;
+  final List<String> sessions;
+  final String? note;
   final bool busy;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final sessions = [
-      for (final s in template.sessions ?? const <SplitTemplateSession>[])
-        s.name ?? '',
-    ];
     final muted = TokenText.caption.copyWith(
       fontSize: 12,
       color: TokenColors.textMuted,
@@ -779,7 +971,7 @@ class _SplitCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        template.name ?? '',
+                        title,
                         style: TokenText.bodyS.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -792,8 +984,7 @@ class _SplitCard extends StatelessWidget {
                         ),
                         style: muted.copyWith(color: TokenColors.accentLight),
                       ),
-                      if (template.description case final d?
-                          when d.isNotEmpty) ...[
+                      if (note case final d? when d.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(d, style: muted),
                       ],
@@ -810,6 +1001,49 @@ class _SplitCard extends StatelessWidget {
                   const Icon(LucideIcons.chevronRight, size: 18),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// On a new block while another is running: start it now, ending that one,
+/// or save it as planned (FR-TRN-24).
+class _StartNowSwitch extends StatelessWidget {
+  const _StartNowSwitch({
+    required this.value,
+    required this.runningName,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final String runningName;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Material(
+      color: TokenColors.surfaceGlass,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TokenRadius.tile),
+        side: const BorderSide(color: TokenColors.borderGlass),
+      ),
+      child: SwitchListTile(
+        value: value,
+        onChanged: onChanged,
+        title: Text(
+          l10n.trainStartNow,
+          style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          value
+              ? l10n.trainStartNowOn(runningName)
+              : l10n.trainStartNowOff(runningName),
+          style: TokenText.caption.copyWith(
+            fontSize: 12,
+            color: TokenColors.textMuted,
           ),
         ),
       ),
