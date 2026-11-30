@@ -66,7 +66,19 @@ abstract final class DeviceKeys {
   /// id, until the server has them (FR-TRN-15).
   static const trainingFinished = 'training.finished';
 
+  /// Which of onboarding's last steps is next: `devices` or `coach`
+  /// (SPEC §7.4). Absent once they're done.
+  static const setupStep = 'onboarding.setupStep';
+
+  /// The Getting started card shows on Today, and whether something has
+  /// been logged since it started (app review, recommendation 10).
+  static const gettingStarted = 'gettingStarted.shown';
+  static const gettingStartedLogged = 'gettingStarted.logged';
+
   static const all = {
+    setupStep,
+    gettingStarted,
+    gettingStartedLogged,
     logQueue,
     logChat,
     favourites,

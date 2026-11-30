@@ -16,6 +16,7 @@ import '../../ui/form_page.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
 import 'height.dart';
+import '../setup/setup_step.dart';
 import 'profile_setup.dart';
 
 // The generated client has one enum per request and response; the form holds
@@ -215,7 +216,8 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             ),
           );
       if (widget.onboarding) {
-        // The router moves on when this becomes true.
+        // The router moves on to connecting devices when this becomes true.
+        await ref.read(setupStepProvider.notifier).start();
         await ref.read(profileSetupDoneProvider.notifier).markDone();
       } else if (mounted) {
         context.pop();
@@ -366,7 +368,10 @@ class _SkipButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => TextButton(
-    onPressed: () => ref.read(profileSetupDoneProvider.notifier).markDone(),
+    onPressed: () async {
+      await ref.read(setupStepProvider.notifier).start();
+      await ref.read(profileSetupDoneProvider.notifier).markDone();
+    },
     child: Text(AppLocalizations.of(context).profileSkip),
   );
 }

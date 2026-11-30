@@ -4,6 +4,7 @@ import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
+import 'package:relentless/features/health_connect/sync/health_connect_screen.dart';
 import 'package:relentless/features/profile/profile_details_screen.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
@@ -20,50 +21,52 @@ void main() {
       backend.sentTo(_patchMe).single.body;
 
   group('Quick profile in onboarding (FR-ACC-04)', () {
-    testWidgets('comes after consent, and saving it goes to Today', (
-      tester,
-    ) async {
-      final backend = await tester.pumpApp(
-        consentsComplete: false,
-        profileComplete: false,
-        overrides: [today],
-      );
-      await tester.skipSplash();
-      expect(find.byType(ConsentScreen), findsOneWidget);
-      for (final consent in [
-        'Terms of use',
-        'Privacy notice',
-        'Store my health information',
-        'Use AI coaching from Anthropic',
-      ]) {
-        await tester.tapText(consent);
-      }
-      await tester.tapText('Agree and continue');
+    testWidgets(
+      'comes after consent, and saving it goes on to connecting devices',
+      (tester) async {
+        final backend = await tester.pumpApp(
+          consentsComplete: false,
+          profileComplete: false,
+          overrides: [today],
+        );
+        await tester.skipSplash();
+        expect(find.byType(ConsentScreen), findsOneWidget);
+        for (final consent in [
+          'Terms of use',
+          'Privacy notice',
+          'Store my health information',
+          'Use AI coaching from Anthropic',
+        ]) {
+          await tester.tapText(consent);
+        }
+        await tester.tapText('Agree and continue');
 
-      expect(find.byType(ProfileDetailsScreen), findsOneWidget);
-      expect(find.text('About you'), findsOneWidget);
-      // The name given at registration is already there.
-      expect(find.text('Sam'), findsOneWidget);
+        expect(find.byType(ProfileDetailsScreen), findsOneWidget);
+        expect(find.text('About you'), findsOneWidget);
+        // The name given at registration is already there.
+        expect(find.text('Sam'), findsOneWidget);
 
-      // The date picker opens 30 years back; OK takes that date.
-      await tester.tap(find.bySemanticsLabel('Date of birth'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.settle();
-      expect(find.text('29 Nov 1996'), findsOneWidget);
-      await tester.tapText('Female');
-      await tester.enterText(find.bySemanticsLabel('Height (cm)'), '178');
-      await tester.tapText('Save and continue');
+        // The date picker opens 30 years back; OK takes that date.
+        await tester.tap(find.bySemanticsLabel('Date of birth'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.settle();
+        expect(find.text('29 Nov 1996'), findsOneWidget);
+        await tester.tapText('Female');
+        await tester.enterText(find.bySemanticsLabel('Height (cm)'), '178');
+        await tester.tapText('Save and continue');
 
-      expect(find.byType(AppShell), findsOneWidget);
-      expect(sentProfile(backend), {
-        'preferredName': 'Sam',
-        'units': 'METRIC',
-        'dob': '1996-11-29',
-        'sex': 'FEMALE',
-        'heightCm': 178,
-      });
-    });
+        // Then connecting devices (SPEC §7.4 step 6).
+        expect(find.byType(HealthConnectScreen), findsOneWidget);
+        expect(sentProfile(backend), {
+          'preferredName': 'Sam',
+          'units': 'METRIC',
+          'dob': '1996-11-29',
+          'sex': 'FEMALE',
+          'heightCm': 178,
+        });
+      },
+    );
 
     testWidgets('Skip for now goes on without saving, and is remembered', (
       tester,
@@ -74,7 +77,8 @@ void main() {
 
       await tester.tapText('Skip for now');
 
-      expect(find.byType(AppShell), findsOneWidget);
+      // Then connecting devices (SPEC §7.4 step 6).
+      expect(find.byType(HealthConnectScreen), findsOneWidget);
       expect(backend.sentTo(_patchMe), isEmpty);
       final store = ProviderScope.containerOf(
         tester.element(find.byType(RelentlessApp)),
@@ -110,7 +114,8 @@ void main() {
       );
       await tester.tapText('Save and continue');
 
-      expect(find.byType(AppShell), findsOneWidget);
+      // Then connecting devices (SPEC §7.4 step 6).
+      expect(find.byType(HealthConnectScreen), findsOneWidget);
       expect(sentProfile(backend), {'units': 'METRIC'});
     });
 
@@ -136,7 +141,8 @@ void main() {
       await tester.enterText(find.bySemanticsLabel('Feet'), '5');
       await tester.enterText(find.bySemanticsLabel('Inches'), '10');
       await tester.tapText('Save and continue');
-      expect(find.byType(AppShell), findsOneWidget);
+      // Then connecting devices (SPEC §7.4 step 6).
+      expect(find.byType(HealthConnectScreen), findsOneWidget);
       expect(sentProfile(backend), {
         'preferredName': 'Sam',
         'units': 'IMPERIAL',
@@ -176,7 +182,8 @@ void main() {
       expect(find.text('Try again'), findsOneWidget);
       await tester.tapText('Skip for now');
 
-      expect(find.byType(AppShell), findsOneWidget);
+      // Then connecting devices (SPEC §7.4 step 6).
+      expect(find.byType(HealthConnectScreen), findsOneWidget);
     });
   });
 

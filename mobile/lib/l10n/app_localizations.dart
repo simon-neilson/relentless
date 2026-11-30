@@ -8280,6 +8280,120 @@ abstract class AppLocalizations {
   /// **'Bring in watch and phone data'**
   String get settingsHealthConnectOff;
 
+  /// No description provided for @startedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get startedTitle;
+
+  /// No description provided for @startedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String startedCount(int done, int total);
+
+  /// No description provided for @startedDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your watch and phone'**
+  String get startedDevices;
+
+  /// No description provided for @startedGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell your coach your goals'**
+  String get startedGoals;
+
+  /// No description provided for @startedStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you\'re coached'**
+  String get startedStyle;
+
+  /// No description provided for @startedFirstLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log something you ate'**
+  String get startedFirstLog;
+
+  /// No description provided for @startedHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this'**
+  String get startedHide;
+
+  /// Onboarding step 6 (SPEC §7.4): the Health Connect screen's title during onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your watch and phone'**
+  String get setupDevicesTitle;
+
+  /// No description provided for @setupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get setupContinue;
+
+  /// No description provided for @setupCoachTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your coach'**
+  String get setupCoachTitle;
+
+  /// No description provided for @setupCoachIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach works from what you tell it. Start with your goals: about five minutes, one question at a time, and you can skip anything.'**
+  String get setupCoachIntro;
+
+  /// No description provided for @setupCoachGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Your goals'**
+  String get setupCoachGoals;
+
+  /// No description provided for @setupCoachGoalsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you want to change, and by when. Start here.'**
+  String get setupCoachGoalsBody;
+
+  /// No description provided for @setupCoachStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'How you like to be coached'**
+  String get setupCoachStyle;
+
+  /// No description provided for @setupCoachStyleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle or blunt, brief or detailed. Next, from Today.'**
+  String get setupCoachStyleBody;
+
+  /// No description provided for @setupCoachHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your health'**
+  String get setupCoachHealth;
+
+  /// No description provided for @setupCoachHealthBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything your coach should work around. When you\'re ready.'**
+  String get setupCoachHealthBody;
+
+  /// No description provided for @setupCoachStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with your goals'**
+  String get setupCoachStart;
+
+  /// No description provided for @setupCoachLater.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll do it later'**
+  String get setupCoachLater;
+
   /// No description provided for @syncTitle.
   ///
   /// In en, this message translates to:

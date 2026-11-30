@@ -4962,6 +4962,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsHealthConnectOff => 'Bring in watch and phone data';
 
   @override
+  String get startedTitle => 'Getting started';
+
+  @override
+  String startedCount(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get startedDevices => 'Connect your watch and phone';
+
+  @override
+  String get startedGoals => 'Tell your coach your goals';
+
+  @override
+  String get startedStyle => 'Choose how you\'re coached';
+
+  @override
+  String get startedFirstLog => 'Log something you ate';
+
+  @override
+  String get startedHide => 'Hide this';
+
+  @override
+  String get setupDevicesTitle => 'Connect your watch and phone';
+
+  @override
+  String get setupContinue => 'Continue';
+
+  @override
+  String get setupCoachTitle => 'Build your coach';
+
+  @override
+  String get setupCoachIntro =>
+      'Your coach works from what you tell it. Start with your goals: about five minutes, one question at a time, and you can skip anything.';
+
+  @override
+  String get setupCoachGoals => 'Your goals';
+
+  @override
+  String get setupCoachGoalsBody =>
+      'What you want to change, and by when. Start here.';
+
+  @override
+  String get setupCoachStyle => 'How you like to be coached';
+
+  @override
+  String get setupCoachStyleBody =>
+      'Gentle or blunt, brief or detailed. Next, from Today.';
+
+  @override
+  String get setupCoachHealth => 'Your health';
+
+  @override
+  String get setupCoachHealthBody =>
+      'Anything your coach should work around. When you\'re ready.';
+
+  @override
+  String get setupCoachStart => 'Start with your goals';
+
+  @override
+  String get setupCoachLater => 'I\'ll do it later';
+
+  @override
   String get syncTitle => 'Health Connect';
 
   @override
