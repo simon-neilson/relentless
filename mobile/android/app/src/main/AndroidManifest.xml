@@ -39,6 +39,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- The rest timer's buzz pattern when rest ends (FR-TRN-10). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- No cloud or device-to-device backups: the tokens are encrypted with a Keystore key that
          a restore can't bring back, and health data stays on our servers (SPEC §9.3). -->

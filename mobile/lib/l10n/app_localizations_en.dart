@@ -4214,6 +4214,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every figure will be worked out again with them. You can switch again at any time.';
 
   @override
+  String get settingsTraining => 'Training';
+
+  @override
+  String get settingsRestVibrate => 'Vibrate when rest ends';
+
+  @override
+  String get settingsRestVibrateBody =>
+      'Also when the phone is locked or the app is in the background';
+
+  @override
+  String get settingsRestBuzz => 'Buzz pattern';
+
+  @override
+  String get settingsRestBuzzHint => 'Tap one to feel it';
+
+  @override
+  String restBuzzName(String pattern) {
+    String _temp0 = intl.Intl.selectLogic(pattern, {
+      'twin': 'Double',
+      'long': 'Long',
+      'triple': 'Triple',
+      'heartbeat': 'Heartbeat',
+      'rising': 'Build-up',
+      'other': 'Double',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String restBuzzDescription(String pattern) {
+    String _temp0 = intl.Intl.selectLogic(pattern, {
+      'twin': 'Two firm pulses',
+      'long': 'One long buzz',
+      'triple': 'Three quick pulses',
+      'heartbeat': 'Two quick, then one long',
+      'rising': 'Three, each longer',
+      'other': 'Two firm pulses',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get settingsDeviceData => 'Device data';
 
   @override
