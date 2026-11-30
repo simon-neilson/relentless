@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_providers.dart';
 import '../../core/view_cache.dart';
@@ -33,6 +36,79 @@ DateTime todayAt(DateTime now, int cutoffHour) {
   return now.hour < cutoffHour ? date.subtract(const Duration(days: 1)) : date;
 }
 
+/// Today by the cut-off rule, kept current. It's worked out again every
+/// minute, and when the app comes back to the front ([KeepDayCurrent]), so an
+/// app left open overnight moves on to the new day instead of showing
+/// yesterday's.
+final currentDayProvider = NotifierProvider<CurrentDay, DateTime>(
+  CurrentDay.new,
+);
+
+class CurrentDay extends Notifier<DateTime> {
+  @override
+  DateTime build() {
+    final timer = Timer.periodic(const Duration(minutes: 1), (_) => check());
+    ref.onDispose(timer.cancel);
+    return _now();
+  }
+
+  DateTime _now() => todayAt(
+    ref.read(clockProvider)(),
+    ref.watch(cutoffHourProvider).value ?? _defaultCutoffHour,
+  );
+
+  /// Moves on to the new day if the day has ended.
+  void check() {
+    if (!ref.mounted) return;
+    final day = todayAt(
+      ref.read(clockProvider)(),
+      ref.read(cutoffHourProvider).value ?? _defaultCutoffHour,
+    );
+    if (day != state) state = day;
+  }
+}
+
+/// Checks the day has moved on whenever the app comes back to the front. A
+/// phone asleep overnight holds back timers, so the minute check alone can be
+/// late.
+class KeepDayCurrent extends ConsumerStatefulWidget {
+  const KeepDayCurrent({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<KeepDayCurrent> createState() => _KeepDayCurrentState();
+}
+
+class _KeepDayCurrentState extends ConsumerState<KeepDayCurrent>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(currentDayProvider.notifier).check();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Kept alive, ticking, while the app runs.
+    ref.watch(currentDayProvider);
+    return widget.child;
+  }
+}
+
 /// The day Today is showing. Null means today, whatever today is.
 class SelectedDay extends Notifier<DateTime?> {
   @override
@@ -48,9 +124,7 @@ final selectedDayProvider = NotifierProvider<SelectedDay, DateTime?>(
 /// The date Today shows.
 final shownDayProvider = Provider<DateTime>((ref) {
   final chosen = ref.watch(selectedDayProvider);
-  if (chosen != null) return chosen;
-  final cutoff = ref.watch(cutoffHourProvider).value ?? _defaultCutoffHour;
-  return todayAt(ref.watch(clockProvider)(), cutoff);
+  return chosen ?? ref.watch(currentDayProvider);
 });
 
 /// A day's energy figures (FR-TRD-01). Reloads when an entry is saved,

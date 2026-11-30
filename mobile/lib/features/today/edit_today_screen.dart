@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/generated/relentless_api.dart';
-import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
@@ -74,8 +73,7 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final cutoff = ref.watch(cutoffHourProvider).value ?? 3;
-    final date = apiDate(todayAt(ref.watch(clockProvider)(), cutoff));
+    final date = apiDate(ref.watch(currentDayProvider));
     final goals = ref.watch(goalsProvider(date));
     final layout = ref.watch(todayLayoutProvider);
     _seed(goals.value, layout.value);
