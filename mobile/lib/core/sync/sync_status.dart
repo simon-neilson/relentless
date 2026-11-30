@@ -12,8 +12,8 @@ import 'connection.dart';
 
 /// What's waiting on the phone to sync, for the sync pill and sheet
 /// (NFR-UX-06). Waiting is a normal state, not a failure.
-class SyncStatus {
-  const SyncStatus({
+class PendingSync {
+  const PendingSync({
     required this.online,
     required this.logs,
     required this.workoutChanges,
@@ -40,12 +40,12 @@ class SyncStatus {
   int get waiting => logs + workoutChanges;
 }
 
-final syncStatusProvider = Provider<SyncStatus>((ref) {
+final pendingSyncProvider = Provider<PendingSync>((ref) {
   final queue = ref.watch(logQueueProvider);
   final session = ref.watch(
     liveSessionProvider.select((s) => (s.pending, s.syncing)),
   );
-  return SyncStatus(
+  return PendingSync(
     online: ref.watch(onlineProvider),
     logs: queue.items.length,
     workoutChanges: session.$1,

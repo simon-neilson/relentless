@@ -38,8 +38,8 @@ class _SyncPillState extends ConsumerState<SyncPill> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final status = ref.watch(syncStatusProvider);
-    ref.listen(syncStatusProvider.select((s) => s.waiting), (was, now) {
+    final status = ref.watch(pendingSyncProvider);
+    ref.listen(pendingSyncProvider.select((s) => s.waiting), (was, now) {
       if ((was ?? 0) > 0 && now == 0) {
         setState(() => _justSynced = true);
         _hide?.cancel();
@@ -74,7 +74,7 @@ class _SyncPillState extends ConsumerState<SyncPill> {
 
   Widget _pill(
     AppLocalizations l10n,
-    SyncStatus status, {
+    PendingSync status, {
     required bool synced,
     required bool sending,
     required String label,
@@ -146,7 +146,7 @@ class _SyncSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final status = ref.watch(syncStatusProvider);
+    final status = ref.watch(pendingSyncProvider);
     final queue = ref.watch(logQueueProvider);
     final now = ref.read(clockProvider)();
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
