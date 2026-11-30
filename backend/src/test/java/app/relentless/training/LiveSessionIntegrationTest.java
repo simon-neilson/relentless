@@ -106,8 +106,72 @@ class LiveSessionIntegrationTest extends IntegrationTest {
                                 + set.get("reps").intValue())
                         .toList())
                 .containsExactly("40 × 11", "40 × 7", "35 × 6", "30 × 8");
-        // 40 × 11 topped the 6–10 range, so the first set goes up a step.
-        assertThat(suggested(incline.get("sets").get(0))).isEqualTo("42.50 × 6");
+        // 40 × 11 topped the 6–10 range, so the first set goes up a step. The incline's weight has
+        // moved by 5 kg again and again (40 → 35 → 40), so its learned step is 5, not the 2.5 set
+        // on the exercise (FR-TRN-27).
+        assertThat(incline.get("weightStep").decimalValue()).isEqualByComparingTo("5");
+        assertThat(incline.get("weightStepLearned").booleanValue()).isTrue();
+        assertThat(suggested(incline.get("sets").get(0))).isEqualTo("45.00 × 6");
+        // The bench has never repeated a jump, so it keeps its own 10 kg step.
+        assertThat(bench.get("weightStep").decimalValue()).isEqualByComparingTo("10");
+        assertThat(bench.get("weightStepLearned").booleanValue()).isFalse();
+    }
+
+    @Test
+    void stepsSetsAndRestsAreLearnedFromTheExerciseAcrossBlocks() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String oldPush = pushTemplate(f.createBlock("Block 4"));
+        SessionLog log = new SessionLog(f);
+        // A machine with a 7 kg stack step. Week 1: four sets. Week 2: five, with rests set per set.
+        JsonNode week1 = log.start(oldPush, 1, now.minus(Duration.ofDays(14)));
+        week1 = log.set(week1, 0, 1, s("59", 10), Map.of("restSecondsActual", 120));
+        week1 = log.set(week1, 0, 2, s("66", 8), Map.of("restSecondsActual", 120));
+        week1 = log.set(week1, 0, 3, s("66", 8));
+        week1 = log.set(week1, 0, 4, s("73", 6));
+        log.finish(week1, now.minus(Duration.ofDays(14)).plus(Duration.ofMinutes(50)));
+        JsonNode week2 = log.start(oldPush, 2, now.minus(Duration.ofDays(7)));
+        week2 = log.set(week2, 0, 1, s("66", 10), Map.of("restSecondsActual", 150));
+        week2 = log.set(week2, 0, 2, s("73", 8));
+        week2 = log.set(week2, 0, 3, s("73", 8), Map.of("restSecondsActual", 180));
+        week2 = log.set(week2, 0, 4, s("80", 6));
+        week2 = log.set(week2, 0, 5, s("80", 6), Map.of("restSecondsActual", 240));
+        log.finish(week2, now.minus(Duration.ofDays(7)).plus(Duration.ofMinutes(50)));
+
+        // A new block: its Push plans 4 bench sets, but the bench starts where it left off.
+        String newPush = pushTemplate(f.createBlock("Block 5"));
+        JsonNode live = log.start(newPush, 1, now.minus(Duration.ofMinutes(5)));
+        JsonNode bench = live.get("exercises").get(0);
+        assertThat(bench.get("plannedSets").intValue()).isEqualTo(5);
+        assertThat(bench.get("sets")).hasSize(5);
+        assertThat(bench.get("weightStep").decimalValue()).isEqualByComparingTo("7");
+        assertThat(bench.get("weightStepLearned").booleanValue()).isTrue();
+        // 66 × 10 topped the range: one learned step up.
+        assertThat(suggested(bench.get("sets").get(0))).isEqualTo("73.00 × 6");
+        // Each set's rest is the last one used after that set; set 2 never had one in week 2, so
+        // it's week 1's. Set 4 takes set 3's.
+        assertThat(bench.get("sets").valueStream().map(r -> r.get("restSeconds").intValue()))
+                .containsExactly(150, 120, 180, 180, 240);
+        // An exercise never done keeps the template's sets, the exercise's step and its rest.
+        JsonNode incline = live.get("exercises").get(1);
+        assertThat(incline.get("plannedSets").intValue()).isEqualTo(4);
+        assertThat(incline.get("weightStepLearned").booleanValue()).isFalse();
+        assertThat(incline.get("sets").get(0).get("restSeconds").intValue()).isEqualTo(90);
+        assertThat(live.get("setsPlanned").intValue()).isEqualTo(19);
+
+        // A set's rest is logged with it, and changed when its timer is.
+        live = log.set(live, 0, 1, s("73", 7), Map.of("restSecondsActual", 135));
+        assertThat(live.get("exercises")
+                        .get(0)
+                        .get("sets")
+                        .get(0)
+                        .get("restSeconds")
+                        .intValue())
+                .isEqualTo(135);
+        String setId = live.get("exercises").get(0).get("sets").get(0).get("id").stringValue();
+        live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("restSecondsActual", 165)));
+        JsonNode done = live.get("exercises").get(0).get("sets").get(0);
+        assertThat(done.get("restSeconds").intValue()).isEqualTo(165);
+        assertThat(done.get("loadEntered").decimalValue()).isEqualByComparingTo("73");
     }
 
     @Test

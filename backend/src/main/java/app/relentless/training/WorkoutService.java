@@ -48,6 +48,7 @@ public class WorkoutService {
     private final ExerciseService exercises;
     private final BlockService blocks;
     private final TrainingHistory history;
+    private final LearnedDefaults learned;
     private final UserCalendar calendar;
     private final List<Progression> progressions;
     private final Bodyweights bodyweights;
@@ -69,6 +70,7 @@ public class WorkoutService {
             ExerciseService exercises,
             BlockService blocks,
             TrainingHistory history,
+            LearnedDefaults learned,
             UserCalendar calendar,
             List<Progression> progressions,
             Bodyweights bodyweights,
@@ -88,6 +90,7 @@ public class WorkoutService {
         this.exercises = exercises;
         this.blocks = blocks;
         this.history = history;
+        this.learned = learned;
         this.calendar = calendar;
         this.progressions = progressions;
         this.bodyweights = bodyweights;
@@ -144,6 +147,13 @@ public class WorkoutService {
         }
         SessionTemplate template = cursor.template();
         Optional<WorkoutSession> previous = history.previousSame(userId, template.getName(), clock.instant(), null);
+        Map<UUID, LearnedDefaults.Learned> learnt = learn(
+                userId,
+                template.getExercises().stream()
+                        .map(TemplateExercise::getExerciseId)
+                        .collect(Collectors.toSet()),
+                clock.instant(),
+                null);
         return new WorkoutApi.NextSession(
                 block.getId(),
                 block.getName(),
@@ -153,7 +163,7 @@ public class WorkoutService {
                 template.getName(),
                 template.getExercises().size(),
                 template.getExercises().stream()
-                        .mapToInt(TemplateExercise::getSets)
+                        .mapToInt(t -> plannedSets(t.getSets(), learnt.get(t.getExerciseId())))
                         .sum(),
                 previous.map(WorkoutSession::getVolume).map(TrainingMaths::kg).orElse(null),
                 previous.map(WorkoutSession::getId).orElse(null),
@@ -251,6 +261,7 @@ public class WorkoutService {
                     template.getExercises().stream()
                             .map(TemplateExercise::getExerciseId)
                             .toList());
+            Map<UUID, LearnedDefaults.Learned> learnt = learn(userId, library.keySet(), startedAt, id);
             List<UUID> ids = request.exerciseIds();
             if (ids != null && ids.size() != template.getExercises().size()) {
                 throw problem(
@@ -271,7 +282,7 @@ public class WorkoutService {
                         t.getOrd(),
                         t.getExerciseId(),
                         t.getId(),
-                        t.getSets(),
+                        plannedSets(t.getSets(), learnt.get(t.getExerciseId())),
                         t.getRepMin(),
                         t.getRepMax(),
                         rest,
@@ -560,7 +571,7 @@ public class WorkoutService {
                 request.reps() == null ? set.getReps() : request.reps(),
                 request.rpe() == null ? set.getRpe() : request.rpe(),
                 set.getCompletedAt(),
-                set.getRestSecondsActual(),
+                request.restSecondsActual() == null ? set.getRestSecondsActual() : request.restSecondsActual(),
                 request.notes() == null ? set.getNotes() : request.notes().strip());
         sets.saveAndFlush(set);
         if (session.isFinished()) {
@@ -610,7 +621,12 @@ public class WorkoutService {
                 0,
                 exercise.getId(),
                 null,
-                request.sets() == null ? 3 : request.sets(),
+                request.sets() != null
+                        ? request.sets()
+                        : plannedSets(
+                                3,
+                                learn(userId, Set.of(exercise.getId()), session.getStartedAt(), session.getId())
+                                        .get(exercise.getId())),
                 repMin,
                 repMax,
                 request.restSeconds() == null ? exercise.getDefaultRestSeconds() : request.restSeconds(),
@@ -926,6 +942,7 @@ public class WorkoutService {
                         .toList())
                 .stream()
                 .collect(Collectors.toMap(TemplateExercise::getId, t -> t));
+        Map<UUID, LearnedDefaults.Learned> learnt = learn(userId, exerciseIds, session.getStartedAt(), session.getId());
         Progression progression = progression(userId);
         int dropReps = settings.value(userId, "training.dropRepsThreshold").intValue();
         int fatigue = settings.value(userId, "training.fatigueRepDrop").intValue();
@@ -943,6 +960,8 @@ public class WorkoutService {
                     && previous != null
                     && Objects.equals(occurrence.session().getId(), previous.getId());
             List<SetEntry> lastWorking = occurrence == null ? List.of() : occurrence.working();
+            LearnedDefaults.Learned known = learnt.getOrDefault(we.getExerciseId(), LearnedDefaults.Learned.NONE);
+            BigDecimal step = known.step() != null ? known.step() : exercise.getWeightStep();
             List<SetEntry> mine = logged.stream()
                     .filter(s -> s.getWorkoutExerciseId().equals(we.getId()))
                     .toList();
@@ -975,7 +994,7 @@ public class WorkoutService {
                             basis == null ? null : new Progression.Done(basis.getLoadEntered(), basis.getReps()),
                             earlier,
                             earlierSuggested,
-                            exercise.getWeightStep(),
+                            step,
                             we.getRepMin(),
                             we.getRepMax(),
                             template == null ? null : template.getStartLoad(),
@@ -1012,6 +1031,9 @@ public class WorkoutService {
                         s == null ? null : s.getRpe(),
                         s == null ? "" : s.getNotes(),
                         s == null ? null : s.getCompletedAt(),
+                        s != null && s.getRestSecondsActual() != null
+                                ? s.getRestSecondsActual()
+                                : restAfter(known, n, we.getRestSeconds()),
                         counterpart == null ? null : lastSet(working, counterpart),
                         change,
                         suggestion == null
@@ -1037,7 +1059,8 @@ public class WorkoutService {
                     exercise.getEquipment(),
                     exercise.getWeightRule(),
                     exercise.getBaseLoad(),
-                    exercise.getWeightStep(),
+                    TrainingMaths.kg(step),
+                    known.step() != null,
                     exercise.getMuscles().stream()
                             .filter(m -> m.role() == MuscleRole.PRIMARY)
                             .map(m -> lookup.muscle(m.muscleId())
@@ -1088,6 +1111,27 @@ public class WorkoutService {
                 setsPlanned,
                 cards,
                 session.isFinished() ? summary(userId, session, cards, previousVolume, volume, library) : null);
+    }
+
+    /** Each exercise's learned step, sets and rests (FR-TRN-27), from sessions before this one. */
+    private Map<UUID, LearnedDefaults.Learned> learn(UUID userId, Set<UUID> exerciseIds, Instant before, UUID exclude) {
+        return learned.learn(
+                userId,
+                exerciseIds,
+                before,
+                exclude,
+                settings.value(userId, "training.learnStepMinSeen").intValue());
+    }
+
+    /** As many sets as last time (FR-TRN-27); the planned number only for an exercise never done. */
+    static int plannedSets(int planned, LearnedDefaults.Learned known) {
+        return known == null || known.sets() == null ? planned : Math.max(1, Math.min(12, known.sets()));
+    }
+
+    /** The rest after a set: what you used after that set last time, else the exercise's (FR-TRN-27). */
+    static int restAfter(LearnedDefaults.Learned known, int setNo, int planned) {
+        Integer rest = known == null ? null : known.restAfter(setNo);
+        return rest == null ? planned : rest;
     }
 
     private WorkoutApi.Summary summary(

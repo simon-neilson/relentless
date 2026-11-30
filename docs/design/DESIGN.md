@@ -38,7 +38,10 @@
 |---|---|---|
 | `text.primary` | `#F3F6FF` | about 17:1 |
 | `text.muted` | `#A3AFCC` | about 8.5:1 |
+| `text.target` | `#C3A6FF` | about 9:1 |
 | `text.onGradient` | `#061233` | Text and icons on gradient fills |
+
+`text.target` is only for a target: the weight and reps planned for a set you haven't done yet, wherever they show (set rows, the current set's line and its steppers until you touch them). Logged figures are `text.primary`, last time's are `text.muted`, so the three never look alike. A target also keeps its word ("target") beside it, so colour isn't the only signal.
 
 ### Brand gradient
 
@@ -220,6 +223,13 @@ After M1, these screens were built in this style alongside their milestones (M3 
   - A `GradientButton`, **Save N days**, pinned to the bottom. Saving closes the sheet with the usual Undo toast.
 - **The entries.** Each saved entry reads "Backfilled estimate" and carries the Reconstructed provenance badge (a history icon in `status.warning`), like other reconstructed entries. Saving shows a card in the Log chat, "Backfilled Fri 20 Nov to Thu 26 Nov", like a tap log, and the day's history names the change "Backfilled estimate". Its entry sheet lists the working as the assumptions, and Edit and Delete work as for any entry.
 
+### Live session: targets and rest per set (FR-TRN-09, FR-TRN-27)
+
+- A set not done yet shows its target ("68.2 × 7  target") in `text.target`. Once logged, the figures turn `text.primary` on the faint gradient fill; last week's column stays `text.muted`.
+- The current set's line reads "Now · target 78.2 × 6" in `text.target`, and its weight and reps steppers show their numbers in `text.target` until touched, then `text.primary`.
+- Under the set-kind chips, a row "Rest after this set": a `timer` icon and the label muted, then − (15 s), the time ("2:00", Body S 600) and + (15 s), each button a 48 px icon button. The rest timer starts from this time.
+- The exercise card's subtitle drops the rest ("Chest · Triceps · 6–10 reps"), since rest is per set.
+- The − and + weight buttons move by the learned step; their labels say it ("Increase weight by 7 kg"). Nothing else marks a learned step.
 
 ---
 

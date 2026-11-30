@@ -69,6 +69,10 @@ public final class WorkoutApi {
      * One exercise card.
      *
      * @param id this session's entry for the exercise (not the library exercise)
+     * @param weightStep what the − and + buttons move by: learned from your sets when {@code
+     *     weightStepLearned}, otherwise the exercise's own step (FR-TRN-27)
+     * @param restSeconds the exercise's planned rest, for sets with nothing learned
+     * @param plannedSets how many sets: as many as last time, or the template's the first time
      * @param muscles the primary muscles' names, for the card's subtitle
      * @param swapped a different exercise from the template's, for this session only
      * @param unplanned added during the session
@@ -86,6 +90,7 @@ public final class WorkoutApi {
             WeightRule weightRule,
             @Schema(nullable = true) BigDecimal baseLoad,
             BigDecimal weightStep,
+            boolean weightStepLearned,
             List<String> muscles,
             int repMin,
             int repMax,
@@ -108,6 +113,8 @@ public final class WorkoutApi {
      * One set row.
      *
      * @param id null while the set is still to do
+     * @param restSeconds the rest after this set: as recorded once done, otherwise the rest after the
+     *     same set last time, else the exercise's (FR-TRN-27)
      * @param last the same set last time ("98.2 × 7"); null if there wasn't one
      * @param volumeChange today's volume for the set minus last time's; null until done or with no
      *     counterpart
@@ -125,6 +132,7 @@ public final class WorkoutApi {
             @Schema(nullable = true) BigDecimal rpe,
             String notes,
             @Schema(nullable = true) Instant completedAt,
+            int restSeconds,
             @Schema(nullable = true) LastSet last,
             @Schema(nullable = true) BigDecimal volumeChange,
             @Schema(nullable = true) SuggestionView suggestion) {}
@@ -265,6 +273,7 @@ public final class WorkoutApi {
      * @param bodyweightKg for bodyweight-based rules, when the app knows it; otherwise the day's
      *     weigh-in or trend weight is used
      * @param completedAt leave out for now
+     * @param restSecondsActual the rest after this set, as its timer was set (FR-TRN-27)
      */
     public record LogSetRequest(
             UUID id,
@@ -279,13 +288,18 @@ public final class WorkoutApi {
             @Min(0) @Max(3600) Integer restSecondsActual,
             @DecimalMin("20") @DecimalMax("400") BigDecimal bodyweightKg) {}
 
-    /** Changes the fields that are present. */
+    /**
+     * Changes the fields that are present.
+     *
+     * @param restSecondsActual the rest after this set, when its timer is changed (FR-TRN-27)
+     */
     public record UpdateSetRequest(
             SetKind kind,
             @DecimalMin("0") @DecimalMax("9999") BigDecimal loadEntered,
             @Min(0) @Max(200) Integer reps,
             @DecimalMin("1") @DecimalMax("10") BigDecimal rpe,
             @Size(max = 300) String notes,
+            @Min(0) @Max(3600) Integer restSecondsActual,
             @DecimalMin("20") @DecimalMax("400") BigDecimal bodyweightKg) {}
 
     /**
