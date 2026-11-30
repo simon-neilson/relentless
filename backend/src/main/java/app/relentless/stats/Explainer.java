@@ -344,9 +344,13 @@ public class Explainer {
 
     /** How the combined active burn was made up, for the balance's working (§5.4). */
     static java.util.Optional<String> activeNote(DayInput input, EngineParams p) {
-        if (input == null
-                || input.activeOverridden()
-                || p.activeKcalSource() != app.relentless.engine.ActiveKcalSource.COMBINED) {
+        if (input == null || input.activeOverridden()) {
+            return java.util.Optional.empty();
+        }
+        if (p.activeKcalSource() == app.relentless.engine.ActiveKcalSource.HIGHEST) {
+            return highestNote(input);
+        }
+        if (p.activeKcalSource() != app.relentless.engine.ActiveKcalSource.COMBINED) {
             return java.util.Optional.empty();
         }
         List<String> parts = new ArrayList<>();
@@ -371,6 +375,26 @@ public class Explainer {
             return java.util.Optional.empty();
         }
         return java.util.Optional.of("Active burn is " + String.join(", plus ", parts) + ".");
+    }
+
+    /** The highest of the day's figures, named, for the balance's working (§5.4). */
+    private static java.util.Optional<String> highestNote(DayInput input) {
+        List<String> parts = new ArrayList<>();
+        if (input.deviceActiveKcal() != null) {
+            parts.add("your device's " + Fmt.kcal(input.deviceActiveKcal()) + " kcal");
+        }
+        if (input.stepsKcal() != null) {
+            parts.add("your steps' " + Fmt.kcal(input.stepsKcal()) + " kcal");
+        }
+        if (input.loggedActiveKcal() != null) {
+            parts.add(Fmt.kcal(input.loggedActiveKcal()) + " kcal from logged activities");
+        }
+        if (parts.size() < 2) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(
+                "Active burn is the highest of " + String.join(", ", parts.subList(0, parts.size() - 1)) + " and "
+                        + parts.getLast() + ", without adding them up.");
     }
 
     private Explanation smoothed(Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {

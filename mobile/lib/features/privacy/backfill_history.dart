@@ -192,11 +192,12 @@ class _BackfillHistoryReviewState extends ConsumerState<BackfillHistoryReview> {
           },
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(
+          // The sheet runs under the phone's navigation bar, so the button clears it.
+          padding: EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             0,
             TokenLayout.screenPaddingX,
-            TokenSpace.s16,
+            TokenSpace.s16 + MediaQuery.paddingOf(context).bottom,
           ),
           child: GradientButton(
             label: l10n.backfillSave(days),

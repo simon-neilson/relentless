@@ -104,13 +104,31 @@ class EnergyModelTest {
         EngineInputs inputs =
                 new EngineInputs(List.of(phoneOnly, watch, lowDevice, overridden), List.of(), BodyProfile.UNKNOWN);
 
-        Timeline combined = model.run(inputs, params, day(3));
-
-        assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.COMBINED);
+        Timeline combined = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "combined")), day(3));
         assertThat(combined.on(day(0)).activeKcal()).isEqualTo(700);
         assertThat(combined.on(day(1)).activeKcal()).isEqualTo(720);
         assertThat(combined.on(day(2)).activeKcal()).isEqualTo(400);
         assertThat(combined.on(day(3)).activeKcal()).isEqualTo(500);
+    }
+
+    @Test
+    void highestTakesTheLargestFigureWithoutAddingThemUp() {
+        // Made-up figures: the same days as combined, and the default.
+        DayInput phoneOnly =
+                new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 300.0, 400.0, 300.0, false);
+        DayInput watch =
+                new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 650.0, 320.0, 400.0, 70.0, false);
+        // A long gym session the coach put above everything the watch and steps say.
+        DayInput bigSession =
+                new DayInput(day(2), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 300.0, 700.0, 400.0, 500.0, false);
+        EngineInputs inputs = new EngineInputs(List.of(phoneOnly, watch, bigSession), List.of(), BodyProfile.UNKNOWN);
+
+        Timeline highest = model.run(inputs, params, day(2));
+
+        assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.HIGHEST);
+        assertThat(highest.on(day(0)).activeKcal()).isEqualTo(400);
+        assertThat(highest.on(day(1)).activeKcal()).isEqualTo(650);
+        assertThat(highest.on(day(2)).activeKcal()).isEqualTo(700);
     }
 
     @Test
