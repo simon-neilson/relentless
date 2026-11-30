@@ -352,9 +352,16 @@ settings:
 
   - key: activity.activeKcalSource
     type: choice
-    default: deviceWhenAvailable
-    choices: [device, logged, deviceWhenAvailable]
-    description: Active-calorie source for the energy model
+    default: combined
+    choices: [device, logged, deviceWhenAvailable, combined]
+    description: Active-calorie source for the energy model; combined counts every burn once (the larger of the device and your steps, plus logged sessions)
+
+  - key: activity.kcalPerStepPerKg
+    type: decimal
+    default: 0.0005
+    min: 0
+    max: 0.002
+    description: Active kcal a step burns per kg of bodyweight, for turning steps into calories
 
   - key: voice.autoSend
     type: boolean

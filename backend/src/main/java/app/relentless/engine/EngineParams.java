@@ -29,7 +29,8 @@ public record EngineParams(
         double bmrBandLow,
         double bmrBandHigh,
         int energySmoothingDays,
-        ActiveKcalSource activeKcalSource) {
+        ActiveKcalSource activeKcalSource,
+        double kcalPerStepPerKg) {
 
     /** The settings that make up a parameter set, in the order they're shown and hashed. */
     public static final List<String> KEYS = List.of(
@@ -49,7 +50,8 @@ public record EngineParams(
             "bmr.bandLow",
             "bmr.bandHigh",
             "energy.smoothingDays",
-            "activity.activeKcalSource");
+            "activity.activeKcalSource",
+            "activity.kcalPerStepPerKg");
 
     public EngineParams {
         if (trendWindowDays < 1 || bmrWindowDays < 1 || energySmoothingDays < 1) {
@@ -88,7 +90,8 @@ public record EngineParams(
                 number(values, "bmr.bandLow"),
                 number(values, "bmr.bandHigh"),
                 integer(values, "energy.smoothingDays"),
-                ActiveKcalSource.fromSetting(text(values, "activity.activeKcalSource")));
+                ActiveKcalSource.fromSetting(text(values, "activity.activeKcalSource")),
+                number(values, "activity.kcalPerStepPerKg"));
     }
 
     /** The parameters as setting values, keyed and ordered as in {@link #KEYS}. */
@@ -111,6 +114,7 @@ public record EngineParams(
         map.put("bmr.bandHigh", bmrBandHigh);
         map.put("energy.smoothingDays", energySmoothingDays);
         map.put("activity.activeKcalSource", activeKcalSource.setting());
+        map.put("activity.kcalPerStepPerKg", kcalPerStepPerKg);
         return Collections.unmodifiableMap(map);
     }
 

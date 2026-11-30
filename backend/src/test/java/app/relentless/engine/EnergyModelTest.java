@@ -72,7 +72,8 @@ class EnergyModelTest {
         DayInput loggedOnly = new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 450.0);
         EngineInputs inputs = new EngineInputs(List.of(both, loggedOnly), List.of(), BodyProfile.UNKNOWN);
 
-        Timeline whenAvailable = model.run(inputs, params, day(1));
+        Timeline whenAvailable =
+                model.run(inputs, params.with(Map.of("activity.activeKcalSource", "deviceWhenAvailable")), day(1));
         assertThat(whenAvailable.on(day(0)).activeKcal()).isEqualTo(600);
         assertThat(whenAvailable.on(day(1)).activeKcal()).isEqualTo(450);
 
@@ -82,6 +83,34 @@ class EnergyModelTest {
 
         Timeline logged = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "logged")), day(1));
         assertThat(logged.on(day(0)).activeKcal()).isEqualTo(450);
+    }
+
+    @Test
+    void combinedCountsStepsWorkoutsAndTheDeviceOnceEach() {
+        // Made-up figures. A phone-only day: the device has no active kcal, only 10,000 steps
+        // (400 kcal at 80 kg), and a gym session the coach put at 300 kcal.
+        DayInput phoneOnly =
+                new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 300.0, 400.0, 300.0, false);
+        // A watch day: the device's 650 kcal beat the steps' 400, and hold the watch's 250 kcal for
+        // the gym session the coach put at 320, so the session adds 70.
+        DayInput watch =
+                new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 650.0, 320.0, 400.0, 70.0, false);
+        // The device's figure is low (it shares total calories close to basal), so the steps win.
+        DayInput lowDevice =
+                new DayInput(day(2), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 40.0, null, 400.0, null, false);
+        // An override is the figure, whatever else there is.
+        DayInput overridden =
+                new DayInput(day(3), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 500.0, 500.0, 400.0, 500.0, true);
+        EngineInputs inputs =
+                new EngineInputs(List.of(phoneOnly, watch, lowDevice, overridden), List.of(), BodyProfile.UNKNOWN);
+
+        Timeline combined = model.run(inputs, params, day(3));
+
+        assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.COMBINED);
+        assertThat(combined.on(day(0)).activeKcal()).isEqualTo(700);
+        assertThat(combined.on(day(1)).activeKcal()).isEqualTo(720);
+        assertThat(combined.on(day(2)).activeKcal()).isEqualTo(400);
+        assertThat(combined.on(day(3)).activeKcal()).isEqualTo(500);
     }
 
     @Test

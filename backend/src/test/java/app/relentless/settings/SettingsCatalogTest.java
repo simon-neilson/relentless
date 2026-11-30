@@ -61,6 +61,7 @@ class SettingsCatalogTest {
                         "sync.hrRawRetentionDays",
                         "sync.measurementMergeMinutes",
                         "activity.activeKcalSource",
+                        "activity.kcalPerStepPerKg",
                         "ai.skipExactRepeats",
                         "voice.autoSend",
                         "voice.pauseMs");
