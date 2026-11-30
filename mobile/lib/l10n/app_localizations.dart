@@ -8934,6 +8934,42 @@ abstract class AppLocalizations {
   /// **'No AI use this month yet.'**
   String get usageNone;
 
+  /// No description provided for @usageSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved by reusing estimates'**
+  String get usageSavedTitle;
+
+  /// No description provided for @usageSavedFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get usageSavedFood;
+
+  /// No description provided for @usageSavedBurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym session burns'**
+  String get usageSavedBurns;
+
+  /// No description provided for @usageSavedAud.
+  ///
+  /// In en, this message translates to:
+  /// **'A\${amount} saved'**
+  String usageSavedAud(String amount);
+
+  /// No description provided for @usageSavedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{hits} reused · {misses} new · {rate}% reused · {tokens} tokens saved'**
+  String usageSavedLine(int hits, int misses, int rate, String tokens);
+
+  /// No description provided for @usageSavedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reused means scaled from an earlier estimate instead of asking the AI again. Each reuse counts as one average call saved.'**
+  String get usageSavedNote;
+
   /// No description provided for @usageTotal.
   ///
   /// In en, this message translates to:

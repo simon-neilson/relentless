@@ -961,7 +961,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - It lists the available models with their prices (used by the usage ledger) and capabilities (images, effort levels).
   - It's a versioned config file, checked against Anthropic's Models API at start-up.
   - Adding a new model is a config change, not a code change.
-- **FR-AI-05** (Must) For each task, the usage screen shows calls, average latency, cost, how often requests escalated and how often estimates were reused, to guide tuning.
+- **FR-AI-05** (Must) For each task, the usage screen shows calls, average latency, cost, how often requests escalated and how often estimates were reused, to guide tuning. It also shows what reusing estimates saved: for food and for gym session burns, the hits (estimates reused), the misses (new AI estimates), the hit rate, and the tokens and A$ saved, taking each hit to save one average call of that task.
 - **FR-AI-06** (Should) Before you switch a task's model, the eval runner (§6.9) can compare candidate models on that task's test cases for quality, latency and cost.
 
 ### 6.3 Prompt assembly and caching

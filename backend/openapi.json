@@ -1248,6 +1248,33 @@
         },
         "type": "object"
       },
+      "CacheSaving": {
+        "properties": {
+          "hitRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "hits": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "misses": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "savedAud": {
+            "type": "number"
+          },
+          "task": {
+            "type": "string"
+          },
+          "tokensSaved": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CatalogExerciseItem": {
         "properties": {
           "aliases": {
@@ -10547,6 +10574,12 @@
         "properties": {
           "budget": {
             "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "cache": {
+            "items": {
+              "$ref": "#/components/schemas/CacheSaving"
+            },
+            "type": "array"
           },
           "month": {
             "type": "string"

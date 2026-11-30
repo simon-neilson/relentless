@@ -73,6 +73,10 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
                 ),
                 const SizedBox(height: TokenLayout.cardGap),
                 _TasksCard(usage: value),
+                if (value.cache?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: TokenLayout.cardGap),
+                  _SavingsCard(savings: value.cache!),
+                ],
               ],
               AsyncError(:final error) => [
                 ErrorMessage(ApiProblem.from(error).message(l10n)),
@@ -301,6 +305,71 @@ class _TasksCard extends StatelessWidget {
     _ => taskLabel(l10n, task),
   };
 }
+
+/// What reusing earlier estimates saved this month (FR-AI-05, FR-FOOD-09).
+class _SavingsCard extends StatelessWidget {
+  const _SavingsCard({required this.savings});
+
+  final List<CacheSaving> savings;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionLabel(l10n.usageSavedTitle),
+          const SizedBox(height: TokenSpace.s8),
+          for (final saving in savings)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(switch (saving.task) {
+                          'nutritionist' => l10n.usageSavedFood,
+                          'session_burn' => l10n.usageSavedBurns,
+                          final task => taskLabel(l10n, task ?? ''),
+                        }, style: TokenText.body),
+                      ),
+                      Text(
+                        l10n.usageSavedAud(_aud(saving.savedAud)),
+                        style: TokenText.body,
+                      ),
+                    ],
+                  ),
+                  Text(
+                    l10n.usageSavedLine(
+                      saving.hits ?? 0,
+                      saving.misses ?? 0,
+                      ((saving.hitRate ?? 0) * 100).round(),
+                      _tokens(saving.tokensSaved ?? 0),
+                    ),
+                    style: TokenText.bodyS.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            l10n.usageSavedNote,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tokens in thousands once there are a thousand or more: 290k.
+String _tokens(int tokens) =>
+    tokens < 1000 ? '$tokens' : '${(tokens / 1000).round()}k';
 
 String _aud(num? value) => (value ?? 0).toStringAsFixed(2);
 

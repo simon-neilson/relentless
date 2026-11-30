@@ -2,6 +2,7 @@ package app.relentless.coach.usage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
@@ -10,6 +11,7 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Map;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -130,6 +132,68 @@ class UsageIntegrationTest extends IntegrationTest {
                 .isEqualByComparingTo(briefing.get("costAud")
                         .decimalValue()
                         .add(tasks.get(1).get("costAud").decimalValue()));
+    }
+
+    @Test
+    void reusedEstimatesShowAsCacheHitsWithWhatTheySaved() {
+        TestUser user = api.registerUser();
+        // Food: two AI estimates by the nutritionist, and one food reused on a logging call.
+        record(user, "nutritionist", new TokenUsage(1_000, 1_000, 0, 0));
+        record(user, "nutritionist", new TokenUsage(3_000, 1_000, 0, 0));
+        ledger.record(
+                user.id(),
+                new UsageRecord(
+                        "assistant",
+                        OPUS,
+                        new TokenUsage(500, 100, 0, 0),
+                        Duration.ofMillis(800),
+                        false,
+                        true,
+                        UsageOutcome.OK,
+                        Instant.now()));
+        // Burns: one estimated by the AI, two scaled from it.
+        record(user, "session_burn", new TokenUsage(2_000, 1_000, 0, 0));
+        for (int i = 0; i < 2; i++) {
+            ownerJdbc()
+                    .update(
+                            "insert into estimate_reuse (id, user_id, task, at) values (gen_random_uuid(), ?, ?, now())",
+                            user.id(),
+                            "session_burn");
+        }
+
+        JsonNode cache = api.body(api.get(USAGE, user.accessToken())).get("cache");
+
+        assertThat(cache.findValuesAsString("task")).containsExactly("nutritionist", "session_burn");
+        JsonNode food = cache.get(0);
+        assertThat(food.get("hits").longValue()).isEqualTo(1);
+        assertThat(food.get("misses").longValue()).isEqualTo(2);
+        assertThat(food.get("hitRate").doubleValue()).isEqualTo(0.333);
+        assertThat(food.get("tokensSaved").longValue()).isEqualTo(3_000);
+        JsonNode burns = cache.get(1);
+        assertThat(burns.get("hits").longValue()).isEqualTo(2);
+        assertThat(burns.get("misses").longValue()).isEqualTo(1);
+        assertThat(burns.get("tokensSaved").longValue()).isEqualTo(6_000);
+        // Each hit saves one average call: two burns reused save twice the one burn call's cost.
+        java.math.BigDecimal burnCall = StreamSupport.stream(
+                        api.body(api.get(USAGE, user.accessToken()))
+                                .get("tasks")
+                                .spliterator(),
+                        false)
+                .filter(t -> t.get("task").stringValue().equals("session_burn"))
+                .findFirst()
+                .orElseThrow()
+                .get("costAud")
+                .decimalValue();
+        assertThat(burns.get("savedAud").decimalValue())
+                .isCloseTo(burnCall.multiply(java.math.BigDecimal.TWO), within(new java.math.BigDecimal("0.01")));
+    }
+
+    @Test
+    void noCacheRowsBeforeAnythingCouldBeReused() {
+        TestUser user = api.registerUser();
+        record(user, "briefing", new TokenUsage(1_000, 1_000, 0, 0));
+
+        assertThat(api.body(api.get(USAGE, user.accessToken())).get("cache")).isEmpty();
     }
 
     @Test

@@ -5348,6 +5348,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageNone => 'No AI use this month yet.';
 
   @override
+  String get usageSavedTitle => 'Saved by reusing estimates';
+
+  @override
+  String get usageSavedFood => 'Food';
+
+  @override
+  String get usageSavedBurns => 'Gym session burns';
+
+  @override
+  String usageSavedAud(String amount) {
+    return 'A\$$amount saved';
+  }
+
+  @override
+  String usageSavedLine(int hits, int misses, int rate, String tokens) {
+    return '$hits reused · $misses new · $rate% reused · $tokens tokens saved';
+  }
+
+  @override
+  String get usageSavedNote =>
+      'Reused means scaled from an earlier estimate instead of asking the AI again. Each reuse counts as one average call saved.';
+
+  @override
   String get usageTotal => 'Total';
 
   @override

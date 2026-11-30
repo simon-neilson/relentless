@@ -332,6 +332,8 @@ public class SessionBurns {
                     + DAY.format(earlier.getOccurredOn()) + " (" + earlier.getCoachKcal() + " kcal at "
                     + kg(was.volume()) + " kg) by this session's volume of " + kg(made.volume()) + " kg.";
             workouts.saveCoachBurn(userId, sessionId, kcal, basis(basis), made, earlier.getId());
+            // Counted as a call saved, for the usage screen's cache figures (FR-AI-05).
+            ledger.recordReuse(userId, TASK);
             return true;
         }
         return false;
