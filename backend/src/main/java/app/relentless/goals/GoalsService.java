@@ -160,6 +160,7 @@ public class GoalsService {
 
         return new GoalProgress(
                 t.id(),
+                t.sectionId(),
                 t.name(),
                 habit ? GoalKind.HABIT : GoalKind.MEASURED,
                 metric,
@@ -178,7 +179,7 @@ public class GoalsService {
                 j.to(),
                 round(j.expected()),
                 round(j.start()),
-                t.cadence() == TargetCadence.BY_DATE ? startedOn : null,
+                j.start() != null ? startedOn : null,
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
                 round(j.neededPerWeek()),
                 habit ? values.containsKey(date) : null,

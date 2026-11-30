@@ -6981,4 +6981,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String editTodayCovers(String name) {
     return 'Shows your goal: $name';
   }
+
+  @override
+  String trendsGoalsHitDays(int count, int total) {
+    return '$count of $total days on track';
+  }
+
+  @override
+  String trendsGoalsHitWeeks(int count, int total) {
+    return '$count of $total weeks on track';
+  }
+
+  @override
+  String trendsGoalsHitPeriods(int count, int total) {
+    return '$count of $total on track';
+  }
+
+  @override
+  String trendsGoalsStreak(int count) {
+    return '$count-day streak';
+  }
+
+  @override
+  String trendsGoalsA11y(String name, String status, String hits) {
+    return '$name: $status. $hits';
+  }
+
+  @override
+  String get goalEdit => 'Edit goal';
+
+  @override
+  String get goalsEdit => 'Edit your goals';
 }

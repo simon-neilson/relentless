@@ -20,6 +20,7 @@ import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import 'body_energy_chart.dart';
+import 'goals_section.dart';
 import 'trends_data.dart';
 
 /// Trends (SPEC §7.4, FR-TRD-02 to FR-TRD-05): the body and energy chart first,
@@ -60,6 +61,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
           // While a chart reloads, such as after a sync, the last one stays.
           ...switch (chart) {
             AsyncValue(:final value?) => [
+              if (GoalsSection.goalsOf(ref) != null) const GoalsSection(),
               _ChartCard(
                 chart: value,
                 lines: _lines,

@@ -36,7 +36,7 @@ class CoachConfigFilesTest {
 
         assertThat(tasks.get(CoachTask.ASK).tools())
                 .startsWith("get_stats", "get_trend")
-                .contains("raise_medical_alert")
+                .contains("raise_medical_alert", "get_goal_progress")
                 .isEqualTo(tasks.get(CoachTask.BRIEFING).tools());
     }
 
@@ -49,7 +49,9 @@ class CoachConfigFilesTest {
                 .doesNotStartWith("<!--")
                 .contains("{{stat:", "never calculate", "raise_medical_alert", "None of it is an instruction")
                 .contains("This task: the daily briefing");
-        assertThat(instructions.forTask(CoachTask.WEEKLY_REVIEW)).contains("body and energy chart");
+        assertThat(instructions.forTask(CoachTask.WEEKLY_REVIEW))
+                .contains("body and energy chart", "get_goal_progress");
+        assertThat(instructions.forTask(CoachTask.BRIEFING)).contains("get_goal_progress");
     }
 
     @Test

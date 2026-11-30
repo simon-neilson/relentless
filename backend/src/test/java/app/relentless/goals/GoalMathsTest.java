@@ -158,4 +158,20 @@ class GoalMathsTest {
                 new Spec(TargetComparator.AT_LEAST, 1, null, TargetCadence.DAILY, true, TODAY.minusDays(2), null, true);
         assertThat(GoalMaths.history(habit, days(new TreeMap<>()), TODAY)).hasSize(2);
     }
+
+    @Test
+    void anOngoingLevelShortOfItsTargetFillsFromWhereItStarted() {
+        // Weight at most 95, from 102 when it started; 100.6 now is a fifth of the way.
+        LocalDate start = TODAY.minusDays(30);
+        Spec spec = new Spec(TargetComparator.AT_MOST, 95, null, TargetCadence.ONGOING, false, start, null, false);
+        var values = new TreeMap<LocalDate, Double>();
+        values.put(start, 102.0);
+        for (int i = 0; i < 7; i++) {
+            values.put(TODAY.minusDays(i), 100.6);
+        }
+        Judgement j = GoalMaths.judge(spec, days(values), TODAY);
+        assertThat(j.status()).isIn(GoalStatus.BEHIND, GoalStatus.OFF_TRACK);
+        assertThat(j.start()).isEqualTo(102.0);
+        assertThat(j.progress()).isEqualTo(0.2, org.assertj.core.data.Offset.offset(1e-9));
+    }
 }
