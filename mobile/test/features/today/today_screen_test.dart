@@ -74,10 +74,7 @@ void main() {
     expect(find.text('1,155 kcal', findRichText: true), findsOneWidget);
     expect(find.text('771 kcal', findRichText: true), findsOneWidget);
     expect(find.text('so far, of 1,851 today'), findsOneWidget);
-    expect(
-      find.text('14-day average: 780 kcal deficit a day'),
-      findsOneWidget,
-    );
+    expect(find.text('14-day average: 780 kcal deficit a day'), findsOneWidget);
   });
 
   testWidgets('shows the calories left against the target deficit', (
