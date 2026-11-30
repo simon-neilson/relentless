@@ -87,8 +87,10 @@ class RestTimerController extends Notifier<RestState?> {
     String? nextLabel,
     required String notificationTitle,
     required String notificationBody,
+    void Function(int seconds)? onLengthChanged,
   }) {
     final now = _now();
+    _onLengthChanged = onLengthChanged;
     state = RestState(
       endsAt: now.add(Duration(seconds: seconds)),
       total: Duration(seconds: seconds),
@@ -105,6 +107,7 @@ class RestTimerController extends Notifier<RestState?> {
 
   String _title = '';
   String _body = '';
+  void Function(int seconds)? _onLengthChanged;
 
   /// −15 s or +15 s (or the "+30 s" on the Go screen).
   void adjust(int seconds) {
@@ -112,12 +115,15 @@ class RestTimerController extends Notifier<RestState?> {
     if (current == null) return;
     final endsAt = current.endsAt.add(Duration(seconds: seconds));
     final total = current.total + Duration(seconds: seconds);
+    final length = total.isNegative ? Duration.zero : total;
     state = current.copyWith(
       endsAt: endsAt,
-      total: total.isNegative ? Duration.zero : total,
+      total: length,
       now: _now(),
       done: false,
     );
+    // The set's rest is the length you leave the timer at (FR-TRN-27).
+    _onLengthChanged?.call(length.inSeconds);
     if (current.done && seconds > 0) {
       _ticker?.cancel();
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
@@ -129,6 +135,7 @@ class RestTimerController extends Notifier<RestState?> {
   /// Skips the rest, or puts away the Go screen.
   void dismiss() {
     _ticker?.cancel();
+    _onLengthChanged = null;
     unawaited(ref.read(restAlertsProvider).cancel());
     state = null;
   }

@@ -89,6 +89,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
               cue.nextLabel!,
               cue.exerciseName,
             ),
+            onLengthChanged: cue.setId == null
+                ? null
+                : (seconds) => controller.recordRest(cue.setId!, seconds),
           );
     }
   }
@@ -596,9 +599,9 @@ class _ExerciseCard extends ConsumerWidget {
       fontSize: 12,
       color: TokenColors.textMuted,
     );
+    // Rest is per set now (FR-TRN-27), so it sits on the current set.
     final subtitle = [
       ...?exercise.muscles,
-      l10n.trainRestSeconds(exercise.restSeconds ?? 0),
       l10n.trainRepRange(exercise.repMin ?? 0, exercise.repMax ?? 0),
     ].join(' · ');
     return Container(
@@ -826,11 +829,15 @@ class _SetRow extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     text: today,
+                    // A target has its own colour, so it's never taken for
+                    // a logged set.
                     style: TokenText.bodyS.copyWith(
                       fontWeight: done ? FontWeight.w600 : FontWeight.w400,
                       color: done
                           ? TokenColors.textPrimary
-                          : TokenColors.textMuted,
+                          : suggestion?.load == null
+                          ? TokenColors.textMuted
+                          : TokenColors.textTarget,
                     ),
                     children: [
                       if (warm)
@@ -947,7 +954,9 @@ class _CurrentSet extends ConsumerWidget {
                   style: TokenText.caption.copyWith(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: TokenColors.accentLight,
+                    color: suggestion?.load == null
+                        ? TokenColors.accentLight
+                        : TokenColors.textTarget,
                   ),
                 ),
               ),
@@ -1002,6 +1011,7 @@ class _CurrentSet extends ConsumerWidget {
               ],
             ],
           ),
+          _RestAfter(seconds: state.draftRest ?? exercise.restSeconds ?? 90),
         ],
       ),
     );
@@ -1014,6 +1024,59 @@ class _CurrentSet extends ConsumerWidget {
       }
     }
     return null;
+  }
+}
+
+/// The rest after the current set, ±15 s (FR-TRN-27). It starts at the rest
+/// used after this set last time, and the timer starts from it.
+class _RestAfter extends ConsumerWidget {
+  const _RestAfter({required this.seconds});
+
+  final int seconds;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final controller = ref.read(liveSessionProvider.notifier);
+    final time = TrainFormat.clock(Duration(seconds: seconds));
+    return Row(
+      children: [
+        const Icon(LucideIcons.timer, size: 14, color: TokenColors.textMuted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            l10n.trainRestAfterSet,
+            style: TokenText.caption.copyWith(
+              fontSize: 12,
+              color: TokenColors.textMuted,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.trainLessRest,
+          icon: const Icon(LucideIcons.minus, size: 16),
+          onPressed: seconds <= 0 ? null : () => controller.stepRest(-1),
+        ),
+        Semantics(
+          label: '${l10n.trainRestAfterSet} $time',
+          excludeSemantics: true,
+          child: Text(
+            time,
+            style: TokenText.bodyS.copyWith(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.trainMoreRest,
+          icon: const Icon(LucideIcons.plus, size: 16),
+          onPressed: seconds >= LiveSessionController.maxRest
+              ? null
+              : () => controller.stepRest(1),
+        ),
+      ],
+    );
   }
 }
 

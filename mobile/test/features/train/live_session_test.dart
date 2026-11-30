@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:clock/clock.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/train/live_session_screen.dart';
 import 'package:relentless/features/train/rest_alerts.dart';
 import 'package:relentless/features/train/rest_buzz.dart';
+import 'package:relentless/theme/tokens.g.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -70,7 +72,7 @@ void main() {
       expect(find.text('98.2 × 7'), findsWidgets);
       expect(find.text('98.2 × 8'), findsOneWidget);
       expect(find.text('+98'), findsOneWidget);
-      expect(find.text('Now · suggested 78.2 × 6'), findsOneWidget);
+      expect(find.text('Now · target 78.2 × 6'), findsOneWidget);
       // The steppers start at the suggestion: 78.2 kg, 6 reps.
       expect(find.text('78.2'), findsOneWidget);
       expect(find.text('kg · as shown'), findsOneWidget);
@@ -119,13 +121,16 @@ void main() {
           .single;
       expect((sent.body! as Map)['loadEntered'], 78.2);
       expect((sent.body! as Map)['reps'], 6);
+      expect((sent.body! as Map)['restSecondsActual'], 120);
       expect(find.text('1,872'), findsOneWidget);
       expect(find.text('3 of 18 sets'), findsOneWidget);
       expect(find.text('Complete set 4'), findsOneWidget);
-      expect(find.text('Now · suggested 68.2 × 7'), findsOneWidget);
-      // The rest counts down from the exercise's 90 s, with the lock-screen
-      // notification booked for the end.
-      expect(find.text('1:30'), findsOneWidget);
+      expect(find.text('Now · target 68.2 × 7'), findsOneWidget);
+      // The rest counts down from the 2:00 used after set 3 last time, with
+      // the lock-screen notification booked for the end. Set 4's own rest is
+      // 1:45.
+      expect(find.text('2:00'), findsOneWidget);
+      expect(find.text('1:45'), findsOneWidget);
       expect(alerts.scheduled.single.$2, 'Relentless · Rest done');
       expect(
         alerts.scheduled.single.$3,
@@ -133,11 +138,11 @@ void main() {
       );
 
       await tester.pump(const Duration(seconds: 42));
-      expect(find.text('0:48'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 49));
+      expect(find.text('1:18'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 79));
       await tester.pump();
       expect(find.text('Go'), findsOneWidget);
-      expect(find.text('90 s complete'), findsOneWidget);
+      expect(find.text('120 s complete'), findsOneWidget);
       expect(find.text('Set 4 · 68.2 kg × 7'), findsOneWidget);
       expect(find.text('Beat it: last week 68.2 × 7'), findsOneWidget);
       expect(alerts.finishedCount, 1);
@@ -150,6 +155,74 @@ void main() {
       expect(find.text('Go'), findsNothing);
     },
   );
+
+  testWidgets(
+    'each set has its own rest, and changing the timer changes it (FR-TRN-27)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      // Set 3 starts at the rest used after it last time, and moves by 15 s.
+      expect(find.text('Rest after this set'), findsOneWidget);
+      expect(find.text('2:00'), findsOneWidget);
+      await tester.tap(find.byTooltip('More rest'));
+      await tester.pump();
+      expect(find.text('2:15'), findsOneWidget);
+
+      await tester.tap(find.text('Complete set 3'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final sent =
+          backend.sentTo('POST /api/v1/workouts/$workoutId/sets').single.body!
+              as Map;
+      expect(sent['restSecondsActual'], 135);
+      // The timer runs for it; set 4 shows its own.
+      expect(find.text('2:15'), findsOneWidget);
+      expect(find.text('1:45'), findsOneWidget);
+
+      // +15 s twice on the timer makes set 3's rest 2:45, sent as it changes.
+      final setId = sent['id']! as String;
+      final patches = <Object?>[];
+      backend.handlers['PATCH /api/v1/sets/$setId'] = (request) {
+        patches.add((request.body! as Map)['restSecondsActual']);
+        return FakeBackend.json(200, pushWeek3());
+      };
+      await tester.tap(find.text('2:15'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.tap(find.text('+15 s'));
+      await tester.tap(find.text('+15 s'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(patches.last, 165);
+      expect(patches.length, lessThanOrEqualTo(2));
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    },
+  );
+
+  testWidgets('targets have their own colour until done (FR-TRN-09)', (
+    tester,
+  ) async {
+    await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    Finder today(String figures, Color colour) => find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.textSpan != null &&
+          w.textSpan!.toPlainText().startsWith(figures) &&
+          w.textSpan!.style?.color == colour,
+    );
+    // Set 4's target in its own colour, set 1 as logged in the usual one.
+    expect(today('68.2 × 7  target', TokenColors.textTarget), findsOneWidget);
+    expect(today('98.2 × 8', TokenColors.textPrimary), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Now · target 78.2 × 6')).style?.color,
+      TokenColors.textTarget,
+    );
+  });
 
   testWidgets('with no connection, sets are kept and sent later (FR-TRN-15)', (
     tester,
