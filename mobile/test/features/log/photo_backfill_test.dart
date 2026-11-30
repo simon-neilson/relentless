@@ -68,16 +68,30 @@ void main() {
         hasLength(1),
       );
 
-      // Saved, with Undo, and no review step (FR-FOOD-04).
+      // Saved, with Undo, and no review step (FR-FOOD-04). The photo's
+      // message is processed: the question, the answer and the reply fold
+      // into it.
       expect(find.byType(DraftScreen), findsNothing);
-      expect(find.text('Chicken burger'), findsOneWidget);
+      expect(find.text('870 kcal'), findsOneWidget);
+      expect(find.text('Light'), findsNothing);
+      expect(find.text('Logged your lunch, 870 kcal.'), findsNothing);
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
       expect(find.text('LOGGING FROM A PHOTO'), findsNothing);
 
-      // Messages go to the assistant again, once the toast is put away.
+      // Put the toast away, so it doesn't cover the message.
       ScaffoldMessenger.of(tester.element(find.byType(SnackBar)))
           .hideCurrentSnackBar();
       await tester.settle();
+      await tester.openProcessed('ate about half the chips');
+      expect(find.text('Chicken burger'), findsOneWidget);
+      expect(
+        find.text('Was the burger mayo light or regular?'),
+        findsOneWidget,
+      );
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Logged your lunch, 870 kcal.'), findsOneWidget);
+
+      // Messages go to the assistant again.
       await tester.say('and a coffee');
       expect(log.backend.sentTo(assistantMessages), hasLength(1));
       expect(
@@ -172,9 +186,11 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.settle();
       expect(find.text('FILLING IN PAST DAYS'), findsNothing);
+      // The message that started it is processed, with the draft's state.
       expect(find.text('Away in Orange: 1 item to review'), findsOneWidget);
 
-      // Review opens it again, and once it's saved the card says so.
+      // Review opens it again, and once it's saved the message says so.
+      await tester.openProcessed('I was away 21–22 Nov, ate out');
       await tester.tap(find.text('Review'));
       await tester.settle();
       expect(find.byType(DraftScreen), findsOneWidget);

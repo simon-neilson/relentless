@@ -4366,6 +4366,72 @@ abstract class AppLocalizations {
   /// **'Delete entry'**
   String get logDeleteEntry;
 
+  /// Protein in a processed message's summary line.
+  ///
+  /// In en, this message translates to:
+  /// **'P {grams} g'**
+  String logMacroProtein(String grams);
+
+  /// Carbohydrate in a processed message's summary line.
+  ///
+  /// In en, this message translates to:
+  /// **'C {grams} g'**
+  String logMacroCarbs(String grams);
+
+  /// Fat in a processed message's summary line.
+  ///
+  /// In en, this message translates to:
+  /// **'F {grams} g'**
+  String logMacroFat(String grams);
+
+  /// No description provided for @logProcessedShowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the details'**
+  String get logProcessedShowHint;
+
+  /// No description provided for @logProcessedHideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides the details'**
+  String get logProcessedHideHint;
+
+  /// No description provided for @logEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get logEditAction;
+
+  /// No description provided for @logDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get logDeleteAction;
+
+  /// No description provided for @logPickEntryToEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Which one?'**
+  String get logPickEntryToEdit;
+
+  /// No description provided for @logDeleteProcessedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this entry?} other{Delete these {count} entries?}}'**
+  String logDeleteProcessedTitle(int count);
+
+  /// No description provided for @logEntriesDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Entry deleted} other{{count} entries deleted}}'**
+  String logEntriesDeleted(int count);
+
+  /// No description provided for @logDraftToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: to review'**
+  String logDraftToReview(String title);
+
   /// No description provided for @logSkip.
   ///
   /// In en, this message translates to:

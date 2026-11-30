@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/log/log_screen.dart';
@@ -83,16 +85,110 @@ void main() {
       // The day being logged goes with it (FR-NLI-04).
       expect(sent['screen'], {'screen': 'log', 'date': '2026-11-29'});
 
+      // One processed message: the person's words, marked up with what was
+      // saved. The entries and the coach's reply are folded inside it.
       expect(find.text('flat white and a banana'), findsOneWidget);
-      expect(find.text('Logged 2 things at 9:10 am'), findsWidgets);
+      expect(find.text('225 kcal'), findsOneWidget);
+      expect(find.text('Flat white'), findsNothing);
+      expect(find.text('Two down. Nice start.'), findsNothing);
+      // The toast says what was saved, with Undo (FR-HIST-02).
+      expect(find.text('Logged 2 things at 9:10 am'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+
+      await tester.openProcessed('flat white and a banana');
+
+      expect(find.text('Two down. Nice start.'), findsOneWidget);
       expect(find.text('Flat white'), findsOneWidget);
       expect(find.text('120 kcal'), findsOneWidget);
       expect(find.text('9:10 am'), findsOneWidget);
       expect(find.text('Estimated'), findsOneWidget);
       expect(find.text('Precise'), findsOneWidget);
-      expect(find.text('Two down. Nice start.'), findsOneWidget);
-      // The toast offers Undo too (FR-HIST-02).
-      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+      expect(find.bySemanticsLabel('Edit'), findsOneWidget);
+      expect(find.bySemanticsLabel('Delete'), findsOneWidget);
+      expect(find.bySemanticsLabel('Undo'), findsWidgets);
+
+      // Tapping it again folds it away.
+      await tester.openProcessed('flat white and a banana');
+      expect(find.text('Two down. Nice start.'), findsNothing);
+    });
+
+    testWidgets('the macros sum up under the message', (tester) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([
+          log.food('Latte', kcal: 150, protein: 8, carbs: 12, fat: 8),
+          log.food('Banana', kcal: 105, protein: 1.3, carbs: 27, fat: 0.4),
+        ]),
+        FakeLogBackend.text('I logged a latte and a banana.'),
+      ];
+
+      await tester.say('a latte and a banana');
+
+      expect(find.text('255 kcal · P 9 g · C 39 g · F 8 g'), findsOneWidget);
+      expect(find.text('I logged a latte and a banana.'), findsNothing);
+    });
+
+    testWidgets('the coach\'s words stay in the chat when it asks something', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Muffin', kcal: 380)]),
+        FakeLogBackend.text('Logged the muffin. What size was the latte?'),
+        log.question('single_choice', 'Latte size?', options: [('s', 'Small')]),
+      ];
+
+      await tester.say('a muffin and a latte');
+
+      expect(find.text('380 kcal'), findsOneWidget);
+      expect(
+        find.text('Logged the muffin. What size was the latte?'),
+        findsOneWidget,
+      );
+      expect(find.text('Latte size?'), findsOneWidget);
+    });
+
+    testWidgets('earlier messages come back processed, as they are now', (
+      tester,
+    ) async {
+      late Json latte;
+      late Json chips;
+      await openLog(
+        tester,
+        prepare: (log) {
+          latte = log.food('Latte', kcal: 150, protein: 8, carbs: 12, fat: 8);
+          chips = log.food('Chips, 80g', kcal: 430);
+          log.messages.addAll([
+            {'from': 'person', 'text': '1 latte'},
+            {
+              'from': 'coach',
+              'text': 'I logged a medium latte.',
+              // As saved then, not as it is now.
+              'events': [
+                jsonDecode(jsonEncode(log.logged([latte]))),
+              ],
+            },
+            {'from': 'person', 'text': '1 photo: 80g'},
+            {
+              'from': 'coach',
+              'text': 'I logged 80g of chips.',
+              'events': [
+                jsonDecode(jsonEncode(log.logged([chips]))),
+              ],
+            },
+          ]);
+          // Changed and deleted since, somewhere else.
+          (latte['food']! as Json)['kcal'] = 180;
+          chips['deleted'] = true;
+        },
+      );
+
+      expect(find.text('1 latte'), findsOneWidget);
+      expect(find.text('180 kcal · P 8 g · C 12 g · F 8 g'), findsOneWidget);
+      expect(find.text('I logged a medium latte.'), findsNothing);
+      expect(find.text('1 photo: 80g'), findsOneWidget);
+      expect(find.text('Deleted'), findsOneWidget);
+      expect(find.text('I logged 80g of chips.'), findsNothing);
     });
 
     testWidgets('Undo on the card undoes the change', (tester) async {
@@ -103,6 +199,7 @@ void main() {
       await tester.say('flat white');
       final changeset = log.changesets.keys.single;
 
+      await tester.openProcessed('flat white');
       await tester.tap(find.bySemanticsLabel('Undo').first);
       await tester.settle();
 
@@ -111,7 +208,7 @@ void main() {
         hasLength(1),
       );
       expect(log.undone, {changeset});
-      expect(find.text('UNDONE'), findsOneWidget);
+      expect(find.text('Undone'), findsWidgets);
       expect(find.text('Flat white'), findsNothing);
     });
 
@@ -139,6 +236,7 @@ void main() {
       final changeset = log.changesets.keys.single;
       log.conflicted.add(changeset);
 
+      await tester.openProcessed('flat white');
       await tester.tap(find.bySemanticsLabel('Undo').first);
       await tester.settle();
 
@@ -181,7 +279,9 @@ void main() {
       final sent = log.backend.sentTo(answers).single.body! as Json;
       expect(sent['value'], 'regular');
       expect(sent.containsKey('skipped'), isFalse);
-      expect(find.text('Got it.'), findsOneWidget);
+      // The answer is processed, with the reply folded inside it.
+      expect(find.text('120 kcal'), findsOneWidget);
+      expect(find.text('Got it.'), findsNothing);
       // Answered, so its controls have gone.
       expect(find.text('Small'), findsNothing);
     });
@@ -344,7 +444,8 @@ void main() {
       await tester.say('flat white');
       final id = log.entries.keys.single;
 
-      await tester.tap(find.text('Flat white'));
+      await tester.openProcessed('flat white');
+      await tester.tap(find.bySemanticsLabel('Edit'));
       await tester.settle();
       expect(find.text('Edit entry'), findsOneWidget);
       await tester.enterText(find.widgetWithText(TextField, 'Energy'), '150');
@@ -354,8 +455,30 @@ void main() {
       expect(log.backend.sentTo('PATCH /api/v1/entries/$id').single.body, {
         'food': {'kcal': 150},
       });
-      expect(find.text('150 kcal'), findsOneWidget);
+      // In the summary line and on the entry.
+      expect(find.text('150 kcal'), findsNWidgets(2));
       expect(find.text('Entry saved'), findsOneWidget);
+    });
+
+    testWidgets('an entry of several is picked to edit', (tester) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([
+          log.food('Flat white', kcal: 120),
+          log.food('Banana', kcal: 105),
+        ]),
+      ];
+      await tester.say('flat white and a banana');
+
+      await tester.openProcessed('flat white and a banana');
+      await tester.tap(find.bySemanticsLabel('Edit'));
+      await tester.settle();
+      expect(find.text('Which one?'), findsOneWidget);
+      await tester.tap(find.text('Banana').last);
+      await tester.settle();
+
+      expect(find.text('Edit entry'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Banana'), findsOneWidget);
     });
 
     testWidgets('an entry on a card can be deleted', (tester) async {
@@ -366,6 +489,7 @@ void main() {
       await tester.say('flat white');
       final id = log.entries.keys.single;
 
+      await tester.openProcessed('flat white');
       await tester.tap(find.text('Flat white'));
       await tester.settle();
       await tester.tap(find.text('Delete entry'));
@@ -374,6 +498,41 @@ void main() {
       expect(log.backend.sentTo('DELETE /api/v1/entries/$id'), hasLength(1));
       expect(find.text('Entry deleted'), findsOneWidget);
       expect(find.text('120 kcal'), findsNothing);
+      expect(find.text('Deleted'), findsOneWidget);
+    });
+
+    testWidgets('Delete removes everything a message saved, with Undo', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([
+          log.food('Flat white', kcal: 120),
+          log.food('Banana', kcal: 105),
+        ]),
+      ];
+      await tester.say('flat white and a banana');
+      final ids = log.entries.keys.toList();
+
+      await tester.openProcessed('flat white and a banana');
+      await tester.tap(find.bySemanticsLabel('Delete'));
+      await tester.settle();
+      expect(find.text('Delete these 2 entries?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.settle();
+
+      for (final id in ids) {
+        expect(log.backend.sentTo('DELETE /api/v1/entries/$id'), hasLength(1));
+      }
+      expect(find.text('2 entries deleted'), findsOneWidget);
+      expect(find.text('Deleted'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+      await tester.settle();
+
+      // Both deletes are undone, so the message shows what it saved again.
+      expect(log.undone, hasLength(2));
+      expect(find.text('225 kcal'), findsOneWidget);
     });
 
     testWidgets('a hand-off and an error show in words', (tester) async {

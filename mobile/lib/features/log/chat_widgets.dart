@@ -247,10 +247,11 @@ class AppliedCardView extends StatelessWidget {
             if (applied.entries.isNotEmpty && !undone) ...[
               const SizedBox(height: TokenSpace.s4),
               for (final entry in applied.entries)
-                Padding(
-                  padding: const EdgeInsets.only(right: TokenSpace.s8),
-                  child: EntryRow(entry: entry, onTap: () => onEdit(entry)),
-                ),
+                if (entry.deleted != true)
+                  Padding(
+                    padding: const EdgeInsets.only(right: TokenSpace.s8),
+                    child: EntryRow(entry: entry, onTap: () => onEdit(entry)),
+                  ),
             ],
           ],
         ),

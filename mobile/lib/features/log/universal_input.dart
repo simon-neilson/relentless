@@ -307,10 +307,10 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
     final l10n = AppLocalizations.of(context);
     final chat = ref.watch(logChatProvider);
     ref.watch(logSettingsProvider);
-    final items = [
+    final items = foldProcessed([
       for (final item in chat.items)
         if (item.key > _firstKey) item,
-    ];
+    ]);
     final children = [
       for (final item in items)
         ChatItemTile(key: ValueKey(item.key), item: item),
