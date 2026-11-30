@@ -442,9 +442,9 @@ settings:
 
   - key: activity.activeKcalSource
     type: choice
-    default: combined
-    choices: [device, logged, deviceWhenAvailable, combined]
-    description: Active-calorie source for the energy model; combined counts every burn once (the larger of the device and your steps, plus logged sessions)
+    default: highest
+    choices: [highest, combined, device, logged, deviceWhenAvailable]
+    description: Active-calorie source for the energy model; highest takes the largest of the device, your steps and logged sessions without adding them; combined counts every burn once (the larger of the device and your steps, plus logged sessions)
 
   - key: activity.kcalPerStepPerKg
     type: decimal

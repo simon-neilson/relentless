@@ -140,6 +140,19 @@ The lines differ in lightness and dash pattern, not just hue:
 
 Depth comes from glass layers and glow, not hard drop shadows. Touch targets are at least 44 × 44.
 
+### Bottom insets
+
+The app draws edge to edge, so the phone's navigation bar (the gesture pill or the three buttons) sits over the bottom of every full screen and every sheet. The background and a sheet's surface run under it. Buttons, fields and the last line of a list never do, and neither does the keyboard cover them. Every bottom-anchored action goes through `mobile/lib/ui/bottom_insets.dart`:
+
+| Where | Use |
+|---|---|
+| A bottom sheet | `showAppSheet`, never `showModalBottomSheet`. It keeps the sheet's content above the navigation bar or the keyboard, whichever is taller, and keeps the top clear of the status bar. Content inside doesn't pad for either again. |
+| A button or composer pinned under a screen's or a sheet's content | `BottomActionBar`: the screen's side padding, 8 above, 12 below, plus the bar. |
+| A full screen's scroll view | Its padding with `.clearSystemBar(context)`, so the last line scrolls clear of the bar. Or a `SafeArea` around the body. |
+| Something floating over the bottom | `systemBarInset(context)` added to its offset. |
+
+Inside the tabs the app's own bottom bar already sits above the phone's, so the inset reads as zero there and these are safe anywhere. Dialogs keep themselves clear. Tests in `mobile/test/ui/bottom_insets_guard_test.dart` fail if a sheet opens with `showModalBottomSheet`, if code adds a bottom inset by hand, or if a full screen does nothing to clear the bar. A screen with a pinned action gets a widget test on a small phone with a navigation bar (`tester.view.padding`), checking the action sits above it.
+
 ---
 
 ## 4. Motion and haptics

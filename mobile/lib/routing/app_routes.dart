@@ -145,8 +145,13 @@ abstract final class AppRoutes {
   /// The tour again, from Settings (FR-ACC-09).
   static const tour = '/tour';
 
+  /// Onboarding's last steps (SPEC §7.4, steps 6 and 7): connect your
+  /// devices, then build your coach.
+  static const setupDevices = '/setup/devices';
+  static const setupCoach = '/setup/coach';
+
   /// Onboarding after sign-in, in order. Nobody goes back to these.
-  static const onboarding = {consent, profileSetup};
+  static const onboarding = {consent, profileSetup, setupDevices, setupCoach};
 
   /// The only routes someone who isn't signed in can see.
   static const signedOut = {welcome, signIn, register};

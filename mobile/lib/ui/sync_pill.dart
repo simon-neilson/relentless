@@ -10,6 +10,7 @@ import '../core/sync/sync_status.dart';
 import '../features/log/log_queue.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/tokens.g.dart';
+import 'bottom_insets.dart';
 
 /// Shown only while something waits to sync (DESIGN `SyncPill`, SPEC
 /// NFR-UX-06): "Offline · 3 on phone", or "Syncing 3" while it sends, in
@@ -134,7 +135,7 @@ class _SyncPillState extends ConsumerState<SyncPill> {
 }
 
 /// What's waiting on the phone, what happens next, and Sync now.
-Future<void> showSyncSheet(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showSyncSheet(BuildContext context) => showAppSheet<void>(
   context: context,
   isScrollControlled: true,
   builder: (context) => const _SyncSheet(),

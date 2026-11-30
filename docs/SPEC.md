@@ -128,6 +128,10 @@ It's for people who already have the data, from a watch, a phone or other smart 
 | 8 | Your data stays yours | It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree. | A gradient lock closing. Buttons: **Get started** · **I already have an account** |
 
 - **FR-ACC-09** (Should) Replay the tour from **Profile → Settings → Take the tour again**. It plays the same steps, the last step's buttons become **Done**, and you return to where you were.
+- **FR-ACC-10** (Must) Onboarding's last two steps follow the Quick profile, for someone new only (§7.4):
+  - **Connect your watch and phone:** the Health Connect screen (§4.14) under that title, with no way back, and **Continue** once connected or **Skip for now**.
+  - **Build your coach:** one thing to start with, your goals (about five minutes, a question at a time, skip anything), then what comes next: how you like to be coached, and your health. **Start with your goals** opens the Goals & phases interview; **I'll do it later** goes to Today.
+- **FR-ACC-11** (Must) **Getting started** on Today, for someone new, until four steps are done: connect your watch and phone, tell your coach your goals, choose how you're coached, and log something you ate. It shows *n of 4 done*, each open step is one tap from where it's done, finished steps are ticked, and **Hide this** removes it. It goes for good once all four are done.
 
 ### 4.2 Context: the user's configuration
 
@@ -696,7 +700,7 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
     - Heart rate samples at the same moment: the larger wins.
     - Sessions (workouts and sleep) from different apps that overlap: the longer wins.
   - **Exercise:** a watch session that overlaps a logged gym session attaches its duration, heart rate and calories to that session instead of adding a second activity.
-  - **Active calories:** a setting, `activity.activeKcalSource`, chooses which source the energy model uses: combined (the default), device, logged, or device when available. Keep the choice consistent, because Estimated BMR (§5.3) absorbs the bias of whichever source it's fed.
+  - **Active calories:** a setting, `activity.activeKcalSource`, chooses which source the energy model uses: highest (the default), combined, device, logged, or device when available. Highest takes the largest of the device's active calories, the steps worked as calories, and the logged activities, and never adds them up (Simon, 30 Nov 2026). Combined adds logged activities on top of the larger of the device and steps. Keep the choice consistent, because Estimated BMR (§5.3) absorbs the bias of whichever source it's fed.
     - **Combined** counts every kind of burn once (30 Nov 2026, after steps weren't adding to the day's burn and a device figure shut out gym sessions). The device's active calories and the day's steps both measure moving about, so the larger counts. Logged activities (gym sessions, manual activities, backfilled estimates) go on top. A gym session the watch also measured adds only what its figure goes past the watch's own, since the device total already holds the watch's (the larger wins, §5.6). A day overridden by hand takes the override.
     - **Steps as calories:** the device's steps (or steps set by hand with an override; never a logged activity's, whose kcal already count) × `activity.kcalPerStepPerKg` (0.0005) × bodyweight, from the latest weigh-in on or before the day (or the first after it). 10,000 steps at 80 kg is 400 kcal.
     - Samsung Health writes total calories to Health Connect, but not active calories (M2 probe).
@@ -998,7 +1002,7 @@ out(d)     = B(d) + active(d)
 balance(d) = intake(d) − out(d)        negative = deficit
 ```
 
-- `active(d)` is the effective value (FR-HIST-04), taken from the source set by `activity.activeKcalSource` (FR-DEV-06). With the default, combined: `active(d) = max(device(d), steps(d) × activity.kcalPerStepPerKg × weight) + Σ logged activities`, each gym session less the watch's own kcal for it when the device has a figure that day.
+- `active(d)` is the effective value (FR-HIST-04), taken from the source set by `activity.activeKcalSource` (FR-DEV-06). With the default, highest: `active(d) = max(device(d), steps(d) × activity.kcalPerStepPerKg × weight, Σ logged activities)`. With combined: `active(d) = max(device(d), steps(d) × activity.kcalPerStepPerKg × weight) + Σ logged activities`, each gym session less the watch's own kcal for it when the device has a figure that day.
 - **The day's budget** (FR-TRD-07): `budget(d) = B(d) + active(d) − target deficit`, and `left(d) = budget(d) − intake(d)`. On an open day `B(d)` is the whole day's and `active(d)` the burn so far. A deficit target is stored as positive kcal (`deficit_kcal`); the stats service draws it on `energy.balance` with the sign flipped, so "at least 500" is a balance of at most −500.
 - The **smoothed deficit** is the rolling mean of `balance` over `energy.smoothingDays` days (default 14), like the old sheet's Deficit_av.
 - Other rolling and average figures come from the generic stats service (§5.5).
@@ -1275,6 +1279,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
 
 - **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
 - **Today:**
+  - Getting started, for someone new (FR-ACC-11)
   - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06)
   - energy-balance ring
   - calories left in the day's budget, against the target deficit (FR-TRD-07)
@@ -1330,8 +1335,9 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   3. account
   4. consent
   5. quick profile
-  6. connect Health Connect (optional)
-  7. Build your coach
+  6. connect your watch and phone: Health Connect, skippable (FR-ACC-10)
+  7. Build your coach: start with your goals, or later (FR-ACC-10)
+  8. Today, with Getting started until set up (FR-ACC-11)
 
 ### 7.5 Interaction standards
 
@@ -1973,7 +1979,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `sync.hrRawRetentionDays` | 30 | How long raw heart-rate samples are kept |
 | `conversations.retentionMonths` | 12 | How long conversations are kept before they're summarised and deleted |
 | `sync.measurementMergeMinutes` | 30 | Time window for merging a manual entry with a matching device reading |
-| `activity.activeKcalSource` | `combined` | Active-calorie source for the energy model: `combined`, `device`, `logged` or `deviceWhenAvailable` |
+| `activity.activeKcalSource` | `highest` | Active-calorie source for the energy model: `highest`, `combined`, `device`, `logged` or `deviceWhenAvailable` |
 | `activity.kcalPerStepPerKg` | 0.0005 | Active kcal a step burns per kg of bodyweight |
 | `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |
 | `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |

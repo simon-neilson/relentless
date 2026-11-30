@@ -10,6 +10,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
@@ -442,7 +443,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   }
 
   Future<void> _addExercise() async {
-    final picked = await showModalBottomSheet<ExerciseItem>(
+    final picked = await showAppSheet<ExerciseItem>(
       context: context,
       isScrollControlled: true,
       backgroundColor: TokenColors.bgBase,
@@ -485,7 +486,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
 
   Future<void> _sessionMenu(int index) async {
     final l10n = AppLocalizations.of(context);
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppSheet<String>(
       context: context,
       backgroundColor: TokenColors.bgBase,
       builder: (context) => SafeArea(

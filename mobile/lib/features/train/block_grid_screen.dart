@@ -8,6 +8,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import 'train_format.dart';
@@ -90,7 +91,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
       color: TokenColors.textMuted,
     );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24).clearSystemBar(context),
       children: [
         Text(grid.name ?? '', style: TokenText.title),
         Text(l10n.trainGridSubtitle, style: muted),

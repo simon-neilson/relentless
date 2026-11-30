@@ -232,6 +232,7 @@ public class OverrideService {
         BigDecimal value = switch (source) {
             case "device" -> device;
             case "logged" -> logged;
+            case "highest" -> device == null ? logged : logged == null ? device : device.max(logged);
             default -> device != null ? device : logged;
         };
         boolean overridden = false;

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/markdown_text.dart';
 
 /// The full terms and privacy notice, bundled with the app so they can be
@@ -23,7 +24,7 @@ bool hasLegalDocument(ConsentStatusKind? kind) =>
 
 /// Opens the document for [kind] in a sheet over the screen.
 Future<void> showLegalDocument(BuildContext context, ConsentStatusKind kind) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -9,6 +9,7 @@ import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/tokens.g.dart';
+import '../../../ui/bottom_insets.dart';
 import '../../../ui/error_message.dart';
 import '../../../ui/glass_card.dart';
 import '../../../ui/gradient_button.dart';
@@ -19,6 +20,7 @@ import 'device_days.dart';
 import 'device_override_sheet.dart';
 import 'health_sync.dart';
 import 'health_sync_controller.dart';
+import '../../setup/setup_step.dart';
 import 'health_sync_source.dart';
 import 'quiet_types.dart';
 import 'quiet_types_card.dart';
@@ -33,7 +35,11 @@ final _availabilityProvider =
 /// (FR-DEV-01); then sync status, Sync now, switching types on and off, and
 /// disconnecting (FR-DEV-02, FR-DEV-07, FR-DEV-08).
 class HealthConnectScreen extends ConsumerWidget {
-  const HealthConnectScreen({super.key});
+  const HealthConnectScreen({super.key, this.onboarding = false});
+
+  /// Onboarding's step 6 (SPEC §7.4): no way back, a title that says why,
+  /// and Continue or Skip for now at the foot.
+  final bool onboarding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,12 +52,15 @@ class HealthConnectScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(LucideIcons.chevronLeft),
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: context.pop,
-          ),
-          title: Text(l10n.syncTitle),
+          automaticallyImplyLeading: false,
+          leading: onboarding
+              ? null
+              : IconButton(
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: context.pop,
+                ),
+          title: Text(onboarding ? l10n.setupDevicesTitle : l10n.syncTitle),
         ),
         body: RefreshIndicator(
           onRefresh: () => ref.refresh(syncStatusProvider.future),
@@ -61,7 +70,7 @@ class HealthConnectScreen extends ConsumerWidget {
               TokenSpace.s8,
               TokenLayout.screenPaddingX,
               TokenSpace.s28,
-            ),
+            ).clearSystemBar(context),
             children: [
               Text(
                 l10n.syncIntro,
@@ -98,6 +107,19 @@ class HealthConnectScreen extends ConsumerWidget {
                 AsyncError() => [ErrorMessage(l10n.syncRunUnavailable)],
                 _ => [const Center(child: CircularProgressIndicator())],
               },
+              if (onboarding) ...[
+                const SizedBox(height: TokenSpace.s16),
+                Center(
+                  child: TextButton(
+                    key: const ValueKey('setupDevicesNext'),
+                    onPressed: () =>
+                        ref.read(setupStepProvider.notifier).devicesDone(),
+                    child: Text(
+                      sync.connected ? l10n.setupContinue : l10n.profileSkip,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

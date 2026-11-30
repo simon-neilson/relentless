@@ -7,6 +7,7 @@ import '../../api/api_problem.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
@@ -53,12 +54,12 @@ class SettingsScreen extends ConsumerWidget {
           title: Text(l10n.profileSettingsTitle),
         ),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-          ),
+            TokenSpace.s24,
+          ).clearSystemBar(context),
           children: [
             SectionLabel(l10n.settingsSecurity),
             const SizedBox(height: TokenSpace.s8),
@@ -227,7 +228,7 @@ class SettingsScreen extends ConsumerWidget {
     int current,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final chosen = await showModalBottomSheet<int>(
+    final chosen = await showAppSheet<int>(
       context: context,
       isScrollControlled: true,
       builder: (context) => SafeArea(

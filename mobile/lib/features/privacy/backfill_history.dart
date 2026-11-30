@@ -8,6 +8,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
@@ -40,7 +41,7 @@ String backfillHistoryRange(AppLocalizations l10n, BackfillGap gap) {
 /// Opens the dry run of Backfill history and saves it all when asked
 /// (`POST /estimates/history`). Returns what was saved, or null.
 Future<EntryChangeResult?> showBackfillHistory(BuildContext context) {
-  return showModalBottomSheet<EntryChangeResult>(
+  return showAppSheet<EntryChangeResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -191,7 +192,8 @@ class _BackfillHistoryReviewState extends ConsumerState<BackfillHistoryReview> {
             ),
           },
         ),
-        Padding(
+        // showAppSheet keeps it above the phone's navigation bar.
+        BottomActionBar(
           padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             0,

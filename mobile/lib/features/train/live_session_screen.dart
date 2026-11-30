@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
@@ -305,7 +306,12 @@ class _Overview extends ConsumerWidget {
     );
     final next = index + 1 < exercises.length ? exercises[index + 1] : null;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 120),
+      padding: const EdgeInsets.fromLTRB(
+        12,
+        10,
+        12,
+        120,
+      ).clearSystemBar(context),
       children: [
         _VolumeCard(workout: workout, celebrate: celebrate),
         const SizedBox(height: 10),
@@ -590,7 +596,7 @@ class _ExerciseChips extends ConsumerWidget {
 /// Picks an exercise from the library and adds it to this session only
 /// (FR-TRN-28).
 Future<void> addExerciseToSession(BuildContext context, WidgetRef ref) async {
-  final picked = await showModalBottomSheet<ExerciseItem>(
+  final picked = await showAppSheet<ExerciseItem>(
     context: context,
     isScrollControlled: true,
     backgroundColor: TokenColors.bgBase,
