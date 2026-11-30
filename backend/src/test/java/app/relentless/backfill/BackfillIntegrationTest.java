@@ -155,6 +155,49 @@ class BackfillIntegrationTest extends IntegrationTest {
                 .hasSize(1);
     }
 
+    @Test
+    void aGapDayTheDeviceHasIsntGivenTheUsualActivityWhateverSourceCounts() {
+        TestUser user = Consents.consentedUser(api);
+        // Only logged activity counts, and the gap's days have just the watch's.
+        api.patch(
+                "/api/v1/settings",
+                user.accessToken(),
+                Map.of("bmr.startKcal", 2000, "activity.activeKcalSource", "logged"));
+        LocalDate today = LocalDate.now(SYDNEY);
+        List<Map<String, Object>> entries = new ArrayList<>();
+        for (int back = 45; back >= 31; back--) {
+            entries.add(food(today.minusDays(back)));
+        }
+        for (int back = 10; back >= 1; back--) {
+            entries.add(food(today.minusDays(back)));
+        }
+        entries.add(weight(today.minusDays(40), 101.0));
+        entries.add(weight(today.minusDays(5), 99.0));
+        assertThat(api.post("/api/v1/entries", user.accessToken(), Map.of("entries", entries)))
+                .hasStatus(HttpStatus.CREATED);
+        // The watch and phone had every day, the gap's too.
+        for (int back = 45; back >= 1; back--) {
+            ownerJdbc()
+                    .update(
+                            "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
+                                    + " active_kcal, source, provenance, confidence) values (?, ?, ?, 'device_day',"
+                                    + " 'Watch', 6000, 30, 'HEALTH_CONNECT', 'PRECISE', 1)",
+                            java.util.UUID.randomUUID(),
+                            user.id(),
+                            today.minusDays(back));
+        }
+
+        JsonNode history = api.body(api.get("/api/v1/estimates/history", user.accessToken()));
+
+        assertThat(history.get("gaps")).isNotEmpty();
+        for (JsonNode day : history.get("gaps").get(0).get("days")) {
+            assertThat(day.get("activityBasis").stringValue())
+                    .as(day.get("date").stringValue())
+                    .isEqualTo("RECORDED");
+            assertThat(day.get("activity").isNull()).isTrue();
+        }
+    }
+
     private MvcTestResult saveHistory(TestUser user, String key) {
         return mvc.post()
                 .uri("/api/v1/estimates/history")

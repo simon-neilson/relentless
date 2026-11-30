@@ -168,6 +168,21 @@ class HealthSyncController extends Notifier<HealthSyncState> {
     ref.invalidate(syncStatusProvider);
   }
 
+  /// Stops warning about [types] while they're quiet, until their data comes
+  /// back (FR-DEV-07).
+  Future<void> ignoreQuiet(List<SyncType> types) async {
+    await _backend.ignoreQuiet([for (final t in types) t.name]);
+    ref.invalidate(syncStatusProvider);
+  }
+
+  /// Warns about [types] again while they're quiet.
+  Future<void> stopIgnoring(List<SyncType> types) async {
+    for (final type in types) {
+      await _backend.stopIgnoring(type.name);
+    }
+    ref.invalidate(syncStatusProvider);
+  }
+
   /// Stops reading, and keeps or deletes what came in (FR-DEV-08).
   Future<void> disconnect({required bool deleteData}) async {
     await _backend.disconnect(deleteData: deleteData);

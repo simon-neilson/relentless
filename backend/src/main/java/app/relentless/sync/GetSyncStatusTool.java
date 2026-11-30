@@ -23,7 +23,8 @@ public class GetSyncStatusTool {
     public static final String DESCRIPTION = "When each type of watch and phone health data (from Health Connect)"
             + " last arrived, and whether it is arriving as usual. Use it before concluding that a day had no"
             + " steps, sleep, exercise or readings: a type that is stale, has an error or is off means the"
-            + " data is missing, not that nothing happened. Takes no input.";
+            + " data is missing, not that nothing happened. A stale type the user ignored is a device they"
+            + " aren't using for now: don't nag about it. Takes no input.";
 
     /** No input. */
     public static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
@@ -45,7 +46,8 @@ public class GetSyncStatusTool {
                         type.health().name().toLowerCase(Locale.ROOT),
                         type.lastArrivedAt(),
                         type.lastSyncedAt(),
-                        type.countLast7Days()))
+                        type.countLast7Days(),
+                        type.ignored()))
                 .toList();
         return new Result(current.lastSyncedAt(), lines);
     }
@@ -62,11 +64,14 @@ public class GetSyncStatusTool {
      * @param status off, ok, waiting (not shared by any app yet), no_data, stale or error
      * @param lastArrivedAt when the newest record ended
      * @param recordsLast7Days records, or days for daily totals and heart rate, from the last week
+     * @param ignoredByUser the type is stale and the user said to stop warning about it, for example
+     *     a watch they aren't wearing; the data is still missing, not zero
      */
     public record TypeLine(
             String type,
             String status,
             @Nullable Instant lastArrivedAt,
             @Nullable Instant lastSyncedAt,
-            long recordsLast7Days) {}
+            long recordsLast7Days,
+            boolean ignoredByUser) {}
 }

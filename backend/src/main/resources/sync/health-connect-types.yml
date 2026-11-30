@@ -22,7 +22,7 @@
 #   retentionDays    how long records are kept; leave out to keep them. Raw heart-rate samples
 #                    follow the sync.hrRawRetentionDays setting instead.
 #   staleAfterHours  sync status warns when a type that usually arrives hasn't for this long
-#                    (FR-DEV-07); leave out for types that arrive irregularly
+#                    (FR-DEV-07); leave out to learn it from the type's own rhythm instead
 #   unit             the unit values arrive in
 #   measurementType  for measurements: the measurement type's key
 #   mergeTolerance   for measurements: how close a reading logged by hand must be to merge with a
