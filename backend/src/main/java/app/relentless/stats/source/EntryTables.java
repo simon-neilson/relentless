@@ -122,6 +122,7 @@ public class EntryTables implements DailyEntries {
                             number(row[2]),
                             number(row[3]),
                             deviceSteps != null ? deviceSteps : number(row[5]),
+                            deviceSteps,
                             new ProvenanceMix(number(row[6]), number(row[7]), number(row[8])),
                             count(row[9])));
         }
@@ -170,6 +171,9 @@ public class EntryTables implements DailyEntries {
             Double deviceKcal = a == null ? null : a.deviceKcal();
             Double loggedKcal = a == null ? null : a.loggedKcal();
             Double steps = a == null ? null : a.steps();
+            // Only the device's steps (or steps set by hand) become calories: a logged activity's
+            // steps come with its own kcal, as a backfilled day's do.
+            Double burnSteps = a == null ? null : a.deviceSteps();
             boolean kcalOverridden = false;
             if (e != null) {
                 OverridesApi.EffectiveValue kcal = e.activeKcal();
@@ -183,6 +187,7 @@ public class EntryTables implements DailyEntries {
                     loggedKcal = number(kcal.logged());
                 }
                 steps = number(e.steps().value());
+                burnSteps = e.steps().overridden() ? steps : number(e.steps().device());
             }
             records.add(new DayRecord(
                     date,
@@ -196,7 +201,8 @@ public class EntryTables implements DailyEntries {
                     steps,
                     a == null ? 0 : a.workouts(),
                     watchInLogged.getOrDefault(date, 0.0),
-                    kcalOverridden));
+                    kcalOverridden,
+                    burnSteps));
         }
         return records;
     }
@@ -335,5 +341,11 @@ public class EntryTables implements DailyEntries {
     private record Food(int count, NutritionTotals totals, ProvenanceMix mix) {}
 
     private record Activity(
-            int count, Double deviceKcal, Double loggedKcal, Double steps, ProvenanceMix mix, int workouts) {}
+            int count,
+            Double deviceKcal,
+            Double loggedKcal,
+            Double steps,
+            Double deviceSteps,
+            ProvenanceMix mix,
+            int workouts) {}
 }

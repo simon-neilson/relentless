@@ -21,6 +21,8 @@ import java.time.LocalDate;
  * @param watchKcalInLogged the watch's own kcal for the day's logged gym sessions (the device total
  *     already holds these), or 0
  * @param activeOverridden an override sets the day's active kcal: both figures are that override
+ * @param burnSteps the steps that become active kcal: the device's, or the steps set by hand; never
+ *     a logged activity's, whose kcal already count. Null when none
  */
 public record DayRecord(
         LocalDate date,
@@ -34,7 +36,8 @@ public record DayRecord(
         Double steps,
         int workouts,
         double watchKcalInLogged,
-        boolean activeOverridden) {
+        boolean activeOverridden,
+        Double burnSteps) {
 
     public DayRecord {
         intakeMix = intakeMix == null ? ProvenanceMix.NONE : intakeMix;
@@ -65,7 +68,8 @@ public record DayRecord(
                 steps,
                 workouts,
                 0,
-                false);
+                false,
+                steps);
     }
 
     /** The logged activities' kcal less the watch's share already in the device total, or null. */

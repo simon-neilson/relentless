@@ -139,11 +139,11 @@ public class SnapshotLoader {
     }
 
     /**
-     * The day's steps as active kcal (§5.4): steps × {@code activity.kcalPerStepPerKg} × the latest
+     * The day's steps as active kcal (§5.4): the device's steps (or steps set by hand) × {@code activity.kcalPerStepPerKg} × the latest
      * weigh-in on or before the day, or the first after it. Null without steps or any weigh-in.
      */
     static Double stepsKcal(DayRecord record, NavigableMap<LocalDate, Double> weighIns, EngineParams params) {
-        if (record.steps() == null || record.steps() <= 0) {
+        if (record.burnSteps() == null || record.burnSteps() <= 0) {
             return null;
         }
         Map.Entry<LocalDate, Double> weight = weighIns.floorEntry(record.date());
@@ -153,6 +153,6 @@ public class SnapshotLoader {
         if (weight == null) {
             return null;
         }
-        return Math.round(record.steps() * params.kcalPerStepPerKg() * weight.getValue() * 10) / 10.0;
+        return Math.round(record.burnSteps() * params.kcalPerStepPerKg() * weight.getValue() * 10) / 10.0;
     }
 }

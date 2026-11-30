@@ -38,12 +38,28 @@ class StepsKcalTest {
                 .isNull();
         assertThat(SnapshotLoader.stepsKcal(record(DAY, 10_000.0), new TreeMap<>(), params()))
                 .isNull();
+        // A logged activity's steps (a backfilled day's, say) come with their own kcal.
+        DayRecord loggedOnly =
+                new DayRecord(DAY, DayStatus.CLOSED, 1, null, null, 300.0, null, null, 6_000.0, 0, 0, false, null);
+        assertThat(SnapshotLoader.stepsKcal(loggedOnly, weighIns, params())).isNull();
     }
 
     @Test
     void aGymSessionAddsOnlyWhatTheWatchDidntMeasure() {
         DayRecord gym = new DayRecord(
-                DAY, DayStatus.CLOSED, 2, null, null, 320.0, 650.0, ProvenanceMix.NONE, 8_000.0, 1, 250, false);
+                DAY,
+                DayStatus.CLOSED,
+                2,
+                null,
+                null,
+                320.0,
+                650.0,
+                ProvenanceMix.NONE,
+                8_000.0,
+                1,
+                250,
+                false,
+                8_000.0);
         assertThat(gym.loggedBeyondWatchKcal()).isEqualTo(70.0);
         DayRecord none = new DayRecord(DAY, DayStatus.CLOSED, 0, null, null, null, 650.0, null, null, 0);
         assertThat(none.loggedBeyondWatchKcal()).isNull();
