@@ -234,7 +234,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 switch (method) {
                     case RECORDS -> "Active calories as shared by the app";
                     case TOTAL_MINUS_BMR_RECORD -> "Active calories are total minus the basal metabolic rate record";
-                    case TOTAL_MINUS_ESTIMATED_BMR -> "Active calories are total minus your Estimated BMR";
+                    case TOTAL_MINUS_ESTIMATED_BMR -> "Active calories are total minus your resting burn";
                     case UNKNOWN -> null;
                 });
     }

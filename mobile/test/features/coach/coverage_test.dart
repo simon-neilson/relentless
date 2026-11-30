@@ -74,10 +74,10 @@ void main() {
 
       await openYourCoach(tester, backend: backend);
 
-      expect(find.text('36% covered · 2 of 4 core'), findsOneWidget);
-      expect(find.text('0% covered · 0 of 2 core'), findsWidgets);
+      expect(find.text('36% covered · 2 of 4 must-haves'), findsOneWidget);
+      expect(find.text('0% covered · 0 of 2 must-haves'), findsWidgets);
       expect(
-        find.bySemanticsLabel(RegExp('36% covered · 2 of 4 core')),
+        find.bySemanticsLabel(RegExp('36% covered · 2 of 4 must-haves')),
         findsOneWidget,
       );
     });
@@ -175,7 +175,7 @@ void main() {
         findsOneWidget,
       );
       // Half of one of two core items.
-      expect(find.text('25% covered · 0 of 2 core'), findsOneWidget);
+      expect(find.text('25% covered · 0 of 2 must-haves'), findsOneWidget);
     });
 
     testWidgets('not relevant leaves an item out of the figure', (
@@ -196,7 +196,7 @@ void main() {
             .body,
         {'status': 'NOT_RELEVANT', 'note': ''},
       );
-      await scrollTo(tester, find.text('0% covered · 0 of 1 core'));
+      await scrollTo(tester, find.text('0% covered · 0 of 1 must-haves'));
       expect(find.text('Core · Not relevant'), findsOneWidget);
     });
 
@@ -232,7 +232,7 @@ void main() {
         find.widgetWithText(TextField, 'What should this section cover?'),
         'Race day plan',
       );
-      await tester.tap(find.text('Core'));
+      await tester.tap(find.text('Must-have'));
       await tester.pump();
       await tester.tap(find.widgetWithText(TextButton, 'Add'));
       await tester.pumpAndSettle();
@@ -244,7 +244,7 @@ void main() {
         'importance': 'CORE',
       });
       await scrollTo(tester, find.text('Race day plan'));
-      expect(find.text('0% covered · 0 of 3 core'), findsOneWidget);
+      expect(find.text('0% covered · 0 of 3 must-haves'), findsOneWidget);
 
       await openItem(tester, 'Race day plan');
       await tester.tap(find.text('Remove item'));
@@ -316,7 +316,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
 
-    expect(find.text('0% of your context covered'), findsOneWidget);
+    expect(find.text('Your coach knows 0% of what it needs'), findsOneWidget);
 
     await tester.tap(find.text('Your coach'));
     await tester.pumpAndSettle();
@@ -326,6 +326,6 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    expect(find.text('100% of your context covered'), findsOneWidget);
+    expect(find.text('Your coach knows 100% of what it needs'), findsOneWidget);
   });
 }

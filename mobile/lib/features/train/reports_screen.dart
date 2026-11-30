@@ -12,6 +12,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/term_help.dart';
 import 'body_map.dart';
 import 'train_format.dart';
 
@@ -204,7 +205,13 @@ class _ExerciseTabState extends ConsumerState<_ExerciseTab> {
             Row(
               children: [
                 const _Key(color: TokenColors.textPrimary),
-                Text(' ${l10n.trainE1rm}   ', style: _muted),
+                const SizedBox(width: 4),
+                TermHelp(
+                  term: l10n.trainE1rm,
+                  meaning: l10n.termE1rmMeaning,
+                  style: _muted,
+                ),
+                const SizedBox(width: 12),
                 const _Key(color: TokenColors.accentLight, dashed: true),
                 Text(' ${l10n.trainVolume}', style: _muted),
               ],
@@ -222,10 +229,12 @@ class _ExerciseTabState extends ConsumerState<_ExerciseTab> {
             _Stat(
               l10n.trainBestE1rm,
               '${TrainFormat.load(records?.bestE1rm)} ${l10n.trainKg}',
+              meaning: l10n.termE1rmMeaning,
             ),
             _Stat(
               l10n.trainBestVolume,
               '${TrainFormat.volume(records?.bestVolume)} ${l10n.trainKg}',
+              meaning: l10n.termVolumeMeaning,
             ),
             for (final m
                 in (records?.mostRepsAtLoad ?? const <RepsAtLoad>[]).take(4))
@@ -481,10 +490,13 @@ class _Card extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value);
+  const _Stat(this.label, this.value, {this.meaning});
 
   final String label;
   final String value;
+
+  /// What [label] means, for a term a newcomer may not know (NFR-UX-10).
+  final String? meaning;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -493,7 +505,16 @@ class _Stat extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(label, style: TokenText.bodyS.copyWith(fontSize: 13)),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: meaning == null
+                ? Text(label, style: TokenText.bodyS.copyWith(fontSize: 13))
+                : TermHelp(
+                    term: label,
+                    meaning: meaning!,
+                    style: TokenText.bodyS.copyWith(fontSize: 13),
+                  ),
+          ),
         ),
         const SizedBox(width: 8),
         Flexible(
