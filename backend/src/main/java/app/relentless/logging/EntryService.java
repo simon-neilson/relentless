@@ -33,11 +33,13 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -324,6 +326,34 @@ public class EntryService {
             audit.record(userId, AuditActor.USER, AuditAction.SENSITIVE_MEASUREMENT_READ, "measurement", null);
         }
         return entries;
+    }
+
+    /**
+     * The day the user started using the app: when they first recorded an entry, of any kind and
+     * deleted or not, on the day clock (SPEC §5.1). It goes by when the entry was made, not the day
+     * it's for, so back-dated entries never move it earlier. Empty until they've recorded one. Gap
+     * prompts only look at the days after it (FR-BACK-07).
+     */
+    @Transactional
+    public Optional<LocalDate> firstUseDay(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        return firstUseDayBound(userId);
+    }
+
+    /** {@link #firstUseDay}, for callers bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<LocalDate> firstUseDayBound(UUID userId) {
+        Optional<Instant> first = Stream.of(
+                        foods.firstCreatedAt(userId),
+                        activities.firstCreatedAt(userId),
+                        measurements.firstCreatedAt(userId))
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder());
+        if (first.isEmpty()) {
+            return Optional.empty();
+        }
+        Context context = context(userId);
+        return Optional.of(DayClock.currentDay(first.get(), context.zone(), context.cutoffHour()));
     }
 
     /** The day an entry made now belongs to, allowing for the cut-off hour (SPEC §5.1). */

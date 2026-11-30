@@ -80,8 +80,8 @@ final reminderFactsSourceProvider = Provider<ReminderFactsSource>(
 /// - A measurement type gets a reminder if the user has logged it by hand in
 ///   the last [lookbackDays] and it doesn't sync from a device. A reading
 ///   from Health Connect in that time counts as syncing.
-/// - A recent day counts as unlogged if the API says so, from the account's
-///   first day on.
+/// - The unlogged days are the API's gaps: recent days with nothing logged,
+///   after the user started using the app.
 class ApiReminderFacts implements ReminderFactsSource {
   ApiReminderFacts({required this.api, required this.synced});
 
@@ -99,7 +99,7 @@ class ApiReminderFacts implements ReminderFactsSource {
           ? _measurements(today)
           : Future.value((const <String>[], false)),
       settings.unloggedEnabled && settings.unloggedWindowDays > 0
-          ? _unloggedDays(today, settings.unloggedWindowDays)
+          ? _unloggedDays()
           : Future.value(0),
     ).wait;
     return ReminderFacts(
@@ -142,25 +142,12 @@ class ApiReminderFacts implements ReminderFactsSource {
     );
   }
 
-  Future<int> _unloggedDays(DateTime today, int windowDays) async {
-    final (days, profile) = await (
-      api.entries.getDays(
-        from: _date(today.subtract(Duration(days: windowDays))),
-        to: _date(today.subtract(const Duration(days: 1))),
-      ),
-      api.me.getMe(),
-    ).wait;
-    // Days before the account existed were never going to be logged.
-    final joined = profile.createdAt?.toLocal();
-    final firstDay = joined == null
-        ? null
-        : _date(DateTime(joined.year, joined.month, joined.day));
-    return [
-      for (final day in days.days ?? const <DaySummary>[])
-        if (day.status == DaySummaryStatus.unlogged &&
-            (firstDay == null || (day.date ?? '').compareTo(firstDay) >= 0))
-          day,
-    ].length;
+  /// The API decides which days count: within `gaps.promptWindowDays`, not
+  /// today, and only after the user started using the app, so nobody is
+  /// asked about the time before they'd logged anything (FR-BACK-07).
+  Future<int> _unloggedDays() async {
+    final gaps = await api.entries.getDaysGaps();
+    return gaps.days?.length ?? 0;
   }
 
   static String _date(DateTime day) =>
