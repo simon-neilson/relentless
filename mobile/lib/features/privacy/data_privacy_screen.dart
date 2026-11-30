@@ -296,22 +296,29 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
         ),
         save: (state: _Stage.running, detail: '', value: null),
         burns: (state: _Stage.waiting, detail: '', value: null),
+        saved: false,
         finished: false,
       ));
+      var closed = false;
       unawaited(
         showDialog<void>(
           context: context,
           barrierDismissible: false,
           builder: (_) => _HistoryProgressDialog(load: load),
-        ),
+        ).whenComplete(() => closed = true),
       );
-      void update({_StageView? save, _StageView? burns, bool? finished}) =>
-          load.value = (
-            checked: load.value.checked,
-            save: save ?? load.value.save,
-            burns: burns ?? load.value.burns,
-            finished: finished ?? load.value.finished,
-          );
+      void update({
+        _StageView? save,
+        _StageView? burns,
+        bool? saved,
+        bool? finished,
+      }) => load.value = (
+        checked: load.value.checked,
+        save: save ?? load.value.save,
+        burns: burns ?? load.value.burns,
+        saved: saved ?? load.value.saved,
+        finished: finished ?? load.value.finished,
+      );
       final TrainingHistoryResult loaded;
       try {
         loaded = await imports.load(
@@ -339,6 +346,8 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
         );
         return;
       }
+      // The server works out the burns, so they finish even if this is
+      // closed; the panel follows along while it's open.
       var burnsTotal = loaded.burnsPending;
       update(
         save: (
@@ -354,15 +363,16 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           detail: l10n.trainingHistoryBurning(0, burnsTotal),
           value: burnsTotal == 0 ? null : 0,
         ),
+        saved: true,
       );
+      // The tool is free again; the panel carries the burns.
+      if (mounted) setState(() => _loadingHistory = false);
       var done = 0;
-      var left = burnsTotal;
-      await imports.estimateBurns(
-        loaded.burnsPending,
-        onProgress: (estimated, remaining) {
-          done = estimated;
-          left = remaining;
-          burnsTotal = math.max(burnsTotal, done + remaining);
+      final left = await imports.estimateBurns(
+        stop: () => closed,
+        onProgress: (remaining) {
+          burnsTotal = math.max(burnsTotal, remaining);
+          done = burnsTotal - remaining;
           update(
             burns: (
               state: _Stage.running,
@@ -372,11 +382,12 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           );
         },
       );
+      if (closed) return;
       update(
         burns: (
           state: _Stage.done,
           detail: left == 0
-              ? l10n.trainingHistoryBurnsDone(done)
+              ? l10n.trainingHistoryBurnsDone(burnsTotal)
               : l10n.trainingHistoryBurnsLater(done, burnsTotal),
           value: burnsTotal == 0 ? 1 : done / burnsTotal,
         ),
@@ -703,12 +714,14 @@ typedef _HistoryLoad = ({
   String checked,
   _StageView save,
   _StageView burns,
+  bool saved,
   bool finished,
 });
 
 /// Stays up while training history loads (FR-TRN-26) and after, until it's
 /// closed: each stage with its count and bar, and whether it finished or
-/// failed. Nothing disappears on its own.
+/// failed. Nothing disappears on its own. Once the blocks are saved it can be
+/// closed, since the server works out the burns without the app.
 class _HistoryProgressDialog extends StatelessWidget {
   const _HistoryProgressDialog({required this.load});
 
@@ -722,8 +735,9 @@ class _HistoryProgressDialog extends StatelessWidget {
       builder: (context, now, _) {
         final failed =
             now.save.state == _Stage.failed || now.burns.state == _Stage.failed;
+        final closable = now.saved || now.finished;
         return PopScope(
-          canPop: now.finished,
+          canPop: closable,
           child: AlertDialog(
             title: Text(
               !now.finished
@@ -756,7 +770,9 @@ class _HistoryProgressDialog extends StatelessWidget {
                 if (!now.finished) ...[
                   const SizedBox(height: TokenSpace.s16),
                   Text(
-                    l10n.trainingHistoryKeepOpen,
+                    now.saved
+                        ? l10n.trainingHistoryBurnsOnServer
+                        : l10n.trainingHistoryKeepOpen,
                     style: TokenText.bodyS.copyWith(
                       color: TokenColors.textMuted,
                     ),
@@ -765,7 +781,7 @@ class _HistoryProgressDialog extends StatelessWidget {
               ],
             ),
             actions: [
-              if (now.finished)
+              if (closable)
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text(l10n.trainingHistoryClose),

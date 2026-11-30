@@ -149,7 +149,8 @@
     }
   },
   "trainingHistoryProgressTitle": "Loading training history",
-  "trainingHistoryKeepOpen": "Keep the app open until this finishes. If it stops, loading the same file again carries on where it left off.",
+  "trainingHistoryKeepOpen": "Keep the app open while the blocks save. If it stops, loading the same file again carries on where it left off.",
+  "trainingHistoryBurnsOnServer": "Your blocks are saved. The coach works out the burns on the server, so you can close this, or the app, and they still finish.",
   "trainingHistorySaving": "Saving blocks {done} of {total} · {name}",
   "@trainingHistorySaving": {
     "placeholders": {
@@ -192,7 +193,7 @@
       "message": {"type": "String"}
     }
   },
-  "trainingHistoryBurnsLater": "{done} of {total} done. The rest are worked out each time the app opens.",
+  "trainingHistoryBurnsLater": "{done} of {total} done. The coach has paused, so the rest are picked up the next time the app opens.",
   "@trainingHistoryBurnsLater": {
     "placeholders": {
       "done": {"type": "int"},

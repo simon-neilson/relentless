@@ -156,6 +156,61 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theServerWorksThroughTheBurnsWithoutTheAppAsking() throws InterruptedException {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 1"));
+        SessionLog log = new SessionLog(f);
+        log.session(push, 1, now.minus(Duration.ofDays(8)), LiveSessionIntegrationTest.PUSH_WEEK_1);
+        List<List<SessionLog.S>> fewer = new java.util.ArrayList<>(LiveSessionIntegrationTest.PUSH_WEEK_2);
+        fewer.set(0, fewer.get(0).subList(0, 2));
+        log.session(push, 2, now.minus(Duration.ofDays(1)), fewer);
+        claude.enqueue("training/session_burn", Map.of("kcal", "400"));
+        claude.enqueue("training/session_burn", Map.of("kcal", "380"));
+
+        JsonNode started = api.body(api.post("/api/v1/workouts/burns/start", f.user.accessToken(), Map.of()));
+        assertThat(started.get("remaining").intValue()).isBetween(0, 2);
+
+        JsonNode status = started;
+        Instant deadline = Instant.now().plusSeconds(20);
+        while (status.get("running").booleanValue() && Instant.now().isBefore(deadline)) {
+            Thread.sleep(100);
+            status = api.body(api.get("/api/v1/workouts/burns/status", f.user.accessToken()));
+        }
+        assertThat(status.get("running").booleanValue()).isFalse();
+        assertThat(status.get("remaining").intValue()).isZero();
+        assertThat(claude.requests()).hasSize(2);
+
+        // With nothing left, starting again does nothing.
+        JsonNode again = api.body(api.post("/api/v1/workouts/burns/start", f.user.accessToken(), Map.of()));
+        assertThat(again.get("running").booleanValue()).isFalse();
+        assertThat(again.get("remaining").intValue()).isZero();
+        assertThat(claude.requests()).hasSize(2);
+    }
+
+    @Test
+    void theServerStopsWhenTheCoachIsPausedAndLeavesTheRestWaiting() throws InterruptedException {
+        TrainingFixture f = TrainingFixture.library(api);
+        new SessionLog(f)
+                .session(
+                        pushTemplate(f.createBlock("Block 1")),
+                        1,
+                        now.minus(Duration.ofMinutes(60)),
+                        LiveSessionIntegrationTest.PUSH_WEEK_1);
+        budget.paused.add(f.user.id());
+
+        api.post("/api/v1/workouts/burns/start", f.user.accessToken(), Map.of());
+        JsonNode status = api.body(api.get("/api/v1/workouts/burns/status", f.user.accessToken()));
+        Instant deadline = Instant.now().plusSeconds(20);
+        while (status.get("running").booleanValue() && Instant.now().isBefore(deadline)) {
+            Thread.sleep(200);
+            status = api.body(api.get("/api/v1/workouts/burns/status", f.user.accessToken()));
+        }
+        assertThat(status.get("running").booleanValue()).isFalse();
+        assertThat(status.get("remaining").intValue()).isEqualTo(1);
+        assertThat(claude.requests()).isEmpty();
+    }
+
+    @Test
     void aPausedBudgetOrTheTaskTurnedOffLeavesTheStandIn() {
         TrainingFixture paused = TrainingFixture.library(api);
         new SessionLog(paused)

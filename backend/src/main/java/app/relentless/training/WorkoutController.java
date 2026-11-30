@@ -27,11 +27,13 @@ class WorkoutController {
     private final WorkoutService workouts;
     private final WorkoutPreview previews;
     private final SessionBurns burns;
+    private final SessionBurnsRunner runner;
 
-    WorkoutController(WorkoutService workouts, WorkoutPreview previews, SessionBurns burns) {
+    WorkoutController(WorkoutService workouts, WorkoutPreview previews, SessionBurns burns, SessionBurnsRunner runner) {
         this.workouts = workouts;
         this.previews = previews;
         this.burns = burns;
+        this.runner = runner;
     }
 
     @GetMapping("/training/next")
@@ -171,5 +173,24 @@ class WorkoutController {
                     + " some remain.")
     WorkoutApi.SessionBurnsResponse estimateBurns(CurrentUser user) {
         return burns.estimatePending(user.id());
+    }
+
+    @PostMapping("/workouts/burns/start")
+    @Operation(
+            operationId = "startSessionBurns",
+            summary = "Have the coach work through the burns still to estimate, on the server",
+            description = "Starts estimating, a batch at a time, the burns of finished sessions that wait for the"
+                    + " coach, and carries on without the app. Returns at once with how many remain; read progress"
+                    + " with getSessionBurnsStatus.")
+    WorkoutApi.SessionBurnsStatus startBurns(CurrentUser user) {
+        return runner.start(user.id());
+    }
+
+    @GetMapping("/workouts/burns/status")
+    @Operation(
+            operationId = "getSessionBurnsStatus",
+            summary = "How many sessions still wait for the coach's burn estimate")
+    WorkoutApi.SessionBurnsStatus burnsStatus(CurrentUser user) {
+        return runner.status(user.id());
     }
 }
