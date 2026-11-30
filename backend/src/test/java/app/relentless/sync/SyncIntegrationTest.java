@@ -200,7 +200,7 @@ class SyncIntegrationTest extends IntegrationTest {
         JsonNode entry = deviceDay(user);
         assertThat(entry.get("activity").get("activeKcal").decimalValue()).isPositive();
         assertThat(entry.get("assumptions").valueStream().map(JsonNode::stringValue))
-                .contains("Active calories are total minus your Estimated BMR");
+                .contains("Active calories are total minus your resting burn");
     }
 
     @Test

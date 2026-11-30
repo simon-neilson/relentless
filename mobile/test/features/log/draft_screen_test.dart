@@ -48,7 +48,7 @@ void main() {
       expect(find.text('Saturday 21 Nov'), findsOneWidget);
       expect(find.text('1,350 kcal'), findsOneWidget);
       expect(find.text('Pub lunch'), findsOneWidget);
-      expect(find.text('Reconstructed'), findsWidgets);
+      expect(find.text('Filled in later'), findsWidgets);
       await tester.scrollUntilVisible(
         find.text('Sunday 22 Nov'),
         200,

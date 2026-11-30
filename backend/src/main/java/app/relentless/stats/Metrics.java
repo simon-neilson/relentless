@@ -153,7 +153,7 @@ public class Metrics {
             case "bmr.estimate" ->
                 engine(
                         metric,
-                        "Estimated BMR",
+                        "Resting burn",
                         "kcal",
                         false,
                         snapshot,
@@ -163,7 +163,7 @@ public class Metrics {
             case "bmr.raw" ->
                 engine(
                         metric,
-                        "Estimated BMR (raw)",
+                        "Resting burn (raw)",
                         "kcal",
                         false,
                         snapshot,

@@ -24,6 +24,19 @@ void main() {
     return backend;
   }
 
+  testWidgets('lifting words explain themselves when tapped (NFR-UX-10)', (
+    tester,
+  ) async {
+    await openTrain(tester);
+
+    // With no block yet, Train says what a block is.
+    await tester.tap(find.text("What's a block?"));
+    await tester.settle();
+    expect(find.textContaining('A block is a run of weeks'), findsOneWidget);
+    await tester.tapText('Close');
+    expect(find.textContaining('A block is a run of weeks'), findsNothing);
+  });
+
   testWidgets(
     'the block grid shows each week with its change, like the spreadsheet (FR-TRN-16)',
     (tester) async {

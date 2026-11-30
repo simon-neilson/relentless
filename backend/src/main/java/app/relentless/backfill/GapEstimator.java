@@ -350,7 +350,7 @@ public final class GapEstimator {
         List<String> working = new ArrayList<>();
         working.add(weightLine(gap, p));
         working.add(smoothingLine(gap));
-        working.add("Burn: Estimated BMR " + kcal(gap.bmr()) + " + activity " + kcal(active) + " kcal ("
+        working.add("Burn: resting burn " + kcal(gap.bmr()) + " + activity " + kcal(active) + " kcal ("
                 + switch (basis) {
                     case RECORDED -> "recorded";
                     case TYPICAL -> "your usual";
