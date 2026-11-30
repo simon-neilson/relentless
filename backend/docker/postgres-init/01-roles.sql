@@ -17,8 +17,7 @@ revoke create on schema public from public;
 set role relentless_owner;
 create schema app authorization relentless_owner;
 grant usage on schema app to relentless_app;
-alter default privileges for role relentless_owner in schema app
-    grant select, insert, update, delete on tables to relentless_app;
+-- New tables give the app role nothing: each migration grants what the app uses.
 alter default privileges for role relentless_owner in schema app
     grant usage, select on sequences to relentless_app;
 reset role;

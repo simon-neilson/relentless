@@ -43,10 +43,9 @@ Sign-in has to find a user before it knows who they are. A few `security definer
 
 ### Table grants
 
-The app role gets only the privileges it uses on each table, so append-only tables (revisions, versions, messages, the usage ledger, data keys) can't be changed or deleted even through a bug. The database's default privileges give the app role full DML on every new table, so a migration that creates a table starts it from nothing and grants what it needs:
+The app role gets only the privileges it uses on each table, so append-only tables (revisions, versions, messages, the usage ledger, data keys) can't be changed or deleted even through a bug. A new table gives the app role nothing by default, so a migration that creates a table grants what the app needs:
 
 ```sql
-revoke all on my_table from ${app_role};
 grant select, insert on my_table to ${app_role};
 ```
 
