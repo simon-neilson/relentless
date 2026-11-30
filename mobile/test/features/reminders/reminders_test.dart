@@ -417,7 +417,6 @@ void main() {
       final backend = FakeBackend(
         settings: {'reminders.lockScreenDetails': true},
       );
-      backend.profile['createdAt'] = '2026-01-01T00:00:00Z';
       backend.unloggedDates.addAll([date(daysAgo(1)), date(daysAgo(3))]);
       await tester.pumpApp(notifications: notifications, backend: backend);
       await tester.skipSplash();
@@ -436,7 +435,6 @@ void main() {
     testWidgets('logging anywhere in the app moves them on', (tester) async {
       final notifications = FakeNotificationGateway();
       final backend = FakeBackend()..measurement('waist', 'Waist', daysAgo(2));
-      backend.profile['createdAt'] = '2026-01-01T00:00:00Z';
       backend.unloggedDates.add(date(daysAgo(1)));
       final container = await _pumpWithContainer(
         tester,

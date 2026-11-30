@@ -101,38 +101,14 @@ void main() {
   });
 
   group('unlogged days', () {
-    test('counts recent days with nothing logged, not today', () async {
-      backend.unloggedDates.addAll(['2026-11-27', '2026-11-29', '2026-11-30']);
+    test('counts the gaps the API lists', () async {
+      // The API leaves out today and the days before the user started.
+      backend.unloggedDates.addAll(['2026-11-27', '2026-11-29']);
 
       final result = await facts().load(const ReminderSettings(), now);
 
       expect(result.unloggedDays, 2);
-      final request = backend.sentTo('GET /api/v1/days').single;
-      expect(request.options.queryParameters, {
-        'from': '2026-11-16',
-        'to': '2026-11-29',
-      });
-    });
-
-    test('looks back as far as the setting says', () async {
-      backend.unloggedDates.addAll(['2026-11-25', '2026-11-29']);
-
-      final result = await facts().load(
-        const ReminderSettings(unloggedWindowDays: 3),
-        now,
-      );
-
-      expect(result.unloggedDays, 1);
-    });
-
-    test("days before the account existed don't count", () async {
-      // Midday UTC: the 28th in any timezone from UTC−11 to UTC+11.
-      backend.profile['createdAt'] = '2026-11-28T12:00:00Z';
-      backend.unloggedDates.addAll(['2026-11-20', '2026-11-27', '2026-11-29']);
-
-      final result = await facts().load(const ReminderSettings(), now);
-
-      expect(result.unloggedDays, 1);
+      expect(backend.sentTo('GET /api/v1/days/gaps'), hasLength(1));
     });
 
     test(
@@ -146,7 +122,7 @@ void main() {
         ]) {
           expect((await facts().load(settings, now)).unloggedDays, 0);
         }
-        expect(backend.sentTo('GET /api/v1/days'), isEmpty);
+        expect(backend.sentTo('GET /api/v1/days/gaps'), isEmpty);
       },
     );
   });

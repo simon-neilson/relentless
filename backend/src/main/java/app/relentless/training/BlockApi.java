@@ -67,12 +67,19 @@ public final class BlockApi {
      * A whole block, as the builder saves it. On an edit, sessions and exercises that carry the id
      * of an existing one keep it (so logged sets stay linked); the rest are new, and any left out
      * are removed.
+     *
+     * @param copiedFromBlockId on a create, the block this one is a copy of (FR-TRN-24); ignored on
+     *     an edit
+     * @param activate on a create, true starts the new block now and ends the one running; left out
+     *     or false, it starts only when no block is running. Ignored on an edit.
      */
     public record SaveBlockRequest(
             @NotBlank @Size(max = 60) String name,
             @NotNull @Min(1) @Max(12) Integer weeks,
             LocalDate startDate,
-            @NotEmpty @Size(max = 7) List<@Valid SessionInput> sessions) {}
+            @NotEmpty @Size(max = 7) List<@Valid SessionInput> sessions,
+            UUID copiedFromBlockId,
+            Boolean activate) {}
 
     public record SessionInput(
             UUID id,

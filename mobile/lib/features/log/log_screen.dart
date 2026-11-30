@@ -137,6 +137,15 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           changesetId: applied.changesetId,
           seconds: undoSeconds ?? _settings.undoSeconds,
         );
+      case Changed(:final message, :final changesetIds, :final undoSeconds):
+        showUndoToast(
+          context,
+          ref,
+          message: message,
+          changesetId: changesetIds.lastOrNull,
+          changesetIds: changesetIds,
+          seconds: undoSeconds ?? _settings.undoSeconds,
+        );
       case OpenScreen(:final navigation):
         openCoachScreen(context, navigation);
       case OpenDraft(:final draftId):

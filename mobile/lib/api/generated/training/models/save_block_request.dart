@@ -4,6 +4,8 @@ import 'session_input.dart';
 
 class SaveBlockRequest {
   const SaveBlockRequest({
+    this.activate,
+    this.copiedFromBlockId,
     required this.name,
     required this.sessions,
     this.startDate,
@@ -13,6 +15,12 @@ class SaveBlockRequest {
 
   factory SaveBlockRequest.fromJson(Map<String, Object?> json) =>
       SaveBlockRequest(
+        activate: json.containsKey("activate")
+            ? json["activate"] as bool
+            : null,
+        copiedFromBlockId: json.containsKey("copiedFromBlockId")
+            ? json["copiedFromBlockId"] as String
+            : null,
         name: json["name"] as String,
         sessions: (json["sessions"] as List<Object?>)
             .map((item) => SessionInput.fromJson(item as Map<String, Object?>))
@@ -27,6 +35,10 @@ class SaveBlockRequest {
         },
       );
 
+  final bool? activate;
+
+  final String? copiedFromBlockId;
+
   final String name;
 
   final List<SessionInput> sessions;
@@ -35,13 +47,23 @@ class SaveBlockRequest {
 
   final int weeks;
 
-  static const _knownKeys = <String>{"name", "sessions", "startDate", "weeks"};
+  static const _knownKeys = <String>{
+    "activate",
+    "copiedFromBlockId",
+    "name",
+    "sessions",
+    "startDate",
+    "weeks",
+  };
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.activate != null) "activate": this.activate,
+    if (this.copiedFromBlockId != null)
+      "copiedFromBlockId": this.copiedFromBlockId,
     "name": this.name,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
     if (this.startDate != null) "startDate": this.startDate,

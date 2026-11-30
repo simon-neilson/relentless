@@ -1,5 +1,6 @@
 package app.relentless.logging;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -25,6 +26,10 @@ interface MeasurementRepository extends JpaRepository<Measurement, UUID> {
     List<Measurement> findByUserIdAndIdIn(UUID userId, Collection<UUID> ids);
 
     List<Measurement> findByUserId(UUID userId);
+
+    /** When the user first recorded one, deleted or not; null if they never have. */
+    @Query("select min(e.createdAt) from Measurement e where e.userId = :userId")
+    Instant firstCreatedAt(@Param("userId") UUID userId);
 
     boolean existsByUserIdAndTypeId(UUID userId, UUID typeId);
 }

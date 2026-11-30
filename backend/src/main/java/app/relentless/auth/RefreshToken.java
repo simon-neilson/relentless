@@ -55,6 +55,10 @@ class RefreshToken extends AbstractEntity {
         return revokedAt != null;
     }
 
+    public Instant getRevokedAt() {
+        return revokedAt;
+    }
+
     boolean isExpired(Instant now) {
         return !now.isBefore(expiresAt);
     }

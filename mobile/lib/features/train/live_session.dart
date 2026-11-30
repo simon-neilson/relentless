@@ -10,6 +10,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../core/device_store.dart';
 import 'overview_math.dart';
+import 'session_burns.dart';
 import 'training_ids.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
@@ -450,9 +451,22 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           .training
           .postWorkoutsByIdFinish(id: id, body: const FinishWorkoutRequest());
       _clear();
-      return done;
+      return await _withCoachBurn(id, done);
     } finally {
       state = state.copyWith(busy: false);
+    }
+  }
+
+  /// Asks the coach for the finished session's burn from its sets
+  /// (FR-TRN-14), and shows the session with it once it's in. If it can't be
+  /// had now, the summary shows the stand-in from the session's length, and
+  /// the app asks again when it next opens.
+  Future<WorkoutView> _withCoachBurn(String id, WorkoutView done) async {
+    if (await estimateSessionBurns(ref) == 0) return done;
+    try {
+      return await ref.read(apiProvider).training.getWorkoutsById(id: id);
+    } on Exception {
+      return done;
     }
   }
 

@@ -312,6 +312,7 @@ class _Summary extends StatelessWidget {
                       child: Text(
                         switch (s.kcalSource?.value) {
                           'WATCH' => l10n.trainKcalFromWatch(s.activeKcal!),
+                          'COACH' => l10n.trainKcalFromCoach(s.activeKcal!),
                           'LEARNED' => l10n.trainKcalLearned(s.activeKcal!),
                           _ => l10n.trainKcalEstimated(s.activeKcal!),
                         },

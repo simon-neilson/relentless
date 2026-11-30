@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/link_google_screen.dart';
 import 'package:relentless/features/auth/register_screen.dart';
+import 'package:relentless/features/auth/session.dart';
 import 'package:relentless/features/auth/sign_in_screen.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
@@ -222,6 +224,56 @@ void main() {
         find.text("Google sign-in isn't set up in this build yet."),
         findsOneWidget,
       );
+    });
+  });
+
+  group('staying signed in (FR-ACC-02)', () {
+    testWidgets('a phone whose session lapsed signs back in with Google, '
+        'without asking', (tester) async {
+      final google = FakeGoogleIdTokens()
+        ..silentToken = FakeBackend.goodGoogleToken;
+      final backend = await tester.pumpApp(signedIn: false, google: google);
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(google.asked, 0);
+      expect(backend.sentTo('POST /api/v1/auth/google'), hasLength(1));
+    });
+
+    testWidgets('a session the server ends is picked up again with Google', (
+      tester,
+    ) async {
+      final google = FakeGoogleIdTokens()
+        ..silentToken = FakeBackend.goodGoogleToken;
+      final backend = await tester.pumpApp(google: google);
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppShell), findsOneWidget);
+
+      // The access token lapses and the server refuses the refresh token.
+      backend.handlers['POST /api/v1/auth/refresh'] = (_) =>
+          FakeBackend.problem(401, 'Sign in again.');
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AppShell)),
+      );
+      container.read(sessionProvider.notifier).ended();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(find.byType(SignInScreen), findsNothing);
+      expect(google.forgotten, 0);
+      expect(backend.sentTo('POST /api/v1/auth/google'), hasLength(1));
+    });
+
+    testWidgets('without a Google account to use, sign-in is shown', (
+      tester,
+    ) async {
+      await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
     });
   });
 

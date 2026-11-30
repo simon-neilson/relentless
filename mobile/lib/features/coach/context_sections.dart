@@ -56,6 +56,7 @@ String taskLabel(AppLocalizations l10n, String task) => switch (task) {
   'context_extract' => l10n.coachTaskContextExtract,
   'briefing' => l10n.coachTaskBriefing,
   'session_review' => l10n.coachTaskSessionReview,
+  'session_burn' => l10n.coachTaskSessionBurn,
   'weekly_review' => l10n.coachTaskWeeklyReview,
   'ask' => l10n.coachTaskAsk,
   _ => task,

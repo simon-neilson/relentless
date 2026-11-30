@@ -696,6 +696,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hcRunAgain => 'Run again';
 
   @override
+  String hcAlreadyGranted(int granted, int total) {
+    return 'Already connected: Relentless can read $granted of $total types. Run it again to see what\'s shared.';
+  }
+
+  @override
   String get hcOpenSettings => 'Open Health Connect';
 
   @override
@@ -926,6 +931,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachTaskSessionReview => 'Session reviews';
+
+  @override
+  String get coachTaskSessionBurn => 'Session burns';
 
   @override
   String get coachTaskWeeklyReview => 'Weekly review';
@@ -1548,6 +1556,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String trainKcalFromCoach(int kcal) {
+    return '$kcal active kcal added to today’s energy balance · estimated by your coach from your sets';
+  }
+
+  @override
   String trainKcalLearned(int kcal) {
     return '$kcal active kcal added to today’s energy balance · estimated from your past sessions';
   }
@@ -1704,7 +1717,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainStartFromScratch => 'Start from scratch';
 
   @override
-  String get trainChooseDifferentSplit => 'Choose a different split';
+  String get trainChooseDifferentSplit => 'Choose a different start';
 
   @override
   String trainSplitSessions(int count, String names) {
@@ -1755,7 +1768,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainCheck => 'Check';
 
   @override
-  String get trainCopiedFrom => 'Copied from your last block';
+  String get trainCopiedFrom => 'Copied from another of your blocks';
+
+  @override
+  String trainCopiedFromBlock(String name) {
+    return 'Copied from $name';
+  }
+
+  @override
+  String get trainCopyAsNewBlock => 'Copy as new block';
+
+  @override
+  String get trainCopyOneOfYourBlocks => 'Copy one of your blocks';
+
+  @override
+  String get trainCopyOneOfYourBlocksHint =>
+      'Run a block again with small changes. The copy keeps its sessions, exercises and sets, and starts fresh.';
+
+  @override
+  String trainBlockCardDetail(int weeks, String status) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: '1 week',
+    );
+    return '$_temp0 · $status';
+  }
+
+  @override
+  String get trainBlockStatusRunning => 'running';
+
+  @override
+  String get trainBlockStatusPlanned => 'planned';
+
+  @override
+  String trainBlockStatusFinished(String date) {
+    return 'finished $date';
+  }
+
+  @override
+  String get trainStartNow => 'Start it now';
+
+  @override
+  String trainStartNowOn(String name) {
+    return 'Ends $name today. Its logged sessions stay.';
+  }
+
+  @override
+  String trainStartNowOff(String name) {
+    return 'Saved as planned. $name carries on.';
+  }
 
   @override
   String get trainCountsLabel => 'counts';
@@ -4027,12 +4090,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepsRefreshing => 'Refreshing…';
 
   @override
-  String get stepsRefreshFailed =>
-      'Couldn\'t refresh steps from Health Connect. Try again in a moment.';
+  String get stepsConnectHealthConnect =>
+      'Health Connect isn\'t set up yet, so steps can\'t be refreshed.';
 
   @override
-  String get stepsConnectHealthConnect =>
-      'Connect Health Connect in Settings to bring in your steps.';
+  String get stepsSetUp => 'Set up';
+
+  @override
+  String get stepsSyncDetails => 'Details';
+
+  @override
+  String get stepsSyncAlreadyRunning =>
+      'A sync is already running. Steps will update when it finishes.';
+
+  @override
+  String get stepsNotPermitted =>
+      'Relentless doesn\'t have permission to read steps in Health Connect.';
+
+  @override
+  String get stepsReadFailed =>
+      'Health Connect couldn\'t give steps this time. Try again in a moment.';
+
+  @override
+  String get stepsSwitchedOff =>
+      'Steps are switched off in Health Connect settings.';
 
   @override
   String trendNote(String value) {
@@ -4468,6 +4549,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncRunUnavailable =>
       'Health Connect isn\'t available on this phone.';
+
+  @override
+  String get syncRunTodayDone => 'Today\'s totals refreshed';
+
+  @override
+  String syncTimingsTitle(String seconds) {
+    return 'Last sync took $seconds s';
+  }
+
+  @override
+  String syncTimingsRow(int calls, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      calls,
+      locale: localeName,
+      other: 'calls',
+      one: 'call',
+    );
+    return '$calls $_temp0, $seconds s';
+  }
+
+  @override
+  String syncTimingsRowProblems(int calls, String seconds, int problems) {
+    String _temp0 = intl.Intl.pluralLogic(
+      calls,
+      locale: localeName,
+      other: 'calls',
+      one: 'call',
+    );
+    return '$calls $_temp0, $seconds s, $problems failed or timed out';
+  }
 
   @override
   String get syncStepStarting => 'Checking what to read…';

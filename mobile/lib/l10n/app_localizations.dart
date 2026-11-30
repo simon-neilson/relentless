@@ -1300,6 +1300,12 @@ abstract class AppLocalizations {
   /// **'Run again'**
   String get hcRunAgain;
 
+  /// No description provided for @hcAlreadyGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Already connected: Relentless can read {granted} of {total} types. Run it again to see what\'s shared.'**
+  String hcAlreadyGranted(int granted, int total);
+
   /// No description provided for @hcOpenSettings.
   ///
   /// In en, this message translates to:
@@ -1689,6 +1695,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Session reviews'**
   String get coachTaskSessionReview;
+
+  /// No description provided for @coachTaskSessionBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Session burns'**
+  String get coachTaskSessionBurn;
 
   /// No description provided for @coachTaskWeeklyReview.
   ///
@@ -2764,6 +2776,12 @@ abstract class AppLocalizations {
   /// **'{kcal} active kcal added to today’s energy balance · from your watch'**
   String trainKcalFromWatch(int kcal);
 
+  /// No description provided for @trainKcalFromCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} active kcal added to today’s energy balance · estimated by your coach from your sets'**
+  String trainKcalFromCoach(int kcal);
+
   /// No description provided for @trainKcalLearned.
   ///
   /// In en, this message translates to:
@@ -2965,7 +2983,7 @@ abstract class AppLocalizations {
   /// No description provided for @trainChooseDifferentSplit.
   ///
   /// In en, this message translates to:
-  /// **'Choose a different split'**
+  /// **'Choose a different start'**
   String get trainChooseDifferentSplit;
 
   /// No description provided for @trainSplitSessions.
@@ -3043,8 +3061,74 @@ abstract class AppLocalizations {
   /// No description provided for @trainCopiedFrom.
   ///
   /// In en, this message translates to:
-  /// **'Copied from your last block'**
+  /// **'Copied from another of your blocks'**
   String get trainCopiedFrom;
+
+  /// No description provided for @trainCopiedFromBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied from {name}'**
+  String trainCopiedFromBlock(String name);
+
+  /// No description provided for @trainCopyAsNewBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as new block'**
+  String get trainCopyAsNewBlock;
+
+  /// No description provided for @trainCopyOneOfYourBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy one of your blocks'**
+  String get trainCopyOneOfYourBlocks;
+
+  /// No description provided for @trainCopyOneOfYourBlocksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Run a block again with small changes. The copy keeps its sessions, exercises and sets, and starts fresh.'**
+  String get trainCopyOneOfYourBlocksHint;
+
+  /// No description provided for @trainBlockCardDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{1 week} other{{weeks} weeks}} · {status}'**
+  String trainBlockCardDetail(int weeks, String status);
+
+  /// No description provided for @trainBlockStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'running'**
+  String get trainBlockStatusRunning;
+
+  /// No description provided for @trainBlockStatusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'planned'**
+  String get trainBlockStatusPlanned;
+
+  /// No description provided for @trainBlockStatusFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'finished {date}'**
+  String trainBlockStatusFinished(String date);
+
+  /// No description provided for @trainStartNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it now'**
+  String get trainStartNow;
+
+  /// No description provided for @trainStartNowOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {name} today. Its logged sessions stay.'**
+  String trainStartNowOn(String name);
+
+  /// No description provided for @trainStartNowOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as planned. {name} carries on.'**
+  String trainStartNowOff(String name);
 
   /// No description provided for @trainCountsLabel.
   ///
@@ -6874,17 +6958,47 @@ abstract class AppLocalizations {
   /// **'Refreshing…'**
   String get stepsRefreshing;
 
-  /// No description provided for @stepsRefreshFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t refresh steps from Health Connect. Try again in a moment.'**
-  String get stepsRefreshFailed;
-
   /// No description provided for @stepsConnectHealthConnect.
   ///
   /// In en, this message translates to:
-  /// **'Connect Health Connect in Settings to bring in your steps.'**
+  /// **'Health Connect isn\'t set up yet, so steps can\'t be refreshed.'**
   String get stepsConnectHealthConnect;
+
+  /// No description provided for @stepsSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get stepsSetUp;
+
+  /// No description provided for @stepsSyncDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get stepsSyncDetails;
+
+  /// No description provided for @stepsSyncAlreadyRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is already running. Steps will update when it finishes.'**
+  String get stepsSyncAlreadyRunning;
+
+  /// No description provided for @stepsNotPermitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless doesn\'t have permission to read steps in Health Connect.'**
+  String get stepsNotPermitted;
+
+  /// No description provided for @stepsReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect couldn\'t give steps this time. Try again in a moment.'**
+  String get stepsReadFailed;
+
+  /// No description provided for @stepsSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps are switched off in Health Connect settings.'**
+  String get stepsSwitchedOff;
 
   /// Under a measurement, its trend.
   ///
@@ -7612,6 +7726,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Health Connect isn\'t available on this phone.'**
   String get syncRunUnavailable;
+
+  /// No description provided for @syncRunTodayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s totals refreshed'**
+  String get syncRunTodayDone;
+
+  /// No description provided for @syncTimingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync took {seconds} s'**
+  String syncTimingsTitle(String seconds);
+
+  /// No description provided for @syncTimingsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{calls} {calls, plural, =1{call} other{calls}}, {seconds} s'**
+  String syncTimingsRow(int calls, String seconds);
+
+  /// No description provided for @syncTimingsRowProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'{calls} {calls, plural, =1{call} other{calls}}, {seconds} s, {problems} failed or timed out'**
+  String syncTimingsRowProblems(int calls, String seconds, int problems);
 
   /// No description provided for @syncStepStarting.
   ///

@@ -44,7 +44,7 @@ class LoggedTrainingActivities implements TrainingActivities {
         LocalTime time =
                 activity.startedAt().atZone(calendar.zone(userId)).toLocalTime().truncatedTo(ChronoUnit.MINUTES);
         Provenance provenance = activity.source() == KcalSource.WATCH ? Provenance.PRECISE : Provenance.ESTIMATED;
-        List<String> notes = List.of(note(activity.source()));
+        List<String> notes = List.of(note(activity.source(), activity.basis()));
         ActivityFields fields = new ActivityFields(
                 GYM,
                 BigDecimal.valueOf(activity.durationMinutes()),
@@ -113,9 +113,13 @@ class LoggedTrainingActivities implements TrainingActivities {
         }
     }
 
-    private static String note(KcalSource source) {
+    private static String note(KcalSource source, String basis) {
         return switch (source) {
             case WATCH -> "Active calories from the watch";
+            case COACH ->
+                basis == null || basis.isBlank()
+                        ? "Active calories estimated by your coach from the session's sets"
+                        : "Active calories estimated by your coach from the session's sets: " + basis.strip();
             case LEARNED -> "Active calories estimated from the session's length, at the rate your watch has shown";
             case DEFAULT -> "Active calories estimated from the session's length";
         };

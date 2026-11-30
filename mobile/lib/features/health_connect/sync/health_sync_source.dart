@@ -33,9 +33,11 @@ abstract interface class HealthSyncSource {
   /// Every record of [type] that started between [from] and [to].
   Future<HcRecords> read(SyncType type, DateTime from, DateTime to);
 
-  /// Health Connect's hourly totals of a daily-total type, which remove the
-  /// overlap between apps (FR-DEV-06). Hours with no data are left out.
-  Future<List<HcTotal>> hourlyTotals(SyncType type, DateTime from, DateTime to);
+  /// Each app's own hourly totals of [type], from the raw records: one total
+  /// per app per hour, with that app as its only origin. For daily totals,
+  /// where the app with the largest total wins rather than Health Connect's
+  /// app priority (FR-DEV-06). A record that spans hours is shared out by time.
+  Future<List<HcTotal>> hourlyByApp(SyncType type, DateTime from, DateTime to);
 
   /// Health Connect's total of a daily-total type over one period, such as an
   /// exercise session; null if there's no data.
@@ -131,40 +133,47 @@ class PluginHealthSyncSource implements HealthSyncSource {
   }
 
   @override
-  Future<List<HcTotal>> hourlyTotals(
+  Future<List<HcTotal>> hourlyByApp(
     SyncType type,
     DateTime from,
     DateTime to,
   ) async {
     final health = await _ready;
-    if (type == SyncType.floors) {
-      // Health Connect's interval totals don't cover floors: add up the
-      // records an hour at a time.
-      final byHour = <DateTime, double>{};
-      for (final point in (await read(type, from, to)).readings) {
-        final hour = DateTime(
-          point.at.year,
-          point.at.month,
-          point.at.day,
-          point.at.hour,
-        );
-        byHour[hour] = (byHour[hour] ?? 0) + point.value;
+    final byAppHour = <(String, DateTime), double>{};
+    for (final healthType in type.healthTypes) {
+      await for (final page in health.getHealthDataPages(
+        types: [healthType],
+        startTime: from,
+        endTime: to,
+      )) {
+        for (final point in page.points) {
+          final app = point.sourceId;
+          final value = _number(point);
+          final start = point.dateFrom;
+          final end = point.dateTo.isAfter(start) ? point.dateTo : start;
+          final length = end.difference(start).inMilliseconds;
+          var hour = DateTime(start.year, start.month, start.day, start.hour);
+          while (true) {
+            final next = hour.add(const Duration(hours: 1));
+            final overlap = length == 0
+                ? 1.0
+                : ((end.isBefore(next) ? end : next)
+                              .difference(start.isAfter(hour) ? start : hour)
+                              .inMilliseconds /
+                          length)
+                      .clamp(0.0, 1.0);
+            byAppHour[(app, hour)] =
+                (byAppHour[(app, hour)] ?? 0) + value * overlap;
+            if (!end.isAfter(next)) break;
+            hour = next;
+          }
+        }
+        if (page.isLastPageForType) break;
       }
-      return [for (final e in byHour.entries) HcTotal(e.key, e.value)];
     }
-    final points = await health.getHealthIntervalDataFromTypes(
-      startDate: from,
-      endDate: to,
-      types: [type.primary],
-      interval: 3600,
-    );
     return [
-      for (final point in points)
-        HcTotal(
-          point.dateFrom,
-          _number(point),
-          origins: point.sourceId.isEmpty ? const [] : [point.sourceId],
-        ),
+      for (final MapEntry(key: (app, hour), :value) in byAppHour.entries)
+        HcTotal(hour, value, origins: app.isEmpty ? const [] : [app]),
     ];
   }
 

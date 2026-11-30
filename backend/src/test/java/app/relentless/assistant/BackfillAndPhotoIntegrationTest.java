@@ -11,8 +11,10 @@ import com.anthropic.core.ObjectMappers;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
@@ -182,6 +184,7 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
         LocalDate today = today();
         log(user, today.minusDays(1), "Dinner", 700);
         log(user, today.minusDays(3), "Dinner", 700);
+        startedOn(user, today.minusDays(10));
         api.patch("/api/v1/settings", user.accessToken(), Map.of("gaps.promptWindowDays", 4));
 
         JsonNode gaps = api.body(api.get("/api/v1/days/gaps", user.accessToken()));
@@ -190,6 +193,25 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
         assertThat(gaps.get("days").valueStream().map(JsonNode::stringValue))
                 .containsExactly(
                         today.minusDays(2).toString(), today.minusDays(4).toString());
+    }
+
+    @Test
+    void daysBeforeTheFirstUseAreNeverGaps() {
+        TestUser user = Consents.consentedUser(api);
+        LocalDate today = today();
+
+        assertThat(gaps(user)).as("nothing logged yet").isEmpty();
+
+        // Back-dated on the first day: the earlier days don't become gaps.
+        log(user, today.minusDays(1), "Dinner", 700);
+        log(user, today.minusDays(5), "Dinner", 700);
+        assertThat(gaps(user)).as("started today").isEmpty();
+
+        // Started four days ago: only the unlogged days since then count, not the start day itself.
+        startedOn(user, today.minusDays(4));
+        assertThat(gaps(user))
+                .containsExactly(
+                        today.minusDays(2).toString(), today.minusDays(3).toString());
     }
 
     // --- Helpers ---
@@ -233,6 +255,21 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
                                         "food",
                                         Map.of("kcal", kcal))))))
                 .hasStatus(HttpStatus.CREATED);
+    }
+
+    private List<String> gaps(TestUser user) {
+        return api.body(api.get("/api/v1/days/gaps", user.accessToken()))
+                .get("days")
+                .valueStream()
+                .map(JsonNode::stringValue)
+                .toList();
+    }
+
+    /** Makes the user's entries look as if they were recorded at midday on {@code day}. */
+    private static void startedOn(TestUser user, LocalDate day) {
+        Timestamp at = Timestamp.from(
+                day.atTime(LocalTime.NOON).atZone(ZoneId.of("Australia/Sydney")).toInstant());
+        ownerJdbc().update("update app.food_entry set created_at = ? where user_id = ?", at, user.id());
     }
 
     private JsonNode entries(TestUser user, LocalDate day) {

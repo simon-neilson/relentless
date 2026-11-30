@@ -332,6 +332,7 @@ void main() {
       source: 'com.sec.android.app.shealth',
     );
     final health = FakeHealthConnect(
+      granted: false,
       readable: {
         HealthDataType.STEPS,
         HealthDataType.WORKOUT,

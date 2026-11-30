@@ -313,6 +313,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
     void reusingARefreshTokenRevokesTheWholeSession() {
         TestUser user = api.registerUser();
         JsonNode rotated = api.body(api.refresh(user.refreshToken()));
+        swappedMinutesAgo(user, 3);
 
         MvcTestResult reuse = api.refresh(user.refreshToken());
 
@@ -324,13 +325,51 @@ class AuthFlowIntegrationTest extends IntegrationTest {
         assertThat(auditActions(user.id())).contains("AUTH_REFRESH_TOKEN_REUSED");
     }
 
+    /** A lost response, or the app and its background sync renewing at once, isn't theft. */
+    @Test
+    void aRetryJustAfterTheSwapKeepsTheSession() {
+        TestUser user = api.registerUser();
+        JsonNode first = api.body(api.refresh(user.refreshToken()));
+
+        MvcTestResult retry = api.refresh(user.refreshToken());
+
+        assertThat(retry).hasStatusOk();
+        JsonNode second = api.body(retry);
+        assertThat(api.get("/api/v1/me", second.get("accessToken").stringValue()))
+                .hasStatusOk();
+        assertThat(api.refresh(second.get("refreshToken").stringValue())).hasStatusOk();
+        assertThat(api.get("/api/v1/me", first.get("accessToken").stringValue()))
+                .hasStatusOk();
+        assertThat(auditActions(user.id())).doesNotContain("AUTH_REFRESH_TOKEN_REUSED");
+    }
+
+    @Test
+    void aRetryNeverRevivesASignedOutSession() {
+        TestUser user = api.registerUser();
+        api.refresh(user.refreshToken());
+        api.logout(user.refreshToken());
+
+        assertThat(api.refresh(user.refreshToken())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void sessionsLastAYearSinceTheLastRenewal() {
+        TestUser user = api.registerUser();
+
+        assertThat(api.body(api.refresh(user.refreshToken()))
+                        .get("refreshTokenExpiresIn")
+                        .longValue())
+                .isEqualTo(Duration.ofDays(365).toSeconds());
+    }
+
     @Test
     void reuseOnlyRevokesThatSession() {
         TestUser user = api.registerUser();
         JsonNode otherSession = api.body(api.signInWithGoogle(TestApi.googleToken(user), null));
         api.refresh(user.refreshToken());
+        swappedMinutesAgo(user, 3);
 
-        api.refresh(user.refreshToken());
+        assertThat(api.refresh(user.refreshToken())).hasStatus(HttpStatus.UNAUTHORIZED);
 
         assertThat(api.get("/api/v1/me", otherSession.get("accessToken").stringValue()))
                 .hasStatusOk();
@@ -414,6 +453,17 @@ class AuthFlowIntegrationTest extends IntegrationTest {
         api.signInWithGoogle(TestApi.googleToken(user), null);
 
         assertThat(auditActions(user.id())).contains("AUTH_REGISTERED", "AUTH_LOGGED_IN");
+    }
+
+    /** Backdates the swap of the user's first refresh token, past the grace for retries. */
+    private static void swappedMinutesAgo(TestUser user, int minutes) {
+        ownerJdbc()
+                .update(
+                        "update app.refresh_token set revoked_at = now() - make_interval(mins => ?)"
+                                + " where user_id = ? and token_hash = sha256(convert_to(?, 'UTF8'))",
+                        minutes,
+                        user.id(),
+                        user.refreshToken());
     }
 
     private static String newGoogleAccount() {

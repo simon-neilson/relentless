@@ -68,6 +68,14 @@
         <Bug pattern="POTENTIAL_XML_INJECTION"/>
     </Match>
     <!--
+      The same for session burns: the message is plain text, and the person's context, session and
+      exercise names inside it are escaped (SessionBurns.escape) so they can't close its tags.
+    -->
+    <Match>
+        <Class name="app.relentless.training.SessionBurns"/>
+        <Bug pattern="POTENTIAL_XML_INJECTION"/>
+    </Match>
+    <!--
       The same for the nutritionist: the message is plain text, and the person's context, words,
       log and food names inside it are escaped (Nutritionist.escape) so they can't close its tags.
     -->

@@ -93,7 +93,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
 ### 4.1 Accounts and onboarding
 
 - **FR-ACC-01** (Must) Sign-in is with Google only: the app gets a Google ID token from Android's Credential Manager and the API verifies it. Registration needs an invite code. An account made before Google sign-in keeps all its data and is linked to a Google account once, while signed in or at its first Google sign-in with the same verified email; linking ends its password (ADR 0003).
-- **FR-ACC-02** (Must) Sign-in issues a short-lived access token and a rotating refresh token. Sign-out revokes them.
+- **FR-ACC-02** (Must) Sign-in issues a short-lived access token and a rotating refresh token. Sign-out revokes them. Signing in is a one-time thing: a session lasts a year since the phone last renewed it, the app and its background sync share it, and if it ever ends the app signs back in with the same Google account without asking. The app lock (FR-ACC-07) is what guards an open phone.
 - **FR-ACC-03** (Must) First-run consent covers four things:
   - acceptance of the terms (versioned)
   - acknowledgement of the privacy notice (versioned)
@@ -312,6 +312,8 @@ It's for people who already have the data, from a watch, a phone or other smart 
     - itemised from the notes by Claude, with the estimated cost shown before it runs.
   - The old layout is mapped onto the app's normal entries; it doesn't shape the data model.
 - **FR-BACK-07** (Must) Unlogged days in the recent past get a "tell me roughly what happened" prompt instead of staying blank. How far back it looks is a setting.
+  - Only days after the user started using the app count. That start is the day they first recorded an entry, going by when it was recorded, not the day it's dated, so back-dated entries and imports never move it earlier. The start day itself and every day before it are never prompted for, and until something is logged nothing is.
+  - The same goes for the Log's card, the reminder and the coach: the coach is told the start day and never calls earlier days gaps or asks about them.
 
 ### 4.8 Training
 
@@ -322,7 +324,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - a rest timer that starts automatically
 - live volume and personal-record celebrations
 - a muscle body map
-- a block builder that starts from a standard split, or copies the last block
+- a block builder that starts from a standard split, or from a copy of one of your blocks
 
 #### Exercise library
 
@@ -376,7 +378,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Pick exercises from the library with search and filters (muscle group, equipment, in your blocks). The picker lists your exercises and the starter library together, grouped by primary muscle group.
   - When a search finds nothing, the picker offers to add that exercise there and then, starting with the name you typed.
   - Drag to reorder, swipe to remove, duplicate a session.
-  - Start a new block from a standard split (FR-TRN-23), from scratch, or by copying the last one.
+  - Start a new block from a standard split (FR-TRN-23), from a copy of one of your blocks (FR-TRN-24), or from scratch.
   - A block can also be described in chat or uploaded (FR-BACK-06).
   - Your Training context's rules apply, e.g. deload weeks.
   - A block is named after its split. One from a template takes the template's name, e.g. "Push/Pull/Legs". One built from scratch is named after its sessions ("Push/Pull") until you name it yourself.
@@ -386,6 +388,15 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Choosing one fills in every session with common exercises from the starter library, with sets, rep ranges and, for the big lifts, a longer rest. Exercises you already have are used instead of the starter ones.
   - Nothing is saved until you save the block, so everything can be changed first: exercises, sets, reps, rest, sessions, weeks and the name. You can go back and choose a different split, or start from scratch.
   - The templates are versioned configuration in the backend (`training/split-templates.json`).
+- **FR-TRN-24** (Must) **Copying a block.** Any of your blocks can be copied into a new one, to run the same split again with small changes, e.g. swapping one exercise in a 5-day Push/Pull/Legs + Upper/Lower.
+  - There are two ways in. A new block's first step lists your blocks, newest first, above the splits, each with its sessions, weeks and status. And a block open in the builder has "Copy as new block".
+  - The copy keeps the weeks, the sessions in order, and each exercise with its sets, rep range, rest, starting load, superset link and note. It records the block it was copied from.
+  - It doesn't take the original's logged sessions, start date or status. It's a new block that starts fresh.
+  - It's named after the original with a number, e.g. "Push/Pull/Legs + Upper/Lower 2", and "… 2" becomes "… 3". You can rename it.
+  - Like a split, nothing is saved until you save the copy, so everything can be changed first. The original never changes. Changes you hadn't saved when you chose "Copy as new block" go into the copy, not the original.
+  - The builder shows what it was copied from ("Copied from Push/Pull/Legs + Upper/Lower").
+  - **When it starts.** With no block running, a saved new block starts straight away, as now. With one running, a new block (a copy or not) asks "Start it now". On, which is the default, saving starts the new block today and ends the running one, whose logged sessions stay in its history. Off, it's saved as planned and the running block carries on.
+  - The Train tab's "Copy it for the next block", offered when a block is done, stays as it is: it copies and starts the next block in one step.
 
 #### Logging a session
 
@@ -434,9 +445,10 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - the coach's session review (FR-COACH-03)
 
   (Should) Shareable as an image.
-- **FR-TRN-14** (Must) **Calories.** A finished session becomes an activity entry automatically, and feeds the day's energy balance straight away. Its active kcal come from:
+- **FR-TRN-14** (Must) **Calories.** A finished session becomes an activity entry automatically, and feeds the day's energy balance straight away. Its active kcal are the larger of:
   - the watch's exercise session, if one overlaps (FR-DEV-06)
-  - otherwise, the activity library's learned figure for that session (FR-ACT-04), scaled by duration and volume
+  - the coach's estimate from what was done (the `session_burn` task, §5.6; a repeat session reuses an earlier estimate scaled by volume instead of asking again): the exercises, sets, reps, loads and set times, your bodyweight, and your context, which says how to estimate activity burn and gives caveats such as medication (FR-ACT-01). The logged duration isn't trusted on its own, since a session entered afterwards or back-dated can look a few minutes long.
+  - Until the coach's estimate arrives, or with the AI off, a stand-in from the session's length holds the place (§5.6). The phone asks for the estimate when a session finishes and whenever the app opens, so sessions missed earlier catch up; changing a finished session's sets asks for it again.
   - That entry is a log entry like any other: it shows in the Log's day view, and can be edited, deleted, restored or undone there. Changing its date or time moves the whole session (sets and records too); deleting it deletes the session until the entry is restored or the delete undone. Changing a session's times in Train moves its entry.
 - **FR-TRN-15** (Must) A session works with no connection and syncs later.
 
@@ -594,7 +606,12 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
 - **FR-DEV-06** (Must) Overlap with manual logging.
   - **Steps:** the device total replaces any steps logged in chat for that day, unless you override it (FR-HIST-04).
     - Health Connect can hold steps from more than one app. On the probe phone, both Samsung Health and Health Connect's own phone step counter wrote steps.
-    - So the daily total comes from Health Connect's aggregate, which removes the overlap using the user's app priority. Never add up the raw records.
+    - Never add up the apps' records. For each daily total (steps, total and active calories, distance, floors), each app's records are totalled on their own, and **each day the app with the largest total wins**. Its hours become the day's. Health Connect's app priority is not used (decided 30 Nov 2026).
+  - **The same thing from more than one app: the larger wins, whatever the source** (decided 30 Nov 2026). No app or device is preferred, and nothing is added up.
+    - Daily totals: as above, the app with the largest total for the day.
+    - Readings (weight, body fat, blood pressure, heart rate, resting heart rate, HRV, oxygen saturation and so on): readings of one type from different apps within 30 minutes of each other are the same reading, and the larger value wins. Readings from the same app are all kept.
+    - Heart rate samples at the same moment: the larger wins.
+    - Sessions (workouts and sleep) from different apps that overlap: the longer wins.
   - **Exercise:** a watch session that overlaps a logged gym session attaches its duration, heart rate and calories to that session instead of adding a second activity.
   - **Active calories:** a setting, `activity.activeKcalSource`, chooses which source the energy model uses: device, logged, or device when available. Keep the choice consistent, because Estimated BMR (§5.3) absorbs the bias of whichever source it's fed.
     - Samsung Health writes total calories to Health Connect, but not active calories (M2 probe).
@@ -822,7 +839,10 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   The method and its parameters are settings. The Training context can describe other rules, which Claude turns into a proposed settings change for you to approve. New methods are added as strategies (FR-ENG-05).
 - **Stalls.** For each exercise, count the consecutive weeks without improvement in best estimated one-rep max or in volume. How many weeks counts as a stall is set in the Training context.
 - **Program cursor.** The next session is the template after the last completed one in the active block. A block is complete when every week's sessions are done, or when you end it.
-- **Session calories**, when there's no overlapping watch session: active kcal = duration in minutes × a kcal-per-minute rate learned for that session template. The rate is learned from past sessions where the watch did record (FR-ACT-04). Until enough sessions exist, it uses `training.defaultKcalPerMin` (6).
+- **Session calories** (FR-TRN-14): the larger of the overlapping watch session's active kcal and the coach's estimate.
+  - **The coach's estimate** works the way the original coach did: it reads the session as done (each exercise with its equipment, muscles and planned rest; each set's load, reps and time), the logged start and end, the bodyweight that day, the watch's learned rate for that session as a calibration point if there is one, and the Profile, Health & medical, Training and Logging style sections. It returns the active kcal, leaving out BMR, the training minutes it assumed, and a sentence on how, which goes on the activity entry. When the logged time is implausibly short for the work, it estimates the real time from the sets, the rest and a typical pace. An answer outside 0 to 3,000 kcal is rejected.
+  - **Reuse (D14, P9).** A repeat session doesn't ask the coach again. If an earlier session has a burn the coach estimated itself, with the same exercises and the same number of sets that count on each, the same context text, a bodyweight within 2 kg (or neither known), and a volume such that this session's is 0.8 to 1.25 times it, this session takes that burn scaled by the ratio of the volumes: 420 kcal at 5,000 kg gives 462 kcal at 5,500 kg. The activity entry says which session it was scaled from. Only the coach's own estimates are reused, never scaled ones, so figures don't drift; the newest match is used. When several sessions wait at once, the oldest of each name is estimated first, so the rest can reuse it.
+  - **The stand-in**, until the coach's estimate arrives or with the AI off: duration in minutes × a kcal-per-minute rate learned for that session template from past sessions the watch recorded (FR-ACT-04), or `training.defaultKcalPerMin` (6) until enough exist.
 
 ### 5.7 Testing
 
@@ -867,6 +887,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | `context_extract` | Upload → sections; derived targets | Opus 5.5 / medium | All |
 | `briefing` | Daily briefing | Opus 5.5 / high | All except Logging style |
 | `session_review` | Gym session review | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Coach persona, Reports |
+| `session_burn` | A gym session's active kcal from its sets (FR-TRN-14, §5.6) | Opus 5.5 / medium | Profile, Health & medical, Training, Logging style |
 | `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
 | `ask` | Questions | Opus 5.5 / medium | All |
 
@@ -1035,6 +1056,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - Tapping a processed message opens it: the coach's explanation, any question answered on the way, each entry with its amount, provenance and time, and Edit, Delete and Undo. Tapping it again folds it away. Edit opens an entry (choosing one first when there are several). Delete removes everything the message saved, with Undo on the toast.
   - The coach still writes in the chat when it needs something, such as a question, and its words stay visible until the question is answered. Errors and hand-offs stay visible too.
   - A message reads the same when the chat is reopened from history, and shows its entries as they are now: edited, deleted or undone since.
+  - A message whose entries have all been deleted or undone, wherever that happened, leaves the chat, as does a tap-logged card with nothing left; one with some entries left shows only those. Undo on the delete's toast brings it back, and deleted entries can still be restored from the day view.
   - Anything logged with a tap, such as a favourite chip, shows as its own editable card.
   - A message that didn't get through, or whose turn ended without a reply, says so under the message, with Remove and Try again (not for a photo, which isn't kept). Remove takes it out of the chat for good, also after reopening; the stored conversation is kept. Try again removes it and sends it again. The ⋮ menu offers Clear failed messages when there are any.
   - A draft review screen handles back-fills and imports. A message that led to a draft shows the draft's state and opens its review.
@@ -1046,7 +1068,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
     - suggested weights shown lighter
     - the floating rest-timer pill
   - the session summary, personal records and the coach's review
-  - the block builder: start from a split or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
+  - the block builder: start from a split, a copy of one of your blocks or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
   - the exercise library: add, edit, merge, archive, with muscles and equipment
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
 - **Trends:**
@@ -1197,7 +1219,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `block` | id, user_id, name, weeks, start_date, status, copied_from_block_id |
 | `session_template` | id, block_id, ord, name |
 | `template_exercise` | id, session_template_id, ord, exercise_id, sets (1–6), rep_min, rep_max, rest_s, start_load, superset_group, notes |
-| `workout_session` | id, user_id, block_id, week_no, session_template_id, started_at, ended_at, occurred_on, volume, previous_volume, active_kcal, kcal_source, notes |
+| `workout_session` | id, user_id, block_id, week_no, session_template_id, started_at, ended_at, occurred_on, volume, previous_volume, active_kcal, kcal_source, watch_kcal, coach_kcal, coach_kcal_basis, coach_kcal_signature, coach_kcal_context, coach_kcal_bodyweight, coach_kcal_volume, coach_kcal_from, kcal_stale, notes |
 | `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load_entered, load_counted, bodyweight_used, weight_rule, reps, rpe, suggested_load, completed_at, rest_s_actual |
 | `personal_record` | user_id, exercise_id, kind, value, set_entry_id, achieved_at |
 | `draft`, `draft_item` | id, user_id, origin (backfill / import / photo), status, payload (jsonb) |
@@ -1234,7 +1256,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
-| Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
+| Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
 | Device sync | `POST /sync/health-connect` (batches of records from the phone, idempotent), `GET /sync/status`, `DELETE /sync/health-connect` (delete imported data) |
 | History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
 | Overrides | `GET` / `POST` / `DELETE /overrides` |
@@ -1308,7 +1330,7 @@ The budget setup has no always-on scheduler.
 - **Authentication:**
   - Sign in with Google: ID tokens checked for Google's signature, issuer, our client ID and expiry
   - Argon2id hashing for the passwords of accounts not yet linked to Google
-  - 15-minute JWTs, with rotating refresh tokens that detect reuse
+  - 15-minute JWTs, with rotating refresh tokens that detect reuse (a retry within 2 minutes of a swap, while the session is live, is not reuse)
   - rate-limited login
   - invite-only registration
 - **Least privilege:**
@@ -1523,7 +1545,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D11 | Device data through Android Health Connect, read on the phone; a cloud Google Health API connector later | A Galaxy Watch reaches Health Connect through Samsung Health. The Google Health API only covers Fitbit and Pixel devices. |
 | D12 | Qualified medical opinion is allowed; no definitive diagnosis or medication changes | Your request, within Anthropic's health safeguards |
 | D13 | Estimated BMR is the gap between logged and weight-implied balance, explained in the app, with a tunable method | Matches your model; Show the working makes it transparent |
-| D14 | Claude reuses a library and an estimate cache for repeat foods and activities; taps on library items skip AI | Habits repeat. This saves AI cost while keeping intent handling natural. |
+| D14 | Claude reuses a library and an estimate cache for repeat foods and activities; taps on library items skip AI. A repeat gym session reuses the coach's burn estimate, scaled by volume (§5.6) | Habits repeat. This saves AI cost while keeping intent handling natural. |
 | D15 | Every change goes into a changeset, so undo and revert work everywhere | Back-dating and bulk loads must be safe to undo |
 | D16 | All typed and spoken input goes through Claude's intent handling; speech is recognised on the phone | Natural interaction, and audio stays on the phone |
 | D17 | The app is called **Relentless**. Technical identifiers use `relentless`: the GitHub repo, the Google Cloud project (`relentless-prod-…`), the Neon project and database, the Claude Console workspace and key, and the Android app ID. | Your choice of name; consistent identifiers everywhere |
@@ -1661,8 +1683,8 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
 | `training.timerSound` | true | Play a sound when rest ends |
 | `training.keepScreenAwake` | true | Keep the screen on during a session |
-| `training.defaultKcalPerMin` | 6 | Session burn rate until one has been learned from your watch |
-| `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look |
+| `training.defaultKcalPerMin` | 6 | The stand-in session burn rate, until the coach's estimate arrives and before one has been learned from your watch |
+| `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look, never before the user started (FR-BACK-07) |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
 | `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |

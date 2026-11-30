@@ -77,7 +77,13 @@ relentless:
       access-token-ttl: 15m
       signing-key: ${JWT_SIGNING_KEY:}
       allow-ephemeral-key: false
-    refresh-token-ttl: 30d
+    # Sessions last this long since the phone last renewed its tokens, so someone who opens the app
+    # now and then never signs in again; the app lock guards the phone (FR-ACC-02, FR-ACC-07).
+    refresh-token-ttl: 365d
+    # A refresh token used again this soon after it was swapped is a retry (a lost response, or the
+    # app and its background sync renewing at once), not a stolen copy, so it gets new tokens instead
+    # of ending the session.
+    refresh-reuse-grace: 2m
     invite-ttl: 7d
     # OWASP Password Storage Cheat Sheet: Argon2id, m=19 MiB, t=2, p=1.
     argon2:

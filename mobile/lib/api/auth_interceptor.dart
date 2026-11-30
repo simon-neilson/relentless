@@ -6,9 +6,11 @@ import 'generated/relentless_api.dart';
 /// Adds the access token to calls that need one, and renews the tokens when
 /// the access token has expired (FR-ACC-02).
 ///
-/// Refresh tokens work once, and presenting a used one ends the whole session
-/// on the server. So only one refresh ever runs at a time. A call that needs a
-/// token while a refresh is under way waits for it, then uses the new token.
+/// Refresh tokens work once, and presenting a used one (after a short grace
+/// for retries) ends the whole session on the server. So only one refresh
+/// ever runs at a time here, and it first re-reads the stored tokens, in case
+/// background sync renewed them. A call that needs a token while a refresh is
+/// under way waits for it, then uses the new token.
 ///
 /// Whether a call needs a token comes from the generated client, which puts
 /// each operation's OpenAPI security requirements in `extra`.
@@ -73,7 +75,7 @@ class AuthInterceptor extends Interceptor {
       // Another call may have renewed the tokens while this one was out.
       final sentWith = options.headers['Authorization'];
       if (sentWith == 'Bearer ${tokens.accessToken}') {
-        tokens = await _refresh();
+        tokens = await _refresh(refused: tokens.accessToken);
       }
       final retry = options.copyWith(
         headers: {
@@ -95,12 +97,20 @@ class AuthInterceptor extends Interceptor {
 
   Future<AuthTokens?> _currentTokens() => _refreshing ?? _tokens.read();
 
-  Future<AuthTokens> _refresh() =>
-      _refreshing ??= _renew().whenComplete(() => _refreshing = null);
+  /// [refused] is an access token the server just turned down, so it doesn't
+  /// count as fresh even if it hasn't expired.
+  Future<AuthTokens> _refresh({String? refused}) =>
+      _refreshing ??= _renew(refused).whenComplete(() => _refreshing = null);
 
-  Future<AuthTokens> _renew() async {
-    final stale = await _tokens.read();
+  Future<AuthTokens> _renew(String? refused) async {
+    // Background sync, in another isolate, may have renewed them already. Its
+    // new tokens are in storage, and the old refresh token in memory is spent.
+    final stale = await _tokens.reload();
     if (stale == null) throw _signedOut(RequestOptions());
+    if (stale.accessToken != refused &&
+        stale.accessExpiresAt.isAfter(_now().add(_expiryMargin))) {
+      return stale;
+    }
     try {
       final response = await AuthClient(_dio).postAuthRefresh(
         body: RefreshTokenRequest(refreshToken: stale.refreshToken),

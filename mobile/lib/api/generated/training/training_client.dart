@@ -41,6 +41,7 @@ import 'models/remove_exercise_response.dart'
     as models
     show RemoveExerciseResponse;
 import 'models/save_block_request.dart' as models show SaveBlockRequest;
+import 'models/session_burns_response.dart' as models show SessionBurnsResponse;
 import 'models/session_report.dart' as models show SessionReport;
 import 'models/set_suggestions_response.dart'
     as models
@@ -1299,6 +1300,41 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.WorkoutView.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Have the coach estimate the burn of finished sessions
+  ///
+  /// For finished sessions without the coach's estimate yet, or whose sets changed since, newest first and a few at a time: the coach estimates the active kcal from the sets, reps, loads and set times, the bodyweight and the context sections. The larger of that and the watch's figure becomes the session's activity entry. Calls Claude, so it can take a while; ask again while some remain.
+  Future<models.SessionBurnsResponse> postWorkoutsBurns({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/workouts/burns",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SessionBurnsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// A session's overview: every exercise and set beside last time

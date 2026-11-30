@@ -64,8 +64,8 @@ import tools.jackson.databind.json.JsonMapper;
  *       whose version hasn't changed is skipped; a changed one updates what it became in place,
  *       keeping its id, so overrides that point at it survive (FR-HIST-04); a deleted one deletes it.
  *       Daily totals have no record id, so their key is the type and date.
- *   <li><b>Steps and other daily totals</b> come from Health Connect's aggregates, which remove the
- *       overlap between apps; raw records are never added up.
+ *   <li><b>Steps and other daily totals</b> are worked out on the phone: each day, the app with the
+ *       largest total wins; apps are never added up (FR-DEV-06).
  *   <li><b>Active calories</b> are total minus basal where no app shares them ({@link ActiveEnergy}).
  *   <li><b>Exercise</b> that overlaps a workout logged in the app attaches to it ({@link
  *       OverlapRules#sameSession}).
