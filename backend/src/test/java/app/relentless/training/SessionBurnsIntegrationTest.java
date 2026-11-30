@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.ai.AiTestConfig;
 import app.relentless.ai.RecordedClaude;
 import app.relentless.support.IntegrationTest;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -111,6 +113,46 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         summary = workout(f, id).get("summary");
         assertThat(summary.get("activeKcal").intValue()).isEqualTo(512);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
+    }
+
+    @Test
+    void aRepeatSessionReusesTheCoachsEstimateScaledByVolumeWithoutAskingAgain() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 1"));
+        SessionLog log = new SessionLog(f);
+        JsonNode week1 = log.session(push, 1, now.minus(Duration.ofDays(8)), LiveSessionIntegrationTest.PUSH_WEEK_1);
+        JsonNode week2 = log.session(push, 2, now.minus(Duration.ofDays(1)), LiveSessionIntegrationTest.PUSH_WEEK_2);
+
+        // Both wait for an estimate: the coach is asked once, for the older, and the newer reuses it.
+        claude.enqueue("training/session_burn", Map.of("kcal", "400"));
+        JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+
+        assertThat(burns.get("estimated").intValue()).isEqualTo(2);
+        assertThat(claude.requests()).hasSize(1);
+        assertThat(claude.requests().getFirst().messages().getFirst().content().toString())
+                .contains("Session: Push, week 1");
+        BigDecimal ratio = week2.get("volume")
+                .decimalValue()
+                .divide(week1.get("volume").decimalValue(), 6, RoundingMode.HALF_EVEN);
+        int scaled = BigDecimal.valueOf(400)
+                .multiply(ratio)
+                .setScale(0, RoundingMode.HALF_EVEN)
+                .intValueExact();
+        JsonNode summary = workout(f, week2.get("id").stringValue()).get("summary");
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(scaled).isNotEqualTo(400);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("COACH");
+        JsonNode entry = api.body(
+                api.get("/api/v1/entries/" + summary.get("activityEntryId").stringValue(), f.user.accessToken()));
+        assertThat(entry.toString()).contains("Scaled from your coach's estimate for Push on");
+
+        // A session with different sets isn't a repeat, so the coach is asked.
+        List<List<SessionLog.S>> fewer = new java.util.ArrayList<>(LiveSessionIntegrationTest.PUSH_WEEK_2);
+        fewer.set(0, fewer.get(0).subList(0, 2));
+        log.session(push, 3, now.minus(Duration.ofHours(3)), fewer);
+        claude.enqueue("training/session_burn", Map.of("kcal", "350"));
+        burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+        assertThat(burns.get("estimated").intValue()).isEqualTo(1);
+        assertThat(claude.requests()).hasSize(2);
     }
 
     @Test

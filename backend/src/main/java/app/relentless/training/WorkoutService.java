@@ -818,12 +818,13 @@ public class WorkoutService {
      * and the watch's counts. Ignored if the session has gone or isn't finished any more.
      */
     @Transactional
-    public void saveCoachBurn(UUID userId, UUID workoutId, int kcal, String basis) {
+    public void saveCoachBurn(
+            UUID userId, UUID workoutId, int kcal, String basis, BurnFingerprint made, UUID scaledFrom) {
         rowLevelSecurity.bindUser(userId);
         sessions.findByIdAndUserId(workoutId, userId)
                 .filter(WorkoutSession::isFinished)
                 .ifPresent(session -> {
-                    session.setCoachKcal(kcal, basis);
+                    session.setCoachKcal(kcal, basis, made, scaledFrom);
                     applyCalories(userId, session);
                 });
     }

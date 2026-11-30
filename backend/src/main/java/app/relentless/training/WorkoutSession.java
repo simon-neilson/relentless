@@ -62,6 +62,18 @@ public class WorkoutSession extends AbstractEntity {
     /** How the coach arrived at it, in a sentence. */
     private String coachKcalBasis;
 
+    /** What the coach's estimate was made from, so a matching session can reuse it (D14). */
+    private String coachKcalSignature;
+
+    private String coachKcalContext;
+
+    private BigDecimal coachKcalBodyweight;
+
+    private BigDecimal coachKcalVolume;
+
+    /** The session the estimate was scaled from; null when the coach made it. */
+    private UUID coachKcalFrom;
+
     /** The sets changed since the coach's estimate, so it's asked for again. */
     @Column(nullable = false)
     private boolean kcalStale;
@@ -152,6 +164,17 @@ public class WorkoutSession extends AbstractEntity {
         return coachKcalBasis;
     }
 
+    public UUID getCoachKcalFrom() {
+        return coachKcalFrom;
+    }
+
+    /** What the coach's estimate was made from; null without one. */
+    BurnFingerprint coachKcalFingerprint() {
+        return coachKcalSignature == null || coachKcalContext == null
+                ? null
+                : new BurnFingerprint(coachKcalSignature, coachKcalContext, coachKcalBodyweight, coachKcalVolume);
+    }
+
     public boolean isKcalStale() {
         return kcalStale;
     }
@@ -210,9 +233,18 @@ public class WorkoutSession extends AbstractEntity {
         this.watchKcal = watchKcal;
     }
 
-    void setCoachKcal(int coachKcal, String basis) {
+    /**
+     * @param made what it was made from
+     * @param from the session it was scaled from; null when the coach made it
+     */
+    void setCoachKcal(int coachKcal, String basis, BurnFingerprint made, UUID from) {
         this.coachKcal = coachKcal;
         this.coachKcalBasis = basis;
+        this.coachKcalSignature = made.signature();
+        this.coachKcalContext = made.context();
+        this.coachKcalBodyweight = made.bodyweight();
+        this.coachKcalVolume = made.volume();
+        this.coachKcalFrom = from;
         this.kcalStale = false;
     }
 

@@ -22,7 +22,10 @@ import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -54,6 +57,11 @@ import tools.jackson.databind.json.JsonMapper;
  * usage ledger (§6.8). The phone asks for it after finishing a session and when it opens, so the
  * call runs inside a request. Until it's made, or when the AI is off, the session keeps its
  * stand-in from its length. Nothing about the session goes in the logs.
+ *
+ * <p>Repeat sessions don't ask again (D14, P9): a session with the same exercises and number of
+ * sets on each as one the coach estimated, read with the same context and a bodyweight within 2 kg,
+ * takes that burn scaled by volume, if its volume is within 0.8 to 1.25 times the earlier one's.
+ * Only the coach's own estimates are reused, never scaled ones, so figures don't drift.
  */
 @Component
 public class SessionBurns {
@@ -75,6 +83,8 @@ public class SessionBurns {
     private static final Logger log = LoggerFactory.getLogger(SessionBurns.class);
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH);
 
     static final String SYSTEM = """
             You're the person's health coach. Estimate the active energy, in kcal, they burned in one \
@@ -168,27 +178,11 @@ public class SessionBurns {
                 return new WorkoutApi.SessionBurnsResponse(0, pending.size());
             }
             List<UUID> batch = pending.subList(0, Math.min(PER_REQUEST, pending.size()));
+            // The oldest session of each name goes first, so the others can reuse its estimate (D14).
+            List<List<UUID>> rounds = rounds(inTransaction(userId, () -> sessions.findByUserIdAndIdIn(userId, batch)));
             int estimated = 0;
-            try (ExecutorService pool =
-                    Executors.newFixedThreadPool(PARALLEL, Thread.ofVirtual().factory())) {
-                List<Future<Boolean>> results = new ArrayList<>();
-                for (UUID id : batch) {
-                    results.add(pool.submit(() -> estimate(userId, task, id)));
-                }
-                for (Future<Boolean> result : results) {
-                    try {
-                        if (Boolean.TRUE.equals(result.get())) {
-                            estimated++;
-                        }
-                    } catch (ExecutionException e) {
-                        log.warn(
-                                "Session burn failed: {}",
-                                e.getCause().getClass().getSimpleName());
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
-                }
+            for (List<UUID> round : rounds) {
+                estimated += run(userId, task, round);
             }
             return new WorkoutApi.SessionBurnsResponse(estimated, pending.size() - estimated);
         } finally {
@@ -196,17 +190,68 @@ public class SessionBurns {
         }
     }
 
-    /** Asks the coach for one session's burn and saves it. False if it couldn't be made. */
+    /**
+     * Two rounds: the oldest session of each name, then the rest, which can then reuse an estimate
+     * made in the first.
+     */
+    static List<List<UUID>> rounds(List<WorkoutSession> batch) {
+        Map<String, WorkoutSession> leaders = new LinkedHashMap<>();
+        for (WorkoutSession s : batch.stream()
+                .sorted(Comparator.comparing(WorkoutSession::getStartedAt))
+                .toList()) {
+            leaders.putIfAbsent(ExerciseService.normal(s.getName()), s);
+        }
+        List<UUID> first = leaders.values().stream().map(WorkoutSession::getId).toList();
+        List<UUID> rest = batch.stream()
+                .map(WorkoutSession::getId)
+                .filter(id -> !first.contains(id))
+                .toList();
+        return rest.isEmpty() ? List.of(first) : List.of(first, rest);
+    }
+
+    /** Estimates the sessions, a few at a time, and counts those done. */
+    private int run(UUID userId, TaskSettings task, List<UUID> ids) {
+        int estimated = 0;
+        try (ExecutorService pool =
+                Executors.newFixedThreadPool(PARALLEL, Thread.ofVirtual().factory())) {
+            List<Future<Boolean>> results = new ArrayList<>();
+            for (UUID id : ids) {
+                results.add(pool.submit(() -> estimate(userId, task, id)));
+            }
+            for (Future<Boolean> result : results) {
+                try {
+                    if (Boolean.TRUE.equals(result.get())) {
+                        estimated++;
+                    }
+                } catch (ExecutionException e) {
+                    log.warn("Session burn failed: {}", e.getCause().getClass().getSimpleName());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return estimated;
+    }
+
+    /**
+     * One session's burn, saved: reused from an earlier estimate when the session matches one
+     * (D14), otherwise asked of the coach. False if it couldn't be made.
+     */
     boolean estimate(UUID userId, TaskSettings task, UUID sessionId) {
-        Optional<String> prompt = inTransaction(userId, () -> prompt(userId, task, sessionId));
-        if (prompt.isEmpty()) {
+        Optional<Prepared> prepared = inTransaction(userId, () -> prepare(userId, task, sessionId));
+        if (prepared.isEmpty()) {
             return false;
+        }
+        BurnFingerprint made = prepared.get().fingerprint();
+        if (inTransaction(userId, () -> reuse(userId, sessionId, made))) {
+            return true;
         }
         MessageCreateParams structured = MessageCreateParams.builder()
                 .model(task.model())
                 .maxTokens(task.maxOutputTokens())
                 .system(SYSTEM)
-                .addUserMessage(prompt.get())
+                .addUserMessage(prepared.get().prompt())
                 .outputConfig(BurnEstimate.class)
                 .build()
                 .rawParams();
@@ -259,12 +304,39 @@ public class SessionBurns {
             log.warn("Session burn was out of range");
             return false;
         }
-        workouts.saveCoachBurn(userId, sessionId, answer.activeKcal(), basis(answer.basis()));
+        workouts.saveCoachBurn(userId, sessionId, answer.activeKcal(), basis(answer.basis()), made, null);
         return true;
     }
 
+    /**
+     * Saves the burn of the newest earlier session the coach estimated that matches this one (same
+     * exercises and sets, context and bodyweight, volume within range), scaled by volume. False if
+     * none matches.
+     */
+    private boolean reuse(UUID userId, UUID sessionId, BurnFingerprint made) {
+        if (made.signature().isEmpty()) {
+            return false;
+        }
+        for (WorkoutSession earlier : sessions.findBurnReferences(userId, made.signature(), sessionId)) {
+            BurnFingerprint was = earlier.coachKcalFingerprint();
+            if (was == null || !made.matches(was)) {
+                continue;
+            }
+            int kcal = made.scale(earlier.getCoachKcal(), was);
+            String basis = "Scaled from your coach's estimate for " + earlier.getName() + " on "
+                    + DAY.format(earlier.getOccurredOn()) + " (" + earlier.getCoachKcal() + " kcal at "
+                    + kg(was.volume()) + " kg) by this session's volume of " + kg(made.volume()) + " kg.";
+            workouts.saveCoachBurn(userId, sessionId, kcal, basis(basis), made, earlier.getId());
+            return true;
+        }
+        return false;
+    }
+
+    /** What the coach would be told, and what the estimate would be made from. */
+    record Prepared(String prompt, BurnFingerprint fingerprint) {}
+
     /** What the coach is told about the session; empty if it's gone or not finished. */
-    Optional<String> prompt(UUID userId, TaskSettings task, UUID sessionId) {
+    Optional<Prepared> prepare(UUID userId, TaskSettings task, UUID sessionId) {
         Optional<WorkoutSession> found =
                 sessions.findByIdAndUserId(sessionId, userId).filter(WorkoutSession::isFinished);
         if (found.isEmpty()) {
@@ -288,6 +360,7 @@ public class SessionBurns {
         if (!out.isEmpty()) {
             out.append("</context>\n\n");
         }
+        String contextHash = BurnFingerprint.hash(out.toString());
         long minutes =
                 Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
         out.append("<session>\n").append("Session: ").append(escape(session.getName()));
@@ -310,11 +383,13 @@ public class SessionBurns {
                 .append(" kg");
         String bodyweightSource =
                 userSettings.value(userId, "training.bodyweightSource").stringValue();
-        bodyweights
+        BigDecimal bodyweight = bodyweights
                 .on(userId, session.getOccurredOn(), bodyweightSource)
-                .ifPresent(kg -> out.append("\nBodyweight: ")
-                        .append(plain(TrainingMaths.kg(kg)))
-                        .append(" kg"));
+                .map(TrainingMaths::kg)
+                .orElse(null);
+        if (bodyweight != null) {
+            out.append("\nBodyweight: ").append(plain(bodyweight)).append(" kg");
+        }
         BigDecimal rate = workouts.learnedRate(userId, session);
         if (rate != null) {
             out.append("\nTheir watch's rate for sessions like this: ")
@@ -352,7 +427,15 @@ public class SessionBurns {
             }
         }
         out.append("</session>");
-        return Optional.of(out.toString());
+        String signature = BurnFingerprint.signature(view.exercises().stream()
+                .map(e -> new BurnFingerprint.Done(e.exerciseId(), (int) e.sets().stream()
+                        .filter(set ->
+                                set.done() && (set.kind() == null || set.kind().counts()))
+                        .count()))
+                .toList());
+        BigDecimal kgBodyweight = bodyweight == null ? null : bodyweight.setScale(1, java.math.RoundingMode.HALF_EVEN);
+        return Optional.of(
+                new Prepared(out.toString(), new BurnFingerprint(signature, contextHash, kgBodyweight, view.volume())));
     }
 
     private static String basis(String basis) {
@@ -371,6 +454,14 @@ public class SessionBurns {
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
+    }
+
+    private static String kg(BigDecimal value) {
+        return value == null
+                ? "0"
+                : new java.text.DecimalFormat(
+                                "#,##0.#", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ENGLISH))
+                        .format(value);
     }
 
     private static String plain(BigDecimal value) {
