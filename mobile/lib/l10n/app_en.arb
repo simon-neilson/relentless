@@ -460,6 +460,7 @@
   "coachTaskContextExtract": "Reading your uploads",
   "coachTaskBriefing": "Daily briefing",
   "coachTaskSessionReview": "Session reviews",
+  "coachTaskSessionBurn": "Session burns",
   "coachTaskWeeklyReview": "Weekly review",
   "coachTaskAsk": "Your questions",
   "coachSectionEdit": "Edit",
@@ -859,6 +860,14 @@
   },
   "trainKcalFromWatch": "{kcal} active kcal added to today’s energy balance · from your watch",
   "@trainKcalFromWatch": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "trainKcalFromCoach": "{kcal} active kcal added to today’s energy balance · estimated by your coach from your sets",
+  "@trainKcalFromCoach": {
     "placeholders": {
       "kcal": {
         "type": "int"

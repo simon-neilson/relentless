@@ -26,10 +26,12 @@ class WorkoutController {
 
     private final WorkoutService workouts;
     private final WorkoutPreview previews;
+    private final SessionBurns burns;
 
-    WorkoutController(WorkoutService workouts, WorkoutPreview previews) {
+    WorkoutController(WorkoutService workouts, WorkoutPreview previews, SessionBurns burns) {
         this.workouts = workouts;
         this.previews = previews;
+        this.burns = burns;
     }
 
     @GetMapping("/training/next")
@@ -156,5 +158,18 @@ class WorkoutController {
             @PathVariable UUID id,
             @Valid @RequestBody(required = false) WorkoutApi.FinishWorkoutRequest request) {
         return workouts.finish(user.id(), id, request);
+    }
+
+    @PostMapping("/workouts/burns")
+    @Operation(
+            operationId = "estimateSessionBurns",
+            summary = "Have the coach estimate the burn of finished sessions",
+            description = "For finished sessions without the coach's estimate yet, or whose sets changed since, newest"
+                    + " first and a few at a time: the coach estimates the active kcal from the sets, reps, loads and"
+                    + " set times, the bodyweight and the context sections. The larger of that and the watch's figure"
+                    + " becomes the session's activity entry. Calls Claude, so it can take a while; ask again while"
+                    + " some remain.")
+    WorkoutApi.SessionBurnsResponse estimateBurns(CurrentUser user) {
+        return burns.estimatePending(user.id());
     }
 }

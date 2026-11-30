@@ -179,6 +179,14 @@ public final class WorkoutApi {
             @Schema(nullable = true) UUID setId,
             Instant achievedAt) {}
 
+    /**
+     * The coach's burn estimates made for finished sessions (FR-TRN-14).
+     *
+     * @param estimated sessions given the coach's estimate just now
+     * @param remaining sessions still waiting, to ask again for
+     */
+    public record SessionBurnsResponse(int estimated, int remaining) {}
+
     /** Finished sessions, newest first. */
     public record WorkoutsResponse(List<WorkoutItem> workouts) {}
 

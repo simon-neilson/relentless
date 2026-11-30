@@ -1690,6 +1690,12 @@ abstract class AppLocalizations {
   /// **'Session reviews'**
   String get coachTaskSessionReview;
 
+  /// No description provided for @coachTaskSessionBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Session burns'**
+  String get coachTaskSessionBurn;
+
   /// No description provided for @coachTaskWeeklyReview.
   ///
   /// In en, this message translates to:
@@ -2763,6 +2769,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kcal} active kcal added to today’s energy balance · from your watch'**
   String trainKcalFromWatch(int kcal);
+
+  /// No description provided for @trainKcalFromCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} active kcal added to today’s energy balance · estimated by your coach from your sets'**
+  String trainKcalFromCoach(int kcal);
 
   /// No description provided for @trainKcalLearned.
   ///
