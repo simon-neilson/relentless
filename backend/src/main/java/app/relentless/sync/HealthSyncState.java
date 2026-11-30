@@ -30,6 +30,12 @@ public class HealthSyncState extends AbstractEntity {
 
     private @Nullable Instant lastErrorAt;
 
+    /**
+     * Set when the user ignores the type while it's quiet (FR-DEV-07): the end of its newest record
+     * then. It holds only while nothing newer arrives.
+     */
+    private @Nullable Instant ignoredThrough;
+
     protected HealthSyncState() {}
 
     HealthSyncState(UUID userId, String recordType) {
@@ -58,6 +64,17 @@ public class HealthSyncState extends AbstractEntity {
         this.changeToken = null;
         this.lastError = null;
         this.lastErrorAt = null;
+        this.ignoredThrough = null;
+    }
+
+    /** Ignores the type's quiet spell, up to the newest record now in. */
+    void ignoreThrough(Instant newest) {
+        this.ignoredThrough = newest;
+    }
+
+    /** Warns about the type again if it's quiet. */
+    void stopIgnoring() {
+        this.ignoredThrough = null;
     }
 
     void setEnabled(@Nullable Boolean enabled) {
@@ -90,5 +107,9 @@ public class HealthSyncState extends AbstractEntity {
 
     public @Nullable Instant getLastErrorAt() {
         return lastErrorAt;
+    }
+
+    public @Nullable Instant getIgnoredThrough() {
+        return ignoredThrough;
     }
 }

@@ -279,6 +279,14 @@ After M1, these screens were built in this style alongside their milestones (M3 
   - **Checking**: a 14 px spinner in `text.muted`.
 - Offline, the hero says "You're offline", the server-side rows show **Offline** with "Checked when you're back online", and Saved on phone still shows its count, worded as the `SyncPill` does ("3 on phone · sends when you're online").
 
+### Quiet device data (FR-DEV-07, FR-SET-05)
+
+- **Health Connect screen.** Under Sync now, one `GlassCard` holds the quiet types, a group per device or app, divided by `border.glass` hairlines. Each group: an alert-triangle in `status.warning` and one line in Body S on what probably happened ("Heart rate and Sleep stopped on 28 Nov. They came from Galaxy Watch, so it looks like it hasn't been used or synced since."). With more than one type, each type is a muted Body S line with a text button **Ignore** in `accent.light` on the right (screen readers: "Ignore Sleep until it's back"). Then an outlined button with a `bellOff` icon, **Ignore until it's back**, for the whole group. Under the groups, muted Caption: "Ignoring stops the warning until the data comes back. If it stops again later, you'll be warned again." Ignoring shows the Undo toast ("Ignoring Heart rate and Sleep until they're back.").
+- **Ignored types.** Above Data types, a `SectionLabel`, "Ignored until they're back", and a `GlassCard` with a row per type: a `bellOff` icon in `text.muted`, the type in Body, a muted Caption ("Not since 28 Nov · from Galaxy Watch"), and **Warn me again** as a text button on the right. In Data types, an ignored type shows the same muted `bellOff` and "Not arriving · ignored until it's back".
+- Every type's line ends with where its data last came from ("· from Galaxy Watch"), the friendly name where the app knows one.
+- **Connection health.** When Background sync needs attention for quiet types, its muted line is the groups' lines, its to-do line says "If you've stopped using a device, ignore its data until it's back.", and it has two text buttons side by side: **Ignore until it's back** and **See which**. Once they're ignored, the row is Working and its line adds "Ignoring Heart rate and Sleep until they're back."
+- Health Connect's row, when background reading isn't allowed, has **See which** and **Don't warn me**. After Don't warn me it's Working, "Connected. Data comes in when you open the app, since background reading is off.", with **Warn me again**.
+
 ### Log → Body photos (FR-PHOTO-01 to FR-PHOTO-09)
 
 - **Entry points.** The Log composer's camera menu (a bottom sheet) gains a third row under Take photo and Choose photos: "Body photo", with a person icon and the muted line "Progress photo for the coach". The Log's ⋮ menu and the Trends screen's links gain "Body photos".
