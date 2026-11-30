@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -12,6 +10,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
@@ -46,7 +45,7 @@ class BodyPhotoScreen extends ConsumerWidget {
     BodyPhotoView photo,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final patch = await showModalBottomSheet<BodyPhotoPatch>(
+    final patch = await showAppSheet<BodyPhotoPatch>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -242,12 +241,12 @@ class BodyPhotoScreen extends ConsumerWidget {
     final circumferences =
         photo.circumferences ?? const <BodyPhotoCircumference>[];
     return ListView(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-      ),
+        TokenSpace.s24,
+      ).clearSystemBar(context),
       children: [
         if (photo.deleted ?? false) ...[
           Text(
@@ -344,15 +343,9 @@ class _EditSheetState extends ConsumerState<_EditSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        TokenLayout.screenPaddingX,
-        TokenSpace.s16,
-        TokenLayout.screenPaddingX,
-        TokenSpace.s16 +
-            math.max(
-              MediaQuery.viewInsetsOf(context).bottom,
-              MediaQuery.paddingOf(context).bottom,
-            ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: TokenLayout.screenPaddingX,
+        vertical: TokenSpace.s16,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

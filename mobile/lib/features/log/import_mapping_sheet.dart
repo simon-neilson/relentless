@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
@@ -14,7 +15,7 @@ import 'measurement_types_screen.dart' show measurementTypesProvider;
 /// Opens the form for which column is which; null when it's closed without
 /// saving (FR-BACK-06).
 Future<ImportMapping?> editImportMapping(BuildContext context, ImportView job) {
-  return showModalBottomSheet<ImportMapping>(
+  return showAppSheet<ImportMapping>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -236,224 +237,211 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
       ),
     );
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          TokenLayout.screenPaddingX,
-          TokenSpace.s20,
-          TokenLayout.screenPaddingX,
-          TokenSpace.s24,
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s20,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
+      ),
+      children: [
+        Text(l10n.importMappingTitle, style: TokenText.title),
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.importMappingBody,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
         ),
-        children: [
-          Text(l10n.importMappingTitle, style: TokenText.title),
-          const SizedBox(height: TokenSpace.s8),
-          Text(
-            l10n.importMappingBody,
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        const SizedBox(height: TokenSpace.s16),
+        if (_sheets.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TokenSpace.s12),
+            child: DropdownButtonFormField<String>(
+              initialValue: _sheet,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: l10n.importFieldSheet),
+              items: [
+                for (final sheet in _sheets)
+                  DropdownMenuItem(
+                    value: sheet.name,
+                    child: Text(sheet.name ?? ''),
+                  ),
+              ],
+              onChanged: _pickSheet,
+            ),
           ),
-          const SizedBox(height: TokenSpace.s16),
-          if (_sheets.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(bottom: TokenSpace.s12),
-              child: DropdownButtonFormField<String>(
-                initialValue: _sheet,
+        column(
+          l10n.importFieldDate,
+          _date,
+          (value) => _date = value,
+          required: true,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: TokenSpace.s12),
+          child: TextField(
+            controller: _dateFormat,
+            maxLength: 40,
+            decoration: InputDecoration(
+              labelText: l10n.importFieldDateFormat,
+              hintText: 'd/M/yyyy',
+              helperText: l10n.importFieldDateFormatHint,
+            ),
+          ),
+        ),
+        column(l10n.importFieldKcal, _kcal, (value) => _kcal = value),
+        column(l10n.importFieldProtein, _protein, (value) => _protein = value),
+        column(l10n.importFieldCarbs, _carbs, (value) => _carbs = value),
+        column(l10n.importFieldFat, _fat, (value) => _fat = value),
+        column(l10n.importFieldSugar, _sugar, (value) => _sugar = value),
+        if (_sugar != null && _carbs != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.importCarbsExcludeSugar),
+            subtitle: Text(l10n.importCarbsExcludeSugarBody),
+            value: _carbsExcludeSugar,
+            onChanged: (value) => setState(() => _carbsExcludeSugar = value),
+          ),
+        column(l10n.importFieldFibre, _fibre, (value) => _fibre = value),
+        column(l10n.importFieldNotes, _notes, (value) => _notes = value),
+        column(l10n.importFieldAlcohol, _alcohol, (value) => _alcohol = value),
+        if (_alcohol != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TokenSpace.s12),
+            child: SegmentedButton<ImportMappingAlcoholAs>(
+              segments: [
+                ButtonSegment(
+                  value: ImportMappingAlcoholAs.mark,
+                  label: Text(l10n.importAlcoholMark),
+                ),
+                ButtonSegment(
+                  value: ImportMappingAlcoholAs.stdDrinks,
+                  label: Text(l10n.importAlcoholDrinks),
+                ),
+              ],
+              selected: {_alcoholAs},
+              onSelectionChanged: (chosen) =>
+                  setState(() => _alcoholAs = chosen.single),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: TokenSpace.s12),
+          child: DropdownButtonFormField<ImportMappingProvenance>(
+            initialValue: _provenance,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.importFieldProvenance),
+            items: [
+              for (final provenance in ImportMappingProvenance.values)
+                DropdownMenuItem(
+                  value: provenance,
+                  child: Text(importProvenanceLabel(l10n, provenance)),
+                ),
+            ],
+            onChanged: (value) => setState(
+              () => _provenance = value ?? ImportMappingProvenance.precise,
+            ),
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        SectionLabel(l10n.importMeasurementsSection),
+        const SizedBox(height: TokenSpace.s8),
+        for (final row in _measurements)
+          _RowCard(
+            onRemove: () => setState(() {
+              _measurements.remove(row);
+              row.unit.dispose();
+            }),
+            removeLabel: l10n.importRemoveColumn,
+            children: [
+              column(
+                l10n.importFieldColumn,
+                row.column,
+                (value) => row.column = value,
+                required: true,
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: types.any((type) => type.key == row.typeKey)
+                    ? row.typeKey
+                    : null,
                 isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.importFieldSheet),
+                decoration: InputDecoration(
+                  labelText: l10n.importFieldMeasurement,
+                ),
                 items: [
-                  for (final sheet in _sheets)
+                  for (final type in types)
                     DropdownMenuItem(
-                      value: sheet.name,
-                      child: Text(sheet.name ?? ''),
+                      value: type.key,
+                      child: Text(
+                        [
+                          type.label ?? type.key!,
+                          if (type.unit case final unit?) '($unit)',
+                        ].join(' '),
+                      ),
                     ),
                 ],
-                onChanged: _pickSheet,
+                onChanged: (value) => setState(() => row.typeKey = value),
               ),
-            ),
-          column(
-            l10n.importFieldDate,
-            _date,
-            (value) => _date = value,
-            required: true,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: TokenSpace.s12),
-            child: TextField(
-              controller: _dateFormat,
-              maxLength: 40,
-              decoration: InputDecoration(
-                labelText: l10n.importFieldDateFormat,
-                hintText: 'd/M/yyyy',
-                helperText: l10n.importFieldDateFormatHint,
+              const SizedBox(height: TokenSpace.s12),
+              TextField(
+                controller: row.unit,
+                maxLength: 20,
+                decoration: InputDecoration(
+                  labelText: l10n.importFieldUnit,
+                  helperText: l10n.importFieldUnitHint,
+                ),
               ),
-            ),
+            ],
           ),
-          column(l10n.importFieldKcal, _kcal, (value) => _kcal = value),
-          column(
-            l10n.importFieldProtein,
-            _protein,
-            (value) => _protein = value,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            icon: const Icon(LucideIcons.plus, size: 18),
+            onPressed: () =>
+                setState(() => _measurements.add(_MeasurementRow())),
+            label: Text(l10n.importAddMeasurement),
           ),
-          column(l10n.importFieldCarbs, _carbs, (value) => _carbs = value),
-          column(l10n.importFieldFat, _fat, (value) => _fat = value),
-          column(l10n.importFieldSugar, _sugar, (value) => _sugar = value),
-          if (_sugar != null && _carbs != null)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.importCarbsExcludeSugar),
-              subtitle: Text(l10n.importCarbsExcludeSugarBody),
-              value: _carbsExcludeSugar,
-              onChanged: (value) => setState(() => _carbsExcludeSugar = value),
-            ),
-          column(l10n.importFieldFibre, _fibre, (value) => _fibre = value),
-          column(l10n.importFieldNotes, _notes, (value) => _notes = value),
-          column(
-            l10n.importFieldAlcohol,
-            _alcohol,
-            (value) => _alcohol = value,
-          ),
-          if (_alcohol != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: TokenSpace.s12),
-              child: SegmentedButton<ImportMappingAlcoholAs>(
-                segments: [
-                  ButtonSegment(
-                    value: ImportMappingAlcoholAs.mark,
-                    label: Text(l10n.importAlcoholMark),
-                  ),
-                  ButtonSegment(
-                    value: ImportMappingAlcoholAs.stdDrinks,
-                    label: Text(l10n.importAlcoholDrinks),
-                  ),
-                ],
-                selected: {_alcoholAs},
-                onSelectionChanged: (chosen) =>
-                    setState(() => _alcoholAs = chosen.single),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        SectionLabel(l10n.importActivitiesSection),
+        const SizedBox(height: TokenSpace.s8),
+        for (final row in _activities)
+          _RowCard(
+            onRemove: () => setState(() {
+              _activities.remove(row);
+              row.type.dispose();
+            }),
+            removeLabel: l10n.importRemoveColumn,
+            children: [
+              column(
+                l10n.importFieldColumn,
+                row.column,
+                (value) => row.column = value,
+                required: true,
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: TokenSpace.s12),
-            child: DropdownButtonFormField<ImportMappingProvenance>(
-              initialValue: _provenance,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: l10n.importFieldProvenance,
+              TextField(
+                controller: row.type,
+                maxLength: 40,
+                decoration: InputDecoration(
+                  labelText: l10n.importFieldActivityType,
+                  helperText: l10n.importFieldActivityTypeHint,
+                ),
               ),
-              items: [
-                for (final provenance in ImportMappingProvenance.values)
-                  DropdownMenuItem(
-                    value: provenance,
-                    child: Text(importProvenanceLabel(l10n, provenance)),
-                  ),
-              ],
-              onChanged: (value) => setState(
-                () => _provenance = value ?? ImportMappingProvenance.precise,
-              ),
-            ),
+            ],
           ),
-          const SizedBox(height: TokenSpace.s8),
-          SectionLabel(l10n.importMeasurementsSection),
-          const SizedBox(height: TokenSpace.s8),
-          for (final row in _measurements)
-            _RowCard(
-              onRemove: () => setState(() {
-                _measurements.remove(row);
-                row.unit.dispose();
-              }),
-              removeLabel: l10n.importRemoveColumn,
-              children: [
-                column(
-                  l10n.importFieldColumn,
-                  row.column,
-                  (value) => row.column = value,
-                  required: true,
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: types.any((type) => type.key == row.typeKey)
-                      ? row.typeKey
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.importFieldMeasurement,
-                  ),
-                  items: [
-                    for (final type in types)
-                      DropdownMenuItem(
-                        value: type.key,
-                        child: Text(
-                          [
-                            type.label ?? type.key!,
-                            if (type.unit case final unit?) '($unit)',
-                          ].join(' '),
-                        ),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => row.typeKey = value),
-                ),
-                const SizedBox(height: TokenSpace.s12),
-                TextField(
-                  controller: row.unit,
-                  maxLength: 20,
-                  decoration: InputDecoration(
-                    labelText: l10n.importFieldUnit,
-                    helperText: l10n.importFieldUnitHint,
-                  ),
-                ),
-              ],
-            ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              icon: const Icon(LucideIcons.plus, size: 18),
-              onPressed: () =>
-                  setState(() => _measurements.add(_MeasurementRow())),
-              label: Text(l10n.importAddMeasurement),
-            ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            icon: const Icon(LucideIcons.plus, size: 18),
+            onPressed: () => setState(() => _activities.add(_ActivityRow())),
+            label: Text(l10n.importAddActivity),
           ),
-          const SizedBox(height: TokenSpace.s8),
-          SectionLabel(l10n.importActivitiesSection),
-          const SizedBox(height: TokenSpace.s8),
-          for (final row in _activities)
-            _RowCard(
-              onRemove: () => setState(() {
-                _activities.remove(row);
-                row.type.dispose();
-              }),
-              removeLabel: l10n.importRemoveColumn,
-              children: [
-                column(
-                  l10n.importFieldColumn,
-                  row.column,
-                  (value) => row.column = value,
-                  required: true,
-                ),
-                TextField(
-                  controller: row.type,
-                  maxLength: 40,
-                  decoration: InputDecoration(
-                    labelText: l10n.importFieldActivityType,
-                    helperText: l10n.importFieldActivityTypeHint,
-                  ),
-                ),
-              ],
-            ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              icon: const Icon(LucideIcons.plus, size: 18),
-              onPressed: () => setState(() => _activities.add(_ActivityRow())),
-              label: Text(l10n.importAddActivity),
-            ),
-          ),
-          if (_error case final error?) ...[
-            const SizedBox(height: TokenSpace.s12),
-            ErrorMessage(error),
-          ],
-          const SizedBox(height: TokenSpace.s16),
-          GradientButton(label: l10n.importMappingSave, onPressed: _save),
+        ),
+        if (_error case final error?) ...[
+          const SizedBox(height: TokenSpace.s12),
+          ErrorMessage(error),
         ],
-      ),
+        const SizedBox(height: TokenSpace.s16),
+        GradientButton(label: l10n.importMappingSave, onPressed: _save),
+      ],
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
@@ -144,12 +145,12 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
           title: Text(l10n.editToday),
         ),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-          ),
+            TokenSpace.s24,
+          ).clearSystemBar(context),
           children: [
             Text(
               l10n.editTodayHint,

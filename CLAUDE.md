@@ -27,6 +27,7 @@ Read this before changing anything. The specification is [docs/SPEC.md](docs/SPE
 - Use the Midnight Glass tokens and components. Don't hard-code colours or sizes.
 - Golden tests are rendered on Linux, so CI checks them and a Mac skips them. Update goldens from CI's `goldens` artifact (mobile README).
 - Put anything half-built behind a switch, so no screen on `main` is broken.
+- Nothing at the bottom of a screen or sheet may sit under the phone's navigation bar. Open sheets with `showAppSheet`, pin actions in a `BottomActionBar`, and pad full-screen scroll views with `.clearSystemBar(context)` (DESIGN.md §3, "Bottom insets"). A guard test fails otherwise.
 
 ## Running things locally
 

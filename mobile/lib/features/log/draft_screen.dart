@@ -9,6 +9,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
@@ -95,7 +96,7 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
   Future<void> _edit(DraftItemView item) async {
     final entry = item.entry;
     if (entry == null) return;
-    final changed = await showModalBottomSheet<Map<String, Object?>>(
+    final changed = await showAppSheet<Map<String, Object?>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -187,7 +188,8 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
         ? (_error == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
+                  padding: const EdgeInsets.all(TokenLayout.screenPaddingX)
+                      .clearSystemBar(context),
                   children: [
                     ErrorMessage(ApiProblem.from(_error!).message(l10n)),
                     TextButton(onPressed: _load, child: Text(l10n.tryAgain)),
@@ -266,14 +268,7 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
           ),
         ),
         if (open && anyLeft)
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(
-              TokenLayout.screenPaddingX,
-              TokenSpace.s8,
-              TokenLayout.screenPaddingX,
-              TokenSpace.s12,
-            ),
+          BottomActionBar(
             child: GradientButton(
               label: days.length == 1 ? l10n.draftSaveDay : l10n.draftSaveAll,
               busy: _busy,
@@ -557,41 +552,38 @@ class _DraftItemSheetState extends State<_DraftItemSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          TokenLayout.screenPaddingX,
-          TokenSpace.s20,
-          TokenLayout.screenPaddingX,
-          TokenSpace.s24,
-        ),
-        children: [
-          Text(l10n.draftEditItem, style: TokenText.title),
-          const SizedBox(height: TokenSpace.s16),
-          TextField(
-            controller: _description,
-            maxLength: 200,
-            decoration: InputDecoration(labelText: l10n.logDescription),
-          ),
-          const SizedBox(height: TokenSpace.s8),
-          TextField(
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: widget.entry.kind == EntryInputKind.measurement
-                  ? l10n.logValue
-                  : l10n.logEnergy,
-              suffixText: widget.entry.kind == EntryInputKind.measurement
-                  ? null
-                  : l10n.logKcalUnit,
-            ),
-          ),
-          const SizedBox(height: TokenSpace.s20),
-          GradientButton(label: l10n.logSave, onPressed: _save),
-        ],
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s20,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
       ),
+      children: [
+        Text(l10n.draftEditItem, style: TokenText.title),
+        const SizedBox(height: TokenSpace.s16),
+        TextField(
+          controller: _description,
+          maxLength: 200,
+          decoration: InputDecoration(labelText: l10n.logDescription),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        TextField(
+          controller: _amount,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: widget.entry.kind == EntryInputKind.measurement
+                ? l10n.logValue
+                : l10n.logEnergy,
+            suffixText: widget.entry.kind == EntryInputKind.measurement
+                ? null
+                : l10n.logKcalUnit,
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s20),
+        GradientButton(label: l10n.logSave, onPressed: _save),
+      ],
     );
   }
 }

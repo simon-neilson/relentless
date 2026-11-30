@@ -8,6 +8,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
@@ -103,7 +104,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     }
     final order = [for (final g in groups) g.key ?? '', ''];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24).clearSystemBar(context),
       children: [
         TextField(
           decoration: InputDecoration(

@@ -11,6 +11,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/markdown_text.dart';
@@ -242,12 +243,12 @@ class SectionScreen extends ConsumerWidget {
           ],
         ),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-          ),
+            TokenSpace.s24,
+          ).clearSystemBar(context),
           children: switch (sections) {
             AsyncData() when section != null => _reading(
               l10n,

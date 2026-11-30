@@ -7,6 +7,7 @@ import '../../../api/api_providers.dart';
 import '../../../api/generated/relentless_api.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/tokens.g.dart';
+import '../../../ui/bottom_insets.dart';
 import '../../../ui/gradient_button.dart';
 import '../../../ui/section_label.dart';
 import 'device_days.dart';
@@ -21,7 +22,7 @@ class DeviceOverrideSheet extends ConsumerStatefulWidget {
   final DeviceDayView day;
 
   static Future<void> show(BuildContext context, DeviceDayView day) =>
-      showModalBottomSheet<void>(
+      showAppSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
@@ -69,11 +70,11 @@ class _DeviceOverrideSheetState extends ConsumerState<DeviceOverrideSheet> {
         .format(DateTime.parse(widget.day.date));
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s16,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.viewInsetsOf(context).bottom,
+        TokenSpace.s24,
       ),
       child: SingleChildScrollView(
         child: Column(

@@ -12,6 +12,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
@@ -245,12 +246,12 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
           ],
         ),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-          ),
+            TokenSpace.s24,
+          ).clearSystemBar(context),
           children: switch (sections) {
             _ when section != null => _fields(l10n, section),
             AsyncData() => [ErrorMessage(l10n.coachSectionMissing)],

@@ -11,6 +11,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
@@ -176,14 +177,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
                 itemBuilder: (_, page) => _DayPage(date: _dayOf(page)),
               ),
             ),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(
-                TokenLayout.screenPaddingX,
-                TokenSpace.s8,
-                TokenLayout.screenPaddingX,
-                TokenSpace.s12,
-              ),
+            BottomActionBar(
               child: GradientButton(
                 label: l10n.dayLogHere(dayLabel(l10n, _day, _today)),
                 onPressed: () {
@@ -319,12 +313,12 @@ class _DayPage extends ConsumerWidget {
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-      ),
+        TokenSpace.s24,
+      ).clearSystemBar(context),
       children: switch (day) {
         AsyncData(:final value) => [
           _Totals(day: value),
