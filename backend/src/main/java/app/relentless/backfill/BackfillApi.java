@@ -1,6 +1,5 @@
 package app.relentless.backfill;
 
-import app.relentless.logging.EntriesApi.FoodFields;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -80,15 +79,29 @@ public final class BackfillApi {
             BackfillActivityBasis activityBasis,
             int burn,
             int targetKcal,
-            @Schema(nullable = true) FoodFields food,
+            @Schema(nullable = true) BackfillFood food,
             @Schema(nullable = true) BackfillActivity activity,
             List<String> working,
             List<String> activityWorking) {}
 
+    /**
+     * A backfilled food estimate, for the day's food and drink. Calories follow from the macros.
+     *
+     * @param alcoholStd standard drinks
+     */
+    public record BackfillFood(
+            BigDecimal kcal,
+            BigDecimal proteinG,
+            BigDecimal carbsG,
+            BigDecimal fatG,
+            @Schema(nullable = true) BigDecimal sugarG,
+            @Schema(nullable = true) BigDecimal fibreG,
+            @Schema(nullable = true) BigDecimal alcoholStd) {}
+
     /** A backfilled activity for a day with none recorded. */
     public record BackfillActivity(@Schema(nullable = true) Integer steps, BigDecimal activeKcal) {}
 
-    /** Saves the estimate for a gap, as listed by {@code GET /backfill/gaps}. */
+    /** Saves the estimate for a gap, as listed by {@code GET /estimates/gaps}. */
     public record BackfillRequest(
             @NotNull LocalDate from, @NotNull LocalDate to) {}
 }

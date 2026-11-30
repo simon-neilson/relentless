@@ -51,8 +51,8 @@ class BackfillIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.CREATED);
         startedOn(user, today.minusDays(25));
 
-        JsonNode gaps = api.body(api.get("/api/v1/backfill/gaps", user.accessToken()))
-                .get("gaps");
+        JsonNode gaps =
+                api.body(api.get("/api/v1/estimates/gaps", user.accessToken())).get("gaps");
 
         assertThat(gaps).hasSize(1);
         JsonNode gap = gaps.get(0);
@@ -70,7 +70,7 @@ class BackfillIntegrationTest extends IntegrationTest {
         assertThat(walkDay.get("working").get(0).stringValue()).startsWith("Weight fell");
 
         JsonNode saved = api.body(api.post(
-                "/api/v1/backfill", user.accessToken(), Map.of("from", from.toString(), "to", to.toString())));
+                "/api/v1/estimates", user.accessToken(), Map.of("from", from.toString(), "to", to.toString())));
 
         assertThat(saved.get("entries")).hasSize(5);
         JsonNode entry = saved.get("entries").get(0);
@@ -82,18 +82,16 @@ class BackfillIntegrationTest extends IntegrationTest {
                         .get("status")
                         .stringValue())
                 .isEqualTo("RECONSTRUCTED");
-        assertThat(api.body(api.get("/api/v1/backfill/gaps", user.accessToken()))
+        assertThat(api.body(api.get("/api/v1/estimates/gaps", user.accessToken()))
                         .get("gaps"))
                 .isEmpty();
         assertThat(api.post(
-                        "/api/v1/backfill",
-                        user.accessToken(),
-                        Map.of("from", from.toString(), "to", to.toString())))
+                        "/api/v1/estimates", user.accessToken(), Map.of("from", from.toString(), "to", to.toString())))
                 .hasStatus(HttpStatus.CONFLICT);
 
         // Undo puts the gap back.
         api.post("/api/v1/changesets/" + saved.get("changesetId").stringValue() + "/undo", user.accessToken(), null);
-        assertThat(api.body(api.get("/api/v1/backfill/gaps", user.accessToken()))
+        assertThat(api.body(api.get("/api/v1/estimates/gaps", user.accessToken()))
                         .get("gaps"))
                 .hasSize(1);
     }

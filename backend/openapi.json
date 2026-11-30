@@ -766,7 +766,7 @@
             "type": "string"
           },
           "food": {
-            "$ref": "#/components/schemas/FoodFields",
+            "$ref": "#/components/schemas/BackfillFood",
             "type": "null"
           },
           "loggedKcal": {
@@ -782,6 +782,41 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BackfillFood": {
+        "properties": {
+          "alcoholStd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "type": "number"
+          },
+          "fatG": {
+            "type": "number"
+          },
+          "fibreG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "proteinG": {
+            "type": "number"
+          },
+          "sugarG": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -10452,71 +10487,6 @@
         ]
       }
     },
-    "/api/v1/backfill": {
-      "post": {
-        "description": "Worked out again and saved as one change that can be undone. A gap that's changed or been filled is a 409.",
-        "operationId": "saveBackfill",
-        "parameters": [
-          {
-            "description": "A retry with the same key returns the first result",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BackfillRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntryChangeResult"
-                }
-              }
-            },
-            "description": "Created"
-          }
-        },
-        "summary": "Save a gap's estimate as entries",
-        "tags": [
-          "Backfill"
-        ]
-      }
-    },
-    "/api/v1/backfill/gaps": {
-      "get": {
-        "description": "Nothing is saved. Newest first.",
-        "operationId": "getBackfillGaps",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BackfillGapsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Gaps that weigh-ins bound, with the estimate for each day",
-        "tags": [
-          "Backfill"
-        ]
-      }
-    },
     "/api/v1/blocks": {
       "get": {
         "operationId": "listBlocks",
@@ -13385,6 +13355,71 @@
         "summary": "Bring back a deleted entry",
         "tags": [
           "Entries"
+        ]
+      }
+    },
+    "/api/v1/estimates": {
+      "post": {
+        "description": "Worked out again and saved as one change that can be undone. A gap that's changed or been filled is a 409.",
+        "operationId": "saveBackfill",
+        "parameters": [
+          {
+            "description": "A retry with the same key returns the first result",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackfillRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save a gap's estimate as entries",
+        "tags": [
+          "Estimates"
+        ]
+      }
+    },
+    "/api/v1/estimates/gaps": {
+      "get": {
+        "description": "Nothing is saved. Newest first.",
+        "operationId": "getBackfillGaps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillGapsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Gaps in logging that weigh-ins bound, with the estimate for each day",
+        "tags": [
+          "Estimates"
         ]
       }
     },
@@ -16595,10 +16630,6 @@
       "name": "Auth"
     },
     {
-      "description": "Estimates for gaps in logging, from the weight change across them (FR-BACK-08)",
-      "name": "Backfill"
-    },
-    {
       "description": "Tuning the engine: settings, preview and parameter sets (SPEC §5.8)",
       "name": "Calculations"
     },
@@ -16625,6 +16656,10 @@
     {
       "description": "Food, activity and measurements, by day (FR-FOOD-06, FR-ACT-02, FR-MEAS-02)",
       "name": "Entries"
+    },
+    {
+      "description": "Estimates for gaps in logging, from the weight change across them (FR-BACK-08)",
+      "name": "Estimates"
     },
     {
       "description": "Every change, with undo and revert (FR-HIST-01 to FR-HIST-03)",

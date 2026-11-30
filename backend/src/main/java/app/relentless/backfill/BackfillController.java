@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Backfilled estimates for gaps in logging, from the weight change across them (FR-BACK-08). */
 @RestController
-@RequestMapping("/api/v1/backfill")
-@Tag(name = "Backfill", description = "Estimates for gaps in logging, from the weight change across them (FR-BACK-08)")
+@RequestMapping("/api/v1/estimates")
+@Tag(name = "Estimates", description = "Estimates for gaps in logging, from the weight change across them (FR-BACK-08)")
 class BackfillController {
 
     private final BackfillService backfill;
@@ -31,7 +31,7 @@ class BackfillController {
     @GetMapping("/gaps")
     @Operation(
             operationId = "getBackfillGaps",
-            summary = "Gaps that weigh-ins bound, with the estimate for each day",
+            summary = "Gaps in logging that weigh-ins bound, with the estimate for each day",
             description = "Nothing is saved. Newest first.")
     BackfillApi.BackfillGapsResponse gaps(CurrentUser user) {
         return backfill.gaps(user.id());

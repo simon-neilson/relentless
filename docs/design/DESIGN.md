@@ -211,6 +211,16 @@ After M1, these screens were built in this style alongside their milestones (M3 
 - Tapping a session opens its summary. Reached from the list, the summary's label is the day ("Mon 30 Nov") instead of "Session complete", a back button sits top left, and the bottom buttons are Share and Edit session in place of Done. Edit session opens the session's log entry sheet: date, time and Delete, as in the Log.
 - On the summary, each exercise under By exercise lists its sets as pills ("98.2 × 8", `surface.pill`, `radius.chip`, 36 px tall). Tapping one opens a sheet with the weight and reps steppers from the live session (the weight rule's unit under the weight), and Delete set and Save. Warm-up sets show muted.
 
+### Log → Backfilled estimates (FR-BACK-08)
+
+- **The gap card.** The Log's gap card (`GlassCard`, a `calendarDays` icon in `accent.light`, a close button) offers the newest gap the weight change bounds: "No food logged from Fri 20 Nov to Thu 26 Nov." Under it, muted Caption: "Your weight says a deficit of about 540 kcal a day." Two pills: a filled **Review estimate** and an outlined **Tell me instead**, which starts the conversational back-fill as the card did before. The close button puts the card away for that gap. When no gap can be estimated, the card is the FR-BACK-07 one, unchanged.
+- **The review sheet.** A bottom sheet titled "Backfilled estimate", with the range under it in muted Caption ("Fri 20 Nov to Thu 26 Nov").
+  - A summary `GlassCard`: three `StatLine`s for the daily balance used ("−540 kcal/day"), Estimated BMR, and food estimated across the gap. Where the cap applied, the balance's note says "Capped" as a warning. Under them, the working in muted Body S: the weight change and weigh-ins, and the smoothing ("A 7-day gap uses 50% weight change and 50% your recent average").
+  - One row per day: the weekday and date on the left; on the right, the food estimated in tabular figures ("1,865 kcal · P 140 g · C 187 g · F 56 g"), and a muted line under it for activity ("Recorded: 500 kcal" or "Usual: 8,000 steps · 400 kcal") and anything already logged ("500 kcal logged"). Tapping a row opens its working in place, line by line.
+  - A `GradientButton`, **Save N days**, pinned to the bottom. Saving closes the sheet with the usual Undo toast.
+- **The entries.** Each saved entry reads "Backfilled estimate" and carries the Reconstructed provenance badge (a history icon in `status.warning`), like other reconstructed entries. Saving shows a card in the Log chat, "Backfilled Fri 20 Nov to Thu 26 Nov", like a tap log, and the day's history names the change "Backfilled estimate". Its entry sheet lists the working as the assumptions, and Edit and Delete work as for any entry.
+
+
 ---
 
 ## 9. App icon

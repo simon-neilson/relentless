@@ -239,7 +239,16 @@ public class BackfillService {
                 BackfillActivityBasis.valueOf(d.activityBasis().name()),
                 (int) Math.round(d.burn()),
                 (int) Math.round(d.target()),
-                d.food() == null ? null : food(d.food()),
+                d.food() == null
+                        ? null
+                        : new BackfillApi.BackfillFood(
+                                d.food().kcal(),
+                                d.food().proteinG(),
+                                d.food().carbsG(),
+                                d.food().fatG(),
+                                d.food().sugarG(),
+                                d.food().fibreG(),
+                                d.food().alcoholStd()),
                 d.activity() == null
                         ? null
                         : new BackfillActivity(
