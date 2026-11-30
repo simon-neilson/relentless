@@ -2915,12 +2915,6 @@ abstract class AppLocalizations {
   /// **'/ {volume} kg last {session}'**
   String trainOfLast(String volume, String session);
 
-  /// No description provided for @trainOfflinePending.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline · {count} to sync'**
-  String trainOfflinePending(int count);
-
   /// No description provided for @trainProgressSemantics.
   ///
   /// In en, this message translates to:
@@ -9160,6 +9154,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set saved'**
   String get trainSetSaved;
+
+  /// No description provided for @syncQueuedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on phone · sends when you\'re online'**
+  String get syncQueuedWaiting;
+
+  /// No description provided for @syncQueuedBehindQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on phone · sends after you answer above'**
+  String get syncQueuedBehindQuestion;
+
+  /// No description provided for @syncQueuedSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get syncQueuedSending;
+
+  /// No description provided for @syncQueuedExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'This hasn\'t been sent yet. It\'s saved on this phone and sends by itself when you\'re back online. Then the coach logs it at the time you wrote it.'**
+  String get syncQueuedExplain;
+
+  /// No description provided for @syncQueuedRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove it'**
+  String get syncQueuedRemove;
+
+  /// No description provided for @syncPillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · {count} on phone'**
+  String syncPillOffline(int count);
+
+  /// No description provided for @syncPillSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing {count}'**
+  String syncPillSyncing(int count);
+
+  /// No description provided for @syncPillSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncPillSynced;
+
+  /// No description provided for @syncPillSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item saved on this phone, waiting to sync} other{{count} items saved on this phone, waiting to sync}}'**
+  String syncPillSemantics(int count);
+
+  /// No description provided for @syncSheetTitleOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get syncSheetTitleOffline;
+
+  /// No description provided for @syncSheetTitleSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get syncSheetTitleSyncing;
+
+  /// No description provided for @syncSheetAllSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything\'s synced'**
+  String get syncSheetAllSynced;
+
+  /// No description provided for @syncSheetExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything here is saved on this phone. It sends by itself when you\'re back online, then the coach works out calories and burns.'**
+  String get syncSheetExplain;
+
+  /// No description provided for @syncSheetPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String syncSheetPhotos(int count);
+
+  /// No description provided for @syncSheetWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 gym session change} other{{count} gym session changes}}'**
+  String syncSheetWorkout(int count);
+
+  /// No description provided for @syncSheetWorkoutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Its start, sets and finish, sent in order'**
+  String get syncSheetWorkoutNote;
+
+  /// No description provided for @syncSheetSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncSheetSyncNow;
+
+  /// No description provided for @logSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 log synced} other{{count} logs synced}}'**
+  String logSynced(int count);
+
+  /// No description provided for @todayWaitingToSync.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 log waiting to sync. Totals update once it\'s in.} other{{count} logs waiting to sync. Totals update once they\'re in.}}'**
+  String todayWaitingToSync(int count);
+
+  /// No description provided for @trainSummaryOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on phone. The burn and any records are worked out when you\'re back online.'**
+  String get trainSummaryOnPhone;
+
+  /// No description provided for @trainKcalWhenOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'When online'**
+  String get trainKcalWhenOnline;
 
   /// Settings section for the connection health check (FR-SET-05).
   ///

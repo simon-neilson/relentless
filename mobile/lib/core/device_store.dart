@@ -49,7 +49,24 @@ abstract final class DeviceKeys {
   static const restVibrate = 'training.restVibrate';
   static const restBuzz = 'training.restBuzz';
 
+  /// Logs made with no connection, waiting to be sent, as JSON (NFR-UX-06).
+  static const logQueue = 'log.queue';
+
+  /// Today's Log chat as last opened, so it still shows offline (NFR-UX-06).
+  static const logChat = 'log.chat';
+
+  /// The one-tap favourites as last seen, so they still work offline.
+  static const favourites = 'log.favourites';
+
+  /// Sessions finished with no connection, as the phone worked them out, by
+  /// id, until the server has them (FR-TRN-15).
+  static const trainingFinished = 'training.finished';
+
   static const all = {
+    logQueue,
+    logChat,
+    favourites,
+    trainingFinished,
     tourSeen,
     consentsComplete,
     profileSetupDone,

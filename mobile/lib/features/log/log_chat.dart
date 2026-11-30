@@ -1,14 +1,22 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
+import '../../core/device_store.dart';
+import '../../core/sync/connection.dart';
+import '../train/training_ids.dart';
 import 'conversation.dart';
 import 'day_data.dart';
+import 'favourites.dart';
 import 'log_date.dart';
 import 'log_features.dart';
+import 'log_queue.dart';
 
 /// One thing in the chat, oldest first. [key] is stable, so a card keeps its
 /// state as the list grows.
@@ -28,10 +36,15 @@ final class PersonSaid extends ChatItem {
     this.answer = false,
     this.conversationId,
     this.canRetry = true,
+    this.queuedId,
   });
 
   final String text;
   final Object? failed;
+
+  /// Kept on the phone, waiting to be sent (NFR-UX-06): its id in the
+  /// [LogQueue]. Waiting isn't failing, so it's never [failed] too.
+  final String? queuedId;
 
   /// An answer to the coach's question, in words, rather than a new message.
   final bool answer;
@@ -101,11 +114,30 @@ final class QuestionAsked extends ChatItem {
 
 /// Photos sent to the coach, with what was said about them (FR-FOOD-04).
 final class PhotosSent extends ChatItem {
-  const PhotosSent(super.key, this.photos, {this.text, this.failed});
+  const PhotosSent(
+    super.key,
+    this.photos, {
+    this.text,
+    this.failed,
+    this.queuedId,
+  });
 
   final List<Uint8List> photos;
   final String? text;
   final Object? failed;
+
+  /// Kept on the phone, waiting to be sent: its id in the [LogQueue].
+  final String? queuedId;
+}
+
+/// A favourite tapped with no connection, waiting to be logged (NFR-UX-06).
+final class FavouriteQueued extends ChatItem {
+  const FavouriteQueued(super.key, this.queuedId, this.summary);
+
+  final String queuedId;
+
+  /// What it'll say once logged, like "Logged Flat white".
+  final String summary;
 }
 
 /// A draft the coach proposed, to review before saving (FR-FOOD-04,
@@ -315,6 +347,17 @@ class LogChatState {
       )
       .length;
 
+  /// The ids of what's waiting on the phone to be sent (NFR-UX-06).
+  Set<String> get queuedIds => {
+    for (final item in items)
+      ?switch (item) {
+        PersonSaid(:final queuedId) => queuedId,
+        PhotosSent(:final queuedId) => queuedId,
+        FavouriteQueued(:final queuedId) => queuedId,
+        _ => null,
+      },
+  };
+
   /// The question waiting for an answer, if any.
   QuestionAsked? get openQuestion => items.reversed
       .whereType<QuestionAsked>()
@@ -364,6 +407,13 @@ final class Changed extends LogSignal {
   final int? undoSeconds;
 }
 
+/// Logs kept on the phone were sent: say so once, quietly (NFR-UX-06).
+final class Synced extends LogSignal {
+  const Synced(this.count);
+
+  final int count;
+}
+
 final class OpenScreen extends LogSignal {
   const OpenScreen(this.navigation);
 
@@ -404,11 +454,38 @@ class LogChatController extends Notifier<LogChatState> {
     return const LogChatState();
   }
 
-  /// Opens today's conversation and shows what's been said in it.
-  Future<void> open() async {
+  /// Opens today's conversation and shows what's been said in it, then
+  /// anything still waiting on the phone. With no connection, it shows the
+  /// chat as last opened today (NFR-UX-06). Unless [flush] is off, it then
+  /// sends what's waiting.
+  Future<void> open({bool flush = true}) async {
     state = state.copyWith(loading: true);
     try {
-      final conversation = await _api.open();
+      final json = await _api.startJson('assistant');
+      _keep(json);
+      _show(ConversationSnapshot.fromJson(json));
+    } on Object catch (error) {
+      final kept = ApiProblem.from(error).kind == ApiProblemKind.offline
+          ? _kept()
+          : null;
+      if (kept != null) {
+        _show(kept);
+      } else if (ApiProblem.from(error).kind == ApiProblemKind.offline) {
+        // Nothing kept from today: an empty chat that still takes logs.
+        state = LogChatState(items: _queuedItems(), loading: false);
+      } else {
+        state = LogChatState(loading: false, loadError: error);
+      }
+      return;
+    }
+    await _refreshEntries();
+    if (flush && ref.read(logQueueProvider).items.isNotEmpty) {
+      unawaited(flushQueue());
+    }
+  }
+
+  void _show(ConversationSnapshot conversation) {
+    {
       final items = <ChatItem>[];
       for (final message in conversation.messages) {
         final text = message.text;
@@ -443,43 +520,430 @@ class LogChatController extends Notifier<LogChatState> {
       }
       state = LogChatState(
         conversationId: conversation.id,
-        items: items,
+        items: [...items, ..._queuedItems()],
         loading: false,
       );
-    } on Object catch (error) {
-      state = LogChatState(loading: false, loadError: error);
-      return;
     }
-    await _refreshEntries();
   }
+
+  /// Keeps today's chat on the phone, so it shows offline.
+  void _keep(Map<String, Object?> json) => unawaited(
+    ref
+        .read(deviceStoreProvider)
+        .setString(
+          DeviceKeys.logChat,
+          jsonEncode({'date': isoDate(_now()), 'chat': json}),
+        ),
+  );
+
+  /// Today's chat as last kept, if it's from today.
+  ConversationSnapshot? _kept() {
+    final raw = ref.read(deviceStoreProvider).getString(DeviceKeys.logChat);
+    if (raw == null) return null;
+    try {
+      final kept = (jsonDecode(raw) as Map).cast<String, Object?>();
+      if (kept['date'] != isoDate(_now())) return null;
+      return ConversationSnapshot.fromJson(
+        (kept['chat']! as Map).cast<String, Object?>(),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  DateTime _now() => ref.read(clockProvider)();
+
+  /// What's waiting on the phone, as chat items.
+  List<ChatItem> _queuedItems() => [
+    for (final log in ref.read(logQueueProvider).items)
+      switch (log.kind) {
+        QueuedKind.message => PersonSaid(
+          _nextKey++,
+          log.text ?? '',
+          queuedId: log.id,
+        ),
+        QueuedKind.photos => PhotosSent(
+          _nextKey++,
+          _queuedPhotos[log.id] ?? const [],
+          text: log.text,
+          queuedId: log.id,
+        ),
+        QueuedKind.favourite => FavouriteQueued(
+          _nextKey++,
+          log.id,
+          log.text ?? log.favourite?.name ?? '',
+        ),
+      },
+  ];
+
+  /// Queued photos shown this session, by queued id. After a restart they're
+  /// read back from the phone when sent.
+  final _queuedPhotos = <String, List<Uint8List>>{};
 
   /// Sends a message, with what's on screen (FR-NLI-04): by default the Log
   /// tab and the day being logged.
+  ///
+  /// With no connection, or while earlier logs are still waiting, it's kept
+  /// on the phone and sent later, in order (NFR-UX-06).
   Future<void> send(String text, {Map<String, Object?>? screen}) async {
     final trimmed = text.trim();
     final id = state.side?.id ?? state.conversationId;
     // The API refuses a second message while a turn is running.
-    if (trimmed.isEmpty || id == null || state.sending) return;
+    if (trimmed.isEmpty || state.sending) return;
+    final logDate = isoDate(ref.read(logDateProvider));
+    final shown = screen ?? {'screen': 'log', 'date': logDate};
+    final clientId = TrainingIds.next();
+    final saidAt = _now();
+    QueuedLog queued() => QueuedLog(
+      id: clientId,
+      kind: QueuedKind.message,
+      saidAt: saidAt,
+      logDate: logDate,
+      text: trimmed,
+      screen: shown,
+    );
+    // A photo or back-fill conversation needs the server as it goes.
+    if (state.side == null && (id == null || _shouldQueue)) {
+      _closeQuestions();
+      await _enqueue(
+        queued(),
+        PersonSaid(_nextKey++, trimmed, queuedId: clientId),
+      );
+      return;
+    }
+    if (id == null) return;
     final said = PersonSaid(_nextKey++, trimmed, conversationId: id);
     _closeQuestions();
     state = state.copyWith(items: [...state.items, said], sending: true);
-    final shown =
-        screen ?? {'screen': 'log', 'date': isoDate(ref.read(logDateProvider))};
     try {
       await _run(
-        () => _api.send(id, trimmed, screen: shown),
-        () => _api.streamSend(id, trimmed, screen: shown),
+        () => _api.send(
+          id,
+          trimmed,
+          screen: shown,
+          clientId: clientId,
+          saidAt: saidAt,
+        ),
+        () => _api.streamSend(
+          id,
+          trimmed,
+          screen: shown,
+          clientId: clientId,
+          saidAt: saidAt,
+        ),
       );
       _markNoReply(said);
     } on Object catch (error) {
-      _replace(
-        said,
-        PersonSaid(said.key, trimmed, failed: error, conversationId: id),
-      );
+      if (state.side == null &&
+          ApiProblem.from(error).kind == ApiProblemKind.offline) {
+        // Not a failure: it waits on the phone, and goes once it can. If it
+        // did reach the server, its id makes sure it runs only once.
+        _remove(said);
+        await _enqueue(
+          queued(),
+          PersonSaid(said.key, trimmed, queuedId: clientId),
+        );
+      } else {
+        _replace(
+          said,
+          PersonSaid(said.key, trimmed, failed: error, conversationId: id),
+        );
+      }
     } finally {
       state = state.copyWith(sending: false);
     }
     await _handOn();
+  }
+
+  /// Whether a new log should wait on the phone: there's no connection, or
+  /// earlier ones are still waiting and must go first.
+  bool get _shouldQueue =>
+      !ref.read(onlineProvider) || ref.read(logQueueProvider).items.isNotEmpty;
+
+  /// Keeps [log] on the phone and shows it as waiting, then tries to send it.
+  Future<void> _enqueue(
+    QueuedLog log,
+    ChatItem shown, {
+    List<Uint8List> photos = const [],
+  }) async {
+    if (photos.isNotEmpty) _queuedPhotos[log.id] = photos;
+    _add([shown]);
+    await ref.read(logQueueProvider.notifier).add(log, photos: photos);
+    if (ref.read(onlineProvider)) unawaited(flushQueue());
+  }
+
+  /// Logs a favourite straight away (FR-FOOD-09), or with no connection keeps
+  /// it on the phone to log later (NFR-UX-06). [summary] is what its card
+  /// says, like "Logged Flat white". Throws when the server refuses it.
+  Future<void> logFavourite(
+    Favourite favourite,
+    DateTime day,
+    String summary,
+  ) async {
+    final id = TrainingIds.next();
+    final queued = QueuedLog(
+      id: id,
+      kind: QueuedKind.favourite,
+      saidAt: _now(),
+      logDate: isoDate(day),
+      text: summary,
+      favourite: favourite,
+    );
+    if (!_shouldQueue) {
+      try {
+        final result = await favourite.log(
+          ref.read(apiProvider),
+          day,
+          idempotencyKey: id,
+        );
+        logged(summary, result);
+        return;
+      } on Object catch (error) {
+        if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
+      }
+    }
+    await _enqueue(queued, FavouriteQueued(_nextKey++, id, summary));
+  }
+
+  /// Takes something waiting on the phone out, before it's sent.
+  void removeQueued(ChatItem item) {
+    final id = switch (item) {
+      PersonSaid(:final queuedId) => queuedId,
+      PhotosSent(:final queuedId) => queuedId,
+      FavouriteQueued(:final queuedId) => queuedId,
+      _ => null,
+    };
+    if (id == null || ref.read(logQueueProvider).sendingId == id) return;
+    ref.read(logQueueProvider.notifier).remove(id);
+    _queuedPhotos.remove(id);
+    _remove(item);
+  }
+
+  Future<void>? _flushing;
+
+  /// How often each queued log has failed for a reason other than the
+  /// connection, so one the server keeps refusing doesn't hold up the rest.
+  final _attempts = <String, int>{};
+
+  /// Sends what's waiting on the phone, oldest first (NFR-UX-06). Safe to
+  /// call any time: it stops at the first that can't go yet, and at a
+  /// question from the coach, which the rest wait behind.
+  Future<void> flushQueue() =>
+      _flushing ??= _flushQueue().whenComplete(() => _flushing = null);
+
+  Future<void> _flushQueue() async {
+    final queue = ref.read(logQueueProvider.notifier);
+    var synced = 0;
+    var reload = false;
+    try {
+      while (ref.mounted) {
+        final waiting = ref.read(logQueueProvider).items;
+        if (waiting.isEmpty ||
+            state.openQuestion != null ||
+            state.sending ||
+            state.side != null) {
+          break;
+        }
+        final log = waiting.first;
+        if (log.kind != QueuedKind.favourite && state.conversationId == null) {
+          await open(flush: false);
+          if (state.conversationId == null) break;
+        }
+        queue.sending(log.id);
+        try {
+          final outcome = await _sendQueued(log);
+          queue.remove(log.id);
+          _queuedPhotos.remove(log.id);
+          _attempts.remove(log.id);
+          synced++;
+          reload = reload || outcome.reload;
+          if (outcome.waiting) break;
+        } on Object catch (error) {
+          queue.sending(null);
+          final problem = ApiProblem.from(error);
+          final tries = (_attempts[log.id] ?? 0) + 1;
+          _attempts[log.id] = tries;
+          final refused =
+              problem.kind == ApiProblemKind.refused &&
+              problem.status != 409 &&
+              problem.status != 429 &&
+              (problem.status ?? 500) < 500;
+          if (problem.kind == ApiProblemKind.offline ||
+              (!refused && tries < 3)) {
+            // It waits: the connection, or the server, is back later.
+            break;
+          }
+          // Refused for good: it's shown as failed, with Try again and Remove.
+          queue.remove(log.id);
+          _attempts.remove(log.id);
+          _failQueued(log, error);
+        }
+      }
+    } finally {
+      if (ref.mounted) queue.sending(null);
+    }
+    if (!ref.mounted) return;
+    if (synced > 0) {
+      ref.read(entriesChangedProvider.notifier).changed();
+      _signals.add(Synced(synced));
+    }
+    if (reload) await open(flush: false);
+  }
+
+  /// Sends one queued log, and puts what came of it after it in the chat.
+  Future<({bool waiting, bool reload})> _sendQueued(QueuedLog log) async {
+    switch (log.kind) {
+      case QueuedKind.favourite:
+        final result = await log.favourite!.log(
+          ref.read(apiProvider),
+          DateTime.parse(log.logDate),
+          idempotencyKey: log.id,
+          time: _timeOf(log.saidAt),
+        );
+        final shown = _itemQueued(log.id);
+        final applied = CoachApplied(
+          kind: 'entries_logged',
+          summary: log.text ?? log.favourite!.name,
+          changesetId: result.changesetId,
+          entries: result.entries ?? const [],
+        );
+        final card = AppliedCard(
+          shown?.key ?? _nextKey++,
+          applied,
+          byTap: true,
+        );
+        shown == null ? _add([card]) : _replace(shown, card);
+        return (waiting: false, reload: false);
+      case QueuedKind.message:
+        final id = state.conversationId!;
+        final turn = await _api.send(
+          id,
+          log.text ?? '',
+          screen: log.screen ?? {'screen': 'log', 'date': log.logDate},
+          clientId: log.id,
+          saidAt: log.saidAt,
+        );
+        final shown = _itemQueued(log.id);
+        final said = PersonSaid(
+          shown?.key ?? _nextKey++,
+          log.text ?? '',
+          conversationId: id,
+        );
+        shown == null ? _add([said]) : _replace(shown, said);
+        if (turn.duplicate) return (waiting: false, reload: true);
+        _follow(turn);
+        _after(said, turn);
+        return (waiting: turn.waiting, reload: false);
+      case QueuedKind.photos:
+        final photos =
+            _queuedPhotos[log.id] ??
+            await ref.read(logQueueProvider.notifier).photos(log);
+        final shown = _itemQueued(log.id);
+        if (photos.isEmpty) {
+          // Gone from the phone: nothing to send.
+          if (shown != null) _remove(shown);
+          return (waiting: false, reload: false);
+        }
+        final conversation = await _api.start('photo', fresh: true);
+        final turn = await _api.sendPhotos(
+          conversation.id,
+          photos,
+          text: log.text,
+          clientId: log.id,
+          saidAt: log.saidAt,
+        );
+        final sent = PhotosSent(
+          shown?.key ?? _nextKey++,
+          photos,
+          text: log.text,
+        );
+        shown == null ? _add([sent]) : _replace(shown, sent);
+        if (turn.duplicate) return (waiting: false, reload: true);
+        if (turn.waiting) {
+          // The photo's question is answered in its own conversation.
+          state = state.copyWith(
+            side: SideConversation(
+              SideTask.photo,
+              turn.conversationId ?? conversation.id,
+            ),
+          );
+        }
+        _after(sent, turn);
+        return (waiting: turn.waiting, reload: false);
+    }
+  }
+
+  /// Puts what came of a queued log right after it. A turn that came to
+  /// nothing but an error marks it as having got no reply, as a live one is.
+  void _after(ChatItem said, Turn turn) {
+    final items = _itemsFor(turn.events, live: false, replay: true);
+    if (said is PersonSaid &&
+        items.isNotEmpty &&
+        items.every(
+          (item) => item is Notice && item.kind == NoticeKind.error,
+        )) {
+      _replace(
+        said,
+        PersonSaid(
+          said.key,
+          said.text,
+          failed: NoReply((items.last as Notice).text),
+          conversationId: said.conversationId,
+        ),
+      );
+      return;
+    }
+    final at = state.items.indexWhere((item) => item.key == said.key);
+    if (at < 0) return _add(items);
+    state = state.copyWith(
+      items: [
+        ...state.items.sublist(0, at + 1),
+        ...items,
+        ...state.items.sublist(at + 1),
+      ],
+    );
+  }
+
+  /// A queued log the server refused: shown as failed, with Try again and
+  /// Remove, like a message sent live.
+  void _failQueued(QueuedLog log, Object error) {
+    final shown = _itemQueued(log.id);
+    if (shown == null) return;
+    _replace(shown, switch (log.kind) {
+      QueuedKind.message => PersonSaid(
+        shown.key,
+        log.text ?? '',
+        failed: error,
+      ),
+      QueuedKind.photos => PhotosSent(
+        shown.key,
+        _queuedPhotos.remove(log.id) ?? const [],
+        text: log.text,
+        failed: error,
+      ),
+      QueuedKind.favourite => Notice(
+        shown.key,
+        NoticeKind.error,
+        text: ApiProblem.from(error).detail,
+      ),
+    });
+  }
+
+  ChatItem? _itemQueued(String id) => state.items
+      .where(
+        (item) => switch (item) {
+          PersonSaid(:final queuedId) => queuedId == id,
+          PhotosSent(:final queuedId) => queuedId == id,
+          FavouriteQueued(:final queuedId) => queuedId == id,
+          _ => false,
+        },
+      )
+      .firstOrNull;
+
+  static String _timeOf(DateTime at) {
+    final local = at.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
   }
 
   /// Starts filling in past days (FR-BACK-03): a back-fill conversation that
@@ -510,8 +974,30 @@ class LogChatController extends Notifier<LogChatState> {
   /// Sends photos of a meal or a label, with an optional description
   /// (FR-FOOD-04), in a new photo conversation that carries on in this chat
   /// until its items are saved.
+  ///
+  /// With no connection, the photos are kept on the phone and sent later
+  /// (NFR-UX-06).
   Future<void> sendPhotos(List<Uint8List> photos, {String? text}) async {
     if (photos.isEmpty || state.sending) return;
+    final clientId = TrainingIds.next();
+    final saidAt = _now();
+    Future<void> queue(int key) => _enqueue(
+      QueuedLog(
+        id: clientId,
+        kind: QueuedKind.photos,
+        saidAt: saidAt,
+        logDate: isoDate(ref.read(logDateProvider)),
+        text: text,
+        photoCount: photos.length,
+      ),
+      PhotosSent(key, photos, text: text, queuedId: clientId),
+      photos: photos,
+    );
+    if (_shouldQueue) {
+      _closeQuestions();
+      await queue(_nextKey++);
+      return;
+    }
     final sent = PhotosSent(_nextKey++, photos, text: text);
     _closeQuestions();
     state = state.copyWith(items: [...state.items, sent], sending: true);
@@ -520,7 +1006,13 @@ class LogChatController extends Notifier<LogChatState> {
       state = state.copyWith(
         side: SideConversation(SideTask.photo, conversation.id),
       );
-      final turn = await _api.sendPhotos(conversation.id, photos, text: text);
+      final turn = await _api.sendPhotos(
+        conversation.id,
+        photos,
+        text: text,
+        clientId: clientId,
+        saidAt: saidAt,
+      );
       _follow(turn);
       _add(_itemsFor(turn.events, live: true));
       if (turn.events.any((event) => event.type == CoachEventType.error)) {
@@ -529,8 +1021,13 @@ class LogChatController extends Notifier<LogChatState> {
         state = state.copyWith(endSide: true);
       }
     } on Object catch (error) {
-      _replace(sent, PhotosSent(sent.key, photos, text: text, failed: error));
       state = state.copyWith(endSide: true);
+      if (ApiProblem.from(error).kind == ApiProblemKind.offline) {
+        _remove(sent);
+        await queue(sent.key);
+      } else {
+        _replace(sent, PhotosSent(sent.key, photos, text: text, failed: error));
+      }
     } finally {
       state = state.copyWith(sending: false);
     }
@@ -681,6 +1178,8 @@ class LogChatController extends Notifier<LogChatState> {
       state = state.copyWith(sending: false);
     }
     await _handOn();
+    // What waited behind the question can go now.
+    if (ref.read(logQueueProvider).items.isNotEmpty) unawaited(flushQueue());
   }
 
   /// Something logged without the coach, such as a favourite (FR-FOOD-09).
@@ -786,7 +1285,14 @@ class LogChatController extends Notifier<LogChatState> {
 
   /// The chat items for some events. [live] events also show a toast or open
   /// a screen; ones from the history don't.
-  List<ChatItem> _itemsFor(List<CoachEvent> events, {required bool live}) {
+  ///
+  /// [replay] is for a log that waited on the phone: its questions show, as
+  /// they need answering, but nothing pops up, since it was written earlier.
+  List<ChatItem> _itemsFor(
+    List<CoachEvent> events, {
+    required bool live,
+    bool replay = false,
+  }) {
     final items = <ChatItem>[];
     for (final event in events) {
       switch (event.type) {
@@ -819,7 +1325,7 @@ class LogChatController extends Notifier<LogChatState> {
           final question = event.question;
           // From the history, only the pending question is still open; it's
           // added separately.
-          if (question == null || !live) continue;
+          if (question == null || !(live || replay)) continue;
           items.add(QuestionAsked(_nextKey++, question));
         case CoachEventType.navigate:
           final navigation = event.navigation;

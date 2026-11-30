@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/device_store.dart';
 import '../../theme/tokens.g.dart';
 import 'log_date.dart';
 
@@ -23,21 +27,31 @@ class Favourite {
     FavouriteKind.activity => LucideIcons.activity,
   };
 
-  /// Logs it on [day] directly, with no AI call (FR-FOOD-09).
-  Future<EntryChangeResult> log(RelentlessApi api, DateTime day) {
+  /// Logs it on [day] directly, with no AI call (FR-FOOD-09). One tapped
+  /// offline carries its [idempotencyKey], so sending it twice logs it once,
+  /// and the [time] it was tapped (NFR-UX-06).
+  Future<EntryChangeResult> log(
+    RelentlessApi api,
+    DateTime day, {
+    String? idempotencyKey,
+    String? time,
+  }) {
     final on = isoDate(day);
     return switch (kind) {
       FavouriteKind.food => api.library2.postLibraryFoodsByIdLog(
         id: id,
-        body: LogFoodRequest(occurredOn: on),
+        idempotencyKey: idempotencyKey,
+        body: LogFoodRequest(occurredOn: on, time: time),
       ),
       FavouriteKind.meal => api.library2.postLibraryMealsByIdLog(
         id: id,
-        body: LogMealRequest(occurredOn: on),
+        idempotencyKey: idempotencyKey,
+        body: LogMealRequest(occurredOn: on, time: time),
       ),
       FavouriteKind.activity => api.library2.postLibraryActivitiesByIdLog(
         id: id,
-        body: LogActivityRequest(occurredOn: on),
+        idempotencyKey: idempotencyKey,
+        body: LogActivityRequest(occurredOn: on, time: time),
       ),
     };
   }
@@ -47,23 +61,38 @@ class Favourite {
 /// you have them): meals first, then foods, then activities. Empty if they
 /// can't be loaded; the composer works without them.
 final favouritesProvider = FutureProvider<List<Favourite>>((ref) async {
+  final store = ref.read(deviceStoreProvider);
   try {
     final chips = await ref.watch(apiProvider).library2.getLibraryChips();
-    return [
-      for (final meal in chips.meals ?? const <MealTemplateView>[])
-        if (meal.id != null)
-          Favourite(FavouriteKind.meal, meal.id!, meal.name ?? ''),
-      for (final food in chips.foods ?? const <FoodItemView>[])
-        if (food.id != null)
-          Favourite(FavouriteKind.food, food.id!, food.name ?? ''),
-      for (final activity in chips.activities ?? const <ActivityItemView>[])
-        if (activity.id != null)
-          Favourite(FavouriteKind.activity, activity.id!, activity.name ?? ''),
-    ];
+    // Kept on the phone, so they still work offline (NFR-UX-06).
+    unawaited(
+      store.setString(DeviceKeys.favourites, jsonEncode(chips.toJson())),
+    );
+    return _favourites(chips);
   } on Object {
-    return const [];
+    final kept = store.getString(DeviceKeys.favourites);
+    if (kept == null) return const [];
+    try {
+      return _favourites(
+        ChipsResponse.fromJson((jsonDecode(kept) as Map).cast()),
+      );
+    } on Object {
+      return const [];
+    }
   }
 });
+
+List<Favourite> _favourites(ChipsResponse chips) => [
+  for (final meal in chips.meals ?? const <MealTemplateView>[])
+    if (meal.id != null)
+      Favourite(FavouriteKind.meal, meal.id!, meal.name ?? ''),
+  for (final food in chips.foods ?? const <FoodItemView>[])
+    if (food.id != null)
+      Favourite(FavouriteKind.food, food.id!, food.name ?? ''),
+  for (final activity in chips.activities ?? const <ActivityItemView>[])
+    if (activity.id != null)
+      Favourite(FavouriteKind.activity, activity.id!, activity.name ?? ''),
+];
 
 /// The favourites as a row of chips, scrolling sideways.
 class FavouritesRow extends ConsumerWidget {

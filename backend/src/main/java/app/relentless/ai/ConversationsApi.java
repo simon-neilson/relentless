@@ -30,10 +30,21 @@ public final class ConversationsApi {
      * comes here (FR-NLI-07).
      *
      * @param screen what's on screen, so "add a latte" goes to the day being viewed (FR-NLI-04)
+     * @param clientId made on the phone, so a message queued offline and sent twice runs once
+     *     (NFR-UX-06, NFR-REL-01)
+     * @param saidAt when it was written, for a message queued offline: it's logged at that time
      */
     @Schema(name = "ConversationMessageRequest")
     public record MessageRequest(
-            @NotBlank @Size(max = MAX_TEXT) String text, JsonNode screen) {}
+            @NotBlank @Size(max = MAX_TEXT) String text,
+            JsonNode screen,
+            @Schema(nullable = true) java.util.UUID clientId,
+            @Schema(nullable = true) java.time.Instant saidAt) {
+
+        public MessageRequest(String text, JsonNode screen) {
+            this(text, screen, null, null);
+        }
+    }
 
     /**
      * The answer to a question, or to a confirmation.

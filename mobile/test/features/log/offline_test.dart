@@ -1,0 +1,126 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_log_backend.dart';
+import 'log_test_helpers.dart';
+
+const _messages =
+    'POST /api/v1/conversations/${FakeLogBackend.conversationId}/messages';
+
+/// Logging with no connection (NFR-UX-06): it waits on the phone, quietly,
+/// and goes once Relentless can be reached.
+void main() {
+  /// Makes sending a message fail as if there were no connection, and gives
+  /// back what puts it right.
+  void Function() dropMessages(FakeBackend backend) {
+    final served = backend.handlers[_messages]!;
+    backend.handlers[_messages] = (_) =>
+        throw const SocketException('No connection');
+    return () => backend.handlers[_messages] = served;
+  }
+
+  testWidgets(
+    'a message sent offline waits on the phone, then logs once back online',
+    (tester) async {
+      final log = await openLog(tester);
+      log.onMessage = (text, screen) => [
+        log.logged([log.food('Latte', kcal: 150)], summary: 'Logged a latte'),
+        FakeLogBackend.text('Logged a latte.'),
+      ];
+      final reconnect = dropMessages(log.backend);
+
+      await tester.say('1 latte');
+
+      // Waiting, not failed: no error, no Try again.
+      expect(find.text('1 latte'), findsOneWidget);
+      expect(
+        find.text("Saved on phone · sends when you're online"),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsNothing);
+      expect(find.text('Offline · 1 on phone'), findsOneWidget);
+
+      // A second one queues behind it, without trying the server.
+      final tries = log.backend.sentTo(_messages).length;
+      await tester.say('a banana');
+      expect(log.backend.sentTo(_messages), hasLength(tries));
+      expect(find.text('Offline · 2 on phone'), findsOneWidget);
+
+      reconnect();
+      await tester.tap(find.text('Offline · 2 on phone'));
+      await tester.settle();
+      expect(find.text("You're offline"), findsOneWidget);
+      expect(find.text('1 latte'), findsWidgets);
+      await tester.tap(find.text('Sync now'));
+      await tester.settle();
+
+      final sent = log.backend.sentTo(_messages).skip(tries).toList();
+      expect(
+        [for (final r in sent) (r.body! as Map)['text']],
+        ['1 latte', 'a banana'],
+      );
+      // Each carries its own id and when it was written, so it logs once,
+      // at that time.
+      final first = sent.first.body! as Map;
+      expect(first['clientId'], isA<String>());
+      expect(first['saidAt'], isNotNull);
+      expect(find.textContaining('Saved on phone'), findsNothing);
+      expect(find.text('2 logs synced'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a message waiting on the phone can be removed', (tester) async {
+    final log = await openLog(tester);
+    dropMessages(log.backend);
+
+    await tester.say('1 latte');
+    await tester.tap(find.text('1 latte'));
+    await tester.settle();
+    expect(find.textContaining("This hasn't been sent yet"), findsOneWidget);
+    await tester.tap(find.text('Remove it'));
+    await tester.settle();
+
+    expect(find.text('1 latte'), findsNothing);
+    expect(find.textContaining('on phone'), findsNothing);
+  });
+
+  testWidgets('a favourite tapped offline is logged later, once', (
+    tester,
+  ) async {
+    late String chipId;
+    final log = await openLog(
+      tester,
+      prepare: (log) => log.addFoodChip('Flat white', kcal: 120),
+    );
+    chipId = log.chipFoods.single['id']! as String;
+    final path = 'POST /api/v1/library/foods/$chipId/log';
+    final served = log.backend.handlers[path]!;
+    log.backend.handlers[path] = (_) =>
+        throw const SocketException('No connection');
+
+    await tester.tap(find.text('Flat white'));
+    await tester.settle();
+
+    expect(find.text('Logged Flat white'), findsOneWidget);
+    expect(
+      find.text("Saved on phone · sends when you're online"),
+      findsOneWidget,
+    );
+
+    log.backend.handlers[path] = served;
+    await tester.tap(find.text('Offline · 1 on phone'));
+    await tester.settle();
+    await tester.tap(find.text('Sync now'));
+    await tester.settle();
+
+    final sent = log.backend.sentTo(path);
+    final keys = {for (final r in sent) r.options.headers['Idempotency-Key']};
+    // Every try is the same log.
+    expect(keys, hasLength(1));
+    expect(keys.single, isNotNull);
+    expect((sent.last.body! as Map)['time'], isNotNull);
+  });
+}
