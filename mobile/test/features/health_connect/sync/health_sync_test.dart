@@ -156,7 +156,7 @@ void main() {
   test('daily totals come from Health Connect hourly totals', () async {
     source.hourly[SyncType.steps] = [
       HcTotal(today.add(const Duration(hours: 8)), 3000, origins: [samsung]),
-      HcTotal(today.add(const Duration(hours: 9)), 1500),
+      HcTotal(today.add(const Duration(hours: 9)), 1500, origins: [samsung]),
       HcTotal(yesterday.add(const Duration(hours: 18)), 9000),
     ];
     source.hourly[SyncType.totalCalories] = [
@@ -180,6 +180,73 @@ void main() {
     // The history back to the setting was read, but only days with data sent.
     expect(days, hasLength(2));
   });
+
+  test(
+    'steps from two apps: the one that counted most wins each day',
+    () async {
+      const phone = 'android';
+      source.byApp[SyncType.steps] = [
+        // Today the watch counted more; yesterday the phone did.
+        HcTotal(today.add(const Duration(hours: 8)), 3000, origins: [samsung]),
+        HcTotal(today.add(const Duration(hours: 9)), 2000, origins: [samsung]),
+        HcTotal(today.add(const Duration(hours: 8)), 2500, origins: [phone]),
+        HcTotal(today.add(const Duration(hours: 12)), 1000, origins: [phone]),
+        HcTotal(
+          yesterday.add(const Duration(hours: 18)),
+          4000,
+          origins: [samsung],
+        ),
+        HcTotal(
+          yesterday.add(const Duration(hours: 10)),
+          6000,
+          origins: [phone],
+        ),
+      ];
+
+      await engine().run();
+
+      final days = backend.all((b) => b.days);
+      final todays = days.firstWhere((d) => d.date == '2026-11-29');
+      expect(todays.steps, 5000);
+      expect(todays.stepsByHour![12], 0);
+      expect(todays.dataOrigins, [samsung]);
+      final yesterdays = days.firstWhere((d) => d.date == '2026-11-28');
+      expect(yesterdays.steps, 6000);
+      expect(yesterdays.dataOrigins, [phone]);
+    },
+  );
+
+  test(
+    'refreshing today reads only today\'s totals and sends no tokens',
+    () async {
+      source.hourly[SyncType.steps] = [
+        HcTotal(today.add(const Duration(hours: 8)), 3000, origins: [samsung]),
+        HcTotal(
+          yesterday.add(const Duration(hours: 8)),
+          9000,
+          origins: [samsung],
+        ),
+      ];
+      final seen = <SyncProgress>[];
+
+      final run = await HealthSync(
+        source: source,
+        backend: backend,
+        clock: () => now,
+        onProgress: seen.add,
+      ).refreshToday();
+
+      expect(run.outcome, SyncOutcome.done);
+      expect(run.todayOnly, isTrue);
+      expect(run.readTypes, contains('steps'));
+      expect(run.timings, isNotEmpty);
+      final sent = backend.sent.single;
+      expect(sent.days!.single.date, '2026-11-29');
+      expect(sent.days!.single.steps, 3000);
+      expect(sent.types, isNull);
+      expect(source.reads, isEmpty);
+    },
+  );
 
   test('a change to steps recounts the day it touched', () async {
     backend.types = FakeSyncBackend.defaultTypes(
@@ -326,6 +393,7 @@ void main() {
       backend: backend,
       clock: () => now,
       stepTimeout: const Duration(milliseconds: 50),
+      sendTimeout: const Duration(milliseconds: 50),
       onProgress: seen.add,
     );
 

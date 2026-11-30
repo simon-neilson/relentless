@@ -9,6 +9,7 @@ class FakeHealthConnect extends HealthConnectGateway {
     Set<HealthDataType>? readable,
     Map<HealthDataType, List<RecordStamp>>? records,
     this.failing = const {},
+    this.granted = true,
   }) : readable = readable ?? {},
        records = records ?? {},
        super(Health());
@@ -17,6 +18,10 @@ class FakeHealthConnect extends HealthConnectGateway {
   final Set<HealthDataType> readable;
   final Map<HealthDataType, List<RecordStamp>> records;
   final Set<HealthDataType> failing;
+
+  /// Whether access was already given, before this run asks. Until then (or
+  /// until [requestRead]), nothing is readable.
+  bool granted;
   bool historyAsked = false;
   List<HealthDataType>? asked;
 
@@ -26,11 +31,13 @@ class FakeHealthConnect extends HealthConnectGateway {
   @override
   Future<bool> requestRead(List<HealthDataType> types) async {
     asked = types;
+    granted = true;
     return true;
   }
 
   @override
-  Future<bool> canRead(HealthDataType type) async => readable.contains(type);
+  Future<bool> canRead(HealthDataType type) async =>
+      granted && readable.contains(type);
 
   @override
   Future<bool> historyAvailable() async => true;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,8 +19,11 @@ import '../../ui/macro_bar.dart';
 import '../../ui/metric_tile.dart';
 import '../../ui/section_label.dart';
 import '../../ui/stat_line.dart';
+import '../../routing/app_routes.dart';
+import '../health_connect/sync/health_connect_screen.dart';
 import '../health_connect/sync/health_sync.dart';
 import '../health_connect/sync/health_sync_controller.dart';
+import '../health_connect/sync/sync_types.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
@@ -54,17 +58,46 @@ class TodayScreen extends ConsumerWidget {
     Future<void> refreshSteps() async {
       unawaited(HapticFeedback.selectionClick());
       final messenger = ScaffoldMessenger.of(context);
-      if (!ref.read(healthSyncProvider).connected) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.stepsConnectHealthConnect)),
-        );
+      void tell(String text, {bool setUp = false}) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(text),
+              duration: const Duration(seconds: 6),
+              action: SnackBarAction(
+                label: setUp ? l10n.stepsSetUp : l10n.stepsSyncDetails,
+                onPressed: () => context.push(AppRoutes.healthConnect),
+              ),
+            ),
+          );
+      }
+
+      final sync = ref.read(healthSyncProvider);
+      if (!sync.connected) {
+        tell(l10n.stepsConnectHealthConnect, setUp: true);
         return;
       }
-      final run = await ref.read(healthSyncProvider.notifier).syncNow();
-      if (run != null && run.outcome != SyncOutcome.done) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.stepsRefreshFailed)),
-        );
+      if (sync.running) {
+        tell(l10n.stepsSyncAlreadyRunning);
+        return;
+      }
+      final run = await ref.read(healthSyncProvider.notifier).refreshToday();
+      if (run == null) return;
+      final steps = SyncType.steps.name;
+      switch (run.outcome) {
+        case SyncOutcome.unavailable:
+          tell(l10n.syncRunUnavailable, setUp: true);
+        case SyncOutcome.failed:
+          tell(syncFailure(l10n, run));
+        case SyncOutcome.done when run.typeErrors[steps] == 'not_permitted':
+          tell(l10n.stepsNotPermitted, setUp: true);
+        case SyncOutcome.done when run.typeErrors.containsKey(steps):
+          tell(l10n.stepsReadFailed);
+        case SyncOutcome.done when !run.readTypes.contains(steps):
+          tell(l10n.stepsSwitchedOff, setUp: true);
+        case SyncOutcome.done:
+          break;
       }
     }
 
@@ -548,7 +581,7 @@ class _MetricTiles extends StatelessWidget {
             label: l10n.steps,
             value: StatsFormat.whole(day.steps),
             note: refreshingSteps ? l10n.stepsRefreshing : null,
-            onTap: refreshingSteps ? null : onStepsTap,
+            onTap: onStepsTap,
           ),
         ),
       ],

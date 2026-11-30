@@ -24,8 +24,12 @@ class SyncRun {
     this.updated = 0,
     this.deleted = 0,
     this.failedTypes = const [],
+    this.typeErrors = const {},
+    this.readTypes = const [],
     this.failedAt,
     this.reason,
+    this.todayOnly = false,
+    this.timings = const [],
   });
 
   final DateTime at;
@@ -40,10 +44,59 @@ class SyncRun {
   /// Types whose read failed, by registry key.
   final List<String> failedTypes;
 
+  /// Why each failed type's read failed, by registry key: `not_permitted`,
+  /// `timed_out`, `rate_limited` or `read_failed`.
+  final Map<String, String> typeErrors;
+
+  /// Types read and sent, by registry key. A type in neither list is switched
+  /// off.
+  final List<String> readTypes;
+
   /// Where a failed run stopped, and why: `timed_out`, `rate_limited`,
   /// `not_permitted`, `server` or `failed`.
   final SyncStep? failedAt;
   final String? reason;
+
+  /// A quick refresh of today's totals ([HealthSync.refreshToday]), not a
+  /// full sync.
+  final bool todayOnly;
+
+  /// How long each Health Connect read and server request took, in order. For
+  /// working out what's slow; it holds no health values.
+  final List<SyncTiming> timings;
+
+  /// From the first call's start to the last call's end.
+  Duration get took =>
+      timings.fold(Duration.zero, (total, t) => total + t.took);
+
+  SyncRun withTimings(List<SyncTiming> timings) => SyncRun(
+    at: at,
+    outcome: outcome,
+    sent: sent,
+    created: created,
+    updated: updated,
+    deleted: deleted,
+    failedTypes: failedTypes,
+    typeErrors: typeErrors,
+    readTypes: readTypes,
+    failedAt: failedAt,
+    reason: reason,
+    todayOnly: todayOnly,
+    timings: timings,
+  );
+}
+
+/// One Health Connect read or server request in a sync run: what it was (a
+/// type's registry key, `sync status` or `sending`), how long it took, and
+/// whether it timed out or failed.
+class SyncTiming {
+  const SyncTiming(this.what, this.took, {this.outcome = 'ok'});
+
+  final String what;
+  final Duration took;
+
+  /// `ok`, `timed_out` or `failed`.
+  final String outcome;
 }
 
 /// The steps of a sync run, in order.
@@ -104,10 +157,9 @@ class _StepFailed implements Exception {
 ///   Connect's history permission).
 /// - **After that**, only what changed since the token, deletions included.
 ///   An expired token reads the type again from its last sync.
-/// - **Daily totals** (steps, calories, distance, floors) come from Health
-///   Connect's hourly totals, which remove the overlap between apps, for every
-///   day a change touched plus today and yesterday. Raw records are never added
-///   up, except floors, which have no Health Connect total.
+/// - **Daily totals** (steps, calories, distance, floors) are each app's own
+///   hourly totals, and each day the app with the largest total wins (apps are
+///   never added up), for every day a change touched plus today and yesterday.
 /// - **Heart rate** is summarised per day on the phone; raw samples are sent
 ///   only for `sync.hrRawRetentionDays`.
 /// - Each record's version is a hash of what's sent, so the server skips
@@ -121,8 +173,9 @@ class HealthSync {
     required this.source,
     required this.backend,
     DateTime Function()? clock,
-    this.batchSize = 400,
+    this.batchSize = 100,
     this.stepTimeout = const Duration(seconds: 90),
+    this.sendTimeout = const Duration(minutes: 3),
     this.onProgress,
   }) : _clock = clock ?? DateTime.now;
 
@@ -130,13 +183,24 @@ class HealthSync {
   final SyncBackend backend;
   final DateTime Function() _clock;
 
-  /// The most items (records, days, samples, deletions) in one request.
+  /// The most items (records, days, deletions) in one request. The server
+  /// checks each against what it has, so this stays small enough for a request
+  /// to finish well inside [sendTimeout].
   final int batchSize;
+
+  /// The most heart rate samples in one request. The server stores them in
+  /// bulk, so many more fit; 30 days of a watch's samples run to tens of
+  /// thousands.
+  static const samplesBatchSize = 5000;
 
   /// The longest any one Health Connect read or server request may take. A
   /// call that takes longer stops the run (or that type's read) as timed out,
   /// rather than leaving it spinning.
   final Duration stepTimeout;
+
+  /// The longest one upload may take: longer than [stepTimeout], since the
+  /// server checks every record in it.
+  final Duration sendTimeout;
 
   /// Told as the run moves through its steps.
   final void Function(SyncProgress progress)? onProgress;
@@ -154,8 +218,28 @@ class HealthSync {
   );
 
   /// [call], unless it takes longer than [stepTimeout].
-  Future<T> _timed<T>(Future<T> call, String what) =>
-      call.timeout(stepTimeout, onTimeout: () => throw SyncTimeout(what));
+  Future<T> _timed<T>(Future<T> call, String what, {Duration? limit}) async {
+    final watch = Stopwatch()..start();
+    try {
+      final result = await call.timeout(
+        limit ?? stepTimeout,
+        onTimeout: () => throw SyncTimeout(what),
+      );
+      _timings.add(SyncTiming(what, watch.elapsed));
+      return result;
+    } catch (error) {
+      _timings.add(
+        SyncTiming(
+          what,
+          watch.elapsed,
+          outcome: error is SyncTimeout ? 'timed_out' : 'failed',
+        ),
+      );
+      rethrow;
+    }
+  }
+
+  final _timings = <SyncTiming>[];
 
   /// Runs one step, so a failure says where it happened.
   Future<T> _step<T>(SyncStep step, Future<T> Function() body) async {
@@ -175,19 +259,112 @@ class HealthSync {
   /// How far back a read without the history permission can go (FR-DEV-03).
   static const withoutHistoryDays = 30;
 
-  Future<SyncRun> run() async {
+  Future<SyncRun> run() => _guard(false, _run);
+
+  /// Today's daily totals only (steps, calories, distance, floors), for a
+  /// quick refresh: a handful of calls instead of a full sync's history. It
+  /// sends no changes tokens, so the next full sync still reads everything new.
+  Future<SyncRun> refreshToday() => _guard(true, _today);
+
+  Future<SyncRun> _guard(
+    bool todayOnly,
+    Future<SyncRun> Function(DateTime now) body,
+  ) async {
     final now = _clock();
+    _timings.clear();
     _progress(SyncStep.starting);
     try {
-      return await _run(now);
+      return (await body(now)).withTimings(List.of(_timings));
     } on _StepFailed catch (failure) {
       return SyncRun(
         at: now,
         outcome: SyncOutcome.failed,
         failedAt: failure.step,
         reason: _reason(failure.error),
+        todayOnly: todayOnly,
+        timings: List.of(_timings),
       );
     }
+  }
+
+  Future<SyncRun> _today(DateTime now) async {
+    final available = await _step(
+      SyncStep.starting,
+      () => _timed(source.availability(), 'Health Connect'),
+    );
+    if (available != HealthConnectAvailability.available) {
+      return SyncRun(
+        at: now,
+        outcome: SyncOutcome.unavailable,
+        todayOnly: true,
+      );
+    }
+    final status = await _step(
+      SyncStep.starting,
+      () => _timed(backend.status(), 'sync status'),
+    );
+    final types = <SyncType>{};
+    final failed = <String>[];
+    final typeErrors = <String, String>{};
+    for (final typeStatus in status.types ?? const <TypeStatus>[]) {
+      final type = SyncType.forKey(typeStatus.key ?? '');
+      if (type == null ||
+          type.kind != SyncKind.dailyTotal ||
+          typeStatus.enabled != true ||
+          typeStatus.importable != true) {
+        continue;
+      }
+      try {
+        if (await _timed(source.canRead(type), type.name)) {
+          types.add(type);
+        } else {
+          failed.add(type.name);
+          typeErrors[type.name] = 'not_permitted';
+        }
+      } catch (error) {
+        failed.add(type.name);
+        typeErrors[type.name] = _code(error);
+      }
+    }
+    if (types.isEmpty) {
+      return SyncRun(
+        at: now,
+        outcome: SyncOutcome.done,
+        failedTypes: failed,
+        typeErrors: typeErrors,
+        todayOnly: true,
+      );
+    }
+    final days = await _step(
+      SyncStep.dailyTotals,
+      () => _dayTotals(types, [_day(now)], now),
+    );
+    var created = 0;
+    var updated = 0;
+    if (days.isNotEmpty) {
+      _progress(SyncStep.sending, done: 0, total: 1);
+      final response = await _step(
+        SyncStep.sending,
+        () => _timed(
+          backend.send(SyncBatchRequest(days: days)),
+          'sending',
+          limit: sendTimeout,
+        ),
+      );
+      created = (response.created ?? 0).toInt();
+      updated = (response.updated ?? 0).toInt();
+    }
+    return SyncRun(
+      at: now,
+      outcome: SyncOutcome.done,
+      sent: days.length,
+      created: created,
+      updated: updated,
+      failedTypes: failed,
+      typeErrors: typeErrors,
+      readTypes: [for (final type in types) type.name],
+      todayOnly: true,
+    );
   }
 
   Future<SyncRun> _run(DateTime now) async {
@@ -212,6 +389,8 @@ class HealthSync {
 
     final reports = <TypeReport>[];
     final failed = <String>[];
+    final typeErrors = <String, String>{};
+    final read = <String>[];
     final collected = _Collected();
     final readable = <SyncType, TypeStatus>{};
 
@@ -235,11 +414,13 @@ class HealthSync {
       } catch (error) {
         reports.add(TypeReport(recordType: type.name, error: _code(error)));
         failed.add(type.name);
+        typeErrors[type.name] = _code(error);
         continue;
       }
       if (!permitted) {
         reports.add(TypeReport(recordType: type.name, error: 'not_permitted'));
         failed.add(type.name);
+        typeErrors[type.name] = 'not_permitted';
         continue;
       }
       readable[type] = typeStatus;
@@ -259,9 +440,11 @@ class HealthSync {
           );
         }
         reports.add(TypeReport(recordType: type.name, changeToken: next));
+        read.add(type.name);
       } catch (error) {
         reports.add(TypeReport(recordType: type.name, error: _code(error)));
         failed.add(type.name);
+        typeErrors[type.name] = _code(error);
       }
     }
 
@@ -281,6 +464,8 @@ class HealthSync {
       updated: result.updated,
       deleted: result.deleted,
       failedTypes: failed,
+      typeErrors: typeErrors,
+      readTypes: read,
     );
   }
 
@@ -368,7 +553,8 @@ class HealthSync {
   ) async {
     final request = _Request();
 
-    for (final reading in collected.readings) {
+    for (final (index, reading) in collected.readings.indexed) {
+      if (index % 200 == 199) await _breathe();
       if (reading.type == SyncType.floors.name) continue;
       request.measurements.add(
         _versioned(
@@ -501,36 +687,38 @@ class HealthSync {
       for (final (from, to) in windows) {
         _progress(SyncStep.dailyTotals, type: type, done: done++, total: steps);
         hourly[type]!.addAll(
-          await _timed(source.hourlyTotals(type, from, to), type.name),
+          await _timed(source.hourlyByApp(type, from, to), type.name),
         );
       }
     }
-    final wanted = days.toSet();
+    for (final type in types) {
+      hourly[type] = _largestWins(hourly[type]!);
+    }
+    // Each type's hours grouped by day once: looking through a year of hours
+    // for every day froze the app (Android's "not responding").
+    final byDay = <SyncType, Map<DateTime, List<HcTotal>>>{
+      for (final MapEntry(key: type, value: totals) in hourly.entries)
+        type: _groupByDay(totals),
+    };
     final result = <DeviceDayTotals>[];
-    for (final day in days) {
-      if (!wanted.contains(day)) continue;
+    for (final (index, day) in days.indexed) {
+      if (index % 50 == 49) await _breathe();
       double? sum(SyncType type) {
-        final totals = hourly[type]
-            ?.where((t) => _day(t.start.toLocal()) == day)
-            .toList();
+        final totals = byDay[type]?[day];
         if (totals == null || totals.isEmpty) return null;
         return totals.fold<double>(0, (s, t) => s + t.value);
       }
 
       final origins = <String>{
-        for (final totals in hourly.values)
-          for (final total in totals)
-            if (_day(total.start.toLocal()) == day) ...total.origins,
+        for (final days in byDay.values)
+          for (final total in days[day] ?? const <HcTotal>[]) ...total.origins,
       };
       final steps = sum(SyncType.steps);
       List<int>? byHour;
       if (steps != null) {
         byHour = List.filled(24, 0);
-        for (final total in hourly[SyncType.steps]!) {
-          final local = total.start.toLocal();
-          if (_day(local) == day) {
-            byHour[local.hour] += total.value.round();
-          }
+        for (final total in byDay[SyncType.steps]![day]!) {
+          byHour[total.start.toLocal().hour] += total.value.round();
         }
       }
       final totals = DeviceDayTotals(
@@ -553,6 +741,38 @@ class HealthSync {
       }
     }
     return result;
+  }
+
+  /// A daily total from more than one app (a watch and the phone, say) isn't
+  /// added up, and Health Connect's app priority isn't used: each day, the app
+  /// with the largest total wins, and its hours are the day's (FR-DEV-06).
+  static Map<DateTime, List<HcTotal>> _groupByDay(List<HcTotal> totals) {
+    final byDay = <DateTime, List<HcTotal>>{};
+    for (final total in totals) {
+      byDay.putIfAbsent(_day(total.start.toLocal()), () => []).add(total);
+    }
+    return byDay;
+  }
+
+  /// Lets the app draw a frame in the middle of long work, so the screen
+  /// stays responsive.
+  static Future<void> _breathe() => Future<void>.delayed(Duration.zero);
+
+  static List<HcTotal> _largestWins(List<HcTotal> byApp) {
+    final byDay = <DateTime, Map<String, List<HcTotal>>>{};
+    for (final total in byApp) {
+      final app = total.origins.firstOrNull ?? '';
+      byDay
+          .putIfAbsent(_day(total.start.toLocal()), () => {})
+          .putIfAbsent(app, () => [])
+          .add(total);
+    }
+    double sum(List<HcTotal> totals) =>
+        totals.fold<double>(0, (s, t) => s + t.value);
+    return [
+      for (final apps in byDay.values)
+        ...apps.values.reduce((a, b) => sum(b) > sum(a) ? b : a),
+    ];
   }
 
   Future<ExerciseRecord> _exercise(
@@ -622,7 +842,7 @@ class HealthSync {
   // --- Sending ---
 
   Future<_Sent> _send(_Request request, List<TypeReport> reports) async {
-    final chunks = request.chunks(batchSize);
+    final chunks = request.chunks(batchSize, samplesBatchSize);
     final sent = _Sent();
     for (final (index, chunk) in chunks.indexed) {
       final last = index == chunks.length - 1;
@@ -641,6 +861,7 @@ class HealthSync {
           ),
         ),
         'sending',
+        limit: sendTimeout,
       );
       sent.sent += chunk.size;
       sent.created += (response.created ?? 0).toInt();
@@ -663,14 +884,17 @@ class HealthSync {
   }
 
   /// 64-bit FNV-1a, as hex. Not for security: only to notice a change.
+  ///
+  /// Native 64-bit ints wrap on overflow, which is the modulo FNV needs, so
+  /// this gives the same hashes as the earlier BigInt version (which was slow
+  /// enough, over a year of records, to freeze the app). Android only: on the
+  /// web, ints are doubles.
   static String _hash(String text) {
-    var hash = BigInt.parse('cbf29ce484222325', radix: 16);
-    final prime = BigInt.parse('100000001b3', radix: 16);
-    final mask = (BigInt.one << 64) - BigInt.one;
+    var hash = 0xcbf29ce484222325;
     for (final unit in utf8.encode(text)) {
-      hash = ((hash ^ BigInt.from(unit)) * prime) & mask;
+      hash = (hash ^ unit) * 0x100000001b3;
     }
-    return hash.toRadixString(16).padLeft(16, '0');
+    return BigInt.from(hash).toUnsigned(64).toRadixString(16).padLeft(16, '0');
   }
 
   /// Why a step failed, for the status screen.
@@ -750,11 +974,11 @@ class _Request {
   /// Splits into requests of at most [max] items. Measurements go first, so a
   /// day's basal metabolic rate is on the server before its totals; deletions
   /// go last. There is always at least one request, to carry the type reports.
-  List<_Request> chunks(int max) {
+  List<_Request> chunks(int max, int samplesMax) {
     final result = <_Request>[_Request()];
-    void put<T>(List<T> items, List<T> Function(_Request) list) {
+    void put<T>(List<T> items, List<T> Function(_Request) list, {int? limit}) {
       for (final item in items) {
-        if (result.last.size >= max) result.add(_Request());
+        if (result.last.size >= (limit ?? max)) result.add(_Request());
         list(result.last).add(item);
       }
     }
@@ -764,7 +988,14 @@ class _Request {
     put(exercises, (r) => r.exercises);
     put(days, (r) => r.days);
     put(heartRateDays, (r) => r.heartRateDays);
-    put(heartRateSamples, (r) => r.heartRateSamples);
+    // Samples in requests of their own, many at a time.
+    if (heartRateSamples.isNotEmpty && result.last.size > 0) {
+      result.add(_Request());
+    }
+    put(heartRateSamples, (r) => r.heartRateSamples, limit: samplesMax);
+    if (deletions.isNotEmpty && result.last.heartRateSamples.isNotEmpty) {
+      result.add(_Request());
+    }
     put(deletions, (r) => r.deletions);
     return result;
   }

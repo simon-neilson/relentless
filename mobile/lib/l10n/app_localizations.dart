@@ -1300,6 +1300,12 @@ abstract class AppLocalizations {
   /// **'Run again'**
   String get hcRunAgain;
 
+  /// No description provided for @hcAlreadyGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Already connected: Relentless can read {granted} of {total} types. Run it again to see what\'s shared.'**
+  String hcAlreadyGranted(int granted, int total);
+
   /// No description provided for @hcOpenSettings.
   ///
   /// In en, this message translates to:
@@ -6856,17 +6862,47 @@ abstract class AppLocalizations {
   /// **'Refreshing…'**
   String get stepsRefreshing;
 
-  /// No description provided for @stepsRefreshFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t refresh steps from Health Connect. Try again in a moment.'**
-  String get stepsRefreshFailed;
-
   /// No description provided for @stepsConnectHealthConnect.
   ///
   /// In en, this message translates to:
-  /// **'Connect Health Connect in Settings to bring in your steps.'**
+  /// **'Health Connect isn\'t set up yet, so steps can\'t be refreshed.'**
   String get stepsConnectHealthConnect;
+
+  /// No description provided for @stepsSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get stepsSetUp;
+
+  /// No description provided for @stepsSyncDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get stepsSyncDetails;
+
+  /// No description provided for @stepsSyncAlreadyRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is already running. Steps will update when it finishes.'**
+  String get stepsSyncAlreadyRunning;
+
+  /// No description provided for @stepsNotPermitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless doesn\'t have permission to read steps in Health Connect.'**
+  String get stepsNotPermitted;
+
+  /// No description provided for @stepsReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect couldn\'t give steps this time. Try again in a moment.'**
+  String get stepsReadFailed;
+
+  /// No description provided for @stepsSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps are switched off in Health Connect settings.'**
+  String get stepsSwitchedOff;
 
   /// Under a measurement, its trend.
   ///
@@ -7594,6 +7630,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Health Connect isn\'t available on this phone.'**
   String get syncRunUnavailable;
+
+  /// No description provided for @syncRunTodayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s totals refreshed'**
+  String get syncRunTodayDone;
+
+  /// No description provided for @syncTimingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync took {seconds} s'**
+  String syncTimingsTitle(String seconds);
+
+  /// No description provided for @syncTimingsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{calls} {calls, plural, =1{call} other{calls}}, {seconds} s'**
+  String syncTimingsRow(int calls, String seconds);
+
+  /// No description provided for @syncTimingsRowProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'{calls} {calls, plural, =1{call} other{calls}}, {seconds} s, {problems} failed or timed out'**
+  String syncTimingsRowProblems(int calls, String seconds, int problems);
 
   /// No description provided for @syncStepStarting.
   ///

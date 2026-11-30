@@ -586,7 +586,8 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
 - **FR-DEV-06** (Must) Overlap with manual logging.
   - **Steps:** the device total replaces any steps logged in chat for that day, unless you override it (FR-HIST-04).
     - Health Connect can hold steps from more than one app. On the probe phone, both Samsung Health and Health Connect's own phone step counter wrote steps.
-    - So the daily total comes from Health Connect's aggregate, which removes the overlap using the user's app priority. Never add up the raw records.
+    - Never add up the apps' records. For each daily total (steps, total and active calories, distance, floors), each app's records are totalled on their own, and **each day the app with the largest total wins**. Its hours become the day's. Health Connect's app priority is not used (decided 30 Nov 2026).
+  - **Readings from more than one app** (weight, heart rate, resting heart rate, HRV, oxygen saturation, sleep) are not covered by the largest-wins rule, because a larger value isn't a better one. Each reading is kept with its app. A rule for these is to be agreed.
   - **Exercise:** a watch session that overlaps a logged gym session attaches its duration, heart rate and calories to that session instead of adding a second activity.
   - **Active calories:** a setting, `activity.activeKcalSource`, chooses which source the energy model uses: device, logged, or device when available. Keep the choice consistent, because Estimated BMR (§5.3) absorbs the bias of whichever source it's fed.
     - Samsung Health writes total calories to Health Connect, but not active calories (M2 probe).
