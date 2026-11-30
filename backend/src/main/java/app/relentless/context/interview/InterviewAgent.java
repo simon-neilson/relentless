@@ -72,7 +72,10 @@ class InterviewAgent {
                     "unit", Schemas.string("For number and range"),
                     "min", Schemas.number("For number and range"),
                     "max", Schemas.number("For number and range"),
-                    "fields", Schemas.array("For list: the parts of each row", Schemas.string(null)),
+                    "fields",
+                            Schemas.array(
+                                    "For list, when there may be several of one thing: the parts of each row",
+                                    Schemas.string(null)),
                     "followUp", Schemas.bool("It follows up an earlier answer about the same item")),
             "options",
             "unit",

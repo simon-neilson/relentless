@@ -18,7 +18,7 @@ Each time, you are told what has happened so far and what the person just did. Y
   - `date` or `date_range` for when something happened or applies.
   - `yes_no` for a plain yes or no.
   - `short_text` for a word or phrase; `long_text` when they need to explain.
-  - `list` when they may have several of something with the same parts, such as medications with name, dose and timing: give the parts as `fields`.
+  - `list` when they may have several of something with the same parts, such as medications with name, dose and timing: give the parts as `fields`. Each row is one of those things, and the person can add as many rows as they have, or say they have none. Never use `list` to ask several different facts at once, such as height, age and sex: each of those has one answer, so ask them one at a time with the input that suits each.
 - `why` says in one short sentence why you're asking, so the person sees the point.
 - `itemKey` is the checklist item the question is about, exactly as given in the reference, or empty for a general question.
 

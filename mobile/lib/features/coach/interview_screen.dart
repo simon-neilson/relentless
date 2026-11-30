@@ -513,16 +513,16 @@ class _Controls extends StatelessWidget {
           onPressed: send(ControlRequestControl.skip),
           child: Text(l10n.interviewSkip),
         ),
-        if (hasItem) ...[
-          TextButton(
-            onPressed: send(ControlRequestControl.notRelevant),
-            child: Text(l10n.interviewNotRelevant),
-          ),
+        TextButton(
+          onPressed: send(ControlRequestControl.notRelevant),
+          child: Text(l10n.interviewNotRelevant),
+        ),
+        // That's enough ends the question's checklist item, so it needs one.
+        if (hasItem)
           TextButton(
             onPressed: send(ControlRequestControl.enough),
             child: Text(l10n.interviewEnough),
           ),
-        ],
       ],
     );
   }

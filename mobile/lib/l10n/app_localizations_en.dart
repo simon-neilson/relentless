@@ -2090,6 +2090,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interviewRemoveRow => 'Remove';
 
   @override
+  String get interviewListNone => 'None';
+
+  @override
   String get interviewDoneTitle => 'That\'s everything for now';
 
   @override
