@@ -3079,7 +3079,7 @@
   "syncWhyFailed": "something went wrong",
   "syncCouldNotRead": "Couldn't read: {types}",
   "@syncCouldNotRead": {"placeholders": {"types": {"type": "String"}}},
-  "syncStale": "{types} usually arrive but haven't lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.",
+  "syncStale": "{types} usually arrive but haven't lately. Check that your watch has synced with its app on this phone, and that the app still shares with Health Connect.",
   "@syncStale": {"placeholders": {"types": {"type": "String"}}},
   "syncTypes": "Data types",
   "syncHealthOk": "Arriving",

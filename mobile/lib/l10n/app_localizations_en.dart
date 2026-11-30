@@ -5099,7 +5099,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String syncStale(String types) {
-    return '$types usually arrive but haven\'t lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.';
+    return '$types usually arrive but haven\'t lately. Check that your watch has synced with its app on this phone, and that the app still shares with Health Connect.';
   }
 
   @override

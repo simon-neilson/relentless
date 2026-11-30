@@ -14,7 +14,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/routing/` | Routes ([go_router](https://pub.dev/packages/go_router)) | §8.2 |
 | `lib/l10n/` | All the app's copy, in `app_en.arb` | FR-ACC-08 |
 | `lib/api/` | The API client generated from the backend's OpenAPI spec, with Dio, the token refresh and error handling | §8.2, §8.5 |
-| `lib/features/tour/` | The welcome tour. Steps for later milestones are switched off in `tour_steps.dart` | FR-ACC-08, FR-ACC-09 |
+| `lib/features/tour/` | The welcome tour. Each step can be switched off in `tour_steps.dart`; all are on | FR-ACC-08, FR-ACC-09 |
 | `lib/features/auth/` | Registration with an invite code, sign-in and sign-out, and the tokens in secure storage | FR-ACC-01, FR-ACC-02 |
 | `lib/features/consent/` | The four first-run consents | FR-ACC-03 |
 | `lib/features/privacy/` | Data & privacy: the consents on record and withdrawing them, the data export, and deleting the account | FR-DATA-01, FR-DATA-03, FR-DATA-04 |

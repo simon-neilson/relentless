@@ -106,6 +106,9 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
 
   bool get _metric => _units == _Units.metric;
 
+  /// Whether the saved profile is in imperial units.
+  late final bool _imperialOffered;
+
   @override
   void initState() {
     super.initState();
@@ -114,6 +117,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     _units = profile.units == ProfileResponseUnits.imperial
         ? _Units.imperial
         : _Units.metric;
+    _imperialOffered = _units == _Units.imperial;
     _sex = switch (profile.sex) {
       ProfileResponseSex.female => _Sex.female,
       ProfileResponseSex.male => _Sex.male,
@@ -247,24 +251,29 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           textCapitalization: TextCapitalization.words,
           autofillHints: const [AutofillHints.givenName],
         ),
-        gap,
-        SectionLabel(l10n.profileUnits),
-        labelGap,
-        SegmentedButton<_Units>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: _Units.metric,
-              label: Text(l10n.profileUnitsMetric),
-            ),
-            ButtonSegment(
-              value: _Units.imperial,
-              label: Text(l10n.profileUnitsImperial),
-            ),
-          ],
-          selected: {_units},
-          onSelectionChanged: (selected) => _unitsChanged(selected.single),
-        ),
+        // Imperial only changes the height field so far, so the choice is
+        // offered only to someone who already has it, to switch back
+        // (app review, recommendation 8).
+        if (_imperialOffered) ...[
+          gap,
+          SectionLabel(l10n.profileUnits),
+          labelGap,
+          SegmentedButton<_Units>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: _Units.metric,
+                label: Text(l10n.profileUnitsMetric),
+              ),
+              ButtonSegment(
+                value: _Units.imperial,
+                label: Text(l10n.profileUnitsImperial),
+              ),
+            ],
+            selected: {_units},
+            onSelectionChanged: (selected) => _unitsChanged(selected.single),
+          ),
+        ],
         gap,
         TextField(
           controller: _dobText,

@@ -1188,7 +1188,12 @@ class _UpNext extends StatelessWidget {
   }
 }
 
-/// The rest timer, Complete set and voice logging, within thumb reach.
+/// Whether the live session shows the mic for logging a set by voice
+/// (FR-TRN-10). Off until voice logging of sets works.
+const voiceSets = false;
+
+/// The rest timer and Complete set (and later voice logging), within thumb
+/// reach.
 class _Dock extends StatelessWidget {
   const _Dock({required this.label, required this.onComplete});
 
@@ -1244,17 +1249,21 @@ class _Dock extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Tooltip(
-          message: l10n.trainVoiceLater,
-          child: _RoundButton(
-            icon: LucideIcons.mic,
-            label: l10n.trainLogByVoice,
-            size: 60,
-            onTap: () => ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(l10n.trainVoiceLater))),
+        // The mic for logging a set by voice (FR-TRN-10) stays hidden until
+        // it does more than say it's coming (app review, recommendation 4).
+        if (voiceSets) ...[
+          const SizedBox(width: 8),
+          Tooltip(
+            message: l10n.trainVoiceLater,
+            child: _RoundButton(
+              icon: LucideIcons.mic,
+              label: l10n.trainLogByVoice,
+              size: 60,
+              onTap: () => ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(l10n.trainVoiceLater))),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

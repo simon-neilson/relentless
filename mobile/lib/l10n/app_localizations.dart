@@ -8481,7 +8481,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncStale.
   ///
   /// In en, this message translates to:
-  /// **'{types} usually arrive but haven\'t lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.'**
+  /// **'{types} usually arrive but haven\'t lately. Check that your watch has synced with its app on this phone, and that the app still shares with Health Connect.'**
   String syncStale(String types);
 
   /// No description provided for @syncTypes.
