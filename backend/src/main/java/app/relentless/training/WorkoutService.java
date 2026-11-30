@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -339,7 +340,15 @@ public class WorkoutService {
                 throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "Finish the session to set when it ended.");
             }
             movedFrom = start.isBefore(session.getStartedAt()) ? start : session.getStartedAt();
+            boolean resized = end != null
+                    && session.getEndedAt() != null
+                    && !Duration.between(start, end)
+                            .equals(Duration.between(session.getStartedAt(), session.getEndedAt()));
             session.setTimes(start, end, calendar.dateOf(userId, start));
+            if (resized) {
+                // The coach's burn estimate reads how long the session took.
+                session.markKcalStale();
+            }
         }
         sessions.saveAndFlush(session);
         if (session.isFinished()) {
@@ -401,6 +410,69 @@ public class WorkoutService {
         removed.restore(userId, activityEntryId)
                 .flatMap(id -> sessions.findByIdAndUserId(id, userId))
                 .ifPresent(session -> refreshFrom(userId, session.getStartedAt()));
+    }
+
+    // --- Past training loaded from a file (FR-TRN-26); the caller's transaction is bound to the user. ---
+
+    /**
+     * Sessions added from past training: works out the previous session and records of every
+     * finished session from the earliest of them on, and records each one's calories.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void addedFromHistory(UUID userId, List<WorkoutSession> added) {
+        if (added.isEmpty()) {
+            return;
+        }
+        sessions.flush();
+        sets.flush();
+        Instant from = added.stream()
+                .map(WorkoutSession::getStartedAt)
+                .min(Comparator.naturalOrder())
+                .orElseThrow();
+        refreshFrom(userId, from);
+        for (WorkoutSession session : added) {
+            recordCalories(userId, session);
+        }
+    }
+
+    /**
+     * Gives a finished session a length, from its start, with its sets spread evenly through it in
+     * the order they were done. For sessions logged after the fact in a few minutes. The coach's
+     * burn estimate is asked for again, since it reads the set times.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void lengthen(UUID userId, WorkoutSession session, Duration length) {
+        Instant start = session.getStartedAt();
+        List<SetEntry> logged = new ArrayList<>(sets.findBySessionIdOrderBySetNoAsc(session.getId()));
+        logged.sort(Comparator.comparing(SetEntry::getCompletedAt));
+        List<Instant> times = spread(start, length, logged.size());
+        for (int i = 0; i < logged.size(); i++) {
+            SetEntry set = logged.get(i);
+            set.shift(Duration.between(set.getCompletedAt(), times.get(i)));
+        }
+        sets.saveAllAndFlush(logged);
+        session.setTimes(start, start.plus(length), session.getOccurredOn());
+        session.markKcalStale();
+        sessions.saveAndFlush(session);
+        refresh(userId, session);
+        recordCalories(userId, session);
+    }
+
+    /**
+     * When each of a session's sets was done, spread evenly through it: the first a slot in, the last
+     * a minute or two before the end.
+     */
+    static List<Instant> spread(Instant start, Duration length, int sets) {
+        List<Instant> times = new ArrayList<>();
+        if (sets == 0) {
+            return times;
+        }
+        long usable = Math.max(sets, length.toSeconds() - 120);
+        long slot = usable / sets;
+        for (int i = 1; i <= sets; i++) {
+            times.add(start.plusSeconds(slot * i));
+        }
+        return times;
     }
 
     /** Works out again the previous session and records of every finished session from a time on. */

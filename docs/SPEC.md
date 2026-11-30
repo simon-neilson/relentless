@@ -470,6 +470,13 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
     - fix a set's weight or reps, or delete it. The session's volume, its comparison with last time and its records are worked out again, and so are its calories (FR-TRN-14).
     - change its date or time, or delete it. This goes through its activity entry, exactly as in the Log's day view (FR-TRN-14), with Undo.
   - The list reads `GET /workouts` with `from` and `to` (§8.5), so it needs no other API.
+- **FR-TRN-26** (Should) **Past training.** Training done before Relentless can be loaded from a file, made from a spreadsheet or another app: finished blocks named as in the file, their sessions on the days they were done, and every set.
+  - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own with the coach's proposal to review.
+  - A dry run says first what the file adds: blocks, sessions, sets, and where each exercise comes from. Nothing is written until you confirm. A block you already have by name is left out, so loading a file twice adds nothing.
+  - Sessions go in finished, in date order, an hour long by default with their sets spread through it. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
+  - For exercises that count bodyweight, the file gives the load moved and that day's bodyweight.
+  - The same file can give sessions already logged over a few days, such as ones entered after the fact in a few minutes, the same length.
+  - For now it's under Testing tools in Data & privacy.
 
 #### Block totals and reports
 

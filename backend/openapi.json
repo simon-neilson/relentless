@@ -4836,6 +4836,357 @@
         },
         "type": "object"
       },
+      "HistoryImportBlock": {
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportTemplate"
+            },
+            "maxItems": 7,
+            "minItems": 0,
+            "type": "array"
+          },
+          "weeks": {
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportWorkout"
+            },
+            "maxItems": 84,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "sessions",
+          "weeks",
+          "workouts"
+        ],
+        "type": "object"
+      },
+      "HistoryImportBlockResult": {
+        "properties": {
+          "first": {
+            "format": "date",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "ADDED",
+              "ALREADY_THERE"
+            ],
+            "type": "string"
+          },
+          "sessions": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "HistoryImportExercise": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "catalogKey": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "HistoryImportExerciseResult": {
+        "properties": {
+          "matched": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "EXISTING",
+              "LIBRARY",
+              "NEW"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "HistoryImportFile": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportBlock"
+            },
+            "maxItems": 40,
+            "minItems": 0,
+            "type": "array"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportExercise"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          },
+          "lengthen": {
+            "$ref": "#/components/schemas/HistoryImportLengthen"
+          },
+          "sessionMinutes": {
+            "format": "int32",
+            "maximum": 240,
+            "minimum": 10,
+            "type": "integer"
+          },
+          "startTime": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "blocks",
+          "exercises"
+        ],
+        "type": "object"
+      },
+      "HistoryImportLengthen": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "HistoryImportResult": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportBlockResult"
+            },
+            "type": "array"
+          },
+          "burnsPending": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportExerciseResult"
+            },
+            "type": "array"
+          },
+          "lengthened": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsAdded": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "setsAdded": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "HistoryImportSet": {
+        "properties": {
+          "load": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "reps": {
+            "format": "int32",
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "load",
+          "reps"
+        ],
+        "type": "object"
+      },
+      "HistoryImportTemplate": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportTemplateExercise"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "exercises",
+          "name"
+        ],
+        "type": "object"
+      },
+      "HistoryImportTemplateExercise": {
+        "properties": {
+          "exercise": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "repMax": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sets": {
+            "format": "int32",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "startLoad": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "exercise",
+          "repMax",
+          "repMin",
+          "sets"
+        ],
+        "type": "object"
+      },
+      "HistoryImportWorkout": {
+        "properties": {
+          "bodyweightKg": {
+            "maximum": 400,
+            "minimum": 20,
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportWorkoutExercise"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "session": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "week": {
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "exercises",
+          "session",
+          "week"
+        ],
+        "type": "object"
+      },
+      "HistoryImportWorkoutExercise": {
+        "properties": {
+          "exercise": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryImportSet"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "exercise",
+          "sets"
+        ],
+        "type": "object"
+      },
       "HistoryResponse": {
         "properties": {
           "changesets": {
@@ -15551,6 +15902,49 @@
           }
         },
         "summary": "The block grid: weeks across, sessions and exercises down",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/history/import": {
+      "post": {
+        "description": "Matches the file's exercises to your library, adds finished blocks you don't have by name, and their sessions on the days they were done. With dryRun, says what it would add and writes nothing. Afterwards, ask for the coach's burn estimates with estimateSessionBurns.",
+        "operationId": "importTrainingHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dryRun",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryImportFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryImportResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Load past blocks, sessions and sets from a file",
         "tags": [
           "Training"
         ]
