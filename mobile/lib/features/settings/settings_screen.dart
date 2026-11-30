@@ -16,6 +16,8 @@ import '../lock/app_lock_settings.dart';
 import '../lock/device_auth.dart';
 import '../reminders/reminders_section.dart';
 import '../train/rest_buzz_section.dart';
+import 'connection_health/connection_health.dart';
+import 'connection_health/connection_health_screen.dart';
 
 /// Whether the phone can check a fingerprint, face or screen lock at all.
 final _canLockProvider = FutureProvider.autoDispose<bool>(
@@ -23,7 +25,8 @@ final _canLockProvider = FutureProvider.autoDispose<bool>(
 );
 
 /// Settings (FR-SET-01). For now: the app lock, reminders, the rest timer's
-/// vibration, Health Connect, the tour replay and signing out.
+/// vibration, Health Connect, connection health (FR-SET-05), the tour replay
+/// and signing out.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -114,6 +117,19 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: TokenSpace.s24),
+            SectionLabel(l10n.settingsConnection),
+            const SizedBox(height: TokenSpace.s8),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(LucideIcons.activity),
+                title: Text(l10n.healthTitle),
+                subtitle: Text(_healthSubtitle(l10n, ref)),
+                trailing: const Icon(LucideIcons.chevronRight),
+                onTap: () => context.push(AppRoutes.connectionHealth),
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s24),
             SectionLabel(l10n.settingsAdvanced),
             const SizedBox(height: TokenSpace.s8),
             GlassCard(
@@ -149,6 +165,20 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// The last check's summary this run, or what the check does.
+  String _healthSubtitle(AppLocalizations l10n, WidgetRef ref) {
+    final report = ref.watch(connectionHealthProvider).report;
+    if (report == null) return l10n.healthSettingsSubtitle;
+    final status = overallStatus(
+      report,
+      healthSections(l10n, report, now: DateTime.now()),
+    );
+    return l10n.healthSettingsLast(
+      overallWords(l10n, status),
+      healthTime(report.checkedAt),
     );
   }
 

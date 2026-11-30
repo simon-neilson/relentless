@@ -280,6 +280,12 @@ settings:
     max: 1
     description: Share of a set's volume credited to secondary muscles
 
+  - key: training.pairsEnteredAs
+    type: choice
+    default: bothTogether
+    choices: [bothTogether, eachSide]
+    description: Dumbbell pairs and two-sided exercises are entered as both together and counted as entered, or as one side counted twice
+
   - key: training.bodyweightSource
     type: choice
     default: dayWeighInElseTrend

@@ -38,6 +38,7 @@ import '../features/privacy/data_privacy_screen.dart';
 import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/profile_setup.dart';
+import '../features/settings/connection_health/connection_health_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/app_tab.dart';
@@ -312,6 +313,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.healthConnect,
         builder: (_, _) => const HealthConnectScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.connectionHealth,
+        builder: (_, _) => const ConnectionHealthScreen(),
       ),
       GoRoute(
         path: AppRoutes.calculations,
