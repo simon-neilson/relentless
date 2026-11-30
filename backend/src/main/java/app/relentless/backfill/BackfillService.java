@@ -10,6 +10,7 @@ import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.engine.DayInput;
 import app.relentless.engine.DayResult;
+import app.relentless.engine.EngineParams;
 import app.relentless.history.ChangeOrigin;
 import app.relentless.logging.ChangeMeta;
 import app.relentless.logging.EntriesApi.ActivityFields;
@@ -209,7 +210,7 @@ public class BackfillService {
                     new GapEstimator.DayFacts(
                             n == null ? null : n.kcal(),
                             n == null ? null : nutrition(n),
-                            input == null ? null : input.activeKcal(snapshot.params()),
+                            activeKcal(record, input, snapshot.params()),
                             record.steps(),
                             result == null || result.bmr() == null
                                     ? null
@@ -246,6 +247,21 @@ public class BackfillService {
         List<GapEstimator.Gap> gaps = GapEstimator.gaps(
                 new GapEstimator.Inputs(snapshot.today(), history ? null : firstUse.get(), days, weighIns, params));
         return history ? gaps.reversed() : gaps;
+    }
+
+    /**
+     * The day's active kcal from the source the user counts. A day the device or a log has, whose
+     * chosen source counts nothing (say, logged only on a day with just the watch), counts 0: it was
+     * recorded, so it isn't given the usual activity.
+     */
+    static Double activeKcal(DayRecord record, DayInput input, EngineParams params) {
+        Double active = input == null ? null : input.activeKcal(params);
+        if (active != null) {
+            return active;
+        }
+        boolean recorded =
+                record.deviceActiveKcal() != null || record.loggedActiveKcal() != null || record.steps() != null;
+        return recorded ? 0.0 : null;
     }
 
     private static GapEstimator.Nutrition nutrition(NutritionTotals n) {
