@@ -133,6 +133,31 @@ void main() {
     },
   );
 
+  test('uses tokens that background sync renewed, instead of spending the old refresh token', () async {
+    await signedInWith(expired());
+    api = RelentlessApi(
+      buildDio(
+        tokens: tokens,
+        onSessionEnded: () => sessionsEnded++,
+        adapter: backend,
+      ),
+    );
+    await tokens.read();
+    // Background sync, in its own isolate, renews and stores new tokens.
+    final renewed = freshTokens(access: 'access-bg', refresh: 'refresh-bg');
+    await TokenStore(const FlutterSecureStorage()).write(renewed);
+    validAccess = 'access-bg';
+
+    await api.me.getMe();
+
+    expect(backend.sentTo('POST /api/v1/auth/refresh'), isEmpty);
+    expect(
+      backend.sentTo('GET /api/v1/me').single.authorization,
+      'Bearer access-bg',
+    );
+    expect(sessionsEnded, 0);
+  });
+
   test('ends the session when the server refuses the refresh token', () async {
     await signedInWith(expired());
     backend.handlers['POST /api/v1/auth/refresh'] = (_) =>

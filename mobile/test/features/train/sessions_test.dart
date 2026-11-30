@@ -89,7 +89,7 @@ Json _finishedPush(String entryId) => pushWeek3()
   };
 
 void main() {
-  group('the ranges (FR-TRN-24)', () {
+  group('the ranges (FR-TRN-25)', () {
     final wednesday = DateTime(2026, 12, 2);
     String days(SessionRange range, {int weekStart = DateTime.monday}) {
       final d = sessionDays(range, wednesday, weekStart: weekStart);
@@ -123,7 +123,7 @@ void main() {
     });
   });
 
-  group('Train → Sessions (FR-TRN-24)', () {
+  group('Train → Sessions (FR-TRN-25)', () {
     late FakeLogBackend log;
     late Json entry;
 

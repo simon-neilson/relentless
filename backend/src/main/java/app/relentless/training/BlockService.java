@@ -79,11 +79,17 @@ public class BlockService {
         rowLevelSecurity.bindUser(userId);
         requireHealthDataConsent(userId);
         requireRoom(userId);
-        boolean noneActive =
-                blocks.findByUserIdAndStatus(userId, BlockStatus.ACTIVE).isEmpty();
-        Block block = new Block(UUID.randomUUID(), userId, BlockStatus.PLANNED, null);
+        UUID copiedFrom = request.copiedFromBlockId() == null
+                ? null
+                : load(userId, request.copiedFromBlockId()).getId();
+        Optional<Block> running = blocks.findByUserIdAndStatus(userId, BlockStatus.ACTIVE);
+        Block block = new Block(UUID.randomUUID(), userId, BlockStatus.PLANNED, copiedFrom);
         apply(userId, block, request);
-        if (noneActive) {
+        if (running.isEmpty() || Boolean.TRUE.equals(request.activate())) {
+            running.ifPresent(current -> {
+                current.complete(clock.instant());
+                blocks.saveAndFlush(current);
+            });
             block.activate(today(userId));
         }
         blocks.saveAndFlush(block);

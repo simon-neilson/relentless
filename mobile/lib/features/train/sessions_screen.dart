@@ -26,7 +26,7 @@ import 'session_summary_screen.dart';
 import 'train_format.dart';
 
 /// The sessions between two days, both included, newest first, with any
-/// session under way first. Null days mean no limit (FR-TRN-24).
+/// session under way first. Null days mean no limit (FR-TRN-25).
 ///
 /// A change to the Log's entries, such as undoing a session's delete, reads
 /// them again.
@@ -40,7 +40,7 @@ final sessionsProvider = FutureProvider.autoDispose
       return response.workouts ?? const [];
     }, retry: (_, _) => null);
 
-/// Train → Sessions (FR-TRN-24): your gym sessions filtered by date, each
+/// Train → Sessions (FR-TRN-25): your gym sessions filtered by date, each
 /// opening its summary to view and edit it.
 class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});

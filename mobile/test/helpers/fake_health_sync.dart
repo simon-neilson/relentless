@@ -119,7 +119,7 @@ class FakeHealthSyncSource implements HealthSyncSource {
     };
   }
 
-  @override
+  /// Health Connect's hourly totals, as one app, for [hourlyByApp].
   Future<List<HcTotal>> hourlyTotals(
     SyncType type,
     DateTime from,
@@ -129,6 +129,23 @@ class FakeHealthSyncSource implements HealthSyncSource {
     for (final t in hourly[type] ?? const <HcTotal>[])
       if (!t.start.isBefore(from) && t.start.isBefore(to)) t,
   ];
+
+  /// Each app's own hourly totals, for [hourlyByApp]. Without any, it answers
+  /// with [hourly], as one app.
+  final byApp = <SyncType, List<HcTotal>>{};
+
+  @override
+  Future<List<HcTotal>> hourlyByApp(
+    SyncType type,
+    DateTime from,
+    DateTime to,
+  ) async {
+    if (!byApp.containsKey(type)) return hourlyTotals(type, from, to);
+    return [
+      for (final t in byApp[type]!)
+        if (!t.start.isBefore(from) && t.start.isBefore(to)) t,
+    ];
+  }
 
   @override
   Future<double?> total(SyncType type, DateTime from, DateTime to) async {

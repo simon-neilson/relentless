@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
 
@@ -40,4 +42,13 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     /** Sessions of a status that started before {@code to} and ended after {@code from}. */
     List<WorkoutSession> findByUserIdAndStatusAndStartedAtBeforeAndEndedAtAfter(
             UUID userId, WorkoutStatus status, Instant to, Instant from);
+
+    /**
+     * Finished sessions waiting for the coach's burn estimate, or whose sets changed since it,
+     * newest first (FR-TRN-14).
+     */
+    @Query("select s.id from WorkoutSession s where s.userId = :userId"
+            + " and s.status = app.relentless.training.WorkoutStatus.FINISHED"
+            + " and (s.coachKcal is null or s.kcalStale = true) order by s.startedAt desc")
+    List<UUID> findPendingBurns(@Param("userId") UUID userId);
 }

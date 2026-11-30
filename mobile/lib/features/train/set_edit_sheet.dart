@@ -28,7 +28,7 @@ Future<WorkoutView?> editSet(
   builder: (_) => SetEditSheet(exercise: exercise, set: set),
 );
 
-/// Fixes a set of a finished session (FR-TRN-24): its weight and reps, with
+/// Fixes a set of a finished session (FR-TRN-25): its weight and reps, with
 /// the live session's steppers, or deletes it. The server works out the
 /// session's volume, records and calories again.
 class SetEditSheet extends ConsumerStatefulWidget {

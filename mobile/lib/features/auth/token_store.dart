@@ -46,7 +46,8 @@ class AuthTokens {
 }
 
 /// Keeps the tokens in the platform's secure storage (SPEC §8.2, §9.3): the
-/// Android Keystore encrypts them. They're also held in memory once read.
+/// Android Keystore encrypts them. They're also held in memory once read, so
+/// re-read them with [reload] before renewing.
 ///
 /// Both tokens are written as one entry, so a refresh can never leave a new
 /// access token next to an old refresh token.
@@ -68,6 +69,14 @@ class TokenStore {
       _loaded = true;
     }
     return _tokens;
+  }
+
+  /// Reads the stored tokens again, ignoring the copy in memory. Background
+  /// sync runs in another isolate with its own store, and may have renewed
+  /// the tokens since this one last looked.
+  Future<AuthTokens?> reload() {
+    _loaded = false;
+    return read();
   }
 
   Future<void> write(AuthTokens tokens) async {

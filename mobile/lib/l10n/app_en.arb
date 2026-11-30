@@ -321,6 +321,8 @@
   "hcProbeIntro": "Asks Health Connect for read access to every data type Relentless might use, then shows which ones this phone shares and how far back each goes. It reads only dates and app names, and nothing is stored or sent.",
   "hcRun": "Ask for access and run",
   "hcRunAgain": "Run again",
+  "hcAlreadyGranted": "Already connected: Relentless can read {granted} of {total} types. Run it again to see what's shared.",
+  "@hcAlreadyGranted": {"placeholders": {"granted": {"type": "int"}, "total": {"type": "int"}}},
   "hcOpenSettings": "Open Health Connect",
   "hcCopy": "Copy results",
   "hcCopied": "Results copied. They hold dates and app names only.",
@@ -458,6 +460,7 @@
   "coachTaskContextExtract": "Reading your uploads",
   "coachTaskBriefing": "Daily briefing",
   "coachTaskSessionReview": "Session reviews",
+  "coachTaskSessionBurn": "Session burns",
   "coachTaskWeeklyReview": "Weekly review",
   "coachTaskAsk": "Your questions",
   "coachSectionEdit": "Edit",
@@ -863,6 +866,14 @@
       }
     }
   },
+  "trainKcalFromCoach": "{kcal} active kcal added to today’s energy balance · estimated by your coach from your sets",
+  "@trainKcalFromCoach": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
   "trainKcalLearned": "{kcal} active kcal added to today’s energy balance · estimated from your past sessions",
   "@trainKcalLearned": {
     "placeholders": {
@@ -1152,7 +1163,7 @@
   "trainStartFromSplit": "Start from a split",
   "trainStartFromSplitHint": "Pick a standard split to fill in the sessions and exercises. You can change anything before you save.",
   "trainStartFromScratch": "Start from scratch",
-  "trainChooseDifferentSplit": "Choose a different split",
+  "trainChooseDifferentSplit": "Choose a different start",
   "trainSplitSessions": "{count, plural, =1{1 session} other{{count} sessions}} · {names}",
   "@trainSplitSessions": {"placeholders": {"count": {"type": "int"}, "names": {"type": "String"}}},
   "trainAddsToLibrary": "Adds it to your library",
@@ -1167,7 +1178,23 @@
   "trainBodyweightExample": "Counted at 100 kg bodyweight here; sets use your weigh-in for the day.",
   "trainBuildBlock": "Build a block",
   "trainCheck": "Check",
-  "trainCopiedFrom": "Copied from your last block",
+  "trainCopiedFrom": "Copied from another of your blocks",
+  "trainCopiedFromBlock": "Copied from {name}",
+  "@trainCopiedFromBlock": {"placeholders": {"name": {"type": "String"}}},
+  "trainCopyAsNewBlock": "Copy as new block",
+  "trainCopyOneOfYourBlocks": "Copy one of your blocks",
+  "trainCopyOneOfYourBlocksHint": "Run a block again with small changes. The copy keeps its sessions, exercises and sets, and starts fresh.",
+  "trainBlockCardDetail": "{weeks, plural, =1{1 week} other{{weeks} weeks}} · {status}",
+  "@trainBlockCardDetail": {"placeholders": {"weeks": {"type": "int"}, "status": {"type": "String"}}},
+  "trainBlockStatusRunning": "running",
+  "trainBlockStatusPlanned": "planned",
+  "trainBlockStatusFinished": "finished {date}",
+  "@trainBlockStatusFinished": {"placeholders": {"date": {"type": "String"}}},
+  "trainStartNow": "Start it now",
+  "trainStartNowOn": "Ends {name} today. Its logged sessions stay.",
+  "@trainStartNowOn": {"placeholders": {"name": {"type": "String"}}},
+  "trainStartNowOff": "Saved as planned. {name} carries on.",
+  "@trainStartNowOff": {"placeholders": {"name": {"type": "String"}}},
   "trainCountsLabel": "counts",
   "trainDefaultRest": "Default rest",
   "trainDragToReorder": "Drag to reorder",
@@ -2220,8 +2247,13 @@
   "@stepsRefreshing": {
     "description": "Under the step count on Today while Health Connect is read again."
   },
-  "stepsRefreshFailed": "Couldn't refresh steps from Health Connect. Try again in a moment.",
-  "stepsConnectHealthConnect": "Connect Health Connect in Settings to bring in your steps.",
+  "stepsConnectHealthConnect": "Health Connect isn't set up yet, so steps can't be refreshed.",
+  "stepsSetUp": "Set up",
+  "stepsSyncDetails": "Details",
+  "stepsSyncAlreadyRunning": "A sync is already running. Steps will update when it finishes.",
+  "stepsNotPermitted": "Relentless doesn't have permission to read steps in Health Connect.",
+  "stepsReadFailed": "Health Connect couldn't give steps this time. Try again in a moment.",
+  "stepsSwitchedOff": "Steps are switched off in Health Connect settings.",
   "trendNote": "trend {value}",
   "@trendNote": {
     "description": "Under a measurement, its trend.",
@@ -2775,6 +2807,13 @@
   "@syncRunDone": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}}},
   "syncRunFailed": "The last sync didn't finish. It'll try again.",
   "syncRunUnavailable": "Health Connect isn't available on this phone.",
+  "syncRunTodayDone": "Today's totals refreshed",
+  "syncTimingsTitle": "Last sync took {seconds} s",
+  "@syncTimingsTitle": {"placeholders": {"seconds": {"type": "String"}}},
+  "syncTimingsRow": "{calls} {calls, plural, =1{call} other{calls}}, {seconds} s",
+  "@syncTimingsRow": {"placeholders": {"calls": {"type": "int"}, "seconds": {"type": "String"}}},
+  "syncTimingsRowProblems": "{calls} {calls, plural, =1{call} other{calls}}, {seconds} s, {problems} failed or timed out",
+  "@syncTimingsRowProblems": {"placeholders": {"calls": {"type": "int"}, "seconds": {"type": "String"}, "problems": {"type": "int"}}},
   "syncStepStarting": "Checking what to read…",
   "syncStepReading": "Reading {type} ({done} of {total})",
   "@syncStepReading": {"placeholders": {"type": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}},

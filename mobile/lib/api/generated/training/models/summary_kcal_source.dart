@@ -2,6 +2,7 @@
 
 enum SummaryKcalSource {
   watch("WATCH"),
+  coach("COACH"),
   learned("LEARNED"),
   default2("DEFAULT");
 

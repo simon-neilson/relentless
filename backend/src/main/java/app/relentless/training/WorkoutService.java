@@ -463,7 +463,7 @@ public class WorkoutService {
         }
         sets.saveAndFlush(set);
         if (session.isFinished()) {
-            refresh(userId, session);
+            refreshEdited(userId, session);
         }
         return view(userId, session);
     }
@@ -492,7 +492,7 @@ public class WorkoutService {
                 request.notes() == null ? set.getNotes() : request.notes().strip());
         sets.saveAndFlush(set);
         if (session.isFinished()) {
-            refresh(userId, session);
+            refreshEdited(userId, session);
         }
         return view(userId, session);
     }
@@ -505,7 +505,7 @@ public class WorkoutService {
         sets.delete(set);
         sets.flush();
         if (session.isFinished()) {
-            refresh(userId, session);
+            refreshEdited(userId, session);
         }
         return view(userId, session);
     }
@@ -593,7 +593,7 @@ public class WorkoutService {
         workoutExercises.saveAllAndFlush(all);
         sets.flush();
         if (session.isFinished()) {
-            refresh(userId, session);
+            refreshEdited(userId, session);
         }
         return view(userId, session);
     }
@@ -609,7 +609,7 @@ public class WorkoutService {
         renumber(rest);
         workoutExercises.saveAllAndFlush(rest);
         if (session.isFinished()) {
-            refresh(userId, session);
+            refreshEdited(userId, session);
         }
         return view(userId, session);
     }
@@ -710,42 +710,73 @@ public class WorkoutService {
     }
 
     /**
-     * The session's active kcal (FR-TRN-14): the watch's, when a watch session overlaps it, or else
-     * an estimate from its length, as its activity entry for the day.
+     * The session's active kcal (FR-TRN-14), as its activity entry for the day: the larger of the
+     * overlapping watch session's and the coach's estimate from the sets. With neither yet, a
+     * stand-in from its length until the coach's estimate arrives ({@link SessionBurns}).
      *
      * @param fromWatch false to leave the watch out, when its session was taken off
      */
     private void recordCalories(UUID userId, WorkoutSession session, boolean fromWatch) {
-        long minutes =
-                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
         Optional<Integer> watched = fromWatch
                 ? watch.claim(userId, session.getId(), session.getStartedAt(), session.getEndedAt())
                 : Optional.empty();
-        if (watched.isPresent()) {
-            saveCalories(userId, session, minutes, watched.get(), KcalSource.WATCH);
+        session.setWatchKcal(watched.orElse(null));
+        applyCalories(userId, session);
+    }
+
+    /** Counts the larger of the session's watch and coach figures, or else a stand-in from its length. */
+    private void applyCalories(UUID userId, WorkoutSession session) {
+        long minutes =
+                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
+        Integer fromWatch = session.getWatchKcal();
+        Integer fromCoach = session.getCoachKcal();
+        if (fromWatch != null || fromCoach != null) {
+            boolean watchWins = fromCoach == null || (fromWatch != null && fromWatch >= fromCoach);
+            if (watchWins) {
+                saveCalories(userId, session, minutes, fromWatch, KcalSource.WATCH, null);
+            } else {
+                saveCalories(userId, session, minutes, fromCoach, KcalSource.COACH, session.getCoachKcalBasis());
+            }
+            if (fromWatch != null) {
+                // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
+                library.observeMatching(
+                        userId,
+                        session.getName(),
+                        TrainingActivities.GYM,
+                        BigDecimal.valueOf(fromWatch),
+                        BigDecimal.valueOf(minutes),
+                        true);
+            }
             return;
         }
+        BigDecimal learned = learnedRate(userId, session);
+        KcalSource source = learned == null ? KcalSource.DEFAULT : KcalSource.LEARNED;
+        BigDecimal rate = learned != null
+                ? learned
+                : settings.value(userId, "training.defaultKcalPerMin").decimalValue();
+        saveCalories(userId, session, minutes, SessionCalories.estimate(minutes, rate), source, null);
+    }
+
+    /**
+     * The kcal-per-minute rate the watch has shown for sessions of this name, or null with too few
+     * (SPEC §5.6). Read inside a transaction bound to the user.
+     */
+    BigDecimal learnedRate(UUID userId, WorkoutSession session) {
         List<SessionCalories.Recorded> recorded =
                 history.finishedBefore(userId, session.getStartedAt(), session.getId()).stream()
-                        .filter(s -> s.getKcalSource() == KcalSource.WATCH
-                                && s.getActiveKcal() != null
-                                && s.getEndedAt() != null)
+                        .filter(s -> s.getWatchKcal() != null && s.getEndedAt() != null)
                         .filter(s ->
                                 ExerciseService.normal(s.getName()).equals(ExerciseService.normal(session.getName())))
                         .map(s -> new SessionCalories.Recorded(
                                 Duration.between(s.getStartedAt(), s.getEndedAt())
                                         .toMinutes(),
-                                s.getActiveKcal()))
+                                s.getWatchKcal()))
                         .toList();
-        BigDecimal learned = SessionCalories.learnedRate(recorded);
-        KcalSource source = learned == null ? KcalSource.DEFAULT : KcalSource.LEARNED;
-        BigDecimal rate = learned != null
-                ? learned
-                : settings.value(userId, "training.defaultKcalPerMin").decimalValue();
-        saveCalories(userId, session, minutes, SessionCalories.estimate(minutes, rate), source);
+        return SessionCalories.learnedRate(recorded);
     }
 
-    private void saveCalories(UUID userId, WorkoutSession session, long minutes, int kcal, KcalSource source) {
+    private void saveCalories(
+            UUID userId, WorkoutSession session, long minutes, int kcal, KcalSource source, String basis) {
         UUID entry = activities
                 .record(
                         userId,
@@ -758,38 +789,50 @@ public class WorkoutService {
                                         ? session.getName()
                                         : session.getName() + " · Week " + session.getWeekNo(),
                                 kcal,
-                                source))
+                                source,
+                                basis))
                 .orElse(null);
         session.setCalories(kcal, source, entry);
         sessions.saveAndFlush(session);
-        if (source == KcalSource.WATCH) {
-            // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
-            library.observeMatching(
-                    userId,
-                    session.getName(),
-                    TrainingActivities.GYM,
-                    BigDecimal.valueOf(kcal),
-                    BigDecimal.valueOf(minutes),
-                    true);
-        }
     }
 
-    /** A watch session synced after the workout finished: its calories replace the estimate. */
+    /** A watch session synced after the workout finished: the larger of it and the coach's counts. */
     void attachWatch(UUID userId, UUID workoutId, Double activeKcal) {
         WorkoutSession session = load(userId, workoutId);
         if (!session.isFinished() || activeKcal == null) {
             return;
         }
-        long minutes =
-                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
-        saveCalories(userId, session, minutes, (int) Math.round(activeKcal), KcalSource.WATCH);
+        session.setWatchKcal((int) Math.round(activeKcal));
+        applyCalories(userId, session);
     }
 
-    /** The watch session was deleted or its data removed: back to an estimate. */
+    /** The watch session was deleted or its data removed: back to the coach's figure, or a stand-in. */
     void detachWatch(UUID userId, UUID workoutId) {
         sessions.findByIdAndUserId(workoutId, userId)
                 .filter(WorkoutSession::isFinished)
                 .ifPresent(session -> recordCalories(userId, session, false));
+    }
+
+    /**
+     * The coach's estimate for a finished session arrived ({@link SessionBurns}): the larger of it
+     * and the watch's counts. Ignored if the session has gone or isn't finished any more.
+     */
+    @Transactional
+    public void saveCoachBurn(UUID userId, UUID workoutId, int kcal, String basis) {
+        rowLevelSecurity.bindUser(userId);
+        sessions.findByIdAndUserId(workoutId, userId)
+                .filter(WorkoutSession::isFinished)
+                .ifPresent(session -> {
+                    session.setCoachKcal(kcal, basis);
+                    applyCalories(userId, session);
+                });
+    }
+
+    /** A finished session's sets changed: its volume and records again, and a fresh burn estimate. */
+    private void refreshEdited(UUID userId, WorkoutSession session) {
+        refresh(userId, session);
+        session.markKcalStale();
+        sessions.saveAndFlush(session);
     }
 
     // --- The overview ---

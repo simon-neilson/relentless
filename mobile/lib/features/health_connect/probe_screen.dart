@@ -35,6 +35,10 @@ class _ProbeScreenState extends ConsumerState<ProbeScreen> {
   String? _error;
   DateTime? _ranAt;
 
+  /// How many types this app can already read, checked on opening, so a
+  /// return visit doesn't look as if it was never connected.
+  int? _granted;
+
   HealthConnectGateway get _gateway => ref.read(healthConnectGatewayProvider);
   DateTime Function() get _clock => ref.read(clockProvider);
 
@@ -48,6 +52,13 @@ class _ProbeScreenState extends ConsumerState<ProbeScreen> {
     try {
       final availability = await _gateway.availability();
       if (mounted) setState(() => _availability = availability);
+      if (availability == HealthConnectAvailability.available) {
+        var granted = 0;
+        for (final type in ProbeType.values) {
+          if (await _gateway.canRead(type.healthType)) granted++;
+        }
+        if (mounted) setState(() => _granted = granted);
+      }
     } on Object catch (error) {
       if (mounted) setState(() => _error = '$error');
     }
@@ -189,8 +200,15 @@ class _ProbeScreenState extends ConsumerState<ProbeScreen> {
         GradientButton(label: l10n.hcInstall, onPressed: _gateway.install),
       ],
       HealthConnectAvailability.available => [
+        if ((_granted ?? 0) > 0 && !finished) ...[
+          Text(
+            l10n.hcAlreadyGranted(_granted!, ProbeType.values.length),
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s12),
+        ],
         GradientButton(
-          label: finished ? l10n.hcRunAgain : l10n.hcRun,
+          label: finished || (_granted ?? 0) > 0 ? l10n.hcRunAgain : l10n.hcRun,
           busy: _running,
           onPressed: _run,
         ),

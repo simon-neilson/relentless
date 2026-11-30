@@ -74,6 +74,15 @@ final class AppliedCard extends ChatItem {
   /// Logged without the coach, such as a favourite (FR-FOOD-09).
   final bool byTap;
 
+  /// Nothing it saved is left: it was undone, or every entry on it has been
+  /// deleted since. The chat stops showing it (§7.4 Log); Undo on the
+  /// delete's toast brings it back.
+  bool get gone =>
+      _foldedKinds.contains(applied.kind) &&
+      (undone ||
+          (applied.entries.isNotEmpty &&
+              applied.entries.every((entry) => entry.deleted == true)));
+
   AppliedCard copyWith({CoachApplied? applied, bool? undone}) => AppliedCard(
     key,
     applied ?? this.applied,
@@ -152,6 +161,16 @@ final class ProcessedEntry extends ChatItem {
   bool get undone =>
       outcomes.every((outcome) => outcome is AppliedCard && outcome.undone);
 
+  /// Nothing from it is left: everything it saved was undone or deleted, and
+  /// it proposed no draft. The chat stops showing it, so totals and the chat
+  /// agree (§7.4 Log); Undo on the delete's toast brings it back.
+  bool get gone {
+    if (outcomes.any((outcome) => outcome is DraftProposed)) return false;
+    if (undone) return true;
+    final saved = entries;
+    return saved.isNotEmpty && saved.every((entry) => entry.deleted == true);
+  }
+
   /// The changes saved from it that can still be undone.
   List<String> get changesets => [
     for (final outcome in outcomes)
@@ -186,6 +205,7 @@ List<ChatItem> foldProcessed(List<ChatItem> items) {
   while (index < items.length) {
     final said = items[index++];
     if (!starts(said)) {
+      if (said is AppliedCard && said.gone) continue;
       shown.add(said);
       continue;
     }
@@ -198,7 +218,7 @@ List<ChatItem> foldProcessed(List<ChatItem> items) {
     if (outcomes.isEmpty) {
       shown
         ..add(said)
-        ..addAll(reply);
+        ..addAll(reply.where((item) => !(item is AppliedCard && item.gone)));
       continue;
     }
     final asking = reply.any((item) => item is QuestionAsked && item.open);
@@ -219,21 +239,24 @@ List<ChatItem> foldProcessed(List<ChatItem> items) {
       }
       inside.addAll(reply.whereType<CoachSaid>());
     }
-    shown
-      ..add(
-        ProcessedEntry(
-          said,
-          outcomes: outcomes,
-          answered: answered,
-          notes: [
-            for (final item in reply)
-              if (item case CoachSaid(:final text)
-                  when text.isNotEmpty && inside.contains(item))
-                text,
-          ],
-        ),
-      )
-      ..addAll(reply.where((item) => !inside.contains(item)));
+    final processed = ProcessedEntry(
+      said,
+      outcomes: outcomes,
+      answered: answered,
+      notes: [
+        for (final item in reply)
+          if (item case CoachSaid(:final text)
+              when text.isNotEmpty && inside.contains(item))
+            text,
+      ],
+    );
+    // Deleted or undone, the message goes with what it saved.
+    if (!processed.gone) shown.add(processed);
+    shown.addAll(
+      reply.where(
+        (item) => !inside.contains(item) && !(item is AppliedCard && item.gone),
+      ),
+    );
   }
   return shown;
 }
@@ -328,6 +351,16 @@ final class Saved extends LogSignal {
   final CoachApplied applied;
 
   /// From the save itself, when it says; otherwise the `undo.seconds` setting.
+  final int? undoSeconds;
+}
+
+/// Entries were changed or deleted from a card: show the toast with Undo.
+/// The screen shows it, since the card may be gone by then.
+final class Changed extends LogSignal {
+  const Changed(this.message, this.changesetIds, {required this.undoSeconds});
+
+  final String message;
+  final List<String> changesetIds;
   final int? undoSeconds;
 }
 
@@ -662,6 +695,14 @@ class LogChatController extends Notifier<LogChatState> {
     _signals.add(Saved(applied, undoSeconds: result.undoSeconds));
   }
 
+  /// Entries were changed or deleted from a card: the screen shows the toast,
+  /// with Undo for [changesetIds].
+  void changed(
+    String message,
+    List<String> changesetIds, {
+    required int? undoSeconds,
+  }) => _signals.add(Changed(message, changesetIds, undoSeconds: undoSeconds));
+
   /// The change was undone: its card says so and loses its Undo.
   void undone(String changesetId) => _updateCards(
     (card) => card.applied.changesetId == changesetId
@@ -684,7 +725,8 @@ class LogChatController extends Notifier<LogChatState> {
     ),
   );
 
-  /// An entry on a card was deleted: the card keeps it, marked deleted.
+  /// An entry on a card was deleted: the card keeps it, marked deleted, so
+  /// an undo can bring it back. A card with nothing left isn't shown.
   void entryDeleted(String entryId) => _withEntries({
     for (final card in state.items.whereType<AppliedCard>())
       for (final entry in card.applied.entries)

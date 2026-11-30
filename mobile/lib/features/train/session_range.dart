@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart' show DateTimeRange, DateUtils;
 
-/// The date ranges the Sessions screen filters by (FR-TRN-24).
+/// The date ranges the Sessions screen filters by (FR-TRN-25).
 enum SessionRange {
   thisWeek,
   lastWeek,

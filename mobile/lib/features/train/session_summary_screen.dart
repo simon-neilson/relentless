@@ -28,7 +28,7 @@ import 'training_providers.dart';
 /// duration, sets and calories, each exercise against last time, and the
 /// personal records.
 ///
-/// Opened from Sessions ([fromList], FR-TRN-24), it's where a past session is
+/// Opened from Sessions ([fromList], FR-TRN-25), it's where a past session is
 /// looked at and fixed: its sets, and through its log entry its date, time or
 /// the session itself. It closes with [SessionDeleted] when the session goes.
 class SessionSummaryScreen extends ConsumerWidget {
@@ -88,7 +88,7 @@ class _Summary extends ConsumerWidget {
   final WorkoutView workout;
   final bool fromList;
 
-  /// Fixes a set (FR-TRN-24); the server works the session out again.
+  /// Fixes a set (FR-TRN-25); the server works the session out again.
   Future<void> _editSet(
     BuildContext context,
     WidgetRef ref,
@@ -451,6 +451,7 @@ class _Summary extends ConsumerWidget {
                       child: Text(
                         switch (s.kcalSource?.value) {
                           'WATCH' => l10n.trainKcalFromWatch(s.activeKcal!),
+                          'COACH' => l10n.trainKcalFromCoach(s.activeKcal!),
                           'LEARNED' => l10n.trainKcalLearned(s.activeKcal!),
                           _ => l10n.trainKcalEstimated(s.activeKcal!),
                         },
@@ -551,7 +552,7 @@ String? _setOf(RecordView r, WorkoutView workout) {
 }
 
 /// An exercise's done sets as pills ("98.2 × 8"), each opening the set to
-/// fix it (FR-TRN-24). Warm-ups show muted.
+/// fix it (FR-TRN-25). Warm-ups show muted.
 class _SetPills extends StatelessWidget {
   const _SetPills({required this.exercises, required this.onTap});
 

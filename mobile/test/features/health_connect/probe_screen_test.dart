@@ -38,10 +38,27 @@ void main() {
     expect(find.text('Ask for access and run'), findsNothing);
   });
 
+  testWidgets('says when access was already given, and offers Run again', (
+    tester,
+  ) async {
+    await openProbe(
+      tester,
+      FakeHealthConnect(
+        readable: {HealthDataType.STEPS, HealthDataType.WEIGHT},
+        granted: true,
+      ),
+    );
+
+    expect(find.textContaining('Already connected'), findsOneWidget);
+    expect(find.text('Run again'), findsOneWidget);
+    expect(find.text('Ask for access and run'), findsNothing);
+  });
+
   testWidgets('asks for every type and the history, then lists what each has', (
     tester,
   ) async {
     final health = FakeHealthConnect(
+      granted: false,
       readable: {HealthDataType.STEPS, HealthDataType.WEIGHT},
       records: {
         HealthDataType.STEPS: [
@@ -85,7 +102,7 @@ void main() {
     );
     await openProbe(
       tester,
-      FakeHealthConnect(readable: {HealthDataType.STEPS}),
+      FakeHealthConnect(readable: {HealthDataType.STEPS}, granted: false),
     );
 
     await tester.tap(find.text('Ask for access and run'));

@@ -19,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>A session is a family of refresh tokens. Every refresh revokes the token used and issues a new
  * one in the same family. Presenting a revoked token again means it was probably copied, so the
- * whole family is revoked, which also ends its access tokens ({@link SessionValidator}).
+ * whole family is revoked, which also ends its access tokens ({@link SessionValidator}). The
+ * exception is a retry within {@code refresh-reuse-grace} of the swap, while the session is live.
  */
 @Service
 public class SessionService {
@@ -67,6 +68,10 @@ public class SessionService {
                 refreshTokens.findByUserIdAndTokenHash(userId, hash).orElseThrow(InvalidRefreshTokenException::new);
         Instant now = clock.instant();
 
+        if (current.isRevoked() && isRetry(current, now)) {
+            log.info("Refresh token used again within the grace period; session {} kept", current.getFamilyId());
+            return issueTokens(userId, current.getFamilyId());
+        }
         if (current.isRevoked()) {
             refreshTokens.revokeFamily(userId, current.getFamilyId(), now);
             audit.record(
@@ -95,6 +100,16 @@ public class SessionService {
             refreshTokens.revokeFamily(userId.get(), token.getFamilyId(), clock.instant());
             audit.record(userId.get(), AuditActor.USER, AuditAction.AUTH_LOGGED_OUT, "session", token.getFamilyId());
         });
+    }
+
+    /**
+     * A token swapped moments ago, whose session is still live, being presented again is a retry,
+     * not theft: the response with its successor was lost, or two processes on the phone renewed at
+     * once. Signing out or detected reuse revokes the whole session, so this never revives one.
+     */
+    private boolean isRetry(RefreshToken token, Instant now) {
+        return !token.getRevokedAt().plus(properties.refreshReuseGrace()).isBefore(now)
+                && lookup.isSessionActive(token.getFamilyId());
     }
 
     private TokenResponse issueTokens(UUID userId, UUID sessionId) {

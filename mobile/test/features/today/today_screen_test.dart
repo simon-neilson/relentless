@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
+import 'package:relentless/features/health_connect/sync/hc_records.dart';
+import 'package:relentless/features/health_connect/sync/health_connect_screen.dart';
+import 'package:relentless/features/health_connect/sync/sync_types.dart';
 import 'package:relentless/features/health_connect/sync/health_sync_source.dart';
 import 'package:relentless/features/log/day_data.dart';
 import 'package:relentless/features/today/today_data.dart';
@@ -216,15 +219,18 @@ void main() {
       WidgetTester tester, {
       bool connected = true,
       bool syncFails = false,
+      FakeHealthSyncSource? health,
     }) async {
       tester.usePhoneScreen();
       final backend = withSync(syncFails: syncFails);
+      health ??= FakeHealthSyncSource();
+      health.hourly[SyncType.steps] = [HcTotal(DateTime(2026, 6, 15, 8), 500)];
       await tester.pumpApp(
         backend: backend,
         healthConnected: connected,
         overrides: [
           clockProvider.overrideWithValue(() => monday),
-          healthSyncSourceProvider.overrideWithValue(FakeHealthSyncSource()),
+          healthSyncSourceProvider.overrideWithValue(health),
           backgroundSyncSchedulerProvider.overrideWithValue(
             FakeSyncScheduler(),
           ),
@@ -258,7 +264,14 @@ void main() {
       await tester.pump();
       await tester.settle();
 
-      expect(find.textContaining("Couldn't refresh steps"), findsOneWidget);
+      expect(
+        find.text(
+          'The last sync stopped while sending to Relentless: the server '
+          'turned it down. Tap Sync now to try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Details'), findsOneWidget);
       expect(find.text('11,000'), findsOneWidget);
     });
 
@@ -273,9 +286,59 @@ void main() {
 
       expect(backend.sentTo(sync), isEmpty);
       expect(
-        find.text('Connect Health Connect in Settings to bring in your steps.'),
+        find.text(
+          "Health Connect isn't set up yet, so steps can't be refreshed.",
+        ),
         findsOneWidget,
       );
+
+      await tester.tap(find.text('Set up'));
+      await tester.settle();
+      expect(find.byType(HealthConnectScreen), findsOneWidget);
+    });
+
+    testWidgets('says when steps permission is missing', (tester) async {
+      await open(
+        tester,
+        health: FakeHealthSyncSource(
+          readable: SyncType.values.toSet()..remove(SyncType.steps),
+        ),
+      );
+
+      await tester.tap(find.text('Steps'));
+      await tester.pump();
+      await tester.settle();
+
+      expect(
+        find.text(
+          "Relentless doesn't have permission to read steps in Health Connect.",
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says when a sync is already running', (tester) async {
+      final health = FakeHealthSyncSource();
+      await open(tester, health: health);
+      health.hanging.add(SyncType.steps);
+
+      await tester.tap(find.text('Steps'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Refreshing…'), findsOneWidget);
+
+      await tester.tap(find.text('Steps'));
+      await tester.pump();
+
+      expect(
+        find.text(
+          'A sync is already running. Steps will update when it finishes.',
+        ),
+        findsOneWidget,
+      );
+      // Let the stuck read time out, so the test ends cleanly.
+      await tester.pump(const Duration(minutes: 11));
+      await tester.pump(const Duration(seconds: 10));
     });
   });
 }

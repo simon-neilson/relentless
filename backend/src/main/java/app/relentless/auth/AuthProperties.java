@@ -15,6 +15,7 @@ import org.springframework.validation.annotation.Validated;
 public record AuthProperties(
         @NotNull @Valid JwtSettings jwt,
         @NotNull Duration refreshTokenTtl,
+        @NotNull Duration refreshReuseGrace,
         @NotNull Duration inviteTtl,
         @NotNull @Valid Argon2Settings argon2,
         @NotNull @Valid RateLimitSettings rateLimit,

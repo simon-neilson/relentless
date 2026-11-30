@@ -74,6 +74,15 @@ tasks:
     maxOutputTokens: 8192
     timeoutSeconds: 120
 
+  - key: session_burn
+    description: Gym session burns, from the sets you did
+    model: claude-opus-5-5
+    effort: medium
+    escalation: null
+    maxOutputTokens: 8192
+    timeoutSeconds: 90
+    contextScope: [profile, health_medical, training, logging_style]
+
   - key: weekly_review
     description: The weekly review
     model: claude-opus-5-5

@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import '../../../api/generated/relentless_api.dart';
 
 /// The sync endpoints (SPEC §8.5), behind an interface so the engine can be
@@ -15,9 +17,16 @@ class ApiSyncBackend implements SyncBackend {
   @override
   Future<SyncStatus> status() => _api.deviceSync.getSyncStatus();
 
+  /// The server checks each record against what it has, so a batch can take
+  /// longer than an ordinary request's 30 seconds.
+  static const sendTimeout = Duration(minutes: 2);
+
   @override
   Future<SyncBatchResponse> send(SyncBatchRequest batch) =>
-      _api.deviceSync.postSyncHealthConnect(body: batch);
+      _api.deviceSync.postSyncHealthConnect(
+        body: batch,
+        options: Options(receiveTimeout: sendTimeout),
+      );
 
   Future<SyncStatus> setEnabled(String key, bool enabled) =>
       _api.deviceSync.patchSyncTypesByKey(
