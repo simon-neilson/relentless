@@ -78,10 +78,15 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                         D1);
 
         JsonNode day = get("/api/v1/stats/days/" + D1);
-        // Combined, the default: the device's 500 (no weigh-in, so the steps have no kcal) plus the
-        // logged walk on top.
-        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(700);
+        // Highest, the default: the larger of the device's 500 (no weigh-in, so the steps have no
+        // kcal) and the logged walk's 200, never both.
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(500);
         assertThat(day.get("steps").doubleValue()).isEqualTo(8000);
+
+        // Combined: the logged walk goes on top.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "combined"));
+        assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
+                .isEqualTo(700);
 
         api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "deviceWhenAvailable"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())

@@ -59,11 +59,18 @@ public record DayInput(
      * Logged activities go on top: a gym session, though, only by what the coach's estimate adds to
      * the watch's own figure for it, since the device's total already holds the watch's. With no
      * device figure that day, nothing holds the watch's, so logged activities count in full.
+     *
+     * <p>{@code highest}, the default, adds nothing up: it's the highest of the device's, the
+     * steps' and the logged figure.
      */
     public Double activeKcal(EngineParams params) {
         if (activeOverridden) {
             // The override is the figure, whichever source is chosen.
             return deviceActiveKcal;
+        }
+        if (params.activeKcalSource() == ActiveKcalSource.HIGHEST) {
+            // The highest single figure, never added up: the device's, the steps', or what was logged.
+            return larger(larger(deviceActiveKcal, stepsKcal), loggedActiveKcal);
         }
         if (params.activeKcalSource() != ActiveKcalSource.COMBINED) {
             return params.activeKcalSource().pick(deviceActiveKcal, loggedActiveKcal);
@@ -77,10 +84,7 @@ public record DayInput(
     }
 
     private static Double larger(Double a, Double b) {
-        if (a == null) {
-            return b;
-        }
-        return b == null ? a : Math.max(a, b);
+        return ActiveKcalSource.larger(a, b);
     }
 
     /**

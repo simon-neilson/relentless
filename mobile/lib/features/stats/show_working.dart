@@ -8,6 +8,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/section_label.dart';
 import 'stats_format.dart';
@@ -50,7 +51,7 @@ final explanationProvider = FutureProvider.autoDispose
 
 /// Opens Show the working for a figure, as a sheet over the screen.
 Future<void> showWorking(BuildContext context, WorkingQuery query) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     // Over the bottom bar, not under it.
     useRootNavigator: true,

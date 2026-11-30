@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import 'rest_alerts.dart';
@@ -68,7 +69,7 @@ class RestBuzzSection extends ConsumerWidget {
 
   /// A sheet of the patterns. Tapping one plays it and picks it, and the
   /// sheet stays open so the others can be tried.
-  Future<void> _choose(BuildContext context) => showModalBottomSheet<void>(
+  Future<void> _choose(BuildContext context) => showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SafeArea(

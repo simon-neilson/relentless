@@ -6,6 +6,7 @@ import '../../api/api_problem.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/markdown_text.dart';
 import '../../ui/section_label.dart';
@@ -232,7 +233,7 @@ class QueuedTap extends StatelessWidget {
 
   Future<void> _open(BuildContext context, VoidCallback onRemove) async {
     final l10n = AppLocalizations.of(context);
-    final remove = await showModalBottomSheet<bool>(
+    final remove = await showAppSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(

@@ -9,6 +9,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
@@ -149,7 +150,7 @@ class _ExerciseTabState extends ConsumerState<_ExerciseTab> {
         final id = _id ?? matching(all, widget.initial)?.id ?? all.first.id!;
         final report = ref.watch(_exerciseReportProvider(id));
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16).clearSystemBar(context),
           children: [
             DropdownButtonFormField<String>(
               initialValue: id,
@@ -299,7 +300,7 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
         ? muscles
         : ref.watch(_muscleReportProvider(('group', _weeks)));
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16).clearSystemBar(context),
       children: [
         Row(
           children: [
@@ -410,7 +411,7 @@ class _SessionTab extends ConsumerWidget {
       () => ref.invalidate(_sessionReportProvider),
       (r) {
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16).clearSystemBar(context),
           children: [
             _Card(
               label: r.blockName ?? '',

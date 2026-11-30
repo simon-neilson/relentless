@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/sync_pill.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/screen_background.dart';
@@ -302,7 +303,12 @@ class _Overview extends ConsumerWidget {
     );
     final next = index + 1 < exercises.length ? exercises[index + 1] : null;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 120),
+      padding: const EdgeInsets.fromLTRB(
+        12,
+        10,
+        12,
+        120,
+      ).clearSystemBar(context),
       children: [
         _VolumeCard(workout: workout, celebrate: celebrate),
         const SizedBox(height: 10),

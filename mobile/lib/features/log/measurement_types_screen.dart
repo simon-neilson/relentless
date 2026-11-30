@@ -9,6 +9,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
@@ -84,7 +85,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
     MeasurementTypeView type,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final change = await showModalBottomSheet<UpdateMeasurementTypeRequest>(
+    final change = await showAppSheet<UpdateMeasurementTypeRequest>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -104,7 +105,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final request = await showModalBottomSheet<CreateMeasurementTypeRequest>(
+    final request = await showAppSheet<CreateMeasurementTypeRequest>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -147,12 +148,12 @@ class MeasurementTypesScreen extends ConsumerWidget {
           title: Text(l10n.measurementTitle),
         ),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-          ),
+            TokenSpace.s24,
+          ).clearSystemBar(context),
           children: [
             Text(
               l10n.measurementIntro,
@@ -189,7 +190,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
                         const UpdateMeasurementTypeRequest(archived: true),
                         l10n.measurementArchivedToast(type.label ?? ''),
                       ),
-                      onHistory: () => showModalBottomSheet<void>(
+                      onHistory: () => showAppSheet<void>(
                         context: context,
                         isScrollControlled: true,
                         useSafeArea: true,
@@ -445,46 +446,43 @@ class _DefinitionFormState extends State<_DefinitionForm> {
             decoration: InputDecoration(labelText: label, hintText: hint),
           ),
         );
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          TokenLayout.screenPaddingX,
-          TokenSpace.s20,
-          TokenLayout.screenPaddingX,
-          TokenSpace.s24,
-        ),
-        children: [
-          Text(
-            l10n.measurementEditTitle(widget.type.label ?? ''),
-            style: TokenText.title,
-          ),
-          const SizedBox(height: TokenSpace.s8),
-          Text(
-            l10n.measurementEditBody,
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-          ),
-          const SizedBox(height: TokenSpace.s16),
-          field(_what, l10n.measurementWhat, l10n.measurementWhatHint),
-          field(_how, l10n.measurementHow, l10n.measurementHowHint),
-          field(_timing, l10n.measurementWhen, l10n.measurementWhenHint),
-          field(
-            _equipment,
-            l10n.measurementEquipment,
-            l10n.measurementEquipmentHint,
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _equivalent,
-            onChanged: (on) => setState(() => _equivalent = on),
-            title: Text(l10n.measurementEquivalent),
-            subtitle: Text(l10n.measurementEquivalentBody),
-          ),
-          const SizedBox(height: TokenSpace.s12),
-          GradientButton(label: l10n.logSave, onPressed: _save),
-        ],
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s20,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
       ),
+      children: [
+        Text(
+          l10n.measurementEditTitle(widget.type.label ?? ''),
+          style: TokenText.title,
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.measurementEditBody,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+        const SizedBox(height: TokenSpace.s16),
+        field(_what, l10n.measurementWhat, l10n.measurementWhatHint),
+        field(_how, l10n.measurementHow, l10n.measurementHowHint),
+        field(_timing, l10n.measurementWhen, l10n.measurementWhenHint),
+        field(
+          _equipment,
+          l10n.measurementEquipment,
+          l10n.measurementEquipmentHint,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _equivalent,
+          onChanged: (on) => setState(() => _equivalent = on),
+          title: Text(l10n.measurementEquivalent),
+          subtitle: Text(l10n.measurementEquivalentBody),
+        ),
+        const SizedBox(height: TokenSpace.s12),
+        GradientButton(label: l10n.logSave, onPressed: _save),
+      ],
     );
   }
 }
@@ -641,83 +639,80 @@ class _NewTypeFormState extends State<_NewTypeForm> {
         decoration: InputDecoration(labelText: label, hintText: hint),
       ),
     );
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          TokenLayout.screenPaddingX,
-          TokenSpace.s20,
-          TokenLayout.screenPaddingX,
-          TokenSpace.s24,
-        ),
-        children: [
-          Text(l10n.measurementNewTitle, style: TokenText.title),
-          const SizedBox(height: TokenSpace.s8),
-          Text(
-            l10n.measurementNewBody,
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-          ),
-          const SizedBox(height: TokenSpace.s16),
-          field(
-            _label,
-            l10n.measurementNewName,
-            hint: l10n.measurementNewNameHint,
-            maxLength: 60,
-            maxLines: 1,
-          ),
-          field(
-            _unit,
-            l10n.measurementNewUnit,
-            hint: l10n.measurementNewUnitHint,
-            maxLength: 20,
-            maxLines: 1,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: TokenSpace.s12),
-            child: SegmentedButton<CreateMeasurementTypeRequestValueKind>(
-              segments: [
-                ButtonSegment(
-                  value: CreateMeasurementTypeRequestValueKind.number,
-                  label: Text(l10n.measurementKindNumber),
-                ),
-                ButtonSegment(
-                  value: CreateMeasurementTypeRequestValueKind.pair,
-                  label: Text(l10n.measurementKindPair),
-                ),
-                ButtonSegment(
-                  value: CreateMeasurementTypeRequestValueKind.text,
-                  label: Text(l10n.measurementKindText),
-                ),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (chosen) =>
-                  setState(() => _kind = chosen.single),
-            ),
-          ),
-          field(
-            _aliases,
-            l10n.measurementNewAliases,
-            hint: l10n.measurementNewAliasesHint,
-            maxLength: 300,
-            maxLines: 2,
-          ),
-          field(_what, l10n.measurementWhat, hint: l10n.measurementWhatHint),
-          field(_how, l10n.measurementHow, hint: l10n.measurementHowHint),
-          field(_timing, l10n.measurementWhen, hint: l10n.measurementWhenHint),
-          field(
-            _equipment,
-            l10n.measurementEquipment,
-            hint: l10n.measurementEquipmentHint,
-          ),
-          if (_error case final error?) ...[
-            ErrorMessage(error),
-            const SizedBox(height: TokenSpace.s12),
-          ],
-          const SizedBox(height: TokenSpace.s8),
-          GradientButton(label: l10n.measurementNewSave, onPressed: _save),
-        ],
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s20,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
       ),
+      children: [
+        Text(l10n.measurementNewTitle, style: TokenText.title),
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.measurementNewBody,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+        const SizedBox(height: TokenSpace.s16),
+        field(
+          _label,
+          l10n.measurementNewName,
+          hint: l10n.measurementNewNameHint,
+          maxLength: 60,
+          maxLines: 1,
+        ),
+        field(
+          _unit,
+          l10n.measurementNewUnit,
+          hint: l10n.measurementNewUnitHint,
+          maxLength: 20,
+          maxLines: 1,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: TokenSpace.s12),
+          child: SegmentedButton<CreateMeasurementTypeRequestValueKind>(
+            segments: [
+              ButtonSegment(
+                value: CreateMeasurementTypeRequestValueKind.number,
+                label: Text(l10n.measurementKindNumber),
+              ),
+              ButtonSegment(
+                value: CreateMeasurementTypeRequestValueKind.pair,
+                label: Text(l10n.measurementKindPair),
+              ),
+              ButtonSegment(
+                value: CreateMeasurementTypeRequestValueKind.text,
+                label: Text(l10n.measurementKindText),
+              ),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (chosen) =>
+                setState(() => _kind = chosen.single),
+          ),
+        ),
+        field(
+          _aliases,
+          l10n.measurementNewAliases,
+          hint: l10n.measurementNewAliasesHint,
+          maxLength: 300,
+          maxLines: 2,
+        ),
+        field(_what, l10n.measurementWhat, hint: l10n.measurementWhatHint),
+        field(_how, l10n.measurementHow, hint: l10n.measurementHowHint),
+        field(_timing, l10n.measurementWhen, hint: l10n.measurementWhenHint),
+        field(
+          _equipment,
+          l10n.measurementEquipment,
+          hint: l10n.measurementEquipmentHint,
+        ),
+        if (_error case final error?) ...[
+          ErrorMessage(error),
+          const SizedBox(height: TokenSpace.s12),
+        ],
+        const SizedBox(height: TokenSpace.s8),
+        GradientButton(label: l10n.measurementNewSave, onPressed: _save),
+      ],
     );
   }
 }

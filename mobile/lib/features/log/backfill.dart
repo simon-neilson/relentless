@@ -8,6 +8,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/stat_line.dart';
@@ -147,7 +148,7 @@ Future<EntryChangeResult?> showBackfillReview(
   BackfillGap gap,
 ) {
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  return showModalBottomSheet<EntryChangeResult>(
+  return showAppSheet<EntryChangeResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

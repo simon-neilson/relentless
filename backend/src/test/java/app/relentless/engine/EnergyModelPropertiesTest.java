@@ -154,7 +154,7 @@ class EnergyModelPropertiesTest {
                         Arbitraries.doubles().between(0.01, 1),
                         Arbitraries.integers().between(800, 6000).injectNull(0.5),
                         Arbitraries.integers().between(1, 90),
-                        Arbitraries.of("device", "logged", "deviceWhenAvailable", "combined"))
+                        Arbitraries.of("device", "logged", "deviceWhenAvailable", "combined", "highest"))
                 .as((method, alpha, window, minCoverage, beta, start, smoothing, source) -> TestParams.defaults()
                         .with(map(
                                 "trend.method", method,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import 'rest_timer.dart';
 import 'train_format.dart';
 
@@ -20,7 +21,7 @@ class RestPill extends ConsumerWidget {
   Future<void> _controls(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final timer = ref.read(restTimerProvider.notifier);
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       backgroundColor: TokenColors.bgBase,
       builder: (context) => SafeArea(
