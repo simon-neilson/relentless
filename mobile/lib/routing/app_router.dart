@@ -41,6 +41,8 @@ import '../features/profile/profile_setup.dart';
 import '../features/settings/connection_health/connection_health_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
+import '../features/setup/setup_coach_screen.dart';
+import '../features/setup/setup_step.dart';
 import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
@@ -75,6 +77,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(googleLinkNeededProvider, changed)
     ..listen(consentsCompleteProvider, changed)
     ..listen(profileSetupDoneProvider, changed)
+    ..listen<SetupStep?>(setupStepProvider, changed)
     ..listen(tourSeenProvider, changed);
 
   final router = GoRouter(
@@ -113,6 +116,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.profileSetup,
         pageBuilder: (_, state) =>
             _fadeIn(state, const ProfileDetailsScreen(onboarding: true)),
+      ),
+      GoRoute(
+        path: AppRoutes.setupDevices,
+        pageBuilder: (_, state) =>
+            _fadeIn(state, const HealthConnectScreen(onboarding: true)),
+      ),
+      GoRoute(
+        path: AppRoutes.setupCoach,
+        pageBuilder: (_, state) => _fadeIn(state, const SetupCoachScreen()),
       ),
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) =>
@@ -350,6 +362,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 ///   on a phone that hasn't seen it (FR-ACC-08).
 /// - Signed in without every consent: only the consent screen (FR-ACC-03).
 /// - Then, until it's saved or skipped: only the Quick profile (FR-ACC-04).
+/// - Then, for someone who has just done the Quick profile: connecting
+///   devices, then building the coach (SPEC §7.4, steps 6 and 7).
 /// - Otherwise: anywhere but onboarding.
 String? _redirect(Ref ref, String location) {
   if (location == AppRoutes.splash) return null;
@@ -370,6 +384,14 @@ String? _redirect(Ref ref, String location) {
 
   if (!ref.read(profileSetupDoneProvider)) {
     return location == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
+  }
+
+  if (ref.read(setupStepProvider) case final step?) {
+    final route = switch (step) {
+      SetupStep.devices => AppRoutes.setupDevices,
+      SetupStep.coach => AppRoutes.setupCoach,
+    };
+    return location == route ? null : route;
   }
 
   if (AppRoutes.signedOut.contains(location) ||
