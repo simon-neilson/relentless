@@ -204,6 +204,58 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aProcessedPhotoIsHeldInTheDatabaseSoAnyInstanceCanSaveIt() throws Exception {
+        TestUser user = agreedUser();
+        String token = api.body(process(user, "FRONT", 0.085)).get("token").asString();
+
+        // Held encrypted in the database, not in one server's memory.
+        Map<String, Object> held = ownerJdbc()
+                .queryForMap("select image, figures, expires_at from app.body_photo_pending where id = ?::uuid", token);
+        assertThat(new String((byte[]) held.get("image"), java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("PNG");
+        assertThat((String) held.get("figures")).startsWith("v1.").doesNotContain("waist");
+
+        MvcTestResult saved = api.post(
+                "/api/v1/body-photos",
+                user.accessToken(),
+                Map.of("token", token, "occurredOn", LocalDate.now().toString()));
+        assertThat(saved).hasStatus(201);
+        String id = api.body(saved).get("photo").get("id").asString();
+        assertThat(api.get("/api/v1/body-photos/" + id + "/image", user.accessToken()))
+                .hasStatusOk();
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.body_photo_pending where id = ?::uuid", Integer.class, token))
+                .isZero();
+
+        // Once saved, or after its 15 minutes, the token is spent.
+        assertThat(api.post(
+                        "/api/v1/body-photos",
+                        user.accessToken(),
+                        Map.of("token", token, "occurredOn", LocalDate.now().toString())))
+                .hasStatus(410);
+        String late = api.body(process(user, "FRONT", 0.085)).get("token").asString();
+        ownerJdbc()
+                .update(
+                        "update app.body_photo_pending set expires_at = now() - interval '1 minute' where id = ?::uuid",
+                        late);
+        assertThat(api.post(
+                        "/api/v1/body-photos",
+                        user.accessToken(),
+                        Map.of("token", late, "occurredOn", LocalDate.now().toString())))
+                .hasStatus(410);
+
+        // Another person can't save it.
+        String mine = api.body(process(user, "FRONT", 0.085)).get("token").asString();
+        TestUser other = agreedUser();
+        assertThat(api.post(
+                        "/api/v1/body-photos",
+                        other.accessToken(),
+                        Map.of("token", mine, "occurredOn", LocalDate.now().toString())))
+                .hasStatus(410);
+    }
+
+    @Test
     void aPhotoWithNoBodyIsRefusedWithAReason() throws Exception {
         TestUser user = agreedUser();
         BufferedImage empty = new BufferedImage(900, 1600, BufferedImage.TYPE_INT_RGB);

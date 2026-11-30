@@ -134,11 +134,11 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
   Widget _photos(AppLocalizations l10n) {
     final all = ref.watch(bodyPhotosProvider);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24,
+        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         GlassCard(
@@ -340,11 +340,11 @@ class _ConsentViewState extends ConsumerState<_ConsentView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24,
+        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         GlassCard(
@@ -481,7 +481,12 @@ class _PoseSheetState extends State<_PoseSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
+      padding: EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenLayout.screenPaddingX,
+        TokenLayout.screenPaddingX,
+        TokenLayout.screenPaddingX + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
