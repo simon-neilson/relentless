@@ -737,7 +737,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
 - **FR-PHOTO-05** (Must) Normalised for comparison. Accuracy comes from comparing one photo with another of the same pose, so every processed image is lined up the same way:
   - turned so the line from the ankles to the shoulders is upright (correcting a tilted phone);
   - scaled so the shoulders-to-ankles distance is the same in every image;
-  - centred on the hips, in a fixed frame (540 × 900).
+  - centred on the hips, in a fixed frame (720 × 960), shoulders and ankles on fixed lines.
 
   The transform from the original frame is kept with the image (no pixels of the original), so the camera can draw the ghost where the body was (FR-PHOTO-02).
 - **FR-PHOTO-06** (Must) Measured, relatively first.
@@ -1341,7 +1341,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
-| Body photos | `POST /body-photos` (multipart: the photo, pose, date; processed in memory), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b` |
+| Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b` |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage` |
 
 ### 8.6 Scheduled work

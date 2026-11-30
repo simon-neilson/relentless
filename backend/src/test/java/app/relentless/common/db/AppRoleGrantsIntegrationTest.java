@@ -52,6 +52,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("food_entry", NO_DELETE),
             entry("activity_entry", NO_DELETE),
             entry("measurement", NO_DELETE),
+            entry("body_photo", NO_DELETE),
             entry("override", NO_DELETE),
             entry("draft", FULL),
             entry("draft_item", FULL),

@@ -34,5 +34,6 @@ To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=re
 | Conversations | 12 months, then summarised and deleted (a setting) | Not yet. The summary needs Claude, so the backend has to write it before a rule can delete the messages (see `docs/integration-pass.md`, Deferred) |
 | Usage ledger | 24 months | `030_usage_ledger.sql` |
 | Photos | Not stored; optional 30 days or forever | Nothing to delete: photos are read and discarded. Keeping them is deferred (`ai/PhotoStore`). If it lands, store 30-day photos under their own prefix (for example `photos/30d/`) so a bucket lifecycle rule removes the files, since SQL can't delete from Cloud Storage |
+| Body photos | A deleted photo's image is erased 30 days after deletion (a setting), or at once with Delete for good | `040_body_photo.sql`; Delete for good and withdrawing the `body_photos` consent erase in the app. The original photo is never stored |
 | Drafts | Not in §9.5 | The spec sets no period for unreviewed drafts. If one is agreed, add a `draft` rule |
 | Export download link | Valid for 24 hours | The export is returned directly as JSON (`ExportService`), so there's no link yet. When it becomes a file in Cloud Storage, sign its link for 24 hours |
