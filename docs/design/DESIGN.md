@@ -38,7 +38,10 @@
 |---|---|---|
 | `text.primary` | `#F3F6FF` | about 17:1 |
 | `text.muted` | `#A3AFCC` | about 8.5:1 |
+| `text.target` | `#C3A6FF` | about 9:1 |
 | `text.onGradient` | `#061233` | Text and icons on gradient fills |
+
+`text.target` is only for a target: the weight and reps planned for a set you haven't done yet, wherever they show (set rows, the current set's line and its steppers until you touch them). Logged figures are `text.primary`, last time's are `text.muted`, so the three never look alike. A target also keeps its word ("target") beside it, so colour isn't the only signal.
 
 ### Brand gradient
 
@@ -210,6 +213,14 @@ After M1, these screens were built in this style alongside their milestones (M3 
 - With nothing in the range: "No sessions in this range." muted, with a hint to try a wider range.
 - Tapping a session opens its summary. Reached from the list, the summary's label is the day ("Mon 30 Nov") instead of "Session complete", a back button sits top left, and the bottom buttons are Share and Edit session in place of Done. Edit session opens the session's log entry sheet: date, time and Delete, as in the Log.
 - On the summary, each exercise under By exercise lists its sets as pills ("98.2 × 8", `surface.pill`, `radius.chip`, 36 px tall). Tapping one opens a sheet with the weight and reps steppers from the live session (the weight rule's unit under the weight), and Delete set and Save. Warm-up sets show muted.
+
+### Live session: targets and rest per set (FR-TRN-09, FR-TRN-27)
+
+- A set not done yet shows its target ("68.2 × 7  target") in `text.target`. Once logged, the figures turn `text.primary` on the faint gradient fill; last week's column stays `text.muted`.
+- The current set's line reads "Now · target 78.2 × 6" in `text.target`, and its weight and reps steppers show their numbers in `text.target` until touched, then `text.primary`.
+- Under the set-kind chips, a row "Rest after this set": a `timer` icon and the label muted, then − (15 s), the time ("2:00", Body S 600) and + (15 s), each button a 48 px icon button. The rest timer starts from this time.
+- The exercise card's subtitle drops the rest ("Chest · Triceps · 6–10 reps"), since rest is per set.
+- The − and + weight buttons move by the learned step; their labels say it ("Increase weight by 7 kg"). Nothing else marks a learned step.
 
 ---
 

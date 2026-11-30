@@ -17,6 +17,7 @@ abstract final class OverviewMath {
     required int reps,
     required String kind,
     num? bodyweight,
+    int? rest,
     required DateTime at,
   }) {
     final copy = _deepCopy(view);
@@ -50,6 +51,7 @@ abstract final class OverviewMath {
       ..['loadCounted'] = counted
       ..['bodyweightUsed'] = bodyweight
       ..['reps'] = reps
+      ..['restSeconds'] = rest ?? row['restSeconds'] ?? exercise['restSeconds']
       ..['completedAt'] = at.toUtc().toIso8601String();
     final counts = kind != 'WARMUP';
     final newVolume = counts ? counted * reps : 0;

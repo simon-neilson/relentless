@@ -9,6 +9,7 @@ class UpdateSetRequest {
     this.loadEntered,
     this.notes,
     this.reps,
+    this.restSecondsActual,
     this.rpe,
     this.additionalProperties = const {},
   });
@@ -26,6 +27,9 @@ class UpdateSetRequest {
             : null,
         notes: json.containsKey("notes") ? json["notes"] as String : null,
         reps: json.containsKey("reps") ? json["reps"] as int : null,
+        restSecondsActual: json.containsKey("restSecondsActual")
+            ? json["restSecondsActual"] as int
+            : null,
         rpe: json.containsKey("rpe") ? json["rpe"] as num : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -43,6 +47,8 @@ class UpdateSetRequest {
 
   final int? reps;
 
+  final int? restSecondsActual;
+
   final num? rpe;
 
   static const _knownKeys = <String>{
@@ -51,6 +57,7 @@ class UpdateSetRequest {
     "loadEntered",
     "notes",
     "reps",
+    "restSecondsActual",
     "rpe",
   };
 
@@ -64,6 +71,8 @@ class UpdateSetRequest {
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
     if (this.reps != null) "reps": this.reps,
+    if (this.restSecondsActual != null)
+      "restSecondsActual": this.restSecondsActual,
     if (this.rpe != null) "rpe": this.rpe,
   };
 }

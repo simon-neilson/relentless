@@ -2491,7 +2491,7 @@ abstract class AppLocalizations {
   /// No description provided for @trainNowSuggested.
   ///
   /// In en, this message translates to:
-  /// **'Now · suggested {set}'**
+  /// **'Now · target {set}'**
   String trainNowSuggested(String set);
 
   /// No description provided for @trainReps.
@@ -2605,8 +2605,14 @@ abstract class AppLocalizations {
   /// No description provided for @trainSuggested.
   ///
   /// In en, this message translates to:
-  /// **'suggested'**
+  /// **'target'**
   String get trainSuggested;
+
+  /// No description provided for @trainRestAfterSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest after this set'**
+  String get trainRestAfterSet;
 
   /// No description provided for @trainTapToType.
   ///
@@ -2923,7 +2929,7 @@ abstract class AppLocalizations {
   /// No description provided for @trainSetToDoSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Set {number}, to do, suggested {today}. Tap to do it now.'**
+  /// **'Set {number}, to do, target {today}. Tap to do it now.'**
   String trainSetToDoSemantics(int number, String today);
 
   /// No description provided for @trainSetLabel.

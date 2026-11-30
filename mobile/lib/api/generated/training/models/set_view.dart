@@ -16,6 +16,7 @@ class SetView {
     this.loadEntered,
     this.notes,
     this.reps,
+    this.restSeconds,
     this.rpe,
     this.setNo,
     this.suggestion,
@@ -52,6 +53,9 @@ class SetView {
         : null,
     notes: json.containsKey("notes") ? json["notes"] as String : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
+    restSeconds: json.containsKey("restSeconds")
+        ? json["restSeconds"] as int
+        : null,
     rpe: json.containsKey("rpe") ? json["rpe"] as num? : null,
     setNo: json.containsKey("setNo") ? json["setNo"] as int : null,
     suggestion: json.containsKey("suggestion")
@@ -90,6 +94,8 @@ class SetView {
 
   final int? reps;
 
+  final int? restSeconds;
+
   final num? rpe;
 
   final int? setNo;
@@ -109,6 +115,7 @@ class SetView {
     "loadEntered",
     "notes",
     "reps",
+    "restSeconds",
     "rpe",
     "setNo",
     "suggestion",
@@ -131,6 +138,7 @@ class SetView {
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
     if (this.reps != null) "reps": this.reps,
+    if (this.restSeconds != null) "restSeconds": this.restSeconds,
     if (this.rpe != null) "rpe": this.rpe,
     if (this.setNo != null) "setNo": this.setNo,
     if (this.suggestion != null) "suggestion": this.suggestion?.toJson(),

@@ -1386,7 +1386,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String trainNowSuggested(String set) {
-    return 'Now · suggested $set';
+    return 'Now · target $set';
   }
 
   @override
@@ -1448,7 +1448,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainStartNextSet => 'Start the next set';
 
   @override
-  String get trainSuggested => 'suggested';
+  String get trainSuggested => 'target';
+
+  @override
+  String get trainRestAfterSet => 'Rest after this set';
 
   @override
   String get trainTapToType => 'Tap to type a number';
@@ -1677,7 +1680,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String trainSetToDoSemantics(int number, String today) {
-    return 'Set $number, to do, suggested $today. Tap to do it now.';
+    return 'Set $number, to do, target $today. Tap to do it now.';
   }
 
   @override

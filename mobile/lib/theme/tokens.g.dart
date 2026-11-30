@@ -51,6 +51,9 @@ abstract final class TokenColors {
   /// `text.muted`: #A3AFCC
   static const Color textMuted = Color(0xFFA3AFCC);
 
+  /// `text.target`: #C3A6FF
+  static const Color textTarget = Color(0xFFC3A6FF);
+
   /// `text.onGradient`: #061233
   static const Color textOnGradient = Color(0xFF061233);
 

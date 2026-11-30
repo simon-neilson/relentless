@@ -333,7 +333,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - equipment: machine, cable, barbell, dumbbell, Smith machine, bodyweight or other
   - primary and secondary muscles (FR-TRN-03)
   - a **weight rule** saying exactly how the weight you enter is counted (FR-TRN-22)
-  - the weight step for the up and down buttons (e.g. 2.5 kg, or the machine's stack step)
+  - the weight step for the up and down buttons (e.g. 2.5 kg, or the machine's stack step), used until a step is learned from your sets (FR-TRN-27)
   - a default rest time
   - notes
 - **FR-TRN-02** (Must) Managing the library.
@@ -370,9 +370,9 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 
 - **FR-TRN-04** (Must) A **block** is a set of session templates repeated for a number of weeks, e.g. Push, Pull, Legs, Upper and Lower/Core for 4 weeks. The number of sessions (1–7) and weeks (1–12) is up to you.
 - **FR-TRN-05** (Must) Each session template is an ordered list of exercises. Each exercise has:
-  - **1 to 6 sets**
+  - **1 to 6 sets**, used the first time you do the exercise; after that a session starts with as many as you did last time (FR-TRN-27)
   - a target rep range
-  - a rest time (defaulting to the exercise's)
+  - a rest time (defaulting to the exercise's), used for a set until you've recorded a rest after it (FR-TRN-27)
   - optionally, a superset link (done back to back with the next exercise) and a note
 - **FR-TRN-06** (Must) Building is quick.
   - Pick exercises from the library with search and filters (muscle group, equipment, in your blocks). The picker lists your exercises and the starter library together, grouped by primary muscle group.
@@ -406,22 +406,23 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-TRN-08** (Must) **One overview screen** is the main screen while training. It isn't zoomed in on a single set.
   - The current exercise shows all its sets together: completed, current and remaining. Each sits beside **last week's** same set (e.g. "98.2 × 7"), and completed sets show the volume difference.
   - The current set expands in place, with large − and + buttons for weight and reps.
-    - Weight moves by the exercise's step and reps by 1. Press and hold to repeat quickly.
+    - Weight moves by the step learned from your sets, or the exercise's step until one is learned (FR-TRN-27), and reps by 1. Press and hold to repeat quickly.
+    - Below them, the rest after this set, with − and + to change it by 15 s (FR-TRN-27).
     - Tapping a number opens a number pad.
   - Previous-set and next-set buttons move between sets, and you can tap any set to edit it.
   - A strip of exercise chips, each showing sets done (e.g. "Bench 2/4"), jumps between exercises.
   - The next exercise is previewed with last week's sets.
   - Completed sets fill with the brand gradient.
   - Complete set, the rest timer and voice logging sit in a dock at the bottom, within thumb reach.
-- **FR-TRN-09** (Must) Suggested weight. Each upcoming set is pre-filled with an estimate, shown in a lighter style until you touch it. The estimate comes from:
+- **FR-TRN-09** (Must) Suggested weight. Each upcoming set is pre-filled with an estimate, its **target**. Targets have their own colour (`text.target`, DESIGN.md) and the word "target", in the set rows, on the current set and in its steppers until you touch them, so a target is never mistaken for a logged set. The estimate comes from:
   - the same set last time and the reps you got
-  - the exercise's weight step and target rep range
+  - the weight step (learned, FR-TRN-27) and target rep range
   - your earlier sets today
 
   The method is in §5.6.
 - **FR-TRN-10** (Must) Rest timer.
-  - Ticking a set (reps recorded) starts the rest timer automatically, for that exercise's rest time.
-  - The countdown stays visible as a floating pill on every screen, with −15 s, +15 s and skip.
+  - Ticking a set (reps recorded) starts the rest timer automatically, for that set's rest (FR-TRN-27).
+  - The countdown stays visible as a floating pill on every screen, with −15 s, +15 s and skip. Changing it changes the rest saved with the set; skipping early doesn't.
   - **When it finishes:** a gradient pulse across the screen, a strong vibration and an optional sound.
   - With the phone locked or the app in the background, a notification shows the next set instead, with the same vibration.
   - Settings turn the vibration on or off for this phone and choose its pattern from a few presets (double, long, triple, heartbeat, build-up). Tapping a preset plays it.
@@ -451,6 +452,11 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Until the coach's estimate arrives, or with the AI off, a stand-in from the session's length holds the place (§5.6). The phone asks for the estimate when a session finishes and whenever the app opens, so sessions missed earlier catch up; changing a finished session's sets asks for it again.
   - That entry is a log entry like any other: it shows in the Log's day view, and can be edited, deleted, restored or undone there. Changing its date or time moves the whole session (sets and records too); deleting it deletes the session until the entry is restored or the delete undone. Changing a session's times in Train moves its entry.
 - **FR-TRN-15** (Must) A session works with no connection and syncs later.
+- **FR-TRN-27** (Must) **Defaults learned from each exercise's history.** The steppers, the number of sets and the rest come from what you've actually done on that exercise, in any block and in imported history, not from fixed numbers. You only type numbers by hand the first few times you do an exercise.
+  - **Weight step.** The − and + buttons, and suggested weights (FR-TRN-09), use the smallest jump between two different working-set weights that you've made at least `training.learnStepMinSeen` (2) times on the exercise, e.g. 7 kg on a machine whose stack moves by 7. A weight used only once (a typo) is ignored, and bigger jumps such as a deload never beat a small one you keep making. Until a step is learned, the exercise's own step is used. The number pad works any time.
+  - **Number of sets.** An exercise starts with as many sets as it had the last time you did it, warm-ups and drop sets included, up to 12. The template's number is used only for an exercise you've never done. Adding or removing sets today carries into next time; the template doesn't change.
+  - **Rest per set.** Every set has its own rest: the rest after it. It's shown on the current set with − and + (15 s), and the rest timer runs for it. It starts as the rest after that same set the last time one was recorded for the exercise, else the rest after the nearest set before it, else the exercise's rest in the template. Changing the timer while it runs (−15 s, +15 s, +30 s) changes the set's rest; skipping early keeps the length you set. Imported sessions have no rests, so they leave the rest to the exercise.
+  - The method is in §5.6.
 
 #### Looking back at sessions
 
@@ -846,12 +852,16 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 - **Muscle attribution.** A set's volume counts fully towards each of its exercise's primary muscles, and at `training.secondaryMuscleWeight` (0.5) towards each secondary muscle. Groups add up their muscles.
 - **Suggested weight for the next set** uses `training.progression`, default `doubleProgression`:
   1. For the first working set, take the same set in the last occurrence, with its load L and reps r, and the target rep range [min, max].
-  2. If r ≥ max, suggest L + step. If r < min by `training.dropRepsThreshold` (2) or more, suggest L − step. Otherwise, suggest L.
+  2. If r ≥ max, suggest L + step. If r < min by `training.dropRepsThreshold` (2) or more, suggest L − step. Otherwise, suggest L. The step is the learned one (below), or the exercise's until one is learned.
   3. Every later set starts at the weight of the previous working set today, so the weight never changes between sets unless you change it. Its reps come from the same set last time if that was at this weight, otherwise the reps just done.
   4. Only if `training.fatigueRepDrop` is above 0 (off by default): when the previous set came in at least that many reps below its suggestion, the next set is one step lighter.
   4. With no history, use the template's starting load if there is one; otherwise leave it blank.
 
   The method and its parameters are settings. The Training context can describe other rules, which Claude turns into a proposed settings change for you to approve. New methods are added as strategies (FR-ENG-05).
+- **Learned defaults** (FR-TRN-27), from every finished session before this one that did the exercise, in any block, oldest first:
+  1. **Step.** List the working sets' entered loads in order, across sessions. Drop any load used fewer than `training.learnStepMinSeen` (2) times. Each change between consecutive loads is a jump. The step is the smallest jump made at least `training.learnStepMinSeen` times; with none, there is no learned step and the exercise's step is used.
+  2. **Sets.** The number of sets in the latest occurrence, all kinds, up to 12. With none, the template's.
+  3. **Rest after set n.** The newest occurrence that recorded a rest after set n; else the same for the highest set number below n; else the session's planned rest for the exercise. A done set shows the rest recorded with it.
 - **Stalls.** For each exercise, count the consecutive weeks without improvement in best estimated one-rep max or in volume. How many weeks counts as a stall is set in the Training context.
 - **Program cursor.** The next session is the template after the last completed one in the active block. A block is complete when every week's sessions are done, or when you end it.
 - **Session calories** (FR-TRN-14): the larger of the overlapping watch session's active kcal and the coach's estimate.
@@ -1236,7 +1246,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `session_template` | id, block_id, ord, name |
 | `template_exercise` | id, session_template_id, ord, exercise_id, sets (1–6), rep_min, rep_max, rest_s, start_load, superset_group, notes |
 | `workout_session` | id, user_id, block_id, week_no, session_template_id, started_at, ended_at, occurred_on, volume, previous_volume, active_kcal, kcal_source, watch_kcal, coach_kcal, coach_kcal_basis, coach_kcal_signature, coach_kcal_context, coach_kcal_bodyweight, coach_kcal_volume, coach_kcal_from, kcal_stale, notes |
-| `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load_entered, load_counted, bodyweight_used, weight_rule, reps, rpe, suggested_load, completed_at, rest_s_actual |
+| `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load_entered, load_counted, bodyweight_used, weight_rule, reps, rpe, suggested_load, completed_at, rest_s_actual (the rest after the set, as its timer was left: FR-TRN-27) |
 | `personal_record` | user_id, exercise_id, kind, value, set_entry_id, achieved_at |
 | `draft`, `draft_item` | id, user_id, origin (backfill / import / photo), status, payload (jsonb) |
 | `import_job` | id, user_id, file_ref, kind, mapping (jsonb), status, idempotency_key |
@@ -1693,6 +1703,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.e1rmMaxReps` | 12 | Highest rep count used for estimated one-rep max |
 | `training.progression` | `doubleProgression` | Method for suggested next-set weights (§5.6) |
 | `training.dropRepsThreshold` | 2 | Reps below the target range that lower the next suggestion by one step |
+| `training.learnStepMinSeen` | 2 | Times a weight jump must have been made on an exercise before the steppers use it (FR-TRN-27) |
 | `training.fatigueRepDrop` | 0 | Reps below today's suggestion that lower the next set by one step (0 is off) |
 | `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |

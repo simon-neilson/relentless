@@ -727,7 +727,7 @@
     }
   },
   "trainNow": "Now",
-  "trainNowSuggested": "Now · suggested {set}",
+  "trainNowSuggested": "Now · target {set}",
   "@trainNowSuggested": {
     "placeholders": {
       "set": {
@@ -767,7 +767,8 @@
   "trainSessionComplete": "Session complete",
   "trainShare": "Share",
   "trainStartNextSet": "Start the next set",
-  "trainSuggested": "suggested",
+  "trainSuggested": "target",
+  "trainRestAfterSet": "Rest after this set",
   "trainTapToType": "Tap to type a number",
   "trainUseNumber": "Use",
   "trainVolumeToBeat": "Volume to beat",
@@ -1113,7 +1114,7 @@
       }
     }
   },
-  "trainSetToDoSemantics": "Set {number}, to do, suggested {today}. Tap to do it now.",
+  "trainSetToDoSemantics": "Set {number}, to do, target {today}. Tap to do it now.",
   "@trainSetToDoSemantics": {
     "placeholders": {
       "number": {
