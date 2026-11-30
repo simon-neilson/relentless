@@ -233,10 +233,10 @@ settings:
 
   - key: training.fatigueRepDrop
     type: integer
-    default: 2
+    default: 0
     min: 0
     max: 10
-    description: Reps below today's suggestion that lower the next set by one step
+    description: Reps below today's suggestion that lower the next set by one step (0 is off)
 
   - key: training.secondaryMuscleWeight
     type: decimal

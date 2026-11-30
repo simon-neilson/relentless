@@ -805,9 +805,10 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 - **Personal records.** For each exercise: heaviest load, best estimated one-rep max, most reps at a given load, and highest exercise volume in a session. Also the highest session volume for each session template.
 - **Muscle attribution.** A set's volume counts fully towards each of its exercise's primary muscles, and at `training.secondaryMuscleWeight` (0.5) towards each secondary muscle. Groups add up their muscles.
 - **Suggested weight for the next set** uses `training.progression`, default `doubleProgression`:
-  1. Take the same set in the last occurrence, with its load L and reps r, and the target rep range [min, max].
+  1. For the first working set, take the same set in the last occurrence, with its load L and reps r, and the target rep range [min, max].
   2. If r ≥ max, suggest L + step. If r < min by `training.dropRepsThreshold` (2) or more, suggest L − step. Otherwise, suggest L.
-  3. Within today's session: if the previous set came in at least `training.fatigueRepDrop` (2) reps below its suggestion, lower the next set by one step.
+  3. Every later set starts at the weight of the previous working set today, so the weight never changes between sets unless you change it. Its reps come from the same set last time if that was at this weight, otherwise the reps just done.
+  4. Only if `training.fatigueRepDrop` is above 0 (off by default): when the previous set came in at least that many reps below its suggestion, the next set is one step lighter.
   4. With no history, use the template's starting load if there is one; otherwise leave it blank.
 
   The method and its parameters are settings. The Training context can describe other rules, which Claude turns into a proposed settings change for you to approve. New methods are added as strategies (FR-ENG-05).
@@ -1642,7 +1643,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.e1rmMaxReps` | 12 | Highest rep count used for estimated one-rep max |
 | `training.progression` | `doubleProgression` | Method for suggested next-set weights (§5.6) |
 | `training.dropRepsThreshold` | 2 | Reps below the target range that lower the next suggestion by one step |
-| `training.fatigueRepDrop` | 2 | Reps below today's suggestion that lower the next set by one step |
+| `training.fatigueRepDrop` | 0 | Reps below today's suggestion that lower the next set by one step (0 is off) |
 | `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
