@@ -412,6 +412,79 @@ abstract class AppLocalizations {
   /// **'That file isn\'t a Relentless data set.'**
   String get dataSetNotAFile;
 
+  /// No description provided for @trainingHistoryLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load training history'**
+  String get trainingHistoryLoad;
+
+  /// No description provided for @trainingHistoryLoadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Past blocks, sessions and sets from a file. It shows what the file adds before anything is written.'**
+  String get trainingHistoryLoadBody;
+
+  /// No description provided for @trainingHistoryCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Load this training history?'**
+  String get trainingHistoryCheckTitle;
+
+  /// No description provided for @trainingHistoryCheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks: {blocks}, sessions: {sessions}, sets: {sets}.\nExercises: {have} you have, {library} from the starter library, {fresh} new to review.'**
+  String trainingHistoryCheckBody(
+    int blocks,
+    int sessions,
+    int sets,
+    int have,
+    int library,
+    int fresh,
+  );
+
+  /// No description provided for @trainingHistoryAlreadyThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks you already have, left out: {count}.'**
+  String trainingHistoryAlreadyThere(int count);
+
+  /// No description provided for @trainingHistoryLengthen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions already in Train given the file\'s session length: {count}.'**
+  String trainingHistoryLengthen(int count);
+
+  /// No description provided for @trainingHistoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get trainingHistoryConfirm;
+
+  /// No description provided for @trainingHistoryNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing new in this file.'**
+  String get trainingHistoryNothing;
+
+  /// No description provided for @trainingHistoryLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Training history loaded: {sessions} sessions. The coach is estimating their burns.'**
+  String trainingHistoryLoaded(int sessions);
+
+  /// No description provided for @trainingHistoryBurnsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach estimated the burns of {count} sessions.'**
+  String trainingHistoryBurnsDone(int count);
+
+  /// No description provided for @trainingHistoryNotAFile.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a training history.'**
+  String get trainingHistoryNotAFile;
+
   /// No description provided for @profileSetupTitle.
   ///
   /// In en, this message translates to:
