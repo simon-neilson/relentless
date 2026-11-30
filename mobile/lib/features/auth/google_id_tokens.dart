@@ -16,6 +16,10 @@ abstract interface class GoogleIdTokens {
   /// it. Throws [GoogleSignInFailure].
   Future<String> idToken();
 
+  /// A fresh ID token for the account the user picked before, without asking,
+  /// or null if that isn't possible without the account picker.
+  Future<String?> silentIdToken();
+
   /// Forgets the chosen account, so the next sign-in asks again.
   Future<void> forget();
 }
@@ -71,6 +75,19 @@ class PluginGoogleIdTokens implements GoogleIdTokens {
           GoogleSignInFailure.notConfigured,
         _ => GoogleSignInFailure.failed,
       };
+    }
+  }
+
+  @override
+  Future<String?> silentIdToken() async {
+    if (!available) return null;
+    try {
+      await _initialize();
+      final account = await GoogleSignIn.instance
+          .attemptLightweightAuthentication();
+      return account?.authentication.idToken;
+    } on Object {
+      return null;
     }
   }
 

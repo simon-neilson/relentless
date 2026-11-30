@@ -93,7 +93,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
 ### 4.1 Accounts and onboarding
 
 - **FR-ACC-01** (Must) Sign-in is with Google only: the app gets a Google ID token from Android's Credential Manager and the API verifies it. Registration needs an invite code. An account made before Google sign-in keeps all its data and is linked to a Google account once, while signed in or at its first Google sign-in with the same verified email; linking ends its password (ADR 0003).
-- **FR-ACC-02** (Must) Sign-in issues a short-lived access token and a rotating refresh token. Sign-out revokes them.
+- **FR-ACC-02** (Must) Sign-in issues a short-lived access token and a rotating refresh token. Sign-out revokes them. Signing in is a one-time thing: a session lasts a year since the phone last renewed it, the app and its background sync share it, and if it ever ends the app signs back in with the same Google account without asking. The app lock (FR-ACC-07) is what guards an open phone.
 - **FR-ACC-03** (Must) First-run consent covers four things:
   - acceptance of the terms (versioned)
   - acknowledgement of the privacy notice (versioned)
@@ -1298,7 +1298,7 @@ The budget setup has no always-on scheduler.
 - **Authentication:**
   - Sign in with Google: ID tokens checked for Google's signature, issuer, our client ID and expiry
   - Argon2id hashing for the passwords of accounts not yet linked to Google
-  - 15-minute JWTs, with rotating refresh tokens that detect reuse
+  - 15-minute JWTs, with rotating refresh tokens that detect reuse (a retry within 2 minutes of a swap, while the session is live, is not reuse)
   - rate-limited login
   - invite-only registration
 - **Least privilege:**

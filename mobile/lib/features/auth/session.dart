@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/device_timezone.dart';
 import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
@@ -36,6 +37,8 @@ class SessionController extends Notifier<SessionStatus> {
     state = usable ? SessionStatus.signedIn : SessionStatus.signedOut;
     if (usable) {
       ref.read(googleLinkNeededProvider.notifier).refresh().ignore();
+    } else {
+      _signInSilently().ignore();
     }
   }
 
@@ -100,8 +103,35 @@ class SessionController extends Notifier<SessionStatus> {
   /// phone is left to clear.
   Future<void> accountDeleted() => _end();
 
-  /// The server refused the refresh token, so the session is over.
-  void ended() => _end().ignore();
+  /// The server refused the refresh token, so the session is over. Google
+  /// usually signs the user straight back in, without asking.
+  void ended() =>
+      _end(forgetGoogle: false).then((_) => _signInSilently()).ignore();
+
+  /// Signs in with the Google account used before, if Google can vouch for it
+  /// without showing anything. Whether it worked; it never throws.
+  Future<bool> _signInSilently() async {
+    final google = ref.read(googleIdTokensProvider);
+    if (!google.available) return false;
+    try {
+      final idToken = await google.silentIdToken();
+      if (idToken == null) return false;
+      final String timezone;
+      try {
+        timezone = await ref.read(deviceTimezoneProvider.future);
+      } on Object {
+        return false;
+      }
+      final response = await _api.auth.postAuthGoogle(
+        body: GoogleSignInRequest(idToken: idToken, timezone: timezone),
+      );
+      if (state == SessionStatus.signedIn) return true;
+      await _begin(response);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   Future<TokenResponse> _call(Future<TokenResponse> Function() request) async {
     try {
@@ -125,14 +155,16 @@ class SessionController extends Notifier<SessionStatus> {
     state = SessionStatus.signedIn;
   }
 
-  Future<void> _end() async {
+  Future<void> _end({bool forgetGoogle = true}) async {
     await _tokens.clear();
     await ref.read(sectionDraftStoreProvider).clearAll();
     await ref.read(consentsCompleteProvider.notifier).forget();
     await ref.read(profileSetupDoneProvider.notifier).forget();
     ref.read(appLockProvider.notifier).release();
     ref.read(googleLinkNeededProvider.notifier).forget();
-    await ref.read(googleIdTokensProvider).forget();
+    // Signing out on purpose forgets the Google account too, so the next
+    // sign-in asks which one. A session the server ended doesn't.
+    if (forgetGoogle) await ref.read(googleIdTokensProvider).forget();
     state = SessionStatus.signedOut;
   }
 }

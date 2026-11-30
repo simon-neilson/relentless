@@ -12,6 +12,9 @@ class FakeGoogleIdTokens implements GoogleIdTokens {
   String token = goodToken;
   GoogleSignInFailure? failure;
   int asked = 0;
+
+  /// What a silent sign-in hands back: nothing, until a test says so.
+  String? silentToken;
   int forgotten = 0;
 
   @override
@@ -20,6 +23,9 @@ class FakeGoogleIdTokens implements GoogleIdTokens {
     if (failure case final failure?) throw failure;
     return token;
   }
+
+  @override
+  Future<String?> silentIdToken() async => silentToken;
 
   @override
   Future<void> forget() async => forgotten++;

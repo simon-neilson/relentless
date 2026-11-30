@@ -35,6 +35,11 @@ class LogHygieneIntegrationTest extends IntegrationTest {
                 Map.of("decisions", List.of(Map.of("kind", "HEALTH_DATA", "action", "GRANT", "version", 1))));
         api.post("/api/v1/me/export", user.accessToken(), null);
         api.refresh(user.refreshToken());
+        // Past the grace for retries, so the second use counts as reuse.
+        ownerJdbc()
+                .update(
+                        "update app.refresh_token set revoked_at = now() - interval '3 minutes' where user_id = ?",
+                        user.id());
         api.refresh(user.refreshToken());
 
         assertThat(output.getAll())
