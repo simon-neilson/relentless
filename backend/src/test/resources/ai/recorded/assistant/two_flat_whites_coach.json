@@ -1,0 +1,50 @@
+{
+  "id": "msg_two_flat_whites_coach",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_c1",
+      "name": "log_food",
+      "input": {
+        "phrase": "two flat whites",
+        "mealTemplateId": null,
+        "cacheId": null,
+        "items": [
+          {
+            "date": null,
+            "time": null,
+            "description": "2 flat whites",
+            "mealSlot": "drink",
+            "quantity": 2,
+            "unit": "cup",
+            "kcal": 240,
+            "proteinG": 14,
+            "carbsG": 20,
+            "fatG": 12,
+            "sugarG": 20,
+            "fibreG": 0,
+            "alcoholStd": null,
+            "confidence": 0.8,
+            "assumptions": [
+              "Regular size"
+            ],
+            "foodItemId": null,
+            "food": "flat white",
+            "numbersFrom": "coach"
+          }
+        ]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 900,
+    "output_tokens": 120,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 2400
+  }
+}

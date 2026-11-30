@@ -1,0 +1,48 @@
+{
+  "id": "msg_only_one",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_u1",
+      "name": "update_entries",
+      "input": {
+        "changes": [
+          {
+            "id": "{{id}}",
+            "date": null,
+            "time": null,
+            "description": null,
+            "food": null,
+            "mealSlot": null,
+            "quantity": 1,
+            "unit": null,
+            "kcal": null,
+            "proteinG": null,
+            "carbsG": null,
+            "fatG": null,
+            "sugarG": null,
+            "fibreG": null,
+            "alcoholStd": null,
+            "durationMin": null,
+            "steps": null,
+            "activeKcal": null,
+            "value": null,
+            "value2": null,
+            "valueUnit": null
+          }
+        ]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 900,
+    "output_tokens": 80,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 2400
+  }
+}

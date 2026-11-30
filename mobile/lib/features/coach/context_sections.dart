@@ -49,6 +49,7 @@ const coachTasks = [
 String taskLabel(AppLocalizations l10n, String task) => switch (task) {
   'assistant' => l10n.coachTaskAssistant,
   'photo' => l10n.coachTaskPhoto,
+  'nutritionist' => l10n.coachTaskNutritionist,
   'backfill' => l10n.coachTaskBackfill,
   'import_map' => l10n.coachTaskImportMap,
   'interview' => l10n.coachTaskInterview,

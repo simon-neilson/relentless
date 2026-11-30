@@ -68,6 +68,14 @@
         <Bug pattern="POTENTIAL_XML_INJECTION"/>
     </Match>
     <!--
+      The same for the nutritionist: the message is plain text, and the person's context, words,
+      log and food names inside it are escaped (Nutritionist.escape) so they can't close its tags.
+    -->
+    <Match>
+        <Class name="app.relentless.nutrition.Nutritionist"/>
+        <Bug pattern="POTENTIAL_XML_INJECTION"/>
+    </Match>
+    <!--
       The same for imports: the messages to Claude are plain text, and the imported rows and notes
       inside them are escaped (ImportService.escape) so they can't close the tags that mark them as
       data (SPEC §6.7).

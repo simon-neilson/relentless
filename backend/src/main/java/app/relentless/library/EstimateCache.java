@@ -33,7 +33,7 @@ public class EstimateCache {
     /** The confirmed estimate for exactly this phrase, if there is one. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Optional<LibraryApi.CacheMatch> exact(UUID userId, String phrase) {
-        return cache.findByUserIdAndPhraseNormalised(userId, Library.normalise(phrase))
+        return cache.findByUserIdAndPhraseNormalisedAndModelIsNotNull(userId, Library.normalise(phrase))
                 .map(this::match);
     }
 
@@ -44,13 +44,19 @@ public class EstimateCache {
         if (fragment.length() < 2) {
             return List.of();
         }
-        return cache.findTop20ByUserIdAndPhraseNormalisedContainingOrderByHitsDesc(userId, fragment).stream()
+        return cache
+                .findTop20ByUserIdAndPhraseNormalisedContainingAndModelIsNotNullOrderByHitsDesc(userId, fragment)
+                .stream()
                 .limit(5)
                 .map(this::match)
                 .toList();
     }
 
-    /** Keeps what was logged for a phrase, replacing an earlier estimate for it. Dates aren't kept. */
+    /**
+     * Keeps what was logged for a phrase, replacing an earlier estimate for it. Dates aren't kept.
+     * {@code model} says where the numbers came from (the nutritionist's model, or label or
+     * person); only estimates with one are reused, so those made before the nutritionist aren't.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void confirm(UUID userId, String phrase, List<EntryInput> items, String model) {
         String key = Library.normalise(phrase);

@@ -17,7 +17,9 @@ import app.relentless.ai.AgentEvent;
 import app.relentless.ai.AiTool;
 import app.relentless.ai.ToolCall;
 import app.relentless.ai.ToolResult;
+import app.relentless.ai.TurnWords;
 import app.relentless.coach.proposals.ProposalService;
+import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.context.ContextApi;
 import app.relentless.context.ContextService;
@@ -27,6 +29,7 @@ import app.relentless.history.ConflictMode;
 import app.relentless.history.HistoryApi;
 import app.relentless.library.EstimateCache;
 import app.relentless.library.FoodBasis;
+import app.relentless.library.FoodEstimates;
 import app.relentless.library.LibraryApi;
 import app.relentless.library.LibraryService;
 import app.relentless.logging.ChangeMeta;
@@ -42,6 +45,7 @@ import app.relentless.logging.OverrideMode;
 import app.relentless.logging.OverrideService;
 import app.relentless.logging.OverridesApi;
 import app.relentless.logging.Provenance;
+import app.relentless.nutrition.Nutritionist;
 import app.relentless.settings.SettingsService;
 import app.relentless.sync.DeviceSummaryService;
 import java.math.BigDecimal;
@@ -54,12 +58,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -98,6 +104,11 @@ class AssistantTools {
     private final ContextService context;
     private final ProposalService proposals;
     private final DeviceSummaryService device;
+    private final FoodEstimates foodEstimates;
+    private final Nutritionist nutritionist;
+    private final TurnWords turnWords;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final TransactionTemplate transactions;
     private final JsonMapper json;
 
     AssistantTools(
@@ -112,6 +123,11 @@ class AssistantTools {
             ContextService context,
             ProposalService proposals,
             DeviceSummaryService device,
+            FoodEstimates foodEstimates,
+            Nutritionist nutritionist,
+            TurnWords turnWords,
+            RowLevelSecurity rowLevelSecurity,
+            TransactionTemplate transactions,
             JsonMapper json) {
         this.entries = entries;
         this.days = days;
@@ -124,6 +140,11 @@ class AssistantTools {
         this.context = context;
         this.proposals = proposals;
         this.device = device;
+        this.foodEstimates = foodEstimates;
+        this.nutritionist = nutritionist;
+        this.turnWords = turnWords;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.transactions = transactions;
         this.json = json;
     }
 
@@ -133,12 +154,27 @@ class AssistantTools {
             String description,
             Map<String, Object> inputSchema,
             Set<String> tasks,
-            Function<ToolCall, ToolResult> runner)
+            Function<ToolCall, ToolResult> runner,
+            java.util.function.UnaryOperator<ToolCall> preparer)
             implements AiTool {
+
+        Tool(
+                String name,
+                String description,
+                Map<String, Object> inputSchema,
+                Set<String> tasks,
+                Function<ToolCall, ToolResult> runner) {
+            this(name, description, inputSchema, tasks, runner, call -> call);
+        }
 
         @Override
         public ToolResult run(ToolCall call) {
             return runner.apply(call);
+        }
+
+        @Override
+        public ToolCall prepare(ToolCall call) {
+            return preparer.apply(call);
         }
     }
 
@@ -211,9 +247,11 @@ class AssistantTools {
     AiTool searchFoodLibraryTool() {
         return new Tool(
                 "search_food_library",
-                "Look up the person's own foods, meal templates and estimates they confirmed before. Use it"
-                        + " before estimating any food: when it matches, log with its foodItemId, mealTemplateId or"
-                        + " cacheId instead of estimating again.",
+                "Look up the person's own foods, meal templates, estimates they confirmed before and foods the"
+                        + " nutritionist has estimated (knownFoods). Use it before logging any food: when a food,"
+                        + " meal or confirmed estimate matches, log with its foodItemId, mealTemplateId or cacheId."
+                        + " When a known food matches, log the item with that exact food name and the amount: the"
+                        + " app scales its estimate to any amount.",
                 object(
                         properties(prop("query", string("Words to look for, such as \"flat white\""))),
                         List.of("query")),
@@ -241,6 +279,19 @@ class AssistantTools {
                         n.put("name", m.name());
                         n.put("kcal", m.kcal());
                         n.put("items", m.items().size());
+                    }
+                    ArrayNode known = out.putArray("knownFoods");
+                    BigDecimal perDrink = nutritionist.gramsPerDrink(call.userId());
+                    for (FoodEstimates.Known k : foodEstimates.search(
+                            call.userId(),
+                            query,
+                            p -> app.relentless.nutrition.FoodEnergy.kcal(
+                                    p.proteinG(), p.carbsG(), p.fatG(), p.fibreG(), p.alcoholStd(), perDrink))) {
+                        ObjectNode n = known.addObject();
+                        n.put("food", k.food());
+                        n.put("per", k.basis());
+                        n.put("kcalPerUnit", k.kcalPerUnit());
+                        n.put("description", k.description());
                     }
                     ArrayNode cached = out.putArray("confirmedEstimates");
                     for (LibraryApi.CacheMatch c : cache.search(call.userId(), query)) {
@@ -320,33 +371,51 @@ class AssistantTools {
 
     // --- Logging ---
 
+    /** Where an item's numbers came from, when not from the nutritionist (FR-FOOD-01). */
+    private static final List<String> NUMBERS_FROM = List.of("label", "person", "coach");
+
     @Bean
     AiTool logFoodTool() {
         Map<String, Object> item = object(
                 properties(
                         prop("date", nullableString("YYYY-MM-DD; null for the current log day")),
                         prop("time", nullableString("Local time HH:MM, if known")),
+                        prop(
+                                "food",
+                                string("The food itself without the amount, the same words each time, such as"
+                                        + " \"flat white, full-cream milk\" or a knownFoods name")),
                         prop("description", string("What it is and how much, as the person would say it")),
                         prop("mealSlot", nullableOneOf("Meal; null to infer from the time", SLOTS)),
                         prop("quantity", nullableNumber("How much: grams, millilitres or a count")),
-                        prop("unit", nullableString("Unit of quantity, such as g, ml, piece")),
-                        prop("kcal", nullableNumber("Energy for the amount eaten; null when foodItemId is set")),
-                        prop("proteinG", nullableNumber("Protein, g")),
-                        prop("carbsG", nullableNumber("Carbohydrate, g")),
-                        prop("fatG", nullableNumber("Fat, g")),
-                        prop("sugarG", nullableNumber("Sugar, g")),
-                        prop("fibreG", nullableNumber("Fibre, g")),
-                        prop("alcoholStd", nullableNumber("Alcohol, standard drinks")),
-                        prop("confidence", nullableNumber("0 to 1, how sure the estimate is")),
-                        prop("assumptions", array("What you assumed", string("An assumption"))),
+                        prop("unit", nullableString("Unit of quantity, such as g, ml, cup, piece")),
+                        prop(
+                                "numbersFrom",
+                                nullableOneOf(
+                                        "Only when you give the numbers: label (read from a nutrition label),"
+                                                + " person (they said them) or coach (only when told the"
+                                                + " nutritionist is off). Null for the nutritionist to estimate",
+                                        NUMBERS_FROM)),
+                        prop("kcal", nullableNumber("Energy for the amount eaten, only with numbersFrom")),
+                        prop("proteinG", nullableNumber("Protein, g, only with numbersFrom")),
+                        prop("carbsG", nullableNumber("Carbohydrate, g, only with numbersFrom")),
+                        prop("fatG", nullableNumber("Fat, g, only with numbersFrom")),
+                        prop("sugarG", nullableNumber("Sugar, g, only with numbersFrom")),
+                        prop("fibreG", nullableNumber("Fibre, g, only with numbersFrom")),
+                        prop("alcoholStd", nullableNumber("Alcohol, standard drinks, only with numbersFrom")),
+                        prop("confidence", nullableNumber("0 to 1, how sure you are of the food and amount")),
+                        prop(
+                                "assumptions",
+                                array("What you assumed about the food or amount", string("An assumption"))),
                         prop("foodItemId", nullableString("A library food to scale instead of estimating"))),
                 List.of(
                         "date",
                         "time",
+                        "food",
                         "description",
                         "mealSlot",
                         "quantity",
                         "unit",
+                        "numbersFrom",
                         "kcal",
                         "proteinG",
                         "carbsG",
@@ -359,8 +428,10 @@ class AssistantTools {
                         "foodItemId"));
         return new Tool(
                 "log_food",
-                "Log food and drink. Give each item's numbers for the amount actually eaten, or a foodItemId with a"
-                        + " quantity and the app scales it. To log a meal template, pass mealTemplateId; to repeat an"
+                "Log food and drink. Give each item's food and amount; the nutritionist estimates its nutrition, or"
+                        + " the app scales an estimate it already has for that food. Give numbers yourself only when"
+                        + " they're on a label or the person said them (numbersFrom). For a library food, pass its"
+                        + " foodItemId with a quantity. To log a meal template, pass mealTemplateId; to repeat an"
                         + " estimate the person confirmed before, pass cacheId; items may then be empty. phrase is"
                         + " what the person said, so the estimate can be reused next time.",
                 object(
@@ -371,7 +442,119 @@ class AssistantTools {
                                 prop("cacheId", nullableString("A confirmed estimate to log again"))),
                         List.of("phrase", "items", "mealTemplateId", "cacheId")),
                 LOGGERS,
-                this::logFood);
+                this::logFood,
+                this::prepareFood);
+    }
+
+    /** Whether an item's numbers are to come from the nutritionist or a kept estimate. */
+    private static boolean needsEstimate(JsonNode item) {
+        String from = Inputs.text(item, "numbersFrom");
+        return Inputs.id(item, "foodItemId") == null && !"label".equals(from) && !"person".equals(from);
+    }
+
+    /** The key a food's estimate is kept under: its food name, or its description without one. */
+    private static String foodOf(JsonNode item) {
+        String food = Inputs.text(item, "food");
+        return food == null || food.isBlank() ? Inputs.text(item, "description") : food;
+    }
+
+    /**
+     * Before log_food runs, outside its transaction: each item that needs numbers gets them from a
+     * kept estimate for its food, scaled to the amount, or else from the nutritionist, which is
+     * asked once for all of them (FR-FOOD-01, FR-FOOD-09).
+     */
+    private ToolCall prepareFood(ToolCall call) {
+        JsonNode in = call.input();
+        if (Inputs.id(in, "mealTemplateId") != null || Inputs.id(in, "cacheId") != null) {
+            return call;
+        }
+        List<JsonNode> items = Inputs.items(in, "items", 30);
+        ObjectNode prepared = json.createObjectNode();
+        boolean on = bound(call.userId(), () -> nutritionist.isOn(call.userId()));
+        prepared.put("on", on);
+        ArrayNode slots = prepared.putArray("items");
+        List<Integer> asked = new ArrayList<>();
+        List<Nutritionist.Item> asking = new ArrayList<>();
+        LocalDate day = call.day();
+        // A kept estimate is used only for a food the person's words mention. One they don't (such as
+        // a coffee from an earlier message, or "same again") goes to the nutritionist, which can tell
+        // a repeat added by mistake from a second helping.
+        boolean photo = "photo".equals(call.task());
+        String said = photo || call.conversationId() == null
+                ? ""
+                : turnWords.saidThisTurn(call.userId(), call.conversationId());
+        for (int i = 0; i < items.size(); i++) {
+            JsonNode item = items.get(i);
+            slots.addNull();
+            if (!on || !needsEstimate(item)) {
+                continue;
+            }
+            Optional<FoodEstimates.Match> kept = bound(
+                    call.userId(),
+                    () -> foodEstimates.find(
+                            call.userId(), foodOf(item), Inputs.number(item, "quantity"), Inputs.text(item, "unit")));
+            if (kept.isPresent() && (photo || FoodEstimates.mentions(said, foodOf(item)))) {
+                FoodEstimates.Match m = kept.get();
+                BigDecimal perDrink = bound(call.userId(), () -> nutritionist.gramsPerDrink(call.userId()));
+                ObjectNode slot = estimateNode(
+                        m.nutrients(), Nutritionist.kcal(m.nutrients(), perDrink), m.confidence(), m.assumptions());
+                slot.put("source", "kept");
+                slot.put("keptId", m.id().toString());
+                slots.set(i, slot);
+                continue;
+            }
+            if (asking.isEmpty()) {
+                day = or(Inputs.date(item, "date"), call.day());
+            }
+            asked.add(i);
+            asking.add(new Nutritionist.Item(
+                    foodOf(item),
+                    Inputs.requiredText(item, "description"),
+                    Inputs.number(item, "quantity"),
+                    Inputs.text(item, "unit"),
+                    Inputs.text(item, "mealSlot"),
+                    Inputs.strings(item, "assumptions")));
+        }
+        if (!asking.isEmpty()) {
+            Nutritionist.Result result = nutritionist.estimate(
+                    call.userId(), call.conversationId(), day, asking, !"photo".equals(call.task()), null);
+            for (int k = 0; k < asked.size(); k++) {
+                Nutritionist.Estimate e = result.estimates().get(k);
+                ObjectNode slot = estimateNode(e.nutrients(), e.kcal(), e.confidence(), e.assumptions());
+                slot.put("source", "nutritionist");
+                slot.put("model", result.model());
+                slot.put("alreadyLogged", e.alreadyLogged());
+                slots.set(asked.get(k), slot);
+            }
+        }
+        return call.withPrepared(prepared);
+    }
+
+    private ObjectNode estimateNode(
+            FoodEstimates.Nutrients n, BigDecimal kcal, BigDecimal confidence, List<String> assumptions) {
+        ObjectNode slot = json.createObjectNode();
+        slot.put("kcal", kcal);
+        slot.put("proteinG", n.proteinG());
+        slot.put("carbsG", n.carbsG());
+        slot.put("fatG", n.fatG());
+        slot.put("sugarG", n.sugarG());
+        slot.put("fibreG", n.fibreG());
+        slot.put("alcoholStd", n.alcoholStd());
+        if (confidence != null) {
+            slot.put("confidence", confidence);
+        }
+        slot.set("assumptions", json.valueToTree(assumptions == null ? List.of() : assumptions));
+        return slot;
+    }
+
+    private static FoodEstimates.Nutrients nutrients(JsonNode n) {
+        return new FoodEstimates.Nutrients(
+                Inputs.number(n, "proteinG"),
+                Inputs.number(n, "carbsG"),
+                Inputs.number(n, "fatG"),
+                Inputs.number(n, "sugarG"),
+                Inputs.number(n, "fibreG"),
+                Inputs.number(n, "alcoholStd"));
     }
 
     private ToolResult logFood(ToolCall call) {
@@ -380,8 +563,9 @@ class AssistantTools {
         UUID cacheId = Inputs.id(in, "cacheId");
         LocalDate defaultDay = call.day();
         List<EntryInput> inputs = new ArrayList<>();
+        List<String> leftOut = new ArrayList<>();
         int reused = 0;
-        boolean estimated = false;
+        String estimatedBy = null;
         if (mealId != null) {
             JsonNode first = in.path("items").path(0);
             LocalDate day = or(first.isObject() ? Inputs.date(first, "date") : null, defaultDay);
@@ -412,7 +596,14 @@ class AssistantTools {
             cache.hit(call.userId(), cacheId);
             reused++;
         } else {
-            for (JsonNode item : Inputs.items(in, "items", 30)) {
+            List<JsonNode> items = Inputs.items(in, "items", 30);
+            JsonNode prepared = call.prepared();
+            boolean on = prepared == null
+                    ? nutritionist.isOn(call.userId())
+                    : prepared.path("on").asBoolean(true);
+            BigDecimal perDrink = nutritionist.gramsPerDrink(call.userId());
+            for (int index = 0; index < items.size(); index++) {
+                JsonNode item = items.get(index);
                 LocalDate day = or(Inputs.date(item, "date"), defaultDay);
                 MealSlot slot = Inputs.enumValue(item, "mealSlot", MealSlot.class);
                 UUID foodItemId = Inputs.id(item, "foodItemId");
@@ -428,43 +619,152 @@ class AssistantTools {
                     reused++;
                     continue;
                 }
-                BigDecimal kcal = Inputs.number(item, "kcal");
-                if (kcal == null) {
-                    throw Problems.badRequest("Each item needs kcal, or a foodItemId.");
+                String description = Inputs.requiredText(item, "description");
+                JsonNode estimate =
+                        prepared == null ? null : prepared.path("items").path(index);
+                Provenance provenance = call.task().equals("photo") ? Provenance.ESTIMATED : null;
+                FoodEstimates.Nutrients n;
+                BigDecimal kcal;
+                BigDecimal confidence;
+                List<String> assumptions;
+                if (needsEstimate(item) && on) {
+                    if (estimate == null || !estimate.isObject()) {
+                        throw Problems.badRequest("This item wasn't estimated; send it again.");
+                    }
+                    if (estimate.path("alreadyLogged").asBoolean(false)) {
+                        leftOut.add(description);
+                        continue;
+                    }
+                    n = nutrients(estimate);
+                    kcal = Inputs.number(estimate, "kcal");
+                    confidence = Inputs.number(estimate, "confidence");
+                    assumptions = merged(Inputs.strings(item, "assumptions"), Inputs.strings(estimate, "assumptions"));
+                    if ("kept".equals(estimate.path("source").asString(""))) {
+                        foodEstimates.hit(
+                                call.userId(),
+                                UUID.fromString(estimate.path("keptId").asString()));
+                        reused++;
+                    } else {
+                        estimatedBy = estimate.path("model").asString(Nutritionist.TASK);
+                        foodEstimates.remember(
+                                call.userId(),
+                                foodOf(item),
+                                description,
+                                Inputs.number(item, "quantity"),
+                                Inputs.text(item, "unit"),
+                                n,
+                                confidence,
+                                assumptions,
+                                estimatedBy);
+                    }
+                } else {
+                    String from = Inputs.text(item, "numbersFrom");
+                    if (from == null || ("coach".equals(from) && on)) {
+                        throw Problems.badRequest(
+                                on
+                                        ? "Leave the numbers to the nutritionist: set numbersFrom to null."
+                                        : "The nutritionist is off. Give each item's kcal and macros yourself, with"
+                                                + " numbersFrom \"coach\".");
+                    }
+                    n = nutrients(item);
+                    kcal = Inputs.number(item, "kcal");
+                    if (kcal == null) {
+                        if (n.proteinG() == null || n.carbsG() == null || n.fatG() == null) {
+                            throw Problems.badRequest("Each item needs kcal, or protein, carbs and fat.");
+                        }
+                        kcal = Nutritionist.kcal(n, perDrink);
+                    }
+                    confidence = Inputs.number(item, "confidence");
+                    assumptions = Inputs.strings(item, "assumptions");
+                    if ("label".equals(from)) {
+                        provenance = Provenance.PRECISE;
+                    }
+                    if (!"coach".equals(from) && n.proteinG() != null && n.carbsG() != null && n.fatG() != null) {
+                        // Numbers from a label or the person are kept, so the food scales next time too.
+                        foodEstimates.remember(
+                                call.userId(),
+                                foodOf(item),
+                                description,
+                                Inputs.number(item, "quantity"),
+                                Inputs.text(item, "unit"),
+                                withZeros(n),
+                                confidence,
+                                assumptions,
+                                from);
+                    }
+                    estimatedBy = estimatedBy == null ? from : estimatedBy;
                 }
-                estimated = true;
                 inputs.add(new EntryInput(
                         EntryKind.FOOD,
                         day,
                         Inputs.time(item, "time"),
-                        Inputs.requiredText(item, "description"),
-                        call.task().equals("photo") ? Provenance.ESTIMATED : null,
-                        Inputs.number(item, "confidence"),
-                        Inputs.strings(item, "assumptions"),
+                        description,
+                        provenance,
+                        confidence,
+                        assumptions,
                         new EntriesApi.FoodFields(
                                 slot,
                                 Inputs.number(item, "quantity"),
                                 Inputs.text(item, "unit"),
                                 kcal,
-                                Inputs.number(item, "proteinG"),
-                                Inputs.number(item, "carbsG"),
-                                Inputs.number(item, "fatG"),
-                                Inputs.number(item, "sugarG"),
-                                Inputs.number(item, "fibreG"),
-                                Inputs.number(item, "alcoholStd"),
+                                n.proteinG(),
+                                n.carbsG(),
+                                n.fatG(),
+                                n.sugarG(),
+                                n.fibreG(),
+                                n.alcoholStd(),
                                 null),
                         null,
                         null));
             }
         }
+        if (inputs.isEmpty()) {
+            ObjectNode out = json.createObjectNode();
+            out.put(
+                    "message",
+                    "Nothing logged: " + String.join(", ", leftOut) + " is already in today's log from an earlier"
+                            + " message, and the person's latest words don't mention it.");
+            return ToolResult.ok(out);
+        }
         EntriesApi.ChangeResult result = entries.logBound(call.userId(), inputs, meta(call));
         String phrase = Inputs.text(in, "phrase");
         // A photo's words only refine what's in the photo, so they aren't a phrase to reuse an estimate for.
-        if (estimated && phrase != null && !"photo".equals(call.task())) {
+        if (estimatedBy != null && leftOut.isEmpty() && phrase != null && !"photo".equals(call.task())) {
             // Logging is the person's confirmation: they see the entries, with Undo.
-            cache.confirm(call.userId(), phrase, inputs, null);
+            cache.confirm(call.userId(), phrase, inputs, estimatedBy);
         }
-        return logged(call, result, "entries_logged").withEstimatesReused(reused);
+        ToolResult done = logged(call, result, "entries_logged").withEstimatesReused(reused);
+        if (!leftOut.isEmpty() && done.content() instanceof ObjectNode out) {
+            out.put(
+                    "leftOut",
+                    "Not logged, as already in today's log from an earlier message: " + String.join(", ", leftOut));
+        }
+        return done;
+    }
+
+    private static FoodEstimates.Nutrients withZeros(FoodEstimates.Nutrients n) {
+        return new FoodEstimates.Nutrients(
+                n.proteinG(),
+                n.carbsG(),
+                n.fatG(),
+                n.sugarG() == null ? BigDecimal.ZERO : n.sugarG(),
+                n.fibreG() == null ? BigDecimal.ZERO : n.fibreG(),
+                n.alcoholStd() == null ? BigDecimal.ZERO : n.alcoholStd());
+    }
+
+    /** The coach's assumptions about the food and amount, then the nutritionist's, without repeats, at most 10. */
+    private static List<String> merged(List<String> coach, List<String> nutritionist) {
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(coach);
+        all.addAll(nutritionist);
+        return all.stream().limit(10).toList();
+    }
+
+    /** Runs work in its own transaction bound to the user, for a tool's preparation. */
+    private <T> T bound(UUID userId, java.util.function.Supplier<T> work) {
+        return transactions.execute(status -> {
+            rowLevelSecurity.bindUser(userId);
+            return work.get();
+        });
     }
 
     @Bean
@@ -594,6 +894,10 @@ class AssistantTools {
                         prop("date", nullableString("Move it to this day")),
                         prop("time", nullableString("New local time HH:MM")),
                         prop("description", nullableString("New description")),
+                        prop(
+                                "food",
+                                nullableString("For a food that's now a different food, the food itself"
+                                        + " without the amount; null otherwise")),
                         prop("mealSlot", nullableOneOf("New meal", SLOTS)),
                         prop("quantity", nullableNumber("New quantity")),
                         prop("unit", nullableString("Unit of the new quantity")),
@@ -615,6 +919,7 @@ class AssistantTools {
                         "date",
                         "time",
                         "description",
+                        "food",
                         "mealSlot",
                         "quantity",
                         "unit",
@@ -633,13 +938,29 @@ class AssistantTools {
                         "valueUnit"));
         return new Tool(
                 "update_entries",
-                "Correct entries (\"actually only 300 g\"). Only the fields you give change. When the amount"
-                        + " changes, give the new nutrition for the new amount too.",
+                "Correct entries (\"actually only 300 g\"). Only the fields you give change. When a food's amount"
+                        + " or what it is changes, leave its nutrition null: the app rescales it, or the nutritionist"
+                        + " estimates it again. Give nutrition only when the person states it or it's on a label.",
                 object(properties(prop("changes", array("One change per entry", change))), List.of("changes")),
                 ASSISTANT,
                 call -> {
                     Map<UUID, EntriesApi.EntryPatch> patches = new LinkedHashMap<>();
-                    for (JsonNode c : Inputs.items(call.input(), "changes", 30)) {
+                    List<JsonNode> all = Inputs.items(call.input(), "changes", 30);
+                    for (int index = 0; index < all.size(); index++) {
+                        JsonNode given = all.get(index);
+                        JsonNode estimate = call.prepared() == null
+                                ? null
+                                : call.prepared().path("changes").path(index);
+                        JsonNode c = given;
+                        if (estimate != null && estimate.isObject()) {
+                            ObjectNode merged = (ObjectNode) given.deepCopy();
+                            for (String field :
+                                    List.of("kcal", "proteinG", "carbsG", "fatG", "sugarG", "fibreG", "alcoholStd")) {
+                                merged.set(field, estimate.get(field));
+                            }
+                            c = merged;
+                            rememberCorrection(call, given, estimate);
+                        }
                         UUID id = required(Inputs.id(c, "id"));
                         patches.put(
                                 id,
@@ -681,7 +1002,137 @@ class AssistantTools {
                                                         null)));
                     }
                     return logged(call, entries.updateBound(call.userId(), patches, meta(call)), "entries_changed");
-                });
+                },
+                this::prepareCorrections);
+    }
+
+    private static final List<String> NUTRITION =
+            List.of("kcal", "proteinG", "carbsG", "fatG", "sugarG", "fibreG", "alcoholStd");
+
+    /**
+     * Before update_entries runs: a food whose amount changed is rescaled from its own numbers, and
+     * one that's now a different food is scaled from a kept estimate or estimated again by the
+     * nutritionist (FR-FOOD-06), unless the change gives the nutrition itself.
+     */
+    private ToolCall prepareCorrections(ToolCall call) {
+        List<JsonNode> changes = Inputs.items(call.input(), "changes", 30);
+        ObjectNode prepared = json.createObjectNode();
+        ArrayNode slots = prepared.putArray("changes");
+        boolean any = false;
+        for (JsonNode c : changes) {
+            slots.addNull();
+            boolean food = Inputs.text(c, "description") != null || Inputs.text(c, "food") != null;
+            boolean amount = Inputs.number(c, "quantity") != null || Inputs.text(c, "unit") != null;
+            boolean numbers = NUTRITION.stream()
+                    .anyMatch(f -> !c.path(f).isNull() && !c.path(f).isMissingNode());
+            UUID id = Inputs.id(c, "id");
+            if (id == null || numbers || !(food || amount)) {
+                continue;
+            }
+            EntriesApi.Entry entry = bound(call.userId(), () -> entries.getBound(call.userId(), id));
+            if (entry.kind() != EntryKind.FOOD || entry.food() == null) {
+                continue;
+            }
+            EntriesApi.FoodFields was = entry.food();
+            BigDecimal quantity = or(Inputs.number(c, "quantity"), was.quantity());
+            String unit = Inputs.text(c, "unit") != null ? Inputs.text(c, "unit") : was.unit();
+            BigDecimal perDrink = bound(call.userId(), () -> nutritionist.gramsPerDrink(call.userId()));
+            Optional<FoodEstimates.Amount> before = FoodEstimates.amountOf(was.quantity(), was.unit());
+            Optional<FoodEstimates.Amount> after = FoodEstimates.amountOf(quantity, unit);
+            ObjectNode slot = null;
+            if (!food
+                    && was.quantity() != null
+                    && before.isPresent()
+                    && after.isPresent()
+                    && before.get().basis().equals(after.get().basis())) {
+                // The same food in another amount: its own numbers, scaled. No AI.
+                BigDecimal factor = after.get().units().divide(before.get().units(), java.math.MathContext.DECIMAL64);
+                FoodEstimates.Nutrients n = new FoodEstimates.Nutrients(
+                        scaled(was.proteinG(), factor, 1),
+                        scaled(was.carbsG(), factor, 1),
+                        scaled(was.fatG(), factor, 1),
+                        scaled(was.sugarG(), factor, 1),
+                        scaled(was.fibreG(), factor, 1),
+                        scaled(was.alcoholStd(), factor, 2));
+                slot = estimateNode(n, scaled(was.kcal(), factor, 0), entry.confidence(), entry.assumptions());
+                slot.put("source", "scaled");
+            } else {
+                String name = Inputs.text(c, "food") != null
+                        ? Inputs.text(c, "food")
+                        : or(Inputs.text(c, "description"), entry.description());
+                Optional<FoodEstimates.Match> kept =
+                        bound(call.userId(), () -> foodEstimates.find(call.userId(), name, quantity, unit));
+                if (kept.isPresent()) {
+                    FoodEstimates.Match m = kept.get();
+                    slot = estimateNode(
+                            m.nutrients(), Nutritionist.kcal(m.nutrients(), perDrink), m.confidence(), m.assumptions());
+                    slot.put("source", "kept");
+                    slot.put("keptId", m.id().toString());
+                } else if (bound(call.userId(), () -> nutritionist.isOn(call.userId()))) {
+                    String description = or(Inputs.text(c, "description"), entry.description());
+                    Nutritionist.Result result = nutritionist.estimate(
+                            call.userId(),
+                            call.conversationId(),
+                            or(Inputs.date(c, "date"), entry.occurredOn()),
+                            List.of(new Nutritionist.Item(
+                                    name,
+                                    description,
+                                    quantity,
+                                    unit,
+                                    was.mealSlot() == null
+                                            ? null
+                                            : was.mealSlot().name().toLowerCase(Locale.ROOT),
+                                    List.of())),
+                            false,
+                            entry.description()
+                                    + (was.quantity() == null
+                                            ? ""
+                                            : ", " + was.quantity().toPlainString()
+                                                    + (was.unit() == null ? "" : " " + was.unit())));
+                    Nutritionist.Estimate e = result.estimates().getFirst();
+                    slot = estimateNode(e.nutrients(), e.kcal(), e.confidence(), e.assumptions());
+                    slot.put("source", "nutritionist");
+                    slot.put("model", result.model());
+                    slot.put("food", name);
+                    slot.put("description", description);
+                    slot.put("quantity", quantity);
+                    slot.put("unit", unit);
+                }
+            }
+            if (slot != null) {
+                slots.set(slots.size() - 1, slot);
+                any = true;
+            }
+        }
+        return any ? call.withPrepared(prepared) : call;
+    }
+
+    /** Keeps the nutritionist's estimate from a correction, or counts the reuse of a kept one. */
+    private void rememberCorrection(ToolCall call, JsonNode given, JsonNode estimate) {
+        switch (estimate.path("source").asString("")) {
+            case "kept" ->
+                foodEstimates.hit(
+                        call.userId(), UUID.fromString(estimate.path("keptId").asString()));
+            case "nutritionist" ->
+                foodEstimates.remember(
+                        call.userId(),
+                        estimate.path("food").asString(),
+                        estimate.path("description").asString(),
+                        Inputs.number(estimate, "quantity"),
+                        Inputs.text(estimate, "unit"),
+                        nutrients(estimate),
+                        Inputs.number(estimate, "confidence"),
+                        Inputs.strings(estimate, "assumptions"),
+                        estimate.path("model").asString(Nutritionist.TASK));
+            default -> {}
+        }
+    }
+
+    private static BigDecimal scaled(BigDecimal value, BigDecimal factor, int places) {
+        return value == null
+                ? null
+                : value.multiply(factor, java.math.MathContext.DECIMAL64)
+                        .setScale(places, java.math.RoundingMode.HALF_EVEN);
     }
 
     @Bean

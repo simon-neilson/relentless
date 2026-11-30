@@ -1648,6 +1648,12 @@ abstract class AppLocalizations {
   /// **'Photo logging'**
   String get coachTaskPhoto;
 
+  /// No description provided for @coachTaskNutritionist.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutritionist'**
+  String get coachTaskNutritionist;
+
   /// No description provided for @coachTaskBackfill.
   ///
   /// In en, this message translates to:

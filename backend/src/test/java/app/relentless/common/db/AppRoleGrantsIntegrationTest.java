@@ -64,6 +64,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("meal_template", FULL),
             entry("activity_item", FULL),
             entry("estimate_cache", FULL),
+            entry("food_estimate", FULL),
             entry("muscle_group", FULL),
             entry("muscle", FULL),
             entry("exercise", FULL),

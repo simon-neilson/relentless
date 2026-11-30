@@ -29,4 +29,14 @@ public interface AiTool {
     Set<String> tasks();
 
     ToolResult run(ToolCall call);
+
+    /**
+     * Work done before {@link #run}, outside any transaction, such as a call to another model that
+     * takes seconds (the nutritionist, FR-FOOD-01). It returns the call to run, usually {@link
+     * ToolCall#withPrepared} with what it worked out. An {@link
+     * org.springframework.web.ErrorResponseException} gives Claude its detail, as from {@code run}.
+     */
+    default ToolCall prepare(ToolCall call) {
+        return call;
+    }
 }

@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 4
+version: 5
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -274,6 +274,13 @@ settings:
     min: 1
     max: 30
     description: Session burn rate until one has been learned from your watch
+
+  - key: nutrition.gramsAlcoholPerStandardDrink
+    type: decimal
+    default: 10
+    min: 5
+    max: 20
+    description: Grams of alcohol in one standard drink, for the calories from alcohol (10 in Australia)
 
   - key: gaps.promptWindowDays
     type: integer
