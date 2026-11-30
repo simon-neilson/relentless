@@ -305,6 +305,11 @@ class ExerciseLibraryIntegrationTest extends IntegrationTest {
         assertThat(strings(bench.get("muscles"), "key")).containsExactly("mid_chest", "triceps");
         assertThat(byName(created, "Offset pull-ups").get("weightRule").stringValue())
                 .isEqualTo("BODYWEIGHT_MINUS");
+        // Entered both sides together by default, so it counts as entered.
+        assertThat(byName(created, "Bulgarian Split Squats (smith)")
+                        .get("weightRule")
+                        .stringValue())
+                .isEqualTo("AS_SHOWN");
         JsonNode bends = byName(created, "Hamstring bends");
         assertThat(bends.get("baseLoad").decimalValue()).isEqualByComparingTo("50");
         assertThat(strings(bends.get("muscles"), "key")).containsExactly("hamstrings");

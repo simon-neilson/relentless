@@ -5129,15 +5129,73 @@
             "minItems": 0,
             "type": "array"
           },
+          "baseLoad": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
           "catalogKey": {
             "maxLength": 60,
             "minLength": 0,
+            "type": "string"
+          },
+          "equipment": {
+            "enum": [
+              "MACHINE",
+              "CABLE",
+              "BARBELL",
+              "DUMBBELL",
+              "SMITH",
+              "BODYWEIGHT",
+              "OTHER"
+            ],
             "type": "string"
           },
           "name": {
             "maxLength": 80,
             "minLength": 0,
             "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "primaryMuscles": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": "array"
+          },
+          "secondaryMuscles": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": "array"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "type": "number"
           }
         },
         "required": [
@@ -5233,6 +5291,12 @@
           "burnsPending": {
             "format": "int32",
             "type": "integer"
+          },
+          "countedAsEntered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "dryRun": {
             "type": "boolean"

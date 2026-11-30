@@ -7,6 +7,7 @@ class HistoryImportResult {
   const HistoryImportResult({
     this.blocks,
     this.burnsPending,
+    this.countedAsEntered,
     this.dryRun,
     this.exercises,
     this.lengthened,
@@ -28,6 +29,11 @@ class HistoryImportResult {
             : null,
         burnsPending: json.containsKey("burnsPending")
             ? json["burnsPending"] as int
+            : null,
+        countedAsEntered: json.containsKey("countedAsEntered")
+            ? (json["countedAsEntered"] as List<Object?>)
+                  .map((item) => item as String)
+                  .toList()
             : null,
         dryRun: json.containsKey("dryRun") ? json["dryRun"] as bool : null,
         exercises: json.containsKey("exercises")
@@ -58,6 +64,8 @@ class HistoryImportResult {
 
   final int? burnsPending;
 
+  final List<String>? countedAsEntered;
+
   final bool? dryRun;
 
   final List<HistoryImportExerciseResult>? exercises;
@@ -71,6 +79,7 @@ class HistoryImportResult {
   static const _knownKeys = <String>{
     "blocks",
     "burnsPending",
+    "countedAsEntered",
     "dryRun",
     "exercises",
     "lengthened",
@@ -86,6 +95,8 @@ class HistoryImportResult {
     if (this.blocks != null)
       "blocks": this.blocks?.map((item) => item.toJson()).toList(),
     if (this.burnsPending != null) "burnsPending": this.burnsPending,
+    if (this.countedAsEntered != null)
+      "countedAsEntered": this.countedAsEntered?.map((item) => item).toList(),
     if (this.dryRun != null) "dryRun": this.dryRun,
     if (this.exercises != null)
       "exercises": this.exercises?.map((item) => item.toJson()).toList(),

@@ -16,4 +16,11 @@ public interface WatchSessions {
      * calories aren't counted twice.
      */
     Optional<Integer> claim(UUID userId, UUID workoutId, Instant start, Instant end);
+
+    /**
+     * When the watch's first strength or weights session between two instants started, if it
+     * recorded one that isn't yet joined to a workout. Past training loaded from a file starts then,
+     * so the two become one session (FR-TRN-26).
+     */
+    Optional<Instant> strengthStart(UUID userId, Instant from, Instant to);
 }
