@@ -82,13 +82,9 @@ It prints the code once, and nowhere else keeps it. The code works once, for 7 d
 
 **Updating**
 
-1. Uninstall Relentless from the phone: hold its icon, then **Uninstall**.
-2. Download `relentless.apk` from the same page again, open it and tap **Install**.
-3. Sign in again. Your data is on the server, so it comes back. The welcome tour shows once more, and Android asks again for the permissions you'd given, such as Health Connect.
+Download `relentless.apk` from the same page again, open it and tap **Install**. Android updates the app in place and keeps you signed in. The release notes say which build it is, and show the signing key's SHA-256 fingerprint.
 
-The release notes say which build it is.
-
-The uninstall is needed for now because each build is signed with a throwaway debug key, and Android only updates an app in place when the key matches. If you skip it, Android says the app conflicts with an existing package. A proper release key fixes this: it's a later step, and I'll ask before creating it.
+Every published build is signed with the same release key ([mobile/README.md](../mobile/README.md), "Release signing"), which is what lets Android update in place. Once only, moving from the old debug-signed builds to the first release-signed one, uninstall Relentless first (hold its icon, then **Uninstall**) and sign in again: Android says the app conflicts with an existing package otherwise.
 
 ## 5. Quick approvals as we go
 

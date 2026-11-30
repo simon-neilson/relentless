@@ -54,7 +54,20 @@ GitHub Actions builds the release APK (R8 on, 64-bit ARM, pointing at the deploy
 
 The workflow runs `tool/build_phone_apk.sh`, which also works on a Mac (from the repo root; `--publish` to upload). Each build gets a higher versionCode.
 
-Release builds are signed with the debug key of the machine that builds them until there's a release key, and a runner's key is new each time, so a new build installs only after uninstalling the old one.
+#### Release signing
+
+Android only updates an app in place when the new build is signed with the same key, so every published APK is signed with one release key. The Android APK workflow writes it from two repo secrets for the publishing step only. Pull request builds use a throwaway key made for the run, so pull request code never sees the real one. Without the key's variables, `tool/build_phone_apk.sh` signs with the machine's debug key and refuses `--publish`.
+
+Setting up the key, once, on the Mac (needs a JDK for `keytool`, and `gh` signed in):
+
+```bash
+keytool -genkeypair -keystore relentless-release.p12 -storetype PKCS12 -alias relentless \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Relentless"
+base64 -i relentless-release.p12 | gh secret set RELENTLESS_KEYSTORE_BASE64 --repo simon-neilson/relentless
+gh secret set RELENTLESS_KEYSTORE_PASSWORD --repo simon-neilson/relentless
+```
+
+`keytool` asks for a password twice, and the last command asks for it again. Keep `relentless-release.p12` and its password in a password manager, then delete the file from the Mac. If the key is lost, the next build won't install over the old one: the app has to be uninstalled once, which clears its settings on the phone. Each release's notes show the key's SHA-256 fingerprint.
 
 The keep rules for R8 are in `android/app/proguard-rules.pro`; if a plugin starts calling Java by reflection or JNI, add its classes there.
 

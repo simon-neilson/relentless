@@ -1281,7 +1281,7 @@ The budget setup has no always-on scheduler.
   - GitHub reaches GCP through Workload Identity Federation, so no long-lived keys exist
 - **Secrets** live only in Secret Manager and GitHub encrypted secrets. Never in the repo, logs or chat.
 - **Audit trail** for sensitive reads, exports, deletions, consent changes and admin actions.
-- **Repo scanning:** Dependabot alerts and updates, which are free on private repos. CI also runs gitleaks to catch secrets and SpotBugs with FindSecBugs for security checks. GitHub's own CodeQL and secret scanning need a public repo or a paid GitHub security add-on.
+- **Repo scanning:** the repo is public, so GitHub's own security features are free: Dependabot alerts and updates, secret scanning with push protection, and CodeQL code scanning. CI also runs gitleaks to catch secrets and SpotBugs with FindSecBugs for security checks.
 - **On the phone:**
   - biometric lock
   - encrypted local cache
@@ -1410,7 +1410,7 @@ relentless/
   - `flutter analyze`
   - `flutter test`, covering unit, widget and golden tests
   - a debug APK build
-- **Security:** gitleaks secret scan, SpotBugs with FindSecBugs, and Dependabot.
+- **Security:** gitleaks secret scan, SpotBugs with FindSecBugs, CodeQL, and Dependabot.
 
 ### 11.4 Deployment
 

@@ -23,6 +23,10 @@ PROJECT_ID="${1:?usage: gcp-bootstrap.sh <project-id> <billing-account-id>}"
 BILLING_ACCOUNT="${2:?usage: gcp-bootstrap.sh <project-id> <billing-account-id>}"
 REGION="australia-southeast1"
 GITHUB_REPO="simon-neilson/relentless"
+# GitHub's numeric IDs for the repo and its owner. Unlike the names, they never pass to someone
+# else, even if the repo or account is renamed or deleted and the name is taken.
+GITHUB_REPO_ID="1476231044"
+GITHUB_OWNER_ID="5627679"
 AR_REPO="relentless"
 POOL="github"
 PROVIDER="github-oidc"
@@ -104,12 +108,20 @@ retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAcco
 step "Workload Identity Federation (GitHub main branch only)"
 exists gcloud iam workload-identity-pools describe "$POOL" --location=global || \
   gcloud iam workload-identity-pools create "$POOL" --location=global --display-name="GitHub Actions"
-exists gcloud iam workload-identity-pools providers describe "$PROVIDER" --location=global --workload-identity-pool="$POOL" || \
+# Only this repo's main branch, matched by its numeric IDs as well as its name. Re-running
+# updates an existing provider to this condition.
+CONDITION="assertion.repository_id=='$GITHUB_REPO_ID' && assertion.repository_owner_id=='$GITHUB_OWNER_ID'"
+CONDITION="$CONDITION && assertion.repository=='$GITHUB_REPO' && assertion.ref=='refs/heads/main'"
+if exists gcloud iam workload-identity-pools providers describe "$PROVIDER" --location=global --workload-identity-pool="$POOL"; then
+  gcloud iam workload-identity-pools providers update-oidc "$PROVIDER" --location=global \
+    --workload-identity-pool="$POOL" --attribute-condition="$CONDITION" >/dev/null
+else
   gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" --location=global \
     --workload-identity-pool="$POOL" --display-name="GitHub OIDC" \
     --issuer-uri="https://token.actions.githubusercontent.com" \
     --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
-    --attribute-condition="assertion.repository=='$GITHUB_REPO' && assertion.ref=='refs/heads/main'"
+    --attribute-condition="$CONDITION"
+fi
 PRINCIPAL="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository/$GITHUB_REPO"
 for name in $DEPLOYER_SA $BACKUP_SA; do
   retry gcloud iam service-accounts add-iam-policy-binding "$(sa $name)" --member="$PRINCIPAL" \

@@ -68,8 +68,10 @@ GRANT CONNECT ON DATABASE relentless TO relentless_app;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION relentless_owner;
 GRANT USAGE ON SCHEMA app TO relentless_app;
+-- New tables give the app role nothing: each migration grants only what the app uses, so a
+-- table it forgets is unreachable rather than wide open (backend/README.md, "Table grants").
 ALTER DEFAULT PRIVILEGES FOR ROLE relentless_owner IN SCHEMA app
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO relentless_app;
+  REVOKE ALL ON TABLES FROM relentless_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE relentless_owner IN SCHEMA app
   GRANT USAGE, SELECT ON SEQUENCES TO relentless_app;
 ALTER ROLE relentless_app SET search_path = app;

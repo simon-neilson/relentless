@@ -16,11 +16,12 @@
 #   - gets a new versionCode every time: minutes since 1970 (UTC), so a later build always
 #     installs over an earlier one. Set BUILD_NUMBER to choose it yourself.
 #   - is for 64-bit ARM, which every current Galaxy phone is. That keeps the APK small.
-#   - is signed with the debug key of the machine that builds it, until there's a release key.
-#     Android only updates an app from the same key, and a GitHub Actions runner makes a new
-#     one on every run, so a build from there installs only after uninstalling the last one.
+#   - is signed with the release key when RELENTLESS_KEYSTORE_PATH and
+#     RELENTLESS_KEYSTORE_PASSWORD are set (the Android APK workflow sets them from GitHub
+#     secrets), and otherwise with the debug key of the machine that builds it. Android only
+#     updates an app from the same key, so --publish refuses to run without the release key.
 #
-# Needs Flutter and the Android SDK; --publish also needs the GitHub CLI, signed in.
+# Needs Flutter and the Android SDK; --publish also needs the GitHub CLI, signed in, and keytool.
 
 set -euo pipefail
 
@@ -36,7 +37,7 @@ for arg in "$@"; do
     --publish) publish=true ;;
     --no-minify) minify=false ;;
     -h | --help)
-      sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,23p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -68,13 +69,27 @@ if [[ -n "$(git status --porcelain)" ]]; then
   dirty=" plus uncommitted changes"
 fi
 
+release_key=false
+if [[ -n "${RELENTLESS_KEYSTORE_PATH:-}" ]]; then
+  [[ -f "$RELENTLESS_KEYSTORE_PATH" ]] || { echo "RELENTLESS_KEYSTORE_PATH isn't a file." >&2; exit 2; }
+  [[ -n "${RELENTLESS_KEYSTORE_PASSWORD:-}" ]] || { echo "Set RELENTLESS_KEYSTORE_PASSWORD too." >&2; exit 2; }
+  release_key=true
+fi
+
 if $publish; then
   # Fail before the build, not after it.
   command -v gh >/dev/null || { echo "--publish needs the GitHub CLI (gh)." >&2; exit 1; }
   gh auth status >/dev/null 2>&1 || { echo "--publish needs gh signed in: gh auth login" >&2; exit 1; }
+  # A build signed with any other key won't install over the phone's copy.
+  $release_key || { echo "--publish needs the release key: set RELENTLESS_KEYSTORE_PATH and RELENTLESS_KEYSTORE_PASSWORD." >&2; exit 1; }
 fi
 
 echo "Building $commit$dirty ($branch), versionCode $build_number, API $api_base_url"
+if $release_key; then
+  echo "Signing with the release key."
+else
+  echo "Signing with this machine's debug key: it won't install over a published build."
+fi
 
 if ! $minify; then
   echo "R8 is off for this build (--no-minify)."
@@ -117,9 +132,13 @@ trap 'rm -f "$notes"' EXIT
   fi
   echo
   echo "To install: download **$ASSET_NAME** below on the phone and open it (docs/SETUP.md §4)."
-  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
-    echo "Uninstall the previous build first: this one is signed with a one-off debug key."
-  fi
+  echo "It's signed with the release key, so it installs over the previous build."
+  echo
+  # The key's fingerprint, to check against the one in your password manager.
+  fingerprint="$(keytool -list -v -keystore "$RELENTLESS_KEYSTORE_PATH" \
+    -storepass:env RELENTLESS_KEYSTORE_PASSWORD -alias "${RELENTLESS_KEY_ALIAS:-relentless}" \
+    | sed -n 's/^[[:space:]]*SHA256: //p' | head -1)"
+  echo "Signing certificate SHA-256: \`$fingerprint\`"
   echo
   echo "Latest changes:"
   echo

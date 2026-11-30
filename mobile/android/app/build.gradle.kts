@@ -31,10 +31,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // The release key (SPEC §11.4). Android only updates an app in place when the new build is
+    // signed with the same key, so every published APK must use it. The Android APK workflow
+    // writes the keystore from GitHub secrets and sets these variables; without them (a build
+    // on a pull request, or on a Mac), release builds are signed with the debug key.
+    val releaseKeystore = System.getenv("RELENTLESS_KEYSTORE_PATH")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("RELENTLESS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELENTLESS_KEY_ALIAS") ?: "relentless"
+                // A PKCS12 keystore has one password for the store and the key.
+                keyPassword = System.getenv("RELENTLESS_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with the debug key until release signing is set up (SPEC §11.4).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
             // R8 and resource shrinking are on: Flutter's Gradle plugin enables both for release
             // builds and adds proguard-rules.pro, which has the keep rules. `-Pshrink=false`
             // turns them off (tool/build_phone_apk.sh --no-minify).

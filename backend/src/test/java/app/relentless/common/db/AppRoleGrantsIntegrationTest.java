@@ -11,11 +11,11 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Least privilege for the app role (SPEC §9.3). The database's default privileges give the app
- * role full DML on every new table, so each table's grants are checked here against what the app
- * is meant to do with it. Append-only tables, such as revisions, messages and the usage ledger,
+ * Least privilege for the app role (SPEC §9.3). Each table's grants are checked here against what
+ * the app is meant to do with it, and a new table must give the app role nothing. Append-only tables, such as revisions, messages and the usage ledger,
  * must not be changeable.
  *
  * <p>A new table fails this test until it's listed below, with only the privileges the app uses.
@@ -117,6 +117,26 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
         Map<String, Set<String>> expected = new TreeMap<>();
         EXPECTED.forEach((table, privileges) -> expected.put(table, new TreeSet<>(privileges)));
         assertThat(actual).isEqualTo(expected);
+    }
+
+    /** A table a migration forgets to grant on is unreachable, not wide open. */
+    @Test
+    void aNewTableGivesTheAppRoleNothing() {
+        JdbcTemplate owner = ownerJdbc();
+        owner.execute("create table app.grants_probe (id int)");
+        try {
+            for (String privilege : PRIVILEGES) {
+                assertThat(owner.queryForObject(
+                                "select has_table_privilege(?, 'app.grants_probe', ?)",
+                                Boolean.class,
+                                APP_ROLE,
+                                privilege))
+                        .as(privilege)
+                        .isFalse();
+            }
+        } finally {
+            owner.execute("drop table app.grants_probe");
+        }
     }
 
     @Test
