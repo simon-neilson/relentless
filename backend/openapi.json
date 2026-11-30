@@ -743,6 +743,87 @@
         },
         "type": "object"
       },
+      "BlockDraft": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/BlockDraftSession"
+            },
+            "type": "array"
+          },
+          "weeks": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BlockDraftExercise": {
+        "properties": {
+          "defaultRestSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "exerciseName": {
+            "type": "string"
+          },
+          "repMax": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "BlockDraftSession": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/BlockDraftExercise"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BlockGrid": {
         "properties": {
           "blockId": {
@@ -964,6 +1045,72 @@
               "PAUSED"
             ],
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CatalogExerciseItem": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "equipment": {
+            "enum": [
+              "MACHINE",
+              "CABLE",
+              "BARBELL",
+              "DUMBBELL",
+              "SMITH",
+              "BODYWEIGHT",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseMuscleItem"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CatalogExercisesResponse": {
+        "properties": {
+          "credit": {
+            "type": "string"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogExerciseItem"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -3101,6 +3248,12 @@
           "baseLoad": {
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "catalogKey": {
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -7504,6 +7657,55 @@
         },
         "type": "object"
       },
+      "SplitTemplateItem": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SplitTemplateSession"
+            },
+            "type": "array"
+          },
+          "weeks": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SplitTemplateSession": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SplitTemplatesResponse": {
+        "properties": {
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/SplitTemplateItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "SseEmitter": {
         "properties": {
           "timeout": {
@@ -9675,6 +9877,60 @@
           }
         },
         "summary": "Save a new block",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/blocks/templates": {
+      "get": {
+        "description": "Push/Pull/Legs + Upper/Lower, Push/Pull/Legs, Upper/Lower, Full Body and more.",
+        "operationId": "listSplitTemplates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitTemplatesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The standard splits a new block can start from",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/blocks/templates/{key}/draft": {
+      "post": {
+        "description": "Named after the split. Its exercises come from your library; any you don't have yet are added from the starter library. The block isn't saved until you create it.",
+        "operationId": "draftBlockFromTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockDraft"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Fill in a new block from a split, to edit before saving",
         "tags": [
           "Training"
         ]
@@ -12477,6 +12733,60 @@
           }
         },
         "summary": "Add an exercise to your library",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/catalog": {
+      "get": {
+        "description": "Gym-standard exercises with their muscles, equipment and weight rule. Ones already in your library, by name or alias, are left out.",
+        "operationId": "listCatalogExercises",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogExercisesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Starter exercises you haven't added yet",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/catalog/{key}": {
+      "post": {
+        "description": "Returns the exercise in your library. If you already have it, nothing is added.",
+        "operationId": "addCatalogExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a starter exercise to your library",
         "tags": [
           "Training"
         ]

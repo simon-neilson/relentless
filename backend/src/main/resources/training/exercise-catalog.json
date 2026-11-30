@@ -1,0 +1,1638 @@
+{
+  "about": "Relentless's starter exercise library (SPEC FR-TRN-02). Gym-standard names, Relentless's own muscle keys and weight rules. Rows with a sourceId were checked against free-exercise-db (https://github.com/yuhonas/free-exercise-db), which is released into the public domain under the Unlicense.",
+  "version": 1,
+  "exercises": [
+    {
+      "key": "bench_press",
+      "name": "Bench Press",
+      "aliases": [
+        "Barbell Bench Press",
+        "Flat Bench Press",
+        "BB Bench"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "mid_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sourceId": "Barbell_Bench_Press_-_Medium_Grip"
+    },
+    {
+      "key": "incline_bench_press",
+      "name": "Incline Bench Press",
+      "aliases": [
+        "Incline Barbell Bench Press",
+        "Incline Barbell Press"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "upper_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sourceId": "Barbell_Incline_Bench_Press_-_Medium_Grip"
+    },
+    {
+      "key": "decline_bench_press",
+      "name": "Decline Bench Press",
+      "aliases": [
+        "Decline Barbell Bench Press"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lower_chest"
+      ],
+      "secondaryMuscles": [
+        "triceps",
+        "front_delts"
+      ],
+      "sourceId": "Decline_Barbell_Bench_Press"
+    },
+    {
+      "key": "dumbbell_bench_press",
+      "name": "Dumbbell Bench Press",
+      "aliases": [
+        "DB Bench Press",
+        "Flat Dumbbell Press"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "mid_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sourceId": "Dumbbell_Bench_Press"
+    },
+    {
+      "key": "incline_dumbbell_press",
+      "name": "Incline Dumbbell Press",
+      "aliases": [
+        "Incline DB Press",
+        "Incline Dumbbell Bench Press"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "upper_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sourceId": "Incline_Dumbbell_Press"
+    },
+    {
+      "key": "dumbbell_fly",
+      "name": "Dumbbell Fly",
+      "aliases": [
+        "Dumbbell Flyes",
+        "DB Fly",
+        "Flat Dumbbell Fly"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "mid_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts"
+      ],
+      "sourceId": "Dumbbell_Flyes"
+    },
+    {
+      "key": "incline_dumbbell_fly",
+      "name": "Incline Dumbbell Fly",
+      "aliases": [
+        "Incline Dumbbell Flyes",
+        "Incline DB Fly"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "upper_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts"
+      ],
+      "sourceId": "Incline_Dumbbell_Flyes"
+    },
+    {
+      "key": "cable_fly",
+      "name": "Cable Fly",
+      "aliases": [
+        "Cable Crossover",
+        "Standing Cable Fly",
+        "Cable Chest Fly"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "EACH_SIDE",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "mid_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts"
+      ],
+      "notes": "Enter one stack's weight; both sides are counted.",
+      "sourceId": "Cable_Crossover"
+    },
+    {
+      "key": "low_to_high_cable_fly",
+      "name": "Low-to-High Cable Fly",
+      "aliases": [
+        "Low Cable Fly",
+        "Low-to-High Cable Crossover"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "EACH_SIDE",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "upper_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts"
+      ],
+      "notes": "Enter one stack's weight; both sides are counted.",
+      "sourceId": "Low_Cable_Crossover"
+    },
+    {
+      "key": "pec_deck",
+      "name": "Pec Deck",
+      "aliases": [
+        "Machine Fly",
+        "Pec Fly",
+        "Butterfly"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "mid_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts"
+      ],
+      "sourceId": "Butterfly"
+    },
+    {
+      "key": "machine_chest_press",
+      "name": "Machine Chest Press",
+      "aliases": [
+        "Chest Press",
+        "Seated Chest Press"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "mid_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sourceId": "Machine_Bench_Press"
+    },
+    {
+      "key": "incline_machine_press",
+      "name": "Incline Machine Press",
+      "aliases": [
+        "Incline Chest Press Machine",
+        "Incline Chest Press"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "upper_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ]
+    },
+    {
+      "key": "smith_incline_press",
+      "name": "Smith Machine Incline Press",
+      "aliases": [
+        "Incline Smith Press",
+        "Smith Incline Bench Press"
+      ],
+      "equipment": "SMITH",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "upper_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sourceId": "Smith_Machine_Incline_Bench_Press"
+    },
+    {
+      "key": "push_up",
+      "name": "Push-Up",
+      "aliases": [
+        "Push Up",
+        "Pushup",
+        "Press-Up"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "BODYWEIGHT_PLUS",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "mid_chest"
+      ],
+      "secondaryMuscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "notes": "Enter any added weight; 0 for bodyweight only.",
+      "sourceId": "Pushups"
+    },
+    {
+      "key": "dip",
+      "name": "Dip",
+      "aliases": [
+        "Dips",
+        "Chest Dip",
+        "Parallel Bar Dip",
+        "Weighted Dip"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "BODYWEIGHT_PLUS",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lower_chest"
+      ],
+      "secondaryMuscles": [
+        "triceps",
+        "front_delts"
+      ],
+      "notes": "Enter any added weight; 0 for bodyweight only.",
+      "sourceId": "Dips_-_Chest_Version"
+    },
+    {
+      "key": "assisted_dip",
+      "name": "Assisted Dip",
+      "aliases": [
+        "Machine Assisted Dip"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "BODYWEIGHT_MINUS",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "lower_chest"
+      ],
+      "secondaryMuscles": [
+        "triceps",
+        "front_delts"
+      ],
+      "notes": "Enter the assistance; it's taken off your bodyweight."
+    },
+    {
+      "key": "deadlift",
+      "name": "Deadlift",
+      "aliases": [
+        "Conventional Deadlift",
+        "Barbell Deadlift"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lower_back",
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "quads",
+        "upper_traps",
+        "forearms"
+      ],
+      "sourceId": "Barbell_Deadlift"
+    },
+    {
+      "key": "trap_bar_deadlift",
+      "name": "Trap Bar Deadlift",
+      "aliases": [
+        "Hex Bar Deadlift"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads",
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "lower_back",
+        "upper_traps"
+      ],
+      "sourceId": "Trap_Bar_Deadlift"
+    },
+    {
+      "key": "pull_up",
+      "name": "Pull-Up",
+      "aliases": [
+        "Pull Up",
+        "Pullup",
+        "Weighted Pull-Up",
+        "Wide-Grip Pull-Up"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "BODYWEIGHT_PLUS",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "mid_back"
+      ],
+      "notes": "Enter any added weight; 0 for bodyweight only.",
+      "sourceId": "Pullups"
+    },
+    {
+      "key": "chin_up",
+      "name": "Chin-Up",
+      "aliases": [
+        "Chin Up",
+        "Chinup",
+        "Weighted Chin-Up"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "BODYWEIGHT_PLUS",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "mid_back"
+      ],
+      "notes": "Enter any added weight; 0 for bodyweight only.",
+      "sourceId": "Chin-Up"
+    },
+    {
+      "key": "assisted_pull_up",
+      "name": "Assisted Pull-Up",
+      "aliases": [
+        "Machine Assisted Pull-Up",
+        "Assisted Chin-Up"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "BODYWEIGHT_MINUS",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "mid_back"
+      ],
+      "notes": "Enter the assistance; it's taken off your bodyweight."
+    },
+    {
+      "key": "lat_pulldown",
+      "name": "Lat Pulldown",
+      "aliases": [
+        "Wide-Grip Lat Pulldown",
+        "Pulldown",
+        "Cable Pulldown"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "mid_back"
+      ],
+      "sourceId": "Wide-Grip_Lat_Pulldown"
+    },
+    {
+      "key": "close_grip_lat_pulldown",
+      "name": "Close-Grip Lat Pulldown",
+      "aliases": [
+        "V-Bar Pulldown",
+        "Neutral-Grip Pulldown",
+        "Close-Grip Pulldown"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "mid_back"
+      ],
+      "sourceId": "Close-Grip_Front_Lat_Pulldown"
+    },
+    {
+      "key": "barbell_row",
+      "name": "Barbell Row",
+      "aliases": [
+        "Bent-Over Row",
+        "Bent-Over Barbell Row",
+        "BB Row",
+        "Pendlay Row"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "mid_back",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "rear_delts",
+        "biceps",
+        "lower_back"
+      ],
+      "sourceId": "Bent_Over_Barbell_Row"
+    },
+    {
+      "key": "dumbbell_row",
+      "name": "One-Arm Dumbbell Row",
+      "aliases": [
+        "Dumbbell Row",
+        "Single-Arm Dumbbell Row",
+        "DB Row"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "EACH_SIDE",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lats",
+        "mid_back"
+      ],
+      "secondaryMuscles": [
+        "rear_delts",
+        "biceps"
+      ],
+      "notes": "Enter the dumbbell's weight; both arms are counted.",
+      "sourceId": "One-Arm_Dumbbell_Row"
+    },
+    {
+      "key": "seated_cable_row",
+      "name": "Seated Cable Row",
+      "aliases": [
+        "Cable Row",
+        "Low Row",
+        "Seated Row"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "mid_back",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "rear_delts",
+        "biceps"
+      ],
+      "sourceId": "Seated_Cable_Rows"
+    },
+    {
+      "key": "chest_supported_row",
+      "name": "Chest-Supported Row",
+      "aliases": [
+        "Chest-Supported Dumbbell Row",
+        "Incline Dumbbell Row"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "mid_back"
+      ],
+      "secondaryMuscles": [
+        "lats",
+        "rear_delts",
+        "biceps"
+      ],
+      "sourceId": "Dumbbell_Incline_Row"
+    },
+    {
+      "key": "t_bar_row",
+      "name": "T-Bar Row",
+      "aliases": [
+        "Landmine Row"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "mid_back",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "rear_delts",
+        "biceps",
+        "lower_back"
+      ],
+      "sourceId": "T-Bar_Row_with_Handle"
+    },
+    {
+      "key": "machine_row",
+      "name": "Machine Row",
+      "aliases": [
+        "Seated Machine Row",
+        "Plate-Loaded Row"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "mid_back"
+      ],
+      "secondaryMuscles": [
+        "lats",
+        "rear_delts",
+        "biceps"
+      ]
+    },
+    {
+      "key": "straight_arm_pulldown",
+      "name": "Straight-Arm Pulldown",
+      "aliases": [
+        "Straight-Arm Lat Pulldown",
+        "Cable Pullover"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Straight-Arm_Pulldown"
+    },
+    {
+      "key": "dumbbell_pullover",
+      "name": "Dumbbell Pullover",
+      "aliases": [
+        "DB Pullover"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "mid_chest",
+        "triceps"
+      ],
+      "sourceId": "Bent-Arm_Dumbbell_Pullover"
+    },
+    {
+      "key": "barbell_shrug",
+      "name": "Barbell Shrug",
+      "aliases": [
+        "Shrug",
+        "Shrugs"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "upper_traps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "sourceId": "Barbell_Shrug"
+    },
+    {
+      "key": "dumbbell_shrug",
+      "name": "Dumbbell Shrug",
+      "aliases": [
+        "DB Shrug"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "upper_traps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "sourceId": "Dumbbell_Shrug"
+    },
+    {
+      "key": "back_extension",
+      "name": "Back Extension",
+      "aliases": [
+        "Hyperextension",
+        "45-Degree Back Extension"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "lower_back"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "notes": "Enter any weight you hold; 0 for none.",
+      "sourceId": "Hyperextensions_Back_Extensions"
+    },
+    {
+      "key": "overhead_press",
+      "name": "Overhead Press",
+      "aliases": [
+        "OHP",
+        "Military Press",
+        "Standing Barbell Press",
+        "Barbell Shoulder Press"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "front_delts"
+      ],
+      "secondaryMuscles": [
+        "side_delts",
+        "triceps"
+      ],
+      "sourceId": "Standing_Military_Press"
+    },
+    {
+      "key": "dumbbell_shoulder_press",
+      "name": "Seated Dumbbell Shoulder Press",
+      "aliases": [
+        "Dumbbell Shoulder Press",
+        "DB Shoulder Press",
+        "Seated Dumbbell Press"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "front_delts"
+      ],
+      "secondaryMuscles": [
+        "side_delts",
+        "triceps"
+      ],
+      "sourceId": "Seated_Dumbbell_Press"
+    },
+    {
+      "key": "arnold_press",
+      "name": "Arnold Press",
+      "aliases": [
+        "Dumbbell Arnold Press"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "front_delts"
+      ],
+      "secondaryMuscles": [
+        "side_delts",
+        "triceps"
+      ],
+      "sourceId": "Arnold_Dumbbell_Press"
+    },
+    {
+      "key": "machine_shoulder_press",
+      "name": "Machine Shoulder Press",
+      "aliases": [
+        "Shoulder Press Machine",
+        "Seated Shoulder Press"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "front_delts"
+      ],
+      "secondaryMuscles": [
+        "side_delts",
+        "triceps"
+      ],
+      "sourceId": "Machine_Shoulder_Military_Press"
+    },
+    {
+      "key": "lateral_raise",
+      "name": "Dumbbell Lateral Raise",
+      "aliases": [
+        "Lateral Raise",
+        "Side Raise",
+        "Side Lateral Raise",
+        "DB Lateral Raise"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "side_delts"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Side_Lateral_Raise"
+    },
+    {
+      "key": "cable_lateral_raise",
+      "name": "Cable Lateral Raise",
+      "aliases": [
+        "Single-Arm Cable Lateral Raise"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "EACH_SIDE",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "side_delts"
+      ],
+      "secondaryMuscles": [],
+      "notes": "Enter the stack's weight; both arms are counted.",
+      "sourceId": "Cable_Seated_Lateral_Raise"
+    },
+    {
+      "key": "machine_lateral_raise",
+      "name": "Machine Lateral Raise",
+      "aliases": [
+        "Lateral Raise Machine"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "side_delts"
+      ],
+      "secondaryMuscles": []
+    },
+    {
+      "key": "front_raise",
+      "name": "Dumbbell Front Raise",
+      "aliases": [
+        "Front Raise",
+        "DB Front Raise"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "front_delts"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Front_Dumbbell_Raise"
+    },
+    {
+      "key": "rear_delt_fly",
+      "name": "Reverse Dumbbell Fly",
+      "aliases": [
+        "Rear Delt Fly",
+        "Bent-Over Reverse Fly",
+        "Rear Delt Raise"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "rear_delts"
+      ],
+      "secondaryMuscles": [
+        "mid_back"
+      ],
+      "sourceId": "Seated_Bent-Over_Rear_Delt_Raise"
+    },
+    {
+      "key": "reverse_pec_deck",
+      "name": "Reverse Pec Deck",
+      "aliases": [
+        "Rear Delt Machine",
+        "Reverse Machine Fly",
+        "Rear Delt Fly Machine"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "rear_delts"
+      ],
+      "secondaryMuscles": [
+        "mid_back"
+      ],
+      "sourceId": "Reverse_Machine_Flyes"
+    },
+    {
+      "key": "face_pull",
+      "name": "Face Pull",
+      "aliases": [
+        "Cable Face Pull",
+        "Rope Face Pull"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "rear_delts"
+      ],
+      "secondaryMuscles": [
+        "mid_back",
+        "upper_traps"
+      ],
+      "sourceId": "Face_Pull"
+    },
+    {
+      "key": "barbell_curl",
+      "name": "Barbell Curl",
+      "aliases": [
+        "Standing Barbell Curl",
+        "BB Curl"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "sourceId": "Barbell_Curl"
+    },
+    {
+      "key": "ez_bar_curl",
+      "name": "EZ-Bar Curl",
+      "aliases": [
+        "EZ Bar Curl",
+        "EZ Curl"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "sourceId": "EZ-Bar_Curl"
+    },
+    {
+      "key": "dumbbell_curl",
+      "name": "Dumbbell Curl",
+      "aliases": [
+        "Dumbbell Bicep Curl",
+        "DB Curl",
+        "Alternating Dumbbell Curl"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "sourceId": "Dumbbell_Bicep_Curl"
+    },
+    {
+      "key": "hammer_curl",
+      "name": "Hammer Curl",
+      "aliases": [
+        "Dumbbell Hammer Curl",
+        "DB Hammer Curl"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "sourceId": "Hammer_Curls"
+    },
+    {
+      "key": "incline_dumbbell_curl",
+      "name": "Incline Dumbbell Curl",
+      "aliases": [
+        "Incline Curl",
+        "Incline DB Curl"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2,
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Incline_Dumbbell_Curl"
+    },
+    {
+      "key": "preacher_curl",
+      "name": "Preacher Curl",
+      "aliases": [
+        "EZ-Bar Preacher Curl",
+        "Machine Preacher Curl"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Preacher_Curl"
+    },
+    {
+      "key": "cable_curl",
+      "name": "Cable Curl",
+      "aliases": [
+        "Cable Bicep Curl",
+        "Straight-Bar Cable Curl"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "sourceId": "Standing_Biceps_Cable_Curl"
+    },
+    {
+      "key": "tricep_pushdown",
+      "name": "Tricep Pushdown",
+      "aliases": [
+        "Triceps Pushdown",
+        "Cable Pushdown",
+        "Rope Pushdown",
+        "Tricep Rope Pushdown"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Triceps_Pushdown"
+    },
+    {
+      "key": "overhead_cable_extension",
+      "name": "Overhead Cable Tricep Extension",
+      "aliases": [
+        "Overhead Tricep Extension",
+        "Cable Overhead Extension",
+        "Overhead Rope Extension"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Cable_Rope_Overhead_Triceps_Extension"
+    },
+    {
+      "key": "dumbbell_overhead_extension",
+      "name": "Dumbbell Overhead Tricep Extension",
+      "aliases": [
+        "Seated Dumbbell Tricep Extension",
+        "DB Overhead Extension"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "notes": "One dumbbell held with both hands.",
+      "sourceId": "Seated_Triceps_Press"
+    },
+    {
+      "key": "skull_crusher",
+      "name": "Skull Crusher",
+      "aliases": [
+        "Lying Tricep Extension",
+        "EZ-Bar Skull Crusher",
+        "Lying Triceps Extension"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "EZ-Bar_Skullcrusher"
+    },
+    {
+      "key": "close_grip_bench_press",
+      "name": "Close-Grip Bench Press",
+      "aliases": [
+        "CGBP",
+        "Close Grip Bench"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "mid_chest",
+        "front_delts"
+      ],
+      "sourceId": "Close-Grip_Barbell_Bench_Press"
+    },
+    {
+      "key": "wrist_curl",
+      "name": "Wrist Curl",
+      "aliases": [
+        "Barbell Wrist Curl",
+        "Seated Wrist Curl"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "forearms"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench"
+    },
+    {
+      "key": "squat",
+      "name": "Squat",
+      "aliases": [
+        "Back Squat",
+        "Barbell Squat",
+        "Barbell Back Squat",
+        "High-Bar Squat"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "lower_back"
+      ],
+      "sourceId": "Barbell_Squat"
+    },
+    {
+      "key": "front_squat",
+      "name": "Front Squat",
+      "aliases": [
+        "Barbell Front Squat"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "abs"
+      ],
+      "sourceId": "Front_Barbell_Squat"
+    },
+    {
+      "key": "hack_squat",
+      "name": "Hack Squat",
+      "aliases": [
+        "Machine Hack Squat"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "sourceId": "Hack_Squat"
+    },
+    {
+      "key": "pendulum_squat",
+      "name": "Pendulum Squat",
+      "aliases": [
+        "Pendulum Squat Machine"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ]
+    },
+    {
+      "key": "leg_press",
+      "name": "Leg Press",
+      "aliases": [
+        "45-Degree Leg Press",
+        "Seated Leg Press"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "adductors"
+      ],
+      "sourceId": "Leg_Press"
+    },
+    {
+      "key": "smith_squat",
+      "name": "Smith Machine Squat",
+      "aliases": [
+        "Smith Squat"
+      ],
+      "equipment": "SMITH",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "sourceId": "Smith_Machine_Squat"
+    },
+    {
+      "key": "goblet_squat",
+      "name": "Goblet Squat",
+      "aliases": [
+        "Dumbbell Goblet Squat"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "sourceId": "Goblet_Squat"
+    },
+    {
+      "key": "bulgarian_split_squat",
+      "name": "Bulgarian Split Squat",
+      "aliases": [
+        "Rear-Foot-Elevated Split Squat",
+        "BSS",
+        "RFESS"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "EACH_SIDE",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "notes": "Enter the total weight you hold; both legs are counted.",
+      "sourceId": "Split_Squat_with_Dumbbells"
+    },
+    {
+      "key": "walking_lunge",
+      "name": "Walking Lunge",
+      "aliases": [
+        "Dumbbell Lunge",
+        "Lunges",
+        "Dumbbell Walking Lunge"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings",
+        "adductors"
+      ],
+      "sourceId": "Dumbbell_Lunges"
+    },
+    {
+      "key": "step_up",
+      "name": "Dumbbell Step-Up",
+      "aliases": [
+        "Step-Up",
+        "Step Up"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "sourceId": "Dumbbell_Step_Ups"
+    },
+    {
+      "key": "leg_extension",
+      "name": "Leg Extension",
+      "aliases": [
+        "Quad Extension",
+        "Seated Leg Extension"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Leg_Extensions"
+    },
+    {
+      "key": "romanian_deadlift",
+      "name": "Romanian Deadlift",
+      "aliases": [
+        "RDL",
+        "Barbell RDL",
+        "Barbell Romanian Deadlift"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "lower_back"
+      ],
+      "sourceId": "Romanian_Deadlift"
+    },
+    {
+      "key": "dumbbell_romanian_deadlift",
+      "name": "Dumbbell Romanian Deadlift",
+      "aliases": [
+        "DB RDL",
+        "Dumbbell RDL"
+      ],
+      "equipment": "DUMBBELL",
+      "weightRule": "DUMBBELL_PAIR",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "lower_back"
+      ],
+      "sourceId": "Stiff-Legged_Dumbbell_Deadlift"
+    },
+    {
+      "key": "lying_leg_curl",
+      "name": "Lying Leg Curl",
+      "aliases": [
+        "Prone Leg Curl",
+        "Leg Curl",
+        "Lying Hamstring Curl"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "calves"
+      ],
+      "sourceId": "Lying_Leg_Curls"
+    },
+    {
+      "key": "seated_leg_curl",
+      "name": "Seated Leg Curl",
+      "aliases": [
+        "Seated Hamstring Curl"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Seated_Leg_Curl"
+    },
+    {
+      "key": "hip_thrust",
+      "name": "Hip Thrust",
+      "aliases": [
+        "Barbell Hip Thrust",
+        "Glute Bridge",
+        "Barbell Glute Bridge"
+      ],
+      "equipment": "BARBELL",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "sourceId": "Barbell_Hip_Thrust"
+    },
+    {
+      "key": "cable_glute_kickback",
+      "name": "Cable Glute Kickback",
+      "aliases": [
+        "Glute Kickback",
+        "Cable Kickback"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "EACH_SIDE",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "notes": "Enter the stack's weight; both legs are counted."
+    },
+    {
+      "key": "hip_adduction",
+      "name": "Hip Adduction",
+      "aliases": [
+        "Adductor Machine",
+        "Inner Thigh Machine",
+        "Seated Hip Adduction"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "adductors"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Thigh_Adductor"
+    },
+    {
+      "key": "hip_abduction",
+      "name": "Hip Abduction",
+      "aliases": [
+        "Abductor Machine",
+        "Outer Thigh Machine",
+        "Seated Hip Abduction"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "abductors"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "sourceId": "Thigh_Abductor"
+    },
+    {
+      "key": "standing_calf_raise",
+      "name": "Standing Calf Raise",
+      "aliases": [
+        "Calf Raise",
+        "Machine Calf Raise",
+        "Standing Machine Calf Raise"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Standing_Calf_Raises"
+    },
+    {
+      "key": "seated_calf_raise",
+      "name": "Seated Calf Raise",
+      "aliases": [
+        "Seated Machine Calf Raise"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Seated_Calf_Raise"
+    },
+    {
+      "key": "leg_press_calf_raise",
+      "name": "Leg Press Calf Raise",
+      "aliases": [
+        "Calf Press",
+        "Calf Press on Leg Press"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Calf_Press_On_The_Leg_Press_Machine"
+    },
+    {
+      "key": "hanging_leg_raise",
+      "name": "Hanging Leg Raise",
+      "aliases": [
+        "Hanging Knee Raise",
+        "Leg Raise"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "notes": "Enter any added weight; 0 for none.",
+      "sourceId": "Hanging_Leg_Raise"
+    },
+    {
+      "key": "cable_crunch",
+      "name": "Cable Crunch",
+      "aliases": [
+        "Kneeling Cable Crunch",
+        "Rope Crunch"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "sourceId": "Cable_Crunch"
+    },
+    {
+      "key": "machine_crunch",
+      "name": "Machine Crunch",
+      "aliases": [
+        "Ab Crunch Machine",
+        "Ab Machine"
+      ],
+      "equipment": "MACHINE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 5,
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [],
+      "sourceId": "Ab_Crunch_Machine"
+    },
+    {
+      "key": "crunch",
+      "name": "Crunch",
+      "aliases": [
+        "Floor Crunch",
+        "Decline Crunch"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [],
+      "notes": "Enter any added weight; 0 for none.",
+      "sourceId": "Crunches"
+    },
+    {
+      "key": "ab_wheel_rollout",
+      "name": "Ab Wheel Rollout",
+      "aliases": [
+        "Ab Rollout",
+        "Ab Wheel"
+      ],
+      "equipment": "OTHER",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "lats"
+      ],
+      "notes": "Enter any added weight; 0 for none.",
+      "sourceId": "Ab_Roller"
+    },
+    {
+      "key": "plank",
+      "name": "Plank",
+      "aliases": [
+        "Front Plank",
+        "Forearm Plank"
+      ],
+      "equipment": "BODYWEIGHT",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "notes": "Log the seconds you hold as reps.",
+      "sourceId": "Plank"
+    },
+    {
+      "key": "pallof_press",
+      "name": "Pallof Press",
+      "aliases": [
+        "Cable Pallof Press",
+        "Anti-Rotation Press"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "sourceId": "Pallof_Press"
+    },
+    {
+      "key": "cable_woodchop",
+      "name": "Cable Woodchop",
+      "aliases": [
+        "Woodchopper",
+        "Cable Wood Chop"
+      ],
+      "equipment": "CABLE",
+      "weightRule": "AS_SHOWN",
+      "weightStep": 2.5,
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "sourceId": "Standing_Cable_Wood_Chop"
+    }
+  ]
+}

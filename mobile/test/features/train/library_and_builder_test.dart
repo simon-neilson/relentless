@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/train/block_builder_screen.dart';
 import 'package:relentless/features/train/exercise_library_screen.dart';
+import 'package:relentless/features/train/exercise_picker.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -85,6 +86,7 @@ void main() {
       await tester.tap(find.text('Build a block'));
       await tester.settle();
       expect(find.byType(BlockBuilderScreen), findsOneWidget);
+      await tester.tapText('Start from scratch');
 
       // Five weeks.
       await tester.tap(find.bySemanticsLabel('More weeks'));
@@ -155,6 +157,7 @@ void main() {
     await openTrain(tester);
     await tester.tap(find.text('Build a block'));
     await tester.settle();
+    await tester.tapText('Start from scratch');
     await tester.tapText('Add exercise from library');
 
     expect(find.text('Unilateral Bench Machine'), findsOneWidget);
@@ -170,4 +173,127 @@ void main() {
     await tester.pump();
     expect(find.text('No exercises match.'), findsOneWidget);
   });
+
+  testWidgets(
+    'a new block starts from a split, named after it and ready to edit (FR-TRN-23)',
+    (tester) async {
+      final backend = await openTrain(tester);
+      await tester.tap(find.text('Build a block'));
+      await tester.settle();
+
+      expect(find.text('Push/Pull/Legs'), findsOneWidget);
+      expect(find.text('3 sessions · Push, Pull, Legs'), findsOneWidget);
+      await tester.tap(find.text('Push/Pull/Legs'));
+      await tester.settle();
+
+      final name = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Block name'),
+      );
+      expect(name.controller!.text, 'Push/Pull/Legs');
+      expect(find.widgetWithText(ChoiceChip, 'Legs'), findsOneWidget);
+      expect(find.text('Unilateral Bench Machine'), findsOneWidget);
+      expect(find.text('Save block · 3 sessions × 4 weeks'), findsOneWidget);
+
+      await tester.tap(find.text('Save block · 3 sessions × 4 weeks'));
+      await tester.settle();
+      final saved =
+          backend.requests
+                  .lastWhere((r) => r.key == 'POST /api/v1/blocks')
+                  .body!
+              as Map;
+      expect(saved['name'], 'Push/Pull/Legs');
+      final push = (saved['sessions'] as List).first as Map;
+      expect(push['name'], 'Push');
+      expect((push['exercises'] as List).single, {
+        'exerciseId': 'ex-bench',
+        'sets': 4,
+        'repMin': 6,
+        'repMax': 10,
+        'restSeconds': 180,
+      });
+    },
+  );
+
+  testWidgets(
+    'a block from scratch is named after its sessions until you name it',
+    (tester) async {
+      await openTrain(tester);
+      await tester.tap(find.text('Build a block'));
+      await tester.settle();
+      await tester.tapText('Start from scratch');
+
+      await tester.tap(find.text('Session 1: rename, duplicate or remove'));
+      await tester.settle();
+      await tester.tap(find.text('Rename this session'));
+      await tester.settle();
+      await tester.enterText(find.byType(TextField).last, 'Push');
+      await tester.tap(find.text('Use'));
+      await tester.settle();
+
+      final name = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Block name'),
+      );
+      expect(name.controller!.text, 'Push');
+    },
+  );
+
+  testWidgets(
+    'the picker groups your library and the starter one by muscle group (FR-TRN-02, FR-TRN-06)',
+    (tester) async {
+      final backend = await openTrain(tester);
+      await tester.tap(find.text('Build a block'));
+      await tester.settle();
+      await tester.tapText('Start from scratch');
+      await tester.tapText('Add exercise from library');
+
+      expect(find.text('CHEST'), findsOneWidget);
+      expect(find.text('LEGS'), findsOneWidget);
+      expect(find.text('Dumbbell Lateral Raise'), findsOneWidget);
+
+      await tester.tap(find.text('Dumbbell Lateral Raise'));
+      await tester.settle();
+      expect(
+        backend.requests.any(
+          (r) => r.key == 'POST /api/v1/exercises/catalog/lateral_raise',
+        ),
+        isTrue,
+      );
+      expect(find.byType(ExercisePicker), findsNothing);
+      expect(find.text('Dumbbell Lateral Raise'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'when a search finds nothing, the exercise can be added there (FR-TRN-06)',
+    (tester) async {
+      final backend = await openTrain(tester);
+      await tester.tap(find.text('Build a block'));
+      await tester.settle();
+      await tester.tapText('Start from scratch');
+      await tester.tapText('Add exercise from library');
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(ExercisePicker),
+          matching: find.byType(TextField),
+        ),
+        'Belt Squat',
+      );
+      await tester.pump();
+      expect(find.text('No exercises match.'), findsOneWidget);
+      await tester.tapText('Add “Belt Squat” as a new exercise');
+
+      expect(find.text('New exercise'), findsOneWidget);
+      await tester.tapText('Save exercise');
+
+      final created =
+          backend.requests
+                  .lastWhere((r) => r.key == 'POST /api/v1/exercises')
+                  .body!
+              as Map;
+      expect(created['name'], 'Belt Squat');
+      expect(find.byType(ExercisePicker), findsNothing);
+      expect(find.text('Belt Squat'), findsOneWidget);
+    },
+  );
 }

@@ -8,9 +8,13 @@ import 'models/add_muscle_request.dart' as models show AddMuscleRequest;
 import 'models/add_workout_exercise_request.dart'
     as models
     show AddWorkoutExerciseRequest;
+import 'models/block_draft.dart' as models show BlockDraft;
 import 'models/block_grid.dart' as models show BlockGrid;
 import 'models/block_item.dart' as models show BlockItem;
 import 'models/blocks_response.dart' as models show BlocksResponse;
+import 'models/catalog_exercises_response.dart'
+    as models
+    show CatalogExercisesResponse;
 import 'models/copy_block_request.dart' as models show CopyBlockRequest;
 import 'models/create_exercise_request.dart'
     as models
@@ -41,6 +45,9 @@ import 'models/session_report.dart' as models show SessionReport;
 import 'models/set_suggestions_response.dart'
     as models
     show SetSuggestionsResponse;
+import 'models/split_templates_response.dart'
+    as models
+    show SplitTemplatesResponse;
 import 'models/start_workout_request.dart' as models show StartWorkoutRequest;
 import 'models/update_exercise_request.dart'
     as models
@@ -130,6 +137,78 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.BlockItem.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The standard splits a new block can start from
+  ///
+  /// Push/Pull/Legs + Upper/Lower, Push/Pull/Legs, Upper/Lower, Full Body and more.
+  Future<models.SplitTemplatesResponse> getBlocksTemplates({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/blocks/templates",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SplitTemplatesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Fill in a new block from a split, to edit before saving
+  ///
+  /// Named after the split. Its exercises come from your library; any you don't have yet are added from the starter library. The block isn't saved until you create it.
+  Future<models.BlockDraft> postBlocksTemplatesByKeyDraft({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String key,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/blocks/templates/" + Uri.encodeComponent(key) + "/draft",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BlockDraft.fromJson(response.data as Map<String, Object?>);
   }
 
   /// One block with its sessions
@@ -404,6 +483,78 @@ class TrainingClient {
       "/api/v1/exercises",
       options: _options,
       data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Starter exercises you haven't added yet
+  ///
+  /// Gym-standard exercises with their muscles, equipment and weight rule. Ones already in your library, by name or alias, are left out.
+  Future<models.CatalogExercisesResponse> getExercisesCatalog({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/catalog",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.CatalogExercisesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Add a starter exercise to your library
+  ///
+  /// Returns the exercise in your library. If you already have it, nothing is added.
+  Future<models.ExerciseItem> postExercisesCatalogByKey({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String key,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/catalog/" + Uri.encodeComponent(key),
+      options: _options,
       cancelToken: cancelToken,
     );
     return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);

@@ -93,4 +93,37 @@ public final class BlockApi {
 
     /** A copy of a block to start the next one (FR-TRN-06). Leave the name out to reuse it. */
     public record CopyBlockRequest(@Size(max = 60) String name, LocalDate startDate) {}
+
+    /** The standard splits a new block can start from (FR-TRN-23). */
+    public record SplitTemplatesResponse(List<SplitTemplateItem> templates) {}
+
+    /** A split, with the exercises each session starts with. */
+    public record SplitTemplateItem(
+            String key, String name, String description, int weeks, List<SplitTemplateSession> sessions) {}
+
+    public record SplitTemplateSession(String name, List<String> exercises) {}
+
+    /**
+     * A block filled in from a split, ready to edit in the builder. Nothing is saved: send it to
+     * {@code POST /api/v1/blocks} to keep it. Its name is the split's name.
+     */
+    public record BlockDraft(String name, int weeks, List<BlockDraftSession> sessions) {}
+
+    public record BlockDraftSession(String name, List<BlockDraftExercise> exercises) {}
+
+    /**
+     * An exercise from your library, with the split's sets, reps and rest.
+     *
+     * @param restSeconds null for the exercise's own default rest
+     */
+    public record BlockDraftExercise(
+            UUID exerciseId,
+            String exerciseName,
+            WeightRule weightRule,
+            BigDecimal weightStep,
+            int defaultRestSeconds,
+            int sets,
+            int repMin,
+            int repMax,
+            @Schema(nullable = true) Integer restSeconds) {}
 }

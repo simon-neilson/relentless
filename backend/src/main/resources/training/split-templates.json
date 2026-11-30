@@ -1,0 +1,1079 @@
+{
+  "about": "Split templates for the block builder (SPEC FR-TRN-23). Exercises are keys in exercise-catalog.json.",
+  "templates": [
+    {
+      "key": "ppl_upper_lower",
+      "name": "Push/Pull/Legs + Upper/Lower",
+      "description": "Five days. Push, pull and legs, then an upper and a lower day, so each muscle is trained twice a week.",
+      "weeks": 4,
+      "sessions": [
+        {
+          "name": "Push",
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "sets": 4,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "dumbbell_shoulder_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "incline_dumbbell_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lateral_raise",
+              "sets": 4,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "tricep_pushdown",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            },
+            {
+              "exercise": "overhead_cable_extension",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Pull",
+          "exercises": [
+            {
+              "exercise": "pull_up",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "barbell_row",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "seated_cable_row",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "face_pull",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "ez_bar_curl",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "hammer_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Legs",
+          "exercises": [
+            {
+              "exercise": "squat",
+              "sets": 4,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "romanian_deadlift",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "leg_press",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lying_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "leg_extension",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "standing_calf_raise",
+              "sets": 4,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Upper",
+          "exercises": [
+            {
+              "exercise": "incline_bench_press",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "lat_pulldown",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "overhead_press",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "chest_supported_row",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "cable_lateral_raise",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "cable_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            },
+            {
+              "exercise": "tricep_pushdown",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Lower",
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "sets": 3,
+              "repMin": 3,
+              "repMax": 5,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "hack_squat",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "bulgarian_split_squat",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "seated_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "hip_thrust",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "seated_calf_raise",
+              "sets": 4,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "hanging_leg_raise",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ppl",
+      "name": "Push/Pull/Legs",
+      "description": "Three sessions in rotation. Run them once a week, or twice for a six-day week.",
+      "weeks": 4,
+      "sessions": [
+        {
+          "name": "Push",
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "sets": 4,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "overhead_press",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "incline_dumbbell_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lateral_raise",
+              "sets": 4,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "tricep_pushdown",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            },
+            {
+              "exercise": "overhead_cable_extension",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Pull",
+          "exercises": [
+            {
+              "exercise": "pull_up",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "barbell_row",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "lat_pulldown",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "face_pull",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "barbell_curl",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "hammer_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Legs",
+          "exercises": [
+            {
+              "exercise": "squat",
+              "sets": 4,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "romanian_deadlift",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "leg_press",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lying_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "leg_extension",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "standing_calf_raise",
+              "sets": 4,
+              "repMin": 10,
+              "repMax": 15
+            },
+            {
+              "exercise": "cable_crunch",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "upper_lower",
+      "name": "Upper/Lower",
+      "description": "Four days: two upper and two lower sessions, each muscle twice a week.",
+      "weeks": 4,
+      "sessions": [
+        {
+          "name": "Upper A",
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "sets": 4,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "barbell_row",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "overhead_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lat_pulldown",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "ez_bar_curl",
+              "sets": 2,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "tricep_pushdown",
+              "sets": 2,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Lower A",
+          "exercises": [
+            {
+              "exercise": "squat",
+              "sets": 4,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "romanian_deadlift",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "leg_press",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lying_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "standing_calf_raise",
+              "sets": 4,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Upper B",
+          "exercises": [
+            {
+              "exercise": "incline_dumbbell_press",
+              "sets": 4,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "pull_up",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "dumbbell_shoulder_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "seated_cable_row",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "lateral_raise",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "hammer_curl",
+              "sets": 2,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "overhead_cable_extension",
+              "sets": 2,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Lower B",
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "sets": 3,
+              "repMin": 3,
+              "repMax": 5,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "hack_squat",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "bulgarian_split_squat",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "seated_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "seated_calf_raise",
+              "sets": 4,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "cable_crunch",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "full_body",
+      "name": "Full Body",
+      "description": "Three whole-body sessions a week, with a day off between them.",
+      "weeks": 4,
+      "sessions": [
+        {
+          "name": "Full Body A",
+          "exercises": [
+            {
+              "exercise": "squat",
+              "sets": 3,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "bench_press",
+              "sets": 3,
+              "repMin": 5,
+              "repMax": 8,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "barbell_row",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "lying_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "lateral_raise",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "cable_crunch",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Full Body B",
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "sets": 3,
+              "repMin": 3,
+              "repMax": 5,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "overhead_press",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "pull_up",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "leg_press",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "dumbbell_curl",
+              "sets": 2,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "tricep_pushdown",
+              "sets": 2,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Full Body C",
+          "exercises": [
+            {
+              "exercise": "romanian_deadlift",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "incline_dumbbell_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lat_pulldown",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "bulgarian_split_squat",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "face_pull",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "hanging_leg_raise",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "bro_split",
+      "name": "Bro Split",
+      "description": "Five days, one body part a day: chest, back, shoulders, legs and arms.",
+      "weeks": 4,
+      "sessions": [
+        {
+          "name": "Chest",
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "incline_dumbbell_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "machine_chest_press",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "cable_fly",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "dip",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Back",
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "sets": 3,
+              "repMin": 3,
+              "repMax": 5,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "pull_up",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "barbell_row",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "seated_cable_row",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "straight_arm_pulldown",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "barbell_shrug",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Shoulders",
+          "exercises": [
+            {
+              "exercise": "overhead_press",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "dumbbell_shoulder_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "lateral_raise",
+              "sets": 4,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "reverse_pec_deck",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "face_pull",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Legs",
+          "exercises": [
+            {
+              "exercise": "squat",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "leg_press",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "romanian_deadlift",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "leg_extension",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "lying_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "standing_calf_raise",
+              "sets": 4,
+              "repMin": 10,
+              "repMax": 15
+            }
+          ]
+        },
+        {
+          "name": "Arms",
+          "exercises": [
+            {
+              "exercise": "close_grip_bench_press",
+              "sets": 3,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "barbell_curl",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "skull_crusher",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "incline_dumbbell_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "tricep_pushdown",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 15
+            },
+            {
+              "exercise": "hammer_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "arnold_split",
+      "name": "Arnold Split",
+      "description": "Three sessions in rotation: chest and back, shoulders and arms, then legs. Usually run twice a week.",
+      "weeks": 4,
+      "sessions": [
+        {
+          "name": "Chest & Back",
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "pull_up",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "incline_dumbbell_press",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "barbell_row",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "dumbbell_fly",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "dumbbell_pullover",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Shoulders & Arms",
+          "exercises": [
+            {
+              "exercise": "overhead_press",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "lateral_raise",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "rear_delt_fly",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "barbell_curl",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "skull_crusher",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 12
+            },
+            {
+              "exercise": "dumbbell_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "tricep_pushdown",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            }
+          ]
+        },
+        {
+          "name": "Legs",
+          "exercises": [
+            {
+              "exercise": "squat",
+              "sets": 4,
+              "repMin": 6,
+              "repMax": 10,
+              "restSeconds": 180
+            },
+            {
+              "exercise": "romanian_deadlift",
+              "sets": 3,
+              "repMin": 8,
+              "repMax": 10,
+              "restSeconds": 150
+            },
+            {
+              "exercise": "walking_lunge",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12,
+              "restSeconds": 120
+            },
+            {
+              "exercise": "leg_extension",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            },
+            {
+              "exercise": "lying_leg_curl",
+              "sets": 3,
+              "repMin": 10,
+              "repMax": 12
+            },
+            {
+              "exercise": "standing_calf_raise",
+              "sets": 4,
+              "repMin": 10,
+              "repMax": 15
+            },
+            {
+              "exercise": "cable_crunch",
+              "sets": 3,
+              "repMin": 12,
+              "repMax": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -35,6 +35,7 @@ public class BlockService {
 
     private final BlockRepository blocks;
     private final ExerciseService exercises;
+    private final SplitTemplates templates;
     private final UserCalendar calendar;
     private final RowLevelSecurity rowLevelSecurity;
     private final ConsentService consents;
@@ -43,12 +44,14 @@ public class BlockService {
     BlockService(
             BlockRepository blocks,
             ExerciseService exercises,
+            SplitTemplates templates,
             UserCalendar calendar,
             RowLevelSecurity rowLevelSecurity,
             ConsentService consents,
             Clock clock) {
         this.blocks = blocks;
         this.exercises = exercises;
+        this.templates = templates;
         this.calendar = calendar;
         this.rowLevelSecurity = rowLevelSecurity;
         this.consents = consents;
@@ -135,6 +138,67 @@ public class BlockService {
         }
         blocks.saveAndFlush(copy);
         return toApi(copy, library(userId, List.of(copy)));
+    }
+
+    // --- Starting from a standard split (FR-TRN-23) ---
+
+    /** The standard splits, with the exercises each session starts with. */
+    public BlockApi.SplitTemplatesResponse templates() {
+        return new BlockApi.SplitTemplatesResponse(templates.all().stream()
+                .map(t -> new BlockApi.SplitTemplateItem(
+                        t.key(),
+                        t.name(),
+                        t.description(),
+                        t.weeks(),
+                        t.sessions().stream()
+                                .map(s -> new BlockApi.SplitTemplateSession(
+                                        s.name(),
+                                        s.exercises().stream()
+                                                .map(i -> exercises.catalogName(i.exercise()))
+                                                .toList()))
+                                .toList()))
+                .toList());
+    }
+
+    /**
+     * A block filled in from a split, named after it, for the builder to edit. The split's exercises
+     * come from your library: ones you already have, by name or alias, are used as they are, and the
+     * rest are added from the starter library. The block itself isn't saved.
+     */
+    @Transactional
+    public BlockApi.BlockDraft draft(UUID userId, String templateKey) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        SplitTemplates.Template template = templates.find(templateKey).orElseThrow(() -> notFound("split"));
+        Map<String, Exercise> library = exercises.adopt(
+                userId,
+                template.sessions().stream()
+                        .flatMap(s -> s.exercises().stream())
+                        .map(SplitTemplates.Item::exercise)
+                        .toList(),
+                exercises.lookup());
+        return new BlockApi.BlockDraft(
+                template.name(),
+                template.weeks(),
+                template.sessions().stream()
+                        .map(s -> new BlockApi.BlockDraftSession(
+                                s.name(),
+                                s.exercises().stream()
+                                        .map(i -> {
+                                            Exercise e = library.get(i.exercise());
+                                            return new BlockApi.BlockDraftExercise(
+                                                    e.getId(),
+                                                    e.getName(),
+                                                    e.getWeightRule(),
+                                                    e.getWeightStep(),
+                                                    e.getDefaultRestSeconds(),
+                                                    i.sets(),
+                                                    i.repMin(),
+                                                    i.repMax(),
+                                                    i.restSeconds());
+                                        })
+                                        .toList()))
+                        .toList());
     }
 
     /** Starts a block; the one running is completed. */

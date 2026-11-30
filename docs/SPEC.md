@@ -311,7 +311,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - a rest timer that starts automatically
 - live volume and personal-record celebrations
 - a muscle body map
-- a block builder that copies the last block
+- a block builder that starts from a standard split, or copies the last block
 
 #### Exercise library
 
@@ -324,8 +324,13 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - a default rest time
   - notes
 - **FR-TRN-02** (Must) Managing the library.
-  - The library starts from your own gym log: the exercises in your spreadsheet's block grid, loaded with the back-load importer (FR-BACK-06).
-  - Claude proposes muscles, equipment and weight steps for each exercise, and you confirm them.
+  - **A starter library** comes with every account: about 90 common gym exercises, grouped by muscle group (Chest, Back, Shoulders, Arms, Legs, Core), each with its equipment, primary and secondary muscles, weight rule and weight step.
+    - Names are the ones lifters use in the gym, e.g. "Bench Press", "Romanian Deadlift", "Lat Pulldown", with common alternatives as aliases ("RDL", "Bent-Over Row").
+    - It's versioned configuration in the backend (`training/exercise-catalog.json`), checked against free-exercise-db, which is in the public domain. The credit is shown where the starter library is listed.
+    - A starter exercise joins your library when you pick it, or when a split template uses it (FR-TRN-23), and is then yours to change like any other. Until then it isn't stored against your account.
+    - An exercise you already have, by name or alias, stands in for the starter one, so nothing is duplicated.
+  - Your own gym log adds to it: the exercises in your spreadsheet's block grid, loaded with the back-load importer (FR-BACK-06).
+    - Claude proposes muscles, equipment and weight steps for each imported exercise, and you confirm them.
   - You can add, edit, merge duplicates and delete. An exercise that has history is archived instead of deleted, so past sessions and reports stay intact.
 - **FR-TRN-03** (Must) Muscles and muscle groups are data, and editable.
   - Groups: Chest, Back, Shoulders, Arms, Legs, Core.
@@ -357,11 +362,19 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - a rest time (defaulting to the exercise's)
   - optionally, a superset link (done back to back with the next exercise) and a note
 - **FR-TRN-06** (Must) Building is quick.
-  - Pick exercises from the library with search and filters (muscle, equipment, recently used).
+  - Pick exercises from the library with search and filters (muscle group, equipment, in your blocks). The picker lists your exercises and the starter library together, grouped by primary muscle group.
+  - When a search finds nothing, the picker offers to add that exercise there and then, starting with the name you typed.
   - Drag to reorder, swipe to remove, duplicate a session.
-  - Start a new block by copying the last one.
+  - Start a new block from a standard split (FR-TRN-23), from scratch, or by copying the last one.
   - A block can also be described in chat or uploaded (FR-BACK-06).
   - Your Training context's rules apply, e.g. deload weeks.
+  - A block is named after its split. One from a template takes the template's name, e.g. "Push/Pull/Legs". One built from scratch is named after its sessions ("Push/Pull") until you name it yourself.
+- **FR-TRN-23** (Must) **Split templates.** A new block starts by choosing a standard split, which is the easy default:
+  - Push/Pull/Legs + Upper/Lower (5 sessions), Push/Pull/Legs (3), Upper/Lower (4), Full Body (3), Bro Split (chest, back, shoulders, legs, arms) and Arnold Split (chest and back, shoulders and arms, legs).
+  - Each card shows the sessions and what the split is for.
+  - Choosing one fills in every session with common exercises from the starter library, with sets, rep ranges and, for the big lifts, a longer rest. Exercises you already have are used instead of the starter ones.
+  - Nothing is saved until you save the block, so everything can be changed first: exercises, sets, reps, rest, sessions, weeks and the name. You can go back and choose a different split, or start from scratch.
+  - The templates are versioned configuration in the backend (`training/split-templates.json`).
 
 #### Logging a session
 
@@ -1012,7 +1025,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
     - suggested weights shown lighter
     - the floating rest-timer pill
   - the session summary, personal records and the coach's review
-  - the block builder: sessions × weeks, exercise picker, sets 1–6, rep range, rest
+  - the block builder: start from a split or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
   - the exercise library: add, edit, merge, archive, with muscles and equipment
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
 - **Trends:**
@@ -1156,7 +1169,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
 | `external_ref` | user_id, source, external_id, entity_type, entity_id, version: the dedupe key for synced records |
 | `health_sync_state` | user_id, record_type, last_synced_at, change_token, last_error |
-| `exercise` | id, user_id, name, aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, weight_step, default_rest_s, notes, archived_at |
+| `exercise` | id, user_id, name, aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, weight_step, default_rest_s, notes, archived_at, catalog_key (the starter exercise it came from or matches) |
 | `muscle_group`, `muscle` | id, user_id (null = system), name; muscle.group_id |
 | `exercise_muscle` | exercise_id, muscle_id, role (primary / secondary) |
 | `block` | id, user_id, name, weeks, start_date, status, copied_from_block_id |
@@ -1199,7 +1212,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
-| Training | `/exercises` (list, create, edit, merge, archive), `/muscles`, `/blocks` (create, edit, copy), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
+| Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
 | Device sync | `POST /sync/health-connect` (batches of records from the phone, idempotent), `GET /sync/status`, `DELETE /sync/health-connect` (delete imported data) |
 | History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
 | Overrides | `GET` / `POST` / `DELETE /overrides` |
@@ -1464,7 +1477,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M4 | Logging | Universal type-or-talk input with voice, photo with description, food and activity libraries, estimate cache, corrections, measurements, activity, back-dating, back-fill, bulk back-load (including reading your old sheet), drafts, undo, history and revert | A week can be logged and back-loaded in minutes, and any batch can be undone |
 | M5 | Device data | Health Connect connection, data-type registry, background sync, history back-fill, overlap and merge rules, overrides, sync status | Watch data arrives on its own, with no duplicates, and can be overridden |
 | M6 | Engine and trends | Trend weight, Estimated BMR, smoothed deficit, stats service, Show the working, calculation tuning with preview, Today and Trends screens, the body and energy chart | Figures match the test fixtures, and every figure shows its working |
-| M7 | Training | Exercise library (seeded from your log), muscles, block builder, live session logging (steppers, previous, suggested weights, auto rest timer, beat-last-volume), summary and PRs, calorie integration, block grid, reports by exercise, muscle and group | A full session logged one-handed, with the rest timer and volume target working, and a block's totals matching your spreadsheet's method |
+| M7 | Training | Exercise library (a starter library plus your log), muscles, block builder, live session logging (steppers, previous, suggested weights, auto rest timer, beat-last-volume), summary and PRs, calorie integration, block grid, reports by exercise, muscle and group | A full session logged one-handed, with the rest timer and volume target working, and a block's totals matching your spreadsheet's method |
 | M8 | Coaching | Briefing, weekly review, ask, post-log feedback, budgets and usage | The daily briefing follows your Reports context |
 | M9 | Polish and hardening | Reminders, offline, accessibility, performance, security review | Everyday use with the old system switched off |
 
@@ -1492,7 +1505,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D16 | All typed and spoken input goes through Claude's intent handling; speech is recognised on the phone | Natural interaction, and audio stays on the phone |
 | D17 | The app is called **Relentless**. Technical identifiers use `relentless`: the GitHub repo, the Google Cloud project (`relentless-prod-…`), the Neon project and database, the Claude Console workspace and key, and the Android app ID. | Your choice of name; consistent identifiers everywhere |
 | D18 | Design direction A, Midnight Glass, defined as tokens in `docs/design/tokens.json` that generate the Flutter theme | Your choice; one source of truth for colour, type, shape and motion |
-| D19 | Training is built around blocks of session templates × weeks, with 1–6 sets per exercise; the exercise library is seeded from your own log | Matches how you train and your spreadsheet |
+| D19 | Training is built around blocks of session templates × weeks, with 1–6 sets per exercise. The exercise library comes from a starter library of gym-standard exercises plus your own log, and a new block starts from a standard split (changed 30 Nov 2026, at the owner's request) | Matches how you train and your spreadsheet, and makes a first block quick for anyone |
 | D20 | In a session, beating last time's volume is the headline motivator; the rest timer starts automatically; next-set weights are suggested by a tunable double-progression method | Your request; the patterns proven by leading gym loggers |
 | D21 | Volume counts towards muscles: primary fully, secondary at half (a setting) | Gives reports by muscle and group without double counting |
 | D22 | First launch shows a skippable, self-paced welcome tour before sign-up, once per phone, built from the app's own components with sample data | Your request; shows what the app does before asking for an invite code and consent, and real components keep it accurate as the app changes |

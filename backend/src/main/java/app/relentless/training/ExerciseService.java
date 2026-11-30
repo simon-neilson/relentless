@@ -39,6 +39,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ExerciseService {
 
     static final int MAX_EXERCISES = 300;
+
     static final int MAX_OWN_MUSCLES = 40;
     private static final BigDecimal DEFAULT_STEP = new BigDecimal("2.5");
 
@@ -47,6 +48,7 @@ public class ExerciseService {
     private final MuscleGroupRepository groups;
     private final ExerciseHistory history;
     private final ExerciseProposer proposer;
+    private final ExerciseCatalog catalog;
     private final RowLevelSecurity rowLevelSecurity;
     private final ConsentService consents;
     private final SettingsService settings;
@@ -59,6 +61,7 @@ public class ExerciseService {
             MuscleGroupRepository groups,
             ExerciseHistory history,
             ExerciseProposer proposer,
+            ExerciseCatalog catalog,
             RowLevelSecurity rowLevelSecurity,
             ConsentService consents,
             SettingsService settings,
@@ -69,6 +72,7 @@ public class ExerciseService {
         this.groups = groups;
         this.history = history;
         this.proposer = proposer;
+        this.catalog = catalog;
         this.rowLevelSecurity = rowLevelSecurity;
         this.consents = consents;
         this.settings = settings;
@@ -339,6 +343,156 @@ public class ExerciseService {
         });
     }
 
+    // --- The starter library (FR-TRN-02) ---
+
+    /** The starter exercises you haven't got yet, by key, name or alias. */
+    @Transactional(readOnly = true)
+    public ExerciseApi.CatalogExercisesResponse catalog(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        Lookup lookup = lookup();
+        Held held = held(userId);
+        return new ExerciseApi.CatalogExercisesResponse(
+                catalog.all().stream()
+                        .filter(entry -> held.match(entry) == null)
+                        .map(entry -> toApi(entry, lookup))
+                        .toList(),
+                ExerciseCatalog.CREDIT);
+    }
+
+    /** A starter exercise's name. */
+    String catalogName(String key) {
+        return catalog.find(key).map(ExerciseCatalog.Entry::name).orElse(key);
+    }
+
+    /**
+     * Adds a starter exercise to your library and returns it. If you already have it, by key, name or
+     * alias, that exercise is returned instead, so adding twice changes nothing.
+     */
+    @Transactional
+    public ExerciseApi.ExerciseItem addFromCatalog(UUID userId, String key) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        ExerciseCatalog.Entry entry = catalog.find(key).orElseThrow(() -> notFound("starter exercise"));
+        Lookup lookup = lookup();
+        return toApi(adopt(userId, List.of(entry.key()), lookup).get(entry.key()), lookup);
+    }
+
+    /**
+     * Your exercise for each starter key: the one you already have, by key, name or alias, or a new
+     * copy of the starter exercise. The caller's transaction is bound to the user and has checked
+     * consent.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Map<String, Exercise> adopt(UUID userId, Collection<String> keys, Lookup lookup) {
+        Held held = held(userId);
+        Map<String, Exercise> result = new LinkedHashMap<>();
+        List<ExerciseCatalog.Entry> missing = new ArrayList<>();
+        for (String key : new LinkedHashSet<>(keys)) {
+            ExerciseCatalog.Entry entry = catalog.find(key).orElseThrow(() -> notFound("starter exercise"));
+            Exercise match = held.match(entry);
+            if (match == null) {
+                missing.add(entry);
+                continue;
+            }
+            if (match.getCatalogKey() == null && !held.byKey().containsKey(key)) {
+                match.setCatalogKey(key);
+                held.byKey().put(key, match);
+                exercises.save(match);
+            }
+            result.put(key, match);
+        }
+        requireRoom(userId, missing.size());
+        int rest = missing.isEmpty() ? 0 : defaultRest(userId);
+        for (ExerciseCatalog.Entry entry : missing) {
+            Exercise exercise = new Exercise(UUID.randomUUID(), userId);
+            exercise.setName(entry.name());
+            exercise.setAliases(cleanAliases(entry.aliases(), entry.name()));
+            exercise.setEquipment(entry.equipment());
+            exercise.setWeightRule(entry.weightRule(), null);
+            exercise.setWeightStep(entry.weightStep());
+            exercise.setDefaultRestSeconds(rest);
+            exercise.setNotes(entry.notes());
+            exercise.setReviewed(true);
+            exercise.setCatalogKey(entry.key());
+            exercise.setMuscles(catalogMuscles(userId, entry, lookup));
+            result.put(entry.key(), exercises.save(exercise));
+        }
+        exercises.flush();
+        return result;
+    }
+
+    private Held held(UUID userId) {
+        Map<String, Exercise> byKey = new LinkedHashMap<>();
+        Map<String, Exercise> byName = new LinkedHashMap<>();
+        for (Exercise e : exercises.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId)) {
+            if (e.getCatalogKey() != null) {
+                byKey.putIfAbsent(e.getCatalogKey(), e);
+            }
+            byName.putIfAbsent(normal(e.getName()), e);
+        }
+        // Names win over aliases, so an alias never hides an exercise that has that name.
+        for (Exercise e : exercises.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId)) {
+            e.getAliases().forEach(alias -> byName.putIfAbsent(normal(alias), e));
+        }
+        return new Held(byKey, byName);
+    }
+
+    private Set<ExerciseMuscle> catalogMuscles(UUID userId, ExerciseCatalog.Entry entry, Lookup lookup) {
+        Set<ExerciseMuscle> assigned = new LinkedHashSet<>();
+        Set<UUID> seen = new HashSet<>();
+        entry.primaryMuscles()
+                .forEach(key -> lookup.byKey(key)
+                        .filter(m -> seen.add(m.getId()))
+                        .ifPresent(m -> assigned.add(new ExerciseMuscle(m.getId(), userId, MuscleRole.PRIMARY))));
+        entry.secondaryMuscles()
+                .forEach(key -> lookup.byKey(key)
+                        .filter(m -> seen.add(m.getId()))
+                        .ifPresent(m -> assigned.add(new ExerciseMuscle(m.getId(), userId, MuscleRole.SECONDARY))));
+        return assigned;
+    }
+
+    private static ExerciseApi.CatalogExerciseItem toApi(ExerciseCatalog.Entry entry, Lookup lookup) {
+        List<ExerciseApi.ExerciseMuscleItem> muscles = new ArrayList<>();
+        entry.primaryMuscles()
+                .forEach(key ->
+                        lookup.byKey(key).ifPresent(m -> muscles.add(muscleItem(m, lookup, MuscleRole.PRIMARY))));
+        entry.secondaryMuscles()
+                .forEach(key ->
+                        lookup.byKey(key).ifPresent(m -> muscles.add(muscleItem(m, lookup, MuscleRole.SECONDARY))));
+        return new ExerciseApi.CatalogExerciseItem(
+                entry.key(),
+                entry.name(),
+                entry.aliases(),
+                entry.equipment(),
+                entry.weightRule(),
+                entry.weightStep(),
+                entry.notes(),
+                muscles);
+    }
+
+    private static ExerciseApi.ExerciseMuscleItem muscleItem(Muscle m, Lookup lookup, MuscleRole role) {
+        return new ExerciseApi.ExerciseMuscleItem(
+                m.getId(), m.getKey(), m.getName(), lookup.groupKey(m.getGroupId()), role);
+    }
+
+    /** Your exercises in use, by starter key and by name or alias. */
+    private record Held(Map<String, Exercise> byKey, Map<String, Exercise> byName) {
+
+        Exercise match(ExerciseCatalog.Entry entry) {
+            Exercise byCatalogKey = byKey.get(entry.key());
+            if (byCatalogKey != null) {
+                return byCatalogKey;
+            }
+            for (String name : entry.names()) {
+                Exercise e = byName.get(normal(name));
+                if (e != null) {
+                    return e;
+                }
+            }
+            return null;
+        }
+    }
+
     /** Exercises by id, for other parts of training. The caller's transaction is bound to the user. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     Map<UUID, Exercise> byId(UUID userId, Collection<UUID> ids) {
@@ -387,7 +541,8 @@ public class ExerciseService {
                 e.isReviewed(),
                 items,
                 e.getArchivedAt(),
-                e.getMergedIntoId());
+                e.getMergedIntoId(),
+                e.getCatalogKey());
     }
 
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)

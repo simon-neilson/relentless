@@ -1,0 +1,320 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/section_label.dart';
+import 'exercise_library_screen.dart';
+import 'library_providers.dart';
+
+/// One row in the picker: an exercise in your library, or a starter one that
+/// joins your library when you pick it (FR-TRN-02).
+class _Choice {
+  _Choice.own(ExerciseItem e)
+    : own = e,
+      starter = null,
+      name = e.name ?? '',
+      aliases = e.aliases ?? const [],
+      equipment = e.equipment?.value,
+      muscles = e.muscles ?? const [];
+
+  _Choice.starter(CatalogExerciseItem e)
+    : own = null,
+      starter = e,
+      name = e.name ?? '',
+      aliases = e.aliases ?? const [],
+      equipment = e.equipment?.value,
+      muscles = e.muscles ?? const [];
+
+  final ExerciseItem? own;
+  final CatalogExerciseItem? starter;
+  final String name;
+  final List<String> aliases;
+  final String? equipment;
+  final List<ExerciseMuscleItem> muscles;
+
+  /// The group of its first primary muscle, or '' when it has none.
+  String get group =>
+      muscles.where((m) => m.role?.value == 'PRIMARY').firstOrNull?.groupKey ??
+      '';
+
+  bool matches(String q) =>
+      name.toLowerCase().contains(q) ||
+      aliases.any((a) => a.toLowerCase().contains(q));
+
+  bool isNamed(String q) =>
+      name.toLowerCase() == q || aliases.any((a) => a.toLowerCase() == q);
+}
+
+/// Pick an exercise for a block (FR-TRN-06): your library and the starter
+/// library together, grouped by muscle group, with search and filters for
+/// muscle group, equipment and the ones in your recent blocks. When nothing
+/// matches a search, the exercise can be added there and then. Pops with the
+/// [ExerciseItem] in your library.
+class ExercisePicker extends ConsumerStatefulWidget {
+  const ExercisePicker({super.key});
+
+  @override
+  ConsumerState<ExercisePicker> createState() => _ExercisePickerState();
+}
+
+class _ExercisePickerState extends ConsumerState<ExercisePicker> {
+  String _query = '';
+  String? _group;
+  String? _equipment;
+  bool _recent = false;
+  String? _adding;
+
+  Future<void> _pickStarter(CatalogExerciseItem e) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _adding = e.key);
+    try {
+      final added = await ref
+          .read(apiProvider)
+          .training
+          .postExercisesCatalogByKey(key: e.key!);
+      ref
+        ..invalidate(exercisesProvider)
+        ..invalidate(catalogProvider);
+      navigator.pop(added);
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+      if (mounted) setState(() => _adding = null);
+    }
+  }
+
+  Future<void> _addNew(String name) async {
+    final navigator = Navigator.of(context);
+    final created = await context.push<ExerciseItem>(
+      AppRoutes.trainExerciseNewNamed(name),
+    );
+    if (created != null && mounted) navigator.pop(created);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final own = ref.watch(exercisesProvider).value ?? const <ExerciseItem>[];
+    final catalog = ref.watch(catalogProvider).value;
+    final groups =
+        ref.watch(musclesProvider).value ?? const <MuscleGroupItem>[];
+    final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
+    // Newest block first, so the most recently planned exercises rank first.
+    final recent = <String>[
+      for (final b in blocks)
+        for (final s in b.sessions ?? const <SessionItem>[])
+          for (final e in s.exercises ?? const <TemplateExerciseItem>[])
+            ?e.exerciseId,
+    ];
+    final all = [
+      for (final e in own) _Choice.own(e),
+      if (!_recent)
+        for (final e in catalog?.exercises ?? const <CatalogExerciseItem>[])
+          _Choice.starter(e),
+    ];
+    final q = _query.trim().toLowerCase();
+    final shown = all.where((c) {
+      if (q.isNotEmpty && !c.matches(q)) return false;
+      if (_group != null && !c.muscles.any((m) => m.groupKey == _group)) {
+        return false;
+      }
+      if (_equipment != null && c.equipment != _equipment) return false;
+      if (_recent && !recent.contains(c.own?.id)) return false;
+      return true;
+    }).toList();
+    if (_recent) {
+      shown.sort(
+        (a, b) =>
+            recent.indexOf(a.own!.id!).compareTo(recent.indexOf(b.own!.id!)),
+      );
+    } else {
+      shown.sort(
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
+    }
+    final byGroup = <String, List<_Choice>>{};
+    for (final c in shown) {
+      byGroup.putIfAbsent(_recent ? 'recent' : c.group, () => []).add(c);
+    }
+    // The groups in order, then any group the muscles list doesn't know yet,
+    // then exercises with no muscles.
+    final known = [for (final g in groups) g.key ?? ''];
+    final order = _recent
+        ? ['recent']
+        : [
+            ...known,
+            ...byGroup.keys.where((k) => k.isNotEmpty && !known.contains(k)),
+            '',
+          ];
+    final offerNew = q.isNotEmpty && !all.any((c) => c.isNamed(q));
+
+    Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: FilterChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      ),
+    );
+    final muted = TokenText.caption.copyWith(
+      fontSize: 12,
+      color: TokenColors.textMuted,
+    );
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.85,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: TextField(
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(LucideIcons.search),
+                  hintText: l10n.trainSearchExercises,
+                ),
+                onChanged: (t) => setState(() => _query = t),
+              ),
+            ),
+            SizedBox(
+              height: TokenLayout.minTouchTarget,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  chip(
+                    l10n.trainRecentlyUsed,
+                    _recent,
+                    () => setState(() => _recent = !_recent),
+                  ),
+                  for (final g in groups)
+                    chip(
+                      g.name ?? '',
+                      _group == g.key,
+                      () => setState(
+                        () => _group = _group == g.key ? null : g.key,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: TokenLayout.minTouchTarget,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final (value, _) in equipmentKinds)
+                    chip(
+                      equipmentLabel(l10n, value),
+                      _equipment == value,
+                      () => setState(
+                        () => _equipment = _equipment == value ? null : value,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 16),
+                children: [
+                  if (shown.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                      child: Text(
+                        l10n.trainNoExercises,
+                        textAlign: TextAlign.center,
+                        style: TokenText.bodyS.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  if (offerNew && shown.isEmpty) _addTile(l10n, _query.trim()),
+                  for (final key in order)
+                    if (byGroup[key] case final items?) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                        child: SectionLabel(
+                          key == 'recent'
+                              ? l10n.trainRecentlyUsed
+                              : key.isEmpty
+                              ? l10n.trainNoMuscles
+                              : groups
+                                        .where((g) => g.key == key)
+                                        .firstOrNull
+                                        ?.name ??
+                                    key,
+                        ),
+                      ),
+                      for (final c in items) _tile(l10n, c),
+                    ],
+                  if (offerNew && shown.isNotEmpty)
+                    _addTile(l10n, _query.trim()),
+                  if (catalog?.credit case final credit? when !_recent)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: Text(credit, style: muted),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(AppLocalizations l10n, _Choice c) {
+    final starter = c.starter;
+    return ListTile(
+      minTileHeight: 52,
+      title: Text(c.name),
+      subtitle: Text(
+        [
+          equipmentLabel(l10n, c.equipment),
+          ...c.muscles
+              .where((m) => m.role?.value == 'PRIMARY')
+              .map((m) => m.name ?? ''),
+        ].join(' · '),
+      ),
+      trailing: starter == null
+          ? null
+          : _adding == starter.key
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              LucideIcons.plus,
+              size: 18,
+              color: TokenColors.textMuted,
+              semanticLabel: l10n.trainAddsToLibrary,
+            ),
+      onTap: _adding != null
+          ? null
+          : starter == null
+          ? () => Navigator.of(context).pop(c.own)
+          : () => _pickStarter(starter),
+    );
+  }
+
+  Widget _addTile(AppLocalizations l10n, String name) => ListTile(
+    minTileHeight: 52,
+    leading: const Icon(LucideIcons.plus),
+    title: Text(l10n.trainAddNamedExercise(name)),
+    subtitle: Text(l10n.trainAddNamedExerciseHint),
+    onTap: () => _addNew(name),
+  );
+}

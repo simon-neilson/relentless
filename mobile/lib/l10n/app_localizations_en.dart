@@ -1569,6 +1569,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainAddFromLibrary => 'Add exercise from library';
 
   @override
+  String get trainStartFromSplit => 'Start from a split';
+
+  @override
+  String get trainStartFromSplitHint =>
+      'Pick a standard split to fill in the sessions and exercises. You can change anything before you save.';
+
+  @override
+  String get trainStartFromScratch => 'Start from scratch';
+
+  @override
+  String get trainChooseDifferentSplit => 'Choose a different split';
+
+  @override
+  String trainSplitSessions(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0 · $names';
+  }
+
+  @override
+  String get trainAddsToLibrary => 'Adds it to your library';
+
+  @override
+  String trainAddNamedExercise(String name) {
+    return 'Add “$name” as a new exercise';
+  }
+
+  @override
+  String get trainAddNamedExerciseHint =>
+      'Set its muscles, equipment and how the weight is counted';
+
+  @override
   String get trainAddSession => 'Add a session';
 
   @override

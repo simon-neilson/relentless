@@ -178,6 +178,8 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 | `LegendChip` | A toggle chip with a line-style sample, using `aria-pressed` semantics |
 | `BottomNav` | Today, Log, Train, Trends, Coach. The active tab uses `text.primary`, 600 weight, and an 18 × 3 gradient bar under it. |
 | `DayHeader` | Weekday label, Display L date, and back and forward day buttons |
+| `SplitCard` | The block builder's first step for a new block: a `radius.tile` glass tile per standard split, with the split's name in 600 weight, its sessions in `accent.light` ("5 sessions · Push, Pull, Legs, Upper, Lower") and a muted line on what it's for. A chevron, or a spinner while it fills in. "Start from scratch" is an outlined button under the cards. |
+| `ExercisePicker` | A bottom sheet: search, then a row of muscle-group chips and a row of equipment chips. Exercises are listed under muscle-group labels (`type.label`), your own and the starter library's together in name order. A starter exercise has a muted plus at the end, meaning picking it adds it to your library. When a search finds nothing, the first row offers "Add “…” as a new exercise". The starter library's credit sits muted at the bottom. |
 
 ---
 

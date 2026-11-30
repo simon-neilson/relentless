@@ -34,6 +34,10 @@ abstract final class AppRoutes {
   /// The exercise library and the block builder (FR-TRN-01, FR-TRN-04).
   static const trainLibrary = '/training/exercises';
   static const trainExerciseNew = '/training/exercises/new';
+
+  /// A new exercise, starting with this name.
+  static String trainExerciseNewNamed(String name) =>
+      '$trainExerciseNew?name=${Uri.encodeQueryComponent(name)}';
   static String trainExercise(String id) => '/training/exercises/$id';
   static const trainBlockNew = '/training/blocks/new';
   static String trainBlock(String id) => '/training/blocks/$id';
