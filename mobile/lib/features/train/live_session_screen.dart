@@ -96,11 +96,17 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final workout = ref.read(liveSessionProvider).workout;
+    final done = workout?.setsDone ?? 0;
+    final left = (workout?.setsPlanned ?? 0) - done;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.trainFinishTitle),
-        content: Text(l10n.trainFinishBody),
+        // Only warn about sets left out when some really are.
+        content: Text(
+          left > 0 ? l10n.trainFinishBody(left) : l10n.trainFinishAllDone(done),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -115,9 +121,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     );
     if (confirmed != true) return;
     try {
-      final done = await ref.read(liveSessionProvider.notifier).finish();
+      final finished = await ref.read(liveSessionProvider.notifier).finish();
       ref.read(restTimerProvider.notifier).dismiss();
-      router.go(AppRoutes.trainSummary(done.id!));
+      router.go(AppRoutes.trainSummary(finished.id!));
     } on Object catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),

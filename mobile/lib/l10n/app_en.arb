@@ -663,7 +663,22 @@
   "trainSets": "Sets",
   "trainFinish": "Finish",
   "trainFinishTitle": "Finish this session?",
-  "trainFinishBody": "Sets still to do are left out. You can edit the session afterwards.",
+  "trainFinishBody": "{left, plural, =1{1 set still to do is left out.} other{{left} sets still to do are left out.}} You can edit the session afterwards.",
+  "@trainFinishBody": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "trainFinishAllDone": "All {done} sets are done.",
+  "@trainFinishAllDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
   "trainKg": "kg",
   "trainLogByVoice": "Log a set by voice",
   "trainVoiceLater": "Logging sets by voice arrives with the type-or-talk bar.",

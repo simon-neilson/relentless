@@ -2299,8 +2299,14 @@ abstract class AppLocalizations {
   /// No description provided for @trainFinishBody.
   ///
   /// In en, this message translates to:
-  /// **'Sets still to do are left out. You can edit the session afterwards.'**
-  String get trainFinishBody;
+  /// **'{left, plural, =1{1 set still to do is left out.} other{{left} sets still to do are left out.}} You can edit the session afterwards.'**
+  String trainFinishBody(int left);
+
+  /// No description provided for @trainFinishAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All {done} sets are done.'**
+  String trainFinishAllDone(int done);
 
   /// No description provided for @trainKg.
   ///
