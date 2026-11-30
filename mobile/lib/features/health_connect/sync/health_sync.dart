@@ -553,6 +553,27 @@ class HealthSync {
   ) async {
     final request = _Request();
 
+    // The same thing from more than one app: the larger wins (FR-DEV-06).
+    _replace(collected.readings, largerReadingsWin(collected.readings));
+    _replace(
+      collected.exercises,
+      longerSessionsWin(
+        collected.exercises,
+        (e) => e.start,
+        (e) => e.end,
+        (e) => e.origin,
+      ),
+    );
+    _replace(
+      collected.sleep,
+      longerSessionsWin(
+        collected.sleep,
+        (s) => s.start,
+        (s) => s.end,
+        (s) => s.origin,
+      ),
+    );
+
     for (final (index, reading) in collected.readings.indexed) {
       if (index % 200 == 199) await _breathe();
       if (reading.type == SyncType.floors.name) continue;
@@ -583,7 +604,7 @@ class HealthSync {
           done: index,
           total: hrDays.length,
         );
-        final samples = (await _step(
+        var samples = (await _step(
           SyncStep.heartRate,
           () => _timed(
             source.read(SyncType.heartRate, day, _next(day)),
@@ -591,6 +612,19 @@ class HealthSync {
           ),
         )).samples;
         samplesByDay[day] = samples;
+        // Samples at the same moment from more than one app: the larger wins.
+        final atOnce = <DateTime, HcSample>{};
+        for (final sample in samples) {
+          final other = atOnce[sample.at];
+          if (other == null || sample.bpm > other.bpm) {
+            atOnce[sample.at] = sample;
+          }
+        }
+        if (atOnce.length != samples.length) {
+          samples = atOnce.values.toList()
+            ..sort((a, b) => a.at.compareTo(b.at));
+          samplesByDay[day] = samples;
+        }
         if (samples.isEmpty) continue;
         request.heartRateDays.add(_heartRateDay(day, samples));
         final keepFrom = now.subtract(Duration(days: retentionDays));
@@ -741,6 +775,74 @@ class HealthSync {
       }
     }
     return result;
+  }
+
+  /// How close two readings of one type from different apps must be to count
+  /// as the same reading (FR-DEV-06).
+  static const sameReadingWithin = Duration(minutes: 30);
+
+  static void _replace<T>(List<T> list, List<T> kept) {
+    if (kept.length == list.length) return;
+    list
+      ..clear()
+      ..addAll(kept);
+  }
+
+  /// Readings of one type from different apps within [sameReadingWithin] of
+  /// each other are the same reading, and the larger value wins, whatever the
+  /// app (FR-DEV-06). Readings from the same app are all kept.
+  static List<HcReading> largerReadingsWin(List<HcReading> readings) {
+    final byType = <String, List<HcReading>>{};
+    for (final reading in readings) {
+      byType.putIfAbsent(reading.type, () => []).add(reading);
+    }
+    final kept = <HcReading>[];
+    for (final list in byType.values) {
+      list.sort((a, b) => a.at.compareTo(b.at));
+      final out = <HcReading>[];
+      for (final reading in list) {
+        final rival = out.lastIndexWhere(
+          (k) =>
+              k.origin != reading.origin &&
+              reading.at.difference(k.at).abs() <= sameReadingWithin,
+        );
+        if (rival < 0) {
+          out.add(reading);
+        } else if (reading.value > out[rival].value) {
+          out[rival] = reading;
+        }
+      }
+      kept.addAll(out);
+    }
+    return kept;
+  }
+
+  /// Sessions (workouts, sleep) from different apps that overlap are the same
+  /// session, and the longer wins, whatever the app (FR-DEV-06).
+  static List<T> longerSessionsWin<T>(
+    List<T> sessions,
+    DateTime Function(T) start,
+    DateTime Function(T) end,
+    String? Function(T) origin,
+  ) {
+    final sorted = List.of(sessions)
+      ..sort((a, b) => start(a).compareTo(start(b)));
+    final out = <T>[];
+    Duration length(T s) => end(s).difference(start(s));
+    for (final session in sorted) {
+      final rival = out.lastIndexWhere(
+        (k) =>
+            origin(k) != origin(session) &&
+            start(session).isBefore(end(k)) &&
+            start(k).isBefore(end(session)),
+      );
+      if (rival < 0) {
+        out.add(session);
+      } else if (length(session) > length(out[rival])) {
+        out[rival] = session;
+      }
+    }
+    return out;
   }
 
   /// A daily total from more than one app (a watch and the phone, say) isn't

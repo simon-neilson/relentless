@@ -248,6 +248,53 @@ void main() {
     },
   );
 
+  test('the same reading from two apps: the larger value wins', () async {
+    const phone = 'android';
+    source.readings.addAll([
+      weight('w-watch', today.add(const Duration(hours: 7)), 81.0),
+      HcReading(
+        id: 'w-phone',
+        type: 'weight',
+        at: today.add(const Duration(hours: 7, minutes: 10)),
+        value: 81.4,
+        origin: phone,
+      ),
+      // Hours apart, so a different reading: both kept.
+      weight('w-evening', today.add(const Duration(hours: 13)), 80.6),
+    ]);
+
+    await engine().run();
+
+    expect(backend.all((b) => b.measurements).map((m) => m.externalId), [
+      'w-phone',
+      'w-evening',
+    ]);
+  });
+
+  test('overlapping sleep from two apps: the longer wins', () {
+    final night = HcSleep(
+      id: 'a',
+      start: yesterday.add(const Duration(hours: 22)),
+      end: today.add(const Duration(hours: 6)),
+      origin: samsung,
+    );
+    final longer = HcSleep(
+      id: 'b',
+      start: yesterday.add(const Duration(hours: 21, minutes: 30)),
+      end: today.add(const Duration(hours: 6, minutes: 30)),
+      origin: 'android',
+    );
+
+    final kept = HealthSync.longerSessionsWin(
+      [night, longer],
+      (s) => s.start,
+      (s) => s.end,
+      (s) => s.origin,
+    );
+
+    expect(kept.map((s) => s.id), ['b']);
+  });
+
   test('a change to steps recounts the day it touched', () async {
     backend.types = FakeSyncBackend.defaultTypes(
       tokens: {for (final type in SyncType.values) type.name: 't-${type.name}'},
