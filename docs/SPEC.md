@@ -730,6 +730,10 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - The server finds the body and its landmarks with an open model that runs inside the API itself (MediaPipe's pose landmark model, Apache 2.0, run with ONNX Runtime). No outside image service sees the photo.
   - The original is held only in memory for the request. It is never written to disk, the database, a cache or the logs, and is discarded once processing ends, whether it succeeded or not.
   - If no single person is found clearly, nothing is stored, and the app says why ("we couldn't see your whole body: step back so your feet are in frame").
+  - A photo chosen from the gallery, often taken earlier, gets the same corrections (tilt, distance, framing, exposure). It's refused, with the reason and what to do, only when it can't be compared at all: no body, part of the body out of frame, too far away, the wrong pose for the one chosen (side on as front, or the reverse), more than one person, too blurred to place the body's edge, or too dark or washed out.
+  - **Claude's check** (the `body_photo_check` task, Simon's decision of 30 Nov 2026). Once processed, Claude looks at the processed image only (grey, no background, nothing above the neck) for what the measuring can't tell: loose clothing, a stance unlike the outline, the wrong pose, a distorting camera angle, harsh light. Its findings are advice on the result screen, with Retake first; the photo can still be saved. The original never goes to Claude or any other outside service. It needs the AI-processing consent, and is skipped when that's withdrawn, the task is off, or AI is paused.
+  - When the legs look longer or shorter against the torso than in the last photo of the pose (by more than 5 %), the camera was at another height, and the result screen says so.
+  - The photo's date comes from its EXIF date when it has one (read on the phone, before the EXIF is removed), and can be changed.
 - **FR-PHOTO-04** (Must) What the processed image keeps. Only what the health goals need: the body's outline, shape, tone and muscle definition.
   - **Kept:** the body, cut out from the background; light and shadow across it, normalised for exposure, so tone and definition show.
   - **Removed:** the background; everything above the neck (face, hair, ears); colour, so skin tone and coloured ink go; very fine detail (moles, body hair, small marks, text), softened by a light blur sized to about 3 mm on the body.
@@ -960,6 +964,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | `briefing` | Daily briefing | Opus 5.5 / high | All except Logging style |
 | `session_review` | Gym session review | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Coach persona, Reports |
 | `session_burn` | A gym session's active kcal from its sets (FR-TRN-14, §5.6) | Opus 5.5 / medium | Profile, Health & medical, Training, Logging style |
+| `body_photo_check` | Looks at a processed body photo (grey, no background, nothing above the neck) for loose clothing, stance, pose, camera angle and light before it's saved (FR-PHOTO-03). Never the original. | Sonnet 5.5 / low | None |
 | `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
 | `ask` | Questions | Opus 5.5 / medium | All |
 

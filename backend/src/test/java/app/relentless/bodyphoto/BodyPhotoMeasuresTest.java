@@ -84,4 +84,19 @@ class BodyPhotoMeasuresTest {
                 0.99,
                 1.6);
     }
+
+    @Test
+    void aCameraAtAnotherHeightIsPointedOut() {
+        BodyFigures earlier = figures(BodyPose.FRONT, 0.18, 0.001);
+        BodyFigures same = withLegs(earlier, 1.62);
+        BodyFigures lower = withLegs(earlier, 1.75);
+
+        assertThat(BodyPhotoService.cameraHeight(earlier, same)).isEmpty();
+        assertThat(BodyPhotoService.cameraHeight(earlier, lower))
+                .hasValueSatisfying(p -> assertThat(p.advice()).contains("lower"));
+    }
+
+    private static BodyFigures withLegs(BodyFigures f, double legs) {
+        return new BodyFigures(f.version(), f.pose(), f.heightPx(), f.levels(), f.frame(), f.presence(), legs);
+    }
 }

@@ -1251,6 +1251,9 @@
             },
             "type": "array"
           },
+          "checked": {
+            "type": "boolean"
+          },
           "comparedWith": {
             "format": "uuid",
             "type": [
@@ -1278,8 +1281,25 @@
             ],
             "type": "string"
           },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoProblem"
+            },
+            "type": "array"
+          },
           "token": {
             "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoProblem": {
+        "properties": {
+          "advice": {
+            "type": "string"
+          },
+          "code": {
             "type": "string"
           }
         },

@@ -7,6 +7,7 @@ import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoFrame;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoLevel;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoPatch;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoPreview;
+import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoProblem;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoSaveRequest;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoView;
 import app.relentless.common.crypto.FieldCipher;
@@ -94,6 +95,7 @@ public class BodyPhotoService {
 
     private final BodyPhotoRepository photos;
     private final PoseModels models;
+    private final BodyPhotoCheck check;
     private final FieldCipher cipher;
     private final ConsentService consents;
     private final ChangesetService changesets;
@@ -118,6 +120,7 @@ public class BodyPhotoService {
     BodyPhotoService(
             BodyPhotoRepository photos,
             PoseModels models,
+            BodyPhotoCheck check,
             FieldCipher cipher,
             ConsentService consents,
             ChangesetService changesets,
@@ -131,6 +134,7 @@ public class BodyPhotoService {
             PlatformTransactionManager transactionManager) {
         this.photos = photos;
         this.models = models;
+        this.check = check;
         this.cipher = cipher;
         this.consents = consents;
         this.changesets = changesets;
@@ -218,6 +222,10 @@ public class BodyPhotoService {
                 userId,
                 () -> latestBefore(userId, pose, null, null).map(p -> new Previous(p.getId(), figures(userId, p))));
         BodyFigures earlier = previous.map(Previous::figures).orElse(null);
+        List<BodyPhotoProblem> problems = new ArrayList<>();
+        cameraHeight(earlier, result.figures()).ifPresent(problems::add);
+        Optional<List<BodyPhotoProblem>> checked = check.check(userId, result.png(), pose);
+        checked.ifPresent(problems::addAll);
         return new BodyPhotoPreview(
                 token,
                 pose,
@@ -225,7 +233,30 @@ public class BodyPhotoService {
                 levels(result.figures()),
                 frame(result.figures()),
                 previous.map(Previous::id).orElse(null),
-                earlier == null ? List.of() : BodyPhotoMeasures.changes(earlier, result.figures()));
+                earlier == null ? List.of() : BodyPhotoMeasures.changes(earlier, result.figures()),
+                checked.isPresent(),
+                List.copyOf(problems));
+    }
+
+    /**
+     * Legs against torso change by more than this share when the camera is at another height, which
+     * stretches or squashes the body and makes figures disagree.
+     */
+    static final double CAMERA_HEIGHT_CHANGE = 0.05;
+
+    /** Advice when the camera looks higher or lower than for the last photo of the pose. */
+    static Optional<BodyPhotoProblem> cameraHeight(BodyFigures earlier, BodyFigures later) {
+        if (earlier == null || earlier.legs() == null || later.legs() == null || earlier.legs() <= 0) {
+            return Optional.empty();
+        }
+        double change = later.legs() / earlier.legs() - 1;
+        if (Math.abs(change) <= CAMERA_HEIGHT_CHANGE) {
+            return Optional.empty();
+        }
+        return Optional.of(new BodyPhotoProblem(
+                "CAMERA_HEIGHT",
+                "The camera looks " + (change > 0 ? "lower" : "higher")
+                        + " than last time. Keep it at the same height, about your waist."));
     }
 
     private BodyPhotoProcessor.Result run(int[] argb, int width, int height, BodyPose pose, Double heightMm) {

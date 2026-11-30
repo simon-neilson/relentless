@@ -98,10 +98,22 @@ public final class BodyPhotosApi {
     public record BodyPhotosResponse(List<BodyPhotoView> photos) {}
 
     /**
+     * Something that makes a photo harder to compare, found before it's saved. Advice, not a refusal:
+     * the photo can still be saved.
+     *
+     * @param code CAMERA_HEIGHT (from the measurements), or from Claude's check: LOOSE_CLOTHING,
+     *     STANCE, WRONG_POSE, CAMERA_ANGLE, LIGHTING or OTHER
+     * @param advice one sentence on what to do differently when retaking it
+     */
+    public record BodyPhotoProblem(String code, String advice) {}
+
+    /**
      * A processed photo, not saved yet (FR-PHOTO-03). Save it with its token within 15 minutes, or it's
      * forgotten.
      *
      * @param image the processed image, a PNG of grey and alpha, Base64
+     * @param checked Claude looked at the processed image; false when the check is off or failed
+     * @param problems what may make it harder to compare; empty when nothing was found
      */
     public record BodyPhotoPreview(
             UUID token,
@@ -110,7 +122,9 @@ public final class BodyPhotosApi {
             List<BodyPhotoLevel> levels,
             BodyPhotoFrame frame,
             @Schema(nullable = true) UUID comparedWith,
-            List<BodyPhotoChange> changes) {}
+            List<BodyPhotoChange> changes,
+            boolean checked,
+            List<BodyPhotoProblem> problems) {}
 
     /** @param occurredOn the day it's for; today when left out */
     public record BodyPhotoSaveRequest(

@@ -2,6 +2,8 @@ package app.relentless.bodyphoto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.ai.AiTestConfig;
+import app.relentless.ai.RecordedClaude;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
@@ -12,7 +14,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -22,8 +26,16 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
 /** Body photos end to end (SPEC §4.17), with a stand-in for the pose model and a made-up body. */
-@Import(BodyPhotoIntegrationTest.FakeModel.class)
+@Import({BodyPhotoIntegrationTest.FakeModel.class, AiTestConfig.class})
 class BodyPhotoIntegrationTest extends IntegrationTest {
+
+    @Autowired
+    private RecordedClaude claude;
+
+    @AfterEach
+    void forgetRecordings() {
+        claude.reset();
+    }
 
     @TestConfiguration
     static class FakeModel {
@@ -231,6 +243,7 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
     }
 
     private MvcTestResult process(TestUser user, String pose, double waistHalf) throws Exception {
+        claude.enqueue("bodyphoto/check_ok");
         FakeLandmarker.turn = pose.equals("SIDE") ? 0.15 : 1;
         try {
             return upload(user, pose, png(SyntheticBody.draw(1200, 1600, 600, 150, 1300, waistHalf)));
@@ -271,5 +284,37 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
             }
         }
         throw new AssertionError("No change for " + name);
+    }
+
+    @Test
+    void claudeChecksOnlyTheProcessedImageAndItsAdviceComesWithThePreview() throws Exception {
+        TestUser user = agreedUser();
+        claude.enqueue("bodyphoto/check_loose");
+
+        MvcTestResult result = upload(user, "FRONT", png(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085)));
+
+        assertThat(result).hasStatusOk();
+        JsonNode preview = api.body(result);
+        assertThat(preview.get("checked").asBoolean()).isTrue();
+        assertThat(preview.get("problems")).hasSize(1);
+        assertThat(preview.get("problems").get(0).get("code").asString()).isEqualTo("LOOSE_CLOTHING");
+        // What Claude saw is the processed image, at the processed size, not the 1200 × 1600 original.
+        var request = claude.requests().getFirst();
+        String sent = request.messages().getFirst().content().toString();
+        assertThat(sent).contains("The pose stated is front.");
+        String data = request.messages()
+                .getFirst()
+                .content()
+                .contentBlockParams()
+                .orElseThrow()
+                .get(1)
+                .asImage()
+                .source()
+                .asBase64()
+                .data();
+        BufferedImage seen = ImageIO.read(
+                new ByteArrayInputStream(java.util.Base64.getDecoder().decode(data)));
+        assertThat(seen.getWidth()).isEqualTo(BodyPhotoProcessor.OUT_WIDTH);
+        assertThat(seen.getHeight()).isEqualTo(BodyPhotoProcessor.OUT_HEIGHT);
     }
 }
