@@ -31,6 +31,9 @@ public class FieldCipher {
     /** Marks the format, so it can change later without guessing what an old value is. */
     private static final String VERSION = "v1.";
 
+    /** The same, for binary values. */
+    private static final byte BINARY_VERSION = 1;
+
     private static final int NONCE_BYTES = 12;
     private static final int TAG_BITS = 128;
 
@@ -78,6 +81,51 @@ public class FieldCipher {
 
             Cipher cipher = cipher(Cipher.DECRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
             return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            throw new FieldDecryptionException("The stored " + field + " can't be decrypted for this user", e);
+        }
+    }
+
+    /**
+     * Binary values, such as a processed body photo (SPEC §4.17), under the same key and binding.
+     *
+     * @return a format byte, the nonce, then the ciphertext
+     */
+    public byte[] encryptBytes(UUID userId, String field, byte[] plaintext) {
+        byte[] nonce = new byte[NONCE_BYTES];
+        random.nextBytes(nonce);
+        try {
+            Cipher cipher = cipher(Cipher.ENCRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            byte[] ciphertext = cipher.doFinal(plaintext);
+            if (ciphertext.length > Integer.MAX_VALUE - 1 - NONCE_BYTES) {
+                throw new IllegalArgumentException("Too large to encrypt: " + field);
+            }
+            return ByteBuffer.allocate(1 + NONCE_BYTES + ciphertext.length)
+                    .put(BINARY_VERSION)
+                    .put(nonce)
+                    .put(ciphertext)
+                    .array();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Can't encrypt " + field, e);
+        }
+    }
+
+    /**
+     * @param field the same name the value was encrypted under
+     * @throws FieldDecryptionException if the value isn't one this user encrypted for this field
+     */
+    public byte[] decryptBytes(UUID userId, String field, byte[] stored) {
+        if (stored.length < 1 + NONCE_BYTES || stored[0] != BINARY_VERSION) {
+            throw new FieldDecryptionException("The stored " + field + " isn't in a known encrypted format", null);
+        }
+        try {
+            ByteBuffer buffer = ByteBuffer.wrap(stored, 1, stored.length - 1);
+            byte[] nonce = new byte[NONCE_BYTES];
+            buffer.get(nonce);
+            byte[] ciphertext = new byte[buffer.remaining()];
+            buffer.get(ciphertext);
+            Cipher cipher = cipher(Cipher.DECRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            return cipher.doFinal(ciphertext);
         } catch (GeneralSecurityException | RuntimeException e) {
             throw new FieldDecryptionException("The stored " + field + " can't be decrypted for this user", e);
         }

@@ -1217,6 +1217,423 @@
         },
         "type": "object"
       },
+      "BodyPhotoChange": {
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "percent": {
+            "format": "double",
+            "type": "number"
+          },
+          "plusMinus": {
+            "format": "double",
+            "type": "number"
+          },
+          "real": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoChangeResult": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "photo": {
+            "$ref": "#/components/schemas/BodyPhotoView"
+          },
+          "undoSeconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoCircumference": {
+        "properties": {
+          "calibrated": {
+            "type": "boolean"
+          },
+          "calibrationPairs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "cm": {
+            "format": "double",
+            "type": "number"
+          },
+          "plusMinus": {
+            "format": "double",
+            "type": "number"
+          },
+          "site": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoComparison": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoChange"
+            },
+            "type": "array"
+          },
+          "earlier": {
+            "$ref": "#/components/schemas/BodyPhotoView"
+          },
+          "later": {
+            "$ref": "#/components/schemas/BodyPhotoView"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoConsentRequest": {
+        "properties": {
+          "version": {
+            "exclusiveMinimum": 0,
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "BodyPhotoConsentView": {
+        "properties": {
+          "current": {
+            "type": "boolean"
+          },
+          "currentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "grantedVersion": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoFrame": {
+        "properties": {
+          "a": {
+            "format": "double",
+            "type": "number"
+          },
+          "b": {
+            "format": "double",
+            "type": "number"
+          },
+          "c": {
+            "format": "double",
+            "type": "number"
+          },
+          "d": {
+            "format": "double",
+            "type": "number"
+          },
+          "e": {
+            "format": "double",
+            "type": "number"
+          },
+          "f": {
+            "format": "double",
+            "type": "number"
+          },
+          "height": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sourceHeight": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sourceWidth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "width": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoLevel": {
+        "properties": {
+          "excluded": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level": {
+            "type": "string"
+          },
+          "plusMinus": {
+            "format": "double",
+            "type": "number"
+          },
+          "ratio": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoPatch": {
+        "properties": {
+          "clearTime": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pose": {
+            "enum": [
+              "FRONT",
+              "SIDE",
+              "BACK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoPreview": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoChange"
+            },
+            "type": "array"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "comparedWith": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frame": {
+            "$ref": "#/components/schemas/BodyPhotoFrame"
+          },
+          "image": {
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoLevel"
+            },
+            "type": "array"
+          },
+          "pose": {
+            "enum": [
+              "FRONT",
+              "SIDE",
+              "BACK"
+            ],
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoProblem"
+            },
+            "type": "array"
+          },
+          "token": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoProblem": {
+        "properties": {
+          "advice": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoSaveRequest": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pose": {
+            "enum": [
+              "FRONT",
+              "SIDE",
+              "BACK",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "token": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "BodyPhotoView": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoChange"
+            },
+            "type": "array"
+          },
+          "circumferences": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoCircumference"
+            },
+            "type": "array"
+          },
+          "comparedWith": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "frame": {
+            "$ref": "#/components/schemas/BodyPhotoFrame",
+            "type": "null"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoLevel"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "pose": {
+            "enum": [
+              "FRONT",
+              "SIDE",
+              "BACK"
+            ],
+            "type": "string"
+          },
+          "purged": {
+            "type": "boolean"
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotosResponse": {
+        "properties": {
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "BudgetStatus": {
         "properties": {
           "limitAud": {
@@ -1805,7 +2222,8 @@
               "TERMS",
               "PRIVACY",
               "HEALTH_DATA",
-              "AI_PROCESSING"
+              "AI_PROCESSING",
+              "BODY_PHOTOS"
             ],
             "type": "string"
           },
@@ -1849,7 +2267,8 @@
               "TERMS",
               "PRIVACY",
               "HEALTH_DATA",
-              "AI_PROCESSING"
+              "AI_PROCESSING",
+              "BODY_PHOTOS"
             ],
             "type": "string"
           },
@@ -11325,6 +11744,451 @@
         ]
       }
     },
+    "/api/v1/body-photos": {
+      "get": {
+        "operationId": "getBodyPhotos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeDeleted",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotosResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Body photos dated in a range, oldest first",
+        "tags": [
+          "Body photos"
+        ]
+      },
+      "post": {
+        "operationId": "saveBodyPhoto",
+        "parameters": [
+          {
+            "description": "A retry with the same key returns the first result",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyPhotoSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save a processed body photo to the Log",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/compare": {
+      "get": {
+        "operationId": "compareBodyPhotos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoComparison"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Two photos of the same pose and the change between them",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/consent": {
+      "delete": {
+        "description": "Erases every stored body photo for good.",
+        "operationId": "withdrawBodyPhotoConsent",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoConsentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Withdraw consent to body photos",
+        "tags": [
+          "Body photos"
+        ]
+      },
+      "get": {
+        "operationId": "getBodyPhotoConsent",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoConsentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether body photos are agreed to (FR-PHOTO-01)",
+        "tags": [
+          "Body photos"
+        ]
+      },
+      "put": {
+        "operationId": "grantBodyPhotoConsent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyPhotoConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoConsentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Agree to body photos",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/process": {
+      "post": {
+        "description": "A JPEG or PNG under 10 MB. It's processed in memory and discarded: only the processed image is held, for 15 minutes, until it's saved with its token (FR-PHOTO-03). A photo that can't be measured or compared is refused with 422 and a `reason`: NO_BODY, NOT_WHOLE_BODY, TOO_FAR, WRONG_POSE, MORE_THAN_ONE_PERSON, BLURRED, TOO_DARK or TOO_BRIGHT. Claude's check of the processed image, when it runs, comes back as `problems`: advice only.",
+        "operationId": "processBodyPhoto",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "photo": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "pose": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "photo",
+                  "pose"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoPreview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Process a body photo, ready to save",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/{id}": {
+      "delete": {
+        "operationId": "deleteBodyPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Delete a body photo; it can be restored until it's erased",
+        "tags": [
+          "Body photos"
+        ]
+      },
+      "get": {
+        "operationId": "getBodyPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One body photo's details and figures",
+        "tags": [
+          "Body photos"
+        ]
+      },
+      "patch": {
+        "operationId": "updateBodyPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyPhotoPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a body photo's date, time, pose or note",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/{id}/erase": {
+      "delete": {
+        "description": "Its image and figures are gone at once, and it can't be restored (FR-PHOTO-07).",
+        "operationId": "eraseBodyPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Erase a body photo for good",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/{id}/image": {
+      "get": {
+        "operationId": "getBodyPhotoImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The processed image, a PNG of grey and alpha",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/{id}/restore": {
+      "post": {
+        "operationId": "restoreBodyPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Restore a deleted body photo",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
     "/api/v1/briefings/today": {
       "get": {
         "description": "The newest briefing for today in your timezone: ready, being written or failed. If there's none yet (briefing is null) and availability is AVAILABLE, the app asks for one with POST, so the briefing is written on the first open of the day (FR-COACH-01).",
@@ -17299,6 +18163,10 @@
     {
       "description": "Sign in with Google, registration and sessions (FR-ACC-01, FR-ACC-02)",
       "name": "Auth"
+    },
+    {
+      "description": "Progress photos: processed on the server, only the processed image kept (§4.17)",
+      "name": "Body photos"
     },
     {
       "description": "Tuning the engine: settings, preview and parameter sets (SPEC §5.8)",

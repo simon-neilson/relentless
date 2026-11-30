@@ -93,6 +93,15 @@ tasks:
     timeoutSeconds: 90
     contextScope: [profile, health_medical, training, logging_style]
 
+  - key: body_photo_check
+    description: Checks a body photo before it's saved, from the processed image only
+    model: claude-sonnet-5-5
+    effort: low
+    escalation: null
+    maxOutputTokens: 1024
+    timeoutSeconds: 30
+    contextScope: []
+
   - key: weekly_review
     description: The weekly review
     model: claude-opus-5-5

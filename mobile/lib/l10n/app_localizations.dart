@@ -10049,6 +10049,600 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get healthActionSignIn;
 
+  /// No description provided for @bodyPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Body photos'**
+  String get bodyPhotosTitle;
+
+  /// No description provided for @bodyPhotosIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A front and side photo every few weeks shows what the scale and the logs can\'t. Only your body\'s outline and shape are kept, in grey, with no face or background.'**
+  String get bodyPhotosIntro;
+
+  /// No description provided for @bodyPhotoTakePair.
+  ///
+  /// In en, this message translates to:
+  /// **'Take front and side'**
+  String get bodyPhotoTakePair;
+
+  /// No description provided for @bodyPhotoFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'From your gallery'**
+  String get bodyPhotoFromGallery;
+
+  /// No description provided for @bodyPhotoHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'How to'**
+  String get bodyPhotoHowTo;
+
+  /// No description provided for @bodyPhotoPose.
+  ///
+  /// In en, this message translates to:
+  /// **'Pose'**
+  String get bodyPhotoPose;
+
+  /// No description provided for @bodyPhotoPoseFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get bodyPhotoPoseFront;
+
+  /// No description provided for @bodyPhotoPoseSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Side'**
+  String get bodyPhotoPoseSide;
+
+  /// No description provided for @bodyPhotoPoseBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get bodyPhotoPoseBack;
+
+  /// No description provided for @bodyPhotoNoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No {pose} photos yet.'**
+  String bodyPhotoNoneYet(String pose);
+
+  /// No description provided for @bodyPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String bodyPhotoCount(int count);
+
+  /// No description provided for @bodyPhotoCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get bodyPhotoCompare;
+
+  /// No description provided for @bodyPhotoPickTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two photos to compare.'**
+  String get bodyPhotoPickTwo;
+
+  /// No description provided for @bodyPhotoWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop body photos'**
+  String get bodyPhotoWithdrawTitle;
+
+  /// No description provided for @bodyPhotoWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This erases every body photo for good, with its figures. It can\'t be undone.'**
+  String get bodyPhotoWithdrawBody;
+
+  /// No description provided for @bodyPhotoWithdrawConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase them all'**
+  String get bodyPhotoWithdrawConfirm;
+
+  /// No description provided for @bodyPhotoWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Body photos are off, and every photo is erased.'**
+  String get bodyPhotoWithdrawn;
+
+  /// No description provided for @bodyPhotoConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before your first body photo'**
+  String get bodyPhotoConsentTitle;
+
+  /// No description provided for @bodyPhotoConsentWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos are the reality check: when the logs and the scale disagree with how your body is changing, your coach can tell.'**
+  String get bodyPhotoConsentWhy;
+
+  /// No description provided for @bodyPhotoConsentKept.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s kept: your body\'s outline, shape, tone and definition, in grey. The background, your face and head, colour and fine detail such as moles and marks are removed.'**
+  String get bodyPhotoConsentKept;
+
+  /// No description provided for @bodyPhotoConsentOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Your original photo is processed in memory on our server and discarded straight away. It\'s never stored, and never sent to anyone else.'**
+  String get bodyPhotoConsentOriginal;
+
+  /// No description provided for @bodyPhotoConsentClaude.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude checks the processed photo, never the original, for things that make photos hard to compare, like loose clothing. Your coach can look at processed photos while you allow it in Settings.'**
+  String get bodyPhotoConsentClaude;
+
+  /// No description provided for @bodyPhotoConsentStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed photos and their figures are encrypted. They\'re hidden from screenshots and never saved to your phone.'**
+  String get bodyPhotoConsentStored;
+
+  /// No description provided for @bodyPhotoConsentTattoos.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavily inked tattoos can still show faintly as shading.'**
+  String get bodyPhotoConsentTattoos;
+
+  /// No description provided for @bodyPhotoConsentWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'You can stop at any time from Body photos. That erases every photo for good.'**
+  String get bodyPhotoConsentWithdraw;
+
+  /// No description provided for @bodyPhotoConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get bodyPhotoConsentAgree;
+
+  /// No description provided for @bodyPhotoConsentNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get bodyPhotoConsentNotNow;
+
+  /// No description provided for @bodyPhotoClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get bodyPhotoClose;
+
+  /// No description provided for @bodyPhotoSwitchCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch camera'**
+  String get bodyPhotoSwitchCamera;
+
+  /// No description provided for @bodyPhotoTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get bodyPhotoTimer;
+
+  /// No description provided for @bodyPhotoTimerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No timer'**
+  String get bodyPhotoTimerOff;
+
+  /// No description provided for @bodyPhotoTimerSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String bodyPhotoTimerSeconds(int seconds);
+
+  /// No description provided for @bodyPhotoTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get bodyPhotoTake;
+
+  /// No description provided for @bodyPhotoCancelTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the timer'**
+  String get bodyPhotoCancelTimer;
+
+  /// No description provided for @bodyPhotoNowTheSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Now the side'**
+  String get bodyPhotoNowTheSide;
+
+  /// No description provided for @bodyPhotoProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing your photo…'**
+  String get bodyPhotoProcessing;
+
+  /// No description provided for @bodyPhotoCantUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo can\'t be used'**
+  String get bodyPhotoCantUse;
+
+  /// No description provided for @bodyPhotoTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get bodyPhotoTryAgain;
+
+  /// No description provided for @bodyPhotoOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get bodyPhotoOk;
+
+  /// No description provided for @bodyPhotoCameraPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless needs the camera for body photos. Allow it in your phone\'s settings, or choose a photo from your gallery.'**
+  String get bodyPhotoCameraPermission;
+
+  /// No description provided for @bodyPhotoCameraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera couldn\'t be opened. Try again, or choose a photo from your gallery.'**
+  String get bodyPhotoCameraFailed;
+
+  /// No description provided for @bodyPhotoNotAnImage.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a photo.'**
+  String get bodyPhotoNotAnImage;
+
+  /// No description provided for @bodyPhotoWhichPose.
+  ///
+  /// In en, this message translates to:
+  /// **'Which pose is it?'**
+  String get bodyPhotoWhichPose;
+
+  /// No description provided for @bodyPhotoUseThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this photo'**
+  String get bodyPhotoUseThis;
+
+  /// No description provided for @bodyPhotoGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping photos comparable'**
+  String get bodyPhotoGuideTitle;
+
+  /// No description provided for @bodyPhotoGuideDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Prop the phone upright at about waist height, 2.5 to 3 m away, and use the timer.'**
+  String get bodyPhotoGuideDistance;
+
+  /// No description provided for @bodyPhotoGuideSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the same place and light each time.'**
+  String get bodyPhotoGuideSame;
+
+  /// No description provided for @bodyPhotoGuideClothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear fitted clothing, such as underwear or swimwear.'**
+  String get bodyPhotoGuideClothing;
+
+  /// No description provided for @bodyPhotoGuideFacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand inside the outline: arms a little away from your body, feet hip-width apart.'**
+  String get bodyPhotoGuideFacing;
+
+  /// No description provided for @bodyPhotoGuideSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Side on, with your hands on your head so your arms stay clear of your waist.'**
+  String get bodyPhotoGuideSide;
+
+  /// No description provided for @bodyPhotoGuideBreath.
+  ///
+  /// In en, this message translates to:
+  /// **'Relax and take the photo after a normal breath out. Don\'t hold your stomach in.'**
+  String get bodyPhotoGuideBreath;
+
+  /// No description provided for @bodyPhotoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{pose} photo saved.'**
+  String bodyPhotoSaved(String pose);
+
+  /// No description provided for @bodyPhotoResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{pose} photo'**
+  String bodyPhotoResultTitle(String pose);
+
+  /// No description provided for @bodyPhotoProcessedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your processed photo'**
+  String get bodyPhotoProcessedLabel;
+
+  /// No description provided for @bodyPhotoKeptNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is all that\'s kept. The original is already discarded.'**
+  String get bodyPhotoKeptNote;
+
+  /// No description provided for @bodyPhotoProblemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Harder to compare'**
+  String get bodyPhotoProblemsTitle;
+
+  /// No description provided for @bodyPhotoSinceLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Since the last photo'**
+  String get bodyPhotoSinceLast;
+
+  /// No description provided for @bodyPhotoFigures.
+  ///
+  /// In en, this message translates to:
+  /// **'Figures, as a share of your height'**
+  String get bodyPhotoFigures;
+
+  /// No description provided for @bodyPhotoChangeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change date'**
+  String get bodyPhotoChangeDate;
+
+  /// No description provided for @bodyPhotoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get bodyPhotoNote;
+
+  /// No description provided for @bodyPhotoSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get bodyPhotoSave;
+
+  /// No description provided for @bodyPhotoSaveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get bodyPhotoSaveAnyway;
+
+  /// No description provided for @bodyPhotoRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get bodyPhotoRetake;
+
+  /// No description provided for @bodyPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{pose}, {day}'**
+  String bodyPhotoTitle(String pose, String day);
+
+  /// No description provided for @bodyPhotoImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{pose} body photo, {day}'**
+  String bodyPhotoImageLabel(String pose, String day);
+
+  /// No description provided for @bodyPhotoErased.
+  ///
+  /// In en, this message translates to:
+  /// **'Erased'**
+  String get bodyPhotoErased;
+
+  /// No description provided for @bodyPhotoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get bodyPhotoEdit;
+
+  /// No description provided for @bodyPhotoEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo updated.'**
+  String get bodyPhotoEdited;
+
+  /// No description provided for @bodyPhotoDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get bodyPhotoDelete;
+
+  /// No description provided for @bodyPhotoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo deleted.'**
+  String get bodyPhotoDeleted;
+
+  /// No description provided for @bodyPhotoDeletedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted. Its image is erased for good after 30 days unless you restore it.'**
+  String get bodyPhotoDeletedNote;
+
+  /// No description provided for @bodyPhotoRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get bodyPhotoRestore;
+
+  /// No description provided for @bodyPhotoRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo restored.'**
+  String get bodyPhotoRestored;
+
+  /// No description provided for @bodyPhotoEraseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good'**
+  String get bodyPhotoEraseTitle;
+
+  /// No description provided for @bodyPhotoEraseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The image and its figures are erased now and can\'t be restored.'**
+  String get bodyPhotoEraseBody;
+
+  /// No description provided for @bodyPhotoEraseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good'**
+  String get bodyPhotoEraseConfirm;
+
+  /// No description provided for @bodyPhotoErasedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo erased for good.'**
+  String get bodyPhotoErasedToast;
+
+  /// No description provided for @bodyPhotoCircumferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Circumferences'**
+  String get bodyPhotoCircumferences;
+
+  /// No description provided for @bodyPhotoCalibrated.
+  ///
+  /// In en, this message translates to:
+  /// **'{pairs, plural, =1{from 1 tape} other{from {pairs} tapes}}'**
+  String bodyPhotoCalibrated(int pairs);
+
+  /// No description provided for @bodyPhotoFromHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'from height'**
+  String get bodyPhotoFromHeight;
+
+  /// No description provided for @bodyPhotoCm.
+  ///
+  /// In en, this message translates to:
+  /// **'{cm} ± {plusMinus} cm'**
+  String bodyPhotoCm(String cm, String plusMinus);
+
+  /// No description provided for @bodyPhotoRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} ± {plusMinus} %'**
+  String bodyPhotoRatio(String percent, String plusMinus);
+
+  /// No description provided for @bodyPhotoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} ± {plusMinus} %'**
+  String bodyPhotoChange(String percent, String plusMinus);
+
+  /// No description provided for @bodyPhotoRealChange.
+  ///
+  /// In en, this message translates to:
+  /// **'A real change: bigger than the uncertainty'**
+  String get bodyPhotoRealChange;
+
+  /// No description provided for @bodyPhotoLevelNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get bodyPhotoLevelNeck;
+
+  /// No description provided for @bodyPhotoLevelShoulders.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders'**
+  String get bodyPhotoLevelShoulders;
+
+  /// No description provided for @bodyPhotoLevelChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get bodyPhotoLevelChest;
+
+  /// No description provided for @bodyPhotoLevelUpperArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper arm'**
+  String get bodyPhotoLevelUpperArm;
+
+  /// No description provided for @bodyPhotoLevelWaist.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get bodyPhotoLevelWaist;
+
+  /// No description provided for @bodyPhotoLevelHips.
+  ///
+  /// In en, this message translates to:
+  /// **'Hips'**
+  String get bodyPhotoLevelHips;
+
+  /// No description provided for @bodyPhotoLevelThigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Thigh'**
+  String get bodyPhotoLevelThigh;
+
+  /// No description provided for @bodyPhotoExcludedArms.
+  ///
+  /// In en, this message translates to:
+  /// **'arms in the way'**
+  String get bodyPhotoExcludedArms;
+
+  /// No description provided for @bodyPhotoExcludedThighs.
+  ///
+  /// In en, this message translates to:
+  /// **'thighs touching'**
+  String get bodyPhotoExcludedThighs;
+
+  /// No description provided for @bodyPhotoExcludedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'not measured'**
+  String get bodyPhotoExcludedOther;
+
+  /// No description provided for @bodyPhotoChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get bodyPhotoChangeTitle;
+
+  /// No description provided for @bodyPhotoNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'No figures measured in both.'**
+  String get bodyPhotoNoChanges;
+
+  /// No description provided for @bodyPhotoOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay'**
+  String get bodyPhotoOverlay;
+
+  /// No description provided for @bodyPhotoSideBySide.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side'**
+  String get bodyPhotoSideBySide;
+
+  /// No description provided for @bodyPhotoOverlayMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier to later'**
+  String get bodyPhotoOverlayMix;
+
   /// Today's budget card (FR-TRD-07): its heading.
   ///
   /// In en, this message translates to:

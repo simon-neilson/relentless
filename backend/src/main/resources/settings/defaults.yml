@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 5
+version: 6
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -33,6 +33,34 @@ settings:
     default: none
     choices: [none, 30d, forever]
     description: Whether food photos are kept after processing (SPEC §9.5)
+
+  # Body progress photos (SPEC §4.17).
+
+  - key: bodyPhotos.coachCanSee
+    type: boolean
+    default: true
+    description: The coach may see processed body photos, at most two at a time (FR-PHOTO-08)
+
+  - key: bodyPhotos.timerSeconds
+    type: integer
+    default: 10
+    min: 0
+    max: 30
+    description: The body photo camera's self-timer, in seconds; 0 is off (FR-PHOTO-02)
+
+  - key: bodyPhotos.purgeAfterDays
+    type: integer
+    default: 30
+    min: 1
+    max: 365
+    description: Days after deletion before a body photo's image is erased for good (FR-PHOTO-07)
+
+  - key: bodyPhotos.calibrationDays
+    type: integer
+    default: 3
+    min: 0
+    max: 14
+    description: How close in date a tape measurement must be to a photo pair to calibrate it (FR-PHOTO-06)
 
   # Reminders (FR-NOT-01, FR-NOT-02). The phone schedules them itself, so a time is minutes after
   # midnight on the phone's clock: 420 is 7:00 am.

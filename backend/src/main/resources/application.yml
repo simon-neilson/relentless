@@ -123,6 +123,8 @@ relentless:
       privacy: 1
       health-data: 1
       ai-processing: 1
+      # Asked before the first body photo, not at onboarding (SPEC §4.17 FR-PHOTO-01).
+      body-photos: 1
 
   # Field encryption for sensitive health data (SPEC §9.2). On Cloud Run the Cloud KMS key
   # named here wraps each user's data key. Local development and tests set local-secret

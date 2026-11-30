@@ -1,0 +1,233 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
+import 'package:image/image.dart' as img;
+import 'package:relentless/features/body_photos/body_camera.dart';
+import 'package:relentless/features/body_photos/body_photos_data.dart';
+
+import 'fake_backend.dart';
+
+typedef Json = Map<String, Object?>;
+
+/// The body photo endpoints (FR-PHOTO) on top of a [FakeBackend]. Images are
+/// tiny synthetic grey squares, never a photo of anyone.
+class FakeBodyPhotos {
+  FakeBodyPhotos(this.backend) {
+    const root = '/api/v1/body-photos';
+    backend.handlers.addAll({
+      'GET $root/consent': (_) => FakeBackend.json(200, _consent()),
+      'PUT $root/consent': (request) {
+        consented = true;
+        return FakeBackend.json(200, _consent());
+      },
+      'DELETE $root/consent': (_) {
+        consented = false;
+        photos.clear();
+        return FakeBackend.json(200, _consent());
+      },
+      'POST $root/process': (request) {
+        final form = request.options.data as FormData;
+        final pose = form.fields.firstWhere((f) => f.key == 'pose').value;
+        final file = form.files.firstWhere((f) => f.key == 'photo').value;
+        processed.add((pose: pose, type: '${file.contentType}'));
+        if (refusal != null) {
+          return FakeBackend.problem(422, refusal!);
+        }
+        return FakeBackend.json(200, {
+          'token': 'token-${processed.length}',
+          'pose': pose,
+          'image': base64Png,
+          'frame': _frame,
+          'levels': [
+            {'level': 'waist', 'ratio': 0.162, 'plusMinus': 0.004},
+            {'level': 'thigh', 'excluded': 'THIGHS_TOUCHING'},
+          ],
+          'changes': <Object?>[],
+          'checked': true,
+          'problems': [
+            for (final advice in problems) {'code': 'OTHER', 'advice': advice},
+          ],
+        });
+      },
+      'POST $root': (request) {
+        final body = request.body! as Json;
+        saved.add(body);
+        final pose = processed.last.pose;
+        photos.add(
+          photo(
+            'photo-${photos.length + 1}',
+            pose,
+            body['occurredOn']! as String,
+            note: body['note'] as String?,
+          ),
+        );
+        return FakeBackend.json(201, photos.last);
+      },
+      'GET $root': (request) {
+        final query = request.options.queryParameters;
+        final from = query['from'] as String;
+        final to = query['to'] as String;
+        return FakeBackend.json(200, {
+          'photos': [
+            for (final photo in photos)
+              if ((photo['occurredOn']! as String).compareTo(from) >= 0 &&
+                  (photo['occurredOn']! as String).compareTo(to) <= 0)
+                photo,
+          ],
+        });
+      },
+      'GET $root/compare': (request) {
+        final query = request.options.queryParameters;
+        final a = photos.firstWhere((p) => p['id'] == query['a']);
+        final b = photos.firstWhere((p) => p['id'] == query['b']);
+        return FakeBackend.json(200, {
+          'earlier': a,
+          'later': b,
+          'changes': [
+            {'level': 'waist', 'percent': -3.1, 'plusMinus': 1.2, 'real': true},
+          ],
+        });
+      },
+    });
+    backend.prefixHandlers['DELETE $root/'] = (request) {
+      final id = request.options.path.substring('$root/'.length);
+      final photo = photos.firstWhere((p) => p['id'] == id)..['deleted'] = true;
+      return FakeBackend.json(200, {
+        'photo': photo,
+        'changesetId': 'changeset-1',
+        'undoSeconds': 10,
+      });
+    };
+    backend.prefixHandlers['GET $root/'] = (request) {
+      final rest = request.options.path.substring('$root/'.length);
+      if (rest.endsWith('/image')) {
+        return ResponseBody.fromBytes(
+          png,
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['image/png'],
+          },
+        );
+      }
+      final found = photos.where((p) => p['id'] == rest).firstOrNull;
+      return found == null
+          ? FakeBackend.problem(404, 'Not found.')
+          : FakeBackend.json(200, found);
+    };
+  }
+
+  final FakeBackend backend;
+
+  /// Whether the body photo consent is given.
+  bool consented = false;
+
+  /// Saved photos, oldest first, as `GET /api/v1/body-photos` returns them.
+  final photos = <Json>[];
+
+  /// Each photo sent to be processed: its pose and content type.
+  final processed = <({String pose, String type})>[];
+
+  /// Each save request's body.
+  final saved = <Json>[];
+
+  /// Advice the next processed photo comes back with.
+  List<String> problems = const [];
+
+  /// When set, processing refuses the photo with this reason, as a 422.
+  String? refusal;
+
+  /// A saved photo of [pose] on [day], 2026-11-29.
+  Json photo(String id, String pose, String day, {String? note}) => {
+    'id': id,
+    'pose': pose,
+    'occurredOn': day,
+    'time': null,
+    'note': note,
+    'frame': _frame,
+    'levels': [
+      {'level': 'waist', 'ratio': 0.162, 'plusMinus': 0.004},
+    ],
+    'changes': <Object?>[],
+    'circumferences': <Object?>[],
+    'comparedWith': null,
+    'deleted': false,
+    'purged': false,
+    'createdAt': '2026-11-29T01:00:00Z',
+  };
+
+  Json _consent() => {
+    'current': consented,
+    'currentVersion': 1,
+    'grantedVersion': consented ? 1 : null,
+  };
+
+  static const _frame = {
+    'a': 0.3,
+    'b': 0.0,
+    'c': 0.0,
+    'd': 0.3,
+    'e': 0.0,
+    'f': 0.0,
+    'width': 720,
+    'height': 960,
+    'sourceWidth': 2400,
+    'sourceHeight': 3200,
+  };
+
+  /// A 3×4 grey and alpha PNG.
+  static final Uint8List png = img.encodePng(
+    img.Image(width: 3, height: 4, numChannels: 2)
+      ..clear(img.ColorUint8.rgba(128, 128, 128, 255)),
+  );
+
+  static final String base64Png = base64Encode(png);
+}
+
+/// A camera that opens straight away and takes a tiny stand-in JPEG.
+class FakeBodyCamera implements BodyCamera {
+  /// When set, opening the camera throws it.
+  BodyCameraUnavailable? unavailable;
+
+  final starts = <bool>[];
+  int taken = 0;
+
+  @override
+  Future<void> start({required bool front}) async {
+    starts.add(front);
+    if (unavailable case final error?) throw error;
+  }
+
+  @override
+  double get aspectRatio => 3 / 4;
+
+  @override
+  Widget preview() => const ColoredBox(color: Color(0xFF202020));
+
+  @override
+  Future<Uint8List> take() async {
+    taken++;
+    return Uint8List.fromList([0xFF, 0xD8, taken, 0xFF, 0xD9]);
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
+/// A gallery that returns [next] once, as a cleaned JPEG taken on [takenOn].
+class FakeBodyPhotoGallery implements BodyPhotoGallery {
+  bool next = true;
+  DateTime? takenOn;
+  bool notAnImage = false;
+
+  @override
+  Future<GalleryPhoto?> pick() async {
+    if (notAnImage) throw const FormatException('Not an image.');
+    if (!next) return null;
+    return (
+      jpeg: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]),
+      takenOn: takenOn,
+    );
+  }
+}

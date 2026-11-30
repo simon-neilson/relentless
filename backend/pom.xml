@@ -32,6 +32,7 @@
         <findsecbugs.version>1.14.0</findsecbugs.version>
         <jqwik.version>1.10.2</jqwik.version>
         <poi.version>6.0.0</poi.version>
+        <onnxruntime.version>1.32.0</onnxruntime.version>
     </properties>
 
     <dependencies>
@@ -115,6 +116,13 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+
+        <!-- Runs the pose landmark model for body photos, on the server, in memory (SPEC §4.17) -->
+        <dependency>
+            <groupId>com.microsoft.onnxruntime</groupId>
+            <artifactId>onnxruntime</artifactId>
+            <version>${onnxruntime.version}</version>
         </dependency>
 
         <dependency>

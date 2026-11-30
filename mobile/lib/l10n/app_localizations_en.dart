@@ -6103,6 +6103,358 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthActionSignIn => 'Sign in';
 
   @override
+  String get bodyPhotosTitle => 'Body photos';
+
+  @override
+  String get bodyPhotosIntro =>
+      'A front and side photo every few weeks shows what the scale and the logs can\'t. Only your body\'s outline and shape are kept, in grey, with no face or background.';
+
+  @override
+  String get bodyPhotoTakePair => 'Take front and side';
+
+  @override
+  String get bodyPhotoFromGallery => 'From your gallery';
+
+  @override
+  String get bodyPhotoHowTo => 'How to';
+
+  @override
+  String get bodyPhotoPose => 'Pose';
+
+  @override
+  String get bodyPhotoPoseFront => 'Front';
+
+  @override
+  String get bodyPhotoPoseSide => 'Side';
+
+  @override
+  String get bodyPhotoPoseBack => 'Back';
+
+  @override
+  String bodyPhotoNoneYet(String pose) {
+    return 'No $pose photos yet.';
+  }
+
+  @override
+  String bodyPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyPhotoCompare => 'Compare';
+
+  @override
+  String get bodyPhotoPickTwo => 'Choose two photos to compare.';
+
+  @override
+  String get bodyPhotoWithdrawTitle => 'Stop body photos';
+
+  @override
+  String get bodyPhotoWithdrawBody =>
+      'This erases every body photo for good, with its figures. It can\'t be undone.';
+
+  @override
+  String get bodyPhotoWithdrawConfirm => 'Erase them all';
+
+  @override
+  String get bodyPhotoWithdrawn =>
+      'Body photos are off, and every photo is erased.';
+
+  @override
+  String get bodyPhotoConsentTitle => 'Before your first body photo';
+
+  @override
+  String get bodyPhotoConsentWhy =>
+      'Photos are the reality check: when the logs and the scale disagree with how your body is changing, your coach can tell.';
+
+  @override
+  String get bodyPhotoConsentKept =>
+      'What\'s kept: your body\'s outline, shape, tone and definition, in grey. The background, your face and head, colour and fine detail such as moles and marks are removed.';
+
+  @override
+  String get bodyPhotoConsentOriginal =>
+      'Your original photo is processed in memory on our server and discarded straight away. It\'s never stored, and never sent to anyone else.';
+
+  @override
+  String get bodyPhotoConsentClaude =>
+      'Claude checks the processed photo, never the original, for things that make photos hard to compare, like loose clothing. Your coach can look at processed photos while you allow it in Settings.';
+
+  @override
+  String get bodyPhotoConsentStored =>
+      'Processed photos and their figures are encrypted. They\'re hidden from screenshots and never saved to your phone.';
+
+  @override
+  String get bodyPhotoConsentTattoos =>
+      'Heavily inked tattoos can still show faintly as shading.';
+
+  @override
+  String get bodyPhotoConsentWithdraw =>
+      'You can stop at any time from Body photos. That erases every photo for good.';
+
+  @override
+  String get bodyPhotoConsentAgree => 'Agree and continue';
+
+  @override
+  String get bodyPhotoConsentNotNow => 'Not now';
+
+  @override
+  String get bodyPhotoClose => 'Close';
+
+  @override
+  String get bodyPhotoSwitchCamera => 'Switch camera';
+
+  @override
+  String get bodyPhotoTimer => 'Timer';
+
+  @override
+  String get bodyPhotoTimerOff => 'No timer';
+
+  @override
+  String bodyPhotoTimerSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get bodyPhotoTake => 'Take photo';
+
+  @override
+  String get bodyPhotoCancelTimer => 'Stop the timer';
+
+  @override
+  String get bodyPhotoNowTheSide => 'Now the side';
+
+  @override
+  String get bodyPhotoProcessing => 'Processing your photo…';
+
+  @override
+  String get bodyPhotoCantUse => 'This photo can\'t be used';
+
+  @override
+  String get bodyPhotoTryAgain => 'Try again';
+
+  @override
+  String get bodyPhotoOk => 'OK';
+
+  @override
+  String get bodyPhotoCameraPermission =>
+      'Relentless needs the camera for body photos. Allow it in your phone\'s settings, or choose a photo from your gallery.';
+
+  @override
+  String get bodyPhotoCameraFailed =>
+      'The camera couldn\'t be opened. Try again, or choose a photo from your gallery.';
+
+  @override
+  String get bodyPhotoNotAnImage => 'That file isn\'t a photo.';
+
+  @override
+  String get bodyPhotoWhichPose => 'Which pose is it?';
+
+  @override
+  String get bodyPhotoUseThis => 'Use this photo';
+
+  @override
+  String get bodyPhotoGuideTitle => 'Keeping photos comparable';
+
+  @override
+  String get bodyPhotoGuideDistance =>
+      'Prop the phone upright at about waist height, 2.5 to 3 m away, and use the timer.';
+
+  @override
+  String get bodyPhotoGuideSame => 'Use the same place and light each time.';
+
+  @override
+  String get bodyPhotoGuideClothing =>
+      'Wear fitted clothing, such as underwear or swimwear.';
+
+  @override
+  String get bodyPhotoGuideFacing =>
+      'Stand inside the outline: arms a little away from your body, feet hip-width apart.';
+
+  @override
+  String get bodyPhotoGuideSide =>
+      'Side on, with your hands on your head so your arms stay clear of your waist.';
+
+  @override
+  String get bodyPhotoGuideBreath =>
+      'Relax and take the photo after a normal breath out. Don\'t hold your stomach in.';
+
+  @override
+  String bodyPhotoSaved(String pose) {
+    return '$pose photo saved.';
+  }
+
+  @override
+  String bodyPhotoResultTitle(String pose) {
+    return '$pose photo';
+  }
+
+  @override
+  String get bodyPhotoProcessedLabel => 'Your processed photo';
+
+  @override
+  String get bodyPhotoKeptNote =>
+      'This is all that\'s kept. The original is already discarded.';
+
+  @override
+  String get bodyPhotoProblemsTitle => 'Harder to compare';
+
+  @override
+  String get bodyPhotoSinceLast => 'Since the last photo';
+
+  @override
+  String get bodyPhotoFigures => 'Figures, as a share of your height';
+
+  @override
+  String get bodyPhotoChangeDate => 'Change date';
+
+  @override
+  String get bodyPhotoNote => 'Note';
+
+  @override
+  String get bodyPhotoSave => 'Save';
+
+  @override
+  String get bodyPhotoSaveAnyway => 'Save anyway';
+
+  @override
+  String get bodyPhotoRetake => 'Retake';
+
+  @override
+  String bodyPhotoTitle(String pose, String day) {
+    return '$pose, $day';
+  }
+
+  @override
+  String bodyPhotoImageLabel(String pose, String day) {
+    return '$pose body photo, $day';
+  }
+
+  @override
+  String get bodyPhotoErased => 'Erased';
+
+  @override
+  String get bodyPhotoEdit => 'Edit';
+
+  @override
+  String get bodyPhotoEdited => 'Photo updated.';
+
+  @override
+  String get bodyPhotoDelete => 'Delete';
+
+  @override
+  String get bodyPhotoDeleted => 'Photo deleted.';
+
+  @override
+  String get bodyPhotoDeletedNote =>
+      'Deleted. Its image is erased for good after 30 days unless you restore it.';
+
+  @override
+  String get bodyPhotoRestore => 'Restore';
+
+  @override
+  String get bodyPhotoRestored => 'Photo restored.';
+
+  @override
+  String get bodyPhotoEraseTitle => 'Delete for good';
+
+  @override
+  String get bodyPhotoEraseBody =>
+      'The image and its figures are erased now and can\'t be restored.';
+
+  @override
+  String get bodyPhotoEraseConfirm => 'Delete for good';
+
+  @override
+  String get bodyPhotoErasedToast => 'Photo erased for good.';
+
+  @override
+  String get bodyPhotoCircumferences => 'Circumferences';
+
+  @override
+  String bodyPhotoCalibrated(int pairs) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pairs,
+      locale: localeName,
+      other: 'from $pairs tapes',
+      one: 'from 1 tape',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyPhotoFromHeight => 'from height';
+
+  @override
+  String bodyPhotoCm(String cm, String plusMinus) {
+    return '$cm ± $plusMinus cm';
+  }
+
+  @override
+  String bodyPhotoRatio(String percent, String plusMinus) {
+    return '$percent ± $plusMinus %';
+  }
+
+  @override
+  String bodyPhotoChange(String percent, String plusMinus) {
+    return '$percent ± $plusMinus %';
+  }
+
+  @override
+  String get bodyPhotoRealChange =>
+      'A real change: bigger than the uncertainty';
+
+  @override
+  String get bodyPhotoLevelNeck => 'Neck';
+
+  @override
+  String get bodyPhotoLevelShoulders => 'Shoulders';
+
+  @override
+  String get bodyPhotoLevelChest => 'Chest';
+
+  @override
+  String get bodyPhotoLevelUpperArm => 'Upper arm';
+
+  @override
+  String get bodyPhotoLevelWaist => 'Waist';
+
+  @override
+  String get bodyPhotoLevelHips => 'Hips';
+
+  @override
+  String get bodyPhotoLevelThigh => 'Thigh';
+
+  @override
+  String get bodyPhotoExcludedArms => 'arms in the way';
+
+  @override
+  String get bodyPhotoExcludedThighs => 'thighs touching';
+
+  @override
+  String get bodyPhotoExcludedOther => 'not measured';
+
+  @override
+  String get bodyPhotoChangeTitle => 'Change';
+
+  @override
+  String get bodyPhotoNoChanges => 'No figures measured in both.';
+
+  @override
+  String get bodyPhotoOverlay => 'Overlay';
+
+  @override
+  String get bodyPhotoSideBySide => 'Side by side';
+
+  @override
+  String get bodyPhotoOverlayMix => 'Earlier to later';
+
+  @override
   String get budgetTitle => 'Calories left';
 
   @override

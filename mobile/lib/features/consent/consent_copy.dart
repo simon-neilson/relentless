@@ -8,6 +8,8 @@ extension ConsentCopy on ConsentStatusKind {
     ConsentStatusKind.privacy => l10n.consentPrivacyTitle,
     ConsentStatusKind.healthData => l10n.consentHealthTitle,
     ConsentStatusKind.aiProcessing => l10n.consentAiTitle,
+    // Asked for in Body photos, never listed with the first-run consents.
+    ConsentStatusKind.bodyPhotos => l10n.bodyPhotoConsentTitle,
   };
 
   String body(AppLocalizations l10n) => switch (this) {
@@ -15,5 +17,6 @@ extension ConsentCopy on ConsentStatusKind {
     ConsentStatusKind.privacy => l10n.consentPrivacyBody,
     ConsentStatusKind.healthData => l10n.consentHealthBody,
     ConsentStatusKind.aiProcessing => l10n.consentAiBody,
+    ConsentStatusKind.bodyPhotos => l10n.bodyPhotoConsentKept,
   };
 }

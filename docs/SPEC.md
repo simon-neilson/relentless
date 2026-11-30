@@ -748,6 +748,67 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
 - **FR-NLI-08** (Should) Hands-free gym mode. During a session, the mic stays one tap away on the rest-timer screen, so you can log sets by voice.
 - **FR-NLI-09** (Later) Spoken replies, using the phone's text-to-speech.
 
+### 4.17 Body progress photos
+
+Body photos are the reality check. Scales, tape measurements and logs can drift or be wrong; a run of photos taken the same way shows what the body is actually doing. The coach uses them to confirm progress, and to catch contradictions with logged intake, burn and weight (FR-PHOTO-08). This section adds to D25: body photos are the one kind of photo that is stored, and only in processed form (D28).
+
+- **FR-PHOTO-01** (Must) Consent first. Before the first body photo, the app asks for a separate consent, `body_photos` (§9.4). It says plainly that:
+  - the original photo goes to the Relentless server in Sydney to be processed, and is discarded straight after;
+  - only the processed image and its measurements are kept, encrypted;
+  - the coach sees processed images (never originals) when it compares progress, which sends them to Anthropic (already covered by the AI processing consent), unless you turn that off (`bodyPhotos.coachCanSee`);
+  - withdrawing the consent erases every stored body photo.
+
+  Without the consent, nothing about body photos is offered beyond the consent itself.
+- **FR-PHOTO-02** (Must) Capture with the in-app camera.
+  - A session takes a **front** then a **side** photo, the pair that circumference estimates need (FR-PHOTO-06): after the front is saved, the camera moves on to the side. **Back** is optional, chosen from the pose control.
+  - The camera shows an outline of the pose (arms held a little away from the body, feet hip-width apart), and a faint "ghost" of your last processed photo of that pose, placed where it was in that frame, so you can line up the same distance and position.
+  - A self-timer (10 s by default, `bodyPhotos.timerSeconds`) with a countdown and beeps lets you prop the phone up and step back. The front or back camera can be used.
+  - A short guide says how to keep photos comparable: phone upright at about waist height, 2.5–3 m away, the same place and light each time, fitted clothing, relaxed after a normal breath out.
+  - A photo can also be chosen from the gallery, for photos taken earlier.
+  - The app permission to use the camera is asked for the first time you open it, with the reason.
+- **FR-PHOTO-03** (Must) Processing on the server, in memory.
+  - The app sends the photo (re-encoded with no EXIF or location, as for food photos) over TLS with its pose and date.
+  - The server finds the body and its landmarks with an open model that runs inside the API itself (MediaPipe's pose landmark model, Apache 2.0, run with ONNX Runtime). No outside image service sees the photo.
+  - The original is held only in memory for the request. It is never written to disk, the database, a cache or the logs, and is discarded once processing ends, whether it succeeded or not.
+  - If no single person is found clearly, nothing is stored, and the app says why ("we couldn't see your whole body: step back so your feet are in frame").
+  - A photo chosen from the gallery, often taken earlier, gets the same corrections (tilt, distance, framing, exposure). It's refused, with the reason and what to do, only when it can't be compared at all: no body, part of the body out of frame, too far away, the wrong pose for the one chosen (side on as front, or the reverse), more than one person, too blurred to place the body's edge, or too dark or washed out.
+  - **Claude's check** (the `body_photo_check` task, Simon's decision of 30 Nov 2026). Once processed, Claude looks at the processed image only (grey, no background, nothing above the neck) for what the measuring can't tell: loose clothing, a stance unlike the outline, the wrong pose, a distorting camera angle, harsh light. Its findings are advice on the result screen, with Retake first; the photo can still be saved. The original never goes to Claude or any other outside service. It needs the AI-processing consent, and is skipped when that's withdrawn, the task is off, or AI is paused.
+  - When the legs look longer or shorter against the torso than in the last photo of the pose (by more than 5 %), the camera was at another height, and the result screen says so.
+  - The photo's date comes from its EXIF date when it has one (read on the phone, before the EXIF is removed), and can be changed.
+- **FR-PHOTO-04** (Must) What the processed image keeps. Only what the health goals need: the body's outline, shape, tone and muscle definition.
+  - **Kept:** the body, cut out from the background; light and shadow across it, normalised for exposure, so tone and definition show.
+  - **Removed:** the background; everything above the neck (face, hair, ears); colour, so skin tone and coloured ink go; very fine detail (moles, body hair, small marks, text), softened by a light blur sized to about 3 mm on the body.
+  - Heavily inked tattoos can still show faintly as shading. The consent and the guide say so.
+- **FR-PHOTO-05** (Must) Normalised for comparison. Accuracy comes from comparing one photo with another of the same pose, so every processed image is lined up the same way:
+  - turned so the line from the ankles to the shoulders is upright (correcting a tilted phone);
+  - scaled so the shoulders-to-ankles distance is the same in every image;
+  - centred on the hips, in a fixed frame (720 × 960), shoulders and ankles on fixed lines.
+
+  The transform from the original frame is kept with the image (no pixels of the original), so the camera can draw the ghost where the body was (FR-PHOTO-02).
+- **FR-PHOTO-06** (Must) Measured, relatively first.
+  - From the full-resolution body mask, with edges placed to a fraction of a pixel, the server measures widths at the shoulders, chest, waist (narrowest point), hips and thighs on a front or back photo, and depths at the same levels on a side photo. The levels come from the body's landmarks, so they're at the same place on the body every time.
+  - Each figure is a fraction of your height in that same photo, so photos taken at different distances or zoom compare directly. Each has an uncertainty (±), from how sharply the edge was found and how steady the figure is over nearby rows.
+  - A level is left out, with the reason, when an arm or hand touches the body there.
+  - Between two photos of the same pose, the change in each figure is shown as a percentage with its ±, and called a real change only when it's bigger than the combined uncertainty.
+  - **Centimetres, second.** Your profile height turns fractions into centimetres. When there's a front (or back) and a side photo on the same day, chest, waist and hip circumferences are estimated as ellipses from width and depth.
+  - **Tape calibration.** When you've logged a tape measurement of the same site (waist, hip, chest, thigh) within 3 days of a front-and-side pair, the app learns a factor for that site: tape ÷ photo estimate. Later photo estimates use the average of your recent factors, and their ± narrows as the factors agree. Photo figures are never saved as measurements (FR-MEAS-03); they stay with the photo.
+- **FR-PHOTO-07** (Must) A Log entry like any other.
+  - A body photo is dated (`occurredOn`, optional time) and can be back-dated. It shows in the day view and the Log as a card with a thumbnail, the pose and its headline changes.
+  - It can be edited (date, time, pose, note), deleted with Undo, restored, and is part of changesets, undo and revert (FR-HIST-01 to FR-HIST-03). The history keeps its details, never its image.
+  - A deleted photo's image is erased for good 30 days after it was deleted (`bodyPhotos.purgeAfterDays`), and **Delete for good** erases it at once, after a confirm. After that, it can't be restored.
+  - **Body photos** (from the Log's ⋮ menu and Trends) shows them by pose as a timeline. Any two of the same pose open side by side, or overlaid with a slider, with the change in each figure.
+- **FR-PHOTO-08** (Must) The coach uses them as the reality check.
+  - `get_body_photos(window)` gives the coach the photos' dates, poses, figures with their ±, the changes between them and any circumference estimates. It's citable (FR-COACH-06).
+  - `view_body_photos(ids)` shows it at most two processed images of the same pose, usually the latest and an earlier one, to see change the figures can't (definition, where fat is lost). Only processed images, never originals, and only while `bodyPhotos.coachCanSee` is on.
+  - The weekly review compares the latest photos with earlier ones when there are new ones. You can ask in chat at any time ("has my waist really changed since March?").
+  - When the photo trend and the logs disagree beyond the photos' uncertainty, for example a steady logged deficit while the waist and hips hold steady over four weeks, or the scale rising while every photo figure falls, the coach treats the photos as reality and says which numbers it doubts and why (missed logging, under-estimated portions, water weight). When the photos aren't clear enough to judge, it says so rather than guessing.
+- **FR-PHOTO-09** (Must) Who and what can see them.
+  - Only you, in the app. Opening a processed image is a sensitive read and goes in the audit log (§9.3).
+  - Screenshots and the app switcher preview are blocked on every body photo screen.
+  - Processed images never appear on Today, in notifications or in the welcome tour, and never leave the server except to you and, when allowed, to the coach (FR-PHOTO-08).
+  - The data export (FR-DATA-01) includes each processed image as a PNG, with its figures.
+- **FR-PHOTO-10** (Later) Zero-knowledge (§15 Q1). Body photos are the natural first candidate: the engine does no arithmetic on the image itself, so the image could be encrypted with a key only you hold, with the app opening it for you and attaching it to the coach's request when you allow it. The figures would still need the server, or would move to the phone.
+
 ---
 
 ## 5. Calculation engine
@@ -949,6 +1010,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | `briefing` | Daily briefing | Opus 5.5 / high | All except Logging style |
 | `session_review` | Gym session review | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Coach persona, Reports |
 | `session_burn` | A gym session's active kcal from its sets (FR-TRN-14, §5.6) | Opus 5.5 / medium | Profile, Health & medical, Training, Logging style |
+| `body_photo_check` | Looks at a processed body photo (grey, no background, nothing above the neck) for loose clothing, stance, pose, camera angle and light before it's saved (FR-PHOTO-03). Never the original. | Sonnet 5.5 / low | None |
 | `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
 | `ask` | Questions | Opus 5.5 / medium | All |
 
@@ -1000,6 +1062,8 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `get_context_section(type)`
 - `get_coverage(sectionType)`
 - `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
+- `get_body_photos(window)`: body photos' dates, poses, figures with ±, changes and circumference estimates (FR-PHOTO-08)
+- `view_body_photos(ids)`: at most two processed body photos of the same pose, as images (FR-PHOTO-08)
 
 **Write.** Every write is validated and limited to the current user and conversation.
 
@@ -1122,6 +1186,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - Anything logged with a tap, such as a favourite chip, shows as its own editable card.
   - A message that didn't get through, or whose turn ended without a reply, says so under the message, with Remove and Try again (not for a photo, which isn't kept). Remove takes it out of the chat for good, also after reopening; the stored conversation is kept. Try again removes it and sends it again. The ⋮ menu offers Clear failed messages when there are any.
   - A draft review screen handles back-fills and imports. A message that led to a draft shows the draft's state and opens its review.
+  - The composer's camera menu offers **Body photo**, which opens the posed camera (FR-PHOTO-02). A saved body photo shows as its own card; the ⋮ menu opens Body photos (FR-PHOTO-07).
 - **Train:**
   - the next session, with its volume to beat
   - the live session:
@@ -1268,7 +1333,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `app_user` | id, email, google_subject, password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at |
-| `consent` | user_id, kind (terms / privacy / health_data / ai_processing), version, granted_at, withdrawn_at |
+| `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos), version, granted_at, withdrawn_at |
 | `context_section` | id, user_id, type, title, body_md (encrypted for sensitive types), valid_from, valid_to, task_scope[], status, version |
 | `context_section_version` | section_id, version, body_md, changed_by (user / coach-approved), changed_at |
 | `coverage_template` | id, owner (system / user), section_type, items (jsonb) |
@@ -1284,6 +1349,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `activity_entry` | id, user_id, occurred_on, occurred_at, type, description, duration_min, steps, active_kcal, source, provenance, confidence, deleted_at |
 | `measurement_type` | id, user_id (a copy per user of the seeded types, ADR 0001), key, label, unit, value_kind, definition (what and where, how, when, equipment), definition_version |
 | `measurement` | id, user_id, type_id, definition_version, occurred_on, occurred_at, value_num, value_num2, value_text, source, deleted_at |
+| `body_photo` | id, user_id, occurred_on, occurred_at, pose (front / side / back), note, image (encrypted processed PNG), figures (encrypted JSON: fractions, ±, landmarks used, frame transform), purged_at, deleted_at |
 | `sleep_session` | id, user_id, start_at, end_at, stages (jsonb), source, external_id |
 | `hr_daily` | user_id, date, min, avg, max, resting, samples_count |
 | `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
@@ -1341,6 +1407,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
+| Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b` |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 
 ### 8.6 Scheduled work
@@ -1393,6 +1460,7 @@ The budget setup has no always-on scheduler.
 | Health: sensitive | Health & medical context, medications, conditions, blood pressure | Field-level encryption, using envelope encryption with a key in Cloud KMS. Smallest possible scope in prompts. Reads are audited. |
 | Health: general | Food, activity, measurements, training, and device data such as steps, heart rate and sleep | Encrypted at rest by the platform. Sent to Claude only when a task needs it; device data only as daily summaries. |
 | Media | Photos | Processed in memory and discarded. Never stored (D25). |
+| Health: body photos | Processed body photos and their figures (§4.17) | The original is processed in memory and discarded. The processed image and its figures are stored with field-level encryption, like the sensitive class. Every view is audited. Sent to Claude only as processed images, at most two at a time, and only while `bodyPhotos.coachCanSee` is on (D28). |
 | Voice | Speech | Recognised on the phone. Audio is never stored or uploaded; transcripts are kept like any other message. |
 | Operational | Logs, metrics | No health data or prompts |
 
@@ -1429,6 +1497,7 @@ The budget setup has no always-on scheduler.
 
 - The Terms and the Privacy notice are versioned.
 - There are separate consents for storing health data and for AI processing by Anthropic, including the cross-border transfer.
+- Body photos have their own consent, `body_photos`, asked before the first one (FR-PHOTO-01). Withdrawing it erases every stored body photo.
 - Every consent change is recorded with a timestamp and version. Material changes require consent again.
 
 ### 9.5 Retention
@@ -1437,6 +1506,7 @@ The budget setup has no always-on scheduler.
 |---|---|
 | Entries, context, training | Until the user deletes them or the account |
 | Photos | Never stored: read, then thrown away |
+| Body photos | The processed image and figures until you delete them; a deleted one's image is erased for good after 30 days (`bodyPhotos.purgeAfterDays`), or at once with Delete for good. Withdrawing the `body_photos` consent erases them all. The original is never stored (§4.17). |
 | Raw heart-rate samples | 30 days; daily summaries are kept (a setting) |
 | Conversations | 12 months by default, then summarised and deleted. You choose how long in Settings (`conversations.retentionMonths`). |
 | Exports | Download link valid for 24 hours; file deleted after 7 days |
@@ -1636,12 +1706,14 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D25 | Photos are never stored | Less to protect, and nothing needs them once the entries are made. Your call, 30 November 2026 |
 | D26 | Conversations are kept 12 months by default, and how long is a setting | Your call, 30 November 2026 |
 | D27 | Barcode scanning (later) uses a free open product service, and the scan is combined with your own description of what you had | A barcode names the product, not the amount. Your call, 30 November 2026 |
+| D28 | Body progress photos are the one exception to D25. With their own consent, the original is processed on our server in memory and discarded; only a processed image (body only, no head or background, greyscale, fine detail softened, normalised to a standard frame) and its figures are stored, encrypted. The coach treats them as the reality check against logs, scale and tape (§4.17) | Photos show what the body is actually doing. Processing on the server keeps the phone simple; storing only the processed image keeps what's held to what the goals need. Your call, 30 November 2026 |
+| D29 | Body photo figures are relative first (fractions of your height in the same photo, compared photo to photo with ±), and tape measurements taken near a photo calibrate them into centimetres | Comparing like with like is where photos are accurate; tape gives the centimetres meaning. Your call, 30 November 2026 |
 
 ---
 
 ## 15. Open questions
 
-1. A zero-knowledge model: your data stored encrypted, decrypted only by you, and opaque to Relentless. Not needed now; to be worked through together. It has to be weighed against features that need the server to read your data: the calculation engine, Claude's coaching and the nightly jobs.
+1. A zero-knowledge model: your data stored encrypted, decrypted only by you, and opaque to Relentless. Not needed now; to be worked through together. It has to be weighed against features that need the server to read your data: the calculation engine, Claude's coaching and the nightly jobs. Body photos are a natural first candidate (FR-PHOTO-10).
 
 Answered on 30 November 2026: the day's end (D24), photos (D25), conversation retention (D26), barcode scanning (D27), the measurement definitions (kept as seeded, with an icon for each), the welcome tour (kept, with step 5 covering any device), and branch protection (D8: `main` is protected now the repo is public). Earlier: the app icon (DESIGN §9), the design direction (D18) and the device data types (§4.14).
 
@@ -1781,6 +1853,10 @@ These are starter templates and are editable configuration. ● marks core items
 | `activity.activeKcalSource` | `combined` | Active-calorie source for the energy model: `combined`, `device`, `logged` or `deviceWhenAvailable` |
 | `activity.kcalPerStepPerKg` | 0.0005 | Active kcal a step burns per kg of bodyweight |
 | `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |
+| `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |
+| `bodyPhotos.timerSeconds` | 10 | The body photo camera's self-timer; 0 is off |
+| `bodyPhotos.purgeAfterDays` | 30 | Days after deletion before a body photo's image is erased for good |
+| `bodyPhotos.calibrationDays` | 3 | How close in date a tape measurement must be to a photo pair to calibrate it |
 | `nutrition.gramsAlcoholPerStandardDrink` | 10 | Grams of alcohol in a standard drink, for the calories from alcohol (FR-FOOD-01) |
 | `voice.autoSend` | true | Send automatically after a pause; off means you review the transcript first |
 | `voice.pauseMs` | 1200 | Length of pause that ends a spoken input |
