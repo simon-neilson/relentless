@@ -14,9 +14,12 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
-import '../../ui/sync_pill.dart';
+import '../../ui/glass_card.dart';
+import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
+import '../../ui/sync_pill.dart';
 import '../../ui/screen_background.dart';
+import 'exercise_picker.dart';
 import 'live_session.dart';
 import 'rest_alerts.dart';
 import 'rest_done_view.dart';
@@ -315,7 +318,9 @@ class _Overview extends ConsumerWidget {
         _ExerciseChips(exercises: exercises, selected: index),
         const SizedBox(height: 10),
         if (exercises.isNotEmpty)
-          _ExerciseCard(state: state, exercise: exercises[index]),
+          _ExerciseCard(state: state, exercise: exercises[index])
+        else
+          const _FirstExercise(),
         if (next != null) ...[
           const SizedBox(height: 10),
           _UpNext(exercise: next),
@@ -516,9 +521,11 @@ class _ExerciseChips extends ConsumerWidget {
       height: TokenLayout.minTouchTarget,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: exercises.length,
+        // The last chip adds an exercise to this session (FR-TRN-28).
+        itemCount: exercises.length + 1,
         separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, i) {
+          if (i == exercises.length) return const _AddExerciseChip();
           final e = exercises[i];
           final active = i == selected;
           return Semantics(
@@ -581,6 +588,91 @@ class _ExerciseChips extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Picks an exercise from the library and adds it to this session only
+/// (FR-TRN-28).
+Future<void> addExerciseToSession(BuildContext context, WidgetRef ref) async {
+  final picked = await showAppSheet<ExerciseItem>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: TokenColors.bgBase,
+    builder: (_) => const ExercisePicker(),
+  );
+  if (picked == null) return;
+  ref.read(liveSessionProvider.notifier).addExercise(picked);
+}
+
+class _AddExerciseChip extends ConsumerWidget {
+  const _AddExerciseChip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: l10n.trainAddToSession,
+      excludeSemantics: true,
+      child: InkWell(
+        key: const ValueKey('trainAddToSession'),
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => addExerciseToSession(context, ref),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: TokenColors.borderGlass),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                LucideIcons.plus,
+                size: 14,
+                color: TokenColors.accentLight,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                l10n.trainAddToSessionShort,
+                style: TokenText.caption.copyWith(
+                  fontSize: 12,
+                  color: TokenColors.accentLight,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A session with nothing in it yet, such as a quick workout (FR-TRN-28).
+class _FirstExercise extends ConsumerWidget {
+  const _FirstExercise();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.trainFirstExerciseTitle, style: TokenText.displayM),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            l10n.trainFirstExerciseBody,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s16),
+          GradientButton(
+            label: l10n.trainAddToSession,
+            onPressed: () => addExerciseToSession(context, ref),
+          ),
+        ],
       ),
     );
   }

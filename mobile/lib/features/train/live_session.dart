@@ -269,6 +269,64 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     return id;
   }
 
+  /// Starts a session with no plan (FR-TRN-28): named [name], with no
+  /// exercises until some are added. It needs a connection, since there's
+  /// no preview on the phone to start from.
+  Future<String> startFree(String name) async {
+    final id = TrainingIds.next();
+    final view = await ref
+        .read(apiProvider)
+        .training
+        .postWorkouts(
+          body: StartWorkoutRequest(id: id, name: name),
+        );
+    _show(view.toJson(), keepPlace: false);
+    return view.id!;
+  }
+
+  /// Adds [item] to this session only, at the end, and shows it
+  /// (FR-TRN-28). It shows at once; the server's view, with suggestions and
+  /// the sets it has learned for the exercise, replaces it once it's there.
+  void addExercise(ExerciseItem item) {
+    final view = state.view;
+    final exerciseId = item.id;
+    if (view == null || exerciseId == null) return;
+    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
+    final exercises = (copy['exercises'] as List?) ?? <Object?>[];
+    if (exercises.length >= 50) return;
+    final entryId = TrainingIds.next();
+    const sets = 3;
+    exercises.add({
+      'id': entryId,
+      'exerciseId': exerciseId,
+      'name': item.name ?? '',
+      'ord': exercises.length,
+      'plannedSets': sets,
+      'setsDone': 0,
+      'repMin': 8,
+      'repMax': 12,
+      'restSeconds': item.defaultRestSeconds ?? 90,
+      'unplanned': true,
+      'sets': [
+        for (var n = 1; n <= sets; n++)
+          {'setNo': n, 'done': false, 'notes': ''},
+      ],
+    });
+    copy['exercises'] = exercises;
+    copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + sets;
+    _enqueue(
+      TrainingOp('POST', '/api/v1/workouts/${view['id']}/exercises', {
+        'id': entryId,
+        'exerciseId': exerciseId,
+      }),
+    );
+    state = _withDraft(
+      state.copyWith(view: copy, exerciseIndex: exercises.length - 1),
+    );
+    _cache();
+    unawaited(sync());
+  }
+
   void selectExercise(int index) {
     state = _withDraft(state.copyWith(exerciseIndex: index));
   }
