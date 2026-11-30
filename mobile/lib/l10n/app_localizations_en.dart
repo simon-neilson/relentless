@@ -4438,6 +4438,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get balanceSoFar => 'kcal so far';
 
   @override
+  String get balanceDeficitCaption => 'kcal deficit';
+
+  @override
+  String get balanceSurplusCaption => 'kcal surplus';
+
+  @override
+  String get balanceDeficitSoFar => 'kcal deficit so far';
+
+  @override
+  String get balanceSurplusSoFar => 'kcal surplus so far';
+
+  @override
+  String get chartBalance => 'Balance';
+
+  @override
+  String kcalDeficitAmount(String amount) {
+    return '$amount kcal deficit';
+  }
+
+  @override
+  String kcalSurplusAmount(String amount) {
+    return '$amount kcal surplus';
+  }
+
+  @override
   String get balanceNone => 'No balance yet: nothing logged';
 
   @override
@@ -4459,11 +4484,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String smoothedDeficitLine(String amount) {
-    return '14-day average: $amount kcal a day';
+    return '14-day average: $amount a day';
   }
 
   @override
-  String get smoothedDeficit => 'Smoothed deficit';
+  String get smoothedDeficit => '14-day average';
 
   @override
   String get protein => 'Protein';
@@ -4620,7 +4645,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String deficit,
     String bmr,
   ) {
-    return 'Body and energy chart. Weight trend $weight kg, $weightChange over the period. Waist trend $waist cm, $waistChange. Smoothed deficit $deficit kcal. Estimated BMR $bmr kcal.';
+    return 'Body and energy chart. Weight trend $weight kg, $weightChange over the period. Waist trend $waist cm, $waistChange. Average day $deficit. Estimated BMR $bmr kcal.';
   }
 
   @override
