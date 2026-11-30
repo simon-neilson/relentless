@@ -1714,7 +1714,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainStartFromScratch => 'Start from scratch';
 
   @override
-  String get trainChooseDifferentSplit => 'Choose a different split';
+  String get trainChooseDifferentSplit => 'Choose a different start';
 
   @override
   String trainSplitSessions(int count, String names) {
@@ -1765,7 +1765,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainCheck => 'Check';
 
   @override
-  String get trainCopiedFrom => 'Copied from your last block';
+  String get trainCopiedFrom => 'Copied from another of your blocks';
+
+  @override
+  String trainCopiedFromBlock(String name) {
+    return 'Copied from $name';
+  }
+
+  @override
+  String get trainCopyAsNewBlock => 'Copy as new block';
+
+  @override
+  String get trainCopyOneOfYourBlocks => 'Copy one of your blocks';
+
+  @override
+  String get trainCopyOneOfYourBlocksHint =>
+      'Run a block again with small changes. The copy keeps its sessions, exercises and sets, and starts fresh.';
+
+  @override
+  String trainBlockCardDetail(int weeks, String status) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: '1 week',
+    );
+    return '$_temp0 · $status';
+  }
+
+  @override
+  String get trainBlockStatusRunning => 'running';
+
+  @override
+  String get trainBlockStatusPlanned => 'planned';
+
+  @override
+  String trainBlockStatusFinished(String date) {
+    return 'finished $date';
+  }
+
+  @override
+  String get trainStartNow => 'Start it now';
+
+  @override
+  String trainStartNowOn(String name) {
+    return 'Ends $name today. Its logged sessions stay.';
+  }
+
+  @override
+  String trainStartNowOff(String name) {
+    return 'Saved as planned. $name carries on.';
+  }
 
   @override
   String get trainCountsLabel => 'counts';

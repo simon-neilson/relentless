@@ -7260,6 +7260,13 @@
       },
       "SaveBlockRequest": {
         "properties": {
+          "activate": {
+            "type": "boolean"
+          },
+          "copiedFromBlockId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "name": {
             "maxLength": 60,
             "minLength": 0,

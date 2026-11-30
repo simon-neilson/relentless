@@ -361,4 +361,169 @@ void main() {
       expect((exercise.single as Map)['exerciseId'], 'ex-new');
     },
   );
+
+  /// One of your blocks: one Push session with the bench, in a superset, with
+  /// a note and a starting load. Made-up figures.
+  Map<String, Object?> yourBlock({String status = 'ACTIVE'}) => {
+    'id': 'blk-4',
+    'name': 'Block 4',
+    'weeks': 5,
+    'startDate': '2026-10-05',
+    'status': status,
+    'copiedFromBlockId': null,
+    'endedAt': null,
+    'sessions': [
+      {
+        'id': 'sess-push',
+        'ord': 0,
+        'name': 'Push',
+        'exercises': [
+          {
+            'id': 'item-bench',
+            'ord': 0,
+            'exerciseId': 'ex-bench',
+            'exerciseName': 'Unilateral Bench Machine',
+            'weightRule': 'AS_SHOWN',
+            'weightStep': 10,
+            'sets': 4,
+            'repMin': 6,
+            'repMax': 10,
+            'restSeconds': 150,
+            'restIsDefault': false,
+            'startLoad': 40,
+            'supersetWithNext': true,
+            'notes': 'Pause at the bottom',
+          },
+        ],
+      },
+    ],
+  };
+
+  Map<String, Object?> savedBlock(FakeBackend backend) =>
+      (backend.requests.lastWhere((r) => r.key == 'POST /api/v1/blocks').body!
+              as Map)
+          .cast<String, Object?>();
+
+  testWidgets(
+    'a new block can start as a copy of one of your blocks, and start now (FR-TRN-24)',
+    (tester) async {
+      tester.usePhoneScreen();
+      final backend = FakeBackend()..serveLibrary();
+      backend.handlers['GET /api/v1/blocks'] = (_) => FakeBackend.json(200, {
+        'blocks': [yourBlock()],
+      });
+      await tester.pumpApp(backend: backend);
+      await tester.skipSplash();
+      await tester.tap(find.text('Train').last);
+      await tester.settle();
+      await tester.tap(find.text('Build a block'));
+      await tester.settle();
+
+      expect(find.text('COPY ONE OF YOUR BLOCKS'), findsOneWidget);
+      expect(find.text('1 session · Push'), findsOneWidget);
+      expect(find.text('5 weeks · running'), findsOneWidget);
+      await tester.tapText('Block 4');
+
+      expect(find.text('New block'), findsOneWidget);
+      expect(find.text('Copied from Block 4'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Block 5'), findsOneWidget);
+      expect(find.text('Unilateral Bench Machine'), findsOneWidget);
+      expect(find.text('Start it now'), findsOneWidget);
+      expect(
+        find.text('Ends Block 4 today. Its logged sessions stay.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Save block · 1 sessions × 5 weeks'));
+      await tester.settle();
+
+      final saved = savedBlock(backend);
+      expect(saved['name'], 'Block 5');
+      expect(saved['weeks'], 5);
+      expect(saved['copiedFromBlockId'], 'blk-4');
+      expect(saved['activate'], isTrue);
+      final session = (saved['sessions'] as List).single as Map;
+      expect(session.containsKey('id'), isFalse);
+      expect((session['exercises'] as List).single, {
+        'exerciseId': 'ex-bench',
+        'sets': 4,
+        'repMin': 6,
+        'repMax': 10,
+        'restSeconds': 150,
+        'startLoad': 40,
+        'supersetWithNext': true,
+        'notes': 'Pause at the bottom',
+      });
+      expect(find.byType(BlockBuilderScreen), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a saved block can be copied as a new one, kept as planned, leaving the original as it was (FR-TRN-24)',
+    (tester) async {
+      tester.usePhoneScreen();
+      final backend = FakeBackend()..serveLibrary();
+      backend.handlers['GET /api/v1/blocks'] = (_) => FakeBackend.json(200, {
+        'blocks': [yourBlock()],
+      });
+      backend.handlers['GET /api/v1/blocks/blk-4'] = (_) =>
+          FakeBackend.json(200, yourBlock());
+      backend.handlers['GET /api/v1/training/next'] = (_) =>
+          FakeBackend.json(200, {
+            'blockId': 'blk-4',
+            'blockName': 'Block 4',
+            'weekNo': null,
+            'weeks': 5,
+            'sessionTemplateId': null,
+            'name': null,
+            'exercises': 0,
+            'sets': 0,
+            'volumeToBeat': null,
+            'previousSessionId': null,
+            'blockComplete': false,
+            'activeWorkoutId': null,
+          });
+      await tester.pumpApp(backend: backend);
+      await tester.skipSplash();
+      await tester.tap(find.text('Train').last);
+      await tester.settle();
+      await tester.tap(find.text('Edit this block'));
+      await tester.settle();
+
+      expect(find.text('Edit block'), findsOneWidget);
+      // The block's running, so there's nothing to start.
+      expect(find.text('Start it now'), findsNothing);
+      await tester.tapText('Copy as new block');
+
+      expect(find.text('New block'), findsOneWidget);
+      expect(find.text('Copied from Block 4'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Block 5'), findsOneWidget);
+      await tester.tap(find.text('Start it now'));
+      await tester.pump();
+      expect(
+        find.text('Saved as planned. Block 4 carries on.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Save block · 1 sessions × 5 weeks'));
+      await tester.settle();
+
+      final saved = savedBlock(backend);
+      expect(saved['copiedFromBlockId'], 'blk-4');
+      expect(saved['activate'], isFalse);
+      final item =
+          ((saved['sessions'] as List).single as Map)['exercises'] as List;
+      expect((item.single as Map).containsKey('id'), isFalse);
+      expect(
+        backend.requests.where((r) => r.key == 'PUT /api/v1/blocks/blk-4'),
+        isEmpty,
+      );
+    },
+  );
+
+  test('a copy is named after its original with the next number', () {
+    expect(blockCopyName('Push/Pull/Legs'), 'Push/Pull/Legs 2');
+    expect(blockCopyName('Block 4'), 'Block 5');
+    expect(blockCopyName('x' * 60).length, 60);
+  });
 }

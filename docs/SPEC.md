@@ -315,7 +315,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - a rest timer that starts automatically
 - live volume and personal-record celebrations
 - a muscle body map
-- a block builder that starts from a standard split, or copies the last block
+- a block builder that starts from a standard split, or from a copy of one of your blocks
 
 #### Exercise library
 
@@ -369,7 +369,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Pick exercises from the library with search and filters (muscle group, equipment, in your blocks). The picker lists your exercises and the starter library together, grouped by primary muscle group.
   - When a search finds nothing, the picker offers to add that exercise there and then, starting with the name you typed.
   - Drag to reorder, swipe to remove, duplicate a session.
-  - Start a new block from a standard split (FR-TRN-23), from scratch, or by copying the last one.
+  - Start a new block from a standard split (FR-TRN-23), from a copy of one of your blocks (FR-TRN-24), or from scratch.
   - A block can also be described in chat or uploaded (FR-BACK-06).
   - Your Training context's rules apply, e.g. deload weeks.
   - A block is named after its split. One from a template takes the template's name, e.g. "Push/Pull/Legs". One built from scratch is named after its sessions ("Push/Pull") until you name it yourself.
@@ -379,6 +379,15 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Choosing one fills in every session with common exercises from the starter library, with sets, rep ranges and, for the big lifts, a longer rest. Exercises you already have are used instead of the starter ones.
   - Nothing is saved until you save the block, so everything can be changed first: exercises, sets, reps, rest, sessions, weeks and the name. You can go back and choose a different split, or start from scratch.
   - The templates are versioned configuration in the backend (`training/split-templates.json`).
+- **FR-TRN-24** (Must) **Copying a block.** Any of your blocks can be copied into a new one, to run the same split again with small changes, e.g. swapping one exercise in a 5-day Push/Pull/Legs + Upper/Lower.
+  - There are two ways in. A new block's first step lists your blocks, newest first, above the splits, each with its sessions, weeks and status. And a block open in the builder has "Copy as new block".
+  - The copy keeps the weeks, the sessions in order, and each exercise with its sets, rep range, rest, starting load, superset link and note. It records the block it was copied from.
+  - It doesn't take the original's logged sessions, start date or status. It's a new block that starts fresh.
+  - It's named after the original with a number, e.g. "Push/Pull/Legs + Upper/Lower 2", and "… 2" becomes "… 3". You can rename it.
+  - Like a split, nothing is saved until you save the copy, so everything can be changed first. The original never changes. Changes you hadn't saved when you chose "Copy as new block" go into the copy, not the original.
+  - The builder shows what it was copied from ("Copied from Push/Pull/Legs + Upper/Lower").
+  - **When it starts.** With no block running, a saved new block starts straight away, as now. With one running, a new block (a copy or not) asks "Start it now". On, which is the default, saving starts the new block today and ends the running one, whose logged sessions stay in its history. Off, it's saved as planned and the running block carries on.
+  - The Train tab's "Copy it for the next block", offered when a block is done, stays as it is: it copies and starts the next block in one step.
 
 #### Logging a session
 
@@ -1047,7 +1056,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
     - suggested weights shown lighter
     - the floating rest-timer pill
   - the session summary, personal records and the coach's review
-  - the block builder: start from a split or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
+  - the block builder: start from a split, a copy of one of your blocks or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
   - the exercise library: add, edit, merge, archive, with muscles and equipment
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
 - **Trends:**
@@ -1234,7 +1243,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
-| Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
+| Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
 | Device sync | `POST /sync/health-connect` (batches of records from the phone, idempotent), `GET /sync/status`, `DELETE /sync/health-connect` (delete imported data) |
 | History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
 | Overrides | `GET` / `POST` / `DELETE /overrides` |

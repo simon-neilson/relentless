@@ -141,6 +141,47 @@ class BlockBuilderIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aSavedCopyRecordsItsOriginalAndCanStartNowEndingTheRunningBlock() {
+        TrainingFixture f = TrainingFixture.library(api);
+        JsonNode current = f.createBlock("Block 4");
+        String currentId = current.get("id").stringValue();
+
+        // Saved without starting: it waits as planned and the running block carries on.
+        Map<String, Object> later = new HashMap<>(f.blockRequest("Block 4 2"));
+        later.put("copiedFromBlockId", currentId);
+        JsonNode planned = api.body(api.post(BLOCKS, f.user.accessToken(), later));
+        assertThat(planned.get("status").stringValue()).isEqualTo("PLANNED");
+        assertThat(planned.get("copiedFromBlockId").stringValue()).isEqualTo(currentId);
+        assertThat(planned.get("startDate").isNull()).isTrue();
+
+        // Started now: the running block ends and the copy starts today.
+        Map<String, Object> now = new HashMap<>(f.blockRequest("Block 4 3"));
+        now.put("copiedFromBlockId", currentId);
+        now.put("activate", true);
+        JsonNode started = api.body(api.post(BLOCKS, f.user.accessToken(), now));
+        assertThat(started.get("status").stringValue()).isEqualTo("ACTIVE");
+        assertThat(started.get("startDate").isNull()).isFalse();
+        assertThat(started.get("copiedFromBlockId").stringValue()).isEqualTo(currentId);
+        JsonNode previous = api.body(api.get(BLOCKS + "/" + currentId, f.user.accessToken()));
+        assertThat(previous.get("status").stringValue()).isEqualTo("COMPLETED");
+        assertThat(api.body(api.get(BLOCKS + "/" + planned.get("id").stringValue(), f.user.accessToken()))
+                        .get("status")
+                        .stringValue())
+                .isEqualTo("PLANNED");
+    }
+
+    @Test
+    void aCopyCantNameAnotherUsersBlock() {
+        TrainingFixture f = TrainingFixture.library(api);
+        TrainingFixture other = TrainingFixture.library(api);
+        String theirs = other.createBlock("Theirs").get("id").stringValue();
+
+        Map<String, Object> request = new HashMap<>(f.blockRequest("Mine"));
+        request.put("copiedFromBlockId", theirs);
+        assertThat(api.post(BLOCKS, f.user.accessToken(), request)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void aBlockCanBeEndedEarly() {
         TrainingFixture f = TrainingFixture.library(api);
         String id = f.createBlock("Block 4").get("id").stringValue();
