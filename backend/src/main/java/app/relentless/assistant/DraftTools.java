@@ -48,13 +48,15 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Tools that propose entries as a draft for the person to review, rather than saving them: back-fill
- * (FR-BACK-03 to FR-BACK-05) and photos (FR-FOOD-04). Multi-entry AI work always goes through a
- * draft (§6.6).
+ * (FR-BACK-03 to FR-BACK-05). Photos of a meal save straight away like any everyday log, with Undo
+ * and edit (FR-FOOD-04).
  */
 @Configuration
 class DraftTools {
 
-    private static final Set<String> DRAFTING = Set.of("backfill", "photo");
+    /** Back-fills are reviewed day by day before saving; everyday logs, photos included, save straight away. */
+    private static final Set<String> DRAFTING = Set.of("backfill");
+
     private static final List<String> SLOTS = List.of("breakfast", "lunch", "dinner", "snack", "drink");
     private static final int HISTORY_DAYS = 60;
 
@@ -120,8 +122,8 @@ class DraftTools {
                 List.of("title", "body", "from", "to"));
         return new AssistantTools.Tool(
                 "propose_draft",
-                "Propose entries for the person to review day by day before anything is saved. For a back-fill,"
-                        + " give every day in the period; for a photo, the items eaten. Optionally propose an Events"
+                "Propose entries for the person to review day by day before anything is saved. Give every day"
+                        + " in the period. Optionally propose an Events"
                         + " context entry for the period, which they approve separately. Then reply in one line"
                         + " that the draft is ready to review.",
                 object(

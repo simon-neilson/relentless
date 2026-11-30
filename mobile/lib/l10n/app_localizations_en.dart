@@ -3140,6 +3140,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logReviewDraft => 'Review';
 
   @override
+  String get logViewDraft => 'View';
+
+  @override
+  String logDraftSaved(String title) {
+    return '$title: saved';
+  }
+
+  @override
+  String logDraftDiscarded(String title) {
+    return '$title: not saved';
+  }
+
+  @override
   String get logBackfilling => 'Filling in past days…';
 
   @override

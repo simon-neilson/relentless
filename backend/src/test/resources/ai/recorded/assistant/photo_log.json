@@ -1,0 +1,22 @@
+{
+  "id": "msg_photo_log",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+  {"type": "tool_use", "id": "toolu_p1", "name": "log_food", "input": {
+    "phrase": "ate about half, light mayo", "mealTemplateId": null, "cacheId": null,
+    "items": [
+      {"date": "{{today}}", "time": null, "description": "Chicken schnitzel, about half eaten", "mealSlot": "dinner",
+       "quantity": null, "unit": null, "kcal": 380, "proteinG": 30, "carbsG": 20, "fatG": 19, "sugarG": null, "fibreG": null,
+       "alcoholStd": null, "confidence": 0.65, "assumptions": ["Served about 250 g; you ate about half"], "foodItemId": null},
+      {"date": "{{today}}", "time": null, "description": "Garden salad, light mayo", "mealSlot": "dinner",
+       "quantity": null, "unit": null, "kcal": 90, "proteinG": 2, "carbsG": 6, "fatG": 6, "sugarG": null, "fibreG": null,
+       "alcoholStd": null, "confidence": 0.7, "assumptions": ["Light mayo, as you said"], "foodItemId": null}
+    ]
+  }}
+],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1500, "output_tokens": 400, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 3000}
+}

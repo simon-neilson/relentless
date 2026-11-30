@@ -78,9 +78,16 @@ class ChatItemTile extends ConsumerWidget {
         failed: failed,
         onRetry: () => chat.retryPhotos(item),
       ),
-      DraftProposed(:final draftId, :final summary) => DraftProposedCard(
-        summary: summary,
-        onReview: () => showDraftReview(context, draftId),
+      DraftProposed(:final draftId, :final summary) => Consumer(
+        builder: (context, ref, _) {
+          final draft = ref.watch(draftProvider(draftId)).value;
+          return DraftProposedCard(
+            summary: summary,
+            status: draft?.status,
+            title: draft?.title,
+            onReview: () => showDraftReview(context, draftId),
+          );
+        },
       ),
       Notice(kind: NoticeKind.backfill) => NoticeLine(
         icon: LucideIcons.history,

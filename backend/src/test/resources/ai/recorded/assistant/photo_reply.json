@@ -3,7 +3,7 @@
   "type": "message",
   "role": "assistant",
   "model": "claude-sonnet-5-5",
-  "content": [{"type": "text", "text": "Half a schnitzel and a salad: check the draft and save."}],
+  "content": [{"type": "text", "text": "Logged half a schnitzel and a salad with light mayo, 470 kcal."}],
   "stop_reason": "end_turn",
   "stop_sequence": null,
   "usage": {"input_tokens": 1500, "output_tokens": 400, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 3000}
