@@ -667,14 +667,26 @@ abstract class AppLocalizations {
   /// No description provided for @tourCoachTitle.
   ///
   /// In en, this message translates to:
-  /// **'A coach built around you'**
+  /// **'Your coach interviews you'**
   String get tourCoachTitle;
 
   /// No description provided for @tourCoachBody.
   ///
   /// In en, this message translates to:
-  /// **'Tell it your goals, your health, your training rules and how blunt you like it. You get a morning briefing, session reviews and a weekly review, on your terms.'**
+  /// **'Relentless asks a few quick questions about your goals, health, training and how you like to be coached, then writes it up for your coach. Skip anything you like.'**
   String get tourCoachBody;
+
+  /// No description provided for @tourCoachSampleQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How many days a week do you train?'**
+  String get tourCoachSampleQuestion;
+
+  /// No description provided for @tourCoachSampleItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get tourCoachSampleItem;
 
   /// No description provided for @tourPrivacyTitle.
   ///
@@ -1561,8 +1573,14 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap the pencil to write this section, or let your coach interview you and draft it.'**
+  /// **'Let your coach interview you and write it, or write it yourself.'**
   String get coachSectionEmptyBody;
+
+  /// No description provided for @coachSectionWriteYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it yourself'**
+  String get coachSectionWriteYourself;
 
   /// No description provided for @coachSectionCoversHeading.
   ///
@@ -1711,8 +1729,14 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionActiveHint.
   ///
   /// In en, this message translates to:
-  /// **'Your coach only uses sections that are active. Make this one active from the menu when it\'s ready.'**
+  /// **'Your coach only uses active sections.'**
   String get coachSectionActiveHint;
+
+  /// No description provided for @coachSectionMadeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} is active. Your coach is using it now.'**
+  String coachSectionMadeActive(String title);
 
   /// No description provided for @coachSectionEncrypted.
   ///
@@ -1858,6 +1882,12 @@ abstract class AppLocalizations {
   /// **'Your coach, approved by you'**
   String get coachHistoryByCoach;
 
+  /// No description provided for @coachHistoryByInterview.
+  ///
+  /// In en, this message translates to:
+  /// **'From your interview'**
+  String get coachHistoryByInterview;
+
   /// No description provided for @coachHistoryRestore.
   ///
   /// In en, this message translates to:
@@ -1947,6 +1977,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get coachSectionDeleteConfirm;
+
+  /// No description provided for @coachSectionClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear and start again'**
+  String get coachSectionClear;
+
+  /// No description provided for @coachSectionClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This empties “{title}” and makes it a draft, ready for a fresh interview, and its checklist starts again. The current text stays in History, so you can bring it back.'**
+  String coachSectionClearBody(String title);
+
+  /// No description provided for @coachSectionClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get coachSectionClearConfirm;
+
+  /// No description provided for @coachSectionCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared. The old text is in History.'**
+  String get coachSectionCleared;
 
   /// No description provided for @coachSectionChangeTasks.
   ///
@@ -2317,8 +2371,14 @@ abstract class AppLocalizations {
   /// No description provided for @trainFinishBody.
   ///
   /// In en, this message translates to:
-  /// **'Sets still to do are left out. You can edit the session afterwards.'**
-  String get trainFinishBody;
+  /// **'{left, plural, =1{1 set still to do is left out.} other{{left} sets still to do are left out.}} You can edit the session afterwards.'**
+  String trainFinishBody(int left);
+
+  /// No description provided for @trainFinishAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All {done} sets are done.'**
+  String trainFinishAllDone(int done);
 
   /// No description provided for @trainKg.
   ///
@@ -3703,14 +3763,20 @@ abstract class AppLocalizations {
   /// No description provided for @interviewCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Build this with your coach'**
+  /// **'Let your coach interview you'**
   String get interviewCardTitle;
 
   /// No description provided for @interviewCardBody.
   ///
   /// In en, this message translates to:
-  /// **'A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.'**
+  /// **'A few quick questions, one at a time, and skip anything you like. Your coach writes the section from your answers and saves it, and you can change it any time.'**
   String get interviewCardBody;
+
+  /// No description provided for @interviewCardBodyMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer a few more questions to fill the gaps, or to bring it up to date.'**
+  String get interviewCardBodyMore;
 
   /// No description provided for @interviewAboutItem.
   ///
@@ -3751,7 +3817,7 @@ abstract class AppLocalizations {
   /// No description provided for @interviewSkip.
   ///
   /// In en, this message translates to:
-  /// **'Skip'**
+  /// **'Skip this question'**
   String get interviewSkip;
 
   /// No description provided for @interviewNotRelevant.
@@ -3787,7 +3853,7 @@ abstract class AppLocalizations {
   /// No description provided for @interviewDraftNow.
   ///
   /// In en, this message translates to:
-  /// **'Draft the section now'**
+  /// **'Finish and save now'**
   String get interviewDraftNow;
 
   /// No description provided for @interviewDiscard.
@@ -3801,6 +3867,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Follow-up'**
   String get interviewFollowUp;
+
+  /// No description provided for @interviewOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get interviewOptional;
 
   /// No description provided for @interviewWhy.
   ///
@@ -3877,19 +3949,19 @@ abstract class AppLocalizations {
   /// No description provided for @interviewDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Your coach has what it needs. Next it drafts the section for you to check.'**
+  /// **'Your coach has what it needs, but saving the section didn\'t work. Try again.'**
   String get interviewDoneBody;
 
   /// No description provided for @interviewDraftIt.
   ///
   /// In en, this message translates to:
-  /// **'Draft my section'**
+  /// **'Save to my coach'**
   String get interviewDraftIt;
 
   /// No description provided for @interviewDrafting.
   ///
   /// In en, this message translates to:
-  /// **'Drafting your section'**
+  /// **'Writing up your section and saving it'**
   String get interviewDrafting;
 
   /// No description provided for @interviewReviewTitle.
@@ -3945,6 +4017,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved to {section}'**
   String interviewSaved(String section);
+
+  /// No description provided for @interviewSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {section}'**
+  String interviewSavedTitle(String section);
+
+  /// No description provided for @interviewSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s active, so your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.'**
+  String get interviewSavedBody;
+
+  /// No description provided for @interviewStillOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Still open'**
+  String get interviewStillOpen;
+
+  /// No description provided for @interviewStillOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach stopped before covering these. Keep going to answer them now, or come back to them later.'**
+  String get interviewStillOpenBody;
+
+  /// No description provided for @interviewKeepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going'**
+  String get interviewKeepGoing;
+
+  /// No description provided for @interviewDoneForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for now'**
+  String get interviewDoneForNow;
+
+  /// No description provided for @interviewDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get interviewDone;
 
   /// No description provided for @interviewAnswered.
   ///
@@ -4183,19 +4297,13 @@ abstract class AppLocalizations {
   /// No description provided for @targetName.
   ///
   /// In en, this message translates to:
-  /// **'Name'**
+  /// **'What do you want to change?'**
   String get targetName;
-
-  /// No description provided for @targetMetric.
-  ///
-  /// In en, this message translates to:
-  /// **'What\'s measured'**
-  String get targetMetric;
 
   /// No description provided for @targetComparator.
   ///
   /// In en, this message translates to:
-  /// **'Rule'**
+  /// **'Aim'**
   String get targetComparator;
 
   /// No description provided for @targetAtLeast.
@@ -4225,7 +4333,7 @@ abstract class AppLocalizations {
   /// No description provided for @targetValue.
   ///
   /// In en, this message translates to:
-  /// **'Value'**
+  /// **'Target'**
   String get targetValue;
 
   /// No description provided for @targetValueHigh.
@@ -4261,7 +4369,7 @@ abstract class AppLocalizations {
   /// No description provided for @targetByDate.
   ///
   /// In en, this message translates to:
-  /// **'By a date'**
+  /// **'By when'**
   String get targetByDate;
 
   /// No description provided for @targetOngoing.
@@ -4273,7 +4381,7 @@ abstract class AppLocalizations {
   /// No description provided for @targetDueDate.
   ///
   /// In en, this message translates to:
-  /// **'Due date'**
+  /// **'By when'**
   String get targetDueDate;
 
   /// No description provided for @targetSave.

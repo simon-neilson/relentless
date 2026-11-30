@@ -2,7 +2,8 @@
 
 enum SectionVersionChangedBy {
   user("USER"),
-  coachApproved("COACH_APPROVED");
+  coachApproved("COACH_APPROVED"),
+  interview("INTERVIEW");
 
   const SectionVersionChangedBy(this.value);
 

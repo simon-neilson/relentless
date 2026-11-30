@@ -27,8 +27,9 @@ public final class CoverageApi {
     /**
      * One section's checklist and how much of it is covered.
      *
-     * @param percent 0 to 100, rounded down. A core item weighs twice a useful one, a partly covered
-     *     item earns half, and items marked not relevant are left out. Null when no item counts
+     * @param percent 0 to 100, rounded down: how much of the core is covered. Useful items are
+     *     optional and don't count, a partly covered item earns half, and items marked not relevant
+     *     are left out. Null when no item counts
      * @param coreCovered core items that are covered
      * @param coreTotal core items, leaving out any marked not relevant
      * @param stale the section is active and hasn't changed for longer than its review interval

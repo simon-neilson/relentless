@@ -56,7 +56,7 @@ class CoverageIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void aCoreItemWeighsTwiceAUsefulOneAndAPartialOneEarnsHalf() {
+    void onlyCoreItemsCountAndAPartialOneEarnsHalf() {
         TestUser user = consentedUser();
         JsonNode events = section(user, "events");
 
@@ -71,12 +71,12 @@ class CoverageIntegrationTest extends IntegrationTest {
                         .intValue())
                 .isEqualTo(75);
 
-        // Profile: three core items (2 each) and three useful (1 each), so 9 in all.
+        // Profile: three core items, and three useful ones that are optional, so they don't count.
         JsonNode profile = section(user, "profile");
         assertThat(api.body(set(user, profile, "age_sex_height", "COVERED"))
                         .get("percent")
                         .intValue())
-                .isEqualTo(22);
+                .isEqualTo(33);
         assertThat(api.body(set(user, profile, "training_history", "COVERED"))
                         .get("percent")
                         .intValue())
@@ -112,8 +112,8 @@ class CoverageIntegrationTest extends IntegrationTest {
         set(user, events, "events_dates", "COVERED");
         set(user, events, "event_treatment", "COVERED");
 
-        // 4 earned of every item's weight across the ten checklists: 31 core and 29 useful is 91.
-        assertThat(coverage(user).get("overallPercent").intValue()).isEqualTo(4);
+        // 4 earned of every core item's weight across the ten checklists: 30 core is 60.
+        assertThat(coverage(user).get("overallPercent").intValue()).isEqualTo(6);
 
         // Archiving every other section leaves only Events, which is complete.
         for (JsonNode section : api.body(api.get(SECTIONS, user.accessToken())).get("sections")) {
@@ -204,7 +204,8 @@ class CoverageIntegrationTest extends IntegrationTest {
                 COVERAGE + "/" + id(own) + "/items",
                 user.accessToken(),
                 Map.of("label", "Grades", "importance", "USEFUL")));
-        assertThat(added.get("percent").intValue()).isZero();
+        // A useful item is optional, so there's still nothing to measure.
+        assertThat(added.get("percent").isNull()).isTrue();
         assertThat(added.get("items").get(0).get("hint").stringValue()).isEmpty();
         assertThat(added.get("items").get(0).get("reviewIntervalDays").isNull()).isTrue();
     }

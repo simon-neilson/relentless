@@ -24,32 +24,39 @@ void main() {
 
       expect(find.byType(TourScreen), findsOneWidget);
       expect(find.text('Welcome to Relentless'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 1 of 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 1 of 4'), findsOneWidget);
 
       await tester.tap(find.text('Next'));
       await tester.settle();
       expect(find.text('Numbers you can trust'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 2 of 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 2 of 4'), findsOneWidget);
+
+      // Relentless interviews you to gather what it needs.
+      await tester.tap(find.text('Next'));
+      await tester.settle();
+      expect(find.text('Your coach interviews you'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 3 of 4'), findsOneWidget);
 
       await tester.tap(find.text('Next'));
       await tester.settle();
       expect(find.text('Your data stays yours'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 3 of 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 4 of 4'), findsOneWidget);
 
       await tester.tap(find.text('Back'));
       await tester.settle();
-      expect(find.text('Numbers you can trust'), findsOneWidget);
+      expect(find.text('Your coach interviews you'), findsOneWidget);
     });
 
     testWidgets('only shows the steps that are switched on', (tester) async {
       await tester.pumpApp(tourSeen: false, signedIn: false);
       await tester.skipSplash();
 
-      // Steps for milestones still to ship are off; M6's is on.
-      await tester.tap(find.text('Next'));
-      await tester.settle();
-      await tester.tap(find.text('Next'));
-      await tester.settle();
+      // Steps for milestones still to ship are off; M6's and the
+      // interview's are on.
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('Next'));
+        await tester.settle();
+      }
       expect(find.text('Get started'), findsOneWidget);
       expect(find.text('I already have an account'), findsOneWidget);
     });
@@ -59,10 +66,10 @@ void main() {
       (tester) async {
         await tester.pumpApp(tourSeen: false, signedIn: false);
         await tester.skipSplash();
-        await tester.tap(find.text('Next'));
-        await tester.settle();
-        await tester.tap(find.text('Next'));
-        await tester.settle();
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(find.text('Next'));
+          await tester.settle();
+        }
 
         await tester.tap(find.text('Get started'));
         await tester.settle();

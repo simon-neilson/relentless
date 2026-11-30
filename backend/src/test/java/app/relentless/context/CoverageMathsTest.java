@@ -58,6 +58,19 @@ class CoverageMathsTest {
     }
 
     @Test
+    void aUsefulItemWithNoWeightIsOptionalAndLeavesTheFigureAlone() {
+        CoverageMaths coreOnly = new CoverageMaths(2, 0, 0.5);
+
+        Tally tally = coreOnly.tally(Importance.CORE, CoverageStatus.COVERED)
+                .plus(coreOnly.tally(Importance.USEFUL, CoverageStatus.NOT_COVERED))
+                .plus(coreOnly.tally(Importance.USEFUL, CoverageStatus.SKIPPED));
+
+        assertThat(tally.percent()).isEqualTo(100);
+        assertThat(coreOnly.tally(Importance.USEFUL, CoverageStatus.COVERED).percent())
+                .isNull();
+    }
+
+    @Test
     void theWeightsAreConfiguration() {
         CoverageMaths coreOnlyMatters = new CoverageMaths(3, 1, 0.25);
 
