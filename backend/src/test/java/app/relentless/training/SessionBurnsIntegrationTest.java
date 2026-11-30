@@ -1,0 +1,173 @@
+package app.relentless.training;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.relentless.ai.AiTestConfig;
+import app.relentless.ai.RecordedClaude;
+import app.relentless.support.IntegrationTest;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * The coach's estimate of a session's burn (FR-TRN-14): it replaces the stand-in from the session's
+ * length, the larger of it and the watch's figure counts, and changing the sets asks for it again.
+ */
+@Import(AiTestConfig.class)
+class SessionBurnsIntegrationTest extends IntegrationTest {
+
+    @Autowired
+    private RecordedClaude claude;
+
+    @Autowired
+    private AiTestConfig.StubBudget budget;
+
+    private final Instant now = Instant.now().truncatedTo(ChronoUnit.MINUTES);
+
+    @AfterEach
+    void reset() {
+        claude.reset();
+        budget.paused.clear();
+    }
+
+    @Test
+    void theCoachsEstimateFromTheSetsReplacesTheStandInFromTheLength() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 1"));
+        JsonNode done = new SessionLog(f)
+                .session(push, 1, now.minus(Duration.ofMinutes(60)), LiveSessionIntegrationTest.PUSH_WEEK_1);
+        String id = done.get("id").stringValue();
+        // Until the coach has estimated it, the session's length stands in.
+        assertThat(done.get("summary").get("kcalSource").stringValue()).isEqualTo("DEFAULT");
+
+        claude.enqueue("training/session_burn", Map.of("kcal", "410"));
+        JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+
+        assertThat(burns.get("estimated").intValue()).isEqualTo(1);
+        assertThat(burns.get("remaining").intValue()).isZero();
+        JsonNode summary = workout(f, id).get("summary");
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(410);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("COACH");
+        JsonNode entry = api.body(
+                api.get("/api/v1/entries/" + summary.get("activityEntryId").stringValue(), f.user.accessToken()));
+        assertThat(entry.get("activity").get("activeKcal").intValue()).isEqualTo(410);
+        assertThat(entry.get("provenance").stringValue()).isEqualTo("ESTIMATED");
+        assertThat(entry.toString()).contains("estimated by your coach from the session's sets: 18 working sets");
+
+        // The coach was shown what was done, under the session_burn task.
+        var request = claude.requests().getFirst();
+        assertThat(request.model().asString()).isEqualTo("claude-opus-5-5");
+        assertThat(request.messages().getFirst().content().toString())
+                .contains("Session: Push, week 1")
+                .contains("108.2 kg × 5")
+                .contains("Sets done: 18");
+        assertThat(ownerJdbc().queryForList("select task from app.usage_ledger where user_id = ?", f.user.id()))
+                .singleElement()
+                .satisfies(row -> assertThat(row.get("task")).isEqualTo(SessionBurns.TASK));
+
+        // Nothing's left to estimate, so asking again doesn't call the coach.
+        JsonNode again = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+        assertThat(again.get("estimated").intValue()).isZero();
+        assertThat(claude.requests()).hasSize(1);
+    }
+
+    @Test
+    void theLargerOfTheWatchAndTheCoachCountsAndEditingTheSetsAsksAgain() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 1"));
+        Instant start = now.minus(Duration.ofHours(2));
+        watchSession(f, start, 512.0);
+        JsonNode done = new SessionLog(f).session(push, 1, start, LiveSessionIntegrationTest.PUSH_WEEK_1);
+        String id = done.get("id").stringValue();
+        assertThat(done.get("summary").get("kcalSource").stringValue()).isEqualTo("WATCH");
+
+        // The coach's figure is higher than the watch's, so it counts.
+        claude.enqueue("training/session_burn", Map.of("kcal", "600"));
+        api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of());
+        JsonNode summary = workout(f, id).get("summary");
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(600);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("COACH");
+
+        // A set changes, so the coach is asked again; now the watch's figure is the larger.
+        String setId = workout(f, id)
+                .get("exercises")
+                .get(0)
+                .get("sets")
+                .get(0)
+                .get("id")
+                .stringValue();
+        assertThat(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("reps", 3)))
+                .hasStatusOk();
+        claude.enqueue("training/session_burn", Map.of("kcal", "450"));
+        JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+        assertThat(burns.get("estimated").intValue()).isEqualTo(1);
+        summary = workout(f, id).get("summary");
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(512);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
+    }
+
+    @Test
+    void aPausedBudgetOrTheTaskTurnedOffLeavesTheStandIn() {
+        TrainingFixture paused = TrainingFixture.library(api);
+        new SessionLog(paused)
+                .session(
+                        pushTemplate(paused.createBlock("Block 1")),
+                        1,
+                        now.minus(Duration.ofMinutes(60)),
+                        LiveSessionIntegrationTest.PUSH_WEEK_1);
+        budget.paused.add(paused.user.id());
+        TrainingFixture off = TrainingFixture.library(api);
+        new SessionLog(off)
+                .session(
+                        pushTemplate(off.createBlock("Block 1")),
+                        1,
+                        now.minus(Duration.ofMinutes(60)),
+                        LiveSessionIntegrationTest.PUSH_WEEK_1);
+        assertThat(api.patch("/api/v1/ai/tasks/session_burn", off.user.accessToken(), Map.of("enabled", false)))
+                .hasStatusOk();
+
+        for (TrainingFixture f : List.of(paused, off)) {
+            JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+            assertThat(burns.get("estimated").intValue()).isZero();
+            assertThat(burns.get("remaining").intValue()).isEqualTo(1);
+        }
+        assertThat(claude.requests()).isEmpty();
+    }
+
+    private JsonNode workout(TrainingFixture f, String id) {
+        return api.body(api.get("/api/v1/workouts/" + id, f.user.accessToken()));
+    }
+
+    private void watchSession(TrainingFixture f, Instant start, double activeKcal) {
+        assertThat(api.post(
+                        "/api/v1/sync/health-connect",
+                        f.user.accessToken(),
+                        Map.of(
+                                "exercises",
+                                List.of(Map.of(
+                                        "externalId",
+                                        "e-push",
+                                        "version",
+                                        "v1",
+                                        "startAt",
+                                        start.plus(Duration.ofMinutes(2)).toString(),
+                                        "endAt",
+                                        start.plus(Duration.ofMinutes(60)).toString(),
+                                        "exerciseType",
+                                        "STRENGTH_TRAINING",
+                                        "activeKcal",
+                                        activeKcal)))))
+                .hasStatusOk();
+    }
+
+    private static String pushTemplate(JsonNode block) {
+        return block.get("sessions").get(0).get("id").stringValue();
+    }
+}

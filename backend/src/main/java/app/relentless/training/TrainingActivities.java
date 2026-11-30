@@ -31,6 +31,7 @@ public interface TrainingActivities {
      * A session as an activity: type {@code gym}, with its duration and active kcal.
      *
      * @param source {@code WATCH} when the kcal are the watch's, else an estimate
+     * @param basis how the coach arrived at its estimate, in a sentence; null for other sources
      */
     record SessionActivity(
             UUID sessionId,
@@ -39,5 +40,6 @@ public interface TrainingActivities {
             int durationMinutes,
             String description,
             int activeKcal,
-            KcalSource source) {}
+            KcalSource source,
+            String basis) {}
 }

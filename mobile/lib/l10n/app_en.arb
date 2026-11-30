@@ -321,6 +321,8 @@
   "hcProbeIntro": "Asks Health Connect for read access to every data type Relentless might use, then shows which ones this phone shares and how far back each goes. It reads only dates and app names, and nothing is stored or sent.",
   "hcRun": "Ask for access and run",
   "hcRunAgain": "Run again",
+  "hcAlreadyGranted": "Already connected: Relentless can read {granted} of {total} types. Run it again to see what's shared.",
+  "@hcAlreadyGranted": {"placeholders": {"granted": {"type": "int"}, "total": {"type": "int"}}},
   "hcOpenSettings": "Open Health Connect",
   "hcCopy": "Copy results",
   "hcCopied": "Results copied. They hold dates and app names only.",
@@ -458,6 +460,7 @@
   "coachTaskContextExtract": "Reading your uploads",
   "coachTaskBriefing": "Daily briefing",
   "coachTaskSessionReview": "Session reviews",
+  "coachTaskSessionBurn": "Session burns",
   "coachTaskWeeklyReview": "Weekly review",
   "coachTaskAsk": "Your questions",
   "coachSectionEdit": "Edit",
@@ -857,6 +860,14 @@
   },
   "trainKcalFromWatch": "{kcal} active kcal added to today’s energy balance · from your watch",
   "@trainKcalFromWatch": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "trainKcalFromCoach": "{kcal} active kcal added to today’s energy balance · estimated by your coach from your sets",
+  "@trainKcalFromCoach": {
     "placeholders": {
       "kcal": {
         "type": "int"
@@ -2220,8 +2231,13 @@
   "@stepsRefreshing": {
     "description": "Under the step count on Today while Health Connect is read again."
   },
-  "stepsRefreshFailed": "Couldn't refresh steps from Health Connect. Try again in a moment.",
-  "stepsConnectHealthConnect": "Connect Health Connect in Settings to bring in your steps.",
+  "stepsConnectHealthConnect": "Health Connect isn't set up yet, so steps can't be refreshed.",
+  "stepsSetUp": "Set up",
+  "stepsSyncDetails": "Details",
+  "stepsSyncAlreadyRunning": "A sync is already running. Steps will update when it finishes.",
+  "stepsNotPermitted": "Relentless doesn't have permission to read steps in Health Connect.",
+  "stepsReadFailed": "Health Connect couldn't give steps this time. Try again in a moment.",
+  "stepsSwitchedOff": "Steps are switched off in Health Connect settings.",
   "trendNote": "trend {value}",
   "@trendNote": {
     "description": "Under a measurement, its trend.",
@@ -2775,6 +2791,13 @@
   "@syncRunDone": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}}},
   "syncRunFailed": "The last sync didn't finish. It'll try again.",
   "syncRunUnavailable": "Health Connect isn't available on this phone.",
+  "syncRunTodayDone": "Today's totals refreshed",
+  "syncTimingsTitle": "Last sync took {seconds} s",
+  "@syncTimingsTitle": {"placeholders": {"seconds": {"type": "String"}}},
+  "syncTimingsRow": "{calls} {calls, plural, =1{call} other{calls}}, {seconds} s",
+  "@syncTimingsRow": {"placeholders": {"calls": {"type": "int"}, "seconds": {"type": "String"}}},
+  "syncTimingsRowProblems": "{calls} {calls, plural, =1{call} other{calls}}, {seconds} s, {problems} failed or timed out",
+  "@syncTimingsRowProblems": {"placeholders": {"calls": {"type": "int"}, "seconds": {"type": "String"}, "problems": {"type": "int"}}},
   "syncStepStarting": "Checking what to read…",
   "syncStepReading": "Reading {type} ({done} of {total})",
   "@syncStepReading": {"placeholders": {"type": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}},

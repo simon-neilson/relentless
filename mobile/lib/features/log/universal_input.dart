@@ -279,6 +279,17 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
           changesetId: applied.changesetId,
           seconds: undoSeconds ?? _settings.undoSeconds,
         );
+      case Changed(:final message, :final changesetIds, :final undoSeconds):
+        final context = _scaffold.currentContext;
+        if (context == null) return;
+        showUndoToast(
+          context,
+          ref,
+          message: message,
+          changesetId: changesetIds.lastOrNull,
+          changesetIds: changesetIds,
+          seconds: undoSeconds ?? _settings.undoSeconds,
+        );
       case OpenScreen():
         Navigator.of(context).pop(OpenCoachScreen(signal));
       case OpenDraft(:final draftId):

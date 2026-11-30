@@ -117,15 +117,73 @@ void main() {
     expect(processed.entries.single.food?.kcal, 180);
   });
 
-  test('every change undone means the message is undone', () {
+  test('every change undone means the message is undone, and goes', () {
+    final undone = ProcessedEntry(
+      const PersonSaid(0, '1 latte'),
+      outcomes: [
+        card(1, [food('latte', 150)]).copyWith(undone: true),
+      ],
+      notes: const [],
+    );
+    expect(undone.undone, isTrue);
+    expect(undone.gone, isTrue);
+    expect(undone.entries, isEmpty);
+    expect(undone.changesets, isEmpty);
+
     final shown = foldProcessed([
       const PersonSaid(0, '1 latte'),
       card(1, [food('latte', 150)]).copyWith(undone: true),
+      const CoachSaid(2, 'I logged a latte.'),
+    ]);
+    expect(shown, isEmpty);
+  });
+
+  Entry deleted(Entry entry) =>
+      Entry.fromJson({...entry.toJson(), 'deleted': true});
+
+  test('a message whose entries were all deleted goes from the chat', () {
+    final shown = foldProcessed([
+      const PersonSaid(0, '1 latte'),
+      card(1, [deleted(food('latte', 150))]),
+      const CoachSaid(2, 'I logged a latte.'),
+      const PersonSaid(3, 'weight 100'),
+      card(4, [food('weight', 0)]),
+    ]);
+
+    expect(shown.single.key, 3);
+  });
+
+  test('a message with some entries left stays, with only those', () {
+    final shown = foldProcessed([
+      const PersonSaid(0, 'a latte and a banana'),
+      card(1, [deleted(food('latte', 150)), food('banana', 105)]),
     ]);
 
     final processed = shown.single as ProcessedEntry;
-    expect(processed.undone, isTrue);
-    expect(processed.entries, isEmpty);
-    expect(processed.changesets, isEmpty);
+    expect(processed.gone, isFalse);
+    expect(
+      processed.entries.where((entry) => entry.deleted != true).single.id,
+      'banana',
+    );
+  });
+
+  test('something logged with a tap and deleted since goes too', () {
+    final shown = foldProcessed([
+      const PersonSaid(0, 'hello'),
+      const CoachSaid(1, 'Hi.'),
+      card(2, [deleted(food('banana', 105))], byTap: true),
+    ]);
+
+    expect(shown.whereType<AppliedCard>(), isEmpty);
+  });
+
+  test('a message that proposed a draft stays, whatever was deleted', () {
+    final shown = foldProcessed([
+      const PersonSaid(0, 'lunch'),
+      card(1, [deleted(food('latte', 150))]),
+      const DraftProposed(2, 'd1', 'Lunch'),
+    ]);
+
+    expect(shown.single, isA<ProcessedEntry>());
   });
 }

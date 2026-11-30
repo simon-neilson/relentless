@@ -7531,6 +7531,19 @@
         },
         "type": "object"
       },
+      "SessionBurnsResponse": {
+        "properties": {
+          "estimated": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "remaining": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SessionInput": {
         "properties": {
           "exercises": {
@@ -8392,6 +8405,7 @@
           "kcalSource": {
             "enum": [
               "WATCH",
+              "COACH",
               "LEARNED",
               "DEFAULT",
               null
@@ -15900,6 +15914,28 @@
           }
         },
         "summary": "Start a session",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/burns": {
+      "post": {
+        "description": "For finished sessions without the coach's estimate yet, or whose sets changed since, newest first and a few at a time: the coach estimates the active kcal from the sets, reps, loads and set times, the bodyweight and the context sections. The larger of that and the watch's figure becomes the session's activity entry. Calls Claude, so it can take a while; ask again while some remain.",
+        "operationId": "estimateSessionBurns",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionBurnsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Have the coach estimate the burn of finished sessions",
         "tags": [
           "Training"
         ]
