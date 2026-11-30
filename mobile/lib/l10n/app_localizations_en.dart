@@ -5123,9 +5123,78 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String syncStale(String types) {
-    return '$types usually arrive but haven\'t lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.';
+  String quietReplaced(String types, String date, String newer, String older) {
+    return '$types stopped on $date, and $newer now sends what $older used to, so it looks like it replaced $older.';
   }
+
+  @override
+  String quietFromSourceOne(String types, String date, String source) {
+    return '$types hasn\'t come in since $date. It came from $source, so it looks like that hasn\'t been used or synced since.';
+  }
+
+  @override
+  String quietFromSourceMany(String types, String date, String source) {
+    return '$types stopped on $date. They came from $source, so it looks like it hasn\'t been used or synced since.';
+  }
+
+  @override
+  String quietUnknownOne(String types, String date) {
+    return '$types hasn\'t come in since $date.';
+  }
+
+  @override
+  String quietUnknownMany(String types, String date) {
+    return '$types haven\'t come in since $date.';
+  }
+
+  @override
+  String listAnd(String rest, String last) {
+    return '$rest and $last';
+  }
+
+  @override
+  String get quietIgnoreAll => 'Ignore until it\'s back';
+
+  @override
+  String get quietIgnoreOne => 'Ignore';
+
+  @override
+  String quietIgnoreOneLabel(String type) {
+    return 'Ignore $type until it\'s back';
+  }
+
+  @override
+  String get quietHint =>
+      'Ignoring stops the warning until the data comes back. If it stops again later, you\'ll be warned again.';
+
+  @override
+  String get quietIgnoredTitle => 'Ignored until they\'re back';
+
+  @override
+  String quietIgnoredSince(String date) {
+    return 'Not since $date';
+  }
+
+  @override
+  String get quietWarnAgain => 'Warn me again';
+
+  @override
+  String quietWarnAgainLabel(String type) {
+    return 'Warn me again about $type';
+  }
+
+  @override
+  String quietIgnoring(String types) {
+    return 'Ignoring $types until they\'re back.';
+  }
+
+  @override
+  String syncFrom(String source) {
+    return 'from $source';
+  }
+
+  @override
+  String get syncHealthIgnored => 'Not arriving · ignored until it\'s back';
 
   @override
   String get syncTypes => 'Data types';
@@ -6226,6 +6295,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Connected, but not allowed to read in the background, so data only comes in when you open the app.';
 
   @override
+  String get healthHcNoBackgroundOk =>
+      'Connected. Data comes in when you open the app, since background reading is off.';
+
+  @override
   String get healthHcNotConnected =>
       'Not connected. Connect it to bring in steps, sleep, heart rate and workouts from your watch and phone.';
 
@@ -6276,7 +6349,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthSyncStaleTodo =>
-      'Open your watch\'s app so it syncs to the phone.';
+      'If you\'ve stopped using a device, ignore its data until it\'s back.';
+
+  @override
+  String healthSyncIgnoring(String types) {
+    return 'Ignoring $types until they\'re back.';
+  }
 
   @override
   String get healthWaitingNone =>
@@ -6318,6 +6396,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthActionSignIn => 'Sign in';
+
+  @override
+  String get healthActionIgnore => 'Ignore until it\'s back';
+
+  @override
+  String get healthActionDontWarn => 'Don\'t warn me';
+
+  @override
+  String get healthActionWarnAgain => 'Warn me again';
 
   @override
   String get bodyPhotosTitle => 'Body photos';

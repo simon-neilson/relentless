@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart'
-    show LinearProgressIndicator, SwitchListTile, TextField;
+    show LinearProgressIndicator, Scrollable, SwitchListTile, TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
@@ -32,6 +32,8 @@ void main() {
     int count = 0,
     String? error,
     String? token,
+    bool ignored = false,
+    List<Map<String, Object?>> sources = const [],
   }) => {
     'key': key,
     'record': '${key}Record',
@@ -52,6 +54,16 @@ void main() {
     'lastError': error,
     'lastErrorAt': null,
     'changeToken': token,
+    'ignored': ignored,
+    'quietAfterHours': 36,
+    'sources': sources,
+  };
+
+  Map<String, Object?> watch(String last) => {
+    'device': 'SM-R960',
+    'app': 'com.sec.android.app.shealth',
+    'firstArrivedAt': '2026-09-01T00:00:00Z',
+    'lastArrivedAt': last,
   };
 
   /// Serves the sync endpoints, keeping what the app sends. [days] are M4's
@@ -164,10 +176,14 @@ void main() {
       ], synced: '2026-11-28T21:00:00Z');
       await open(tester, backend, connected: true);
 
-      expect(find.textContaining('Steps usually arrive'), findsOneWidget);
       expect(
-        find.textContaining("Couldn't read it (rate_limited)"),
+        find.textContaining("Steps hasn't come in since 28 Nov."),
         findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.textContaining("Couldn't read it (rate_limited)"),
+        200,
+        scrollable: find.byType(Scrollable).last,
       );
       expect(find.textContaining('12 synced, 12 this week'), findsOneWidget);
 
@@ -181,6 +197,77 @@ void main() {
       expect(patch.data, contains('"enabled":false'));
     },
   );
+
+  testWidgets('says which device went quiet, and ignores it until it is back '
+      '(FR-DEV-07)', (tester) async {
+    final types = [
+      type(
+        'heartRate',
+        health: 'STALE',
+        count: 40,
+        sources: [watch('2026-11-28T21:00:00Z')],
+      ),
+      type(
+        'sleep',
+        health: 'STALE',
+        count: 30,
+        sources: [watch('2026-11-28T21:00:00Z')],
+      ),
+      type('weight', count: 12),
+    ];
+    final backend = withSync(types, synced: '2026-11-28T21:00:00Z');
+    Map<String, Object?> status() => {
+      'lastSyncedAt': '2026-11-28T21:00:00Z',
+      'registryVersion': 1,
+      'types': types,
+      'syncedMeasurementTypes': ['weight'],
+      'backgroundIntervalMinutes': 60,
+      'historyDays': 365,
+      'hrRawRetentionDays': 30,
+    };
+    backend.handlers['POST /api/v1/sync/ignored'] = (request) {
+      final keys = (request.body! as Map)['types'] as List;
+      for (final t in types) {
+        if (keys.contains(t['key'])) t['ignored'] = true;
+      }
+      return FakeBackend.json(200, status());
+    };
+    backend.handlers['DELETE /api/v1/sync/ignored/sleep'] = (_) {
+      types[1]['ignored'] = false;
+      return FakeBackend.json(200, status());
+    };
+    await open(tester, backend, connected: true);
+
+    expect(
+      find.textContaining(
+        'Heart rate and Sleep stopped on 28 Nov. They came from Galaxy Watch',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('from Galaxy Watch'), findsWidgets);
+
+    await tester.tapText("Ignore until it's back");
+
+    final ignored = sent(backend, 'POST /api/v1/sync/ignored').single;
+    expect(ignored.data, contains('"heartRate"'));
+    expect(ignored.data, contains('"sleep"'));
+    expect(find.textContaining('stopped on 28 Nov'), findsNothing);
+    expect(find.text("IGNORED UNTIL THEY'RE BACK"), findsOneWidget);
+    expect(find.text('Warn me again'), findsNWidgets(2));
+    expect(
+      find.textContaining("Not arriving · ignored until it's back"),
+      findsNWidgets(2),
+    );
+
+    final warnAgain = find.bySemanticsLabel('Warn me again about Sleep');
+    await tester.ensureVisible(warnAgain);
+    await tester.pumpAndSettle();
+    await tester.tap(warnAgain);
+    await tester.pumpAndSettle();
+
+    expect(sent(backend, 'DELETE /api/v1/sync/ignored/sleep'), hasLength(1));
+    expect(find.textContaining("Sleep hasn't come in since"), findsOneWidget);
+  });
 
   testWidgets('a failed sync says where it stopped and why', (tester) async {
     final backend = withSync([type('steps')]);

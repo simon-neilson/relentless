@@ -6,10 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/api_providers.dart';
 import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
+import '../../../core/device_store.dart';
 import '../../../core/sync/sync_status.dart';
 import '../../health_connect/health_connect_gateway.dart';
 import '../../health_connect/sync/health_sync_controller.dart';
 import '../../health_connect/sync/health_sync_source.dart';
+import '../../health_connect/sync/quiet_types.dart';
+import '../../health_connect/sync/sync_types.dart';
 
 /// How a check of the phone's connection to the server went (FR-SET-05).
 enum Reach {
@@ -54,6 +57,7 @@ class PhoneHealthConnect {
     this.availability,
     required this.connected,
     this.background,
+    this.backgroundWarningOff = false,
   });
 
   /// Null if it couldn't be asked.
@@ -63,6 +67,10 @@ class PhoneHealthConnect {
   /// Whether reading in the background is allowed; null if not connected or
   /// it couldn't be asked.
   final bool? background;
+
+  /// The user chose not to be warned that background reading isn't allowed
+  /// (FR-SET-05). Forgotten once it's allowed.
+  final bool backgroundWarningOff;
 }
 
 /// Why the detailed check from the server is missing.
@@ -86,6 +94,7 @@ class HealthReport {
     this.services = const {},
     this.detailsMissing,
     this.waitingOnPhone,
+    this.syncTypes,
   });
 
   final DateTime checkedAt;
@@ -99,6 +108,10 @@ class HealthReport {
   /// Logs and workout changes saved on the phone, waiting to send; null when
   /// the phone doesn't know.
   final int? waitingOnPhone;
+
+  /// Each data type's sync status, for which are quiet and which are
+  /// ignored (FR-DEV-07); null when it couldn't be fetched.
+  final List<TypeAndStatus>? syncTypes;
 }
 
 /// The last check this run, and whether one is running.
@@ -149,13 +162,17 @@ class ConnectionHealthController extends Notifier<ConnectionHealthState> {
       final (services, missing) = server.reach == Reach.offline
           ? (const <ServiceHealthKey, ServiceHealth>{}, DetailsMissing.offline)
           : await _details();
+      final healthConnect = await _healthConnect();
       final report = HealthReport(
         checkedAt: ref.read(clockProvider)(),
         server: server,
-        healthConnect: await _healthConnect(),
+        healthConnect: healthConnect,
         services: services,
         detailsMissing: missing,
         waitingOnPhone: ref.read(waitingOnPhoneProvider),
+        syncTypes: missing == null && healthConnect.connected
+            ? await _syncTypes()
+            : null,
       );
       state = ConnectionHealthState(report: report);
     } on Object {
@@ -229,6 +246,29 @@ class ConnectionHealthController extends Notifier<ConnectionHealthState> {
     }
   }
 
+  Future<List<TypeAndStatus>?> _syncTypes() async {
+    try {
+      final status = await ref.read(syncBackendProvider).status();
+      return [
+        for (final s in status.types ?? const <TypeStatus>[])
+          if (s.importable == true)
+            if (SyncType.forKey(s.key ?? '') case final type?) (type, s),
+      ];
+    } on Object {
+      // The row still says what the server's check found.
+      return null;
+    }
+  }
+
+  /// Stops or starts warning that Health Connect can't read in the
+  /// background (FR-SET-05), then checks again.
+  Future<void> setBackgroundWarningOff(bool off) async {
+    await ref
+        .read(deviceStoreProvider)
+        .setBool(DeviceKeys.hcBackgroundWarningOff, off);
+    await check();
+  }
+
   Future<PhoneHealthConnect> _healthConnect() async {
     final connected = ref.read(healthSyncProvider).connected;
     final source = ref.read(healthSyncSourceProvider);
@@ -242,10 +282,18 @@ class ConnectionHealthController extends Notifier<ConnectionHealthState> {
     } on Object {
       // Not an Android phone, or Health Connect didn't answer: unknown.
     }
+    final store = ref.read(deviceStoreProvider);
+    // Allowed now: forget the choice, so turning it off again warns again.
+    if (background == true &&
+        (store.getBool(DeviceKeys.hcBackgroundWarningOff) ?? false)) {
+      await store.remove(DeviceKeys.hcBackgroundWarningOff);
+    }
     return PhoneHealthConnect(
       availability: availability,
       connected: connected,
       background: background,
+      backgroundWarningOff:
+          store.getBool(DeviceKeys.hcBackgroundWarningOff) ?? false,
     );
   }
 }

@@ -676,6 +676,50 @@ class SyncIntegrationTest extends IntegrationTest {
                 .satisfies(line -> assertThat(line.status()).isEqualTo("error"));
     }
 
+    @Test
+    void aQuietTypeCanBeIgnoredUntilItsDataIsBack() {
+        TestUser user = consentedUser();
+        // Weighed daily for a week, then not for ten days: weight learns its rhythm and goes quiet.
+        List<Map<String, Object>> weighIns = new java.util.ArrayList<>();
+        for (int day = 17; day >= 10; day--) {
+            weighIns.add(weight("q-" + day, "v1", now.minus(Duration.ofDays(day)), 80.0));
+        }
+        sync(user, batch("measurements", weighIns, "types", List.of(report("weight", "token-w"))));
+        JsonNode weight = type(status(user), "weight");
+        assertThat(weight.get("health").stringValue()).isEqualTo("STALE");
+        assertThat(weight.get("ignored").booleanValue()).isFalse();
+        assertThat(weight.get("quietAfterHours").intValue()).isEqualTo(72);
+        assertThat(weight.get("sources")).singleElement().satisfies(source -> {
+            assertThat(source.get("device").stringValue()).isEqualTo("Galaxy Watch7");
+            assertThat(source.get("app").stringValue()).isEqualTo(SAMSUNG);
+        });
+
+        // Ignored: still stale, but no longer a warning. Types that aren't quiet are left alone.
+        JsonNode ignoredStatus = api.body(
+                api.post("/api/v1/sync/ignored", user.accessToken(), Map.of("types", List.of("weight", "steps"))));
+        assertThat(type(ignoredStatus, "weight").get("ignored").booleanValue()).isTrue();
+        assertThat(type(ignoredStatus, "weight").get("health").stringValue()).isEqualTo("STALE");
+        assertThat(type(ignoredStatus, "steps").get("ignored").booleanValue()).isFalse();
+        assertThat(tool.call(user.id()).types())
+                .filteredOn(line -> line.type().equals("weight"))
+                .singleElement()
+                .satisfies(line -> assertThat(line.ignoredByUser()).isTrue());
+
+        // Warn me again, then ignore again.
+        JsonNode again = api.body(api.delete("/api/v1/sync/ignored/weight", user.accessToken(), null));
+        assertThat(type(again, "weight").get("ignored").booleanValue()).isFalse();
+        api.body(api.post("/api/v1/sync/ignored", user.accessToken(), Map.of("types", List.of("weight"))));
+
+        // A new weigh-in, from another device: tracked as usual again.
+        sync(user, batch("measurements", List.of(weight("q-new", "v1", now.minus(Duration.ofHours(2)), 79.5))));
+        JsonNode back = type(status(user), "weight");
+        assertThat(back.get("health").stringValue()).isEqualTo("OK");
+        assertThat(back.get("ignored").booleanValue()).isFalse();
+
+        assertThat(api.post("/api/v1/sync/ignored", user.accessToken(), Map.of("types", List.of("nope"))))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     // --- Disconnecting (FR-DEV-08) ---
 
     @Test

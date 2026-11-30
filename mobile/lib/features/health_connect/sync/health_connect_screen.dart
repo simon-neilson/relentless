@@ -20,6 +20,8 @@ import 'device_override_sheet.dart';
 import 'health_sync.dart';
 import 'health_sync_controller.dart';
 import 'health_sync_source.dart';
+import 'quiet_types.dart';
+import 'quiet_types_card.dart';
 import 'sync_types.dart';
 
 final _availabilityProvider =
@@ -155,9 +157,10 @@ class HealthConnectScreen extends ConsumerWidget {
   ) {
     final now = ref.read(clockProvider)();
     final types = _types(status);
-    final stale = [
-      for (final (type, s) in types)
-        if (s.health == TypeStatusHealth.stale) type.label(l10n),
+    final quiet = quietGroups(types);
+    final ignored = [
+      for (final entry in types)
+        if (isIgnored(entry.$2)) entry,
     ];
     final lastRun = sync.lastRun;
     return [
@@ -231,30 +234,17 @@ class HealthConnectScreen extends ConsumerWidget {
         const SizedBox(height: TokenSpace.s12),
         SyncTimings(run: lastRun),
       ],
-      if (stale.isNotEmpty) ...[
+      if (quiet.isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s16),
-        GlassCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                LucideIcons.triangleAlert,
-                color: TokenColors.statusWarning,
-              ),
-              const SizedBox(width: TokenSpace.s12),
-              Expanded(
-                child: Text(
-                  l10n.syncStale(stale.join(', ')),
-                  style: TokenText.bodyS,
-                ),
-              ),
-            ],
-          ),
-        ),
+        QuietTypesCard(groups: quiet),
       ],
       const SizedBox(height: TokenSpace.s24),
       const _RecentDays(),
       const SizedBox(height: TokenSpace.s24),
+      if (ignored.isNotEmpty) ...[
+        IgnoredTypesCard(types: ignored),
+        const SizedBox(height: TokenSpace.s24),
+      ],
       SectionLabel(l10n.syncTypes),
       const SizedBox(height: TokenSpace.s10),
       GlassCard(
@@ -427,6 +417,11 @@ class _TypeRow extends ConsumerWidget {
         TokenColors.accentLight,
         l10n.syncHealthOk,
       ),
+      TypeStatusHealth.stale when status.ignored == true => (
+        LucideIcons.bellOff,
+        TokenColors.textMuted,
+        l10n.syncHealthIgnored,
+      ),
       TypeStatusHealth.stale => (
         LucideIcons.triangleAlert,
         TokenColors.statusWarning,
@@ -459,6 +454,7 @@ class _TypeRow extends ConsumerWidget {
       if (count > 0) l10n.syncCounts(count, status.countLast7Days ?? 0),
       if (status.lastArrivedAt case final at?)
         l10n.syncLastArrived(_when(at.toLocal(), now)),
+      if (lastSource(status)?.name case final name?) l10n.syncFrom(name),
     ].join(' · ');
     return SwitchListTile(
       value: status.enabled == true,

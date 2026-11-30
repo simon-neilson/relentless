@@ -31,11 +31,27 @@ import org.springframework.web.ErrorResponseException;
  *
  * <p>A type's health is one of: off; an error from its last read; waiting (on if shared, and nothing
  * has arrived, so it isn't counted as missing); no data; stale (it usually arrives, by the
- * registry's {@code staleAfterHours}, and hasn't lately, for example when the watch hasn't synced to
- * the phone); or OK.
+ * registry's {@code staleAfterHours} or its own learned rhythm, and hasn't lately, for example when
+ * the watch hasn't synced to the phone); or OK. A stale type the user chose to ignore stays stale but
+ * is marked ignored, until newer data of it arrives.
  */
 @Service
 public class SyncStatusService {
+
+    /** How far back a type's rhythm is learned from, up to its newest record. */
+    static final int RHYTHM_WINDOW_DAYS = 60;
+
+    /** The fewest days with data that a rhythm is learned from. */
+    static final int RHYTHM_MIN_DAYS = 4;
+
+    /** Quiet after this many usual gaps without data. */
+    static final int RHYTHM_GAPS = 3;
+
+    /** A learned rhythm is never quiet sooner than this. */
+    static final Duration RHYTHM_FLOOR = Duration.ofDays(2);
+
+    /** How far back the devices and apps that sent a type are listed. */
+    static final Duration SOURCES_SINCE = Duration.ofDays(90);
 
     private final HealthConnectTypes types;
     private final HealthSyncStateRepository states;
@@ -86,6 +102,43 @@ public class SyncStatusService {
         return build(userId);
     }
 
+    /**
+     * Ignores the given types until newer data of each arrives (FR-DEV-07). Only types that are
+     * stale now are ignored; the rest are left as they are.
+     */
+    @Transactional
+    public SyncApi.SyncStatus ignoreQuiet(UUID userId, SyncApi.IgnoreQuietTypesRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        for (String key : new LinkedHashSet<>(request.types())) {
+            types.find(key).orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such data type"));
+        }
+        SyncApi.SyncStatus now = build(userId);
+        for (SyncApi.TypeStatus type : now.types()) {
+            if (request.types().contains(type.key())
+                    && type.health() == TypeHealth.STALE
+                    && !type.ignored()
+                    && type.lastArrivedAt() != null) {
+                HealthSyncState state = states.findByUserIdAndRecordType(userId, type.key())
+                        .orElseGet(() -> new HealthSyncState(userId, type.key()));
+                state.ignoreThrough(type.lastArrivedAt());
+                states.saveAndFlush(state);
+            }
+        }
+        return build(userId);
+    }
+
+    /** Warns about a type again while it's quiet (FR-DEV-07). */
+    @Transactional
+    public SyncApi.SyncStatus stopIgnoring(UUID userId, String key) {
+        rowLevelSecurity.bindUser(userId);
+        types.find(key).orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such data type"));
+        states.findByUserIdAndRecordType(userId, key).ifPresent(state -> {
+            state.stopIgnoring();
+            states.saveAndFlush(state);
+        });
+        return build(userId);
+    }
+
     /** The keys of the types the user has on. */
     static Set<String> enabledKeys(HealthConnectTypes types, List<HealthSyncState> states) {
         Map<String, HealthSyncState> byType =
@@ -117,6 +170,9 @@ public class SyncStatusService {
                         .collect(
                                 Collectors.toMap(ExternalRefRepository.TypeCounts::getRecordType, Function.identity()));
         int rawRetention = settings.value(userId, "sync.hrRawRetentionDays").asInt();
+        Map<String, ExternalRefRepository.TypeRhythm> rhythms = refs.rhythmByType(userId, RHYTHM_WINDOW_DAYS).stream()
+                .collect(Collectors.toMap(ExternalRefRepository.TypeRhythm::getRecordType, Function.identity()));
+        Map<String, List<SyncApi.TypeSource>> sources = sources(refs.sourcesByType(userId, now.minus(SOURCES_SINCE)));
 
         List<SyncApi.TypeStatus> result = new ArrayList<>();
         List<String> syncedMeasurementTypes = new ArrayList<>();
@@ -137,7 +193,16 @@ public class SyncStatusService {
                 recent = c == null || c.getRecent() == null ? 0 : c.getRecent();
                 newest = c == null ? null : c.getNewest();
             }
-            TypeHealth health = health(type, enabled, state, count, newest, now);
+            ExternalRefRepository.TypeRhythm rhythm = rhythms.get(type.key());
+            @Nullable
+            Duration quietAfter = rhythm == null
+                    ? quietAfter(type, 0, 0)
+                    : quietAfter(
+                            type,
+                            rhythm.getDays().longValue(),
+                            rhythm.getSpanSeconds().longValue());
+            TypeHealth health = health(enabled, type.defaultState(), state, count, newest, quietAfter, now);
+            boolean ignored = health == TypeHealth.STALE && isIgnored(state, newest);
             if (enabled && count > 0 && type.measurementType() != null) {
                 syncedMeasurementTypes.add(type.measurementType());
             }
@@ -160,7 +225,10 @@ public class SyncStatusService {
                     recent,
                     state == null ? null : state.getLastError(),
                     state == null ? null : state.getLastErrorAt(),
-                    state == null ? null : state.getChangeToken()));
+                    state == null ? null : state.getChangeToken(),
+                    ignored,
+                    quietAfter == null ? null : Math.toIntExact(quietAfter.toHours()),
+                    sources.getOrDefault(type.key(), List.of())));
         }
         Instant lastSynced = byType.values().stream()
                 .map(HealthSyncState::getLastSyncedAt)
@@ -178,11 +246,12 @@ public class SyncStatusService {
     }
 
     static TypeHealth health(
-            DataType type,
             boolean enabled,
+            DefaultState defaultState,
             @Nullable HealthSyncState state,
             long count,
             @Nullable Instant newest,
+            @Nullable Duration quietAfter,
             Instant now) {
         if (!enabled) {
             return TypeHealth.OFF;
@@ -191,13 +260,60 @@ public class SyncStatusService {
             return TypeHealth.ERROR;
         }
         if (count == 0 || newest == null) {
-            return type.defaultState() == DefaultState.IF_SHARED ? TypeHealth.WAITING : TypeHealth.NO_DATA;
+            return defaultState == DefaultState.IF_SHARED ? TypeHealth.WAITING : TypeHealth.NO_DATA;
         }
-        Integer staleAfter = type.staleAfterHours();
-        if (staleAfter != null && newest.isBefore(now.minus(Duration.ofHours(staleAfter)))) {
+        if (quietAfter != null && newest.isBefore(now.minus(quietAfter))) {
             return TypeHealth.STALE;
         }
         return TypeHealth.OK;
+    }
+
+    /**
+     * How long without data makes a type stale (FR-DEV-07): the registry's {@code staleAfterHours}
+     * where it has one; otherwise learned from the type's rhythm, as {@link #RHYTHM_GAPS} usual gaps
+     * between days with data and never under {@link #RHYTHM_FLOOR}. Null, never stale, when there's
+     * too little history to learn from.
+     *
+     * @param days days with data in the window up to the newest record
+     * @param spanSeconds from the window's first record to the newest
+     */
+    static @Nullable Duration quietAfter(DataType type, long days, long spanSeconds) {
+        @Nullable Integer fixed = type.staleAfterHours();
+        if (fixed != null) {
+            return Duration.ofHours(fixed);
+        }
+        if (days < RHYTHM_MIN_DAYS || spanSeconds <= 0) {
+            return null;
+        }
+        Duration usualGap = Duration.ofSeconds(spanSeconds / (days - 1));
+        Duration quiet = usualGap.multipliedBy(RHYTHM_GAPS);
+        // Whole hours, rounded up, so the API's figure is the rule.
+        long hours = (quiet.toSeconds() + 3599) / 3600;
+        quiet = Duration.ofHours(hours);
+        return quiet.compareTo(RHYTHM_FLOOR) < 0 ? RHYTHM_FLOOR : quiet;
+    }
+
+    /** Ignored while nothing newer than when the user ignored it has arrived. */
+    static boolean isIgnored(@Nullable HealthSyncState state, @Nullable Instant newest) {
+        @Nullable Instant through = state == null ? null : state.getIgnoredThrough();
+        return through != null && newest != null && !newest.isAfter(through);
+    }
+
+    /** Each type's devices and apps, newest first. */
+    static Map<String, List<SyncApi.TypeSource>> sources(List<ExternalRefRepository.TypeSourceRow> rows) {
+        Map<String, List<SyncApi.TypeSource>> byType = new java.util.HashMap<>();
+        for (ExternalRefRepository.TypeSourceRow row : rows) {
+            byType.computeIfAbsent(row.getRecordType(), k -> new ArrayList<>())
+                    .add(new SyncApi.TypeSource(
+                            row.getDevice(),
+                            row.getApp(),
+                            Instant.ofEpochSecond(row.getFirstEpochSeconds().longValue()),
+                            Instant.ofEpochSecond(row.getLastEpochSeconds().longValue())));
+        }
+        byType.values()
+                .forEach(list -> list.sort(
+                        Comparator.comparing(SyncApi.TypeSource::lastArrivedAt).reversed()));
+        return byType;
     }
 
     private static ErrorResponseException problem(HttpStatus status, String detail) {
