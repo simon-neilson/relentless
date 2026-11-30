@@ -719,7 +719,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
 
   Without the consent, nothing about body photos is offered beyond the consent itself.
 - **FR-PHOTO-02** (Must) Capture with the in-app camera.
-  - You choose the pose: **front**, **side** or **back**.
+  - A session takes a **front** then a **side** photo, the pair that circumference estimates need (FR-PHOTO-06): after the front is saved, the camera moves on to the side. **Back** is optional, chosen from the pose control.
   - The camera shows an outline of the pose (arms held a little away from the body, feet hip-width apart), and a faint "ghost" of your last processed photo of that pose, placed where it was in that frame, so you can line up the same distance and position.
   - A self-timer (10 s by default, `bodyPhotos.timerSeconds`) with a countdown and beeps lets you prop the phone up and step back. The front or back camera can be used.
   - A short guide says how to keep photos comparable: phone upright at about waist height, 2.5–3 m away, the same place and light each time, fitted clothing, relaxed after a normal breath out.

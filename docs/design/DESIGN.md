@@ -215,7 +215,7 @@ After M1, these screens were built in this style alongside their milestones (M3 
 
 - **Entry points.** The Log composer's camera menu (a bottom sheet) gains a third row under Take photo and Choose photos: "Body photo", with a person icon and the muted line "Progress photo for the coach". The Log's ⋮ menu and the Trends screen's links gain "Body photos".
 - **Consent sheet**, once, before anything else. A `GlassCard` sheet titled "Body photos" with four short points, each beside an outline icon: what's sent and where (cloud), what's kept (person), who sees it (lock), how to erase (trash). Then "Heavily inked tattoos may still show faintly." muted, and two buttons: `GradientButton` "Agree and continue" and a text button "Not now".
-- **Pose chooser.** A `Segmented` control: Front, Side, Back. It opens on the pose taken least recently.
+- **Pose chooser.** A `Segmented` control: Front, Side, Back. A session opens on Front, and after a front is saved the camera moves straight on to Side with a "Now the side" chip, so the pair is taken together. Back is there for those who want it, never prompted.
 - **Camera.** Full-screen preview, dark scrim at the edges.
   - The pose outline: a 2 px `accent.light` stroke at 70% opacity, dashed, drawn from the pose's template (head circle, shoulders, arms a little away from the body, legs hip-width), sized to fill 80% of the preview's height.
   - The ghost: your last processed photo of this pose, drawn at 28% opacity where the body was in that frame, so lining up with it gives the same distance and framing. A small pill toggles it ("Ghost on").
