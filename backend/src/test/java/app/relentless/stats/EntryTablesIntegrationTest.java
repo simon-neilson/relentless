@@ -93,6 +93,37 @@ class EntryTablesIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aBackfilledActivityStepsAsideOnceTheDeviceHasTheDay() {
+        log(food(D1, "Lunch", 1500, 50, "PRECISE"));
+        insertActivity(D1, "usual_activity", 9000, 400, "ESTIMATE");
+
+        JsonNode day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(400);
+        assertThat(day.get("steps").doubleValue()).isEqualTo(9000);
+
+        // Health Connect syncs the day afterwards: its figures count, and the estimate's don't.
+        insertActivity(D1, "device_day", 5000, 150, "HEALTH_CONNECT");
+
+        day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(150);
+        assertThat(day.get("steps").doubleValue()).isEqualTo(5000);
+    }
+
+    private void insertActivity(LocalDate date, String type, int steps, int kcal, String source) {
+        ownerJdbc()
+                .update(
+                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps, active_kcal,"
+                                + " source, provenance, confidence) values (?, ?, ?, ?, 'Test', ?, ?, ?, 'PRECISE', 1)",
+                        UUID.randomUUID(),
+                        user.id(),
+                        date,
+                        type,
+                        steps,
+                        kcal,
+                        source);
+    }
+
+    @Test
     void deletedEntriesAndReopenedDaysAreLeftOut() {
         JsonNode logged = api.body(log(food(D1, "Pie", 600, 20, "PRECISE"), food(D1, "Apple", 100, 0, "PRECISE")));
         String pie = logged.get("entries").get(0).get("id").stringValue();

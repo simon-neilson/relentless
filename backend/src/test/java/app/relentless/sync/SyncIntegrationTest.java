@@ -524,6 +524,9 @@ class SyncIntegrationTest extends IntegrationTest {
     @Test
     void sleepAndHeartRateComeBackAsDailySummaries() {
         TestUser user = consentedUser();
+        // The stats windows end on the user's day, which before the cutoff hour is still yesterday.
+        // At midnight, so "today" here is today's date in Sydney at any hour CI runs.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("day.cutoffHour", 0));
         LocalDate today = LocalDate.now(SYDNEY);
         Instant bed = today.minusDays(1).atTime(22, 0).atZone(SYDNEY).toInstant();
         Map<String, Object> night = batch(
