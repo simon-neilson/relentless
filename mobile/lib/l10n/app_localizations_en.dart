@@ -1865,6 +1865,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String trainExerciseCopyOf(String name) {
+    return 'A copy of $name, with its muscles and settings. Give it its own name.';
+  }
+
+  @override
+  String get trainCopyAsNew => 'Copy as new exercise';
+
+  @override
   String trainCountsAs(String rule) {
     return 'Weight counts $rule';
   }
@@ -3891,6 +3899,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steps => 'Steps';
 
   @override
+  String bmrOfDay(String kcal) {
+    return 'so far, of $kcal today';
+  }
+
+  @override
+  String get stepsRefreshing => 'Refreshing…';
+
+  @override
+  String get stepsRefreshFailed =>
+      'Couldn\'t refresh steps from Health Connect. Try again in a moment.';
+
+  @override
+  String get stepsConnectHealthConnect =>
+      'Connect Health Connect in Settings to bring in your steps.';
+
+  @override
   String trendNote(String value) {
     return 'trend $value';
   }
@@ -4231,6 +4255,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every figure will be worked out again with them. You can switch again at any time.';
 
   @override
+  String get settingsTraining => 'Training';
+
+  @override
+  String get settingsRestVibrate => 'Vibrate when rest ends';
+
+  @override
+  String get settingsRestVibrateBody =>
+      'Also when the phone is locked or the app is in the background';
+
+  @override
+  String get settingsRestBuzz => 'Buzz pattern';
+
+  @override
+  String get settingsRestBuzzHint => 'Tap one to feel it';
+
+  @override
+  String restBuzzName(String pattern) {
+    String _temp0 = intl.Intl.selectLogic(pattern, {
+      'twin': 'Double',
+      'long': 'Long',
+      'triple': 'Triple',
+      'heartbeat': 'Heartbeat',
+      'rising': 'Build-up',
+      'other': 'Double',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String restBuzzDescription(String pattern) {
+    String _temp0 = intl.Intl.selectLogic(pattern, {
+      'twin': 'Two firm pulses',
+      'long': 'One long buzz',
+      'triple': 'Three quick pulses',
+      'heartbeat': 'Two quick, then one long',
+      'rising': 'Three, each longer',
+      'other': 'Two firm pulses',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get settingsDeviceData => 'Device data';
 
   @override
@@ -4282,6 +4348,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncRunUnavailable =>
       'Health Connect isn\'t available on this phone.';
+
+  @override
+  String get syncStepStarting => 'Checking what to read…';
+
+  @override
+  String syncStepReading(String type, int done, int total) {
+    return 'Reading $type ($done of $total)';
+  }
+
+  @override
+  String syncStepHeartRate(int done, int total) {
+    return 'Reading heart rate, day $done of $total';
+  }
+
+  @override
+  String syncStepDailyTotals(String type, int done, int total) {
+    return 'Adding up $type ($done of $total)';
+  }
+
+  @override
+  String syncStepSending(int done, int total) {
+    return 'Sending to Relentless ($done of $total)';
+  }
+
+  @override
+  String syncFailedAt(String step, String reason) {
+    return 'The last sync stopped while $step: $reason. Tap Sync now to try again.';
+  }
+
+  @override
+  String get syncAtStarting => 'checking what to read';
+
+  @override
+  String get syncAtReading => 'reading from Health Connect';
+
+  @override
+  String get syncAtHeartRate => 'reading heart rate';
+
+  @override
+  String get syncAtDailyTotals => 'adding up daily totals';
+
+  @override
+  String get syncAtSending => 'sending to Relentless';
+
+  @override
+  String get syncWhyTimedOut => 'it took too long';
+
+  @override
+  String get syncWhyOffline => 'no connection';
+
+  @override
+  String get syncWhyServer => 'the server turned it down';
+
+  @override
+  String get syncWhyRateLimited => 'Health Connect asked it to slow down';
+
+  @override
+  String get syncWhyNotPermitted => 'a permission is missing';
+
+  @override
+  String get syncWhyFailed => 'something went wrong';
+
+  @override
+  String syncCouldNotRead(String types) {
+    return 'Couldn\'t read: $types';
+  }
 
   @override
   String syncStale(String types) {

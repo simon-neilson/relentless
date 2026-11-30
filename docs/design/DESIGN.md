@@ -134,7 +134,7 @@ Depth comes from glass layers and glow, not hard drop shadows. Touch targets are
 - **Reduced motion** (the Android setting): everything becomes a simple fade.
 - **Haptics:**
   - a light tick when something is saved, undone or the mic starts
-  - a medium tick when the rest timer ends
+  - a strong buzz when the rest timer ends, in the pattern chosen in Settings (or none)
   - a success pattern for a new low or when a target is hit
 
 ---

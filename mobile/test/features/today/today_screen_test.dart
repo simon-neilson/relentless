@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/health_connect/sync/background_sync.dart';
+import 'package:relentless/features/health_connect/sync/health_sync_source.dart';
 import 'package:relentless/features/log/day_data.dart';
+import 'package:relentless/features/today/today_data.dart';
 import 'package:relentless/features/today/today_screen.dart';
 import 'package:relentless/features/stats/show_working.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_health_sync.dart';
 
 /// Today (FR-TRD-01), laid out like the design canvas, with made-up figures.
 void main() {
@@ -47,11 +51,14 @@ void main() {
 
     expect(find.text('TODAY'), findsOneWidget);
     expect(find.text('15 June'), findsOneWidget);
-    expect(find.text('−1,052'), findsOneWidget);
+    // At 10 am, 10 of the day's 24 hours of Estimated BMR are burnt:
+    // 1,851 × 10/24 = 771, so the balance is 1,954 − (1,155 + 771) = +28.
+    expect(find.text('28'), findsOneWidget);
     expect(find.text('kcal so far'), findsOneWidget);
     expect(find.text('1,954 kcal', findRichText: true), findsOneWidget);
     expect(find.text('1,155 kcal', findRichText: true), findsOneWidget);
-    expect(find.text('1,851 kcal', findRichText: true), findsOneWidget);
+    expect(find.text('771 kcal', findRichText: true), findsOneWidget);
+    expect(find.text('so far, of 1,851 today'), findsOneWidget);
     expect(find.text('14-day average: −780 kcal a day'), findsOneWidget);
   });
 
@@ -71,6 +78,31 @@ void main() {
     );
     expect(find.text('Estimated'), findsOneWidget);
     expect(find.text('−455 kcal'), findsOneWidget);
+  });
+
+  testWidgets('Estimated BMR keeps building up as the day goes on', (
+    tester,
+  ) async {
+    var now = monday;
+    tester.usePhoneScreen();
+    await tester.pumpApp(
+      overrides: [clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.skipSplash();
+    expect(find.text('771 kcal', findRichText: true), findsOneWidget);
+
+    now = DateTime(2026, 6, 15, 12);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+
+    expect(find.text('926 kcal', findRichText: true), findsOneWidget);
+  });
+
+  test('half the BMR is burnt by midday, none before, all after', () {
+    final day = DateTime(2026, 6, 15);
+    expect(bmrShareAt(day, DateTime(2026, 6, 15, 12)), 0.5);
+    expect(bmrShareAt(day, DateTime(2026, 6, 14, 23)), 0);
+    expect(bmrShareAt(day, DateTime(2026, 6, 16, 1)), 1);
   });
 
   testWidgets('Estimated BMR shows its working', (tester) async {
@@ -115,5 +147,135 @@ void main() {
     await tester.skipSplash();
 
     expect(find.text('15 June'), findsOneWidget);
+  });
+
+  group('tapping steps', () {
+    const stats = 'GET /api/v1/stats/days/2026-06-15';
+    const sync = 'POST /api/v1/sync/health-connect';
+
+    /// A backend whose step count goes up once the phone has synced, so a
+    /// fresh figure shows. [syncFails] answers the sync with an error.
+    FakeBackend withSync({bool syncFails = false}) {
+      final backend = FakeBackend();
+      var steps = 11000;
+      final day = backend.handlers;
+      day.addAll({
+        'GET /api/v1/sync/status': (_) => FakeBackend.json(200, {
+          'lastSyncedAt': null,
+          'registryVersion': 1,
+          'types': [
+            {
+              'key': 'steps',
+              'record': 'StepsRecord',
+              'storedAs': 'DAILY_ACTIVITY',
+              'aggregation': 'SUM',
+              'defaultState': 'ENABLED',
+              'enabled': true,
+              'importable': true,
+              'claudeSees': true,
+              'retentionDays': null,
+              'unit': null,
+              'measurementType': null,
+              'health': 'OK',
+              'lastSyncedAt': null,
+              'lastArrivedAt': null,
+              'count': 0,
+              'countLast7Days': 0,
+              'lastError': null,
+              'lastErrorAt': null,
+              'changeToken': 'steps-token-0',
+            },
+          ],
+          'syncedMeasurementTypes': <String>[],
+          'backgroundIntervalMinutes': 60,
+          'historyDays': 365,
+          'hrRawRetentionDays': 30,
+        }),
+        sync: (_) {
+          if (syncFails) return FakeBackend.problem(503, 'Unavailable.');
+          steps = 12345;
+          return FakeBackend.json(200, {
+            'created': 0,
+            'updated': 1,
+            'unchanged': 0,
+            'deleted': 0,
+            'merged': 0,
+            'attached': 0,
+            'skipped': 0,
+          });
+        },
+      });
+      day[stats] = (_) => FakeBackend.json(200, {
+        ...backend.stats.day('2026-06-15'),
+        'steps': steps,
+      });
+      return backend;
+    }
+
+    Future<FakeBackend> open(
+      WidgetTester tester, {
+      bool connected = true,
+      bool syncFails = false,
+    }) async {
+      tester.usePhoneScreen();
+      final backend = withSync(syncFails: syncFails);
+      await tester.pumpApp(
+        backend: backend,
+        healthConnected: connected,
+        overrides: [
+          clockProvider.overrideWithValue(() => monday),
+          healthSyncSourceProvider.overrideWithValue(FakeHealthSyncSource()),
+          backgroundSyncSchedulerProvider.overrideWithValue(
+            FakeSyncScheduler(),
+          ),
+        ],
+      );
+      await tester.skipSplash();
+      return backend;
+    }
+
+    testWidgets('reads Health Connect again and shows the new count', (
+      tester,
+    ) async {
+      final backend = await open(tester);
+      final syncsBefore = backend.sentTo(sync).length;
+      final statsBefore = backend.sentTo(stats).length;
+
+      await tester.tap(find.text('Steps'));
+      await tester.pump();
+      await tester.settle();
+
+      expect(backend.sentTo(sync).length, greaterThan(syncsBefore));
+      expect(backend.sentTo(stats).length, greaterThan(statsBefore));
+      expect(find.text('12,345'), findsOneWidget);
+      expect(find.text('Refreshing…'), findsNothing);
+    });
+
+    testWidgets('says so when the sync fails', (tester) async {
+      await open(tester, syncFails: true);
+
+      await tester.tap(find.text('Steps'));
+      await tester.pump();
+      await tester.settle();
+
+      expect(find.textContaining("Couldn't refresh steps"), findsOneWidget);
+      expect(find.text('11,000'), findsOneWidget);
+    });
+
+    testWidgets('points to Settings when Health Connect is not connected', (
+      tester,
+    ) async {
+      final backend = await open(tester, connected: false);
+
+      await tester.tap(find.text('Steps'));
+      await tester.pump();
+      await tester.settle();
+
+      expect(backend.sentTo(sync), isEmpty);
+      expect(
+        find.text('Connect Health Connect in Settings to bring in your steps.'),
+        findsOneWidget,
+      );
+    });
   });
 }

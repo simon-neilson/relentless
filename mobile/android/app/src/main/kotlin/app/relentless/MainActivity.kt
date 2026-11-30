@@ -1,8 +1,14 @@
 package app.relentless
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Build
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -32,5 +38,46 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(false)
                 }
             }
+
+        // Plays the rest timer's buzz pattern (rest_alerts.dart). The haptic
+        // engine Flutter has can't play a pattern, and its ticks are faint.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.relentless/vibrate")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "buzz") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val timings = call.argument<List<Number>>("timings")
+                    ?.map { it.toLong() }?.toLongArray()
+                result.success(timings != null && buzz(timings))
+            }
+    }
+
+    private fun buzz(timings: LongArray): Boolean {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        if (vibrator == null || !vibrator.hasVibrator() || timings.isEmpty()) return false
+        // Full strength on the "on" parts (odd places), where the phone allows it.
+        val effect = if (vibrator.hasAmplitudeControl()) {
+            val amplitudes = IntArray(timings.size) { if (it % 2 == 1) 255 else 0 }
+            VibrationEffect.createWaveform(timings, amplitudes, -1)
+        } else {
+            VibrationEffect.createWaveform(timings, -1)
+        }
+        // As an alarm, so it isn't dropped when touch vibration is off.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(
+                effect,
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
+        }
+        return true
     }
 }

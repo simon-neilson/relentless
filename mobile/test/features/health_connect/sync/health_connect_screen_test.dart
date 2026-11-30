@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:material_ui/material_ui.dart' show SwitchListTile, TextField;
+import 'package:material_ui/material_ui.dart'
+    show LinearProgressIndicator, SwitchListTile, TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
@@ -180,6 +181,49 @@ void main() {
       expect(patch.data, contains('"enabled":false'));
     },
   );
+
+  testWidgets('a failed sync says where it stopped and why', (tester) async {
+    final backend = withSync([type('steps')]);
+    backend.handlers['POST /api/v1/sync/health-connect'] = (_) =>
+        FakeBackend.problem(503, 'Unavailable.');
+    await open(tester, backend, connected: true);
+
+    await tester.tapText('Sync now');
+
+    expect(
+      find.text(
+        'The last sync stopped while sending to Relentless: the server '
+        'turned it down. Tap Sync now to try again.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a sync shows its step, and gives up when stuck', (tester) async {
+    final backend = withSync([type('steps')]);
+    await open(tester, backend, connected: true);
+    health.hanging.add(SyncType.steps);
+
+    await tester.tap(find.text('Sync now'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.textContaining('Adding up Steps (1 of'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 91));
+    await tester.pump();
+
+    expect(
+      find.text(
+        'The last sync stopped while adding up daily totals: it took too '
+        'long. Tap Sync now to try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
 
   testWidgets('disconnecting can delete the data, and stops reading', (
     tester,

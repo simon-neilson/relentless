@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -15,6 +18,8 @@ import '../../ui/macro_bar.dart';
 import '../../ui/metric_tile.dart';
 import '../../ui/section_label.dart';
 import '../../ui/stat_line.dart';
+import '../health_connect/sync/health_sync.dart';
+import '../health_connect/sync/health_sync_controller.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
@@ -24,6 +29,8 @@ import 'today_data.dart';
 /// Estimated BMR and the balance; macros against derived targets; the day's
 /// weight, waist and steps; and the timeline of entries. Swipe or use the
 /// arrows to change day. Every calculated figure opens Show the working.
+/// Tapping steps reads Health Connect again, and the day reloads whenever a
+/// sync finishes.
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
 
@@ -36,6 +43,30 @@ class TodayScreen extends ConsumerWidget {
     final entries = ref.watch(dayEntriesProvider(date));
     final cutoff = ref.watch(cutoffHourProvider).value ?? 3;
     final today = todayAt(ref.watch(clockProvider)(), cutoff);
+    final syncing = ref.watch(healthSyncProvider.select((s) => s.running));
+
+    // A sync from anywhere (a tap on steps, opening the app) brings in new
+    // device figures, so the day's stats are read again once it finishes.
+    ref.listen(healthSyncProvider.select((s) => s.running), (was, now) {
+      if (was == true && !now) ref.invalidate(dayStatsProvider(date));
+    });
+
+    Future<void> refreshSteps() async {
+      unawaited(HapticFeedback.selectionClick());
+      final messenger = ScaffoldMessenger.of(context);
+      if (!ref.read(healthSyncProvider).connected) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.stepsConnectHealthConnect)),
+        );
+        return;
+      }
+      final run = await ref.read(healthSyncProvider.notifier).syncNow();
+      if (run != null && run.outcome != SyncOutcome.done) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.stepsRefreshFailed)),
+        );
+      }
+    }
 
     void go(int days) {
       final next = day.add(Duration(days: days));
@@ -65,10 +96,15 @@ class TodayScreen extends ConsumerWidget {
             onNext: day.isBefore(today) ? () => go(1) : null,
           ),
           children: switch (stats) {
-            AsyncData(:final value) => [
+            // While it reloads, the day it had stays up rather than a skeleton.
+            AsyncData(:final value) || AsyncLoading(value: final value?) => [
               _EnergyCard(day: value, date: day),
               _MacrosCard(day: value),
-              _MetricTiles(day: value),
+              _MetricTiles(
+                day: value,
+                refreshingSteps: syncing,
+                onStepsTap: refreshSteps,
+              ),
               _Timeline(entries: entries),
             ],
             AsyncError(:final error) => [
@@ -190,20 +226,33 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-class _EnergyCard extends StatelessWidget {
+/// The energy ring and its lines. On a day that's still open, Estimated BMR
+/// builds up through the day ([bmrShareAt]), so the burn and the balance are
+/// to the current minute rather than the whole day's.
+class _EnergyCard extends ConsumerWidget {
   const _EnergyCard({required this.day, required this.date});
 
   final DayResponse day;
   final DateTime date;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final intake = day.intake?.kcal;
-    final out = day.out;
-    final bmr = day.estimatedBmr;
-    final balance = day.balance;
     final partial = day.partial ?? false;
+    final bmr = day.estimatedBmr;
+    final fullBmr = bmr?.value?.toDouble();
+    var share = 1.0;
+    if (partial) {
+      ref.watch(minuteTickProvider);
+      share = bmrShareAt(date, ref.watch(clockProvider)());
+    }
+    // The server's out and balance count the whole day's BMR; take off the
+    // part of it not yet burnt.
+    final notYet = fullBmr == null ? 0.0 : fullBmr * (1 - share);
+    final intake = day.intake?.kcal;
+    final out = day.out == null ? null : day.out! - notYet;
+    final balance = day.balance == null ? null : day.balance! + notYet;
+    final bmrSoFar = fullBmr == null ? null : fullBmr * share;
     final fraction = intake == null || out == null || out <= 0
         ? 0.0
         : (intake / out).toDouble();
@@ -214,6 +263,10 @@ class _EnergyCard extends StatelessWidget {
       bmrWarning = true;
     } else if (bmr?.leaningOnPrior ?? false) {
       bmrNote = l10n.bmrLeaningOnStart;
+    }
+    if (share < 1 && fullBmr != null) {
+      final ofDay = l10n.bmrOfDay(StatsFormat.whole(fullBmr));
+      bmrNote = bmrNote == null ? ofDay : '$ofDay · $bmrNote';
     }
     return GlassCard(
       hero: true,
@@ -257,7 +310,7 @@ class _EnergyCard extends StatelessWidget {
                     const SizedBox(height: TokenSpace.s10),
                     StatLine(
                       label: l10n.estimatedBmrShort,
-                      value: StatsFormat.whole(bmr?.value),
+                      value: StatsFormat.whole(bmrSoFar),
                       unit: l10n.kcal,
                       note: bmrNote,
                       warning: bmrWarning,
@@ -434,9 +487,19 @@ class _MacroChip extends StatelessWidget {
 }
 
 class _MetricTiles extends StatelessWidget {
-  const _MetricTiles({required this.day});
+  const _MetricTiles({
+    required this.day,
+    required this.refreshingSteps,
+    required this.onStepsTap,
+  });
 
   final DayResponse day;
+
+  /// A Health Connect sync is running, so steps may be about to change.
+  final bool refreshingSteps;
+
+  /// Reads Health Connect again for a fresh step count.
+  final VoidCallback onStepsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -484,6 +547,8 @@ class _MetricTiles extends StatelessWidget {
           child: MetricTile(
             label: l10n.steps,
             value: StatsFormat.whole(day.steps),
+            note: refreshingSteps ? l10n.stepsRefreshing : null,
+            onTap: refreshingSteps ? null : onStepsTap,
           ),
         ),
       ],

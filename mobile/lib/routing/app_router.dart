@@ -160,8 +160,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Before the :id route, so "new" isn't taken for an id.
       GoRoute(
         path: AppRoutes.trainExerciseNew,
-        builder: (_, state) =>
-            ExerciseEditScreen(initialName: state.uri.queryParameters['name']),
+        builder: (_, state) => ExerciseEditScreen(
+          initialName: state.uri.queryParameters['name'],
+          copyOfId: state.uri.queryParameters['copyOf'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.trainExercise(':id'),

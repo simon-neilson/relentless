@@ -1184,6 +1184,15 @@
       }
     }
   },
+  "trainExerciseCopyOf": "A copy of {name}, with its muscles and settings. Give it its own name.",
+  "@trainExerciseCopyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trainCopyAsNew": "Copy as new exercise",
   "trainCountsAs": "Weight counts {rule}",
   "@trainCountsAs": {
     "placeholders": {
@@ -2136,6 +2145,17 @@
   "@steps": {
     "description": "Daily steps."
   },
+  "bmrOfDay": "so far, of {kcal} today",
+  "@bmrOfDay": {
+    "description": "Under Est. BMR on Today while the day is open: the BMR burnt so far is shown, and this is the whole day's.",
+    "placeholders": {"kcal": {"type": "String"}}
+  },
+  "stepsRefreshing": "Refreshing…",
+  "@stepsRefreshing": {
+    "description": "Under the step count on Today while Health Connect is read again."
+  },
+  "stepsRefreshFailed": "Couldn't refresh steps from Health Connect. Try again in a moment.",
+  "stepsConnectHealthConnect": "Connect Health Connect in Settings to bring in your steps.",
   "trendNote": "trend {value}",
   "@trendNote": {
     "description": "Under a measurement, its trend.",
@@ -2650,6 +2670,28 @@
   "@calcSwitchBackBody": {
     "description": "Confirm switching parameter sets."
   },
+  "settingsTraining": "Training",
+  "settingsRestVibrate": "Vibrate when rest ends",
+  "settingsRestVibrateBody": "Also when the phone is locked or the app is in the background",
+  "settingsRestBuzz": "Buzz pattern",
+  "settingsRestBuzzHint": "Tap one to feel it",
+  "restBuzzName": "{pattern, select, twin{Double} long{Long} triple{Triple} heartbeat{Heartbeat} rising{Build-up} other{Double}}",
+  "@restBuzzName": {
+    "description": "A rest timer vibration pattern (FR-TRN-10).",
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "restBuzzDescription": "{pattern, select, twin{Two firm pulses} long{One long buzz} triple{Three quick pulses} heartbeat{Two quick, then one long} rising{Three, each longer} other{Two firm pulses}}",
+  "@restBuzzDescription": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDeviceData": "Device data",
   "settingsHealthConnect": "Health Connect",
   "settingsHealthConnectOn": "Connected: steps, sleep, heart rate and more",
@@ -2667,6 +2709,30 @@
   "@syncRunDone": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}}},
   "syncRunFailed": "The last sync didn't finish. It'll try again.",
   "syncRunUnavailable": "Health Connect isn't available on this phone.",
+  "syncStepStarting": "Checking what to read…",
+  "syncStepReading": "Reading {type} ({done} of {total})",
+  "@syncStepReading": {"placeholders": {"type": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}},
+  "syncStepHeartRate": "Reading heart rate, day {done} of {total}",
+  "@syncStepHeartRate": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "syncStepDailyTotals": "Adding up {type} ({done} of {total})",
+  "@syncStepDailyTotals": {"placeholders": {"type": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}},
+  "syncStepSending": "Sending to Relentless ({done} of {total})",
+  "@syncStepSending": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "syncFailedAt": "The last sync stopped while {step}: {reason}. Tap Sync now to try again.",
+  "@syncFailedAt": {"placeholders": {"step": {"type": "String"}, "reason": {"type": "String"}}},
+  "syncAtStarting": "checking what to read",
+  "syncAtReading": "reading from Health Connect",
+  "syncAtHeartRate": "reading heart rate",
+  "syncAtDailyTotals": "adding up daily totals",
+  "syncAtSending": "sending to Relentless",
+  "syncWhyTimedOut": "it took too long",
+  "syncWhyOffline": "no connection",
+  "syncWhyServer": "the server turned it down",
+  "syncWhyRateLimited": "Health Connect asked it to slow down",
+  "syncWhyNotPermitted": "a permission is missing",
+  "syncWhyFailed": "something went wrong",
+  "syncCouldNotRead": "Couldn't read: {types}",
+  "@syncCouldNotRead": {"placeholders": {"types": {"type": "String"}}},
   "syncStale": "{types} usually arrive but haven't lately. Check that the watch has synced with Samsung Health, and that Samsung Health still shares with Health Connect.",
   "@syncStale": {"placeholders": {"types": {"type": "String"}}},
   "syncTypes": "Data types",

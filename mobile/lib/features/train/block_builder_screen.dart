@@ -7,6 +7,7 @@ import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
@@ -43,6 +44,20 @@ class _Item {
 
   /// Null for the exercise's default.
   int? rest;
+
+  /// The same place in the session, with sets, reps and rest kept, now
+  /// planned for [exercise].
+  _Item withExercise(ExerciseItem exercise) => _Item(
+    id: id,
+    exerciseId: exercise.id!,
+    name: exercise.name ?? name,
+    rule: WeightRule.parse(exercise.weightRule?.value),
+    defaultRest: exercise.defaultRestSeconds ?? defaultRest,
+    sets: sets,
+    repMin: repMin,
+    repMax: repMax,
+    rest: rest,
+  );
 
   _Item copy() => _Item(
     exerciseId: exerciseId,
@@ -327,6 +342,27 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     });
   }
 
+  /// Edits [item]'s exercise, or makes a new one from it ([route]), then
+  /// shows the result in its place. A copy takes the original's place in
+  /// this session, keeping the sets, reps and rest.
+  Future<void> _openExercise(_Item item, String route) async {
+    final saved = await context.push<ExerciseItem>(route);
+    if (saved == null || !mounted) return;
+    final edited = saved.id == item.exerciseId;
+    setState(() {
+      for (final s in _sessions) {
+        for (var i = 0; i < s.items.length; i++) {
+          final other = s.items[i];
+          // An edit shows everywhere the exercise is planned. A copy takes
+          // only this item's place.
+          if (edited ? other.exerciseId == saved.id : identical(other, item)) {
+            s.items[i] = other.withExercise(saved);
+          }
+        }
+      }
+    });
+  }
+
   Future<void> _sessionMenu(int index) async {
     final l10n = AppLocalizations.of(context);
     final action = await showModalBottomSheet<String>(
@@ -582,6 +618,14 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                                 () => _expanded = _expanded == i ? null : i,
                               ),
                               onChanged: () => setState(() {}),
+                              onEdit: () => _openExercise(
+                                item,
+                                AppRoutes.trainExercise(item.exerciseId),
+                              ),
+                              onCopy: () => _openExercise(
+                                item,
+                                AppRoutes.trainExerciseCopyOf(item.exerciseId),
+                              ),
                             ),
                           ),
                       ],
@@ -824,6 +868,8 @@ class _ItemCard extends StatelessWidget {
     required this.expanded,
     required this.onTap,
     required this.onChanged,
+    required this.onEdit,
+    required this.onCopy,
   });
 
   final int index;
@@ -831,6 +877,12 @@ class _ItemCard extends StatelessWidget {
   final bool expanded;
   final VoidCallback onTap;
   final VoidCallback onChanged;
+
+  /// Opens this exercise to change it everywhere it's used.
+  final VoidCallback onEdit;
+
+  /// Starts a new exercise as a copy of this one, and plans it here instead.
+  final VoidCallback onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -998,6 +1050,22 @@ class _ItemCard extends StatelessWidget {
                       onChanged();
                     },
                   ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(LucideIcons.pencil, size: 16),
+                      label: Text(l10n.trainEditExercise),
+                      onPressed: onEdit,
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(LucideIcons.copy, size: 16),
+                      label: Text(l10n.trainCopyAsNew),
+                      onPressed: onCopy,
+                    ),
+                  ],
                 ),
               ],
             ],
