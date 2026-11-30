@@ -316,11 +316,11 @@ class _DayPage extends ConsumerWidget {
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24,
+        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: switch (day) {
         AsyncData(:final value) => [

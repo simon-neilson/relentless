@@ -10,7 +10,7 @@ import '../../theme/tokens.g.dart';
 /// type (FR-INT-02). It turns into the [AnswerRequest] the API wants, and
 /// says when there's enough to send.
 class AnswerDraft extends ChangeNotifier {
-  AnswerDraft(this.question) {
+  AnswerDraft(this.question, {this.noneWords = 'None'}) {
     for (final controller in [text, number, numberHigh]) {
       controller.addListener(notifyListeners);
     }
@@ -28,9 +28,10 @@ class AnswerDraft extends ChangeNotifier {
   DateTime? date;
   DateTime? dateTo;
 
-  /// For a list: the words of a "none" answer, such as "None", once the
-  /// person says they have nothing to list. Null while they haven't.
-  String? none;
+  /// For a list: the words sent when it's left empty, such as "None". An
+  /// empty list is an answer, that there's nothing to list, so it covers the
+  /// question's item as fully as a filled one (FR-INT-02).
+  final String noneWords;
 
   static final _iso = DateFormat('yyyy-MM-dd');
 
@@ -60,13 +61,6 @@ class AnswerDraft extends ChangeNotifier {
     } else {
       date = value;
     }
-    notifyListeners();
-  }
-
-  /// Says there's nothing to list ([words] is the answer to send), or takes
-  /// that back with null.
-  void setNone(String? words) {
-    none = words;
     notifyListeners();
   }
 
@@ -140,9 +134,10 @@ class AnswerDraft extends ChangeNotifier {
           text: detail,
         );
       case 'list':
-        if (none != null) return AnswerRequest(questionId: id, text: none);
         final rows = _rows;
-        if (rows.isEmpty && detail == null) return null;
+        if (rows.isEmpty && detail == null) {
+          return AnswerRequest(questionId: id, text: noneWords);
+        }
         return AnswerRequest(
           questionId: id,
           rows: rows.isEmpty ? null : rows,
@@ -225,20 +220,12 @@ class QuestionInput extends StatelessWidget {
             _date(context, l10n.interviewTo, end: true),
           ],
           'list' => [
-            Wrap(
-              children: [
-                FilterChip(
-                  label: Text(l10n.interviewListNone),
-                  selected: draft.none != null,
-                  onSelected: enabled
-                      ? (on) =>
-                            draft.setNone(on ? l10n.interviewListNone : null)
-                      : null,
-                ),
-              ],
+            Text(
+              l10n.interviewListEmptyHint,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             ),
             const SizedBox(height: TokenSpace.s12),
-            if (draft.none == null) ..._rows(l10n),
+            ..._rows(l10n),
           ],
           'long_text' => [_text(l10n.interviewYourAnswer, lines: 5)],
           _ => [_text(l10n.interviewYourAnswer)],

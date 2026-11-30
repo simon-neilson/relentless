@@ -155,6 +155,11 @@ public class SessionBurns {
         this.json = json;
     }
 
+    /** How many finished sessions wait for the coach's estimate. */
+    public int pendingCount(UUID userId) {
+        return inTransaction(userId, () -> sessions.findPendingBurns(userId)).size();
+    }
+
     /**
      * Estimates the burn of the finished sessions that don't have the coach's estimate yet, or
      * whose sets changed since, newest first, up to {@link #PER_REQUEST}.

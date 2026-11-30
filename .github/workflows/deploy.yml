@@ -74,6 +74,8 @@ jobs:
           cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
 
       # Scales to zero; at most 2 instances; 1 vCPU and 1 GiB, with extra CPU while starting.
+      # CPU stays allocated between requests, so background work such as the coach's burn
+      # estimates carries on after the app closes.
       # Secrets are read from Secret Manager by the runtime service account at start-up.
       - name: Deploy to Cloud Run
         id: deploy
@@ -99,6 +101,7 @@ jobs:
             --cpu=1
             --memory=1Gi
             --cpu-boost
+            --no-cpu-throttling
             --port=8080
             --allow-unauthenticated
 

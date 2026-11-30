@@ -8311,6 +8311,18 @@
         },
         "type": "object"
       },
+      "SessionBurnsStatus": {
+        "properties": {
+          "remaining": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "running": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "SessionInput": {
         "properties": {
           "exercises": {
@@ -16907,6 +16919,49 @@
           }
         },
         "summary": "Have the coach estimate the burn of finished sessions",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/burns/start": {
+      "post": {
+        "description": "Starts estimating, a batch at a time, the burns of finished sessions that wait for the coach, and carries on without the app. Returns at once with how many remain; read progress with getSessionBurnsStatus.",
+        "operationId": "startSessionBurns",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionBurnsStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Have the coach work through the burns still to estimate, on the server",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/workouts/burns/status": {
+      "get": {
+        "operationId": "getSessionBurnsStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionBurnsStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How many sessions still wait for the coach's burn estimate",
         "tags": [
           "Training"
         ]

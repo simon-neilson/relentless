@@ -125,7 +125,10 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     final questionChanged = question?.id != _draft?.question.id;
     if (questionChanged) {
       _draft?.dispose();
-      _draft = question == null ? null : AnswerDraft(question);
+      final l10n = AppLocalizations.of(context);
+      _draft = question == null
+          ? null
+          : AnswerDraft(question, noneWords: l10n.interviewListNone);
     }
     final draft = interview.draft;
     if (interview.status == InterviewViewStatus.review &&
@@ -294,11 +297,11 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24,
+            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             if (interview == null && _error != null) ...[

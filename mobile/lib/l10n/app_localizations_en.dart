@@ -236,6 +236,97 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get trainingHistoryProgressTitle => 'Loading training history';
+
+  @override
+  String get trainingHistoryKeepOpen =>
+      'Keep the app open while the blocks save. If it stops, loading the same file again carries on where it left off.';
+
+  @override
+  String get trainingHistoryBurnsOnServer =>
+      'Your blocks are saved. The coach works out the burns on the server, so you can close this, or the app, and they still finish.';
+
+  @override
+  String trainingHistorySaving(int done, int total, String name) {
+    return 'Saving blocks $done of $total · $name';
+  }
+
+  @override
+  String trainingHistoryBurning(int done, int total) {
+    return '$done of $total sessions';
+  }
+
+  @override
+  String get trainingHistoryDoneTitle => 'Training history loaded';
+
+  @override
+  String get trainingHistoryFailedTitle =>
+      'Training history didn\'t finish loading';
+
+  @override
+  String get trainingHistoryStageCheck => 'Check the file';
+
+  @override
+  String get trainingHistoryStageSave => 'Save blocks and sessions';
+
+  @override
+  String get trainingHistoryStageBurns =>
+      'Coach works out each session\'s burn';
+
+  @override
+  String get trainingHistoryClose => 'Close';
+
+  @override
+  String trainingHistoryChecked(int blocks, int sessions, int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blocks,
+      locale: localeName,
+      other: '$blocks blocks',
+      one: '1 block',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets sets',
+      one: '1 set',
+    );
+    return '$_temp0, $_temp1, $_temp2 to add';
+  }
+
+  @override
+  String trainingHistorySaved(int blocks, int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blocks,
+      locale: localeName,
+      other: '$blocks blocks',
+      one: '1 block',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    return 'Saved $_temp0 and $_temp1';
+  }
+
+  @override
+  String trainingHistorySaveFailed(String message) {
+    return 'Stopped: $message Blocks already saved stay saved. Load the same file again to carry on.';
+  }
+
+  @override
+  String trainingHistoryBurnsLater(int done, int total) {
+    return '$done of $total done. The coach has paused, so the rest are picked up the next time the app opens.';
+  }
+
+  @override
   String trainingHistoryBurnsDone(int count) {
     return 'The coach estimated the burns of $count sessions.';
   }
@@ -2379,6 +2470,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interviewListNone => 'None';
+
+  @override
+  String get interviewListEmptyHint =>
+      'Nothing to list? Leave it empty and tap Next.';
 
   @override
   String get interviewDoneTitle => 'That\'s everything for now';
