@@ -197,6 +197,24 @@ public class ContextService {
     }
 
     /**
+     * Empties a section so it can be built again from scratch (FR-CTX-10, FR-INT-09): its text goes,
+     * and it becomes a draft, as a new version, so the old text stays in the history to restore. For
+     * callers already inside a transaction bound to the user.
+     */
+    public ContextApi.Section clearBound(UUID userId, UUID sectionId) {
+        requireHealthDataConsent(userId);
+        ContextSection section = load(userId, sectionId);
+        Content wanted = new Content(
+                section.getTitle(),
+                "",
+                SectionStatus.DRAFT,
+                section.getValidFrom(),
+                section.getValidTo(),
+                section.getTaskScope());
+        return change(section, plainBody(section), wanted, AuditAction.CONTEXT_SECTION_UPDATED, ChangedBy.USER);
+    }
+
+    /**
      * A section as the rest of "Your coach" needs it.
      *
      * @param covers a one-line hint of what belongs in the section; null for a type the user added

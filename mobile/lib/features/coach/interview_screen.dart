@@ -23,9 +23,11 @@ import 'targets.dart';
 /// The guided interview of one section, or of one item in it (FR-INT-02 to
 /// FR-INT-09). One question at a time, with the input that suits it, and
 /// coverage filling in as it goes (FR-INT-05). Skip, Not relevant, That's
-/// enough, Back and Pause are always there (FR-INT-04). At the end the coach
-/// drafts the section, and nothing is saved until the person approves it
-/// (FR-INT-06).
+/// enough, Back and Pause are always there (FR-INT-04), with Skip the most
+/// prominent. When the coach has what it needs, it writes the section and it's
+/// saved and made active straight away, with no review step (FR-INT-06): the
+/// old version stays in the section's history. The done screen lists any core
+/// items still open, and offers to keep going.
 ///
 /// Opening it starts the interview, or carries on with the open one.
 class InterviewScreen extends ConsumerStatefulWidget {
@@ -46,6 +48,10 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
   bool _busy = false;
   AnswerDraft? _draft;
 
+  /// The interview has been asked to write and save the section once since
+  /// the coach said it was done, so a failure doesn't loop.
+  bool _finishAsked = false;
+
   // The review step's own state.
   final _body = TextEditingController();
   bool _activate = true;
@@ -59,13 +65,27 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     _body.addListener(() {
       if (_interview?.status == InterviewViewStatus.review) setState(() {});
     });
-    _run(
-      () => _api.postContextSectionsBySectionIdInterview(
-        options: aiCall,
-        sectionId: widget.sectionId,
-        body: StartInterviewRequest(itemKey: widget.itemKey),
-      ),
-    );
+    _start(widget.itemKey);
+  }
+
+  void _start(String? itemKey) => _run(
+    () => _api.postContextSectionsBySectionIdInterview(
+      options: aiCall,
+      sectionId: widget.sectionId,
+      body: StartInterviewRequest(itemKey: itemKey),
+    ),
+  );
+
+  /// After the done screen: a fresh interview of the whole section, which
+  /// asks about what it doesn't cover yet.
+  void _keepGoing() {
+    _draft?.dispose();
+    setState(() {
+      _draft = null;
+      _interview = null;
+      _finishAsked = false;
+    });
+    _start(null);
   }
 
   @override
@@ -124,6 +144,22 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     // The section's checklist on the other screens moves with the interview.
     ref.invalidate(contextCoverageProvider);
     ref.invalidate(openInterviewsProvider);
+    if (interview.status == InterviewViewStatus.finished) {
+      // The section was saved: its text, status and targets have changed.
+      ref
+        ..invalidate(contextSectionsProvider)
+        ..invalidate(sectionTargetsProvider(widget.sectionId));
+    }
+    // No review step: once the coach has what it needs, the section is
+    // written and saved straight away (FR-INT-06).
+    if (interview.status == InterviewViewStatus.active &&
+        (interview.readyToDraft ?? false) &&
+        !_finishAsked) {
+      _finishAsked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _finish();
+      });
+    }
   }
 
   Future<void> _control(ControlRequestControl control) => _run(
@@ -242,7 +278,10 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
                 itemBuilder: (_) => [
                   if (interview.status != InterviewViewStatus.review)
                     PopupMenuItem(
-                      value: _finish,
+                      value: () {
+                        _finishAsked = true;
+                        _finish();
+                      },
                       child: Text(l10n.interviewDraftNow),
                     ),
                   PopupMenuItem(
@@ -307,6 +346,9 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     if (interview.status == InterviewViewStatus.review) {
       return [...header, ..._review(l10n, interview)];
     }
+    if (interview.status == InterviewViewStatus.finished) {
+      return [...header, ..._done(l10n, interview)];
+    }
     final message = interview.message ?? '';
     final question = interview.question;
     final draft = _draft;
@@ -332,9 +374,12 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
             children: [
               if (question.itemLabel != null)
                 SectionLabel(
-                  question.followUp ?? false
-                      ? '${question.itemLabel} · ${l10n.interviewFollowUp}'
-                      : question.itemLabel!,
+                  [
+                    question.itemLabel!,
+                    if (question.followUp ?? false) l10n.interviewFollowUp,
+                    if (_isOptional(coverage, question.itemKey))
+                      l10n.interviewOptional,
+                  ].join(' · '),
                 ),
               const SizedBox(height: TokenSpace.s8),
               Text(question.prompt ?? '', style: TokenText.title),
@@ -370,7 +415,10 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
           hasItem: question.itemKey != null,
           onControl: _control,
         ),
+      ] else if (_busy) ...[
+        _Waiting(l10n.interviewDrafting),
       ] else ...[
+        // Only reached when writing the section failed: try again.
         GlassCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,11 +433,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
           ),
         ),
         const SizedBox(height: TokenSpace.s16),
-        GradientButton(
-          label: _busy ? l10n.interviewDrafting : l10n.interviewDraftIt,
-          busy: _busy,
-          onPressed: _finish,
-        ),
+        GradientButton(label: l10n.interviewDraftIt, onPressed: _finish),
         if (interview.canGoBack ?? false)
           TextButton(
             onPressed: _busy
@@ -475,12 +519,99 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     ];
   }
 
+  /// Saved: what the section now covers, and any core items still open, with
+  /// a way to keep going on them.
+  List<Widget> _done(AppLocalizations l10n, InterviewView interview) {
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    final covered = interview.draft?.covered ?? '';
+    final open = [
+      for (final item in interview.coverage?.items ?? const <CoverageItem>[])
+        if (item.importance == CoverageItemImportance.core &&
+            (item.status == CoverageItemStatus.notCovered ||
+                item.status == CoverageItemStatus.skipped ||
+                item.status == CoverageItemStatus.partial))
+          item,
+    ];
+    return [
+      GlassCard(
+        hero: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  LucideIcons.circleCheck,
+                  color: TokenColors.accentLight,
+                ),
+                const SizedBox(width: TokenSpace.s8),
+                Expanded(
+                  child: Text(
+                    l10n.interviewSavedTitle(interview.sectionTitle ?? ''),
+                    style: TokenText.title,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: TokenSpace.s8),
+            Text(l10n.interviewSavedBody, style: muted),
+            if (covered.isNotEmpty) ...[
+              const SizedBox(height: TokenSpace.s12),
+              SectionLabel(l10n.interviewCovered),
+              const SizedBox(height: TokenSpace.s4),
+              Text(covered, style: TokenText.bodyS),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: TokenSpace.s16),
+      if (open.isNotEmpty) ...[
+        SectionLabel(l10n.interviewStillOpen),
+        const SizedBox(height: TokenSpace.s4),
+        Text(l10n.interviewStillOpenBody, style: muted),
+        const SizedBox(height: TokenSpace.s8),
+        for (final item in open)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
+            child: Row(
+              children: [
+                Icon(item.status!.icon, size: 18, color: item.status!.color),
+                const SizedBox(width: TokenSpace.s8),
+                Expanded(child: Text(item.label ?? '', style: TokenText.bodyS)),
+              ],
+            ),
+          ),
+        const SizedBox(height: TokenSpace.s16),
+        GradientButton(
+          label: l10n.interviewKeepGoing,
+          busy: _busy,
+          onPressed: _keepGoing,
+        ),
+        TextButton(
+          onPressed: _busy ? null : () => context.pop(),
+          child: Text(l10n.interviewDoneForNow),
+        ),
+      ] else
+        GradientButton(label: l10n.interviewDone, onPressed: context.pop),
+    ];
+  }
+
   static String? _labelOf(SectionCoverage? coverage, String key) =>
       coverage?.items?.where((item) => item.key == key).firstOrNull?.label;
+
+  /// The question's item is useful rather than core, so it's fine to skip.
+  static bool _isOptional(SectionCoverage? coverage, String? key) =>
+      key != null &&
+      coverage?.items
+              ?.where((item) => item.key == key)
+              .firstOrNull
+              ?.importance ==
+          CoverageItemImportance.useful;
 }
 
-/// Back, Skip, Not relevant and That's enough, under every question
-/// (FR-INT-04). Pause is in the app bar.
+/// Skip, Not relevant, That's enough and Back, under every question
+/// (FR-INT-04). Skip is a full-width button of its own, so it's never missed;
+/// the others sit under it. Pause is in the app bar.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.busy,
@@ -499,30 +630,38 @@ class _Controls extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     VoidCallback? send(ControlRequestControl control) =>
         busy ? null : () => onControl(control);
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: TokenSpace.s4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (canGoBack)
-          TextButton.icon(
-            icon: const Icon(LucideIcons.undo2),
-            label: Text(l10n.interviewBack),
-            onPressed: send(ControlRequestControl.back),
-          ),
-        TextButton(
+        OutlinedButton.icon(
+          icon: const Icon(LucideIcons.skipForward),
+          label: Text(l10n.interviewSkip),
           onPressed: send(ControlRequestControl.skip),
-          child: Text(l10n.interviewSkip),
         ),
-        TextButton(
-          onPressed: send(ControlRequestControl.notRelevant),
-          child: Text(l10n.interviewNotRelevant),
+        const SizedBox(height: TokenSpace.s4),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: TokenSpace.s4,
+          children: [
+            if (canGoBack)
+              TextButton.icon(
+                icon: const Icon(LucideIcons.undo2),
+                label: Text(l10n.interviewBack),
+                onPressed: send(ControlRequestControl.back),
+              ),
+            TextButton(
+              onPressed: send(ControlRequestControl.notRelevant),
+              child: Text(l10n.interviewNotRelevant),
+            ),
+            // That's enough ends the question's checklist item, so it needs
+            // one.
+            if (hasItem)
+              TextButton(
+                onPressed: send(ControlRequestControl.enough),
+                child: Text(l10n.interviewEnough),
+              ),
+          ],
         ),
-        // That's enough ends the question's checklist item, so it needs one.
-        if (hasItem)
-          TextButton(
-            onPressed: send(ControlRequestControl.enough),
-            child: Text(l10n.interviewEnough),
-          ),
       ],
     );
   }

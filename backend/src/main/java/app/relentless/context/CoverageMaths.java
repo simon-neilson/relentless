@@ -3,8 +3,9 @@ package app.relentless.context;
 /**
  * Works out the coverage figure (FR-INT-05).
  *
- * <p>Each item is worth the weight of its importance: by default a core item counts twice as much
- * as a useful one. A covered item earns its whole weight, a partly covered one earns a share of it
+ * <p>Each item is worth the weight of its importance. By default a useful item weighs nothing: it's
+ * optional, so the figure is how much of the core is covered, and 100 is reachable without the
+ * useful items. A covered item earns its whole weight, a partly covered one earns a share of it
  * (half by default), and a skipped or not yet covered one earns nothing. An item marked not
  * relevant is left out altogether, so it neither helps nor holds the figure back. The figure is
  * what was earned as a percentage of what could be. The weights and the share are configuration,

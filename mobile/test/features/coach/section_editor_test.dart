@@ -31,7 +31,14 @@ void main() {
   }
 
   Future<void> openEditor(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Edit'));
+    // A written section has the pencil; an empty one starts with the
+    // interview, with writing it yourself the quieter link.
+    final pencil = find.byTooltip('Edit');
+    if (pencil.evaluate().isNotEmpty) {
+      await tester.tap(pencil);
+    } else {
+      await tester.tap(find.text('Write it yourself'));
+    }
     await tester.pumpAndSettle();
     expect(find.byType(SectionEditorScreen), findsOneWidget);
   }
@@ -280,14 +287,36 @@ void main() {
         backend: withGoalsWritten(),
       );
       expect(find.text('DRAFT'), findsOneWidget);
-      expect(
-        find.textContaining('only uses sections that are active'),
-        findsOne,
-      );
+      expect(find.text('Your coach only uses active sections.'), findsOne);
 
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Make active'));
+      await tester.tap(find.text('Make active').last);
+      await tester.pumpAndSettle();
+
+      expect(backend.sentTo(change(backend, 1)).single.body, {
+        'expectedVersion': 1,
+        'status': 'ACTIVE',
+      });
+      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('Your coach only uses active sections.'), findsNothing);
+    });
+
+    testWidgets('a written draft can be made active in one tap', (
+      tester,
+    ) async {
+      final backend = await openSection(
+        tester,
+        'Goals & phases',
+        backend: withGoalsWritten(),
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SectionScreen),
+          matching: find.widgetWithText(TextButton, 'Make active'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(backend.sentTo(change(backend, 1)).single.body, {
@@ -296,9 +325,42 @@ void main() {
       });
       expect(find.text('ACTIVE'), findsOneWidget);
       expect(
-        find.textContaining('only uses sections that are active'),
-        findsNothing,
+        find.text('Goals & phases is active. Your coach is using it now.'),
+        findsOneWidget,
       );
+    });
+
+    testWidgets('a section can be cleared to build again, with the old text '
+        'kept in History', (tester) async {
+      final backend = await openSection(
+        tester,
+        'Goals & phases',
+        backend: withGoalsWritten(),
+      );
+      final id = backend.sections[1]['id'];
+      backend.handlers['POST /api/v1/context/sections/$id/clear'] = (_) {
+        backend.sections[1].addAll({'bodyMd': '', 'version': 2});
+        return FakeBackend.json(200, backend.sections[1]);
+      };
+
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear and start again'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('The current text stays in History'),
+        findsOne,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Clear'));
+      await tester.pumpAndSettle();
+
+      expect(
+        backend.sentTo('POST /api/v1/context/sections/$id/clear'),
+        hasLength(1),
+      );
+      expect(find.text('Cleared. The old text is in History.'), findsOneWidget);
+      expect(find.text('NOT STARTED'), findsOneWidget);
+      expect(find.text('Let your coach interview you'), findsOneWidget);
     });
 
     testWidgets('an empty section cannot be made active, and says why', (

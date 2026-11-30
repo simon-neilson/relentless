@@ -23,6 +23,7 @@ import 'coverage_checklist.dart';
 import 'interview_card.dart';
 import 'section_drafts.dart';
 import 'section_settings.dart';
+import 'section_status.dart';
 import 'targets.dart';
 
 /// One context section to read (FR-CTX-10, reading view): what it says, what
@@ -30,8 +31,10 @@ import 'targets.dart';
 /// (FR-CTX-05) and the dates it applies. A flag says when it's due for review
 /// (FR-CTX-07).
 ///
-/// From here the section can be edited, and made active, a draft again, or
-/// archived. Only active sections reach the coach.
+/// The interview is the way in (FR-CTX-03), so its card comes first; writing
+/// the section yourself is the quieter choice. From here the section can be
+/// made active in one tap, made a draft again, archived, or cleared to build
+/// again from scratch. Only active sections reach the coach.
 class SectionScreen extends ConsumerWidget {
   const SectionScreen({super.key, required this.sectionId});
 
@@ -175,11 +178,14 @@ class SectionScreen extends ConsumerWidget {
           title: Text(section?.title ?? ''),
           actions: [
             if (section != null) ...[
-              IconButton(
-                icon: const Icon(LucideIcons.pencil),
-                tooltip: l10n.coachSectionEdit,
-                onPressed: () => _edit(context),
-              ),
+              // An empty section starts with the interview; writing it
+              // yourself is the quieter link under the text.
+              if (!section.isEmpty)
+                IconButton(
+                  icon: const Icon(LucideIcons.pencil),
+                  tooltip: l10n.coachSectionEdit,
+                  onPressed: () => _edit(context),
+                ),
               IconButton(
                 icon: const Icon(LucideIcons.history),
                 tooltip: l10n.coachSectionHistory,
@@ -218,6 +224,11 @@ class SectionScreen extends ConsumerWidget {
                             setStatus(UpdateSectionRequestStatus.archived),
                         child: Text(l10n.coachSectionArchive),
                       ),
+                    if (!section.isEmpty)
+                      PopupMenuItem(
+                        value: () => clearSection(context, ref, section),
+                        child: Text(l10n.coachSectionClear),
+                      ),
                     // Default sections can be archived, not deleted.
                     if (section.custom ?? false)
                       PopupMenuItem(
@@ -241,6 +252,7 @@ class SectionScreen extends ConsumerWidget {
             AsyncData() when section != null => _reading(
               l10n,
               section,
+              onMakeActive: () => makeSectionActive(context, ref, section),
               hasDraft: hasDraft,
               coverage: coverage,
               onEdit: () => _edit(context),
@@ -265,6 +277,7 @@ class SectionScreen extends ConsumerWidget {
   List<Widget> _reading(
     AppLocalizations l10n,
     Section section, {
+    required VoidCallback onMakeActive,
     required bool hasDraft,
     required SectionCoverage? coverage,
     required VoidCallback onEdit,
@@ -276,15 +289,11 @@ class SectionScreen extends ConsumerWidget {
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     final covers = section.covers;
     final tasks = section.taskScope ?? const [];
-    final active = section.status == SectionStatus.active;
 
     return [
       Row(
         children: [
-          SectionLabel(
-            section.statusLabel(l10n),
-            color: active ? TokenColors.accentLight : TokenColors.textMuted,
-          ),
+          SectionStatusPill(section),
           if (section.sensitive ?? false) ...[
             const SizedBox(width: TokenSpace.s12),
             const Icon(
@@ -300,6 +309,27 @@ class SectionScreen extends ConsumerWidget {
           ],
         ],
       ),
+      if (section.canMakeActive) ...[
+        gap,
+        GlassCard(
+          padding: const EdgeInsets.fromLTRB(
+            TokenSpace.s18,
+            TokenSpace.s8,
+            TokenSpace.s8,
+            TokenSpace.s8,
+          ),
+          child: Row(
+            children: [
+              Expanded(child: Text(l10n.coachSectionActiveHint, style: muted)),
+              TextButton.icon(
+                icon: const Icon(LucideIcons.circleCheck),
+                label: Text(l10n.coachSectionMakeActive),
+                onPressed: onMakeActive,
+              ),
+            ],
+          ),
+        ),
+      ],
       gap,
       if (coverage?.stale ?? false) ...[
         GlassCard(
@@ -345,6 +375,12 @@ class SectionScreen extends ConsumerWidget {
         ),
         gap,
       ],
+      // The interview is the default way in, so on an empty section it comes
+      // first (FR-CTX-03).
+      if (CoachFeatures.interview && section.isEmpty) ...[
+        InterviewCard(sectionId: sectionId, empty: true),
+        gap,
+      ],
       GlassCard(
         child: section.isEmpty
             ? Column(
@@ -353,17 +389,20 @@ class SectionScreen extends ConsumerWidget {
                   Text(l10n.coachSectionEmptyTitle, style: TokenText.title),
                   const SizedBox(height: TokenSpace.s4),
                   Text(l10n.coachSectionEmptyBody, style: muted),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: onEdit,
+                      child: Text(l10n.coachSectionWriteYourself),
+                    ),
+                  ),
                 ],
               )
             : SelectionArea(child: MarkdownText(section.bodyMd!.trim())),
       ),
-      if (!section.isEmpty && !active) ...[
+      if (CoachFeatures.interview && !section.isEmpty) ...[
         gap,
-        Text(l10n.coachSectionActiveHint, style: muted),
-      ],
-      if (CoachFeatures.interview) ...[
-        gap,
-        InterviewCard(sectionId: sectionId, empty: section.isEmpty),
+        InterviewCard(sectionId: sectionId, empty: false),
       ],
       if (covers != null) ...[
         sectionGap,

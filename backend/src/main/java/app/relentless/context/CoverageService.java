@@ -148,6 +148,17 @@ public class CoverageService {
         return true;
     }
 
+    /**
+     * Forgets where every item of a section stands, and the notes, so the section can be built again
+     * from scratch. The items the user added stay. For callers already inside a transaction bound to
+     * the user.
+     */
+    public void clearBound(UUID userId, UUID sectionId) {
+        context.load(userId, sectionId);
+        states.deleteAll(states.findBySectionIdAndUserId(sectionId, userId));
+        states.flush();
+    }
+
     /** Adds a checklist item of the user's own to a section (FR-INT-01). */
     @Transactional
     public CoverageApi.SectionCoverage addItem(

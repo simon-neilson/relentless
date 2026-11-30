@@ -84,10 +84,10 @@ void main() {
       await tester.tapText('Take the tour again');
       expect(find.byType(TourScreen), findsOneWidget);
 
-      await tester.tap(find.text('Next'));
-      await tester.settle();
-      await tester.tap(find.text('Next'));
-      await tester.settle();
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('Next'));
+        await tester.settle();
+      }
       await tester.tap(find.text('Done'));
       await tester.settle();
 

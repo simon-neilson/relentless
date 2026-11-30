@@ -6,9 +6,12 @@ public enum InterviewStatus {
     ACTIVE,
     /** Put aside, to resume later (FR-INT-04). */
     PAUSED,
-    /** The draft is ready for the user to edit and approve (FR-INT-06). */
+    /**
+     * A draft waiting for the user to approve. Only interviews drafted before drafts were saved
+     * straight away (FR-INT-06) are left in it.
+     */
     REVIEW,
-    /** Approved: the section has the new text. */
+    /** Done: the section has the new text, and is active. */
     FINISHED,
     /** Thrown away, or replaced by a new interview of the same section. */
     ABANDONED;

@@ -27,6 +27,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text(title));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -34,6 +36,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('Add item'));
+    await tester.pumpAndSettle();
   }
 
   /// Scrolls the reading view until [finder] is on screen.
@@ -118,6 +122,8 @@ void main() {
       backend.handlers.remove('GET $_coverage');
       backend.handlers['GET $_coverage'] =
           FakeBackend().handlers['GET $_coverage']!;
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text("The checklist couldn't be loaded."), findsNothing);

@@ -39,9 +39,11 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>It works through one section at a time, one question at a time, aiming to cover every core
  * checklist item. Coverage updates as it goes (FR-INT-05). Skip, Not relevant, That's enough, Back
- * and Pause are always there (FR-INT-04). At the end Claude drafts the section text and proposes
- * targets; nothing reaches the section until the person approves it (FR-INT-06). One item can be
- * re-interviewed on its own (FR-INT-09).
+ * and Pause are always there (FR-INT-04). At the end Claude drafts the section text from the
+ * person's answers, and it's saved and made active straight away; the version before it stays in
+ * the history, to review, edit or restore (FR-INT-06, FR-CTX-04). The targets it implies are added
+ * as proposals to confirm (FR-CTX-06). One item can be re-interviewed on its own (FR-INT-09), and a
+ * section can be cleared to build again from scratch.
  *
  * <p>Each step reads in one short transaction, asks Claude with no transaction open, then saves in
  * a second, checking nobody else moved the interview on in between. If Claude fails, nothing is
@@ -232,25 +234,63 @@ public class InterviewService {
         }
     }
 
-    /** Drafts the section from the interview so far, for the person to edit and approve (FR-INT-06). */
+    /**
+     * Writes the section from the interview so far, and saves it and makes it active straight away,
+     * as a new version (FR-INT-06). The targets the text implies are added as proposals to confirm
+     * (FR-CTX-06). Nothing is saved when the draft comes back empty.
+     */
     public InterviewApi.InterviewView finish(UUID userId, UUID interviewId) {
-        Prepared prepared = prepare(userId, interviewId, (interview, state) -> state);
+        Prepared prepared = prepare(userId, interviewId, (interview, state) -> {
+            if (interview.getStatus() == InterviewStatus.REVIEW) {
+                throw Problems.conflict("This interview's draft is waiting for you to save it.");
+            }
+            return state;
+        });
         Draft draft = agent.draft(prepared.context(), prepared.state());
         return tx(userId, () -> {
             Interview interview = load(userId, interviewId);
             if (interview.getVersion() != prepared.version()) {
                 throw moved();
             }
-            store(interview, prepared.state().withDraft(draft), interview.isStateEncrypted());
-            interview.setStatus(InterviewStatus.REVIEW);
+            UUID sectionId = interview.getSectionId();
+            if (!draft.bodyMd().isBlank()) {
+                context.replaceBodyBound(userId, sectionId, draft.bodyMd(), true, ChangedBy.INTERVIEW);
+                targets.addProposalsBound(userId, sectionId, draft.targets(), TargetOrigin.COACH);
+            }
+            store(
+                    interview,
+                    prepared.state()
+                            .withPending(null, prepared.state().message(), false)
+                            .withDraft(draft),
+                    interview.isStateEncrypted());
+            interview.setStatus(InterviewStatus.FINISHED);
             interview = interviews.saveAndFlush(interview);
-            return view(interview, context.refBound(userId, interview.getSectionId()));
+            return view(interview, context.refBound(userId, sectionId));
         });
     }
 
     /**
+     * Empties a section so it can be built again from scratch: its text goes, as a new version (the
+     * old one stays in the history), it becomes a draft, its checklist starts again, and any open
+     * interview of it is set aside.
+     */
+    @Transactional
+    public app.relentless.context.ContextApi.Section clear(UUID userId, UUID sectionId) {
+        rowLevelSecurity.bindUser(userId);
+        app.relentless.context.ContextApi.Section cleared = context.clearBound(userId, sectionId);
+        coverage.clearBound(userId, sectionId);
+        for (Interview open : interviews.findBySectionIdAndUserIdAndStatusIn(sectionId, userId, OPEN)) {
+            open.setStatus(InterviewStatus.ABANDONED);
+            interviews.save(open);
+        }
+        interviews.flush();
+        return cleared;
+    }
+
+    /**
      * Saves the person's edited draft as the section's text, as a new version, and adds the targets
-     * they kept as proposals (FR-INT-06, FR-CTX-06).
+     * they kept as proposals (FR-CTX-06). Only for an interview drafted before drafts were saved
+     * straight away, which still waits in review.
      */
     @Transactional
     public InterviewApi.InterviewView approve(UUID userId, UUID interviewId, InterviewApi.ApproveRequest request) {
@@ -553,7 +593,9 @@ public class InterviewService {
                 interview.getFocusItemKey(),
                 state.message() == null ? "" : state.message(),
                 question,
-                state.readyToDraft() && interview.getStatus() != InterviewStatus.REVIEW,
+                state.readyToDraft()
+                        && (interview.getStatus() == InterviewStatus.ACTIVE
+                                || interview.getStatus() == InterviewStatus.PAUSED),
                 !state.turns().isEmpty() && interview.getStatus().isOpen(),
                 state.turns().stream()
                         .map(t -> new InterviewApi.TurnView(

@@ -146,9 +146,11 @@ class _VersionCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     final changedAt = version.changedAt;
-    final by = version.changedBy == SectionVersionChangedBy.coachApproved
-        ? l10n.coachHistoryByCoach
-        : l10n.coachHistoryByYou;
+    final by = switch (version.changedBy) {
+      SectionVersionChangedBy.coachApproved => l10n.coachHistoryByCoach,
+      SectionVersionChangedBy.interview => l10n.coachHistoryByInterview,
+      _ => l10n.coachHistoryByYou,
+    };
 
     return GlassCard(
       child: Column(

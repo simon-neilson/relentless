@@ -118,6 +118,13 @@ void main() {
         ),
         findsOneWidget,
       );
+      // The interview comes first on an empty section, so the rest is
+      // further down.
+      await tester.scrollUntilVisible(
+        find.text('Always'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       for (final task in [
         'Daily briefing',
         'Weekly review',

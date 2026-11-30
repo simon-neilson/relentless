@@ -284,11 +284,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app does the maths, not the AI. Trend weight, energy balance and your daily burn come from tested formulas. Tap any number to see how it was worked out.';
 
   @override
-  String get tourCoachTitle => 'A coach built around you';
+  String get tourCoachTitle => 'Your coach interviews you';
 
   @override
   String get tourCoachBody =>
-      'Tell it your goals, your health, your training rules and how blunt you like it. You get a morning briefing, session reviews and a weekly review, on your terms.';
+      'Relentless asks a few quick questions about your goals, health, training and how you like to be coached, then writes it up for your coach. Skip anything you like.';
+
+  @override
+  String get tourCoachSampleQuestion => 'How many days a week do you train?';
+
+  @override
+  String get tourCoachSampleItem => 'Training';
 
   @override
   String get tourPrivacyTitle => 'Your data stays yours';
@@ -776,7 +782,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachSectionEmptyBody =>
-      'Tap the pencil to write this section, or let your coach interview you and draft it.';
+      'Let your coach interview you and write it, or write it yourself.';
+
+  @override
+  String get coachSectionWriteYourself => 'Write it yourself';
 
   @override
   String get coachSectionCoversHeading => 'What goes here';
@@ -857,8 +866,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachSectionArchive => 'Archive';
 
   @override
-  String get coachSectionActiveHint =>
-      'Your coach only uses sections that are active. Make this one active from the menu when it\'s ready.';
+  String get coachSectionActiveHint => 'Your coach only uses active sections.';
+
+  @override
+  String coachSectionMadeActive(String title) {
+    return '$title is active. Your coach is using it now.';
+  }
 
   @override
   String get coachSectionEncrypted => 'Stored encrypted';
@@ -939,6 +952,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachHistoryByCoach => 'Your coach, approved by you';
 
   @override
+  String get coachHistoryByInterview => 'From your interview';
+
+  @override
   String get coachHistoryRestore => 'Restore';
 
   @override
@@ -996,6 +1012,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachSectionDeleteConfirm => 'Delete';
+
+  @override
+  String get coachSectionClear => 'Clear and start again';
+
+  @override
+  String coachSectionClearBody(String title) {
+    return 'This empties “$title” and makes it a draft, ready for a fresh interview, and its checklist starts again. The current text stays in History, so you can bring it back.';
+  }
+
+  @override
+  String get coachSectionClearConfirm => 'Clear';
+
+  @override
+  String get coachSectionCleared => 'Cleared. The old text is in History.';
 
   @override
   String get coachSectionChangeTasks => 'Change tasks';
@@ -2037,11 +2067,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interviewResume => 'Carry on with the interview';
 
   @override
-  String get interviewCardTitle => 'Build this with your coach';
+  String get interviewCardTitle => 'Let your coach interview you';
 
   @override
   String get interviewCardBody =>
-      'A few quick questions, one at a time. Your coach drafts the section from your answers, and nothing changes until you approve it.';
+      'A few quick questions, one at a time, and skip anything you like. Your coach writes the section from your answers and saves it, and you can change it any time.';
+
+  @override
+  String get interviewCardBodyMore =>
+      'Answer a few more questions to fill the gaps, or to bring it up to date.';
 
   @override
   String get interviewAboutItem => 'Interview me about this';
@@ -2067,7 +2101,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interviewNext => 'Next';
 
   @override
-  String get interviewSkip => 'Skip';
+  String get interviewSkip => 'Skip this question';
 
   @override
   String get interviewNotRelevant => 'Not relevant';
@@ -2085,13 +2119,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interviewPaused => 'Paused. Pick it up any time from Your coach.';
 
   @override
-  String get interviewDraftNow => 'Draft the section now';
+  String get interviewDraftNow => 'Finish and save now';
 
   @override
   String get interviewDiscard => 'Throw this interview away';
 
   @override
   String get interviewFollowUp => 'Follow-up';
+
+  @override
+  String get interviewOptional => 'Optional';
 
   @override
   String interviewWhy(String why) {
@@ -2133,13 +2170,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interviewDoneBody =>
-      'Your coach has what it needs. Next it drafts the section for you to check.';
+      'Your coach has what it needs, but saving the section didn\'t work. Try again.';
 
   @override
-  String get interviewDraftIt => 'Draft my section';
+  String get interviewDraftIt => 'Save to my coach';
 
   @override
-  String get interviewDrafting => 'Drafting your section';
+  String get interviewDrafting => 'Writing up your section and saving it';
 
   @override
   String get interviewReviewTitle => 'Check your draft';
@@ -2171,6 +2208,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String interviewSaved(String section) {
     return 'Saved to $section';
   }
+
+  @override
+  String interviewSavedTitle(String section) {
+    return 'Saved to $section';
+  }
+
+  @override
+  String get interviewSavedBody =>
+      'It\'s active, so your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.';
+
+  @override
+  String get interviewStillOpen => 'Still open';
+
+  @override
+  String get interviewStillOpenBody =>
+      'Your coach stopped before covering these. Keep going to answer them now, or come back to them later.';
+
+  @override
+  String get interviewKeepGoing => 'Keep going';
+
+  @override
+  String get interviewDoneForNow => 'Done for now';
+
+  @override
+  String get interviewDone => 'Done';
 
   @override
   String interviewAnswered(int count) {
@@ -2307,13 +2369,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetEdit => 'Edit';
 
   @override
-  String get targetName => 'Name';
+  String get targetName => 'What do you want to change?';
 
   @override
-  String get targetMetric => 'What\'s measured';
-
-  @override
-  String get targetComparator => 'Rule';
+  String get targetComparator => 'Aim';
 
   @override
   String get targetAtLeast => 'At least';
@@ -2328,7 +2387,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetBetween => 'Between';
 
   @override
-  String get targetValue => 'Value';
+  String get targetValue => 'Target';
 
   @override
   String get targetValueHigh => 'Up to';
@@ -2346,13 +2405,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetWeekly => 'Every week';
 
   @override
-  String get targetByDate => 'By a date';
+  String get targetByDate => 'By when';
 
   @override
   String get targetOngoing => 'Ongoing';
 
   @override
-  String get targetDueDate => 'Due date';
+  String get targetDueDate => 'By when';
 
   @override
   String get targetSave => 'Save';
