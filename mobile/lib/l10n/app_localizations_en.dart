@@ -3765,6 +3765,52 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get backfillHistoryLoad => 'Backfill history';
+
+  @override
+  String get backfillHistoryLoadBody =>
+      'Fill every gap in your history from your weight. Shows a dry run first.';
+
+  @override
+  String get backfillHistoryTitle => 'Backfill history';
+
+  @override
+  String get backfillHistoryDryRun =>
+      'A dry run: nothing is saved until you tap Save.';
+
+  @override
+  String get backfillHistoryNone =>
+      'There are no gaps in your history that weigh-ins bound.';
+
+  @override
+  String get backfillHistoryGaps => 'Gaps';
+
+  @override
+  String get backfillHistoryDays => 'Days';
+
+  @override
+  String backfillHistoryGapLine(int count, String kcal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days · $kcal kcal',
+      one: '1 day · $kcal kcal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backfillHistorySaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Backfilled $count days',
+      one: 'Backfilled 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get gapsPrefill => 'Roughly: ';
 
   @override
@@ -3774,6 +3820,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String gapsRunPrefill(String from, String to) {
     return 'From $from to $to, ';
   }
+
+  @override
+  String get importCarbsExcludeSugar => 'Carbs leave sugar out';
+
+  @override
+  String get importCarbsExcludeSugarBody =>
+      'Sugar is added to carbs, which in the app include it.';
 
   @override
   String get importsTitle => 'Import a file';

@@ -293,7 +293,7 @@ void main() {
         matching: find.byType(Scrollable),
       );
       await tester.scrollUntilVisible(
-        find.text('Load training history'),
+        find.text('Backfill history'),
         200,
         scrollable: list.first,
       );
@@ -302,7 +302,7 @@ void main() {
       final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
       final row = tester.getRect(
         find.ancestor(
-          of: find.text('Load training history'),
+          of: find.text('Backfill history'),
           matching: find.byType(ListTile),
         ),
       );
@@ -619,6 +619,125 @@ void main() {
 
       expect(find.byType(DataPrivacyScreen), findsOneWidget);
       expect(backend.sentTo('DELETE /api/v1/me'), isEmpty);
+    });
+  });
+
+  group('Backfill history (FR-BACK-09)', () {
+    Map<String, Object?> day(String date) => {
+      'date': date,
+      'loggedKcal': 0,
+      'activeKcal': 0,
+      'activityBasis': 'NONE',
+      'burn': 2000,
+      'targetKcal': 1800,
+      'food': {
+        'kcal': 1800,
+        'proteinG': 120,
+        'carbsG': 180,
+        'fatG': 60,
+        'sugarG': 40,
+        'fibreG': null,
+        'alcoholStd': null,
+      },
+      'activity': null,
+      'working': [
+        'Weight fell 0.03 kg a day across 2 weigh-ins (1 Aug to 30 Aug): a '
+            'deficit of 200 kcal a day at 7,700 kcal per kg.',
+        'A 2-day gap uses 14% weight change and 86% your recent average.',
+      ],
+      'activityWorking': <String>[],
+    };
+
+    FakeBackend withHistory() {
+      final backend = FakeBackend();
+      backend.handlers['GET /api/v1/estimates/history'] = (_) =>
+          FakeBackend.json(200, {
+            'gaps': [
+              {
+                'from': '2025-12-20',
+                'to': '2025-12-21',
+                'weighIns': 4,
+                'weighInsFrom': '2025-12-17',
+                'weighInsTo': '2025-12-24',
+                'kgPerDay': -0.03,
+                'weightBalance': -231,
+                'recentBalance': -200,
+                'trustPercent': 14,
+                'balance': -200,
+                'capped': false,
+                'bmr': 2000,
+                'macroDays': 28,
+                'estimatedKcal': 3600,
+                'days': [day('2025-12-20'), day('2025-12-21')],
+              },
+            ],
+            'days': 2,
+            'estimatedKcal': 3600,
+          });
+      backend.handlers['POST /api/v1/estimates/history'] = (_) =>
+          FakeBackend.json(201, {
+            'changesetId': 'c0000000-0000-4000-8000-000000000077',
+            'entries': [
+              for (final date in ['2025-12-20', '2025-12-21'])
+                {
+                  'id':
+                      'e0000000-0000-4000-8000-0000000000${date.substring(8)}',
+                  'kind': 'FOOD',
+                  'occurredOn': date,
+                  'description': 'Backfilled estimate',
+                  'source': 'ESTIMATE',
+                  'provenance': 'RECONSTRUCTED',
+                  'assumptions': <String>[],
+                  'deleted': false,
+                  'excluded': false,
+                  'createdAt': '2026-11-30T11:00:00Z',
+                  'food': {'kcal': 1800},
+                },
+            ],
+            'undoSeconds': 10,
+          });
+      return backend;
+    }
+
+    testWidgets('shows the dry run, then saves it all with Undo', (
+      tester,
+    ) async {
+      final backend = await openDataPrivacy(
+        tester,
+        backend: withHistory(),
+        overrides: [testingToolsProvider.overrideWithValue(true)],
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('Backfill history'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(DataPrivacyScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(find.text('Backfill history'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Backfill history'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('A dry run: nothing is saved until you tap Save.'),
+        findsOneWidget,
+      );
+      expect(find.text('20 Dec 2025 to 21 Dec 2025'), findsOneWidget);
+      expect(find.text('2 days · 3,600 kcal'), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/estimates/history'), isEmpty);
+
+      await tester.tap(find.text('Save 2 days'));
+      await tester.pumpAndSettle();
+
+      final saved = backend.sentTo('POST /api/v1/estimates/history').single;
+      expect(saved.options.headers['Idempotency-Key'], isNotNull);
+      expect(find.text('Backfilled 2 days'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
     });
   });
 }

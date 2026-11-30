@@ -900,6 +900,25 @@
         },
         "type": "object"
       },
+      "BackfillHistoryResponse": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "estimatedKcal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/BackfillGap"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "BackfillRequest": {
         "properties": {
           "from": {
@@ -6003,6 +6022,12 @@
             ],
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "carbsExcludeSugar": {
+            "type": [
+              "boolean",
               "null"
             ]
           },
@@ -14878,6 +14903,59 @@
           }
         },
         "summary": "Gaps in logging that weigh-ins bound, with the estimate for each day",
+        "tags": [
+          "Estimates"
+        ]
+      }
+    },
+    "/api/v1/estimates/history": {
+      "get": {
+        "description": "A dry run: nothing is saved. Oldest first. Ignores when the app was first used (FR-BACK-09).",
+        "operationId": "getBackfillHistory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillHistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every gap in the whole history, with the estimate for each day",
+        "tags": [
+          "Estimates"
+        ]
+      },
+      "post": {
+        "description": "Worked out again and saved as one change that can be undone. With no gaps left, a 409.",
+        "operationId": "saveBackfillHistory",
+        "parameters": [
+          {
+            "description": "A retry with the same key returns the first result",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save every gap in the history as entries",
         "tags": [
           "Estimates"
         ]

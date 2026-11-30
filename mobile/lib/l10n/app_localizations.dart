@@ -6323,6 +6323,60 @@ abstract class AppLocalizations {
   /// **'Backfilled {range}'**
   String backfillSaved(String range);
 
+  /// Testing tools row that opens the whole-history backfill dry run (FR-BACK-09).
+  ///
+  /// In en, this message translates to:
+  /// **'Backfill history'**
+  String get backfillHistoryLoad;
+
+  /// No description provided for @backfillHistoryLoadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill every gap in your history from your weight. Shows a dry run first.'**
+  String get backfillHistoryLoadBody;
+
+  /// No description provided for @backfillHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backfill history'**
+  String get backfillHistoryTitle;
+
+  /// No description provided for @backfillHistoryDryRun.
+  ///
+  /// In en, this message translates to:
+  /// **'A dry run: nothing is saved until you tap Save.'**
+  String get backfillHistoryDryRun;
+
+  /// No description provided for @backfillHistoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no gaps in your history that weigh-ins bound.'**
+  String get backfillHistoryNone;
+
+  /// No description provided for @backfillHistoryGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaps'**
+  String get backfillHistoryGaps;
+
+  /// No description provided for @backfillHistoryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get backfillHistoryDays;
+
+  /// No description provided for @backfillHistoryGapLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day · {kcal} kcal} other{{count} days · {kcal} kcal}}'**
+  String backfillHistoryGapLine(int count, String kcal);
+
+  /// No description provided for @backfillHistorySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Backfilled 1 day} other{Backfilled {count} days}}'**
+  String backfillHistorySaved(int count);
+
   /// No description provided for @gapsPrefill.
   ///
   /// In en, this message translates to:
@@ -6340,6 +6394,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From {from} to {to}, '**
   String gapsRunPrefill(String from, String to);
+
+  /// No description provided for @importCarbsExcludeSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs leave sugar out'**
+  String get importCarbsExcludeSugar;
+
+  /// No description provided for @importCarbsExcludeSugarBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar is added to carbs, which in the app include it.'**
+  String get importCarbsExcludeSugarBody;
 
   /// No description provided for @importsTitle.
   ///

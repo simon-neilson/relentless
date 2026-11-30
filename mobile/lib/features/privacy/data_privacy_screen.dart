@@ -29,6 +29,9 @@ import '../coach/context_sections.dart';
 import '../coach/coverage.dart';
 import '../consent/consents_complete.dart';
 import '../profile/profile_setup.dart';
+import '../log/day_data.dart';
+import '../log/undo.dart';
+import 'backfill_history.dart';
 import 'profile_data_set.dart';
 import 'share_file.dart';
 import 'training_history_import.dart';
@@ -234,6 +237,25 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
       );
     }
     if (mounted) setState(() => _loadingDataSet = false);
+  }
+
+  /// Backfill history (FR-BACK-09): the dry run, then saved as one change
+  /// with Undo.
+  Future<void> _backfillHistory() async {
+    final l10n = AppLocalizations.of(context);
+    final result = await showBackfillHistory(context);
+    if (result == null || !mounted) return;
+    ref.read(entriesChangedProvider.notifier).changed();
+    final days = {
+      for (final entry in result.entries ?? const <Entry>[]) entry.occurredOn,
+    }.length;
+    showUndoToast(
+      context,
+      ref,
+      message: l10n.backfillHistorySaved(days),
+      changesetId: result.changesetId,
+      seconds: result.undoSeconds ?? 10,
+    );
   }
 
   /// Loads past training from a file (FR-TRN-26): a dry run first, to say
@@ -530,6 +552,13 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                       subtitle: Text(l10n.trainingHistoryLoadBody),
                       trailing: _busy(_loadingHistory),
                       onTap: _loadingHistory ? null : _loadTrainingHistory,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(LucideIcons.scale),
+                      title: Text(l10n.backfillHistoryLoad),
+                      subtitle: Text(l10n.backfillHistoryLoadBody),
+                      onTap: _backfillHistory,
                     ),
                   ],
                 ),
