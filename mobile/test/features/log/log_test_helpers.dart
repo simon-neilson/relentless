@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/log/photos.dart';
+import 'package:relentless/features/log/processed_card.dart';
 import 'package:relentless/features/log/speech.dart';
 
 import '../../helpers/app_harness.dart';
@@ -69,6 +70,16 @@ extension LogTester on WidgetTester {
     await enterText(find.byType(TextField).last, text);
     await pump();
     await tap(find.byTooltip('Send').last);
+    await settle();
+  }
+
+  /// Taps the processed message that says [text], to open or fold it.
+  Future<void> openProcessed(String text) async {
+    await tap(
+      find
+          .descendant(of: find.byType(ProcessedCard), matching: find.text(text))
+          .last,
+    );
     await settle();
   }
 }

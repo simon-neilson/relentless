@@ -2515,6 +2515,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logDeleteEntry => 'Delete entry';
 
   @override
+  String logMacroProtein(String grams) {
+    return 'P $grams g';
+  }
+
+  @override
+  String logMacroCarbs(String grams) {
+    return 'C $grams g';
+  }
+
+  @override
+  String logMacroFat(String grams) {
+    return 'F $grams g';
+  }
+
+  @override
+  String get logProcessedShowHint => 'Shows the details';
+
+  @override
+  String get logProcessedHideHint => 'Hides the details';
+
+  @override
+  String get logEditAction => 'Edit';
+
+  @override
+  String get logDeleteAction => 'Delete';
+
+  @override
+  String get logPickEntryToEdit => 'Which one?';
+
+  @override
+  String logDeleteProcessedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count entries?',
+      one: 'Delete this entry?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String logEntriesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries deleted',
+      one: 'Entry deleted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String logDraftToReview(String title) {
+    return '$title: to review';
+  }
+
+  @override
   String get logSkip => 'Skip';
 
   @override

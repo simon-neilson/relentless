@@ -650,7 +650,7 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
   - units: kg and lb, km and miles
   - times: "this arvo", "last night"
 - **FR-NLI-06** (Must) Confirm and correct.
-  - Claude says in one line what it understood and did, with undo, e.g. "Logged 2 flat whites at 9:10 am".
+  - Claude says in one line what it understood and did, with undo, e.g. "Logged 2 flat whites at 9:10 am". In the Log chat this is the toast after a save, and the person's message is marked as processed with what was saved (§7.4 Log).
   - When it isn't confident, or a reference is ambiguous, it asks a quick question with tap answers rather than guessing.
   - Destructive or wide-reaching actions (reverts, bulk deletes, context changes, settings) show a preview and need a tap to confirm.
 - **FR-NLI-07** (Must) Voice.
@@ -1015,8 +1015,12 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - day switcher
 - **Log:** a chat with the coach.
   - The composer has camera, gallery, favourites chips and a date chip for back-dating.
-  - Confirmations appear as editable cards.
-  - A draft review screen handles back-fills and imports.
+  - Each message that logs something is shown processed: the person's own words (or photo) in their bubble, marked with a tick and a summary of what was saved (energy and macros for food, the amount for anything else). There is no separate confirmation card, and the coach's explanation of what it did isn't a separate chat message.
+  - Tapping a processed message opens it: the coach's explanation, any question answered on the way, each entry with its amount, provenance and time, and Edit, Delete and Undo. Tapping it again folds it away. Edit opens an entry (choosing one first when there are several). Delete removes everything the message saved, with Undo on the toast.
+  - The coach still writes in the chat when it needs something, such as a question, and its words stay visible until the question is answered. Errors and hand-offs stay visible too.
+  - A message reads the same when the chat is reopened from history, and shows its entries as they are now: edited, deleted or undone since.
+  - Anything logged with a tap, such as a favourite chip, shows as its own editable card.
+  - A draft review screen handles back-fills and imports. A message that led to a draft shows the draft's state and opens its review.
 - **Train:**
   - the next session, with its volume to beat
   - the live session:

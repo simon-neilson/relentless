@@ -3,8 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import 'conversation.dart';
+import 'day_data.dart';
 import 'log_date.dart';
 import 'log_features.dart';
 
@@ -19,10 +21,13 @@ sealed class ChatItem {
 /// What the person typed, said or answered. [failed] is why it didn't reach
 /// the coach, if it didn't.
 final class PersonSaid extends ChatItem {
-  const PersonSaid(super.key, this.text, {this.failed});
+  const PersonSaid(super.key, this.text, {this.failed, this.answer = false});
 
   final String text;
   final Object? failed;
+
+  /// An answer to the coach's question, in words, rather than a new message.
+  final bool answer;
 }
 
 final class CoachSaid extends ChatItem {
@@ -32,14 +37,28 @@ final class CoachSaid extends ChatItem {
 }
 
 /// Something saved, shown as a confirmation card with Undo (FR-NLI-06).
+/// One the coach saved for a message is folded into that message's
+/// [ProcessedEntry]; one logged with a tap ([byTap]) stands on its own.
 final class AppliedCard extends ChatItem {
-  const AppliedCard(super.key, this.applied, {this.undone = false});
+  const AppliedCard(
+    super.key,
+    this.applied, {
+    this.undone = false,
+    this.byTap = false,
+  });
 
   final CoachApplied applied;
   final bool undone;
 
-  AppliedCard copyWith({CoachApplied? applied, bool? undone}) =>
-      AppliedCard(key, applied ?? this.applied, undone: undone ?? this.undone);
+  /// Logged without the coach, such as a favourite (FR-FOOD-09).
+  final bool byTap;
+
+  AppliedCard copyWith({CoachApplied? applied, bool? undone}) => AppliedCard(
+    key,
+    applied ?? this.applied,
+    undone: undone ?? this.undone,
+    byTap: byTap,
+  );
 }
 
 /// A question or a confirmation. Only the [open] one can be answered.
@@ -66,6 +85,136 @@ final class DraftProposed extends ChatItem {
 
   final String draftId;
   final String summary;
+}
+
+/// What the person said, processed: their words, marked up with what was
+/// saved from them, and the coach's explanation folded inside (§7.4 Log).
+/// Built for showing by [foldProcessed]; the chat's own items stay as they
+/// are, so a streamed reply or an undo still finds its item.
+final class ProcessedEntry extends ChatItem {
+  ProcessedEntry(
+    this.said, {
+    required this.outcomes,
+    required this.notes,
+    this.answered = const [],
+  }) : super(said.key);
+
+  /// A [PersonSaid] or a [PhotosSent].
+  final ChatItem said;
+
+  /// What was saved or drafted from it: [AppliedCard]s and [DraftProposed]s.
+  final List<ChatItem> outcomes;
+
+  /// The coach's explanation, in its own words.
+  final List<String> notes;
+
+  /// The coach's questions on the way, with the person's answers.
+  final List<({String question, String answer})> answered;
+
+  /// The words the person sent, if any.
+  String? get text => switch (said) {
+    PersonSaid(:final text) => text,
+    PhotosSent(:final text) => text,
+    _ => null,
+  };
+
+  /// The entries saved from it, as they are now: each once, as last saved,
+  /// so an entry logged then changed in the same turn counts once.
+  List<Entry> get entries => {
+    for (final outcome in outcomes)
+      if (outcome case AppliedCard(:final applied, undone: false))
+        for (final (index, entry) in applied.entries.indexed)
+          entry.id ?? '${outcome.key}-$index': entry,
+  }.values.toList();
+
+  /// Every change saved from it was undone.
+  bool get undone =>
+      outcomes.every((outcome) => outcome is AppliedCard && outcome.undone);
+
+  /// The changes saved from it that can still be undone.
+  List<String> get changesets => [
+    for (final outcome in outcomes)
+      if (outcome case AppliedCard(:final applied, undone: false)
+          when applied.changesetId != null)
+        applied.changesetId!,
+  ];
+}
+
+/// The coach's applied kinds that save entries from what the person said.
+const _foldedKinds = {'entries_logged', 'entries_changed'};
+
+/// The chat as it's shown (§7.4 Log): each message that saved or drafted
+/// something becomes one [ProcessedEntry], holding that message, what was
+/// saved, the coach's reply, and any question answered on the way, so the
+/// chat isn't the same thing three times. Errors, notices and anything
+/// logged with a tap stay as they are. While a question is still open, the
+/// coach's words stay in the chat with it, since they're part of the
+/// question.
+List<ChatItem> foldProcessed(List<ChatItem> items) {
+  bool starts(ChatItem item) =>
+      (item is PersonSaid && !item.answer) || item is PhotosSent;
+  bool folds(ChatItem item) => switch (item) {
+    AppliedCard(:final applied, byTap: false) => _foldedKinds.contains(
+      applied.kind,
+    ),
+    DraftProposed() => true,
+    _ => false,
+  };
+  final shown = <ChatItem>[];
+  var index = 0;
+  while (index < items.length) {
+    final said = items[index++];
+    if (!starts(said)) {
+      shown.add(said);
+      continue;
+    }
+    // What came of it: everything up to the next message.
+    final reply = <ChatItem>[];
+    while (index < items.length && !starts(items[index])) {
+      reply.add(items[index++]);
+    }
+    final outcomes = reply.where(folds).toList();
+    if (outcomes.isEmpty) {
+      shown
+        ..add(said)
+        ..addAll(reply);
+      continue;
+    }
+    final asking = reply.any((item) => item is QuestionAsked && item.open);
+    // Answered questions fold in, each with the answer that followed it.
+    final answered = <({String question, String answer})>[];
+    final inside = <ChatItem>{...outcomes};
+    if (!asking) {
+      for (final (at, item) in reply.indexed) {
+        if (item is! QuestionAsked) continue;
+        final answer = reply
+            .skip(at + 1)
+            .whereType<PersonSaid>()
+            .where((said) => said.answer && said.failed == null)
+            .firstOrNull;
+        if (answer == null) continue;
+        answered.add((question: item.question.prompt, answer: answer.text));
+        inside.addAll([item, answer]);
+      }
+      inside.addAll(reply.whereType<CoachSaid>());
+    }
+    shown
+      ..add(
+        ProcessedEntry(
+          said,
+          outcomes: outcomes,
+          answered: answered,
+          notes: [
+            for (final item in reply)
+              if (item case CoachSaid(:final text)
+                  when text.isNotEmpty && inside.contains(item))
+                text,
+          ],
+        ),
+      )
+      ..addAll(reply.where((item) => !inside.contains(item)));
+  }
+  return shown;
 }
 
 enum NoticeKind { handoff, error, backfill }
@@ -186,6 +335,8 @@ class LogChatController extends Notifier<LogChatState> {
   @override
   LogChatState build() {
     ref.onDispose(_signals.close);
+    // An edit, delete or undo anywhere shows on the chat's cards too.
+    ref.listen(entriesChangedProvider, (_, _) => _refreshEntries());
     Future.microtask(open);
     return const LogChatState();
   }
@@ -218,7 +369,9 @@ class LogChatController extends Notifier<LogChatState> {
       );
     } on Object catch (error) {
       state = LogChatState(loading: false, loadError: error);
+      return;
     }
+    await _refreshEntries();
   }
 
   /// Sends a message, with what's on screen (FR-NLI-04): by default the Log
@@ -348,7 +501,7 @@ class LogChatController extends Notifier<LogChatState> {
     final id = state.side?.id ?? state.conversationId;
     if (id == null || !asked.open || state.sending) return;
     _replace(asked, QuestionAsked(asked.key, asked.question, open: false));
-    final said = PersonSaid(_nextKey++, shown);
+    final said = PersonSaid(_nextKey++, shown, answer: true);
     state = state.copyWith(items: [...state.items, said], sending: true);
     try {
       await _run(
@@ -369,7 +522,7 @@ class LogChatController extends Notifier<LogChatState> {
       );
     } on Object catch (error) {
       // Put the question back, so it can be answered again.
-      _replace(said, PersonSaid(said.key, shown, failed: error));
+      _replace(said, PersonSaid(said.key, shown, failed: error, answer: true));
       _replace(asked, QuestionAsked(asked.key, asked.question));
     } finally {
       state = state.copyWith(sending: false);
@@ -385,7 +538,7 @@ class LogChatController extends Notifier<LogChatState> {
       changesetId: result.changesetId,
       entries: result.entries ?? const [],
     );
-    _add([AppliedCard(_nextKey++, applied)]);
+    _add([AppliedCard(_nextKey++, applied, byTap: true)]);
     _signals.add(Saved(applied, undoSeconds: result.undoSeconds));
   }
 
@@ -411,20 +564,63 @@ class LogChatController extends Notifier<LogChatState> {
     ),
   );
 
-  /// An entry on a card was deleted.
-  void entryDeleted(String entryId) => _updateCards(
-    (card) => card.copyWith(
-      applied: CoachApplied(
-        kind: card.applied.kind,
-        summary: card.applied.summary,
-        changesetId: card.applied.changesetId,
-        entries: [
-          for (final entry in card.applied.entries)
-            if (entry.id != entryId) entry,
-        ],
-      ),
-    ),
-  );
+  /// An entry on a card was deleted: the card keeps it, marked deleted.
+  void entryDeleted(String entryId) => _withEntries({
+    for (final card in state.items.whereType<AppliedCard>())
+      for (final entry in card.applied.entries)
+        if (entry.id == entryId)
+          entryId: Entry.fromJson({...entry.toJson(), 'deleted': true}),
+  });
+
+  /// The cards' entries as they are now, from [fresh] by id.
+  void _withEntries(Map<String, Entry> fresh) {
+    if (fresh.isEmpty) return;
+    _updateCards(
+      (card) => card.applied.entries.any((entry) => fresh.containsKey(entry.id))
+          ? card.copyWith(
+              applied: CoachApplied(
+                kind: card.applied.kind,
+                summary: card.applied.summary,
+                changesetId: card.applied.changesetId,
+                draftId: card.applied.draftId,
+                entries: [
+                  for (final entry in card.applied.entries)
+                    fresh[entry.id] ?? entry,
+                ],
+              ),
+            )
+          : card,
+    );
+  }
+
+  /// Fetches the cards' entries again, so a card shows what's saved now:
+  /// edited elsewhere, deleted or undone since the coach saved it, even in
+  /// the history from an earlier session. Best effort; a card keeps what it
+  /// has if this fails.
+  Future<void> _refreshEntries() async {
+    final dates = {
+      for (final card in state.items.whereType<AppliedCard>())
+        for (final entry in card.applied.entries) ?entry.occurredOn,
+    }.toList()..sort();
+    if (dates.isEmpty) return;
+    final from = DateTime.tryParse(dates.first);
+    final to = DateTime.tryParse(dates.last);
+    // The API reads a year at most.
+    if (from == null || to == null || to.difference(from).inDays > 366) return;
+    try {
+      final response = await ref
+          .read(apiProvider)
+          .entries
+          .getEntries(from: dates.first, to: dates.last, includeDeleted: true);
+      if (!ref.mounted) return;
+      _withEntries({
+        for (final entry in response.entries ?? const <Entry>[])
+          ?entry.id: entry,
+      });
+    } on Object {
+      // The cards keep what they have.
+    }
+  }
 
   /// The chat items for some events. [live] events also show a toast or open
   /// a screen; ones from the history don't.

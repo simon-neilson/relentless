@@ -30,8 +30,9 @@ void main() {
         tester,
         prepare: (log) => log.streamPause = const Duration(milliseconds: 50),
       );
+      // A reply that saves nothing stays in the chat (one that saves
+      // something folds into the message; see the next test).
       log.onMessage = (text, _) => [
-        log.logged([log.food('Flat white', kcal: 120)]),
         FakeLogBackend.text('Logged a flat white at 10 am.'),
       ];
 
@@ -74,6 +75,10 @@ void main() {
 
       await tester.say('usual porridge');
 
+      expect(find.text('Let me check your library.'), findsNothing);
+      // The reply is folded into the processed message.
+      expect(find.text('350 kcal'), findsOneWidget);
+      await tester.openProcessed('usual porridge');
       expect(find.text('Let me check your library.'), findsNothing);
       expect(find.text('Logged your usual porridge.'), findsOneWidget);
     });

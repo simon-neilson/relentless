@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
@@ -11,6 +13,7 @@ import 'draft_review_sheet.dart';
 import 'entry_sheet.dart';
 import 'log_chat.dart';
 import 'log_settings.dart';
+import 'processed_card.dart';
 import 'question_card.dart';
 import 'undo.dart';
 
@@ -55,6 +58,10 @@ class ChatItemTile extends ConsumerWidget {
         onRetry: () => chat.retry(item),
       ),
       CoachSaid(:final text) => CoachBubble(text: text),
+      ProcessedEntry() => _ProcessedTile(
+        item: item,
+        onEdit: (entry) => _edit(context, ref, entry),
+      ),
       AppliedCard(:final applied, :final undone) => AppliedCardView(
         applied: applied,
         undone: undone,
@@ -104,5 +111,165 @@ class ChatItemTile extends ConsumerWidget {
         color: TokenColors.statusError,
       ),
     };
+  }
+}
+
+/// A processed message (§7.4 Log): its entries, drafts and the coach's
+/// explanation in one card, with Edit, Delete and Undo.
+class _ProcessedTile extends ConsumerWidget {
+  const _ProcessedTile({required this.item, required this.onEdit});
+
+  final ProcessedEntry item;
+  final ValueChanged<Entry> onEdit;
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    List<Entry> entries,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.logDeleteProcessedTitle(entries.length)),
+        content: Text(
+          [for (final entry in entries) entry.description ?? ''].join('\n'),
+          style: TokenText.bodyS,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.logDeleteAction),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+    final api = ref.read(apiProvider).entries;
+    final chat = ref.read(logChatProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final changesets = <String>[];
+    int? seconds;
+    Object? failed;
+    for (final entry in entries) {
+      try {
+        final result = await api.deleteEntriesById(id: entry.id!);
+        if (result.changesetId case final id?) changesets.add(id);
+        seconds ??= result.undoSeconds;
+        chat.entryDeleted(entry.id!);
+      } on Object catch (error) {
+        failed = error;
+        break;
+      }
+    }
+    if (changesets.isNotEmpty) {
+      ref.read(entriesChangedProvider.notifier).changed();
+    }
+    if (!context.mounted) return;
+    if (failed != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(failed).message(l10n))),
+      );
+      return;
+    }
+    showUndoToast(
+      context,
+      ref,
+      message: l10n.logEntriesDeleted(entries.length),
+      changesetId: changesets.lastOrNull,
+      changesetIds: changesets,
+      seconds:
+          seconds ??
+          (ref.read(logSettingsProvider).value ?? const LogSettings())
+              .undoSeconds,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final drafts = [
+      for (final outcome in item.outcomes)
+        if (outcome is DraftProposed) outcome,
+    ];
+    final draftViews = {
+      for (final draft in drafts)
+        draft.draftId: ref.watch(draftProvider(draft.draftId)).value,
+    };
+    final entries = [
+      ...item.entries,
+      for (final draft in drafts)
+        ...?ref.watch(draftEntriesProvider(draft.draftId)).value,
+    ];
+    final live = [
+      for (final entry in entries)
+        if (entry.deleted != true) entry,
+    ];
+    final openDrafts = [
+      for (final draft in drafts)
+        if (draftViews[draft.draftId]?.status case null || DraftViewStatus.open)
+          draft,
+    ];
+    final discarded =
+        drafts.isNotEmpty &&
+        drafts.every(
+          (draft) =>
+              draftViews[draft.draftId]?.status == DraftViewStatus.discarded,
+        );
+    final changesets = item.changesets;
+    final status = item.undone && drafts.isEmpty
+        ? ProcessedStatus.undone
+        : discarded && live.isEmpty
+        ? ProcessedStatus.discarded
+        : live.isEmpty && entries.isNotEmpty
+        ? ProcessedStatus.deleted
+        : live.isEmpty && openDrafts.isNotEmpty
+        ? ProcessedStatus.draft
+        : ProcessedStatus.saved;
+    String draftName(DraftProposed draft) =>
+        draftViews[draft.draftId]?.title ?? draft.summary;
+    final summary = switch (status) {
+      ProcessedStatus.draft =>
+        openDrafts.map((draft) => draft.summary).join(' · '),
+      ProcessedStatus.discarded => l10n.logDraftDiscarded(
+        draftName(drafts.first),
+      ),
+      _ => macroSummary(l10n, live),
+    };
+    final said = item.said;
+    return ProcessedCard(
+      text: item.text,
+      photos: said is PhotosSent ? said.photos : const [],
+      status: status,
+      summary: summary.isEmpty ? l10n.logEntrySaved : summary,
+      entries: entries,
+      notes: item.notes,
+      answered: item.answered,
+      drafts: [
+        for (final draft in drafts)
+          (
+            label: switch (draftViews[draft.draftId]?.status) {
+              DraftViewStatus.committed => l10n.logDraftSaved(draftName(draft)),
+              DraftViewStatus.discarded => l10n.logDraftDiscarded(
+                draftName(draft),
+              ),
+              _ => l10n.logDraftToReview(draftName(draft)),
+            },
+            action: openDrafts.contains(draft)
+                ? l10n.logReviewDraft
+                : l10n.logViewDraft,
+            onTap: () => showDraftReview(context, draft.draftId),
+          ),
+      ],
+      onEdit: live.isEmpty ? null : onEdit,
+      onDelete: live.isEmpty ? null : () => _delete(context, ref, live),
+      onUndo: changesets.isEmpty || item.undone
+          ? null
+          : () => undoChanges(context, ref, changesets),
+    );
   }
 }
