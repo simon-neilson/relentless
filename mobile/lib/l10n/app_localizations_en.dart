@@ -6476,4 +6476,99 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyPhotoOverlayMix => 'Earlier to later';
+
+  @override
+  String get budgetTitle => 'Calories left';
+
+  @override
+  String get budgetOnTrack => 'On track';
+
+  @override
+  String get budgetBehind => 'Behind target';
+
+  @override
+  String get budgetOver => 'Over budget';
+
+  @override
+  String get budgetKcalLeft => 'kcal left';
+
+  @override
+  String get budgetKcalUnder => 'kcal under budget';
+
+  @override
+  String get budgetKcalOver => 'kcal over budget';
+
+  @override
+  String budgetLine(String budget, String eaten) {
+    return 'Budget $budget kcal · eaten $eaten kcal';
+  }
+
+  @override
+  String budgetTargetDeficit(String deficit) {
+    return 'Target deficit $deficit kcal';
+  }
+
+  @override
+  String budgetFromLimit(String limit) {
+    return 'Your daily limit is $limit kcal';
+  }
+
+  @override
+  String budgetOnCourseDeficit(String amount) {
+    return 'on course for a $amount kcal deficit';
+  }
+
+  @override
+  String budgetOnCourseSurplus(String amount) {
+    return 'on course for a $amount kcal surplus';
+  }
+
+  @override
+  String budgetDayDeficit(String amount) {
+    return 'the day\'s deficit was $amount kcal';
+  }
+
+  @override
+  String budgetDaySurplus(String amount) {
+    return 'the day\'s surplus was $amount kcal';
+  }
+
+  @override
+  String get budgetBurn => 'Burn: Estimated BMR + active';
+
+  @override
+  String get budgetBurnSoFar => 'Burn: today\'s Estimated BMR + active so far';
+
+  @override
+  String get budgetLessTarget => 'Target deficit';
+
+  @override
+  String get budgetLessImplied => 'Deficit your limit leaves';
+
+  @override
+  String get budgetBudget => 'Budget';
+
+  @override
+  String get budgetLeft => 'Left';
+
+  @override
+  String get budgetRisesNote =>
+      'Your budget rises as you move: it counts your active burn so far, from steps, workouts and your watch.';
+
+  @override
+  String get budgetNoTarget =>
+      'Set a target deficit with your coach to see how many calories are left in today\'s budget.';
+
+  @override
+  String get budgetSetTarget => 'Set a target';
+
+  @override
+  String budgetSemanticsLeft(String amount, String budget, String status) {
+    return 'Calories left: $amount kcal of a $budget kcal budget. $status.';
+  }
+
+  @override
+  String budgetSemanticsOver(String amount, String budget, String status) {
+    return 'Calories: $amount kcal over a $budget kcal budget. $status.';
+  }
 }

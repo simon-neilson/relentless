@@ -68,6 +68,8 @@ Where it's used:
 | `status.warning` | `#F5B94A` | Low-confidence figures, sync gaps, budget warnings |
 | `status.error` | `#FF6B7A` | Failures and destructive confirmations |
 | `status.ok` | `gradient.brand` | Success is shown with the brand gradient, not green |
+| `status.good` | `#5FD99B` | On track against a budget (`BudgetCard`): the one place green means good (FR-TRD-07) |
+| `status.behind` | `#FF9A3D` | Behind a budget; runs into `status.error` as it gets worse (`BudgetCard`) |
 
 Warnings and errors always come with an icon and words, so colour is never the only signal.
 
@@ -170,6 +172,7 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 | `GlassCard` | `surface.glass` with blur, `border.glass` and `radius.card`. The hero variant adds `glow.card`. |
 | `EnergyRing` | 150 px, 12 px stroke, gradient arc over `surface.track`. Shows the balance in Display XL with gradient text. Tap: Show the working. |
 | `StatLine` | Muted label, then a Display M value with a muted unit. A dotted underline and an info icon mean you can tap for Show the working. |
+| `BudgetCard` | Today's calories left (FR-TRD-07), a `GlassCard` under the energy ring. A `type.label` heading "Calories left" with a chevron, and a status pill on the right: icon and words in the status colour over a 14% tint with a 50% border. The kcal left (or over) in Display L in the status colour, with a muted "kcal left" or "kcal over budget". A 12 px bar of eaten against the budget, filled in the status colour over an outlined `surface.track`, with a 22 px `text.primary` marker at the budget once eating has passed it. Under it, "Budget … · eaten …" in Body S and a muted caption with the target deficit and the deficit you're on course for. The colour is `status.good` on track; over the budget it runs from `status.behind` to `status.error` as the overshoot reaches the target deficit. Tap: the sum in place (burn, less the target deficit, the budget, less eaten, left). With no target, a muted line and a "Set a target" button to Your coach. |
 | `MacroBar` | A 12 px bar: a solid `accent.light` fill over a `surface.track` track outlined in `border.glass`, so both the value and the bar's extent read at a glance. The target is a 22 px `text.primary` marker edged in `bg.deep`, so it shows on the light fill and on the dark track. The scale runs to 125% of the target (or 110% of the value, once it's past that), so the track's end always shows; past the target the fill is `accent.blue`, so going over reads as an overshoot. Not a gradient: a gradient's white end reads as empty and hides the marker. On Today, tapping the protein bar opens its figures in place: so far, the day's target, to go (or over by) and the share of the target. |
 | `MetricTile` | `radius.tile`. Label, value and a muted note: trend, source or sync time. |
 | `CoachCard` | A gradient badge with a spark icon, the COACH label and body text |

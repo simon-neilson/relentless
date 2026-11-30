@@ -65,7 +65,7 @@ class EntryTablesIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void deviceDataIsPreferredWhenAvailable() {
+    void eachSourceCountsAsItsSettingSays() {
         log(food(D1, "Lunch", 1500, 50, "PRECISE"), activity(D1, "walk", 200, 3000));
         UUID id = UUID.randomUUID();
         ownerJdbc()
@@ -78,8 +78,14 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                         D1);
 
         JsonNode day = get("/api/v1/stats/days/" + D1);
-        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(500);
+        // Combined, the default: the device's 500 (no weigh-in, so the steps have no kcal) plus the
+        // logged walk on top.
+        assertThat(day.get("activeKcal").doubleValue()).isEqualTo(700);
         assertThat(day.get("steps").doubleValue()).isEqualTo(8000);
+
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "deviceWhenAvailable"));
+        assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
+                .isEqualTo(500);
 
         api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "logged"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())

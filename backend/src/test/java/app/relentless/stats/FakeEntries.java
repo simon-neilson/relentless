@@ -61,7 +61,9 @@ public class FakeEntries implements DailyEntries {
                         null,
                         active,
                         ProvenanceMix.of(Provenance.PRECISE, active),
-                        9000.0,
+                        // The sheet's active kcal already hold its walking, so no steps: they'd only
+                        // matter where they came to more than the device's figure.
+                        null,
                         date.getDayOfWeek().getValue() <= 3 ? 1 : 0));
                 if (!c[5].isEmpty()) {
                     weight.add(reading(date, Double.parseDouble(c[5])));

@@ -84,6 +84,8 @@ public class SnapshotLoader {
         NavigableMap<LocalDate, DayInput> inputs = new TreeMap<>();
         List<MeasurementReading> weight = List.of();
         if (earliest.isPresent()) {
+            weight = entries.measurements(userId, WEIGHT, earliest.get(), today);
+            NavigableMap<LocalDate, Double> weighIns = weighIns(weight);
             for (DayRecord record : entries.days(userId, earliest.get(), today)) {
                 records.put(record.date(), record);
                 // The entries model knows reopened days; otherwise the cut-off rule decides.
@@ -91,9 +93,8 @@ public class SnapshotLoader {
                         ? record.status()
                         : DayRules.effectiveStatus(
                                 record.date(), null, record.entryCount() > 0, now, zone, params.dayCutoffHour());
-                inputs.put(record.date(), toInput(record, status));
+                inputs.put(record.date(), toInput(record, status, stepsKcal(record, weighIns, params)));
             }
-            weight = entries.measurements(userId, WEIGHT, earliest.get(), today);
         }
         Map<String, List<MeasurementReading>> cache = Snapshot.cache();
         cache.put(WEIGHT, weight);
@@ -114,9 +115,44 @@ public class SnapshotLoader {
                 cache);
     }
 
-    private static DayInput toInput(DayRecord record, DayStatus status) {
+    private static DayInput toInput(DayRecord record, DayStatus status, Double stepsKcal) {
         Double kcal = record.nutrition() == null ? null : record.nutrition().kcal();
         return new DayInput(
-                record.date(), status, kcal, record.intakeMix(), record.deviceActiveKcal(), record.loggedActiveKcal());
+                record.date(),
+                status,
+                kcal,
+                record.intakeMix(),
+                record.deviceActiveKcal(),
+                record.loggedActiveKcal(),
+                stepsKcal,
+                record.loggedBeyondWatchKcal(),
+                record.activeOverridden());
+    }
+
+    /** The last weigh-in of each day. */
+    static NavigableMap<LocalDate, Double> weighIns(List<MeasurementReading> weight) {
+        NavigableMap<LocalDate, Double> byDay = new TreeMap<>();
+        for (MeasurementReading reading : weight) {
+            byDay.put(reading.date(), reading.value());
+        }
+        return byDay;
+    }
+
+    /**
+     * The day's steps as active kcal (§5.4): the device's steps (or steps set by hand) × {@code activity.kcalPerStepPerKg} × the latest
+     * weigh-in on or before the day, or the first after it. Null without steps or any weigh-in.
+     */
+    static Double stepsKcal(DayRecord record, NavigableMap<LocalDate, Double> weighIns, EngineParams params) {
+        if (record.burnSteps() == null || record.burnSteps() <= 0) {
+            return null;
+        }
+        Map.Entry<LocalDate, Double> weight = weighIns.floorEntry(record.date());
+        if (weight == null) {
+            weight = weighIns.ceilingEntry(record.date());
+        }
+        if (weight == null) {
+            return null;
+        }
+        return Math.round(record.burnSteps() * params.kcalPerStepPerKg() * weight.getValue() * 10) / 10.0;
     }
 }

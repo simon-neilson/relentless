@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -121,8 +122,30 @@ public class EntryTables implements DailyEntries {
                             number(row[2]),
                             number(row[3]),
                             deviceSteps != null ? deviceSteps : number(row[5]),
+                            deviceSteps,
                             new ProvenanceMix(number(row[6]), number(row[7]), number(row[8])),
                             count(row[9])));
+        }
+
+        // The watch's own kcal for each logged gym session: the device's day total already holds it,
+        // so the combined source counts only what the session's own figure adds (FR-DEV-06).
+        Map<LocalDate, Double> watchInLogged = new TreeMap<>();
+        Query watchQuery = entityManager.createNativeQuery("""
+                select e.id, e.occurred_on, w.watch_kcal
+                from {h-schema}activity_entry e
+                join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
+                where e.user_id = :user and e.deleted_at is null and e.source <> :device
+                      and w.watch_kcal is not null and e.occurred_on between :from and :to
+                """);
+        watchQuery.setParameter("device", DEVICE);
+        List<Object[]> watchRows = rows(watchQuery, userId, from, to);
+        if (!watchRows.isEmpty()) {
+            Set<UUID> excluded = overrides.excludedEntryIds(userId);
+            for (Object[] row : watchRows) {
+                if (!excluded.contains((UUID) row[0])) {
+                    watchInLogged.merge(date(row[1]), ((Number) row[2]).doubleValue(), Double::sum);
+                }
+            }
         }
 
         Map<LocalDate, OverridesApi.EffectiveDay> effective = new TreeMap<>();
@@ -148,8 +171,13 @@ public class EntryTables implements DailyEntries {
             Double deviceKcal = a == null ? null : a.deviceKcal();
             Double loggedKcal = a == null ? null : a.loggedKcal();
             Double steps = a == null ? null : a.steps();
+            // Only the device's steps (or steps set by hand) become calories: a logged activity's
+            // steps come with its own kcal, as a backfilled day's do.
+            Double burnSteps = a == null ? null : a.deviceSteps();
+            boolean kcalOverridden = false;
             if (e != null) {
                 OverridesApi.EffectiveValue kcal = e.activeKcal();
+                kcalOverridden = kcal.overridden();
                 if (kcal.overridden()) {
                     // The override is the figure, whichever source the engine uses.
                     deviceKcal = number(kcal.value());
@@ -159,6 +187,7 @@ public class EntryTables implements DailyEntries {
                     loggedKcal = number(kcal.logged());
                 }
                 steps = number(e.steps().value());
+                burnSteps = e.steps().overridden() ? steps : number(e.steps().device());
             }
             records.add(new DayRecord(
                     date,
@@ -170,7 +199,10 @@ public class EntryTables implements DailyEntries {
                     deviceKcal,
                     a == null ? ProvenanceMix.NONE : a.mix(),
                     steps,
-                    a == null ? 0 : a.workouts()));
+                    a == null ? 0 : a.workouts(),
+                    watchInLogged.getOrDefault(date, 0.0),
+                    kcalOverridden,
+                    burnSteps));
         }
         return records;
     }
@@ -309,5 +341,11 @@ public class EntryTables implements DailyEntries {
     private record Food(int count, NutritionTotals totals, ProvenanceMix mix) {}
 
     private record Activity(
-            int count, Double deviceKcal, Double loggedKcal, Double steps, ProvenanceMix mix, int workouts) {}
+            int count,
+            Double deviceKcal,
+            Double loggedKcal,
+            Double steps,
+            Double deviceSteps,
+            ProvenanceMix mix,
+            int workouts) {}
 }

@@ -49,7 +49,8 @@ public class Explainer {
             "bmr.bandLow",
             "bmr.bandHigh",
             "trend.method",
-            "activity.activeKcalSource");
+            "activity.activeKcalSource",
+            "activity.kcalPerStepPerKg");
 
     private final RowLevelSecurity rowLevelSecurity;
     private final SnapshotLoader loader;
@@ -280,7 +281,7 @@ public class Explainer {
     private Explanation balance(Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {
         DayResult result = snapshot.timeline().on(day);
         EngineParams p = snapshot.params();
-        List<String> keys = List.of("activity.activeKcalSource", "bmr.method");
+        List<String> keys = List.of("activity.activeKcalSource", "activity.kcalPerStepPerKg", "bmr.method");
         if (result == null || result.balance() == null) {
             return empty(
                     snapshot,
@@ -300,6 +301,7 @@ public class Explainer {
         if (result.partial()) {
             notes.add("The day is still open, so this is the balance so far.");
         }
+        activeNote(input, p).ifPresent(notes::add);
         String summary =
                 "Energy balance is what you ate minus what you used: your Estimated BMR plus active calories. Negative is a deficit. On "
                         + Fmt.date(day) + " you ate " + Fmt.kcal(result.intakeKcal()) + " kcal and used "
@@ -338,6 +340,37 @@ public class Explainer {
                 summary,
                 notes,
                 EngineSettings.hash(p));
+    }
+
+    /** How the combined active burn was made up, for the balance's working (§5.4). */
+    static java.util.Optional<String> activeNote(DayInput input, EngineParams p) {
+        if (input == null
+                || input.activeOverridden()
+                || p.activeKcalSource() != app.relentless.engine.ActiveKcalSource.COMBINED) {
+            return java.util.Optional.empty();
+        }
+        List<String> parts = new ArrayList<>();
+        Double device = input.deviceActiveKcal();
+        Double steps = input.stepsKcal();
+        if (device != null && steps != null) {
+            parts.add("the larger of your device's " + Fmt.kcal(device) + " kcal and your steps' " + Fmt.kcal(steps)
+                    + " kcal");
+        } else if (device != null) {
+            parts.add("your device's " + Fmt.kcal(device) + " kcal");
+        } else if (steps != null) {
+            parts.add("your steps' " + Fmt.kcal(steps) + " kcal");
+        }
+        Double logged = device != null ? input.loggedBeyondWatchKcal() : input.loggedActiveKcal();
+        if (logged != null && logged > 0) {
+            parts.add(Fmt.kcal(logged) + " kcal from logged activities"
+                    + (device != null && input.loggedBeyondWatchKcal() < input.loggedActiveKcal()
+                            ? " (a gym session counts only what it adds to the watch's own figure, already in the device's)"
+                            : ""));
+        }
+        if (parts.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of("Active burn is " + String.join(", plus ", parts) + ".");
     }
 
     private Explanation smoothed(Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {

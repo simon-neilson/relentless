@@ -25,11 +25,20 @@ import org.springframework.stereotype.Component;
  * read too: "Protein" ({@code protein}), "Daily protein" and "Protein target" all mean {@code
  * intake.protein}. A target with no stats metric, such as water, isn't drawn.
  *
+ * <p>A target deficit ({@code deficit_kcal}, or any key that names a deficit, such as {@code
+ * daily_deficit} from a target typed in by hand) is written as a positive number of kcal, as people
+ * say it. The stats service's {@code energy.balance} is negative for a deficit, so the deficit
+ * becomes that metric with its sign and direction flipped: "a deficit of at least 500 kcal" is a
+ * balance of at most −500. Today's calories-left budget reads it from there (FR-TRD-07).
+ *
  * <p>Weekly targets are left out: the stats service draws daily figures, and a weekly figure on a
  * daily line would mislead.
  */
 @Component
 class StatsTargets implements DerivedTargets {
+
+    /** The daily energy balance, negative for a deficit. */
+    static final String BALANCE = "energy.balance";
 
     /** The keys {@code context/prompts/targets.md} suggests, and the stats metric each one is. */
     static final Map<String, String> METRICS = Map.ofEntries(
@@ -37,6 +46,7 @@ class StatsTargets implements DerivedTargets {
             Map.entry("waist_cm", "measurement.waist"),
             Map.entry("body_fat_pct", "measurement.body_fat_pct"),
             Map.entry("energy_kcal", "intake.kcal"),
+            Map.entry("deficit_kcal", BALANCE),
             Map.entry("protein_g", "intake.protein"),
             Map.entry("carbs_g", "intake.carbs"),
             Map.entry("fat_g", "intake.fat"),
@@ -110,8 +120,15 @@ class StatsTargets implements DerivedTargets {
             if (t.cadence() == TargetCadence.WEEKLY) {
                 continue;
             }
+            if (t.value() == null) {
+                continue;
+            }
+            if (isDeficit(t.metric())) {
+                drawn.addAll(deficit(t));
+                continue;
+            }
             Optional<String> metric = statsMetric(t.metric());
-            if (metric.isEmpty() || t.value() == null) {
+            if (metric.isEmpty()) {
                 continue;
             }
             switch (t.comparator()) {
@@ -133,10 +150,40 @@ class StatsTargets implements DerivedTargets {
         return drawn;
     }
 
+    /** Whether a target's key names a calorie deficit, such as {@code deficit_kcal}. */
+    static boolean isDeficit(String key) {
+        return key != null && !key.contains(".") && key.toLowerCase(Locale.ROOT).contains("deficit");
+    }
+
+    /**
+     * A deficit target as {@code energy.balance} targets: the deficit's sign and direction flipped,
+     * whatever sign it was typed with.
+     */
+    static List<Target> deficit(TargetsApi.Target t) {
+        double low = Math.abs(t.value().doubleValue());
+        return switch (t.comparator()) {
+            case AT_LEAST -> List.of(target(t, BALANCE, "atMost", -low));
+            case AT_MOST -> List.of(target(t, BALANCE, "atLeast", -low));
+            case EQUAL -> List.of(target(t, BALANCE, "about", -low));
+            case BETWEEN -> {
+                List<Target> both = new ArrayList<>();
+                both.add(target(t, BALANCE, "atMost", -low));
+                if (t.valueHigh() != null) {
+                    both.add(target(
+                            t, BALANCE, "atLeast", -Math.abs(t.valueHigh().doubleValue())));
+                }
+                yield both;
+            }
+        };
+    }
+
     /** The stats metric a target's key names, if it has one. */
     static Optional<String> statsMetric(String key) {
         if (key == null) {
             return Optional.empty();
+        }
+        if (isDeficit(key)) {
+            return Optional.of(BALANCE);
         }
         String k = key.toLowerCase(Locale.ROOT);
         String mapped = METRICS.get(k);

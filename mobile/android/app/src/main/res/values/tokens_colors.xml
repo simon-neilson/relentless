@@ -19,6 +19,8 @@
     <color name="accent_light">#FF7FB2FF</color>
     <color name="status_warning">#FFF5B94A</color>
     <color name="status_error">#FFFF6B7A</color>
+    <color name="status_good">#FF5FD99B</color>
+    <color name="status_behind">#FFFF9A3D</color>
     <color name="chart_weight">#FFF3F6FF</color>
     <color name="chart_waist">#FF2E6BFF</color>
     <color name="chart_deficit">#FF7FB2FF</color>

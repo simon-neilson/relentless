@@ -15,9 +15,9 @@ Rules:
 For each target give:
 
 - `name`: a short label in the person's words, such as "Daily protein".
-- `metric`: a stable snake_case key for what is measured. Use one of these when it fits: `weight_kg`, `waist_cm`, `body_fat_pct`, `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `fibre_g`, `sugar_g`, `alcohol_std_drinks`, `steps`, `active_kcal`, `training_sessions`, `sleep_hours`, `resting_hr_bpm`, `water_ml`. Otherwise make a clear key of your own.
+- `metric`: a stable snake_case key for what is measured. Use one of these when it fits: `weight_kg`, `waist_cm`, `body_fat_pct`, `energy_kcal`, `deficit_kcal`, `protein_g`, `carbs_g`, `fat_g`, `fibre_g`, `sugar_g`, `alcohol_std_drinks`, `steps`, `active_kcal`, `training_sessions`, `sleep_hours`, `resting_hr_bpm`, `water_ml`. Otherwise make a clear key of your own.
 - `comparator`: `at_least`, `at_most`, `equal` or `between`.
-- `value`: the number. For `between`, the lower bound, with `valueHigh` as the upper bound.
+- `value`: the number. For `between`, the lower bound, with `valueHigh` as the upper bound. A calorie deficit (`deficit_kcal`, such as "a 500 kcal a day deficit") is a positive number of kcal, usually `at_least` and `daily`.
 - `unit`: the unit as the person would write it, such as `g`, `kg`, `kcal`, `sessions`.
 - `cadence`: `daily` or `weekly` for something measured every day or week, `by_date` for a figure to reach by a date, `ongoing` for a level to hold with no period.
 - `validFrom`, `validTo`: dates the target applies between, only when the section gives them. A `by_date` target needs `validTo`.

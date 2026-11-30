@@ -48,7 +48,7 @@ class FakeStats {
       'alcoholStd': 0,
     },
     'activeKcal': 1155,
-    'activeSource': 'deviceWhenAvailable',
+    'activeSource': 'combined',
     'estimatedBmr': {
       'value': 1851,
       'lowConfidence': false,
@@ -69,6 +69,13 @@ class FakeStats {
         'comparator': 'atLeast',
         'value': 160,
         'unit': 'g',
+      },
+      {
+        'name': 'Daily deficit',
+        'metric': 'energy.balance',
+        'comparator': 'atMost',
+        'value': -500,
+        'unit': 'kcal',
       },
     ],
     'paramsHash': '5f1c0e9a7d2b4c61',
