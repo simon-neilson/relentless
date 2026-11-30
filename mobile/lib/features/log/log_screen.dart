@@ -8,11 +8,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/sync_pill.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
@@ -146,6 +146,14 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           changesetIds: changesetIds,
           seconds: undoSeconds ?? _settings.undoSeconds,
         );
+      case Synced(:final count):
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(AppLocalizations.of(context).logSynced(count)),
+            ),
+          );
       case OpenScreen(:final navigation):
         openCoachScreen(context, navigation);
       case OpenDraft(:final draftId):
@@ -283,11 +291,12 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final result = await favourite.log(
-        ref.read(apiProvider),
+      // With no connection it waits on the phone (NFR-UX-06).
+      await _chat.logFavourite(
+        favourite,
         ref.read(logDateProvider),
+        l10n.logLoggedFavourite(favourite.name),
       );
-      _chat.logged(l10n.logLoggedFavourite(favourite.name), result);
     } on Object catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
@@ -524,6 +533,9 @@ class _Header extends ConsumerWidget {
               header: true,
               child: Text(l10n.tabLog, style: TokenText.displayL),
             ),
+          ),
+          const SyncPill(
+            padding: EdgeInsetsDirectional.only(end: TokenSpace.s4),
           ),
           LogMenu(
             failed: failed,

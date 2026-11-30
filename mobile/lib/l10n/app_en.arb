@@ -965,14 +965,6 @@
       }
     }
   },
-  "trainOfflinePending": "Offline · {count} to sync",
-  "@trainOfflinePending": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "trainProgressSemantics": "{percent}% of last time’s volume",
   "@trainProgressSemantics": {
     "placeholders": {
@@ -3055,5 +3047,33 @@
   "trainDeleteSet": "Delete set",
   "trainDeleteSetTitle": "Delete this set?",
   "trainDeleteSetBody": "The session's volume, records and calories are worked out again without it.",
-  "trainSetSaved": "Set saved"
+  "trainSetSaved": "Set saved",
+  "syncQueuedWaiting": "Saved on phone · sends when you're online",
+  "syncQueuedBehindQuestion": "Saved on phone · sends after you answer above",
+  "syncQueuedSending": "Sending…",
+  "syncQueuedExplain": "This hasn't been sent yet. It's saved on this phone and sends by itself when you're back online. Then the coach logs it at the time you wrote it.",
+  "syncQueuedRemove": "Remove it",
+  "syncPillOffline": "Offline · {count} on phone",
+  "@syncPillOffline": {"placeholders": {"count": {"type": "int"}}},
+  "syncPillSyncing": "Syncing {count}",
+  "@syncPillSyncing": {"placeholders": {"count": {"type": "int"}}},
+  "syncPillSynced": "Synced",
+  "syncPillSemantics": "{count, plural, =1{1 item saved on this phone, waiting to sync} other{{count} items saved on this phone, waiting to sync}}",
+  "@syncPillSemantics": {"placeholders": {"count": {"type": "int"}}},
+  "syncSheetTitleOffline": "You're offline",
+  "syncSheetTitleSyncing": "Syncing",
+  "syncSheetAllSynced": "Everything's synced",
+  "syncSheetExplain": "Everything here is saved on this phone. It sends by itself when you're back online, then the coach works out calories and burns.",
+  "syncSheetPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@syncSheetPhotos": {"placeholders": {"count": {"type": "int"}}},
+  "syncSheetWorkout": "{count, plural, =1{1 gym session change} other{{count} gym session changes}}",
+  "@syncSheetWorkout": {"placeholders": {"count": {"type": "int"}}},
+  "syncSheetWorkoutNote": "Its start, sets and finish, sent in order",
+  "syncSheetSyncNow": "Sync now",
+  "logSynced": "{count, plural, =1{1 log synced} other{{count} logs synced}}",
+  "@logSynced": {"placeholders": {"count": {"type": "int"}}},
+  "todayWaitingToSync": "{count, plural, =1{1 log waiting to sync. Totals update once it's in.} other{{count} logs waiting to sync. Totals update once they're in.}}",
+  "@todayWaitingToSync": {"placeholders": {"count": {"type": "int"}}},
+  "trainSummaryOnPhone": "Saved on phone. The burn and any records are worked out when you're back online.",
+  "trainKcalWhenOnline": "When online"
 }

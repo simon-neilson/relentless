@@ -450,7 +450,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - the coach's estimate from what was done (the `session_burn` task, §5.6; a repeat session reuses an earlier estimate scaled by volume instead of asking again): the exercises, sets, reps, loads and set times, your bodyweight, and your context, which says how to estimate activity burn and gives caveats such as medication (FR-ACT-01). The logged duration isn't trusted on its own, since a session entered afterwards or back-dated can look a few minutes long.
   - Until the coach's estimate arrives, or with the AI off, a stand-in from the session's length holds the place (§5.6). The phone asks for the estimate when a session finishes and whenever the app opens, so sessions missed earlier catch up; changing a finished session's sets asks for it again.
   - That entry is a log entry like any other: it shows in the Log's day view, and can be edited, deleted, restored or undone there. Changing its date or time moves the whole session (sets and records too); deleting it deletes the session until the entry is restored or the delete undone. Changing a session's times in Train moves its entry.
-- **FR-TRN-15** (Must) A session works with no connection and syncs later.
+- **FR-TRN-15** (Must) A session works with no connection and syncs later. That includes starting it from the plan kept on the phone, and finishing it: the summary shows the sets, volume and time from the phone, and the burn says "Estimated when online" until the coach's estimate arrives (NFR-UX-06).
 
 #### Looking back at sessions
 
@@ -1123,7 +1123,20 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - AA contrast
   - screen-reader labels
   - colour never the only signal
-- **NFR-UX-06** Offline: logs queue and sync later, and cached views stay readable.
+- **NFR-UX-06** Offline is a normal state, not a failure. Logs and workouts work with no connection, queue on the phone and sync later, and cached views stay readable. In detail:
+  - **What works offline.** Typing or saying a log, a meal photo, a favourite tap, and a whole gym session: start, sets, added sets and Finish. Each is saved on the phone first and survives closing the app.
+  - **What waits.** Anything that needs the server or the AI: the coach reading a message, the nutritionist's estimate, the coach's session burn, and the day's totals. It runs by itself once the phone is back online, in the order things were logged.
+  - **Logged when said.** A queued message carries the time it was written. The coach logs it at that time and on that day, not when it synced, and prefers sensible assumptions to follow-up questions, saying what it assumed. If it must ask, the question shows in Log and the rest of the queue waits for the answer.
+  - **Never twice.** Every queued change carries an id made on the phone (an idempotency key, or the message's client id), so a replay after a dropped connection changes nothing (NFR-REL-01).
+  - **Status, never an error.** Something waiting shows a quiet status in muted colours, never red and never as a timeout:
+    - *Saved on phone*: queued, with "Sends when you're online" (cloud-off icon).
+    - *Sending*: on its way (small spinner).
+    - *Synced*: it becomes the normal card. One quiet line says "3 logs synced" when a queue clears, instead of a toast per item.
+    - *Estimated when online*: in place of a figure the server works out, such as a session's burn.
+  - **One place to see it.** While anything waits, a sync pill shows on Today, Log and the live session ("Offline · 3 on phone", or "Syncing 3"). Tapping it lists what's waiting, says what happens next, and offers Sync now. It's hidden when everything is synced.
+  - **Totals catch up.** Queued food isn't in Today's totals until the coach has read it, so Today says how many logs are still to sync.
+  - **Real failures stay distinct.** Only something the server refused, or a turn the coach couldn't finish, shows as failed, with Try again and Remove. A queued item can be removed before it sends.
+  - Back-filling past days, imports, interviews and coaching need a connection, and say so plainly.
 - **NFR-UX-08** Voice feels instant.
   - The live transcript appears as you speak.
   - A simple spoken log is confirmed in about 3 seconds.

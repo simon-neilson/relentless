@@ -73,6 +73,46 @@ abstract final class OverviewMath {
     return copy;
   }
 
+  /// The session finished on the phone at [endedAt], with a summary worked
+  /// out here (FR-TRN-15): duration, sets, and volume against last time, by
+  /// exercise too. Records and calories wait for the server.
+  static Map<String, Object?> finish(
+    Map<String, Object?> view, {
+    required DateTime endedAt,
+  }) {
+    final copy = _deepCopy(view);
+    final started = DateTime.tryParse(copy['startedAt'] as String? ?? '');
+    final exercises = (copy['exercises'] as List? ?? const [])
+        .cast<Map<String, Object?>>();
+    final volume = copy['volume'] as num? ?? 0;
+    final previous = copy['previousVolume'] as num?;
+    double? percent(num now, num? before) => before == null || before == 0
+        ? null
+        : ((now - before) / before * 1000).round() / 10;
+    copy
+      ..['status'] = 'FINISHED'
+      ..['endedAt'] = endedAt.toUtc().toIso8601String()
+      ..['summary'] = {
+        'durationMinutes': started == null
+            ? 0
+            : endedAt.difference(started).inMinutes,
+        'sets': copy['setsDone'] as int? ?? 0,
+        'percentChange': percent(volume, previous),
+        'byExercise': [
+          for (final e in exercises)
+            {
+              'exerciseId': e['exerciseId'],
+              'name': e['name'],
+              'volume': e['volume'] as num? ?? 0,
+            },
+        ],
+        'records': const <Object?>[],
+        'activeKcal': null,
+        'blockComplete': false,
+      };
+    return copy;
+  }
+
   static Map<String, Object?> _pace(List<Map<String, Object?>> exercises) {
     num today = 0;
     num last = 0;

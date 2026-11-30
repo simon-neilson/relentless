@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
@@ -161,7 +163,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Offline · 1 to sync'), findsOneWidget);
+    expect(find.text('Offline · 1 on phone'), findsOneWidget);
     expect(find.text('1,872'), findsOneWidget);
 
     backend.serveTraining();
@@ -174,7 +176,7 @@ void main() {
         .toList();
     // Set 3 once while offline, then sets 3 and 4 in order once back.
     expect([for (final r in sent) (r.body! as Map)['setNo']], [3, 3, 4]);
-    expect(find.textContaining('to sync'), findsNothing);
+    expect(find.textContaining('on phone'), findsNothing);
     await tester.pump(const Duration(seconds: 100));
   });
 
@@ -188,7 +190,7 @@ void main() {
       await tester.tap(find.text('Start Push'));
       await tester.settle();
 
-      expect(find.text('Offline · 1 to sync'), findsOneWidget);
+      expect(find.text('Offline · 1 on phone'), findsOneWidget);
       expect(find.text('Complete set 3'), findsOneWidget);
       final start = backend.sentTo('POST /api/v1/workouts').first.body! as Map;
       final id = start['id']! as String;
@@ -217,7 +219,54 @@ void main() {
       expect((replayed.last.body! as Map)['startedAt'], isNotNull);
       final set = backend.sentTo('POST /api/v1/workouts/$id/sets').single;
       expect(exerciseIds, contains((set.body! as Map)['workoutExerciseId']));
-      expect(find.textContaining('to sync'), findsNothing);
+      expect(find.textContaining('on phone'), findsNothing);
+      await tester.pump(const Duration(seconds: 100));
+    },
+  );
+
+  testWidgets(
+    'with no connection, a session finishes on the phone and syncs later '
+    '(FR-TRN-15, NFR-UX-06)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+      backend.dropSets();
+      const finishKey = 'POST /api/v1/workouts/$workoutId/finish';
+      backend.handlers[finishKey] = (_) =>
+          throw const SocketException('No connection');
+
+      await tester.tap(find.text('Complete set 3'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Finish'));
+      await tester.settle();
+      await tester.tap(find.text('Finish').last);
+      await tester.settle();
+
+      // The summary, worked out on the phone: no error, the burn to come.
+      expect(find.text('SESSION COMPLETE'), findsOneWidget);
+      expect(find.text('When online'), findsOneWidget);
+      expect(find.textContaining('Saved on phone'), findsOneWidget);
+      expect(find.textContaining("Couldn't reach"), findsNothing);
+      expect(backend.sentTo(finishKey), isEmpty);
+
+      // Back online: the set, then the finish, in order.
+      final view = backend.serveTraining();
+      backend.handlers[finishKey] = (_) =>
+          FakeBackend.json(200, {...view, 'status': 'FINISHED'});
+      // Train reaches the server again, and what waited goes by itself.
+      await tester.tap(find.text('Done'));
+      await tester.settle();
+
+      expect(
+        backend.sentTo('POST /api/v1/workouts/$workoutId/sets'),
+        isNotEmpty,
+      );
+      final finish = backend.sentTo(finishKey);
+      expect(finish, hasLength(1));
+      expect((finish.single.body! as Map)['endedAt'], isNotNull);
+      expect(find.textContaining('on phone'), findsNothing);
       await tester.pump(const Duration(seconds: 100));
     },
   );

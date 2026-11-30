@@ -204,6 +204,8 @@ class _Summary extends ConsumerWidget {
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     final previous = workout.previousVolume;
     final beat = workout.beatPrevious == true;
+    // Finished offline: worked out on the phone until the server has it.
+    final onPhone = ref.watch(finishedOnPhoneProvider(workout.id!));
     return Column(
       children: [
         Expanded(
@@ -337,12 +339,37 @@ class _Summary extends ConsumerWidget {
                   const SizedBox(width: 8),
                   _Tile(
                     label: l10n.trainActive,
-                    value: s.activeKcal == null
-                        ? '–'
-                        : l10n.trainKcal(s.activeKcal!),
+                    value: s.activeKcal != null
+                        ? l10n.trainKcal(s.activeKcal!)
+                        : onPhone
+                        ? l10n.trainKcalWhenOnline
+                        : '–',
                   ),
                 ],
               ),
+              if (onPhone) ...[
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      LucideIcons.cloudOff,
+                      size: 16,
+                      color: TokenColors.textMuted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.trainSummaryOnPhone,
+                        style: TokenText.caption.copyWith(
+                          fontSize: 12,
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               _Card(
                 label: l10n.trainByExercise,

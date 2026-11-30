@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/api_providers.dart';
+import '../../core/view_cache.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../health_connect/sync/device_data_changed.dart';
@@ -55,76 +56,106 @@ final trendRangeProvider = NotifierProvider<TrendRangeNotifier, TrendRange>(
 /// The body and energy chart for a window (FR-TRD-05). Reloads when an
 /// entry is saved, edited, deleted or undone anywhere in the app, and when a
 /// sync brings in device data.
-final bodyEnergyProvider = FutureProvider.autoDispose
+///
+/// Trends open on the copies kept on the phone, then refresh (NFR-UX-04).
+final bodyEnergyProvider = StreamProvider.autoDispose
     .family<ChartResponse, String>((ref, window) {
       ref
         ..watch(entriesChangedProvider)
         ..watch(deviceDataChangedProvider);
-      return ref.watch(apiProvider).stats.getTrendsBodyEnergy(window: window);
+      final stats = ref.watch(apiProvider).stats;
+      return cachedThenFresh(
+        ref,
+        'trends.bodyEnergy.$window',
+        fetch: () => stats.getTrendsBodyEnergy(window: window),
+        encode: (value) => value.toJson(),
+        decode: (json) => ChartResponse.fromJson(_map(json)),
+      );
     }, retry: (_, _) => null);
+
+Map<String, Object?> _map(Object? json) => (json! as Map).cast();
 
 /// A metric's trend for a window (FR-TRD-02). Reloads with every change to
 /// entries, and after a sync.
-final metricTrendProvider = FutureProvider.autoDispose
+final metricTrendProvider = StreamProvider.autoDispose
     .family<TrendResponse, ({String metric, String window})>((ref, query) {
       ref
         ..watch(entriesChangedProvider)
         ..watch(deviceDataChangedProvider);
-      return ref
-          .watch(apiProvider)
-          .stats
-          .getTrends(metric: query.metric, window: query.window);
+      final stats = ref.watch(apiProvider).stats;
+      return cachedThenFresh(
+        ref,
+        'trends.trend.${query.metric}.${query.window}',
+        fetch: () =>
+            stats.getTrends(metric: query.metric, window: query.window),
+        encode: (value) => value.toJson(),
+        decode: (json) => TrendResponse.fromJson(_map(json)),
+      );
     }, retry: (_, _) => null);
 
 /// One figure for a metric, such as workouts per week. Reloads with every
 /// change to entries, and after a sync.
-final metricStatProvider = FutureProvider.autoDispose
+final metricStatProvider = StreamProvider.autoDispose
     .family<StatResponse, ({String metric, String window, String aggregation})>(
       (ref, query) {
         ref
           ..watch(entriesChangedProvider)
           ..watch(deviceDataChangedProvider);
-        return ref
-            .watch(apiProvider)
-            .stats
-            .getStats(
-              metric: query.metric,
-              window: query.window,
-              aggregation: query.aggregation,
-            );
+        final stats = ref.watch(apiProvider).stats;
+        return cachedThenFresh(
+          ref,
+          'trends.stat.${query.metric}.${query.window}.${query.aggregation}',
+          fetch: () => stats.getStats(
+            metric: query.metric,
+            window: query.window,
+            aggregation: query.aggregation,
+          ),
+          encode: (value) => value.toJson(),
+          decode: (json) => StatResponse.fromJson(_map(json)),
+        );
       },
       retry: (_, _) => null,
     );
 
 /// The measurement types, for charting any of them (FR-TRD-02).
 final measurementTypesProvider =
-    FutureProvider.autoDispose<List<MeasurementTypeView>>((ref) async {
-      final response = await ref
-          .watch(apiProvider)
-          .measurementTypes
-          .getMeasurementTypes();
-      return response.types ?? const [];
+    StreamProvider.autoDispose<List<MeasurementTypeView>>((ref) {
+      final types = ref.watch(apiProvider).measurementTypes;
+      return cachedThenFresh(
+        ref,
+        'trends.measurementTypes',
+        fetch: () async =>
+            (await types.getMeasurementTypes()).types ?? const [],
+        encode: (value) => [for (final type in value) type.toJson()],
+        decode: (json) => [
+          for (final type in json! as List)
+            MeasurementTypeView.fromJson(_map(type)),
+        ],
+      );
     }, retry: (_, _) => null);
 
 /// Which of [metrics] have data in a window, so Trends lists only those.
 /// The metrics are joined with commas, so the key compares by value.
-final metricsWithDataProvider = FutureProvider.autoDispose
-    .family<Map<String, int>, ({String metrics, String window})>((
-      ref,
-      query,
-    ) async {
+final metricsWithDataProvider = StreamProvider.autoDispose
+    .family<Map<String, int>, ({String metrics, String window})>((ref, query) {
       ref
         ..watch(entriesChangedProvider)
         ..watch(deviceDataChangedProvider);
-      final response = await ref
-          .watch(apiProvider)
-          .stats
-          .getTrendsWithData(
+      final stats = ref.watch(apiProvider).stats;
+      return cachedThenFresh(
+        ref,
+        'trends.withData.${query.metrics}.${query.window}',
+        fetch: () async {
+          final response = await stats.getTrendsWithData(
             metrics: query.metrics.split(','),
             window: query.window,
           );
-      return {
-        for (final m in response.metrics ?? const <MetricDays>[])
-          if (m.metric != null) m.metric!: m.days ?? 0,
-      };
+          return {
+            for (final m in response.metrics ?? const <MetricDays>[])
+              if (m.metric != null) m.metric!: m.days ?? 0,
+          };
+        },
+        encode: (value) => value,
+        decode: (json) => (json! as Map).cast<String, int>(),
+      );
     }, retry: (_, _) => null);

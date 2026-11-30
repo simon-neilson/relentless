@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/api_providers.dart';
 import 'package:relentless/app.dart';
 import 'package:relentless/core/device_store.dart';
+import 'package:relentless/core/view_cache.dart';
+import 'package:relentless/features/log/log_queue.dart';
 import 'package:relentless/core/device_timezone.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/session.dart';
@@ -74,16 +76,20 @@ List<Override> fakeOverrides({
 }) => [
   googleIdTokensProvider.overrideWithValue(google ?? FakeGoogleIdTokens()),
   deviceStoreProvider.overrideWithValue(store),
+  viewCacheProvider.overrideWithValue(MemoryViewCache()),
+  queuedPhotoStoreProvider.overrideWithValue(MemoryQueuedPhotoStore()),
   dioProvider.overrideWith(
-    (ref) =>
-        buildDio(
-            tokens: ref.watch(tokenStoreProvider),
-            onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
-            adapter: backend,
-          )
-          // Dio decodes large responses, such as a year of chart days, on a
-          // background isolate, which never finishes under the test clock.
-          ..transformer = SyncTransformer(),
+    (ref) => withReachability(
+      ref,
+      buildDio(
+          tokens: ref.watch(tokenStoreProvider),
+          onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
+          adapter: backend,
+        )
+        // Dio decodes large responses, such as a year of chart days, on a
+        // background isolate, which never finishes under the test clock.
+        ..transformer = SyncTransformer(),
+    ),
   ),
   deviceAuthProvider.overrideWithValue(deviceAuth),
   notificationGatewayProvider.overrideWithValue(

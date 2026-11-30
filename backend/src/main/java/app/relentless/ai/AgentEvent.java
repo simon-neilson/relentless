@@ -110,6 +110,17 @@ public record AgentEvent(
         return new AgentEvent(Type.STATUS, "continued", null, null, null, null, conversationId);
     }
 
+    /**
+     * The message with this client id was already received (sent again after a dropped
+     * connection): nothing ran again. Open the conversation to see what came of it.
+     */
+    public static AgentEvent duplicate() {
+        return status(DUPLICATE);
+    }
+
+    /** The STATUS text of {@link #duplicate()}. */
+    public static final String DUPLICATE = "duplicate";
+
     /** More of the reply as it's written. */
     public static AgentEvent delta(String text) {
         return new AgentEvent(Type.DELTA, text, null, null, null, null, null);

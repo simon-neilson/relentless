@@ -102,6 +102,50 @@ class AgentLoopIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aMessageQueuedOfflineRunsOnceAndIsLoggedWhenItWasWritten() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        claude.enqueue("log_tool_use", "logged_reply");
+        String clientId = java.util.UUID.randomUUID().toString();
+        String saidAt = java.time.Instant.now().minus(java.time.Duration.ofHours(3)).toString();
+        Map<String, Object> message = Map.of("text", "a flat white", "clientId", clientId, "saidAt", saidAt);
+
+        MvcTestResult first =
+                api.post("/api/v1/conversations/" + conversation + "/messages", user.accessToken(), message);
+
+        assertThat(first).hasStatusOk();
+        assertThat(types(api.body(first).get("events"))).containsExactly("APPLIED", "TEXT", "DONE");
+        // The coach is told when it was written, and to assume rather than ask.
+        String now = body(claude.requests().get(0)).get("messages").get(1).get("content").toString();
+        assertThat(now).contains("while their phone was offline").contains("make sensible assumptions");
+
+        // Sent again after a dropped connection: nothing runs or is logged twice.
+        MvcTestResult again =
+                api.post("/api/v1/conversations/" + conversation + "/messages", user.accessToken(), message);
+
+        assertThat(again).hasStatusOk();
+        JsonNode events = api.body(again).get("events");
+        assertThat(types(events)).containsExactly("STATUS", "DONE");
+        assertThat(events.get(0).get("text").stringValue()).isEqualTo("duplicate");
+        assertThat(claude.requests()).hasSize(2);
+    }
+
+    @Test
+    void aMessageSentNowIsNotMarkedAsQueued() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        claude.enqueue("off_topic_reply");
+
+        api.post(
+                "/api/v1/conversations/" + conversation + "/messages",
+                user.accessToken(),
+                Map.of("text", "hello", "saidAt", java.time.Instant.now().toString()));
+
+        String now = body(claude.requests().get(0)).get("messages").get(1).get("content").toString();
+        assertThat(now).contains("Now: ").doesNotContain("offline");
+    }
+
+    @Test
     void theDaysConversationCarriesOnAndShowsAsAChat() {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user);

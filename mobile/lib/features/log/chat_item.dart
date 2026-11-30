@@ -12,6 +12,7 @@ import 'day_data.dart';
 import 'draft_review_sheet.dart';
 import 'entry_sheet.dart';
 import 'log_chat.dart';
+import 'log_queue.dart';
 import 'processed_card.dart';
 import 'question_card.dart';
 import 'undo.dart';
@@ -45,7 +46,22 @@ class ChatItemTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final chat = ref.read(logChatProvider.notifier);
     final item = this.item;
+    QueuedState? queued(String? id) {
+      if (id == null) return null;
+      final queue = ref.watch(logQueueProvider);
+      if (queue.sendingId == id) return QueuedState.sending;
+      if (ref.watch(logChatProvider.select((c) => c.openQuestion != null))) {
+        return QueuedState.behindQuestion;
+      }
+      return QueuedState.waiting;
+    }
+
     return switch (item) {
+      PersonSaid(:final text, :final queuedId?) => PersonBubble(
+        text: text,
+        queued: queued(queuedId),
+        onRemove: () => chat.removeQueued(item),
+      ),
       PersonSaid(:final text, :final failed, :final canRetry) => PersonBubble(
         text: text,
         failed: failed,
@@ -55,6 +71,11 @@ class ChatItemTile extends ConsumerWidget {
         },
         onRetry: canRetry ? () => chat.retry(item) : null,
         onRemove: () => chat.removeFailed(item),
+      ),
+      FavouriteQueued(:final summary, :final queuedId) => QueuedFavouriteLine(
+        summary: summary,
+        state: queued(queuedId)!,
+        onRemove: () => chat.removeQueued(item),
       ),
       CoachSaid(:final text) => CoachBubble(text: text),
       ProcessedEntry() => _ProcessedTile(
@@ -77,6 +98,12 @@ class ChatItemTile extends ConsumerWidget {
           skipped: answer.skipped,
           confirmed: answer.confirmed,
         ),
+      ),
+      PhotosSent(:final photos, :final text, :final queuedId?) => PhotoBubble(
+        photos: photos,
+        text: text,
+        queued: queued(queuedId),
+        onRemove: () => chat.removeQueued(item),
       ),
       PhotosSent(:final photos, :final text, :final failed) => PhotoBubble(
         photos: photos,

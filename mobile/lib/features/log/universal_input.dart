@@ -290,6 +290,9 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
           changesetIds: changesetIds,
           seconds: undoSeconds ?? _settings.undoSeconds,
         );
+      case Synced():
+        // The sync pill says so; the sheet stays out of the way.
+        break;
       case OpenScreen():
         Navigator.of(context).pop(OpenCoachScreen(signal));
       case OpenDraft(:final draftId):

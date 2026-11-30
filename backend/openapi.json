@@ -1826,6 +1826,20 @@
       },
       "ConversationMessageRequest": {
         "properties": {
+          "clientId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "saidAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "screen": {
             "$ref": "#/components/schemas/JsonNode"
           },
@@ -12491,12 +12505,20 @@
             "multipart/form-data": {
               "schema": {
                 "properties": {
+                  "clientId": {
+                    "description": "Made on the phone, so photos queued offline and sent twice run once",
+                    "type": "string"
+                  },
                   "photos": {
                     "items": {
                       "format": "binary",
                       "type": "string"
                     },
                     "type": "array"
+                  },
+                  "saidAt": {
+                    "description": "When they were taken, for photos queued offline (ISO 8601)",
+                    "type": "string"
                   },
                   "text": {
                     "type": "string"

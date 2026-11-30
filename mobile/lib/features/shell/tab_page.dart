@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/sync_pill.dart';
 
 /// The layout every tab shares: a Display L title with the avatar that opens
 /// Profile (SPEC §7.3), then the tab's content, scrolling.
@@ -50,6 +51,11 @@ class TabPage extends StatelessWidget {
               ),
               const _ProfileButton(),
             ],
+          ),
+          // Only while something waits to sync (NFR-UX-06).
+          const Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: SyncPill(padding: EdgeInsets.only(top: TokenSpace.s8)),
           ),
           const SizedBox(height: TokenLayout.cardGap),
           for (final child in children) ...[
