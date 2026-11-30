@@ -595,6 +595,13 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - At 80% of the budget the user is warned.
   - At 100%, AI features pause until the next month or until the limit is raised.
   - A usage screen shows spend by task.
+- **FR-SET-05** (Must) **Connection health**, under Settings. One tap checks, in plain English, whether the app can do its job right now, and what to do if it can't.
+  - **The phone and the server.** Whether the phone reaches Relentless, and how fast: the median of a few round trips, in ms. A first call that's much slower than the rest means the server was asleep and woke up (NFR-PERF-03), which is normal and not a fault. Then whether the phone is still signed in.
+  - **Services behind the server.** The database, data encryption (Cloud KMS), and the AI service (Anthropic): each is reached for real, timed and reported. The AI check reads the model through Anthropic's Models API, so it costs no tokens.
+  - **The AI helpers.** The coach, the nutritionist and the Log assistant: whether the model each uses (FR-SET-03) is available, whether the task is on, whether AI processing is consented to (FR-DATA-04), and where the monthly AI budget stands (FR-SET-04).
+  - **Device data.** Health Connect on the phone (installed, connected, background reading allowed), when the server last received a sync, any data type whose last read failed or that has stopped arriving (FR-DEV-07), and how many logs are saved on the phone waiting to send (NFR-UX-06).
+  - Each row has a status in words with an icon: **Working**, **Slow**, **Needs attention**, **Not working**, or **Off**, plus **Offline** when the phone can't reach the server. Offline and Off are neutral, never red, and use the offline queue's words (NFR-UX-06). Each row says what it means for you and, when something is wrong, what to do, with a button where there's one thing to tap.
+  - The detailed check needs sign-in (`GET /api/v1/health`). The public `/actuator/health` says only up or down. Neither shows errors, hostnames, keys or versions: the detailed check returns a state, a reason code, a time in ms and, for AI, the model's name. The services behind the server are checked at most every 30 seconds, however often it's asked.
 
 ### 4.14 Device health data (Health Connect)
 
@@ -1309,7 +1316,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
-| Settings and usage | `GET` / `PATCH /settings`, `GET /usage` |
+| Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 
 ### 8.6 Scheduled work
 

@@ -3187,5 +3187,360 @@
   "trainDeleteSet": "Delete set",
   "trainDeleteSetTitle": "Delete this set?",
   "trainDeleteSetBody": "The session's volume, records and calories are worked out again without it.",
-  "trainSetSaved": "Set saved"
+  "trainSetSaved": "Set saved",
+  "settingsConnection": "Connection",
+  "@settingsConnection": {
+    "description": "Settings section for the connection health check (FR-SET-05)."
+  },
+  "healthTitle": "Connection health",
+  "healthSettingsSubtitle": "Check the server, AI and sync",
+  "healthSettingsLast": "{summary} · checked {time}",
+  "@healthSettingsLast": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "healthSectionPhone": "Phone and server",
+  "healthSectionServer": "Behind the server",
+  "healthSectionAi": "AI helpers",
+  "healthSectionDevice": "Device data",
+  "healthHeroWorking": "Everything's working",
+  "healthHeroAttention": "Something needs attention",
+  "healthHeroDown": "Something isn't working",
+  "healthHeroOffline": "You're offline",
+  "healthHeroChecking": "Checking…",
+  "healthCheckedAt": "Checked {time}",
+  "@healthCheckedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "healthCheckedAtPing": "Checked {time} · server {ms} ms",
+  "@healthCheckedAtPing": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCheckAgain": "Check again",
+  "healthChecking": "Checking…",
+  "healthStatusWorking": "Working",
+  "healthStatusSlow": "Slow",
+  "healthStatusAttention": "Needs attention",
+  "healthStatusDown": "Not working",
+  "healthStatusOff": "Off",
+  "healthStatusOffline": "Offline",
+  "healthStatusUnknown": "Not checked",
+  "healthStatusChecking": "Checking",
+  "healthAtTime": "at {time}",
+  "@healthAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "healthOnDay": "on {day} at {time}",
+  "@healthOnDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "healthConnection": "Connection",
+  "healthSignIn": "Sign-in",
+  "healthDatabase": "Database",
+  "healthEncryption": "Data encryption",
+  "healthAiService": "AI service",
+  "healthCoach": "Coach",
+  "healthNutritionist": "Nutritionist",
+  "healthLogAssistant": "Log assistant",
+  "healthAiBudget": "AI budget",
+  "healthHealthConnect": "Health Connect",
+  "healthBackgroundSync": "Background sync",
+  "healthSavedOnPhone": "Saved on phone",
+  "healthBackOnline": "Checked when you're back online.",
+  "healthNoAnswer": "Couldn't be checked, because the server didn't answer.",
+  "healthDatabaseNeeded": "Couldn't be checked, because the database isn't working.",
+  "healthTryLater": "This is on the server's side, so there's nothing to change on your phone. Try again in a few minutes.",
+  "healthServerSetup": "This needs fixing in the server's setup, not on your phone.",
+  "healthConnectionOk": "Your phone reaches Relentless in {ms} ms.",
+  "@healthConnectionOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthConnectionWokeUp": "Your phone reaches Relentless in {ms} ms. The server was asleep and took {seconds} s to wake up, which is normal after a quiet spell.",
+  "@healthConnectionWokeUp": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "healthConnectionSlow": "Your phone reaches Relentless, but slowly: {ms} ms. Screens will take longer to load.",
+  "@healthConnectionSlow": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthConnectionSlowTodo": "A stronger Wi-Fi or mobile signal helps.",
+  "healthConnectionOffline": "Your phone can't reach Relentless right now.",
+  "healthConnectionOfflineTodo": "Check Wi-Fi or mobile data. What you log is saved on your phone and sends when you're back online.",
+  "healthConnectionTrouble": "Your phone is online, but Relentless didn't answer properly.",
+  "healthConnectionTroubleTodo": "It's usually back within a few minutes. What you log is saved on your phone meanwhile.",
+  "healthSignInOk": "You're signed in, so your data loads and saves.",
+  "healthSignInOut": "Your sign-in has run out, so nothing can load or save.",
+  "healthSignInOutTodo": "Sign in again.",
+  "healthDatabaseOk": "Where everything you log is kept. It answered in {ms} ms.",
+  "@healthDatabaseOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDatabaseSlow": "Where everything you log is kept. It's answering slowly ({ms} ms), so screens may take longer to load.",
+  "@healthDatabaseSlow": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDatabaseDown": "Where everything you log is kept. It isn't answering, so your data can't load or save on the server.",
+  "healthEncryptionOk": "Sensitive health notes are encrypted with a key held by Google Cloud. It answered in {ms} ms.",
+  "@healthEncryptionOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthEncryptionSlow": "Sensitive health notes are encrypted with a key held by Google Cloud. It's answering slowly ({ms} ms).",
+  "@healthEncryptionSlow": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthEncryptionDown": "Sensitive health notes can't be encrypted or read right now, so screens that show them may fail.",
+  "healthEncryptionMissing": "The server has no encryption key set, so sensitive health notes can't be saved.",
+  "healthAiServiceOk": "Anthropic, which runs the AI behind your coach, answered in {ms} ms.",
+  "@healthAiServiceOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthAiServiceSlow": "Anthropic is answering slowly ({ms} ms), so AI replies may take longer.",
+  "@healthAiServiceSlow": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthAiServiceMissing": "The server has no Anthropic key, so AI features can't run. Logging still works.",
+  "healthAiServiceKeyRejected": "Anthropic refused the server's key, so AI features can't run. Logging still works.",
+  "healthAiServiceKeyRejectedTodo": "The key needs replacing in the server's setup.",
+  "healthAiServiceUnreachable": "Anthropic isn't answering, so AI features can't run right now. Logging still works.",
+  "healthAiServiceBusy": "Anthropic is busy right now, so AI replies may be slow or fail.",
+  "healthAiServiceFailed": "Anthropic answered with an error, so AI features may fail.",
+  "healthCoachRole": "Your daily briefing, reviews and answers.",
+  "healthNutritionistRole": "Calories and macros for what you eat and drink.",
+  "healthLogAssistantRole": "Reads what you type, say or photograph in Log.",
+  "healthHelperOk": "{role} Uses {model}, which answered in {ms} ms.",
+  "@healthHelperOk": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "healthHelperSlow": "{role} Uses {model}, which is answering slowly.",
+  "@healthHelperSlow": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "healthHelperOff": "{role} Turned off in its AI settings.",
+  "@healthHelperOff": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "healthHelperNoConsent": "{role} Off, because you withdrew consent to AI processing. Logging and charts still work.",
+  "@healthHelperNoConsent": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "healthHelperPaused": "{role} Paused: this month's AI budget is used up. It starts again on {date}.",
+  "@healthHelperPaused": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "healthHelperNoModel": "{role} Its model, {model}, isn't available from Anthropic.",
+  "@healthHelperNoModel": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "healthHelperNoModelTodo": "The model this helper uses needs changing in the server's setup.",
+  "healthHelperBusy": "{role} Anthropic is busy, so replies may be slow or fail.",
+  "@healthHelperBusy": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "healthHelperCantRun": "{role} Can't run right now. See AI service above.",
+  "@healthHelperCantRun": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "healthBudgetOk": "{percent}% of this month's AI budget used.",
+  "@healthBudgetOk": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "healthBudgetWarning": "{percent}% of this month's AI budget used. AI features pause at 100% until {date}.",
+  "@healthBudgetWarning": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "healthBudgetPaused": "This month's AI budget is used up, so AI features are paused until {date}. Logging and charts still work.",
+  "@healthBudgetPaused": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "healthBudgetPausedTodo": "Raise the budget in Usage to carry on now.",
+  "healthBudgetNoConsent": "Off, because you withdrew consent to AI processing.",
+  "healthHcOk": "Connected, and allowed to read in the background.",
+  "healthHcNoBackground": "Connected, but not allowed to read in the background, so data only comes in when you open the app.",
+  "healthHcNotConnected": "Not connected. Connect it to bring in steps, sleep, heart rate and workouts from your watch and phone.",
+  "healthHcNotInstalled": "Health Connect isn't on this phone, so watch and phone data can't come in.",
+  "healthHcNeedsUpdate": "Health Connect needs an update before it can share data.",
+  "healthHcUnknown": "Couldn't ask Health Connect on this phone.",
+  "healthSyncOk": "The last sync reached the server {when}.",
+  "@healthSyncOk": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "healthSyncNeedsHc": "Starts once Health Connect is connected.",
+  "healthSyncNever": "Health Connect is connected, but nothing has reached the server yet.",
+  "healthSyncLate": "The last sync reached the server {when}. Android may be holding background sync back to save battery.",
+  "@healthSyncLate": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "healthSyncLateTodo": "Open the app now and then, or let Relentless run in the background in Android's battery settings.",
+  "healthSyncError": "Some data failed to read on the last sync, {when}.",
+  "@healthSyncError": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "healthSyncErrorTodo": "Health Connect's screen shows which data, and why.",
+  "healthSyncStale": "Syncs arrive, but some data hasn't come in lately, for example when the watch hasn't synced to the phone.",
+  "healthSyncStaleTodo": "Open your watch's app so it syncs to the phone.",
+  "healthWaitingNone": "Nothing waiting. Everything you've logged has reached the server.",
+  "healthWaitingOnline": "{count, plural, =1{1 item is waiting to send.} other{{count} items are waiting to send.}}",
+  "@healthWaitingOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthWaitingOffline": "{count} on phone · sends when you're online.",
+  "@healthWaitingOffline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthActionConnect": "Connect",
+  "healthActionSetUp": "Set up",
+  "healthActionOpenUsage": "Open Usage",
+  "healthActionReviewConsent": "Review consent",
+  "healthActionSyncNow": "Sync now",
+  "healthActionSeeWhich": "See which",
+  "healthActionSignIn": "Sign in"
 }

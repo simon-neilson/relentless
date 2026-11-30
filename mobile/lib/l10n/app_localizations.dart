@@ -9160,6 +9160,678 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set saved'**
   String get trainSetSaved;
+
+  /// Settings section for the connection health check (FR-SET-05).
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get settingsConnection;
+
+  /// No description provided for @healthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection health'**
+  String get healthTitle;
+
+  /// No description provided for @healthSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the server, AI and sync'**
+  String get healthSettingsSubtitle;
+
+  /// No description provided for @healthSettingsLast.
+  ///
+  /// In en, this message translates to:
+  /// **'{summary} · checked {time}'**
+  String healthSettingsLast(String summary, String time);
+
+  /// No description provided for @healthSectionPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone and server'**
+  String get healthSectionPhone;
+
+  /// No description provided for @healthSectionServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind the server'**
+  String get healthSectionServer;
+
+  /// No description provided for @healthSectionAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI helpers'**
+  String get healthSectionAi;
+
+  /// No description provided for @healthSectionDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device data'**
+  String get healthSectionDevice;
+
+  /// No description provided for @healthHeroWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything\'s working'**
+  String get healthHeroWorking;
+
+  /// No description provided for @healthHeroAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Something needs attention'**
+  String get healthHeroAttention;
+
+  /// No description provided for @healthHeroDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something isn\'t working'**
+  String get healthHeroDown;
+
+  /// No description provided for @healthHeroOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get healthHeroOffline;
+
+  /// No description provided for @healthHeroChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get healthHeroChecking;
+
+  /// No description provided for @healthCheckedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {time}'**
+  String healthCheckedAt(String time);
+
+  /// No description provided for @healthCheckedAtPing.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {time} · server {ms} ms'**
+  String healthCheckedAtPing(String time, int ms);
+
+  /// No description provided for @healthCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get healthCheckAgain;
+
+  /// No description provided for @healthChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get healthChecking;
+
+  /// No description provided for @healthStatusWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get healthStatusWorking;
+
+  /// No description provided for @healthStatusSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow'**
+  String get healthStatusSlow;
+
+  /// No description provided for @healthStatusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get healthStatusAttention;
+
+  /// No description provided for @healthStatusDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not working'**
+  String get healthStatusDown;
+
+  /// No description provided for @healthStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get healthStatusOff;
+
+  /// No description provided for @healthStatusOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get healthStatusOffline;
+
+  /// No description provided for @healthStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get healthStatusUnknown;
+
+  /// No description provided for @healthStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get healthStatusChecking;
+
+  /// No description provided for @healthAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'at {time}'**
+  String healthAtTime(String time);
+
+  /// No description provided for @healthOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'on {day} at {time}'**
+  String healthOnDay(String day, String time);
+
+  /// No description provided for @healthConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get healthConnection;
+
+  /// No description provided for @healthSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get healthSignIn;
+
+  /// No description provided for @healthDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get healthDatabase;
+
+  /// No description provided for @healthEncryption.
+  ///
+  /// In en, this message translates to:
+  /// **'Data encryption'**
+  String get healthEncryption;
+
+  /// No description provided for @healthAiService.
+  ///
+  /// In en, this message translates to:
+  /// **'AI service'**
+  String get healthAiService;
+
+  /// No description provided for @healthCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get healthCoach;
+
+  /// No description provided for @healthNutritionist.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutritionist'**
+  String get healthNutritionist;
+
+  /// No description provided for @healthLogAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Log assistant'**
+  String get healthLogAssistant;
+
+  /// No description provided for @healthAiBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'AI budget'**
+  String get healthAiBudget;
+
+  /// No description provided for @healthHealthConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect'**
+  String get healthHealthConnect;
+
+  /// No description provided for @healthBackgroundSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Background sync'**
+  String get healthBackgroundSync;
+
+  /// No description provided for @healthSavedOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on phone'**
+  String get healthSavedOnPhone;
+
+  /// No description provided for @healthBackOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked when you\'re back online.'**
+  String get healthBackOnline;
+
+  /// No description provided for @healthNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t be checked, because the server didn\'t answer.'**
+  String get healthNoAnswer;
+
+  /// No description provided for @healthDatabaseNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t be checked, because the database isn\'t working.'**
+  String get healthDatabaseNeeded;
+
+  /// No description provided for @healthTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'This is on the server\'s side, so there\'s nothing to change on your phone. Try again in a few minutes.'**
+  String get healthTryLater;
+
+  /// No description provided for @healthServerSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs fixing in the server\'s setup, not on your phone.'**
+  String get healthServerSetup;
+
+  /// No description provided for @healthConnectionOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone reaches Relentless in {ms} ms.'**
+  String healthConnectionOk(int ms);
+
+  /// No description provided for @healthConnectionWokeUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone reaches Relentless in {ms} ms. The server was asleep and took {seconds} s to wake up, which is normal after a quiet spell.'**
+  String healthConnectionWokeUp(int ms, String seconds);
+
+  /// No description provided for @healthConnectionSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone reaches Relentless, but slowly: {ms} ms. Screens will take longer to load.'**
+  String healthConnectionSlow(int ms);
+
+  /// No description provided for @healthConnectionSlowTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'A stronger Wi-Fi or mobile signal helps.'**
+  String get healthConnectionSlowTodo;
+
+  /// No description provided for @healthConnectionOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone can\'t reach Relentless right now.'**
+  String get healthConnectionOffline;
+
+  /// No description provided for @healthConnectionOfflineTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Wi-Fi or mobile data. What you log is saved on your phone and sends when you\'re back online.'**
+  String get healthConnectionOfflineTodo;
+
+  /// No description provided for @healthConnectionTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is online, but Relentless didn\'t answer properly.'**
+  String get healthConnectionTrouble;
+
+  /// No description provided for @healthConnectionTroubleTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s usually back within a few minutes. What you log is saved on your phone meanwhile.'**
+  String get healthConnectionTroubleTodo;
+
+  /// No description provided for @healthSignInOk.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re signed in, so your data loads and saves.'**
+  String get healthSignInOk;
+
+  /// No description provided for @healthSignInOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in has run out, so nothing can load or save.'**
+  String get healthSignInOut;
+
+  /// No description provided for @healthSignInOutTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again.'**
+  String get healthSignInOutTodo;
+
+  /// No description provided for @healthDatabaseOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Where everything you log is kept. It answered in {ms} ms.'**
+  String healthDatabaseOk(int ms);
+
+  /// No description provided for @healthDatabaseSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Where everything you log is kept. It\'s answering slowly ({ms} ms), so screens may take longer to load.'**
+  String healthDatabaseSlow(int ms);
+
+  /// No description provided for @healthDatabaseDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Where everything you log is kept. It isn\'t answering, so your data can\'t load or save on the server.'**
+  String get healthDatabaseDown;
+
+  /// No description provided for @healthEncryptionOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive health notes are encrypted with a key held by Google Cloud. It answered in {ms} ms.'**
+  String healthEncryptionOk(int ms);
+
+  /// No description provided for @healthEncryptionSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive health notes are encrypted with a key held by Google Cloud. It\'s answering slowly ({ms} ms).'**
+  String healthEncryptionSlow(int ms);
+
+  /// No description provided for @healthEncryptionDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive health notes can\'t be encrypted or read right now, so screens that show them may fail.'**
+  String get healthEncryptionDown;
+
+  /// No description provided for @healthEncryptionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no encryption key set, so sensitive health notes can\'t be saved.'**
+  String get healthEncryptionMissing;
+
+  /// No description provided for @healthAiServiceOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic, which runs the AI behind your coach, answered in {ms} ms.'**
+  String healthAiServiceOk(int ms);
+
+  /// No description provided for @healthAiServiceSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic is answering slowly ({ms} ms), so AI replies may take longer.'**
+  String healthAiServiceSlow(int ms);
+
+  /// No description provided for @healthAiServiceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no Anthropic key, so AI features can\'t run. Logging still works.'**
+  String get healthAiServiceMissing;
+
+  /// No description provided for @healthAiServiceKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic refused the server\'s key, so AI features can\'t run. Logging still works.'**
+  String get healthAiServiceKeyRejected;
+
+  /// No description provided for @healthAiServiceKeyRejectedTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'The key needs replacing in the server\'s setup.'**
+  String get healthAiServiceKeyRejectedTodo;
+
+  /// No description provided for @healthAiServiceUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic isn\'t answering, so AI features can\'t run right now. Logging still works.'**
+  String get healthAiServiceUnreachable;
+
+  /// No description provided for @healthAiServiceBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic is busy right now, so AI replies may be slow or fail.'**
+  String get healthAiServiceBusy;
+
+  /// No description provided for @healthAiServiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic answered with an error, so AI features may fail.'**
+  String get healthAiServiceFailed;
+
+  /// No description provided for @healthCoachRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily briefing, reviews and answers.'**
+  String get healthCoachRole;
+
+  /// No description provided for @healthNutritionistRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories and macros for what you eat and drink.'**
+  String get healthNutritionistRole;
+
+  /// No description provided for @healthLogAssistantRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads what you type, say or photograph in Log.'**
+  String get healthLogAssistantRole;
+
+  /// No description provided for @healthHelperOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Uses {model}, which answered in {ms} ms.'**
+  String healthHelperOk(String role, String model, int ms);
+
+  /// No description provided for @healthHelperSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Uses {model}, which is answering slowly.'**
+  String healthHelperSlow(String role, String model);
+
+  /// No description provided for @healthHelperOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Turned off in its AI settings.'**
+  String healthHelperOff(String role);
+
+  /// No description provided for @healthHelperNoConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Off, because you withdrew consent to AI processing. Logging and charts still work.'**
+  String healthHelperNoConsent(String role);
+
+  /// No description provided for @healthHelperPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Paused: this month\'s AI budget is used up. It starts again on {date}.'**
+  String healthHelperPaused(String role, String date);
+
+  /// No description provided for @healthHelperNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Its model, {model}, isn\'t available from Anthropic.'**
+  String healthHelperNoModel(String role, String model);
+
+  /// No description provided for @healthHelperNoModelTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'The model this helper uses needs changing in the server\'s setup.'**
+  String get healthHelperNoModelTodo;
+
+  /// No description provided for @healthHelperBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Anthropic is busy, so replies may be slow or fail.'**
+  String healthHelperBusy(String role);
+
+  /// No description provided for @healthHelperCantRun.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} Can\'t run right now. See AI service above.'**
+  String healthHelperCantRun(String role);
+
+  /// No description provided for @healthBudgetOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of this month\'s AI budget used.'**
+  String healthBudgetOk(int percent);
+
+  /// No description provided for @healthBudgetWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of this month\'s AI budget used. AI features pause at 100% until {date}.'**
+  String healthBudgetWarning(int percent, String date);
+
+  /// No description provided for @healthBudgetPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'This month\'s AI budget is used up, so AI features are paused until {date}. Logging and charts still work.'**
+  String healthBudgetPaused(String date);
+
+  /// No description provided for @healthBudgetPausedTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the budget in Usage to carry on now.'**
+  String get healthBudgetPausedTodo;
+
+  /// No description provided for @healthBudgetNoConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Off, because you withdrew consent to AI processing.'**
+  String get healthBudgetNoConsent;
+
+  /// No description provided for @healthHcOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, and allowed to read in the background.'**
+  String get healthHcOk;
+
+  /// No description provided for @healthHcNoBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but not allowed to read in the background, so data only comes in when you open the app.'**
+  String get healthHcNoBackground;
+
+  /// No description provided for @healthHcNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Connect it to bring in steps, sleep, heart rate and workouts from your watch and phone.'**
+  String get healthHcNotConnected;
+
+  /// No description provided for @healthHcNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect isn\'t on this phone, so watch and phone data can\'t come in.'**
+  String get healthHcNotInstalled;
+
+  /// No description provided for @healthHcNeedsUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect needs an update before it can share data.'**
+  String get healthHcNeedsUpdate;
+
+  /// No description provided for @healthHcUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t ask Health Connect on this phone.'**
+  String get healthHcUnknown;
+
+  /// No description provided for @healthSyncOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync reached the server {when}.'**
+  String healthSyncOk(String when);
+
+  /// No description provided for @healthSyncNeedsHc.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts once Health Connect is connected.'**
+  String get healthSyncNeedsHc;
+
+  /// No description provided for @healthSyncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect is connected, but nothing has reached the server yet.'**
+  String get healthSyncNever;
+
+  /// No description provided for @healthSyncLate.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync reached the server {when}. Android may be holding background sync back to save battery.'**
+  String healthSyncLate(String when);
+
+  /// No description provided for @healthSyncLateTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app now and then, or let Relentless run in the background in Android\'s battery settings.'**
+  String get healthSyncLateTodo;
+
+  /// No description provided for @healthSyncError.
+  ///
+  /// In en, this message translates to:
+  /// **'Some data failed to read on the last sync, {when}.'**
+  String healthSyncError(String when);
+
+  /// No description provided for @healthSyncErrorTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect\'s screen shows which data, and why.'**
+  String get healthSyncErrorTodo;
+
+  /// No description provided for @healthSyncStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs arrive, but some data hasn\'t come in lately, for example when the watch hasn\'t synced to the phone.'**
+  String get healthSyncStale;
+
+  /// No description provided for @healthSyncStaleTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your watch\'s app so it syncs to the phone.'**
+  String get healthSyncStaleTodo;
+
+  /// No description provided for @healthWaitingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting. Everything you\'ve logged has reached the server.'**
+  String get healthWaitingNone;
+
+  /// No description provided for @healthWaitingOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item is waiting to send.} other{{count} items are waiting to send.}}'**
+  String healthWaitingOnline(int count);
+
+  /// No description provided for @healthWaitingOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} on phone · sends when you\'re online.'**
+  String healthWaitingOffline(int count);
+
+  /// No description provided for @healthActionConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get healthActionConnect;
+
+  /// No description provided for @healthActionSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get healthActionSetUp;
+
+  /// No description provided for @healthActionOpenUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Usage'**
+  String get healthActionOpenUsage;
+
+  /// No description provided for @healthActionReviewConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Review consent'**
+  String get healthActionReviewConsent;
+
+  /// No description provided for @healthActionSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get healthActionSyncNow;
+
+  /// No description provided for @healthActionSeeWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'See which'**
+  String get healthActionSeeWhich;
+
+  /// No description provided for @healthActionSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get healthActionSignIn;
 }
 
 class _AppLocalizationsDelegate

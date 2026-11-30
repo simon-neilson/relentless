@@ -1776,6 +1776,21 @@
         },
         "type": "object"
       },
+      "ConnectionHealth": {
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealth"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -8119,6 +8134,92 @@
         },
         "type": "object"
       },
+      "ServiceHealth": {
+        "properties": {
+          "key": {
+            "enum": [
+              "DATABASE",
+              "ENCRYPTION",
+              "AI_SERVICE",
+              "COACH",
+              "NUTRITIONIST",
+              "LOG_ASSISTANT",
+              "AI_BUDGET",
+              "DEVICE_SYNC"
+            ],
+            "type": "string"
+          },
+          "lastSyncedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latencyMs": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "percentUsed": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "NOT_CONFIGURED",
+              "UNREACHABLE",
+              "KEY_REJECTED",
+              "MODEL_UNAVAILABLE",
+              "BUSY",
+              "FAILED",
+              "DATABASE_DOWN",
+              "TASK_OFF",
+              "CONSENT_WITHDRAWN",
+              "BUDGET_WARNING",
+              "BUDGET_PAUSED",
+              "NEVER_SYNCED",
+              "SYNC_ERROR",
+              "SYNC_LATE",
+              "DATA_STALE",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resetsOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "OK",
+              "SLOW",
+              "ATTENTION",
+              "DOWN",
+              "OFF"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SessionBurnsResponse": {
         "properties": {
           "estimated": {
@@ -14154,6 +14255,28 @@
         "summary": "Bring an archived exercise back",
         "tags": [
           "Training"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "The database, data encryption, the AI service, each AI helper, the AI budget and device sync, each with a state and a reason code. Shared services are checked at most every 30 seconds.",
+        "operationId": "getConnectionHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionHealth"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Check each service the server depends on",
+        "tags": [
+          "Connection health"
         ]
       }
     },

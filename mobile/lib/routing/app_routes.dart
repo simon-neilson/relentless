@@ -122,6 +122,9 @@ abstract final class AppRoutes {
   /// Health Connect: connecting, sync status and disconnecting (SPEC §4.14).
   static const healthConnect = '/settings/health-connect';
 
+  /// Connection health: the server, what's behind it, and sync (FR-SET-05).
+  static const connectionHealth = '/settings/connection-health';
+
   /// The M2 Health Connect probe (SPEC §4.14).
   static const healthConnectProbe = '/health-connect-probe';
 
