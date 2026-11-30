@@ -3082,11 +3082,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String logSeeDay(String day) {
-    return 'See $day';
+    return 'Look at $day';
   }
 
   @override
-  String get logAnotherDay => 'Log to another day';
+  String get logSeeDayBody => 'Everything logged, with the day\'s totals';
+
+  @override
+  String logDayHistory(String day) {
+    return 'History and undo for $day';
+  }
+
+  @override
+  String get logDayHistoryBody =>
+      'Every change made to the day, each one undoable';
+
+  @override
+  String get logAnotherDay => 'Log to a different day';
+
+  @override
+  String get logAnotherDayBody =>
+      'Choose the day what you send next is saved to';
+
+  @override
+  String get historyAndUndo => 'History and undo';
 
   @override
   String get dayTitle => 'Day';
