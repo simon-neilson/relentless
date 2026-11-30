@@ -488,6 +488,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Sessions go in finished, in date order, an hour long by default with their sets spread through it. A day's first session starts when the watch's strength workout that day did, if it recorded one, so they become one session and its calories count once (FR-DEV-06); otherwise at the file's time, and a second session that day follows the first. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
   - For exercises that count bodyweight, the file gives the load moved and that day's bodyweight.
   - The same file can give sessions already logged over a few days, such as ones entered after the fact in a few minutes, the same length.
+  - Loading shows a panel that stays up until you close it, with three numbered stages: the file checked, blocks saved one at a time ("Saving blocks 3 of 9 · 2025.5"), and the coach's burns ("40 of 156 sessions"). Each stage has a bar and ends as done or failed, with what to do next. Blocks go in one at a time, so a failure keeps those already saved, and loading the same file again carries on.
   - For now it's under Testing tools in Data & privacy.
 
 #### Block totals and reports
