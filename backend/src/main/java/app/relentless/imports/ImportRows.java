@@ -117,8 +117,10 @@ final class ImportRows {
             BigDecimal protein = amount(row, headers, mapping.proteinG());
             BigDecimal fat = amount(row, headers, mapping.fatG());
             BigDecimal fibre = amount(row, headers, mapping.fibreG());
-            if (kcal != null && kcal.signum() == 0 && Stream.of(protein, carbs, fat, sugar, fibre, alcoholStd)
-                    .allMatch(v -> v == null || v.signum() == 0)) {
+            if (kcal != null
+                    && kcal.signum() == 0
+                    && Stream.of(protein, carbs, fat, sugar, fibre, alcoholStd)
+                            .allMatch(v -> v == null || v.signum() == 0)) {
                 // A sheet that works out its own totals shows 0 on a day nobody wrote food down. That's
                 // a gap to estimate, not a day without food.
                 kcal = null;
