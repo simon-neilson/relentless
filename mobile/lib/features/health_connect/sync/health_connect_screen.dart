@@ -182,6 +182,8 @@ class HealthConnectScreen extends ConsumerWidget {
                     const SizedBox(height: TokenSpace.s4),
                     Text(
                       switch (lastRun.outcome) {
+                        SyncOutcome.done when lastRun.todayOnly =>
+                          l10n.syncRunTodayDone,
                         SyncOutcome.done => l10n.syncRunDone(
                           lastRun.created,
                           lastRun.updated,
@@ -225,6 +227,9 @@ class HealthConnectScreen extends ConsumerWidget {
       if (sync.running) ...[
         const SizedBox(height: TokenSpace.s12),
         SyncProgressLine(progress: sync.progress),
+      ] else if (lastRun != null && lastRun.timings.isNotEmpty) ...[
+        const SizedBox(height: TokenSpace.s12),
+        SyncTimings(run: lastRun),
       ],
       if (stale.isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s16),
@@ -549,6 +554,78 @@ class SyncProgressLine extends StatelessWidget {
               color: TokenColors.accentBlue,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How long each part of the last sync took, slowest first, for working out
+/// what's slow (and for a screenshot). It shows no health values.
+class SyncTimings extends StatelessWidget {
+  const SyncTimings({super.key, required this.run});
+
+  final SyncRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final byWhat = <String, (int, Duration, int)>{};
+    for (final t in run.timings) {
+      final (calls, took, problems) = byWhat[t.what] ?? (0, Duration.zero, 0);
+      byWhat[t.what] = (
+        calls + 1,
+        took + t.took,
+        problems + (t.outcome == 'ok' ? 0 : 1),
+      );
+    }
+    final rows = byWhat.entries.toList()
+      ..sort((a, b) => b.value.$2.compareTo(a.value.$2));
+    String seconds(Duration d) => (d.inMilliseconds / 1000).toStringAsFixed(1);
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(
+          l10n.syncTimingsTitle(seconds(run.took)),
+          style: TokenText.bodyS,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(
+          TokenSpace.s16,
+          0,
+          TokenSpace.s16,
+          TokenSpace.s12,
+        ),
+        children: [
+          for (final MapEntry(key: what, value: (calls, took, problems))
+              in rows)
+            Padding(
+              padding: const EdgeInsets.only(top: TokenSpace.s4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      SyncType.forKey(what)?.label(l10n) ?? what,
+                      style: muted,
+                    ),
+                  ),
+                  Text(
+                    problems == 0
+                        ? l10n.syncTimingsRow(calls, seconds(took))
+                        : l10n.syncTimingsRowProblems(
+                            calls,
+                            seconds(took),
+                            problems,
+                          ),
+                    style: problems == 0
+                        ? muted
+                        : muted.copyWith(color: TokenColors.statusWarning),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

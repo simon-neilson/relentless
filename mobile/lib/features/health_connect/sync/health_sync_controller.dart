@@ -66,9 +66,10 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   /// Opening the app syncs at most this often.
   static const openSyncGap = Duration(minutes: 5);
 
-  /// The longest a whole sync may take before it's given up as timed out. Each
+  /// The longest a whole sync may take before it's given up as timed out. The
+  /// first sync reads a year, so it's generous. Each
   /// call has its own, shorter limit too ([HealthSync.stepTimeout]).
-  static const runTimeout = Duration(minutes: 10);
+  static const runTimeout = Duration(minutes: 30);
 
   @override
   HealthSyncState build() => HealthSyncState(
@@ -99,7 +100,13 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   }
 
   /// Syncs now, unless a sync is already running.
-  Future<SyncRun?> syncNow() async {
+  Future<SyncRun?> syncNow() => _go(todayOnly: false);
+
+  /// Reads just today's totals, such as steps, and sends them: seconds, where
+  /// a full sync can take minutes the first time. Null if a sync is running.
+  Future<SyncRun?> refreshToday() => _go(todayOnly: true);
+
+  Future<SyncRun?> _go({required bool todayOnly}) async {
     if (state.running || !state.connected) return null;
     state = state.copyWith(
       running: true,
@@ -107,7 +114,7 @@ class HealthSyncController extends Notifier<HealthSyncState> {
     );
     SyncStep? step = SyncStep.starting;
     try {
-      final run = await HealthSync(
+      final sync = HealthSync(
         source: _source,
         backend: _backend,
         clock: ref.read(clockProvider),
@@ -115,7 +122,10 @@ class HealthSyncController extends Notifier<HealthSyncState> {
           step = progress.step;
           if (state.running) state = state.copyWith(progress: progress);
         },
-      ).run().timeout(runTimeout);
+      );
+      final run = await (todayOnly ? sync.refreshToday() : sync.run()).timeout(
+        runTimeout,
+      );
       state = state.copyWith(running: false, lastRun: run);
       return run;
     } catch (error) {
@@ -124,6 +134,7 @@ class HealthSyncController extends Notifier<HealthSyncState> {
         outcome: SyncOutcome.failed,
         failedAt: step,
         reason: error is TimeoutException ? 'timed_out' : 'failed',
+        todayOnly: todayOnly,
       );
       state = state.copyWith(running: false, lastRun: run);
       return run;
@@ -136,7 +147,8 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   /// The sync when the app opens or comes back (FR-DEV-03), if the last was a
   /// while ago.
   Future<void> syncOnOpen() async {
-    final last = state.lastRun?.at;
+    // A quick refresh of today doesn't count: the full sync still has to run.
+    final last = state.lastRun?.todayOnly ?? true ? null : state.lastRun?.at;
     if (last != null &&
         ref.read(clockProvider)().difference(last) < openSyncGap) {
       return;

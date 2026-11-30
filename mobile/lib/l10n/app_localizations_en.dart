@@ -696,6 +696,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hcRunAgain => 'Run again';
 
   @override
+  String hcAlreadyGranted(int granted, int total) {
+    return 'Already connected: Relentless can read $granted of $total types. Run it again to see what\'s shared.';
+  }
+
+  @override
   String get hcOpenSettings => 'Open Health Connect';
 
   @override
@@ -4024,12 +4029,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepsRefreshing => 'Refreshing…';
 
   @override
-  String get stepsRefreshFailed =>
-      'Couldn\'t refresh steps from Health Connect. Try again in a moment.';
+  String get stepsConnectHealthConnect =>
+      'Health Connect isn\'t set up yet, so steps can\'t be refreshed.';
 
   @override
-  String get stepsConnectHealthConnect =>
-      'Connect Health Connect in Settings to bring in your steps.';
+  String get stepsSetUp => 'Set up';
+
+  @override
+  String get stepsSyncDetails => 'Details';
+
+  @override
+  String get stepsSyncAlreadyRunning =>
+      'A sync is already running. Steps will update when it finishes.';
+
+  @override
+  String get stepsNotPermitted =>
+      'Relentless doesn\'t have permission to read steps in Health Connect.';
+
+  @override
+  String get stepsReadFailed =>
+      'Health Connect couldn\'t give steps this time. Try again in a moment.';
+
+  @override
+  String get stepsSwitchedOff =>
+      'Steps are switched off in Health Connect settings.';
 
   @override
   String trendNote(String value) {
@@ -4465,6 +4488,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncRunUnavailable =>
       'Health Connect isn\'t available on this phone.';
+
+  @override
+  String get syncRunTodayDone => 'Today\'s totals refreshed';
+
+  @override
+  String syncTimingsTitle(String seconds) {
+    return 'Last sync took $seconds s';
+  }
+
+  @override
+  String syncTimingsRow(int calls, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      calls,
+      locale: localeName,
+      other: 'calls',
+      one: 'call',
+    );
+    return '$calls $_temp0, $seconds s';
+  }
+
+  @override
+  String syncTimingsRowProblems(int calls, String seconds, int problems) {
+    String _temp0 = intl.Intl.pluralLogic(
+      calls,
+      locale: localeName,
+      other: 'calls',
+      one: 'call',
+    );
+    return '$calls $_temp0, $seconds s, $problems failed or timed out';
+  }
 
   @override
   String get syncStepStarting => 'Checking what to read…';
