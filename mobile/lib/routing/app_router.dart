@@ -48,6 +48,7 @@ import '../features/train/exercise_library_screen.dart';
 import '../features/train/live_session_screen.dart';
 import '../features/train/reports_screen.dart';
 import '../features/train/session_summary_screen.dart';
+import '../features/train/sessions_screen.dart';
 import '../features/train/train_screen.dart';
 import '../features/tour/tour_seen.dart';
 import '../features/trends/metric_screen.dart';
@@ -152,6 +153,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.trainSummary(':id'),
         builder: (_, state) =>
             SessionSummaryScreen(workoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.trainSessions,
+        builder: (_, _) => const SessionsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainSessionView(':id'),
+        builder: (_, state) => SessionSummaryScreen(
+          workoutId: state.pathParameters['id']!,
+          fromList: true,
+        ),
       ),
       GoRoute(
         path: AppRoutes.trainLibrary,

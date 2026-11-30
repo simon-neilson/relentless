@@ -433,6 +433,19 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - That entry is a log entry like any other: it shows in the Log's day view, and can be edited, deleted, restored or undone there. Changing its date or time moves the whole session (sets and records too); deleting it deletes the session until the entry is restored or the delete undone. Changing a session's times in Train moves its entry.
 - **FR-TRN-15** (Must) A session works with no connection and syncs later.
 
+#### Looking back at sessions
+
+- **FR-TRN-24** (Must) **Sessions.** Train has a Sessions screen that lists your gym sessions, newest first. It's the place to look back at a session and fix it.
+  - **Filter by date:** This week, Last week, This month, Last month, Last 90 days, This year and All, or pick your own dates. Weeks start on your week-start day (Profile). It opens on This month.
+  - A line at the top totals the range: sessions, volume, time and active kcal.
+  - Sessions are grouped by week, and each week shows its number of sessions and its volume.
+  - Each session shows its name and week, the day, start time and duration, its volume with the change against the previous same session, and its active kcal (FR-TRN-14).
+  - A session under way sits at the top while the range includes today, and opens the live session.
+  - Tapping a finished session opens its summary (FR-TRN-13), with its sets under each exercise. From there you can:
+    - fix a set's weight or reps, or delete it. The session's volume, its comparison with last time and its records are worked out again, and so are its calories (FR-TRN-14).
+    - change its date or time, or delete it. This goes through its activity entry, exactly as in the Log's day view (FR-TRN-14), with Undo.
+  - The list reads `GET /workouts` with `from` and `to` (§8.5), so it needs no other API.
+
 #### Block totals and reports
 
 - **FR-TRN-16** (Must) **Block grid**, like your spreadsheet.
@@ -1037,6 +1050,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
     - suggested weights shown lighter
     - the floating rest-timer pill
   - the session summary, personal records and the coach's review
+  - Sessions: your sessions filtered by date (this week, this month and so on), each opening its summary to fix sets, move it or delete it (FR-TRN-24)
   - the block builder: start from a split or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
   - the exercise library: add, edit, merge, archive, with muscles and equipment
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map

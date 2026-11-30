@@ -49,6 +49,12 @@ abstract final class AppRoutes {
   static const trainBlockNew = '/training/blocks/new';
   static String trainBlock(String id) => '/training/blocks/$id';
 
+  /// Your sessions, filtered by date (FR-TRN-24).
+  static const trainSessions = '/training/sessions';
+
+  /// A finished session opened from Sessions, to view and fix it.
+  static String trainSessionView(String id) => '/training/sessions/$id';
+
   /// The block grid and reports (FR-TRN-16 to FR-TRN-19).
   static const trainGrid = '/training/grid';
   static const trainReports = '/training/reports';
