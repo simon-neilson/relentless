@@ -3,17 +3,21 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
+import '../../core/device_timezone.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/form_page.dart';
 import '../../ui/gradient_button.dart';
+import 'google_failure_message.dart';
+import 'google_id_tokens.dart';
 import 'password_field.dart';
 import 'session.dart';
 
-/// Sign in with email and password (FR-ACC-01). On success the router moves
-/// on by itself: to consent if it's outstanding, otherwise to Today.
+/// Sign in with Google (FR-ACC-01). An account made before Google sign-in can
+/// still sign in with its password until it's linked. On success the router
+/// moves on by itself: to linking, consent or Today.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -25,8 +29,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _withPassword = false;
   bool _busy = false;
-  ApiProblem? _problem;
+  String? _error;
+  bool _needsInvite = false;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
@@ -35,76 +42,144 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+  Future<void> _run(Future<void> Function() signIn) async {
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
-      _problem = null;
+      _error = null;
+      _needsInvite = false;
+      _fieldErrors = const {};
     });
     try {
-      await ref
-          .read(sessionProvider.notifier)
-          .signIn(email: _email.text.trim(), password: _password.text);
+      await signIn();
+    } on GoogleSignInFailure catch (failure) {
+      if (mounted) setState(() => _error = googleFailureMessage(failure, l10n));
     } on ApiProblem catch (problem) {
-      if (mounted) setState(() => _problem = problem);
+      if (mounted) {
+        setState(() {
+          _error = problem.message(l10n);
+          _needsInvite = SessionController.needsInvite(problem);
+          _fieldErrors = problem.fieldErrors;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _google() async {
+    final timezone = await _timezone();
+    await _run(
+      () => ref
+          .read(sessionProvider.notifier)
+          .signInWithGoogle(timezone: timezone),
+    );
+  }
+
+  Future<void> _submitPassword() async {
+    if (!_form.currentState!.validate()) return;
+    await _run(
+      () => ref
+          .read(sessionProvider.notifier)
+          .signIn(email: _email.text.trim(), password: _password.text),
+    );
+  }
+
+  /// UTC only if the phone won't say. It can be changed on the profile later.
+  Future<String> _timezone() async {
+    try {
+      return await ref.read(deviceTimezoneProvider.future);
+    } on Object {
+      return 'UTC';
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final google = ref.watch(googleIdTokensProvider);
     return FormPage(
       title: l10n.signInTitle,
+      intro: _withPassword ? l10n.signInPasswordIntro : l10n.signInIntro,
       children: [
-        Form(
-          key: _form,
-          child: AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _email,
-                  decoration: InputDecoration(
-                    labelText: l10n.fieldEmail,
-                    errorText: _problem?.fieldErrors['email'],
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.next,
-                  validator: (value) =>
-                      (value ?? '').contains('@') ? null : l10n.validationEmail,
-                ),
-                const SizedBox(height: TokenSpace.s14),
-                PasswordField(
-                  controller: _password,
-                  autofillHints: const [AutofillHints.password],
-                  errorText: _problem?.fieldErrors['password'],
-                  validator: (value) =>
-                      (value ?? '').isEmpty ? l10n.validationPassword : null,
-                  onSubmitted: (_) => _submit(),
-                ),
-                if (_problem case final problem?) ...[
-                  const SizedBox(height: TokenSpace.s16),
-                  ErrorMessage(problem.message(l10n)),
-                ],
-                const SizedBox(height: TokenSpace.s24),
-                GradientButton(
-                  label: l10n.signInButton,
-                  busy: _busy,
-                  onPressed: _submit,
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                TextButton(
-                  onPressed: () => context.go(AppRoutes.register),
-                  child: Text(l10n.signInCreateAccount),
-                ),
-              ],
-            ),
+        if (_withPassword)
+          _passwordForm(l10n)
+        else
+          GradientButton(
+            label: l10n.signInGoogle,
+            busy: _busy,
+            onPressed: google.available ? _google : null,
+          ),
+        if (!google.available && !_withPassword) ...[
+          const SizedBox(height: TokenSpace.s16),
+          ErrorMessage(l10n.googleNotConfigured),
+        ],
+        if (_error case final error?) ...[
+          const SizedBox(height: TokenSpace.s16),
+          ErrorMessage(error),
+        ],
+        if (_needsInvite) ...[
+          const SizedBox(height: TokenSpace.s8),
+          TextButton(
+            onPressed: () => context.go(AppRoutes.register),
+            child: Text(l10n.signInNeedsInvite),
+          ),
+        ],
+        const SizedBox(height: TokenSpace.s8),
+        if (!_needsInvite)
+          TextButton(
+            onPressed: () => context.go(AppRoutes.register),
+            child: Text(l10n.signInCreateAccount),
+          ),
+        TextButton(
+          onPressed: () => setState(() {
+            _withPassword = !_withPassword;
+            _error = null;
+            _needsInvite = false;
+          }),
+          child: Text(
+            _withPassword ? l10n.signInUseGoogle : l10n.signInUsePassword,
           ),
         ),
       ],
     );
   }
+
+  Widget _passwordForm(AppLocalizations l10n) => Form(
+    key: _form,
+    child: AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _email,
+            decoration: InputDecoration(
+              labelText: l10n.fieldEmail,
+              errorText: _fieldErrors['email'],
+            ),
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.next,
+            validator: (value) =>
+                (value ?? '').contains('@') ? null : l10n.validationEmail,
+          ),
+          const SizedBox(height: TokenSpace.s14),
+          PasswordField(
+            controller: _password,
+            autofillHints: const [AutofillHints.password],
+            errorText: _fieldErrors['password'],
+            validator: (value) =>
+                (value ?? '').isEmpty ? l10n.validationPassword : null,
+            onSubmitted: (_) => _submitPassword(),
+          ),
+          const SizedBox(height: TokenSpace.s24),
+          GradientButton(
+            label: l10n.signInButton,
+            busy: _busy,
+            onPressed: _submitPassword,
+          ),
+        ],
+      ),
+    ),
+  );
 }

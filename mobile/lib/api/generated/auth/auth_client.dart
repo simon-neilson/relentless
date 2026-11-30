@@ -4,9 +4,11 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/google_link_request.dart' as models show GoogleLinkRequest;
+import 'models/google_link_status.dart' as models show GoogleLinkStatus;
+import 'models/google_sign_in_request.dart' as models show GoogleSignInRequest;
 import 'models/login_request.dart' as models show LoginRequest;
 import 'models/refresh_token_request.dart' as models show RefreshTokenRequest;
-import 'models/register_request.dart' as models show RegisterRequest;
 import 'models/token_response.dart' as models show TokenResponse;
 
 class AuthClient {
@@ -14,7 +16,119 @@ class AuthClient {
 
   final Dio _transport;
 
+  /// Sign in with Google
+  ///
+  /// Signs in the account linked to the Google account. An account made before Google sign-in, with the same email that Google has verified, is linked on the way. A Google account with no Relentless account needs an invite code to make one: without it the answer is 403, and the app asks for the code.
+  Future<models.TokenResponse> postAuthGoogle({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.GoogleSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/google",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Whether your account is linked to a Google account
+  Future<models.GoogleLinkStatus> getAuthGoogleLink({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/google/link",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.GoogleLinkStatus.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Link your account to a Google account
+  ///
+  /// Afterwards the account's password no longer works: Google is the only way in.
+  Future<void> postAuthGoogleLink({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.GoogleLinkRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/google/link",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Sign in with email and password
+  ///
+  /// Only for an account made before Google sign-in that isn't linked yet.
   Future<models.TokenResponse> postAuthLogin({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -113,41 +227,6 @@ class AuthClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/auth/refresh",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Create an account with an invite code, and sign in
-  Future<models.TokenResponse> postAuthRegister({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "http://localhost", "description": "Generated server url"},
-      ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.RegisterRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 201),
-    );
-    final response = await _transport.request<dynamic>(
-      "/api/v1/auth/register",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

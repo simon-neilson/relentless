@@ -52,6 +52,8 @@ jobs:
       contents: write
     env:
       PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      # The OAuth web client ID the app asks Google for ID tokens for. Not a secret.
+      GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:

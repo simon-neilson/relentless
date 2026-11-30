@@ -92,7 +92,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
 
 ### 4.1 Accounts and onboarding
 
-- **FR-ACC-01** (Must) Registration needs an invite code. Sign-in is by email and password, and passwords are hashed with Argon2id.
+- **FR-ACC-01** (Must) Sign-in is with Google only: the app gets a Google ID token from Android's Credential Manager and the API verifies it. Registration needs an invite code. An account made before Google sign-in keeps all its data and is linked to a Google account once, while signed in or at its first Google sign-in with the same verified email; linking ends its password (ADR 0003).
 - **FR-ACC-02** (Must) Sign-in issues a short-lived access token and a rotating refresh token. Sign-out revokes them.
 - **FR-ACC-03** (Must) First-run consent covers four things:
   - acceptance of the terms (versioned)
@@ -103,7 +103,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
   No health data is collected before consent.
 - **FR-ACC-04** (Must) Basic profile: preferred name for the coach to use, timezone, units (metric by default), date of birth, sex and height. The engine uses these for its starting estimates, and Claude reads them as context.
 - **FR-ACC-05** (Must) Onboarding ends in **Build your coach** (§4.3).
-- **FR-ACC-06** (Should) Passkey sign-in. Email verification and password reset through a transactional email provider; both are required before other users join.
+- **FR-ACC-06** (Dropped) Passkey sign-in, email verification and password reset. Google sign-in covers them (ADR 0003).
 - **FR-ACC-07** (Must) Biometric app lock, on by default, with auto-lock after a period of inactivity (a setting).
 - **FR-ACC-08** (Must) Welcome tour. On the very first launch, the splash (NFR-UX-07) hands over to a short, step-by-step tour of what Relentless does, before sign-up.
   - **One idea per step.** Each step has a title, one or two plain sentences, and a short looping animation. The animations are built from the app's real components with sample data (never yours), so they look like the app and stay accurate as it changes.
@@ -1151,7 +1151,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 
 | Table | Key columns |
 |---|---|
-| `app_user` | id, email, password_hash, status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `app_user` | id, email, google_subject, password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at |
 | `consent` | user_id, kind (terms / privacy / health_data / ai_processing), version, granted_at, withdrawn_at |
@@ -1289,7 +1289,8 @@ The budget setup has no always-on scheduler.
   - Postgres row-level security adds a second layer
   - integration tests prove that cross-user access fails
 - **Authentication:**
-  - Argon2id password hashing
+  - Sign in with Google: ID tokens checked for Google's signature, issuer, our client ID and expiry
+  - Argon2id hashing for the passwords of accounts not yet linked to Google
   - 15-minute JWTs, with rotating refresh tokens that detect reuse
   - rate-limited login
   - invite-only registration

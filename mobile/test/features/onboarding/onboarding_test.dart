@@ -1,14 +1,18 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/auth/google_id_tokens.dart';
+import 'package:relentless/features/auth/link_google_screen.dart';
 import 'package:relentless/features/auth/register_screen.dart';
 import 'package:relentless/features/auth/sign_in_screen.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 import 'package:relentless/features/tour/tour_screen.dart';
+import 'package:relentless/ui/error_message.dart';
 import 'package:relentless/ui/gradient_button.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_google.dart';
 
 void main() {
   group('welcome tour (FR-ACC-08)', () {
@@ -107,7 +111,7 @@ void main() {
     });
   });
 
-  group('sign-in (FR-ACC-01, FR-ACC-02)', () {
+  group('sign-in with Google (FR-ACC-01, FR-ACC-02)', () {
     testWidgets('a phone that has seen the tour opens at sign-in', (
       tester,
     ) async {
@@ -115,36 +119,8 @@ void main() {
       await tester.skipSplash();
 
       expect(find.byType(SignInScreen), findsOneWidget);
-    });
-
-    testWidgets("shows the server's reason when sign-in fails", (tester) async {
-      await tester.pumpApp(signedIn: false);
-      await tester.skipSplash();
-
-      await tester.enterText(
-        find.bySemanticsLabel('Email'),
-        'someone@example.test',
-      );
-      await tester.enterText(
-        find.bySemanticsLabel('Password'),
-        'not-the-password',
-      );
-      await tester.tap(find.text('Sign in').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('The email or password is incorrect.'), findsOneWidget);
-      expect(find.byType(SignInScreen), findsOneWidget);
-    });
-
-    testWidgets('checks the fields before calling the server', (tester) async {
-      final backend = await tester.pumpApp(signedIn: false);
-      await tester.skipSplash();
-
-      await tester.tap(find.text('Sign in').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Enter your email address'), findsOneWidget);
-      expect(backend.sentTo('POST /api/v1/auth/login'), isEmpty);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.bySemanticsLabel('Password'), findsNothing);
     });
 
     testWidgets(
@@ -156,17 +132,14 @@ void main() {
         );
         await tester.skipSplash();
 
-        await tester.enterText(
-          find.bySemanticsLabel('Email'),
-          'someone@example.test',
-        );
-        await tester.enterText(
-          find.bySemanticsLabel('Password'),
-          FakeBackend.goodPassword,
-        );
-        await tester.tap(find.text('Sign in').last);
+        await tester.tap(find.text('Continue with Google'));
         await tester.pumpAndSettle();
         expect(find.byType(ConsentScreen), findsOneWidget);
+        final sent =
+            backend.sentTo('POST /api/v1/auth/google').single.body! as Map;
+        expect(sent['idToken'], FakeBackend.goodGoogleToken);
+        expect(sent['timezone'], 'Australia/Sydney');
+        expect(sent.containsKey('inviteCode'), isFalse);
 
         for (final consent in [
           'Terms of use',
@@ -194,6 +167,148 @@ void main() {
         ]);
       },
     );
+
+    testWidgets(
+      'a Google account with no Relentless account is offered registration',
+      (tester) async {
+        await tester.pumpApp(
+          signedIn: false,
+          backend: FakeBackend(googleAccountKnown: false),
+        );
+        await tester.skipSplash();
+
+        await tester.tap(find.text('Continue with Google'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('No account uses this Google account yet'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Create an account with an invite code'));
+        await tester.settle();
+        expect(find.byType(RegisterScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets('closing the account picker just stays here', (tester) async {
+      final google = FakeGoogleIdTokens()
+        ..failure = GoogleSignInFailure.canceled;
+      final backend = await tester.pumpApp(signedIn: false, google: google);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(ErrorMessage), findsNothing);
+      expect(backend.sentTo('POST /api/v1/auth/google'), isEmpty);
+    });
+
+    testWidgets('a build without Google sign-in says so', (tester) async {
+      await tester.pumpApp(
+        signedIn: false,
+        google: FakeGoogleIdTokens(available: false),
+      );
+      await tester.skipSplash();
+
+      expect(
+        find.text("Google sign-in isn't set up in this build yet."),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('accounts made before Google sign-in (FR-ACC-01)', () {
+    Future<FakeBackend> openPasswordSignIn(WidgetTester tester) async {
+      final backend = await tester.pumpApp(
+        signedIn: false,
+        backend: FakeBackend(googleLinked: false),
+      );
+      await tester.skipSplash();
+      await tester.tap(find.text('Use your old password instead'));
+      await tester.settle();
+      return backend;
+    }
+
+    testWidgets("shows the server's reason when sign-in fails", (tester) async {
+      await openPasswordSignIn(tester);
+
+      await tester.enterText(
+        find.bySemanticsLabel('Email'),
+        'someone@example.test',
+      );
+      await tester.enterText(
+        find.bySemanticsLabel('Password'),
+        'not-the-password',
+      );
+      await tester.tap(find.text('Sign in').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('The email or password is incorrect.'), findsOneWidget);
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('checks the fields before calling the server', (tester) async {
+      final backend = await openPasswordSignIn(tester);
+
+      await tester.tap(find.text('Sign in').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter your email address'), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/auth/login'), isEmpty);
+    });
+
+    testWidgets('signing in with the password asks to link Google, once', (
+      tester,
+    ) async {
+      final backend = await openPasswordSignIn(tester);
+
+      await tester.enterText(
+        find.bySemanticsLabel('Email'),
+        'someone@example.test',
+      );
+      await tester.enterText(
+        find.bySemanticsLabel('Password'),
+        FakeBackend.goodPassword,
+      );
+      await tester.tap(find.text('Sign in').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(LinkGoogleScreen), findsOneWidget);
+
+      await tester.tap(find.text('Link Google account'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(
+        (backend.sentTo('POST /api/v1/auth/google/link').single.body!
+            as Map)['idToken'],
+        FakeBackend.goodGoogleToken,
+      );
+      expect(backend.googleLinked, isTrue);
+    });
+
+    testWidgets('someone already signed in is asked to link at start-up', (
+      tester,
+    ) async {
+      await tester.pumpApp(backend: FakeBackend(googleLinked: false));
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LinkGoogleScreen), findsOneWidget);
+
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppShell), findsOneWidget);
+    });
+
+    testWidgets('a linked account is never asked', (tester) async {
+      final backend = await tester.pumpApp();
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(backend.sentTo('GET /api/v1/auth/google/link'), isNotEmpty);
+    });
   });
 
   group('registration (FR-ACC-01)', () {
@@ -202,24 +317,20 @@ void main() {
       required String inviteCode,
     }) async {
       await tester.enterText(find.bySemanticsLabel('Invite code'), inviteCode);
-      await tester.enterText(
-        find.bySemanticsLabel('Email'),
-        'someone@example.test',
-      );
-      await tester.enterText(
-        find.bySemanticsLabel('Password'),
-        'a-long-enough-password',
-      );
-      await tester.tapText('Create account');
+      await tester.tapText('Continue with Google');
     }
 
     testWidgets(
-      'sends the invite code and the phone’s timezone, then asks for consent',
+      'sends the invite code, the Google token and the phone’s timezone, then asks for consent',
       (tester) async {
         final backend = await tester.pumpApp(
           tourSeen: false,
           signedIn: false,
           consentsComplete: false,
+          backend: FakeBackend(
+            googleAccountKnown: false,
+            consentsComplete: false,
+          ),
         );
         await tester.skipSplash();
         await tester.tap(find.text('Skip'));
@@ -229,8 +340,9 @@ void main() {
 
         expect(find.byType(ConsentScreen), findsOneWidget);
         final sent =
-            backend.sentTo('POST /api/v1/auth/register').single.body! as Map;
+            backend.sentTo('POST /api/v1/auth/google').single.body! as Map;
         expect(sent['inviteCode'], FakeBackend.goodInviteCode);
+        expect(sent['idToken'], FakeBackend.goodGoogleToken);
         expect(sent['timezone'], 'Australia/Sydney');
         expect(sent.containsKey('preferredName'), isFalse);
       },
@@ -239,7 +351,11 @@ void main() {
     testWidgets('a bad invite code keeps you here with the reason', (
       tester,
     ) async {
-      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.pumpApp(
+        tourSeen: false,
+        signedIn: false,
+        backend: FakeBackend(googleAccountKnown: false),
+      );
       await tester.skipSplash();
       await tester.tap(find.text('Skip'));
       await tester.settle();
@@ -251,6 +367,19 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(RegisterScreen), findsOneWidget);
+    });
+
+    testWidgets('needs the invite code before asking Google', (tester) async {
+      final google = FakeGoogleIdTokens();
+      await tester.pumpApp(tourSeen: false, signedIn: false, google: google);
+      await tester.skipSplash();
+      await tester.tap(find.text('Skip'));
+      await tester.settle();
+
+      await tester.tapText('Continue with Google');
+
+      expect(find.text('Enter your invite code'), findsOneWidget);
+      expect(google.asked, 0);
     });
   });
 

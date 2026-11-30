@@ -2,28 +2,37 @@
 
 class DeleteAccountRequest {
   const DeleteAccountRequest({
-    required this.password,
+    this.googleIdToken,
+    this.password,
     this.additionalProperties = const {},
   });
 
   factory DeleteAccountRequest.fromJson(Map<String, Object?> json) =>
       DeleteAccountRequest(
-        password: json["password"] as String,
+        googleIdToken: json.containsKey("googleIdToken")
+            ? json["googleIdToken"] as String
+            : null,
+        password: json.containsKey("password")
+            ? json["password"] as String
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String password;
+  final String? googleIdToken;
 
-  static const _knownKeys = <String>{"password"};
+  final String? password;
+
+  static const _knownKeys = <String>{"googleIdToken", "password"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "password": this.password,
+    if (this.googleIdToken != null) "googleIdToken": this.googleIdToken,
+    if (this.password != null) "password": this.password,
   };
 }

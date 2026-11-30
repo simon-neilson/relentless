@@ -7,13 +7,16 @@ import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
+import 'google_id_tokens.dart';
+import 'google_link.dart';
 import 'token_store.dart';
 import '../coach/section_drafts.dart';
 
 enum SessionStatus { signedOut, signedIn }
 
 /// Whether someone is signed in on this phone, and the ways in and out
-/// (FR-ACC-01, FR-ACC-02). The router follows this.
+/// (FR-ACC-01, FR-ACC-02): Google, or a password for an account made before
+/// Google sign-in until it's linked. The router follows this.
 final sessionProvider = NotifierProvider<SessionController, SessionStatus>(
   SessionController.new,
 );
@@ -31,22 +34,26 @@ class SessionController extends Notifier<SessionStatus> {
     final usable =
         tokens != null && tokens.refreshExpiresAt.isAfter(DateTime.now());
     state = usable ? SessionStatus.signedIn : SessionStatus.signedOut;
+    if (usable) {
+      ref.read(googleLinkNeededProvider.notifier).refresh().ignore();
+    }
   }
 
-  /// Creates an account with an invite code, and signs in. Throws [ApiProblem].
-  Future<void> register({
-    required String inviteCode,
-    required String email,
-    required String password,
+  /// Signs in with the Google account the user picks. With [inviteCode],
+  /// a Google account with no Relentless account gets one. Without it, that
+  /// is refused with status 403 ([needsInvite]). Throws [GoogleSignInFailure]
+  /// or [ApiProblem].
+  Future<void> signInWithGoogle({
     required String timezone,
+    String? inviteCode,
     String? preferredName,
   }) async {
+    final idToken = await ref.read(googleIdTokensProvider).idToken();
     final response = await _call(
-      () => _api.auth.postAuthRegister(
-        body: RegisterRequest(
+      () => _api.auth.postAuthGoogle(
+        body: GoogleSignInRequest(
+          idToken: idToken,
           inviteCode: inviteCode,
-          email: email,
-          password: password,
           timezone: timezone,
           preferredName: preferredName,
         ),
@@ -55,7 +62,13 @@ class SessionController extends Notifier<SessionStatus> {
     await _begin(response);
   }
 
-  /// Signs in with email and password. Throws [ApiProblem].
+  /// Whether [problem] says the Google account has no Relentless account yet,
+  /// so an invite code is needed to make one.
+  static bool needsInvite(ApiProblem problem) =>
+      problem.kind == ApiProblemKind.refused && problem.status == 403;
+
+  /// Signs in with email and password: only for an account made before
+  /// Google sign-in that isn't linked yet. Throws [ApiProblem].
   Future<void> signIn({required String email, required String password}) async {
     final response = await _call(
       () => _api.auth.postAuthLogin(
@@ -107,6 +120,7 @@ class SessionController extends Notifier<SessionStatus> {
       ref.read(consentsCompleteProvider.notifier).refresh().catchError((_) {}),
       ref.read(profileSetupDoneProvider.notifier).refresh().catchError((_) {}),
       ref.read(appLockSettingsProvider.notifier).sync().catchError((_) {}),
+      ref.read(googleLinkNeededProvider.notifier).refresh().catchError((_) {}),
     ]);
     state = SessionStatus.signedIn;
   }
@@ -117,6 +131,8 @@ class SessionController extends Notifier<SessionStatus> {
     await ref.read(consentsCompleteProvider.notifier).forget();
     await ref.read(profileSetupDoneProvider.notifier).forget();
     ref.read(appLockProvider.notifier).release();
+    ref.read(googleLinkNeededProvider.notifier).forget();
+    await ref.read(googleIdTokensProvider).forget();
     state = SessionStatus.signedOut;
   }
 }

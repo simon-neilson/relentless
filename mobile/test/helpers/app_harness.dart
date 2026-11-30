@@ -10,6 +10,7 @@ import 'package:relentless/api/api_providers.dart';
 import 'package:relentless/app.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/core/device_timezone.dart';
+import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/session.dart';
 import 'package:relentless/features/auth/token_store.dart';
 import 'package:relentless/features/lock/device_auth.dart';
@@ -21,6 +22,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import 'fake_backend.dart';
 import 'fake_device_auth.dart';
+import 'fake_google.dart';
 import 'fake_notifications.dart';
 
 /// Tokens as if someone signed in a moment ago.
@@ -67,8 +69,10 @@ List<Override> fakeOverrides({
   required FakeBackend backend,
   required FakeDeviceAuth deviceAuth,
   FakeNotificationGateway? notifications,
+  FakeGoogleIdTokens? google,
   Future<String>? startup,
 }) => [
+  googleIdTokensProvider.overrideWithValue(google ?? FakeGoogleIdTokens()),
   deviceStoreProvider.overrideWithValue(store),
   dioProvider.overrideWith(
     (ref) =>
@@ -117,6 +121,7 @@ extension AppHarness on WidgetTester {
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
     FakeNotificationGateway? notifications,
+    FakeGoogleIdTokens? google,
     SharedPreferencesWithCache? store,
     Future<String>? startup,
     List<Override> overrides = const [],
@@ -147,6 +152,7 @@ extension AppHarness on WidgetTester {
           backend: fake,
           deviceAuth: deviceAuth ?? FakeDeviceAuth(),
           notifications: notifications,
+          google: google,
           startup: startup,
         )..addAll(overrides),
         child: const RelentlessApp(),

@@ -10,6 +10,8 @@ public enum AuditAction {
     AUTH_LOGIN_FAILED,
     AUTH_LOGGED_OUT,
     AUTH_REFRESH_TOKEN_REUSED,
+    /** An account was linked to a Google account, which from then on is its only sign-in. */
+    AUTH_GOOGLE_LINKED,
     INVITE_CREATED,
     CONSENT_GRANTED,
     CONSENT_WITHDRAWN,

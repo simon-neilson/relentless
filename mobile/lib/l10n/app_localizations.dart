@@ -325,8 +325,20 @@ abstract class AppLocalizations {
   /// No description provided for @privacyDeleteWarning.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your account and all of its data for good. It can\'t be undone. Export your data first if you want a copy.\n\nEnter your password to confirm.'**
+  /// **'This deletes your account and all of its data for good. It can\'t be undone. Export your data first if you want a copy.'**
   String get privacyDeleteWarning;
+
+  /// No description provided for @privacyDeleteWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'To confirm, pick your Google account again.'**
+  String get privacyDeleteWithGoogle;
+
+  /// No description provided for @privacyDeleteWithPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm.'**
+  String get privacyDeleteWithPassword;
 
   /// No description provided for @privacyDeleteConfirm.
   ///
@@ -640,12 +652,6 @@ abstract class AppLocalizations {
   /// **'Optional'**
   String get fieldOptional;
 
-  /// No description provided for @passwordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'12 to 128 characters'**
-  String get passwordHint;
-
   /// No description provided for @showPassword.
   ///
   /// In en, this message translates to:
@@ -670,12 +676,6 @@ abstract class AppLocalizations {
   /// **'Enter your password'**
   String get validationPassword;
 
-  /// No description provided for @validationPasswordLength.
-  ///
-  /// In en, this message translates to:
-  /// **'Use 12 to 128 characters'**
-  String get validationPasswordLength;
-
   /// No description provided for @validationInviteCode.
   ///
   /// In en, this message translates to:
@@ -687,6 +687,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Welcome back'**
   String get signInTitle;
+
+  /// No description provided for @signInIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Google account.'**
+  String get signInIntro;
+
+  /// No description provided for @signInGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get signInGoogle;
 
   /// No description provided for @signInButton.
   ///
@@ -700,6 +712,66 @@ abstract class AppLocalizations {
   /// **'New here? Create an account'**
   String get signInCreateAccount;
 
+  /// No description provided for @signInNeedsInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account with an invite code'**
+  String get signInNeedsInvite;
+
+  /// No description provided for @signInUsePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your old password instead'**
+  String get signInUsePassword;
+
+  /// No description provided for @signInPasswordIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for accounts made before Google sign-in. Afterwards you\'ll link your Google account once.'**
+  String get signInPasswordIntro;
+
+  /// No description provided for @signInUseGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google instead'**
+  String get signInUseGoogle;
+
+  /// No description provided for @googleNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in isn\'t set up in this build yet.'**
+  String get googleNotConfigured;
+
+  /// No description provided for @googleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in didn\'t work. Check your connection and try again.'**
+  String get googleFailed;
+
+  /// No description provided for @linkGoogleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google from now on'**
+  String get linkGoogleTitle;
+
+  /// No description provided for @linkGoogleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Relentless now signs in with Google instead of a password. Link your Google account once and everything you\'ve logged stays with your account. After that, your password stops working and you sign in with Google.'**
+  String get linkGoogleBody;
+
+  /// No description provided for @linkGoogleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Google account'**
+  String get linkGoogleButton;
+
+  /// No description provided for @linkGoogleLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get linkGoogleLater;
+
   /// No description provided for @registerTitle.
   ///
   /// In en, this message translates to:
@@ -709,13 +781,13 @@ abstract class AppLocalizations {
   /// No description provided for @registerIntro.
   ///
   /// In en, this message translates to:
-  /// **'Relentless is invite-only for now. Enter the code you were given.'**
+  /// **'Relentless is invite-only for now. Enter the code you were given, then continue with your Google account.'**
   String get registerIntro;
 
   /// No description provided for @registerButton.
   ///
   /// In en, this message translates to:
-  /// **'Create account'**
+  /// **'Continue with Google'**
   String get registerButton;
 
   /// No description provided for @registerHaveAccount.

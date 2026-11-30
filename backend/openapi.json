@@ -2384,15 +2384,17 @@
       },
       "DeleteAccountRequest": {
         "properties": {
+          "googleIdToken": {
+            "maxLength": 4096,
+            "minLength": 0,
+            "type": "string"
+          },
           "password": {
             "maxLength": 128,
             "minLength": 0,
             "type": "string"
           }
         },
-        "required": [
-          "password"
-        ],
         "type": "object"
       },
       "Deletion": {
@@ -4162,6 +4164,55 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "GoogleLinkRequest": {
+        "properties": {
+          "idToken": {
+            "maxLength": 4096,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "idToken"
+        ],
+        "type": "object"
+      },
+      "GoogleLinkStatus": {
+        "properties": {
+          "linked": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "GoogleSignInRequest": {
+        "properties": {
+          "idToken": {
+            "maxLength": 4096,
+            "minLength": 0,
+            "type": "string"
+          },
+          "inviteCode": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "preferredName": {
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timezone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "idToken",
+          "timezone"
+        ],
         "type": "object"
       },
       "GridCell": {
@@ -6778,42 +6829,6 @@
         },
         "required": [
           "refreshToken"
-        ],
-        "type": "object"
-      },
-      "RegisterRequest": {
-        "properties": {
-          "email": {
-            "format": "email",
-            "maxLength": 254,
-            "minLength": 0,
-            "type": "string"
-          },
-          "inviteCode": {
-            "maxLength": 64,
-            "minLength": 0,
-            "type": "string"
-          },
-          "password": {
-            "maxLength": 128,
-            "minLength": 12,
-            "type": "string"
-          },
-          "preferredName": {
-            "maxLength": 50,
-            "minLength": 1,
-            "type": "string"
-          },
-          "timezone": {
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "email",
-          "inviteCode",
-          "password",
-          "timezone"
         ],
         "type": "object"
       },
@@ -9719,8 +9734,86 @@
         ]
       }
     },
+    "/api/v1/auth/google": {
+      "post": {
+        "description": "Signs in the account linked to the Google account. An account made before Google sign-in, with the same email that Google has verified, is linked on the way. A Google account with no Relentless account needs an invite code to make one: without it the answer is 403, and the app asks for the code.",
+        "operationId": "google",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Sign in with Google",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/link": {
+      "get": {
+        "operationId": "googleLinkStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleLinkStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether your account is linked to a Google account",
+        "tags": [
+          "Auth"
+        ]
+      },
+      "post": {
+        "description": "Afterwards the account's password no longer works: Google is the only way in.",
+        "operationId": "linkGoogle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Link your account to a Google account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
+        "description": "Only for an account made before Google sign-in that isn't linked yet.",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -9804,38 +9897,6 @@
         },
         "security": [],
         "summary": "Swap a refresh token for new tokens",
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
-    "/api/v1/auth/register": {
-      "post": {
-        "operationId": "register",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenResponse"
-                }
-              }
-            },
-            "description": "Created"
-          }
-        },
-        "security": [],
-        "summary": "Create an account with an invite code, and sign in",
         "tags": [
           "Auth"
         ]
@@ -13880,7 +13941,7 @@
     },
     "/api/v1/me": {
       "delete": {
-        "description": "Asks for the password again.",
+        "description": "Asks the user to sign in with Google again, and sends that fresh ID token. An account made before Google sign-in that isn't linked yet sends its password instead.",
         "operationId": "delete",
         "requestBody": {
           "content": {
@@ -15751,7 +15812,7 @@
       "name": "AI settings"
     },
     {
-      "description": "Registration and sign-in (FR-ACC-01, FR-ACC-02)",
+      "description": "Sign in with Google, registration and sessions (FR-ACC-01, FR-ACC-02)",
       "name": "Auth"
     },
     {

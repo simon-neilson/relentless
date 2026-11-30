@@ -2,6 +2,7 @@ package app.relentless.privacy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.auth.FakeGoogleIdTokens;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
@@ -68,18 +69,35 @@ class PrivacyIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void deletionNeedsThePassword() {
+    void deletionNeedsAFreshSignInWithTheLinkedGoogleAccount() {
         TestUser user = api.registerUser();
+        String someoneElse = FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), user.email());
+
+        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("googleIdToken", someoneElse)))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("googleIdToken", "not a token")))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("password", TestApi.PASSWORD)))
+                .as("a linked account has no password")
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(api.get("/api/v1/me", user.accessToken())).hasStatusOk();
+    }
+
+    @Test
+    void anAccountNotYetLinkedConfirmsDeletionWithItsPassword() {
+        TestUser user = api.registerLegacyUser();
 
         assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("password", "not the password")))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(api.get("/api/v1/me", user.accessToken())).hasStatusOk();
+        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("password", TestApi.PASSWORD)))
+                .hasStatus(HttpStatus.NO_CONTENT);
     }
 
     /** A stolen access token mustn't be a way to guess the password (SPEC §9.3). */
     @Test
     void wrongDeletionPasswordsCountTowardsTheSignInLimit() {
-        TestUser user = api.registerUser();
+        TestUser user = api.registerLegacyUser();
         for (int i = 0; i < 5; i++) {
             assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("password", "guess " + i)))
                     .hasStatus(HttpStatus.FORBIDDEN);
@@ -100,7 +118,8 @@ class PrivacyIntegrationTest extends IntegrationTest {
                 user.accessToken(),
                 Map.of("decisions", List.of(Map.of("kind", "HEALTH_DATA", "action", "GRANT", "version", 1))));
 
-        MvcTestResult result = api.delete("/api/v1/me", user.accessToken(), Map.of("password", TestApi.PASSWORD));
+        MvcTestResult result =
+                api.delete("/api/v1/me", user.accessToken(), Map.of("googleIdToken", TestApi.googleToken(user)));
 
         assertThat(result).hasStatus(HttpStatus.NO_CONTENT);
         for (String table : List.of("refresh_token", "consent", "setting", "audit_event")) {
@@ -125,7 +144,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                 .isEqualTo(1);
         assertThat(api.get("/api/v1/me", user.accessToken())).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(api.refresh(user.refreshToken())).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(api.login(user.email(), TestApi.PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(api.signInWithGoogle(TestApi.googleToken(user), null)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     private static List<String> auditActions(UUID userId) {

@@ -10,6 +10,7 @@ import app.relentless.support.TestApi.TestUser;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +24,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
-/** FR-ACC-01, FR-ACC-02 and the authentication controls in SPEC §9.3. */
+/** FR-ACC-01 (sign in with Google, invites, linking), FR-ACC-02 and the authentication controls in SPEC §9.3. */
 class AuthFlowIntegrationTest extends IntegrationTest {
 
     @Autowired
@@ -33,12 +34,13 @@ class AuthFlowIntegrationTest extends IntegrationTest {
     private JwtEncoder jwtEncoder;
 
     @Test
-    void registeringWithAnInviteSignsTheUserIn() {
+    void aNewGoogleAccountWithAnInviteGetsAnAccountAndIsSignedIn() {
         String email = TestApi.uniqueEmail();
 
-        MvcTestResult result = api.register(api.newInviteCode(), email, TestApi.PASSWORD);
+        MvcTestResult result = api.signInWithGoogle(
+                FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), email.toUpperCase()), api.newInviteCode());
 
-        assertThat(result).hasStatus(HttpStatus.CREATED);
+        assertThat(result).hasStatusOk();
         JsonNode tokens = api.body(result);
         assertThat(tokens.get("tokenType").stringValue()).isEqualTo("Bearer");
         assertThat(tokens.get("expiresIn").longValue()).isEqualTo(900);
@@ -46,6 +48,184 @@ class AuthFlowIntegrationTest extends IntegrationTest {
         MvcTestResult me = api.get("/api/v1/me", tokens.get("accessToken").stringValue());
         assertThat(me).hasStatusOk();
         assertThat(api.body(me).get("email").stringValue()).isEqualTo(email);
+    }
+
+    @Test
+    void googleAccountsWithoutARelentlessAccountNeedAnInvite() {
+        String token = FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), TestApi.uniqueEmail());
+
+        assertThat(api.signInWithGoogle(token, null)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(api.signInWithGoogle(token, " ")).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void signingInWithGoogleAgainFindsTheSameAccount() {
+        TestUser user = api.registerUser();
+
+        MvcTestResult again = api.signInWithGoogle(TestApi.googleToken(user), null);
+
+        assertThat(again).hasStatusOk();
+        assertThat(Jwts.claims(api.body(again).get("accessToken").stringValue())
+                        .get("sub")
+                        .stringValue())
+                .isEqualTo(user.id().toString());
+    }
+
+    @Test
+    void theGoogleAccountIdMattersNotTheEmail() {
+        TestUser user = api.registerUser();
+        String sameEmailOtherGoogleAccount = FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), user.email());
+
+        assertThat(api.signInWithGoogle(sameEmailOtherGoogleAccount, null)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(api.signInWithGoogle(sameEmailOtherGoogleAccount, api.newInviteCode()))
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void invalidGoogleTokensAreRefused() {
+        assertThat(api.signInWithGoogle("not-a-google-id-token", api.newInviteCode()))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void newAccountsNeedAnEmailGoogleHasVerified() {
+        String unverified = FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), TestApi.uniqueEmail(), false);
+
+        assertThat(api.signInWithGoogle(unverified, api.newInviteCode())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void anInviteWorksOnlyOnce() {
+        String code = api.newInviteCode();
+        assertThat(api.signInWithGoogle(newGoogleAccount(), code)).hasStatusOk();
+
+        assertThat(api.signInWithGoogle(newGoogleAccount(), code)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void invitesMatchIgnoringCaseAndDashes() {
+        String code = api.newInviteCode().toLowerCase().replace("-", " ");
+
+        assertThat(api.signInWithGoogle(newGoogleAccount(), code)).hasStatusOk();
+    }
+
+    @Test
+    void expiredAndUnknownInvitesAreRefused() {
+        String expired = invites.mint(Duration.ofMinutes(-1)).code();
+
+        assertThat(api.signInWithGoogle(newGoogleAccount(), expired)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(api.signInWithGoogle(newGoogleAccount(), "AAAAA-BBBBB-CCCCC-DDDDD"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void googleSignInValidatesTheRequestWithoutEchoingIt() {
+        MvcTestResult result = api.post(
+                "/api/v1/auth/google", null, Map.of("idToken", "secret-looking-token", "timezone", "Not/AZone"));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(api.body(result).get("errors").findValuesAsString("field")).contains("timezone");
+        assertThat(api.text(result)).doesNotContain("secret-looking-token");
+    }
+
+    @Test
+    void newGoogleAccountsHaveNoPassword() {
+        TestUser user = api.registerUser();
+
+        assertThat(ownerJdbc()
+                        .queryForObject("select password_hash from app.app_user where id = ?", String.class, user.id()))
+                .isNull();
+        assertThat(api.login(user.email(), TestApi.PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    // Linking an account made before Google sign-in (the one-time step).
+
+    @Test
+    void aFirstGoogleSignInWithTheVerifiedEmailLinksTheOldAccountAndKeepsItsData() {
+        TestUser legacy = api.registerLegacyUser();
+        api.patch("/api/v1/me", legacy.accessToken(), Map.of("preferredName", "Sam"));
+        String subject = TestApi.newGoogleSubject();
+
+        MvcTestResult result = api.signInWithGoogle(
+                FakeGoogleIdTokens.token(subject, legacy.email().toUpperCase()), null);
+
+        assertThat(result).hasStatusOk();
+        String accessToken = api.body(result).get("accessToken").stringValue();
+        assertThat(Jwts.claims(accessToken).get("sub").stringValue())
+                .isEqualTo(legacy.id().toString());
+        assertThat(api.body(api.get("/api/v1/me", accessToken))
+                        .get("preferredName")
+                        .stringValue())
+                .isEqualTo("Sam");
+        assertThat(api.body(api.get("/api/v1/auth/google/link", accessToken))
+                        .get("linked")
+                        .booleanValue())
+                .isTrue();
+        assertThat(api.login(legacy.email(), TestApi.PASSWORD))
+                .as("the password stops working once linked")
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(auditActions(legacy.id())).contains("AUTH_GOOGLE_LINKED");
+    }
+
+    @Test
+    void anUnverifiedEmailNeverLinksAnAccount() {
+        TestUser legacy = api.registerLegacyUser();
+
+        MvcTestResult result =
+                api.signInWithGoogle(FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), legacy.email(), false), null);
+
+        assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(api.login(legacy.email(), TestApi.PASSWORD)).hasStatusOk();
+    }
+
+    @Test
+    void aSignedInUserCanLinkAGoogleAccountWithAnotherEmail() {
+        TestUser legacy = api.registerLegacyUser();
+        assertThat(api.body(api.get("/api/v1/auth/google/link", legacy.accessToken()))
+                        .get("linked")
+                        .booleanValue())
+                .isFalse();
+        String subject = TestApi.newGoogleSubject();
+
+        assertThat(api.linkGoogle(legacy.accessToken(), FakeGoogleIdTokens.token(subject, TestApi.uniqueEmail())))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult signIn = api.signInWithGoogle(FakeGoogleIdTokens.token(subject, TestApi.uniqueEmail()), null);
+        assertThat(signIn).hasStatusOk();
+        assertThat(Jwts.claims(api.body(signIn).get("accessToken").stringValue())
+                        .get("sub")
+                        .stringValue())
+                .isEqualTo(legacy.id().toString());
+        assertThat(api.login(legacy.email(), TestApi.PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void linkingIsSafeToRepeatButNeverMovesAGoogleAccount() {
+        TestUser legacy = api.registerLegacyUser();
+        TestUser other = api.registerUser();
+        String subject = TestApi.newGoogleSubject();
+        String token = FakeGoogleIdTokens.token(subject, legacy.email());
+
+        assertThat(api.linkGoogle(legacy.accessToken(), token)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.linkGoogle(legacy.accessToken(), token)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(api.linkGoogle(other.accessToken(), token))
+                .as("a Google account already linked elsewhere")
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(api.linkGoogle(legacy.accessToken(), newGoogleAccount()))
+                .as("an account already linked to another Google account")
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void linkingNeedsASignedInUserAndAValidToken() {
+        TestUser legacy = api.registerLegacyUser();
+
+        assertThat(api.linkGoogle(null, newGoogleAccount())).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(api.get("/api/v1/auth/google/link", null)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(api.linkGoogle(legacy.accessToken(), "not-a-google-id-token"))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(api.login(legacy.email(), TestApi.PASSWORD)).hasStatusOk();
     }
 
     @Test
@@ -64,52 +244,11 @@ class AuthFlowIntegrationTest extends IntegrationTest {
         assertThat(claims.get(CurrentUser.SESSION_CLAIM).stringValue()).isNotBlank();
     }
 
-    @Test
-    void anInviteWorksOnlyOnce() {
-        String code = api.newInviteCode();
-        assertThat(api.register(code, TestApi.uniqueEmail(), TestApi.PASSWORD)).hasStatus(HttpStatus.CREATED);
-
-        assertThat(api.register(code, TestApi.uniqueEmail(), TestApi.PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
-    void invitesMatchIgnoringCaseAndDashes() {
-        String code = api.newInviteCode().toLowerCase().replace("-", " ");
-
-        assertThat(api.register(code, TestApi.uniqueEmail(), TestApi.PASSWORD)).hasStatus(HttpStatus.CREATED);
-    }
-
-    @Test
-    void expiredAndUnknownInvitesAreRefused() {
-        String expired = invites.mint(Duration.ofMinutes(-1)).code();
-
-        assertThat(api.register(expired, TestApi.uniqueEmail(), TestApi.PASSWORD))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(api.register("AAAAA-BBBBB-CCCCC-DDDDD", TestApi.uniqueEmail(), TestApi.PASSWORD))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
-    void anEmailCanOnlyRegisterOnceIgnoringCase() {
-        TestUser user = api.registerUser();
-
-        MvcTestResult again = api.register(api.newInviteCode(), user.email().toUpperCase(), TestApi.PASSWORD);
-
-        assertThat(again).hasStatus(HttpStatus.CONFLICT);
-    }
-
-    @Test
-    void registrationValidatesTheRequestWithoutEchoingIt() {
-        MvcTestResult result = api.register(api.newInviteCode(), "not-an-email", "short-pw");
-
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(api.body(result).get("errors").findValuesAsString("field")).contains("email", "password");
-        assertThat(api.text(result)).doesNotContain("short-pw", "not-an-email");
-    }
+    // Email and password, for accounts not yet linked.
 
     @Test
     void passwordsAreStoredAsArgon2idHashes() {
-        TestUser user = api.registerUser();
+        TestUser user = api.registerLegacyUser();
 
         String hash = ownerJdbc()
                 .queryForObject("select password_hash from app.app_user where id = ?", String.class, user.id());
@@ -119,7 +258,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
 
     @Test
     void signingInWithTheRightPasswordIssuesTokens() {
-        TestUser user = api.registerUser();
+        TestUser user = api.registerLegacyUser();
 
         MvcTestResult result = api.login(user.email().toUpperCase(), TestApi.PASSWORD);
 
@@ -130,7 +269,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
 
     @Test
     void wrongPasswordsAndUnknownEmailsGetTheSameAnswer() {
-        TestUser user = api.registerUser();
+        TestUser user = api.registerLegacyUser();
 
         MvcTestResult wrongPassword = api.login(user.email(), "not the password at all");
         MvcTestResult unknownEmail = api.login(TestApi.uniqueEmail(), TestApi.PASSWORD);
@@ -144,7 +283,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
 
     @Test
     void signInIsRateLimitedPerAccount() {
-        TestUser user = api.registerUser();
+        TestUser user = api.registerLegacyUser();
         for (int i = 0; i < 5; i++) {
             assertThat(api.login(user.email(), "wrong password " + i)).hasStatus(HttpStatus.UNAUTHORIZED);
         }
@@ -188,7 +327,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
     @Test
     void reuseOnlyRevokesThatSession() {
         TestUser user = api.registerUser();
-        JsonNode otherSession = api.body(api.login(user.email(), TestApi.PASSWORD));
+        JsonNode otherSession = api.body(api.signInWithGoogle(TestApi.googleToken(user), null));
         api.refresh(user.refreshToken());
 
         api.refresh(user.refreshToken());
@@ -217,7 +356,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
     @Test
     void signingOutEndsTheSessionAndItsAccessTokens() {
         TestUser user = api.registerUser();
-        JsonNode otherSession = api.body(api.login(user.email(), TestApi.PASSWORD));
+        JsonNode otherSession = api.body(api.signInWithGoogle(TestApi.googleToken(user), null));
 
         assertThat(api.logout(user.refreshToken())).hasStatus(HttpStatus.NO_CONTENT);
 
@@ -272,9 +411,13 @@ class AuthFlowIntegrationTest extends IntegrationTest {
     @Test
     void registrationAndSignInAreAudited() {
         TestUser user = api.registerUser();
-        api.login(user.email(), TestApi.PASSWORD);
+        api.signInWithGoogle(TestApi.googleToken(user), null);
 
         assertThat(auditActions(user.id())).contains("AUTH_REGISTERED", "AUTH_LOGGED_IN");
+    }
+
+    private static String newGoogleAccount() {
+        return FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), TestApi.uniqueEmail());
     }
 
     private String token(UUID userId, String sessionId, String audience, Instant issuedAt, Instant expiresAt) {

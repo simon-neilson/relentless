@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/google_link.dart';
+import '../features/auth/link_google_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/session.dart';
 import '../features/auth/sign_in_screen.dart';
@@ -63,6 +65,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   void changed(Object? _, Object? _) => changes.value++;
   ref
     ..listen(sessionProvider, changed)
+    ..listen(googleLinkNeededProvider, changed)
     ..listen(consentsCompleteProvider, changed)
     ..listen(profileSetupDoneProvider, changed)
     ..listen(tourSeenProvider, changed);
@@ -90,6 +93,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.register,
         pageBuilder: (_, state) => _fadeIn(state, const RegisterScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.linkGoogle,
+        pageBuilder: (_, state) => _fadeIn(state, const LinkGoogleScreen()),
       ),
       GoRoute(
         path: AppRoutes.consent,
@@ -306,6 +313,10 @@ String? _redirect(Ref ref, String location) {
     return ref.read(tourSeenProvider) ? AppRoutes.signIn : AppRoutes.welcome;
   }
 
+  if (ref.read(googleLinkNeededProvider)) {
+    return location == AppRoutes.linkGoogle ? null : AppRoutes.linkGoogle;
+  }
+
   if (!ref.read(consentsCompleteProvider)) {
     return location == AppRoutes.consent ? null : AppRoutes.consent;
   }
@@ -315,7 +326,8 @@ String? _redirect(Ref ref, String location) {
   }
 
   if (AppRoutes.signedOut.contains(location) ||
-      AppRoutes.onboarding.contains(location)) {
+      AppRoutes.onboarding.contains(location) ||
+      location == AppRoutes.linkGoogle) {
     return AppRoutes.today;
   }
   return null;

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -16,7 +17,8 @@ public record AuthProperties(
         @NotNull Duration refreshTokenTtl,
         @NotNull Duration inviteTtl,
         @NotNull @Valid Argon2Settings argon2,
-        @NotNull @Valid RateLimitSettings rateLimit) {
+        @NotNull @Valid RateLimitSettings rateLimit,
+        @NotNull @Valid GoogleSettings google) {
 
     /**
      * @param signingKey base64 HMAC key of at least 64 bytes, from {@code JWT_SIGNING_KEY}
@@ -50,4 +52,25 @@ public record AuthProperties(
             @NotNull Duration window,
             @Positive int maxFailuresPerAccount,
             @Positive int maxFailuresPerAddress) {}
+
+    /**
+     * Sign in with Google (FR-ACC-01).
+     *
+     * @param clientIds the OAuth client IDs Google ID tokens must be issued for (their {@code aud}):
+     *     the web client the app names as its server client, from {@code GOOGLE_OAUTH_CLIENT_ID}.
+     *     Not secret. With none, Google sign-in answers 503.
+     * @param jwkSetUri where Google publishes the keys that sign its ID tokens
+     */
+    public record GoogleSettings(
+            List<String> clientIds, @NotBlank String jwkSetUri) {
+
+        public List<String> clientIds() {
+            return clientIds == null
+                    ? List.of()
+                    : clientIds.stream()
+                            .map(String::strip)
+                            .filter(id -> !id.isEmpty())
+                            .toList();
+        }
+    }
 }

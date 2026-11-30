@@ -1,13 +1,16 @@
 package app.relentless.support;
 
+import app.relentless.auth.FakeGoogleIdTokens;
 import app.relentless.auth.InviteService;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -26,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(FakeGoogleIdTokens.Config.class)
 public abstract class IntegrationTest {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18")
@@ -49,6 +53,9 @@ public abstract class IntegrationTest {
     @Autowired
     private InviteService invites;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     protected TestApi api;
 
     @DynamicPropertySource
@@ -63,7 +70,16 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void setUpApi() {
-        api = new TestApi(mvc, json, () -> invites.mint(Duration.ofDays(1)).code());
+        api = new TestApi(mvc, json, () -> invites.mint(Duration.ofDays(1)).code(), this::makeLegacy);
+    }
+
+    /** Turns a Google account into one made before Google sign-in: a password and no Google link. */
+    private void makeLegacy(TestApi.TestUser user) {
+        ownerJdbc()
+                .update(
+                        "update app.app_user set password_hash = ?, google_subject = null where id = ?",
+                        passwordEncoder.encode(TestApi.PASSWORD),
+                        user.id());
     }
 
     /**

@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.http.HttpStatus;
 
 /** The owner mints the first invite from the command line, then registers with it. */
 @ExtendWith(OutputCaptureExtension.class)
@@ -33,8 +32,9 @@ class MintInviteCommandIntegrationTest extends IntegrationTest {
 
         Matcher code = CODE.matcher(output.getOut());
         assertThat(code.find()).isTrue();
-        assertThat(api.register(code.group(1), TestApi.uniqueEmail(), TestApi.PASSWORD))
-                .hasStatus(HttpStatus.CREATED);
+        assertThat(api.signInWithGoogle(
+                        FakeGoogleIdTokens.token(TestApi.newGoogleSubject(), TestApi.uniqueEmail()), code.group(1)))
+                .hasStatusOk();
         assertThat(ownerJdbc()
                         .queryForObject(
                                 "select count(*) from app.audit_event where actor = 'ADMIN' and action = 'INVITE_CREATED'",

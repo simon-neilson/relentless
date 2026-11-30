@@ -10,11 +10,13 @@ import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/form_page.dart';
 import '../../ui/gradient_button.dart';
-import 'password_field.dart';
+import 'google_failure_message.dart';
+import 'google_id_tokens.dart';
 import 'session.dart';
 
-/// Create an account with an invite code (FR-ACC-01). The timezone comes from
-/// the phone. On success the router moves on to consent.
+/// Create an account with an invite code and a Google account (FR-ACC-01).
+/// The email comes from Google and the timezone from the phone. On success the
+/// router moves on to consent.
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
@@ -25,43 +27,44 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _inviteCode = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
   final _preferredName = TextEditingController();
   bool _busy = false;
-  ApiProblem? _problem;
-
-  // The backend's limits (RegisterRequest in the OpenAPI spec).
-  static const _minPassword = 12;
-  static const _maxPassword = 128;
+  String? _error;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
-    for (final controller in [_inviteCode, _email, _password, _preferredName]) {
-      controller.dispose();
-    }
+    _inviteCode.dispose();
+    _preferredName.dispose();
     super.dispose();
   }
 
   Future<void> _submit(String timezone) async {
     if (!_form.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
-      _problem = null;
+      _error = null;
+      _fieldErrors = const {};
     });
     final name = _preferredName.text.trim();
     try {
       await ref
           .read(sessionProvider.notifier)
-          .register(
+          .signInWithGoogle(
             inviteCode: _inviteCode.text.trim(),
-            email: _email.text.trim(),
-            password: _password.text,
             timezone: timezone,
             preferredName: name.isEmpty ? null : name,
           );
+    } on GoogleSignInFailure catch (failure) {
+      if (mounted) setState(() => _error = googleFailureMessage(failure, l10n));
     } on ApiProblem catch (problem) {
-      if (mounted) setState(() => _problem = problem);
+      if (mounted) {
+        setState(() {
+          _error = problem.message(l10n);
+          _fieldErrors = problem.fieldErrors;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -72,7 +75,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final l10n = AppLocalizations.of(context);
     // UTC only if the phone won't say. It can be changed on the profile later.
     final timezone = ref.watch(deviceTimezoneProvider).value ?? 'UTC';
-    final errors = _problem?.fieldErrors ?? const {};
+    final available = ref.watch(googleIdTokensProvider).available;
 
     return FormPage(
       title: l10n.registerTitle,
@@ -80,85 +83,59 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       children: [
         Form(
           key: _form,
-          child: AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _inviteCode,
-                  decoration: InputDecoration(
-                    labelText: l10n.fieldInviteCode,
-                    errorText: errors['inviteCode'],
-                  ),
-                  textCapitalization: TextCapitalization.characters,
-                  autocorrect: false,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) => (value ?? '').trim().isEmpty
-                      ? l10n.validationInviteCode
-                      : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _inviteCode,
+                decoration: InputDecoration(
+                  labelText: l10n.fieldInviteCode,
+                  errorText: _fieldErrors['inviteCode'],
                 ),
-                const SizedBox(height: TokenSpace.s14),
-                TextFormField(
-                  controller: _email,
-                  decoration: InputDecoration(
-                    labelText: l10n.fieldEmail,
-                    errorText: errors['email'],
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.next,
-                  validator: (value) =>
-                      (value ?? '').contains('@') ? null : l10n.validationEmail,
+                textCapitalization: TextCapitalization.characters,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                validator: (value) => (value ?? '').trim().isEmpty
+                    ? l10n.validationInviteCode
+                    : null,
+              ),
+              const SizedBox(height: TokenSpace.s14),
+              TextFormField(
+                controller: _preferredName,
+                decoration: InputDecoration(
+                  labelText: l10n.fieldPreferredName,
+                  helperText: l10n.fieldOptional,
+                  errorText: _fieldErrors['preferredName'],
                 ),
-                const SizedBox(height: TokenSpace.s14),
-                PasswordField(
-                  controller: _password,
-                  autofillHints: const [AutofillHints.newPassword],
-                  helperText: l10n.passwordHint,
-                  errorText: errors['password'],
-                  validator: (value) {
-                    final length = (value ?? '').length;
-                    return length < _minPassword || length > _maxPassword
-                        ? l10n.validationPasswordLength
-                        : null;
-                  },
-                ),
-                const SizedBox(height: TokenSpace.s14),
-                TextFormField(
-                  controller: _preferredName,
-                  decoration: InputDecoration(
-                    labelText: l10n.fieldPreferredName,
-                    helperText: l10n.fieldOptional,
-                    errorText: errors['preferredName'],
-                  ),
-                  maxLength: 50,
-                  textCapitalization: TextCapitalization.words,
-                  autofillHints: const [AutofillHints.givenName],
-                  textInputAction: TextInputAction.done,
-                ),
-                Text(
-                  l10n.registerTimezone(timezone),
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-                if (_problem case final problem?) ...[
-                  const SizedBox(height: TokenSpace.s16),
-                  ErrorMessage(problem.message(l10n)),
-                ],
-                const SizedBox(height: TokenSpace.s24),
-                GradientButton(
-                  label: l10n.registerButton,
-                  busy: _busy,
-                  onPressed: () => _submit(timezone),
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                TextButton(
-                  onPressed: () => context.go(AppRoutes.signIn),
-                  child: Text(l10n.registerHaveAccount),
-                ),
+                maxLength: 50,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.givenName],
+                textInputAction: TextInputAction.done,
+              ),
+              Text(
+                l10n.registerTimezone(timezone),
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+              if (!available) ...[
+                const SizedBox(height: TokenSpace.s16),
+                ErrorMessage(l10n.googleNotConfigured),
               ],
-            ),
+              if (_error case final error?) ...[
+                const SizedBox(height: TokenSpace.s16),
+                ErrorMessage(error),
+              ],
+              const SizedBox(height: TokenSpace.s24),
+              GradientButton(
+                label: l10n.registerButton,
+                busy: _busy,
+                onPressed: available ? () => _submit(timezone) : null,
+              ),
+              const SizedBox(height: TokenSpace.s8),
+              TextButton(
+                onPressed: () => context.go(AppRoutes.signIn),
+                child: Text(l10n.registerHaveAccount),
+              ),
+            ],
           ),
         ),
       ],
