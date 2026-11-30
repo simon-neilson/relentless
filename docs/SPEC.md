@@ -491,6 +491,11 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - **Number of sets.** An exercise starts with as many sets as it had the last time you did it, warm-ups and drop sets included, up to 12. The template's number is used only for an exercise you've never done. Adding or removing sets today carries into next time; the template doesn't change.
   - **Rest per set.** Every set has its own rest: the rest after it. It's shown on the current set with − and + (15 s), and the rest timer runs for it. It starts as the rest after that same set the last time one was recorded for the exercise, else the rest after the nearest set before it, else the exercise's rest in the template. Changing the timer while it runs (−15 s, +15 s, +30 s) changes the set's rest; skipping early keeps the length you set. Imported sessions have no rests, so they leave the rest to the exercise.
   - The method is in §5.6.
+- **FR-TRN-28** (Must) **A quick workout, with no plan.** Not everyone trains from a block, so Train offers one in a single tap (app review, recommendation 14):
+  - A **Quick workout** card under the next session (or the "No block yet" card) has **Start a workout**. It starts an empty session named "Workout", which needs a connection, and opens the live session.
+  - An empty session asks "What are you doing first?" with **Add an exercise**, which opens the exercise library. Every live session also has a **+ Exercise** chip after its exercise chips, so an unplanned exercise can be added to any session (FR-TRN-12). An added exercise goes in this session only; the server fills its sets and suggestions from the exercise's history (FR-TRN-27).
+  - It's a session like any other: it's summarised, counted in Sessions and Reports, and becomes an activity entry with its burn (FR-TRN-13, FR-TRN-14).
+  - The same card says that workouts the watch records (runs, walks, classes) count on their own once the phone syncs (FR-ACT-03), so they don't need starting here.
 
 #### Looking back at sessions
 

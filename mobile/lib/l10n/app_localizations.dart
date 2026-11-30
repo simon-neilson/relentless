@@ -4724,7 +4724,7 @@ abstract class AppLocalizations {
   /// No description provided for @logComposerHint.
   ///
   /// In en, this message translates to:
-  /// **'Tell me what you ate, drank or did'**
+  /// **'Say what you had or did'**
   String get logComposerHint;
 
   /// No description provided for @logSend.
@@ -9255,13 +9255,13 @@ abstract class AppLocalizations {
   /// No description provided for @coachAskTitle.
   ///
   /// In en, this message translates to:
-  /// **'Ask your coach'**
+  /// **'Ask anything'**
   String get coachAskTitle;
 
   /// No description provided for @coachAskHint.
   ///
   /// In en, this message translates to:
-  /// **'Ask about your progress, food or training'**
+  /// **'Ask your coach about your data, training or food'**
   String get coachAskHint;
 
   /// No description provided for @coachFollowUpHint.
@@ -11861,41 +11861,59 @@ abstract class AppLocalizations {
   /// **'Edit your goals'**
   String get goalsEdit;
 
-  /// No description provided for @logAskCoachNotice.
+  /// No description provided for @trainQuickWorkout.
   ///
   /// In en, this message translates to:
-  /// **'That sounds like a question for your coach. Log records what you eat, drink and do, and your coach answers questions.'**
-  String get logAskCoachNotice;
+  /// **'Quick workout'**
+  String get trainQuickWorkout;
 
-  /// No description provided for @logAskCoach.
+  /// No description provided for @trainQuickWorkoutBody.
   ///
   /// In en, this message translates to:
-  /// **'Ask your coach'**
-  String get logAskCoach;
+  /// **'No plan needed. Start now and add exercises as you go.'**
+  String get trainQuickWorkoutBody;
 
-  /// No description provided for @askOrLogTitle.
+  /// No description provided for @trainQuickWorkoutStart.
   ///
   /// In en, this message translates to:
-  /// **'Log this?'**
-  String get askOrLogTitle;
+  /// **'Start a workout'**
+  String get trainQuickWorkoutStart;
 
-  /// No description provided for @askOrLogBody.
+  /// No description provided for @trainQuickWorkoutName.
   ///
   /// In en, this message translates to:
-  /// **'This reads like something to record. Log records what you eat, drink and do, and your coach answers questions.'**
-  String get askOrLogBody;
+  /// **'Workout'**
+  String get trainQuickWorkoutName;
 
-  /// No description provided for @askOrLogLog.
+  /// No description provided for @trainWatchCounts.
   ///
   /// In en, this message translates to:
-  /// **'Log it'**
-  String get askOrLogLog;
+  /// **'Workouts your watch records, such as runs, walks and classes, count on their own once your phone syncs. Start one here when you want to log sets.'**
+  String get trainWatchCounts;
 
-  /// No description provided for @askOrLogAsk.
+  /// No description provided for @trainAddToSession.
   ///
   /// In en, this message translates to:
-  /// **'Ask your coach about it'**
-  String get askOrLogAsk;
+  /// **'Add an exercise'**
+  String get trainAddToSession;
+
+  /// No description provided for @trainAddToSessionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get trainAddToSessionShort;
+
+  /// No description provided for @trainFirstExerciseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you doing first?'**
+  String get trainFirstExerciseTitle;
+
+  /// No description provided for @trainFirstExerciseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an exercise from your library. Add more as you go. Each one only goes in this workout.'**
+  String get trainFirstExerciseBody;
 
   /// No description provided for @close.
   ///

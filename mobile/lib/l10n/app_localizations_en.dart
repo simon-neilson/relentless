@@ -2766,7 +2766,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logYesterday => 'Yesterday';
 
   @override
-  String get logComposerHint => 'Tell me what you ate, drank or did';
+  String get logComposerHint => 'Say what you had or did';
 
   @override
   String get logSend => 'Send';
@@ -5563,10 +5563,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get coachAskTitle => 'Ask your coach';
+  String get coachAskTitle => 'Ask anything';
 
   @override
-  String get coachAskHint => 'Ask about your progress, food or training';
+  String get coachAskHint => 'Ask your coach about your data, training or food';
 
   @override
   String get coachFollowUpHint => 'Ask a follow-up';
@@ -7239,24 +7239,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalsEdit => 'Edit your goals';
 
   @override
-  String get logAskCoachNotice =>
-      'That sounds like a question for your coach. Log records what you eat, drink and do, and your coach answers questions.';
+  String get trainQuickWorkout => 'Quick workout';
 
   @override
-  String get logAskCoach => 'Ask your coach';
+  String get trainQuickWorkoutBody =>
+      'No plan needed. Start now and add exercises as you go.';
 
   @override
-  String get askOrLogTitle => 'Log this?';
+  String get trainQuickWorkoutStart => 'Start a workout';
 
   @override
-  String get askOrLogBody =>
-      'This reads like something to record. Log records what you eat, drink and do, and your coach answers questions.';
+  String get trainQuickWorkoutName => 'Workout';
 
   @override
-  String get askOrLogLog => 'Log it';
+  String get trainWatchCounts =>
+      'Workouts your watch records, such as runs, walks and classes, count on their own once your phone syncs. Start one here when you want to log sets.';
 
   @override
-  String get askOrLogAsk => 'Ask your coach about it';
+  String get trainAddToSession => 'Add an exercise';
+
+  @override
+  String get trainAddToSessionShort => 'Exercise';
+
+  @override
+  String get trainFirstExerciseTitle => 'What are you doing first?';
+
+  @override
+  String get trainFirstExerciseBody =>
+      'Pick an exercise from your library. Add more as you go. Each one only goes in this workout.';
 
   @override
   String get close => 'Close';
