@@ -130,7 +130,9 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
 
   Widget _button(BuildContext context) {
     // The Log tab has the full composer; dialogs and sheets cover it.
-    if (_path == AppRoutes.log || QuickLogObserver.popups.value > 0) {
+    if (_path == AppRoutes.log ||
+        QuickLogObserver.popups.value > 0 ||
+        hidesQuickLog(_path)) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
@@ -172,6 +174,13 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
     }
   }
 }
+
+/// Screens whose own buttons sit where the floating button would: the live
+/// session, the camera, and the tour.
+bool hidesQuickLog(String path) =>
+    path.startsWith('/train-session/') ||
+    path == AppRoutes.bodyPhotoCamera ||
+    path == AppRoutes.tour;
 
 /// What's on screen at [path], for the coach (FR-NLI-04): the tab's name, or
 /// the screen with its day.

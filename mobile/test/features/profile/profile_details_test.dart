@@ -127,8 +127,19 @@ void main() {
       await tester.tapText('Save and continue');
       expect(find.text('Enter a height between 50 and 272 cm'), findsOneWidget);
       expect(backend.sentTo(_patchMe), isEmpty);
+      // Imperial only changes the height field, so it isn't offered to
+      // someone who doesn't already have it.
+      expect(find.text('Imperial'), findsNothing);
+    });
 
-      await tester.tapText('Imperial');
+    testWidgets('checks a height in feet and inches, for imperial units', (
+      tester,
+    ) async {
+      final backend = FakeBackend(profileComplete: false)
+        ..profile['units'] = 'IMPERIAL';
+      await tester.pumpApp(backend: backend, profileComplete: false);
+      await tester.skipSplash();
+
       await tester.enterText(find.bySemanticsLabel('Feet'), '9');
       await tester.enterText(find.bySemanticsLabel('Inches'), '0');
       await tester.tapText('Save and continue');
@@ -188,8 +199,12 @@ void main() {
   });
 
   group('Your details, from Profile (FR-ACC-04)', () {
-    Future<FakeBackend> openDetails(WidgetTester tester) async {
-      final backend = await tester.pumpApp();
+    Future<FakeBackend> openDetails(
+      WidgetTester tester, {
+      String units = 'METRIC',
+    }) async {
+      final backend = FakeBackend()..profile['units'] = units;
+      await tester.pumpApp(backend: backend);
       await tester.skipSplash();
       await tester.tap(find.bySemanticsLabel('Profile'));
       await tester.pumpAndSettle();
@@ -213,11 +228,12 @@ void main() {
     testWidgets('switching units shows the same height in feet and inches', (
       tester,
     ) async {
-      final backend = await openDetails(tester);
-
-      await tester.tapText('Imperial');
+      final backend = await openDetails(tester, units: 'IMPERIAL');
       expect(find.text('5'), findsOneWidget);
       expect(find.text('7'), findsOneWidget);
+
+      await tester.tapText('Metric');
+      expect(find.text('170.5'), findsOneWidget);
 
       // Saved untouched, the height stays exactly as it was.
       await tester.tapText('Save');
@@ -225,7 +241,7 @@ void main() {
       expect(find.byType(ProfileDetailsScreen), findsNothing);
       expect(sentProfile(backend), {
         'preferredName': 'Sam',
-        'units': 'IMPERIAL',
+        'units': 'METRIC',
         'dob': '1990-06-15',
         'sex': 'FEMALE',
         'heightCm': 170.5,

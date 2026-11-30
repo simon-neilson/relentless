@@ -24,6 +24,7 @@ Future<FakeLogBackend> startApp(
   FakeSpeechRecogniser? speech,
   FakePhotoPicker? photos,
   List<Override> overrides = const [],
+  bool universalInput = false,
 }) async {
   tester.usePhoneScreen();
   final backend = FakeBackend();
@@ -31,6 +32,7 @@ Future<FakeLogBackend> startApp(
   prepare?.call(log);
   await tester.pumpApp(
     backend: backend,
+    universalInput: universalInput,
     overrides: [
       clockProvider.overrideWithValue(testNow),
       speechRecogniserProvider.overrideWithValue(
