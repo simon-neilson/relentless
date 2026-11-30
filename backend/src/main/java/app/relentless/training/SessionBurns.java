@@ -1,0 +1,396 @@
+package app.relentless.training;
+
+import app.relentless.ai.AiSettingsService;
+import app.relentless.ai.BudgetGuard;
+import app.relentless.ai.ClaudeGateway;
+import app.relentless.ai.ContextSource;
+import app.relentless.ai.TaskSettings;
+import app.relentless.ai.usage.UsageLedger;
+import app.relentless.ai.usage.UsageRecord;
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.consent.ConsentKind;
+import app.relentless.consent.ConsentService;
+import app.relentless.settings.SettingsService;
+import com.anthropic.errors.AnthropicException;
+import com.anthropic.models.messages.Message;
+import com.anthropic.models.messages.MessageCreateParams;
+import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.messages.StopReason;
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.ErrorResponseException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The coach's estimate of a finished gym session's active kcal (FR-TRN-14, SPEC §5.6), as the
+ * person's original coach did it: from what was actually done (exercises, sets, reps, loads and
+ * set times), their bodyweight, and their context sections, which say how to estimate activity
+ * burn and give caveats such as medication (FR-ACT-01). The larger of it and the watch's figure
+ * counts, so a session logged afterwards, with a duration of a few minutes, still gets a realistic
+ * burn.
+ *
+ * <p>It runs under the {@code session_burn} task's settings (FR-AI-01), through the AI core's
+ * gateway, after the AI-processing consent and the budget check (FR-SET-04), with each call in the
+ * usage ledger (§6.8). The phone asks for it after finishing a session and when it opens, so the
+ * call runs inside a request. Until it's made, or when the AI is off, the session keeps its
+ * stand-in from its length. Nothing about the session goes in the logs.
+ */
+@Component
+public class SessionBurns {
+
+    /** The AI task the estimates belong to. */
+    public static final String TASK = "session_burn";
+
+    /** Sessions estimated in one request. */
+    static final int PER_REQUEST = 10;
+
+    /** Estimates made at once. */
+    static final int PARALLEL = 4;
+
+    /** The largest burn taken for one session; anything above is treated as a bad answer. */
+    static final int MAX_KCAL = 3000;
+
+    static final int MAX_BASIS = 500;
+
+    private static final Logger log = LoggerFactory.getLogger(SessionBurns.class);
+
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+
+    static final String SYSTEM = """
+            You're the person's health coach. Estimate the active energy, in kcal, they burned in one \
+            gym session, so it can go into their daily energy balance. Count active energy only: \
+            leave out their basal metabolic rate (BMR) over that time, which the app counts \
+            separately.
+
+            Work from what was actually done: each exercise, its sets, reps and loads, the muscles \
+            involved, the rest between sets and how long the session took. Take their bodyweight and \
+            build into account. Their context sections are their own rules: where they say how to \
+            estimate activity burn, or give caveats such as medication or a condition, follow them.
+
+            The logged start and end times can be wrong. A session is sometimes entered afterwards \
+            or moved to another day, so it can look as if it took only a few minutes. When the \
+            logged time is implausibly short for the work done, estimate the real training time from \
+            the number of sets, the planned rest between them and a typical pace, and say so in the \
+            basis.
+
+            When a rate from their watch is given for sessions like this one, use it to calibrate, \
+            not as a rule. Give a realistic whole number: don't inflate it.""";
+
+    private final WorkoutService workouts;
+    private final WorkoutSessionRepository sessions;
+    private final UserCalendar calendar;
+    private final Bodyweights bodyweights;
+    private final SettingsService userSettings;
+    private final ContextSource context;
+    private final ConsentService consents;
+    private final ClaudeGateway gateway;
+    private final AiSettingsService settings;
+    private final ObjectProvider<BudgetGuard> budget;
+    private final UsageLedger ledger;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final TransactionTemplate transactions;
+    private final JsonMapper json;
+
+    /** People with estimates under way here, so the app opening twice doesn't ask twice. */
+    private final Set<UUID> running = ConcurrentHashMap.newKeySet();
+
+    SessionBurns(
+            WorkoutService workouts,
+            WorkoutSessionRepository sessions,
+            UserCalendar calendar,
+            Bodyweights bodyweights,
+            SettingsService userSettings,
+            ContextSource context,
+            ConsentService consents,
+            ClaudeGateway gateway,
+            AiSettingsService settings,
+            ObjectProvider<BudgetGuard> budget,
+            UsageLedger ledger,
+            RowLevelSecurity rowLevelSecurity,
+            TransactionTemplate transactions,
+            JsonMapper json) {
+        this.workouts = workouts;
+        this.sessions = sessions;
+        this.calendar = calendar;
+        this.bodyweights = bodyweights;
+        this.userSettings = userSettings;
+        this.context = context;
+        this.consents = consents;
+        this.gateway = gateway;
+        this.settings = settings;
+        this.budget = budget;
+        this.ledger = ledger;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.transactions = transactions;
+        this.json = json;
+    }
+
+    /**
+     * Estimates the burn of the finished sessions that don't have the coach's estimate yet, or
+     * whose sets changed since, newest first, up to {@link #PER_REQUEST}.
+     */
+    public WorkoutApi.SessionBurnsResponse estimatePending(UUID userId) {
+        List<UUID> pending = inTransaction(userId, () -> sessions.findPendingBurns(userId));
+        if (pending.isEmpty() || !running.add(userId)) {
+            return new WorkoutApi.SessionBurnsResponse(0, pending.size());
+        }
+        try {
+            TaskSettings task = inTransaction(userId, () -> settings.settings(userId, TASK));
+            if (task == null
+                    || !task.enabled()
+                    || !inTransaction(userId, () -> consents.isCurrent(userId, ConsentKind.AI_PROCESSING))) {
+                return new WorkoutApi.SessionBurnsResponse(0, pending.size());
+            }
+            try {
+                budget.ifAvailable(guard -> guard.check(userId));
+            } catch (ErrorResponseException e) {
+                log.info("Session burns skipped: AI is paused");
+                return new WorkoutApi.SessionBurnsResponse(0, pending.size());
+            }
+            List<UUID> batch = pending.subList(0, Math.min(PER_REQUEST, pending.size()));
+            int estimated = 0;
+            try (ExecutorService pool =
+                    Executors.newFixedThreadPool(PARALLEL, Thread.ofVirtual().factory())) {
+                List<Future<Boolean>> results = new ArrayList<>();
+                for (UUID id : batch) {
+                    results.add(pool.submit(() -> estimate(userId, task, id)));
+                }
+                for (Future<Boolean> result : results) {
+                    try {
+                        if (Boolean.TRUE.equals(result.get())) {
+                            estimated++;
+                        }
+                    } catch (ExecutionException e) {
+                        log.warn(
+                                "Session burn failed: {}",
+                                e.getCause().getClass().getSimpleName());
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+            return new WorkoutApi.SessionBurnsResponse(estimated, pending.size() - estimated);
+        } finally {
+            running.remove(userId);
+        }
+    }
+
+    /** Asks the coach for one session's burn and saves it. False if it couldn't be made. */
+    boolean estimate(UUID userId, TaskSettings task, UUID sessionId) {
+        Optional<String> prompt = inTransaction(userId, () -> prompt(userId, task, sessionId));
+        if (prompt.isEmpty()) {
+            return false;
+        }
+        MessageCreateParams structured = MessageCreateParams.builder()
+                .model(task.model())
+                .maxTokens(task.maxOutputTokens())
+                .system(SYSTEM)
+                .addUserMessage(prompt.get())
+                .outputConfig(BurnEstimate.class)
+                .build()
+                .rawParams();
+        MessageCreateParams params = structured.toBuilder()
+                .outputConfig(structured.outputConfig().orElseThrow().toBuilder()
+                        .effort(OutputConfig.Effort.of(task.effort()))
+                        .build())
+                .build();
+        Message reply;
+        long started = System.nanoTime();
+        try {
+            reply = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+        } catch (AnthropicException | IllegalStateException e) {
+            log.warn("Session burn failed: {}", e.getClass().getSimpleName());
+            return false;
+        }
+        StopReason stopped = reply.stopReason().orElse(StopReason.END_TURN);
+        inTransaction(userId, () -> {
+            ledger.record(new UsageRecord(
+                    userId,
+                    TASK,
+                    task.model(),
+                    null,
+                    reply.usage().inputTokens(),
+                    reply.usage().outputTokens(),
+                    reply.usage().cacheReadInputTokens().orElse(0L),
+                    reply.usage().cacheCreationInputTokens().orElse(0L),
+                    (System.nanoTime() - started) / 1_000_000,
+                    false,
+                    0,
+                    stopped.equals(StopReason.END_TURN) ? null : stopped.asString()));
+            return null;
+        });
+        if (!stopped.equals(StopReason.END_TURN)) {
+            log.warn("Session burn stopped early: {}", stopped.asString());
+            return false;
+        }
+        String text = reply.content().stream()
+                .flatMap(block -> block.text().stream())
+                .map(block -> block.text())
+                .collect(Collectors.joining());
+        BurnEstimate answer;
+        try {
+            answer = json.readValue(text, BurnEstimate.class);
+        } catch (JacksonException e) {
+            log.warn("Session burn wasn't the JSON asked for");
+            return false;
+        }
+        if (answer == null || answer.activeKcal() < 0 || answer.activeKcal() > MAX_KCAL) {
+            log.warn("Session burn was out of range");
+            return false;
+        }
+        workouts.saveCoachBurn(userId, sessionId, answer.activeKcal(), basis(answer.basis()));
+        return true;
+    }
+
+    /** What the coach is told about the session; empty if it's gone or not finished. */
+    Optional<String> prompt(UUID userId, TaskSettings task, UUID sessionId) {
+        Optional<WorkoutSession> found =
+                sessions.findByIdAndUserId(sessionId, userId).filter(WorkoutSession::isFinished);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        WorkoutSession session = found.get();
+        WorkoutApi.WorkoutView view = workouts.view(userId, session);
+        ZoneId zone = calendar.zone(userId);
+        StringBuilder out = new StringBuilder();
+        for (ContextSource.ContextBlock block :
+                context.sectionsFor(userId, task.task(), task.contextScope(), session.getOccurredOn())) {
+            if (out.isEmpty()) {
+                out.append("<context>\n");
+            }
+            out.append("## ")
+                    .append(escape(block.title()))
+                    .append('\n')
+                    .append(escape(block.bodyMd().strip()))
+                    .append("\n\n");
+        }
+        if (!out.isEmpty()) {
+            out.append("</context>\n\n");
+        }
+        long minutes =
+                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
+        out.append("<session>\n").append("Session: ").append(escape(session.getName()));
+        if (session.getWeekNo() != null) {
+            out.append(", week ").append(session.getWeekNo());
+        }
+        out.append("\nDate: ")
+                .append(session.getOccurredOn())
+                .append("\nLogged: ")
+                .append(TIME.format(session.getStartedAt().atZone(zone)))
+                .append(" to ")
+                .append(TIME.format(session.getEndedAt().atZone(zone)))
+                .append(" (")
+                .append(minutes)
+                .append(" min)")
+                .append("\nSets done: ")
+                .append(view.setsDone())
+                .append("\nVolume: ")
+                .append(plain(view.volume()))
+                .append(" kg");
+        String bodyweightSource =
+                userSettings.value(userId, "training.bodyweightSource").stringValue();
+        bodyweights
+                .on(userId, session.getOccurredOn(), bodyweightSource)
+                .ifPresent(kg -> out.append("\nBodyweight: ")
+                        .append(plain(TrainingMaths.kg(kg)))
+                        .append(" kg"));
+        BigDecimal rate = workouts.learnedRate(userId, session);
+        if (rate != null) {
+            out.append("\nTheir watch's rate for sessions like this: ")
+                    .append(plain(rate.setScale(1, java.math.RoundingMode.HALF_EVEN)))
+                    .append(" active kcal per minute");
+        }
+        out.append("\n\nExercises, in order:\n");
+        for (WorkoutApi.ExerciseView e : view.exercises()) {
+            List<WorkoutApi.SetView> done =
+                    e.sets().stream().filter(WorkoutApi.SetView::done).toList();
+            if (done.isEmpty()) {
+                continue;
+            }
+            out.append("- ")
+                    .append(escape(e.name()))
+                    .append(" (")
+                    .append(e.equipment().name().toLowerCase(java.util.Locale.ROOT));
+            if (!e.muscles().isEmpty()) {
+                out.append("; ").append(escape(String.join(", ", e.muscles())));
+            }
+            out.append("; planned rest ").append(e.restSeconds()).append(" s)\n");
+            for (WorkoutApi.SetView set : done) {
+                out.append("  - ")
+                        .append(set.kind() == null ? "set" : set.kind().name().toLowerCase(java.util.Locale.ROOT))
+                        .append(' ')
+                        .append(set.setNo())
+                        .append(": ")
+                        .append(set.loadCounted() == null ? "bodyweight" : plain(set.loadCounted()) + " kg")
+                        .append(" × ")
+                        .append(set.reps() == null ? "?" : set.reps());
+                if (set.completedAt() != null) {
+                    out.append(" at ").append(TIME.format(set.completedAt().atZone(zone)));
+                }
+                out.append('\n');
+            }
+        }
+        out.append("</session>");
+        return Optional.of(out.toString());
+    }
+
+    private static String basis(String basis) {
+        if (basis == null) {
+            return null;
+        }
+        String clean = basis.strip();
+        return clean.length() <= MAX_BASIS ? clean : clean.substring(0, MAX_BASIS - 1) + "…";
+    }
+
+    /**
+     * The person's own text, escaped so it can't close the tags that mark it as data (SPEC §6.7).
+     */
+    static String escape(String text) {
+        return text.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+
+    private static String plain(BigDecimal value) {
+        return value == null ? "0" : value.stripTrailingZeros().toPlainString();
+    }
+
+    private <T> T inTransaction(UUID userId, java.util.function.Supplier<T> work) {
+        return transactions.execute(status -> {
+            rowLevelSecurity.bindUser(userId);
+            return work.get();
+        });
+    }
+
+    record BurnEstimate(
+            @JsonPropertyDescription("Active kcal burned in the session, leaving out BMR, as a whole number")
+            int activeKcal,
+
+            @JsonPropertyDescription("The minutes of training the estimate assumes")
+            int minutesAssumed,
+
+            @JsonPropertyDescription("One or two sentences on how you arrived at it, for the person to read")
+            String basis) {}
+}

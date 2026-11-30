@@ -92,7 +92,9 @@ void main() {
       expect(find.text('5'), findsOneWidget);
       expect(
         backend.requests.where(
-          (r) => r.key.startsWith('POST /api/v1/workouts/'),
+          (r) =>
+              r.key.startsWith('POST /api/v1/workouts/') &&
+              r.key != 'POST /api/v1/workouts/burns',
         ),
         isEmpty,
       );

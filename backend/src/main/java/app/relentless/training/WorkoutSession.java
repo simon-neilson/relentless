@@ -53,6 +53,19 @@ public class WorkoutSession extends AbstractEntity {
 
     private UUID activityEntryId;
 
+    /** The overlapping watch session's active kcal; null if none. */
+    private Integer watchKcal;
+
+    /** The coach's estimate from the sets (the {@code session_burn} task); null until made. */
+    private Integer coachKcal;
+
+    /** How the coach arrived at it, in a sentence. */
+    private String coachKcalBasis;
+
+    /** The sets changed since the coach's estimate, so it's asked for again. */
+    @Column(nullable = false)
+    private boolean kcalStale;
+
     @Column(nullable = false)
     private String notes = "";
 
@@ -127,6 +140,22 @@ public class WorkoutSession extends AbstractEntity {
         return kcalSource;
     }
 
+    public Integer getWatchKcal() {
+        return watchKcal;
+    }
+
+    public Integer getCoachKcal() {
+        return coachKcal;
+    }
+
+    public String getCoachKcalBasis() {
+        return coachKcalBasis;
+    }
+
+    public boolean isKcalStale() {
+        return kcalStale;
+    }
+
     public UUID getActivityEntryId() {
         return activityEntryId;
     }
@@ -175,5 +204,22 @@ public class WorkoutSession extends AbstractEntity {
         this.activeKcal = activeKcal;
         this.kcalSource = source;
         this.activityEntryId = activityEntryId;
+    }
+
+    void setWatchKcal(Integer watchKcal) {
+        this.watchKcal = watchKcal;
+    }
+
+    void setCoachKcal(int coachKcal, String basis) {
+        this.coachKcal = coachKcal;
+        this.coachKcalBasis = basis;
+        this.kcalStale = false;
+    }
+
+    /** The sets changed: the coach's estimate is asked for again (FR-TRN-14). */
+    void markKcalStale() {
+        if (coachKcal != null) {
+            this.kcalStale = true;
+        }
     }
 }

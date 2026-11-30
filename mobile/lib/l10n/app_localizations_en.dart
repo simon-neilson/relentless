@@ -925,6 +925,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachTaskSessionReview => 'Session reviews';
 
   @override
+  String get coachTaskSessionBurn => 'Session burns';
+
+  @override
   String get coachTaskWeeklyReview => 'Weekly review';
 
   @override
@@ -1542,6 +1545,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String trainKcalFromWatch(int kcal) {
     return '$kcal active kcal added to today’s energy balance · from your watch';
+  }
+
+  @override
+  String trainKcalFromCoach(int kcal) {
+    return '$kcal active kcal added to today’s energy balance · estimated by your coach from your sets';
   }
 
   @override
