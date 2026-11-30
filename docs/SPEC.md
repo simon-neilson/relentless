@@ -191,7 +191,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - yes/no
   - short text
   - long text
-  - list builder, for example medications with name, dose and timing
+  - list builder, for example medications with name, dose and timing. Left empty, it answers that there's nothing to list, which covers the item as fully as a filled list; there's no separate None to pick
 - **FR-INT-03** (Must) Probing. When an answer opens a relevant thread, the agent follows up: for example, an injury leads to what it stops you doing in training. Each item has a follow-up budget (a setting, default 3) so the interview stays focused.
   - Health questions stay high level: the agent captures what's pertinent for coaching (the condition, the medication and its timing, what the doctor has cleared, what it means for training or eating) and doesn't drill into a health problem. The safety rule (§6.7) doesn't depend on the interview.
   - The agent never asks a question whose answer is close to certain, such as whether you'd see a doctor for warning signs.

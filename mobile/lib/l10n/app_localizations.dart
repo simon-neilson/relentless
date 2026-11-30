@@ -4103,6 +4103,12 @@ abstract class AppLocalizations {
   /// **'None'**
   String get interviewListNone;
 
+  /// No description provided for @interviewListEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to list? Leave it empty and tap Next.'**
+  String get interviewListEmptyHint;
+
   /// No description provided for @interviewDoneTitle.
   ///
   /// In en, this message translates to:
