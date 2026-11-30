@@ -45,6 +45,17 @@ class ImportsIntegrationTest extends IntegrationTest {
             5/03/2025,1900,170,150,60,Protein shake; tuna wrap; steak and veg,Legs,,91.8,97.5
             """;
 
+    /**
+     * The newer Diet sheet: "kCal in" beside worked-out columns that aren't entries, such as "kCal
+     * out", "Activity Out" and averages, and a weigh-in on a day with no food.
+     */
+    private static final String NEWER_DIET_CSV = """
+            Date,weight,weight_avg,waist,kCal in,Activity Out (kcal),Smoothed BMR,kCal out,Deficit,Workout,Alcohol,Protein,Carbs,Sugar,Fibre,Fat
+            3/03/2025,92.4,92.5,98,2150,450,1990,2440,-290,x,,160,210,40,25,70
+            4/03/2025,92.1,92.3,,2400,300,1990,2290,110,x,x,150,250,55,20,85
+            5/03/2025,91.8,92.1,97.5,,,1990,,,,,,,,,
+            """;
+
     /** Something that isn't the Diet sheet, so Claude proposes the mapping. */
     private static final String OTHER_CSV = """
             Logged on,What I ate,Energy,Body mass (kg),Moved
@@ -156,6 +167,48 @@ class ImportsIntegrationTest extends IntegrationTest {
         assertThat(api.body(api.get("/api/v1/days/2025-03-05", user.accessToken()))
                         .get("entries"))
                 .isEmpty();
+    }
+
+    @Test
+    void theNewerDietSheetIsDetectedAndAWorkoutMarkGivesWayToALoggedGymSession() {
+        TestUser user = Consents.consentedUser(api);
+        // A gym session already loaded from past training on the 4th.
+        assertThat(api.post(
+                        "/api/v1/entries",
+                        user.accessToken(),
+                        Map.of(
+                                "entries",
+                                List.of(Map.of(
+                                        "kind",
+                                        "ACTIVITY",
+                                        "occurredOn",
+                                        "2025-03-04",
+                                        "description",
+                                        "Upper body",
+                                        "activity",
+                                        Map.of("type", "strength", "activeKcal", 300))))))
+                .hasStatus(HttpStatus.CREATED);
+        ownerJdbc().update("update app.activity_entry set source = 'WORKOUT' where user_id = ?", user.id());
+
+        JsonNode job = upload(user, "diet.csv", NEWER_DIET_CSV, HttpStatus.OK);
+
+        assertThat(job.get("mappingSource").stringValue()).isEqualTo("DETECTED");
+        JsonNode mapping = job.get("mapping");
+        assertThat(mapping.get("kcal").stringValue()).isEqualTo("kCal in");
+        assertThat(mapping.get("sugarG").stringValue()).isEqualTo("Sugar");
+        assertThat(mapping.get("fibreG").stringValue()).isEqualTo("Fibre");
+        assertThat(mapping.get("measurements").findValuesAsString("column")).containsExactly("weight", "waist");
+        setMapping(user, job, "DAILY_TOTALS");
+        JsonNode ready = run(user, id(job));
+
+        assertThat(ready.get("notes").valueStream().map(JsonNode::stringValue))
+                .contains("1 Workout mark was left out because a gym session is already logged that day.");
+        JsonNode draft = draft(user, ready);
+        assertThat(draft.get("days")).hasSize(3);
+        assertThat(kinds(draft.get("days").get(0))).containsExactly("FOOD", "MEASUREMENT", "MEASUREMENT", "ACTIVITY");
+        assertThat(kinds(draft.get("days").get(1))).containsExactly("FOOD", "MEASUREMENT");
+        // A weigh-in on a day with no food still comes in.
+        assertThat(kinds(draft.get("days").get(2))).containsExactly("MEASUREMENT", "MEASUREMENT");
     }
 
     @Test

@@ -59,6 +59,8 @@ public final class GapEstimator {
      * @param typicalDays days before a gap that set typical activity and the macro split
      * @param kcalPerKg ρ, {@code bmr.kcalPerKg}
      * @param gramsPerDrink grams of alcohol in a standard drink
+     * @param maxAnchorDays how far from a gap the nearest weigh-in may be when none is within {@code
+     *     anchorDays}: {@code anchorDays} for the Log's prompt, wider for the whole history
      */
     public record Params(
             int lookbackDays,
@@ -68,7 +70,8 @@ public final class GapEstimator {
             double partialShare,
             int typicalDays,
             double kcalPerKg,
-            double gramsPerDrink) {}
+            double gramsPerDrink,
+            int maxAnchorDays) {}
 
     /** A day's food totals; nulls count as zero. */
     public record Nutrition(
@@ -258,7 +261,7 @@ public final class GapEstimator {
         if (before.isBefore(scanStart) || !hasFood(in, before) || after.isAfter(in.today()) || !hasFood(in, after)) {
             return Optional.empty();
         }
-        Optional<WeightFit> fit = fit(in.weighIns(), from, to, p.anchorDays(), in.today());
+        Optional<WeightFit> fit = fit(in.weighIns(), from, to, p.anchorDays(), p.maxAnchorDays(), in.today());
         Optional<Double> bmr = latest(in, before, DayFacts::bmr);
         if (fit.isEmpty() || bmr.isEmpty()) {
             return Optional.empty();
@@ -389,12 +392,41 @@ public final class GapEstimator {
 
     /** The least-squares slope of the weigh-ins around a gap, or empty without one on each side. */
     static Optional<WeightFit> fit(
-            List<WeighIn> weighIns, LocalDate from, LocalDate to, int anchorDays, LocalDate today) {
+            List<WeighIn> weighIns, LocalDate from, LocalDate to, int anchorDays, int maxAnchorDays, LocalDate today) {
         LocalDate windowFrom = from.minusDays(anchorDays);
         LocalDate windowTo = to.plusDays(1 + anchorDays);
+        // With no weigh-in that close, the nearest one within maxAnchorDays widens the window.
+        LocalDate fromLimit = windowFrom;
+        LocalDate toLimit = windowTo;
+        boolean beforeClose = weighIns.stream()
+                .anyMatch(w -> !w.date().isBefore(fromLimit) && !w.date().isAfter(from));
+        if (!beforeClose) {
+            LocalDate farthest = from.minusDays(Math.max(anchorDays, maxAnchorDays));
+            Optional<LocalDate> nearest = weighIns.stream()
+                    .map(WeighIn::date)
+                    .filter(d -> !d.isAfter(from) && !d.isBefore(farthest))
+                    .max(java.util.Comparator.naturalOrder());
+            if (nearest.isPresent()) {
+                windowFrom = nearest.get();
+            }
+        }
+        boolean afterClose = weighIns.stream()
+                .anyMatch(w -> w.date().isAfter(to) && !w.date().isAfter(toLimit));
+        if (!afterClose) {
+            LocalDate farthest = to.plusDays(1 + Math.max(anchorDays, maxAnchorDays));
+            Optional<LocalDate> nearest = weighIns.stream()
+                    .map(WeighIn::date)
+                    .filter(d -> d.isAfter(to) && !d.isAfter(farthest))
+                    .min(java.util.Comparator.naturalOrder());
+            if (nearest.isPresent()) {
+                windowTo = nearest.get();
+            }
+        }
+        LocalDate first = windowFrom;
+        LocalDate last = windowTo;
         List<WeighIn> used = weighIns.stream()
-                .filter(w -> !w.date().isBefore(windowFrom)
-                        && !w.date().isAfter(windowTo)
+                .filter(w -> !w.date().isBefore(first)
+                        && !w.date().isAfter(last)
                         && !w.date().isAfter(today))
                 .toList();
         boolean beforeSide = used.stream().anyMatch(w -> !w.date().isAfter(from));

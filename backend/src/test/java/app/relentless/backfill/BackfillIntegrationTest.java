@@ -13,7 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
 /** Backfilled estimates, end to end: found, previewed, saved as ordinary entries, undone (FR-BACK-08). */
@@ -94,6 +96,71 @@ class BackfillIntegrationTest extends IntegrationTest {
         assertThat(api.body(api.get("/api/v1/estimates/gaps", user.accessToken()))
                         .get("gaps"))
                 .hasSize(1);
+    }
+
+    @Test
+    void backfillHistoryFindsGapsBeforeFirstUseWithDistantWeighInsAndSavesThemAsOneChange() {
+        TestUser user = Consents.consentedUser(api);
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2000));
+        LocalDate today = LocalDate.now(SYDNEY);
+        List<Map<String, Object>> entries = new ArrayList<>();
+        for (int back = 45; back >= 31; back--) {
+            entries.add(food(today.minusDays(back)));
+        }
+        for (int back = 10; back >= 1; back--) {
+            entries.add(food(today.minusDays(back)));
+        }
+        // Weighed only now and then, as an old spreadsheet might be.
+        entries.add(weight(today.minusDays(40), 101.0));
+        entries.add(weight(today.minusDays(5), 99.0));
+        assertThat(api.post("/api/v1/entries", user.accessToken(), Map.of("entries", entries)))
+                .hasStatus(HttpStatus.CREATED);
+        startedOn(user, today.minusDays(3));
+
+        assertThat(api.body(api.get("/api/v1/estimates/gaps", user.accessToken()))
+                        .get("gaps"))
+                .as("the Log's prompt keeps to days since first use")
+                .isEmpty();
+
+        JsonNode history = api.body(api.get("/api/v1/estimates/history", user.accessToken()));
+
+        assertThat(history.get("gaps")).hasSize(1);
+        JsonNode gap = history.get("gaps").get(0);
+        assertThat(gap.get("from").stringValue()).isEqualTo(today.minusDays(30).toString());
+        assertThat(gap.get("to").stringValue()).isEqualTo(today.minusDays(11).toString());
+        assertThat(gap.get("weighIns").intValue()).isEqualTo(2);
+        assertThat(gap.get("balance").intValue()).isNegative();
+        assertThat(history.get("days").intValue()).isEqualTo(20);
+        assertThat(history.get("estimatedKcal").intValue()).isPositive();
+        assertThat(api.body(api.get("/api/v1/estimates/history", user.accessToken())))
+                .as("a dry run saves nothing")
+                .isEqualTo(history);
+
+        JsonNode saved = api.body(saveHistory(user, "history-1"));
+
+        assertThat(saved.get("entries").size()).isGreaterThanOrEqualTo(20);
+        assertThat(saved.get("entries").get(0).get("provenance").stringValue()).isEqualTo("RECONSTRUCTED");
+        JsonNode again = api.body(saveHistory(user, "history-1"));
+        assertThat(again.get("changesetId")).isEqualTo(saved.get("changesetId"));
+        assertThat(api.body(api.get("/api/v1/estimates/history", user.accessToken()))
+                        .get("gaps"))
+                .isEmpty();
+        assertThat(api.post("/api/v1/estimates/history", user.accessToken(), null))
+                .hasStatus(HttpStatus.CONFLICT);
+
+        // One undo takes the whole history back out.
+        api.post("/api/v1/changesets/" + saved.get("changesetId").stringValue() + "/undo", user.accessToken(), null);
+        assertThat(api.body(api.get("/api/v1/estimates/history", user.accessToken()))
+                        .get("gaps"))
+                .hasSize(1);
+    }
+
+    private MvcTestResult saveHistory(TestUser user, String key) {
+        return mvc.post()
+                .uri("/api/v1/estimates/history")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + user.accessToken())
+                .header("Idempotency-Key", key)
+                .exchange();
     }
 
     private static Map<String, Object> food(LocalDate day) {

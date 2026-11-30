@@ -11,6 +11,15 @@ public final class BackfillApi {
 
     private BackfillApi() {}
 
+    /**
+     * Every gap in the history that can be estimated (FR-BACK-09).
+     *
+     * @param gaps oldest first
+     * @param days days across all the gaps
+     * @param estimatedKcal food estimated across all the gaps
+     */
+    public record BackfillHistoryResponse(List<BackfillGap> gaps, int days, int estimatedKcal) {}
+
     /** @param gaps gaps a weight change bounds, newest first */
     public record BackfillGapsResponse(List<BackfillGap> gaps) {}
 

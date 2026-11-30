@@ -21,8 +21,10 @@ import app.relentless.imports.ImportsApi.ImportMapping;
 import app.relentless.imports.ImportsApi.ImportView;
 import app.relentless.imports.ImportsApi.MeasurementColumn;
 import app.relentless.imports.ImportsApi.SheetView;
+import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntriesApi.EntryInput;
 import app.relentless.logging.EntryKind;
+import app.relentless.logging.EntryService;
 import app.relentless.logging.MeasurementTypeService;
 import app.relentless.logging.MeasurementTypesApi.MeasurementTypeView;
 import app.relentless.logging.Provenance;
@@ -39,6 +41,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -104,6 +107,8 @@ public class ImportService {
     private final Clock clock;
     private volatile Integer promptChars;
 
+    private final EntryService entries;
+
     ImportService(
             ImportJobRepository jobs,
             DraftService drafts,
@@ -115,7 +120,8 @@ public class ImportService {
             RowLevelSecurity rowLevelSecurity,
             Validator validator,
             JsonMapper json,
-            Clock clock) {
+            Clock clock,
+            EntryService entries) {
         this.jobs = jobs;
         this.drafts = drafts;
         this.consents = consents;
@@ -127,6 +133,7 @@ public class ImportService {
         this.validator = validator;
         this.json = json;
         this.clock = clock;
+        this.entries = entries;
     }
 
     /** What's stored about the file and about the latest run. */
@@ -608,7 +615,7 @@ public class ImportService {
     private void finish(UUID userId, ImportJob job, List<NewItem> proposed, List<String> notes, UUID conversationId) {
         List<NewItem> items = new ArrayList<>();
         int invalid = 0;
-        for (NewItem item : proposed) {
+        for (NewItem item : reconciled(userId, proposed, notes)) {
             if (validator.validate(item.entry()).isEmpty()) {
                 items.add(item);
             } else {
@@ -649,6 +656,27 @@ public class ImportService {
         job.setProgress(job.getDaysTotal(), job.getDaysTotal());
         job.setError(null);
         jobs.flush();
+    }
+
+    /**
+     * Fits the items around what's already logged on their days, from any source (see {@link
+     * Reconciler}), and says what was left out or cut down.
+     */
+    private List<NewItem> reconciled(UUID userId, List<NewItem> proposed, List<String> notes) {
+        List<LocalDate> dates = proposed.stream()
+                .map(i -> i.entry().occurredOn())
+                .filter(Objects::nonNull)
+                .toList();
+        if (dates.isEmpty()) {
+            return proposed;
+        }
+        LocalDate from = dates.stream().min(LocalDate::compareTo).orElseThrow();
+        LocalDate to = dates.stream().max(LocalDate::compareTo).orElseThrow();
+        List<EntriesApi.Entry> existing = entries.entriesBound(
+                userId, from, to, EnumSet.of(EntryKind.FOOD, EntryKind.MEASUREMENT, EntryKind.ACTIVITY), false);
+        Reconciler.Result result = Reconciler.reconcile(proposed, existing);
+        notes.addAll(result.notes());
+        return result.items();
     }
 
     /** Drafts of at most {@value #MAX_DRAFT_ITEMS} items, split between days. */

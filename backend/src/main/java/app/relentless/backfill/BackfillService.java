@@ -5,6 +5,7 @@ import app.relentless.backfill.BackfillApi.BackfillActivityBasis;
 import app.relentless.backfill.BackfillApi.BackfillDay;
 import app.relentless.backfill.BackfillApi.BackfillGap;
 import app.relentless.backfill.BackfillApi.BackfillGapsResponse;
+import app.relentless.backfill.BackfillApi.BackfillHistoryResponse;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.engine.DayInput;
@@ -99,8 +100,17 @@ public class BackfillService {
         if (gap == null) {
             throw Problems.conflict("That gap has changed or been filled. Look at the gaps again.");
         }
+        List<EntryInput> inputs = inputs(List.of(gap));
+        if (inputs.isEmpty()) {
+            throw Problems.conflict("What's logged already covers that gap.");
+        }
+        return entries.logBound(userId, inputs, meta);
+    }
+
+    private static List<EntryInput> inputs(List<GapEstimator.Gap> gaps) {
         List<EntryInput> inputs = new ArrayList<>();
-        for (GapEstimator.DayEstimate day : gap.days()) {
+        for (GapEstimator.DayEstimate day :
+                gaps.stream().flatMap(g -> g.days().stream()).toList()) {
             if (day.food() != null) {
                 inputs.add(new EntryInput(
                         EntryKind.FOOD,
@@ -134,18 +144,60 @@ public class BackfillService {
                         null));
             }
         }
-        if (inputs.isEmpty()) {
-            throw Problems.conflict("What's logged already covers that gap.");
+        return inputs;
+    }
+
+    /**
+     * The whole history's gaps, oldest first (FR-BACK-09): from the first day with data, ignoring
+     * when the app was first used, and with weigh-ins up to {@code backfill.historyMaxAnchorDays}
+     * from a gap. Nothing is saved.
+     */
+    @Transactional(readOnly = true)
+    public BackfillHistoryResponse history(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        return historyView(find(userId, true));
+    }
+
+    /** Saves every gap in the history as one change that can be undone (FR-BACK-09). */
+    @Transactional
+    public ChangeResult saveHistory(UUID userId, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        var replay = entries.replayBound(userId, idempotencyKey);
+        if (replay.isPresent()) {
+            return replay.get();
         }
-        return entries.logBound(userId, inputs, meta);
+        List<GapEstimator.Gap> gaps = find(userId, true);
+        List<EntryInput> inputs = inputs(gaps);
+        if (inputs.isEmpty()) {
+            throw Problems.conflict("There are no gaps in your history to fill.");
+        }
+        String description = DESCRIPTION + "s, " + gaps.size() + (gaps.size() == 1 ? " gap, " : " gaps, ")
+                + range(gaps.getFirst().from(), gaps.getLast().to());
+        return entries.logBound(
+                userId, inputs, new ChangeMeta(ChangeOrigin.ESTIMATE, description, idempotencyKey, null, null, null));
+    }
+
+    private static BackfillHistoryResponse historyView(List<GapEstimator.Gap> gaps) {
+        List<BackfillGap> views = gaps.stream().map(BackfillService::view).toList();
+        return new BackfillHistoryResponse(
+                views,
+                views.stream().mapToInt(g -> g.days().size()).sum(),
+                views.stream().mapToInt(BackfillGap::estimatedKcal).sum());
     }
 
     private List<GapEstimator.Gap> find(UUID userId) {
+        return find(userId, false);
+    }
+
+    private List<GapEstimator.Gap> find(UUID userId, boolean history) {
         var firstUse = entries.firstUseDayBound(userId);
         if (firstUse.isEmpty()) {
             return List.of();
         }
         Snapshot snapshot = snapshots.load(userId);
+        if (snapshot.earliest().isEmpty()) {
+            return List.of();
+        }
         NavigableMap<LocalDate, GapEstimator.DayFacts> days = new TreeMap<>();
         for (Map.Entry<LocalDate, DayRecord> e : snapshot.records().entrySet()) {
             DayRecord record = e.getValue();
@@ -172,16 +224,28 @@ public class BackfillService {
                 last = r.date();
             }
         }
+        int anchorDays = settings.value(userId, "backfill.anchorDays").asInt();
         GapEstimator.Params params = new GapEstimator.Params(
-                settings.value(userId, "backfill.lookbackDays").asInt(),
-                settings.value(userId, "backfill.anchorDays").asInt(),
+                history
+                        ? (int) java.time.temporal.ChronoUnit.DAYS.between(
+                                snapshot.earliest().get(), snapshot.today())
+                        : settings.value(userId, "backfill.lookbackDays").asInt(),
+                anchorDays,
                 settings.value(userId, "backfill.fullTrustDays").asInt(),
                 settings.value(userId, "backfill.maxDailyBalance").asDouble(),
-                settings.value(userId, "backfill.partialShare").asDouble(),
+                // A day's total from an old sheet is the whole day, so history fills only empty days.
+                settings.value(userId, history ? "backfill.historyPartialShare" : "backfill.partialShare")
+                        .asDouble(),
                 settings.value(userId, "backfill.typicalDays").asInt(),
                 settings.value(userId, "bmr.kcalPerKg").asDouble(),
-                settings.value(userId, FoodEnergy.GRAMS_PER_DRINK).asDouble());
-        return GapEstimator.gaps(new GapEstimator.Inputs(snapshot.today(), firstUse.get(), days, weighIns, params));
+                settings.value(userId, FoodEnergy.GRAMS_PER_DRINK).asDouble(),
+                history
+                        ? settings.value(userId, "backfill.historyMaxAnchorDays")
+                                .asInt()
+                        : anchorDays);
+        List<GapEstimator.Gap> gaps = GapEstimator.gaps(
+                new GapEstimator.Inputs(snapshot.today(), history ? null : firstUse.get(), days, weighIns, params));
+        return history ? gaps.reversed() : gaps;
     }
 
     private static GapEstimator.Nutrition nutrition(NutritionTotals n) {

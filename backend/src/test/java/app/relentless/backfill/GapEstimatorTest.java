@@ -23,7 +23,7 @@ class GapEstimatorTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
     private static final LocalDate FIRST_USE = LocalDate.of(2026, 10, 1);
-    private static final Params PARAMS = new Params(90, 3, 14, 1000, 0.5, 28, 7700, 10);
+    private static final Params PARAMS = new Params(90, 3, 14, 1000, 0.5, 28, 7700, 10, 3);
 
     /** 150 g protein, 200 g carbs, 60 g fat: 1,940 kcal. */
     private static final Nutrition USUAL = new Nutrition(150, 200, 60, 50, 0, 0);
@@ -55,6 +55,12 @@ class GapEstimatorTest {
 
     private List<Gap> gaps() {
         return GapEstimator.gaps(new Inputs(TODAY, FIRST_USE, days, weighIns, PARAMS));
+    }
+
+    /** Backfill history: the whole history, and weigh-ins up to 30 days from a gap (FR-BACK-09). */
+    private List<Gap> historyGaps() {
+        Params wide = new Params(400, 3, 14, 1000, 0.5, 28, 7700, 10, 30);
+        return GapEstimator.gaps(new Inputs(TODAY, null, days, weighIns, wide));
     }
 
     private static LocalDate nov(int day) {
@@ -217,5 +223,49 @@ class GapEstimatorTest {
                         .allSatisfy(line -> assertThat(line).hasSizeLessThanOrEqualTo(200));
             }
         }
+    }
+
+    @Test
+    void forTheHistoryTheNearestWeighInsUpToTheLimitBoundAGap() {
+        everyDayLogged().noFood(nov(10), nov(19));
+        // Weighed only every few weeks, as an old spreadsheet might be.
+        weigh(LocalDate.of(2026, 10, 20), 101.0).weigh(nov(3), 100.6).weigh(nov(28), 99.4);
+
+        assertThat(gaps()).as("the Log's prompt keeps to 3 days").isEmpty();
+
+        Gap gap = historyGaps().getFirst();
+
+        assertThat(gap.from()).isEqualTo(nov(10));
+        assertThat(gap.to()).isEqualTo(nov(19));
+        // Only the nearest weigh-in on each side widens the fit, not the one in October.
+        assertThat(gap.weight().weighIns()).isEqualTo(2);
+        assertThat(gap.weight().first()).isEqualTo(nov(3));
+        assertThat(gap.weight().last()).isEqualTo(nov(28));
+        assertThat(gap.weight().kgPerDay()).isCloseTo(-1.2 / 25, within(1e-9));
+    }
+
+    @Test
+    void forTheHistoryAWeighInBeyondTheLimitStillLeavesNoGap() {
+        everyDayLogged()
+                .noFood(nov(10), nov(19))
+                .weigh(LocalDate.of(2026, 10, 1), 101.0)
+                .weigh(nov(21), 100.0);
+
+        assertThat(historyGaps()).isEmpty();
+    }
+
+    @Test
+    void forTheHistoryDaysBeforeFirstUseAreGapsToo() {
+        everyDayLogged();
+        days.headMap(FIRST_USE, false).clear();
+        for (LocalDate d = LocalDate.of(2026, 8, 1); d.isBefore(LocalDate.of(2026, 9, 1)); d = d.plusDays(1)) {
+            days.put(d, new DayFacts(1940.0, USUAL, 400.0, 8000.0, 2000.0, -300.0));
+        }
+        weigh(LocalDate.of(2026, 8, 30), 102.0).weigh(LocalDate.of(2026, 10, 2), 101.0);
+
+        assertThat(gaps()).isEmpty();
+        Gap gap = historyGaps().getFirst();
+        assertThat(gap.from()).isEqualTo(LocalDate.of(2026, 9, 1));
+        assertThat(gap.to()).isEqualTo(LocalDate.of(2026, 9, 30));
     }
 }
