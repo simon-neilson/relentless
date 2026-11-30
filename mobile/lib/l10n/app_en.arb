@@ -148,6 +148,57 @@
       "sessions": {"type": "int"}
     }
   },
+  "trainingHistoryProgressTitle": "Loading training history",
+  "trainingHistoryKeepOpen": "Keep the app open until this finishes. If it stops, loading the same file again carries on where it left off.",
+  "trainingHistorySaving": "Saving blocks {done} of {total} · {name}",
+  "@trainingHistorySaving": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"},
+      "name": {"type": "String"}
+    }
+  },
+  "trainingHistoryBurning": "{done} of {total} sessions",
+  "@trainingHistoryBurning": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "trainingHistoryDoneTitle": "Training history loaded",
+  "trainingHistoryFailedTitle": "Training history didn't finish loading",
+  "trainingHistoryStageCheck": "Check the file",
+  "trainingHistoryStageSave": "Save blocks and sessions",
+  "trainingHistoryStageBurns": "Coach works out each session's burn",
+  "trainingHistoryClose": "Close",
+  "trainingHistoryChecked": "{blocks, plural, =1{1 block} other{{blocks} blocks}}, {sessions, plural, =1{1 session} other{{sessions} sessions}}, {sets, plural, =1{1 set} other{{sets} sets}} to add",
+  "@trainingHistoryChecked": {
+    "placeholders": {
+      "blocks": {"type": "int"},
+      "sessions": {"type": "int"},
+      "sets": {"type": "int"}
+    }
+  },
+  "trainingHistorySaved": "Saved {blocks, plural, =1{1 block} other{{blocks} blocks}} and {sessions, plural, =1{1 session} other{{sessions} sessions}}",
+  "@trainingHistorySaved": {
+    "placeholders": {
+      "blocks": {"type": "int"},
+      "sessions": {"type": "int"}
+    }
+  },
+  "trainingHistorySaveFailed": "Stopped: {message} Blocks already saved stay saved. Load the same file again to carry on.",
+  "@trainingHistorySaveFailed": {
+    "placeholders": {
+      "message": {"type": "String"}
+    }
+  },
+  "trainingHistoryBurnsLater": "{done} of {total} done. The rest are worked out each time the app opens.",
+  "@trainingHistoryBurnsLater": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
   "trainingHistoryBurnsDone": "The coach estimated the burns of {count} sessions.",
   "@trainingHistoryBurnsDone": {
     "placeholders": {

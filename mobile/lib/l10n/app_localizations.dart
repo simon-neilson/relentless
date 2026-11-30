@@ -473,6 +473,90 @@ abstract class AppLocalizations {
   /// **'Training history loaded: {sessions} sessions. The coach is estimating their burns.'**
   String trainingHistoryLoaded(int sessions);
 
+  /// No description provided for @trainingHistoryProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading training history'**
+  String get trainingHistoryProgressTitle;
+
+  /// No description provided for @trainingHistoryKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app open until this finishes. If it stops, loading the same file again carries on where it left off.'**
+  String get trainingHistoryKeepOpen;
+
+  /// No description provided for @trainingHistorySaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving blocks {done} of {total} · {name}'**
+  String trainingHistorySaving(int done, int total, String name);
+
+  /// No description provided for @trainingHistoryBurning.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} sessions'**
+  String trainingHistoryBurning(int done, int total);
+
+  /// No description provided for @trainingHistoryDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Training history loaded'**
+  String get trainingHistoryDoneTitle;
+
+  /// No description provided for @trainingHistoryFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Training history didn\'t finish loading'**
+  String get trainingHistoryFailedTitle;
+
+  /// No description provided for @trainingHistoryStageCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the file'**
+  String get trainingHistoryStageCheck;
+
+  /// No description provided for @trainingHistoryStageSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save blocks and sessions'**
+  String get trainingHistoryStageSave;
+
+  /// No description provided for @trainingHistoryStageBurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach works out each session\'s burn'**
+  String get trainingHistoryStageBurns;
+
+  /// No description provided for @trainingHistoryClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get trainingHistoryClose;
+
+  /// No description provided for @trainingHistoryChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'{blocks, plural, =1{1 block} other{{blocks} blocks}}, {sessions, plural, =1{1 session} other{{sessions} sessions}}, {sets, plural, =1{1 set} other{{sets} sets}} to add'**
+  String trainingHistoryChecked(int blocks, int sessions, int sets);
+
+  /// No description provided for @trainingHistorySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {blocks, plural, =1{1 block} other{{blocks} blocks}} and {sessions, plural, =1{1 session} other{{sessions} sessions}}'**
+  String trainingHistorySaved(int blocks, int sessions);
+
+  /// No description provided for @trainingHistorySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped: {message} Blocks already saved stay saved. Load the same file again to carry on.'**
+  String trainingHistorySaveFailed(String message);
+
+  /// No description provided for @trainingHistoryBurnsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done. The rest are worked out each time the app opens.'**
+  String trainingHistoryBurnsLater(int done, int total);
+
   /// No description provided for @trainingHistoryBurnsDone.
   ///
   /// In en, this message translates to:

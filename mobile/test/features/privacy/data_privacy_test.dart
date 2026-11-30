@@ -333,7 +333,16 @@ void main() {
 
     testWidgets('says what the file adds, then loads it and has the coach '
         'estimate the burns', (tester) async {
-      final file = utf8.encode(jsonEncode({'exercises': [], 'blocks': []}));
+      final file = utf8.encode(
+        jsonEncode({
+          'exercises': [],
+          'blocks': [
+            {'name': '2026.1'},
+            {'name': '2026.2'},
+          ],
+          'lengthen': {'from': '2026-11-19', 'to': '2026-11-28'},
+        }),
+      );
       final burns = [
         {'estimated': 4, 'remaining': 1},
         {'estimated': 1, 'remaining': 0},
@@ -379,17 +388,83 @@ void main() {
       await tester.tap(button('Load'));
       await tester.pumpAndSettle();
 
+      // One block at a time, oldest first; sessions already logged are given
+      // their length with the last.
       final sent = backend.sentTo('POST /api/v1/training/history/import');
-      expect(sent, hasLength(2));
-      expect(sent.last.options.queryParameters['dryRun'], false);
+      expect(sent, hasLength(3));
+      final steps = sent.skip(1).map((r) => r.body! as Map).toList();
+      expect(steps.map((b) => (b['blocks'] as List).single['name']), [
+        '2026.1',
+        '2026.2',
+      ]);
+      expect(steps.first['lengthen'], isNull);
+      expect(steps.last['lengthen'], isNotNull);
+      expect(
+        sent.skip(1).map((r) => r.options.queryParameters['dryRun']),
+        everyElement(false),
+      );
       expect(
         backend.sentTo('POST /api/v1/workouts/burns').length - burnsOnOpen,
         2,
       );
+
+      // The panel stays up, every stage finished, until it's closed.
+      expect(find.text('Training history loaded'), findsOneWidget);
+      expect(find.text('1 block, 3 sessions, 8 sets to add'), findsOneWidget);
+      expect(find.text('Saved 2 blocks and 6 sessions'), findsOneWidget);
       expect(
         find.text('The coach estimated the burns of 5 sessions.'),
         findsOneWidget,
       );
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text('Training history loaded'), findsOneWidget);
+      await tester.tap(button('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Training history loaded'), findsNothing);
+    });
+
+    testWidgets('a block that fails to save says so and stays up', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      backend.handlers['POST /api/v1/training/history/import'] = (request) {
+        final blocks = ((request.body! as Map)['blocks'] as List?) ?? const [];
+        final dryRun = request.options.queryParameters['dryRun'] == true;
+        if (!dryRun && blocks.isNotEmpty && blocks.single['name'] == '2026.2') {
+          return FakeBackend.json(503, {'title': 'Unavailable'});
+        }
+        return FakeBackend.json(200, result(dryRun: dryRun));
+      };
+      await openDataPrivacy(
+        tester,
+        backend: backend,
+        overrides: [
+          testingToolsProvider.overrideWithValue(true),
+          chooseTrainingHistoryFileProvider.overrideWithValue(
+            () async => utf8.encode(
+              jsonEncode({
+                'exercises': [],
+                'blocks': [
+                  {'name': '2026.1'},
+                  {'name': '2026.2'},
+                ],
+              }),
+            ),
+          ),
+        ],
+      );
+
+      await tester.tapText('Load training history');
+      await tester.tap(button('Load'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Training history didn't finish loading"),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Stopped:'), findsOneWidget);
+      expect(find.textContaining('Load the same file again'), findsOneWidget);
+      expect(button('Close'), findsOneWidget);
     });
 
     testWidgets('writes nothing when cancelled', (tester) async {

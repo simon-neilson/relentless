@@ -12,8 +12,13 @@ import '../log/day_data.dart';
 /// a session keeps its stand-in from its length until it works.
 ///
 /// [rounds] caps how many times it asks: a few when the app opens, more after
-/// past training was loaded (FR-TRN-26).
-Future<int> estimateSessionBurns(Ref ref, {int rounds = 5}) async {
+/// past training was loaded (FR-TRN-26). [onProgress] hears, after each round,
+/// how many have been estimated so far and how many remain.
+Future<int> estimateSessionBurns(
+  Ref ref, {
+  int rounds = 5,
+  void Function(int estimated, int remaining)? onProgress,
+}) async {
   final training = ref.read(apiProvider).training;
   var total = 0;
   try {
@@ -21,6 +26,7 @@ Future<int> estimateSessionBurns(Ref ref, {int rounds = 5}) async {
       final burns = await training.postWorkoutsBurns(options: aiCall);
       final estimated = burns.estimated ?? 0;
       total += estimated;
+      onProgress?.call(total, burns.remaining ?? 0);
       if (estimated == 0 || (burns.remaining ?? 0) == 0) break;
     }
   } on Exception {
