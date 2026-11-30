@@ -7,6 +7,7 @@ import 'exports.dart'
     show
         AiSettingsClient,
         AuthClient,
+        BodyPhotosClient,
         CalculationsClient,
         CoachClient,
         ConsentsClient,
@@ -51,6 +52,9 @@ final class RelentlessApi {
     _client,
   );
   late final clients.AuthClient auth = clients.AuthClient(_client);
+  late final clients.BodyPhotosClient bodyPhotos = clients.BodyPhotosClient(
+    _client,
+  );
   late final clients.CalculationsClient calculations =
       clients.CalculationsClient(_client);
   late final clients.CoachClient coach = clients.CoachClient(_client);

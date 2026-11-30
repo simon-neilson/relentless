@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/body_photos/body_camera_screen.dart';
+import '../features/body_photos/body_photo_compare_screen.dart';
+import '../features/body_photos/body_photo_screen.dart';
+import '../features/body_photos/body_photos_screen.dart';
 import '../features/auth/google_link.dart';
 import '../features/auth/link_google_screen.dart';
 import '../features/auth/register_screen.dart';
@@ -233,6 +237,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.logMeasurementTypes,
         builder: (_, _) => const MeasurementTypesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.bodyPhotos,
+        builder: (_, _) => const BodyPhotosScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.bodyPhotoCamera,
+        builder: (_, _) => const BodyCameraScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.bodyPhotos}/compare',
+        builder: (_, state) => BodyPhotoCompareScreen(
+          a: state.uri.queryParameters['a'] ?? '',
+          b: state.uri.queryParameters['b'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.bodyPhoto(':id'),
+        builder: (_, state) => BodyPhotoScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.profile,

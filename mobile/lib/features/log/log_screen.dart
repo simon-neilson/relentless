@@ -586,6 +586,12 @@ class LogMenu extends StatelessWidget {
         (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
       if (LogFeatures.imports)
         (LucideIcons.fileUp, l10n.importsTitle, AppRoutes.logImports),
+      if (LogFeatures.bodyPhotos)
+        (
+          LucideIcons.personStanding,
+          l10n.bodyPhotosTitle,
+          AppRoutes.bodyPhotos,
+        ),
       if (LogFeatures.library) ...[
         (LucideIcons.bookOpen, l10n.libraryTitle, AppRoutes.logLibrary),
         (

@@ -90,6 +90,16 @@ abstract final class AppRoutes {
   static const logLibrary = '/log/library';
   static const logMeasurementTypes = '/log/measurement-types';
 
+  /// Body photos (SPEC §4.17): every photo by pose, the in-app camera, one
+  /// photo, and two compared.
+  static const bodyPhotos = '/log/body-photos';
+  static const bodyPhotoCamera = '$bodyPhotos/camera';
+  static String bodyPhoto(String id) => '$bodyPhotos/$id';
+  static String bodyPhotoCompare(String a, String b) => Uri(
+    path: '$bodyPhotos/compare',
+    queryParameters: {'a': a, 'b': b},
+  ).toString();
+
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
 

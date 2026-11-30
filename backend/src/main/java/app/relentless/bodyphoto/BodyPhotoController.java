@@ -77,7 +77,9 @@ class BodyPhotoController {
             summary = "Process a body photo, ready to save",
             description = "A JPEG or PNG under 10 MB. It's processed in memory and discarded: only the processed"
                     + " image is held, for 15 minutes, until it's saved with its token (FR-PHOTO-03). A photo that"
-                    + " can't be measured is refused with 422 and a `reason`: NO_BODY, NOT_WHOLE_BODY or TOO_FAR.")
+                    + " can't be measured or compared is refused with 422 and a `reason`: NO_BODY, NOT_WHOLE_BODY,"
+                    + " TOO_FAR, WRONG_POSE, MORE_THAN_ONE_PERSON, BLURRED, TOO_DARK or TOO_BRIGHT. Claude's"
+                    + " check of the processed image, when it runs, comes back as `problems`: advice only.")
     BodyPhotosApi.BodyPhotoPreview process(
             CurrentUser user, @RequestPart("photo") MultipartFile photo, @RequestPart("pose") String pose) {
         BodyPose chosen;

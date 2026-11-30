@@ -41,4 +41,8 @@ abstract final class LogFeatures {
 
   /// The card for recent days with nothing logged (FR-BACK-07).
   static const gaps = true;
+
+  /// Body photos, from the Log tab's menu and the day view: the in-app
+  /// camera, gallery photos, the result, compare (SPEC §4.17).
+  static const bodyPhotos = true;
 }

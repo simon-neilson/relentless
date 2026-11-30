@@ -16,10 +16,12 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../body_photos/body_photo_widgets.dart';
 import 'day_data.dart';
 import 'entry_sheet.dart';
 import 'entry_view.dart';
 import 'log_date.dart';
+import 'log_features.dart';
 import 'log_settings.dart';
 import 'undo.dart';
 
@@ -345,6 +347,11 @@ class _DayPage extends ConsumerWidget {
                     ),
                 ],
               ),
+            ),
+          if (LogFeatures.bodyPhotos)
+            DayBodyPhotos(
+              day: key,
+              onOpen: (id) => context.push(AppRoutes.bodyPhoto(id)),
             ),
           if (deleted.isNotEmpty) ...[
             const SizedBox(height: TokenLayout.cardGap),
