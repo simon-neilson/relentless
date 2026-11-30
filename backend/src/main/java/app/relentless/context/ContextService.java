@@ -355,6 +355,51 @@ public class ContextService {
                 .toList();
     }
 
+    /**
+     * Loads a section from a profile data set (temporary testing tool, see {@code
+     * app.relentless.dataset}): the section of the same type, made if the user lacks it, takes the
+     * data set's title, text, status, dates and task scope as a new version. Running it again with the
+     * same content changes nothing. For callers already inside a transaction bound to the user.
+     *
+     * @param taskScope tasks the coach no longer has are left out
+     * @return the section's id
+     */
+    public UUID importSectionBound(
+            UUID userId,
+            String type,
+            String title,
+            String body,
+            SectionStatus status,
+            LocalDate validFrom,
+            LocalDate validTo,
+            List<String> taskScope) {
+        requireHealthDataConsent(userId);
+        ContextSection section = sectionsWithDefaults(userId).stream()
+                .filter(s -> s.getType().equals(type))
+                .findFirst()
+                .orElse(null);
+        if (section == null) {
+            if (sections.countByUserId(userId) >= MAX_SECTIONS) {
+                throw problem(HttpStatus.CONFLICT, "You can have at most " + MAX_SECTIONS + " sections.");
+            }
+            section = sections.saveAndFlush(new ContextSection(UUID.randomUUID(), userId, type, title.strip()));
+            audit.record(
+                    userId, AuditActor.USER, AuditAction.CONTEXT_SECTION_CREATED, "context_section", section.getId());
+        }
+        Content wanted = new Content(
+                title.strip(),
+                body,
+                status,
+                validFrom,
+                validTo,
+                taskScope.stream()
+                        .filter(templates.tasks()::contains)
+                        .distinct()
+                        .toList());
+        change(section, plainBody(section), wanted, AuditAction.CONTEXT_SECTION_UPDATED, ChangedBy.USER);
+        return section.getId();
+    }
+
     public record ExportedSection(ContextApi.Section section, List<ExportedVersion> versions) {}
 
     public record ExportedVersion(

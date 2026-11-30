@@ -2183,6 +2183,317 @@
         ],
         "type": "object"
       },
+      "DataSetChecklistItem": {
+        "properties": {
+          "hint": {
+            "type": "string"
+          },
+          "importance": {
+            "enum": [
+              "CORE",
+              "USEFUL"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "reviewIntervalDays": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DataSetCoverage": {
+        "properties": {
+          "itemKey": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NOT_COVERED",
+              "COVERED",
+              "PARTIAL",
+              "SKIPPED",
+              "NOT_RELEVANT"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DataSetImportResult": {
+        "properties": {
+          "coverageItems": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "formatVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "interviews": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "migratedFrom": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ownItems": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sections": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "targets": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DataSetInterview": {
+        "properties": {
+          "focusItemKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "REVIEW",
+              "FINISHED",
+              "ABANDONED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DataSetProfile": {
+        "properties": {
+          "dob": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heightCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "preferredName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sex": {
+            "enum": [
+              "FEMALE",
+              "MALE",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "units": {
+            "enum": [
+              "METRIC",
+              "IMPERIAL"
+            ],
+            "type": "string"
+          },
+          "weekStart": {
+            "enum": [
+              "MONDAY",
+              "TUESDAY",
+              "WEDNESDAY",
+              "THURSDAY",
+              "FRIDAY",
+              "SATURDAY",
+              "SUNDAY"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DataSetSection": {
+        "properties": {
+          "bodyMd": {
+            "type": "string"
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/DataSetCoverage"
+            },
+            "type": "array"
+          },
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/DataSetInterview"
+            },
+            "type": "array"
+          },
+          "ownItems": {
+            "items": {
+              "$ref": "#/components/schemas/DataSetChecklistItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/DataSetTarget"
+            },
+            "type": "array"
+          },
+          "taskScope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DataSetTarget": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "COACH",
+              "USER"
+            ],
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "valueHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DayResponse": {
         "properties": {
           "activeKcal": {
@@ -6433,6 +6744,31 @@
           "params": {
             "additionalProperties": {},
             "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "ProfileDataSet": {
+        "properties": {
+          "exportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "formatVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/DataSetProfile"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/DataSetSection"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -14003,6 +14339,59 @@
         ]
       }
     },
+    "/api/v1/me/dataset/export": {
+      "post": {
+        "operationId": "exportProfileDataSet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDataSet"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save your profile, context sections and interviews as a versioned data set",
+        "tags": [
+          "Profile data set"
+        ]
+      }
+    },
+    "/api/v1/me/dataset/import": {
+      "post": {
+        "description": "Takes a file of this format or an older one. Each section replaces the text of this account's section of the same type, as a new version. Loading the same file again changes nothing.",
+        "operationId": "importProfileDataSet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileDataSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSetImportResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Load a saved data set into this account",
+        "tags": [
+          "Profile data set"
+        ]
+      }
+    },
     "/api/v1/me/export": {
       "post": {
         "operationId": "export",
@@ -15813,6 +16202,10 @@
     {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",
       "name": "Privacy"
+    },
+    {
+      "description": "Temporary testing tool: save your profile, context and interviews to a file, and load one into this account",
+      "name": "Profile data set"
     },
     {
       "description": "Changes the coach suggests to your context, for you to approve (FR-CTX-08)",

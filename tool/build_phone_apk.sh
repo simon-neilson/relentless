@@ -104,11 +104,15 @@ version_name="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)"
 build_label_commit="$commit"
 [[ -z "$dirty" ]] || build_label_commit="$commit+dirty"
 
+# TEMPORARY: Testing tools in Data & privacy, to save and load a profile data set (backend/README.md,
+# "Profile data set"). Set TESTING_TOOLS=false to build without them.
+
 flutter build apk --release \
   --target-platform android-arm64 \
   --build-number "$build_number" \
   --dart-define "API_BASE_URL=$api_base_url" \
   --dart-define "SHOW_BUILD_LABEL=${SHOW_BUILD_LABEL:-true}" \
+  --dart-define "TESTING_TOOLS=${TESTING_TOOLS:-true}" \
   --dart-define "BUILD_VERSION=$version_name+$build_number" \
   --dart-define "BUILD_COMMIT=$build_label_commit" \
   --dart-define "BUILD_TIME=$(date -u '+%Y-%m-%d %H:%MZ')"

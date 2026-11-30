@@ -119,6 +119,17 @@ The coach's loop is a stand-in for M4's agent loop and tool registry. When those
 
 **In tests**, `CoachTestConfig` replaces Claude with `RecordedClaudeGateway`, which plays back Messages API responses from `src/test/resources/coach/recorded/`. It also adds fixture tools that answer from `src/test/resources/coach/fixtures/`. No test calls Claude.
 
+### Profile data set (temporary)
+
+A testing tool, not a product feature (feedback item O3). It keeps the owner's profile, context sections, checklists, confirmed targets and interviews as one versioned JSON file, so a schema wipe, a fresh database or a new account (such as one made with Google sign-in) never means doing the interviews again.
+
+- **Where the file lives.** On the phone, never in this repo: Profile → Data & privacy → Testing tools → **Save my profile data set** hands it to the share sheet (save it to Drive or Files). Sensitive text is in the clear in the file, as in the full export, because it's the person's own copy. Never commit one, including as a test fixture.
+- **Loading it.** Sign in to the account it should go into, then **Load a profile data set** and pick the file. It goes into the signed-in account only, so nobody can load into an account they can't sign in to, and no admin role is needed. Each section in the file replaces that account's section of the same type as a new version (the old text stays in the history), checklist statuses and your own items are added, confirmed targets and interviews are added once. Loading the same file again changes nothing. The account needs health-data consent first.
+- **API.** `POST /api/v1/me/dataset/export` and `POST /api/v1/me/dataset/import`, in `app.relentless.dataset`. Both are recorded in the audit log.
+- **Versions.** The file has `formatVersion`. When `ProfileDataSet`, a type inside it or the interview state changes shape, `ProfileDataSetShapeTest` fails: raise `DataSetMigrations.CURRENT`, add a step that rewrites files of the old format, and add `src/test/resources/dataset/format-N.json` (made-up data) and `format-N.shape.txt`. Older files are brought up to date when loaded. Database migrations alone need no step, because the file is loaded through the services.
+- **Switches.** API: `relentless.dataset.enabled` (env `DATASET_TOOL_ENABLED`, on by default); off means the endpoints aren't there. App: `TESTING_TOOLS`, which `tool/build_phone_apk.sh` sets to true.
+- **Removing it.** Delete `app.relentless.dataset` and its tests and `src/test/resources/dataset/`, the `import...Bound` methods marked "profile data set" in `ContextService`, `CoverageService`, `TargetService` and `InterviewService`, `DATASET_IMPORTED` in `AuditAction`, and `relentless.dataset` in `application.yml`. In the app, delete `lib/features/privacy/profile_data_set.dart`, the Testing tools card in `data_privacy_screen.dart`, the `dataSet*` and `testingToolsHeading` strings, their tests and fake handlers, and the `TESTING_TOOLS` lines in `tool/build_phone_apk.sh`. Then regenerate `openapi.json` and the client, and delete this section.
+
 ## Run it locally
 
 You need Java 25, and Docker Desktop running. Maven comes with the project (`./mvnw`).
