@@ -3,6 +3,7 @@ package app.relentless.privacy;
 import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -50,8 +51,8 @@ class PrivacyController {
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete your account and all its data", description = "Asks for the password again.")
-    void delete(CurrentUser user, @Valid @RequestBody DeleteAccountRequest request) {
-        deletions.delete(user.id(), request.password());
+    void delete(CurrentUser user, @Valid @RequestBody DeleteAccountRequest request, HttpServletRequest http) {
+        deletions.delete(user.id(), request.password(), http.getRemoteAddr());
     }
 
     record DeleteAccountRequest(@NotBlank @Size(max = 128) String password) {

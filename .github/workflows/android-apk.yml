@@ -42,7 +42,9 @@ concurrency:
 jobs:
   apk:
     name: Release APK
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    # Always GitHub's runners, never CI_RUNS_ON: this job publishes the APK the phone installs,
+    # and a self-hosted runner also runs pull request code (infra/README.md, "CI runners").
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       # To create the pre-release and replace its asset.

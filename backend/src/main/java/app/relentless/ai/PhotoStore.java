@@ -10,9 +10,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.Iterator;
 import java.util.Optional;
 import java.util.UUID;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,6 +36,11 @@ public class PhotoStore {
     static final int MAX_BYTES = 8 * 1024 * 1024;
     static final int MAX_PHOTOS = 4;
     static final Duration KEEP = Duration.ofMinutes(30);
+    /**
+     * A small file can claim a huge picture, and decoding it in full would run the server out of
+     * memory. Larger than any phone camera's photos.
+     */
+    static final long MAX_SOURCE_PIXELS = 250_000_000L;
 
     private final Cache<UUID, Photo> photos =
             Caffeine.newBuilder().expireAfterAccess(KEEP).maximumSize(200).build();
@@ -46,7 +55,7 @@ public class PhotoStore {
         }
         BufferedImage image;
         try {
-            image = ImageIO.read(new ByteArrayInputStream(bytes));
+            image = decode(bytes);
         } catch (IOException e) {
             image = null;
         }
@@ -77,6 +86,42 @@ public class PhotoStore {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Reads the picture's size before decoding it, and decodes a big one at a fraction of its
+     * resolution, so memory stays bounded whatever the file claims.
+     *
+     * @return null if it isn't an image Java can read
+     * @throws org.springframework.web.ErrorResponseException if it claims more than {@link
+     *     #MAX_SOURCE_PIXELS}
+     */
+    private static BufferedImage decode(byte[] bytes) throws IOException {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            if (in == null) {
+                return null;
+            }
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                long width = reader.getWidth(0);
+                long height = reader.getHeight(0);
+                if (width <= 0 || height <= 0 || width * height > MAX_SOURCE_PIXELS) {
+                    throw Problems.badRequest("That photo is too big. Send one from the phone's camera.");
+                }
+                ImageReadParam param = reader.getDefaultReadParam();
+                // Keep at least twice MAX_EDGE on the long edge; shrink() does the rest smoothly.
+                int step = (int) Math.max(1, Math.max(width, height) / (2L * MAX_EDGE));
+                param.setSourceSubsampling(step, step, 0, 0);
+                return reader.read(0, param);
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     private static BufferedImage shrink(BufferedImage image) {
