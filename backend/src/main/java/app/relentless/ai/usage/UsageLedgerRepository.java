@@ -23,5 +23,14 @@ interface UsageLedgerRepository extends JpaRepository<UsageLedgerEntry, UUID> {
             """)
     List<Object[]> byTask(@Param("userId") UUID userId, @Param("from") Instant from, @Param("to") Instant to);
 
+    /** One task's calls ever: count, mean tokens of every kind per call, mean cost per call. */
+    @Query("""
+            select count(e), avg(e.inputTokens + e.outputTokens + e.cacheReadTokens + e.cacheWriteTokens),
+                   avg(e.estCostAud)
+            from UsageLedgerEntry e
+            where e.userId = :userId and e.task = :task
+            """)
+    List<Object[]> perCall(@Param("userId") UUID userId, @Param("task") String task);
+
     List<UsageLedgerEntry> findByUserIdOrderByAtAsc(UUID userId);
 }

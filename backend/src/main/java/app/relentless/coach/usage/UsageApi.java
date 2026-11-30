@@ -40,8 +40,30 @@ public final class UsageApi {
      * @param month as {@code yyyy-MM}, in the user's timezone
      * @param budget where the current month's budget stands, whichever month was asked for
      * @param tasks one row per task that was used, dearest first
+     * @param cache what reusing earlier estimates saved, one row per estimate that can be reused
      */
-    public record UsageResponse(String month, BigDecimal totalCostAud, BudgetStatus budget, List<TaskSpend> tasks) {}
+    public record UsageResponse(
+            String month,
+            BigDecimal totalCostAud,
+            BudgetStatus budget,
+            List<TaskSpend> tasks,
+            List<CacheSaving> cache) {}
+
+    /**
+     * What reusing earlier estimates saved over the month (FR-AI-05, FR-FOOD-09, D14). A hit is an
+     * estimate reused, scaled or as it was; a miss is a call made to the AI for a new one. The saved
+     * figures take each hit to save one average call of the task, so they're estimates.
+     *
+     * @param task the AI task whose calls were saved: {@code nutritionist} for food, {@code
+     *     session_burn} for gym session burns
+     * @param hits estimates reused instead of asking the AI
+     * @param misses calls made to the AI for a new estimate
+     * @param hitRate hits as a share of hits and misses, 0 to 1
+     * @param tokensSaved hits times the task's average tokens per call
+     * @param savedAud hits times the task's average cost per call
+     */
+    public record CacheSaving(
+            String task, long hits, long misses, double hitRate, long tokensSaved, BigDecimal savedAud) {}
 
     /**
      * @param averageLatencyMs mean time per call

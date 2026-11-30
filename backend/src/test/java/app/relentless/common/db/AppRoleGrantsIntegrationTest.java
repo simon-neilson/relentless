@@ -60,6 +60,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("conversation", NO_DELETE),
             entry("conversation_message", READ_APPEND),
             entry("usage_ledger", READ_APPEND),
+            entry("estimate_reuse", READ_APPEND),
             entry("calc_profile", FULL),
             entry("food_item", FULL),
             entry("meal_template", FULL),

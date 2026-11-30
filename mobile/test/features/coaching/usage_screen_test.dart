@@ -11,6 +11,7 @@ void main() {
   Map<String, Object?> usage({
     String state = 'OK',
     List<Map<String, Object?>>? tasks,
+    List<Map<String, Object?>> cache = const [],
   }) => {
     'month': '2026-11',
     'totalCostAud': 3.4,
@@ -44,6 +45,7 @@ void main() {
             'estimatesReused': 2,
           },
         ],
+    'cache': cache,
   };
 
   Future<FakeBackend> openUsage(
@@ -107,5 +109,56 @@ void main() {
     await openUsage(tester, usage(tasks: []));
 
     expect(find.text('No AI use this month yet.'), findsOneWidget);
+  });
+
+  testWidgets('shows what reusing estimates saved (FR-AI-05)', (tester) async {
+    await openUsage(
+      tester,
+      usage(
+        cache: [
+          {
+            'task': 'nutritionist',
+            'hits': 0,
+            'misses': 3,
+            'hitRate': 0,
+            'tokensSaved': 0,
+            'savedAud': 0,
+          },
+          {
+            'task': 'session_burn',
+            'hits': 82,
+            'misses': 79,
+            'hitRate': 0.509,
+            'tokensSaved': 286500,
+            'savedAud': 2.68,
+          },
+        ],
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('SAVED BY REUSING ESTIMATES'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Food'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Gym session burns'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('A\$2.68 saved'), findsOneWidget);
+    expect(
+      find.text('82 reused · 79 new · 51% reused · 287k tokens saved'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('no savings card before anything could be reused', (
+    tester,
+  ) async {
+    await openUsage(tester, usage());
+
+    expect(find.text('SAVED BY REUSING ESTIMATES'), findsNothing);
   });
 }

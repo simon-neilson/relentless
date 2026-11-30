@@ -25,13 +25,19 @@ public class UsageLedger {
     private static final BigDecimal MILLION = BigDecimal.valueOf(1_000_000);
 
     private final UsageLedgerRepository entries;
+    private final EstimateReuseRepository reuses;
     private final ModelCatalogue models;
     private final RowLevelSecurity rowLevelSecurity;
     private final Clock clock;
 
     public UsageLedger(
-            UsageLedgerRepository entries, ModelCatalogue models, RowLevelSecurity rowLevelSecurity, Clock clock) {
+            UsageLedgerRepository entries,
+            EstimateReuseRepository reuses,
+            ModelCatalogue models,
+            RowLevelSecurity rowLevelSecurity,
+            Clock clock) {
         this.entries = entries;
+        this.reuses = reuses;
         this.models = models;
         this.rowLevelSecurity = rowLevelSecurity;
         this.clock = clock;
@@ -74,6 +80,42 @@ public class UsageLedger {
                         ((Number) row[5]).longValue()))
                 .toList();
     }
+
+    /**
+     * Records an AI call saved by reusing an earlier estimate, for a reuse that no ledger row
+     * counts (FR-AI-05): a session burn scaled from an earlier one, say.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordReuse(UUID userId, String task) {
+        reuses.save(new EstimateReuse(UUID.randomUUID(), userId, task, clock.instant()));
+    }
+
+    /** Reuses recorded with {@link #recordReuse} over [from, to), by the task they saved. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Map<String, Long> reusesByTask(UUID userId, Instant from, Instant to) {
+        Map<String, Long> out = new java.util.HashMap<>();
+        for (Object[] row : reuses.byTask(userId, from, to)) {
+            out.put((String) row[0], ((Number) row[1]).longValue());
+        }
+        return out;
+    }
+
+    /**
+     * What one of a task's calls costs on average, over all its calls; empty before its first. A
+     * reused estimate is taken to save one such call.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public java.util.Optional<PerCall> perCall(UUID userId, String task) {
+        Object[] row = entries.perCall(userId, task).getFirst();
+        if (((Number) row[0]).longValue() == 0) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(
+                new PerCall(Math.round(((Number) row[1]).doubleValue()), new BigDecimal(row[2].toString())));
+    }
+
+    /** A task's mean tokens (of every kind) and mean A$ cost per call. */
+    public record PerCall(long tokens, BigDecimal costAud) {}
 
     /** Every call, oldest first, for the data export. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)

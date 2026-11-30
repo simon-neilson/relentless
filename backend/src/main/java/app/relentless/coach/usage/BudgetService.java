@@ -4,7 +4,9 @@ import app.relentless.ai.BudgetGuard;
 import app.relentless.ai.usage.TaskUsage;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.nutrition.Nutritionist;
 import app.relentless.settings.SettingsService;
+import app.relentless.training.SessionBurns;
 import app.relentless.user.ProfileService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -13,8 +15,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -105,7 +110,40 @@ public class BudgetService implements BudgetGuard {
                 .sorted(Comparator.comparing(TaskUsage::costAud).reversed())
                 .map(UsageApi.TaskSpend::from)
                 .toList();
-        return new UsageApi.UsageResponse(wanted.toString(), total, status(userId, zone), tasks);
+        return new UsageApi.UsageResponse(
+                wanted.toString(), total, status(userId, zone), tasks, cache(userId, used, from, to));
+    }
+
+    /**
+     * What reused estimates saved (FR-AI-05). Food reuses are counted on the ledger rows of the
+     * calls that logged the food (FR-FOOD-09); session burns scaled from an earlier one are
+     * recorded on their own (D14). A row is left out when there was neither a hit nor a miss.
+     */
+    private List<UsageApi.CacheSaving> cache(UUID userId, List<TaskUsage> used, Instant from, Instant to) {
+        Map<String, Long> calls = new HashMap<>();
+        long foodReused = 0;
+        for (TaskUsage u : used) {
+            calls.put(u.task(), u.calls());
+            foodReused += u.estimatesReused();
+        }
+        Map<String, Long> reused = ledger.reusesByTask(userId, from, to);
+        List<UsageApi.CacheSaving> out = new ArrayList<>();
+        for (String task : List.of(Nutritionist.TASK, SessionBurns.TASK)) {
+            long hits = task.equals(Nutritionist.TASK) ? foodReused : reused.getOrDefault(task, 0L);
+            long misses = calls.getOrDefault(task, 0L);
+            if (hits + misses == 0) {
+                continue;
+            }
+            UsageLedger.PerCall each = ledger.perCall(userId, task).orElse(new UsageLedger.PerCall(0, BigDecimal.ZERO));
+            out.add(new UsageApi.CacheSaving(
+                    task,
+                    hits,
+                    misses,
+                    Math.round(1000.0 * hits / (hits + misses)) / 1000.0,
+                    hits * each.tokens(),
+                    each.costAud().multiply(BigDecimal.valueOf(hits)).setScale(2, RoundingMode.HALF_UP)));
+        }
+        return out;
     }
 
     private UsageApi.BudgetStatus status(UUID userId, ZoneId zone) {
