@@ -29,17 +29,22 @@ class ReconcilerTest {
     private static final LocalDate MAR_5 = LocalDate.of(2025, 3, 5);
 
     @Test
-    void anExistingReadingStaysAndOnlyARealDifferenceIsListed() {
+    void theSameReadingIsLeftOutAndADifferentOneReplacesWhatsLogged() {
         List<NewItem> file = List.of(
                 reading(MAR_3, "weight", "92.4"), reading(MAR_4, "weight", "92.1"), reading(MAR_5, "weight", "91.8"));
-        List<Entry> logged = List.of(logged(MAR_3, "weight", "kg", "92.5"), logged(MAR_4, "weight", "kg", "93.0"));
+        Entry agrees = logged(MAR_3, "weight", "kg", "92.5");
+        Entry differs = logged(MAR_4, "weight", "kg", "93.0");
 
-        Reconciler.Result result = Reconciler.reconcile(file, logged);
+        Reconciler.Result result = Reconciler.reconcile(file, List.of(agrees, differs));
 
-        assertThat(result.items()).extracting(i -> i.entry().occurredOn()).containsExactly(MAR_5);
+        assertThat(result.items()).extracting(i -> i.entry().occurredOn()).containsExactly(MAR_4, MAR_5);
+        assertThat(result.items().getFirst().replaces()).containsExactly(differs.id());
+        assertThat(result.items().get(1).replaces()).isEmpty();
         assertThat(result.notes())
-                .containsExactly("2 weight readings were left out because those days already have one, which stays."
-                        + " 1 differs by more than 0.3: 4 Mar 2025 (file 92.1, logged 93).");
+                .containsExactly(
+                        "1 weight reading was left out because that day already has it.",
+                        "1 weight reading from the file replaces a different one already logged, which is hidden"
+                                + " when saved and comes back with Undo: 4 Mar 2025 (93 kg becomes 92.1).");
     }
 
     @Test

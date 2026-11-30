@@ -27,8 +27,9 @@ import java.util.stream.Collectors;
  * twice (FR-BACK-06):
  *
  * <ul>
- *   <li>A measurement on a day that already has one of that type is left out, and the existing
- *       reading stays. Readings that differ by more than a type's tolerance are listed.
+ *   <li>A measurement on a day that already has the same reading (within a type's tolerance) is
+ *       left out. One that differs wins, as the file is the record kept by hand: the logged reading
+ *       is excluded when the item is saved, and Undo brings it back.
  *   <li>Food on a day that already has food: the larger total wins. When the import's total is
  *       larger, only the difference comes in, as one entry with the macros scaled to it.
  *   <li>A Workout mark on a day with a gym session is left out.
@@ -80,14 +81,15 @@ final class Reconciler {
 
     private static List<NewItem> withoutRepeatedMeasurements(
             List<NewItem> proposed, List<Entry> present, List<String> notes) {
-        Map<String, Entry> logged = new LinkedHashMap<>();
+        Map<String, List<Entry>> logged = new LinkedHashMap<>();
         for (Entry e : present) {
             if (e.kind() == EntryKind.MEASUREMENT && e.measurement() != null) {
-                logged.putIfAbsent(e.occurredOn() + "|" + e.measurement().typeKey(), e);
+                logged.computeIfAbsent(key(e.occurredOn(), e.measurement().typeKey()), k -> new ArrayList<>())
+                        .add(e);
             }
         }
-        Map<String, Integer> leftOut = new TreeMap<>();
-        Map<String, List<String>> differ = new TreeMap<>();
+        Map<String, Integer> same = new TreeMap<>();
+        Map<String, List<String>> replaced = new TreeMap<>();
         List<NewItem> kept = new ArrayList<>();
         for (NewItem item : proposed) {
             EntryInput in = item.entry();
@@ -96,45 +98,59 @@ final class Reconciler {
                 continue;
             }
             String type = in.measurement().typeKey();
-            Entry there = logged.get(in.occurredOn() + "|" + type);
-            if (there == null) {
+            List<Entry> there = logged.getOrDefault(key(in.occurredOn(), type), List.of());
+            if (there.isEmpty()) {
                 kept.add(item);
                 continue;
             }
-            leftOut.merge(type, 1, Integer::sum);
             BigDecimal mine = in.measurement().value();
-            BigDecimal theirs = there.measurement().value();
-            boolean sameUnit = in.measurement().unit() == null
-                    || in.measurement()
-                            .unit()
-                            .equalsIgnoreCase(there.measurement().unit());
             BigDecimal tolerance = TOLERANCE.getOrDefault(type, BigDecimal.ZERO);
-            if (mine != null
-                    && theirs != null
-                    && sameUnit
-                    && mine.subtract(theirs).abs().compareTo(tolerance) > 0) {
-                differ.computeIfAbsent(type, k -> new ArrayList<>())
-                        .add(DAY.format(in.occurredOn()) + " (file " + plain(mine) + ", logged " + plain(theirs) + ")");
+            boolean comparable = mine != null
+                    && there.stream()
+                            .allMatch(e -> e.measurement().value() != null
+                                    && (in.measurement().unit() == null
+                                            || in.measurement()
+                                                    .unit()
+                                                    .equalsIgnoreCase(
+                                                            e.measurement().unit())));
+            boolean agrees = !comparable
+                    || there.stream()
+                            .anyMatch(e ->
+                                    mine.subtract(e.measurement().value()).abs().compareTo(tolerance) <= 0);
+            if (agrees) {
+                // The same reading, already logged: it stays and the file's is left out.
+                same.merge(type, 1, Integer::sum);
+                continue;
             }
+            // The file's reading wins; what's logged that day is excluded when it's saved.
+            String logged1 = there.stream()
+                    .map(e -> plain(e.measurement().value())
+                            + (e.measurement().unit() == null
+                                    ? ""
+                                    : " " + e.measurement().unit()))
+                    .distinct()
+                    .collect(Collectors.joining(" and "));
+            kept.add(new NewItem(
+                    in,
+                    item.sourceRef(),
+                    "Replaces the " + logged1 + " already logged, which is hidden when this is saved",
+                    there.stream().map(Entry::id).toList()));
+            replaced.computeIfAbsent(type, k -> new ArrayList<>())
+                    .add(DAY.format(in.occurredOn()) + " (" + logged1 + " becomes " + plain(mine) + ")");
         }
-        leftOut.forEach((type, n) -> {
-            StringBuilder note = new StringBuilder(count(n, type + " reading was", type + " readings were"))
-                    .append(" left out because ")
-                    .append(n == 1 ? "that day already has one" : "those days already have one")
-                    .append(", which stays.");
-            List<String> off = differ.getOrDefault(type, List.of());
-            if (!off.isEmpty()) {
-                note.append(' ')
-                        .append(count(off.size(), "differs", "differ"))
-                        .append(" by more than ")
-                        .append(plain(TOLERANCE.getOrDefault(type, BigDecimal.ZERO)))
-                        .append(": ")
-                        .append(String.join("; ", off.subList(0, Math.min(MAX_LISTED, off.size()))))
-                        .append(off.size() > MAX_LISTED ? "; and " + (off.size() - MAX_LISTED) + " more." : ".");
-            }
-            notes.add(note.toString());
-        });
+        same.forEach((type, n) -> notes.add(count(n, type + " reading was", type + " readings were")
+                + " left out because " + (n == 1 ? "that day already has it" : "those days already have them")
+                + "."));
+        replaced.forEach((type, days) -> notes.add(count(days.size(), type + " reading", type + " readings")
+                + " from the file replace" + (days.size() == 1 ? "s" : "") + " a different one already logged,"
+                + " which is hidden when saved and comes back with Undo: "
+                + String.join("; ", days.subList(0, Math.min(MAX_LISTED, days.size())))
+                + (days.size() > MAX_LISTED ? "; and " + (days.size() - MAX_LISTED) + " more." : ".")));
         return kept;
+    }
+
+    private static String key(LocalDate day, String type) {
+        return day + "|" + type;
     }
 
     private static List<NewItem> largerFoodWins(List<NewItem> proposed, List<Entry> present, List<String> notes) {

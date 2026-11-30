@@ -209,7 +209,8 @@ public class ImportService {
                     FileParser.NOTES,
                     List.of(),
                     List.of(),
-                    Provenance.ESTIMATED);
+                    Provenance.ESTIMATED,
+                    null);
         }
         if (chosen == null) {
             chosen = rows.entrySet().stream()
@@ -884,7 +885,8 @@ public class ImportService {
                 column(headers, m.notes(), "notes"),
                 List.copyOf(measurements),
                 List.copyOf(activities),
-                Objects.requireNonNullElse(m.provenance(), Provenance.PRECISE));
+                Objects.requireNonNullElse(m.provenance(), Provenance.PRECISE),
+                Boolean.TRUE.equals(m.carbsExcludeSugar()) ? Boolean.TRUE : null);
         if (out.kcal() == null && out.notes() == null && measurements.isEmpty() && activities.isEmpty()) {
             throw Problems.badRequest("Map at least one column of calories, notes, measurements or activities.");
         }

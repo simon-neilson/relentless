@@ -182,7 +182,8 @@ class ImportTools {
                 text(in, "notes"),
                 measurements,
                 activities,
-                enumValue(in, "provenance", Provenance.class));
+                enumValue(in, "provenance", Provenance.class),
+                in.has("carbsExcludeSugar") && in.get("carbsExcludeSugar").asBoolean());
         ImportsApi.ImportView view =
                 imports.proposeBound(call.userId(), call.conversationId(), mapping, text(in, "explanation"));
         ObjectNode content = JsonNodeFactory.instance.objectNode();

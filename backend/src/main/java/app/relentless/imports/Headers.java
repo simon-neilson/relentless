@@ -191,7 +191,10 @@ final class Headers {
                 found.get(Role.NOTES),
                 measurements,
                 activities,
-                Provenance.PRECISE));
+                Provenance.PRECISE,
+                // The old Diet sheet's macros come from the nutritionist step, which gives sugar apart
+                // from the other carbs.
+                found.containsKey(Role.SUGAR) ? Boolean.TRUE : null));
     }
 
     /**

@@ -189,6 +189,28 @@ class ImportsIntegrationTest extends IntegrationTest {
                                         Map.of("type", "strength", "activeKcal", 300))))))
                 .hasStatus(HttpStatus.CREATED);
         ownerJdbc().update("update app.activity_entry set source = 'WORKOUT' where user_id = ?", user.id());
+        // Weigh-ins already synced: one that differs from the sheet on the 3rd, the same one on the 4th.
+        assertThat(api.post(
+                        "/api/v1/entries",
+                        user.accessToken(),
+                        Map.of(
+                                "entries",
+                                List.of(
+                                        Map.of(
+                                                "kind",
+                                                "MEASUREMENT",
+                                                "occurredOn",
+                                                "2025-03-03",
+                                                "measurement",
+                                                Map.of("typeKey", "weight", "value", 93.5)),
+                                        Map.of(
+                                                "kind",
+                                                "MEASUREMENT",
+                                                "occurredOn",
+                                                "2025-03-04",
+                                                "measurement",
+                                                Map.of("typeKey", "weight", "value", 92.1))))))
+                .hasStatus(HttpStatus.CREATED);
 
         JsonNode job = upload(user, "diet.csv", NEWER_DIET_CSV, HttpStatus.OK);
 
@@ -197,6 +219,8 @@ class ImportsIntegrationTest extends IntegrationTest {
         assertThat(mapping.get("kcal").stringValue()).isEqualTo("kCal in");
         assertThat(mapping.get("sugarG").stringValue()).isEqualTo("Sugar");
         assertThat(mapping.get("fibreG").stringValue()).isEqualTo("Fibre");
+        // The nutritionist step gave sugar apart from the other carbs.
+        assertThat(mapping.get("carbsExcludeSugar").booleanValue()).isTrue();
         assertThat(mapping.get("measurements").findValuesAsString("column")).containsExactly("weight", "waist");
         setMapping(user, job, "DAILY_TOTALS");
         JsonNode ready = run(user, id(job));
@@ -206,9 +230,26 @@ class ImportsIntegrationTest extends IntegrationTest {
         JsonNode draft = draft(user, ready);
         assertThat(draft.get("days")).hasSize(3);
         assertThat(kinds(draft.get("days").get(0))).containsExactly("FOOD", "MEASUREMENT", "MEASUREMENT", "ACTIVITY");
-        assertThat(kinds(draft.get("days").get(1))).containsExactly("FOOD", "MEASUREMENT");
+        JsonNode food =
+                draft.get("days").get(0).get("items").get(0).get("entry").get("food");
+        assertThat(food.get("carbsG").decimalValue()).isEqualByComparingTo("250");
+        assertThat(food.get("sugarG").decimalValue()).isEqualByComparingTo("40");
+        // The 4th's weigh-in is already there, and its Workout mark gives way to the gym session.
+        assertThat(kinds(draft.get("days").get(1))).containsExactly("FOOD");
         // A weigh-in on a day with no food still comes in.
         assertThat(kinds(draft.get("days").get(2))).containsExactly("MEASUREMENT", "MEASUREMENT");
+        assertThat(ready.get("notes").valueStream().map(JsonNode::stringValue))
+                .contains(
+                        "1 weight reading was left out because that day already has it.",
+                        "1 weight reading from the file replaces a different one already logged, which is hidden"
+                                + " when saved and comes back with Undo: 3 Mar 2025 (93.5 kg becomes 92.4).");
+
+        // Saving hides the synced reading the sheet's replaces, and Undo brings it back.
+        JsonNode committed = api.body(api.post("/api/v1/drafts/" + id(draft) + "/commit", user.accessToken(), null));
+        assertThat(weights(user, "2025-03-03")).containsExactly("92.4");
+        api.post(
+                "/api/v1/changesets/" + committed.get("changesetId").stringValue() + "/undo", user.accessToken(), null);
+        assertThat(weights(user, "2025-03-03")).containsExactly("93.5");
     }
 
     @Test
@@ -596,6 +637,22 @@ class ImportsIntegrationTest extends IntegrationTest {
     private JsonNode draft(TestUser user, JsonNode job) {
         assertThat(job.get("draftId").isString()).as("the import has a draft").isTrue();
         return api.body(api.get("/api/v1/drafts/" + job.get("draftId").stringValue(), user.accessToken()));
+    }
+
+    /** The day's weigh-ins that count: not deleted, and not excluded by an override. */
+    private List<String> weights(TestUser user, String day) {
+        return api.body(api.get("/api/v1/days/" + day, user.accessToken()))
+                .get("entries")
+                .valueStream()
+                .filter(e -> e.get("kind").stringValue().equals("MEASUREMENT")
+                        && e.get("measurement").get("typeKey").stringValue().equals("weight")
+                        && !e.get("excluded").booleanValue())
+                .map(e -> e.get("measurement")
+                        .get("value")
+                        .decimalValue()
+                        .stripTrailingZeros()
+                        .toPlainString())
+                .toList();
     }
 
     private static List<String> kinds(JsonNode day) {
