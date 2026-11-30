@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import 'rest_alerts.dart';
+import 'rest_buzz.dart';
 
 /// The rest between sets (FR-TRN-10).
 class RestState {
@@ -139,11 +140,13 @@ class RestTimerController extends Notifier<RestState?> {
     if (!now.isBefore(current.endsAt)) {
       _ticker?.cancel();
       state = current.copyWith(now: now, done: true);
-      unawaited(ref.read(restAlertsProvider).cancel());
       unawaited(
         ref
             .read(restAlertsProvider)
-            .finished(sound: ref.read(restSoundProvider)),
+            .finished(
+              sound: ref.read(restSoundProvider),
+              buzz: ref.read(restBuzzProvider).buzz,
+            ),
       );
     } else {
       state = current.copyWith(now: now);
@@ -156,7 +159,13 @@ class RestTimerController extends Notifier<RestState?> {
     unawaited(
       ref
           .read(restAlertsProvider)
-          .schedule(current.endsAt, title: _title, body: _body),
+          .schedule(
+            current.endsAt,
+            title: _title,
+            body: _body,
+            buzz: ref.read(restBuzzProvider).buzz,
+            sound: ref.read(restSoundProvider),
+          ),
     );
   }
 }

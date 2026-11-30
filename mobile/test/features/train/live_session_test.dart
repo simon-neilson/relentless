@@ -3,37 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/train/live_session_screen.dart';
 import 'package:relentless/features/train/rest_alerts.dart';
+import 'package:relentless/features/train/rest_buzz.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_rest_alerts.dart';
 import '../../helpers/fake_training.dart';
-
-/// Records what the phone was asked to do around the rest timer.
-class FakeRestAlerts implements RestAlerts {
-  final scheduled = <(DateTime, String, String)>[];
-  var cancelled = 0;
-  var finishedCount = 0;
-  bool? awake;
-
-  @override
-  Future<void> schedule(
-    DateTime at, {
-    required String title,
-    required String body,
-  }) async => scheduled.add((at, title, body));
-
-  @override
-  Future<void> cancel() async => cancelled++;
-
-  @override
-  Future<void> finished({required bool sound}) async => finishedCount++;
-
-  @override
-  Future<void> tick() async {}
-
-  @override
-  Future<void> keepAwake(bool on) async => awake = on;
-}
 
 void main() {
   Future<(FakeBackend, FakeRestAlerts)> openLiveSession(
@@ -162,6 +137,9 @@ void main() {
       expect(find.text('Set 4 · 68.2 kg × 7'), findsOneWidget);
       expect(find.text('Beat it: last week 68.2 × 7'), findsOneWidget);
       expect(alerts.finishedCount, 1);
+      // With the default buzz, in the notification and with the app open.
+      expect(alerts.scheduledBuzz.single, RestBuzz.twin);
+      expect(alerts.finishedBuzz.single, RestBuzz.twin);
 
       await tester.tap(find.text('Start the next set'));
       await tester.pump();

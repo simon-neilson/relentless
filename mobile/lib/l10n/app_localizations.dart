@@ -7181,6 +7181,48 @@ abstract class AppLocalizations {
   /// **'Every figure will be worked out again with them. You can switch again at any time.'**
   String get calcSwitchBackBody;
 
+  /// No description provided for @settingsTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get settingsTraining;
+
+  /// No description provided for @settingsRestVibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrate when rest ends'**
+  String get settingsRestVibrate;
+
+  /// No description provided for @settingsRestVibrateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Also when the phone is locked or the app is in the background'**
+  String get settingsRestVibrateBody;
+
+  /// No description provided for @settingsRestBuzz.
+  ///
+  /// In en, this message translates to:
+  /// **'Buzz pattern'**
+  String get settingsRestBuzz;
+
+  /// No description provided for @settingsRestBuzzHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap one to feel it'**
+  String get settingsRestBuzzHint;
+
+  /// A rest timer vibration pattern (FR-TRN-10).
+  ///
+  /// In en, this message translates to:
+  /// **'{pattern, select, twin{Double} long{Long} triple{Triple} heartbeat{Heartbeat} rising{Build-up} other{Double}}'**
+  String restBuzzName(String pattern);
+
+  /// No description provided for @restBuzzDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'{pattern, select, twin{Two firm pulses} long{One long buzz} triple{Three quick pulses} heartbeat{Two quick, then one long} rising{Three, each longer} other{Two firm pulses}}'**
+  String restBuzzDescription(String pattern);
+
   /// No description provided for @settingsDeviceData.
   ///
   /// In en, this message translates to:

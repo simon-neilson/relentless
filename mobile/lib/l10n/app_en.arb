@@ -2638,6 +2638,28 @@
   "@calcSwitchBackBody": {
     "description": "Confirm switching parameter sets."
   },
+  "settingsTraining": "Training",
+  "settingsRestVibrate": "Vibrate when rest ends",
+  "settingsRestVibrateBody": "Also when the phone is locked or the app is in the background",
+  "settingsRestBuzz": "Buzz pattern",
+  "settingsRestBuzzHint": "Tap one to feel it",
+  "restBuzzName": "{pattern, select, twin{Double} long{Long} triple{Triple} heartbeat{Heartbeat} rising{Build-up} other{Double}}",
+  "@restBuzzName": {
+    "description": "A rest timer vibration pattern (FR-TRN-10).",
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "restBuzzDescription": "{pattern, select, twin{Two firm pulses} long{One long buzz} triple{Three quick pulses} heartbeat{Two quick, then one long} rising{Three, each longer} other{Two firm pulses}}",
+  "@restBuzzDescription": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDeviceData": "Device data",
   "settingsHealthConnect": "Health Connect",
   "settingsHealthConnectOn": "Connected: steps, sleep, heart rate and more",

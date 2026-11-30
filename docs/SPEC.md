@@ -401,7 +401,8 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Ticking a set (reps recorded) starts the rest timer automatically, for that exercise's rest time.
   - The countdown stays visible as a floating pill on every screen, with −15 s, +15 s and skip.
   - **When it finishes:** a gradient pulse across the screen, a strong vibration and an optional sound.
-  - With the phone locked or the app in the background, a notification shows the next set instead.
+  - With the phone locked or the app in the background, a notification shows the next set instead, with the same vibration.
+  - Settings turn the vibration on or off for this phone and choose its pattern from a few presets (double, long, triple, heartbeat, build-up). Tapping a preset plays it.
   - The screen stays awake during a session (a setting).
 - **FR-TRN-11** (Must) **Beat last volume.** This is the main motivator during a session.
   - The session header shows live volume against the previous same session, e.g. "4,980 / 5,202 kg", as a bar that fills with the gradient.

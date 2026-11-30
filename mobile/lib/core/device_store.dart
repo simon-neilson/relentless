@@ -44,6 +44,11 @@ abstract final class DeviceKeys {
   /// in the background (FR-DEV-01, FR-DEV-03).
   static const healthConnectConnected = 'healthConnect.connected';
 
+  /// Whether the phone vibrates when a rest ends, and the pattern it plays
+  /// (FR-TRN-10).
+  static const restVibrate = 'training.restVibrate';
+  static const restBuzz = 'training.restBuzz';
+
   static const all = {
     tourSeen,
     consentsComplete,
@@ -58,6 +63,8 @@ abstract final class DeviceKeys {
     reminderPlan,
     notificationsAsked,
     healthConnectConnected,
+    restVibrate,
+    restBuzz,
   };
 }
 
