@@ -130,7 +130,7 @@ void main() {
     testWidgets('a gym session says that changes move the session', (
       tester,
     ) async {
-      final log = await openLog(
+      await openLog(
         tester,
         prepare: (log) => log
           ..serveDays(DateTime(2026, 11, 20), DateTime(2026, 11, 29))
