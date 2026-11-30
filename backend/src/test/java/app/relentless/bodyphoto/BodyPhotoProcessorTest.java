@@ -130,4 +130,100 @@ class BodyPhotoProcessorTest {
     private static int alpha(BufferedImage image, int x, int y) {
         return image.getRaster().getSample(x, y, 1);
     }
+
+    @Test
+    void aSidePhotoChosenAsFrontIsRefused() {
+        FakeLandmarker.turn = 0.15;
+        try {
+            assertThatThrownBy(() -> process(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085)))
+                    .isInstanceOfSatisfying(
+                            BodyPhotoProcessor.Unusable.class,
+                            e -> assertThat(e.reason()).isEqualTo("WRONG_POSE"));
+            BufferedImage side = SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085);
+            assertThat(processor
+                            .process(SyntheticBody.pixels(side), 1200, 1600, BodyPose.SIDE, 1750.0)
+                            .figures()
+                            .pose())
+                    .isEqualTo(BodyPose.SIDE);
+        } finally {
+            FakeLandmarker.turn = 1;
+        }
+    }
+
+    @Test
+    void aFrontPhotoChosenAsSideIsRefused() {
+        BufferedImage front = SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085);
+
+        assertThatThrownBy(() -> processor.process(SyntheticBody.pixels(front), 1200, 1600, BodyPose.SIDE, 1750.0))
+                .isInstanceOfSatisfying(
+                        BodyPhotoProcessor.Unusable.class,
+                        e -> assertThat(e.reason()).isEqualTo("WRONG_POSE"));
+    }
+
+    @Test
+    void twoPeopleAreRefused() {
+        BufferedImage one = SyntheticBody.draw(900, 1600, 450, 150, 1300, 0.085);
+        BufferedImage two = new BufferedImage(1800, 1600, BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = two.createGraphics();
+        g.drawImage(one, 0, 0, null);
+        g.drawImage(one, 900, 0, null);
+        g.dispose();
+
+        assertThatThrownBy(() -> process(two))
+                .isInstanceOfSatisfying(
+                        BodyPhotoProcessor.Unusable.class,
+                        e -> assertThat(e.reason()).isEqualTo("MORE_THAN_ONE_PERSON"));
+    }
+
+    @Test
+    void aBlurredPhotoIsRefusedAndASlightlySoftOneIsNot() {
+        BufferedImage sharp = SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085);
+
+        assertThat(process(blur(sharp, 2)).figures().levels().get("waist").ratio())
+                .isCloseTo(0.17, within(0.006));
+        assertThatThrownBy(() -> process(blur(sharp, 14)))
+                .isInstanceOfSatisfying(
+                        BodyPhotoProcessor.Unusable.class,
+                        e -> assertThat(e.reason()).isEqualTo("BLURRED"));
+    }
+
+    @Test
+    void aBodyInTheDarkIsRefused() {
+        int w = 100;
+        int h = 100;
+        float[] grey = new float[w * h];
+        Arrays.fill(grey, 0.02f);
+        BodyPhotoProcessor.Outline all = (x, y) -> 1;
+
+        assertThatThrownBy(() -> PhotoChecks.checkLight(grey, w, h, all, new double[] {0, 0, w, h}))
+                .isInstanceOfSatisfying(
+                        BodyPhotoProcessor.Unusable.class,
+                        e -> assertThat(e.reason()).isEqualTo("TOO_DARK"));
+        Arrays.fill(grey, 0.3f);
+        PhotoChecks.checkLight(grey, w, h, all, new double[] {0, 0, w, h});
+    }
+
+    /** A Gaussian blur of about σ pixels, as three box blurs each way. */
+    private static BufferedImage blur(BufferedImage image, int sigma) {
+        int radius = (int) Math.round(Math.sqrt(12.0 * sigma * sigma / 3 + 1) / 2);
+        BufferedImage out = image;
+        for (int pass = 0; pass < 3; pass++) {
+            float[] kernel = new float[2 * radius + 1];
+            Arrays.fill(kernel, 1f / kernel.length);
+            BufferedImage padded = new BufferedImage(out.getWidth(), out.getHeight(), BufferedImage.TYPE_INT_RGB);
+            new java.awt.image.ConvolveOp(
+                            new java.awt.image.Kernel(kernel.length, 1, kernel),
+                            java.awt.image.ConvolveOp.EDGE_NO_OP,
+                            null)
+                    .filter(out, padded);
+            BufferedImage next = new BufferedImage(out.getWidth(), out.getHeight(), BufferedImage.TYPE_INT_RGB);
+            new java.awt.image.ConvolveOp(
+                            new java.awt.image.Kernel(1, kernel.length, kernel),
+                            java.awt.image.ConvolveOp.EDGE_NO_OP,
+                            null)
+                    .filter(padded, next);
+            out = next;
+        }
+        return out;
+    }
 }

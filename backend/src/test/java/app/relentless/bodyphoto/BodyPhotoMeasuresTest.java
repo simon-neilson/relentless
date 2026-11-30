@@ -81,6 +81,7 @@ class BodyPhotoMeasuresTest {
                 1000,
                 levels,
                 new BodyFigures.Frame(900, 1600, 720, 960, 1, 0, 0, 0, 1, 0),
-                0.99);
+                0.99,
+                1.6);
     }
 }

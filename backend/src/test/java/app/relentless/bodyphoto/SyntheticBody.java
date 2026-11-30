@@ -25,7 +25,7 @@ final class SyntheticBody {
         BufferedImage image = new BufferedImage(width, imageHeight, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(new Color(30, 60, 200));
+        g.setColor(new Color(10, 20, 140));
         g.fillRect(0, 0, width, imageHeight);
         g.setColor(new Color(230, 20, 20));
         double h = height;

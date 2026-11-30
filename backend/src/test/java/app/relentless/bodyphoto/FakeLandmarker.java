@@ -6,6 +6,12 @@ package app.relentless.bodyphoto;
  */
 final class FakeLandmarker implements PoseLandmarker {
 
+    /**
+     * How much of the shoulders' and hips' span shows: 1 facing the camera, small side on. The
+     * synthetic body is drawn the same either way, so a test of a side photo sets this.
+     */
+    static volatile double turn = 1;
+
     @Override
     public Detection detect(float[] rgb) {
         int n = SIZE;
@@ -43,12 +49,12 @@ final class FakeLandmarker implements PoseLandmarker {
         }
         set(xs, ys, 9, cx - 0.015 * h, top + 0.10 * h);
         set(xs, ys, 10, cx + 0.015 * h, top + 0.10 * h);
-        pair(xs, ys, 11, cx, 0.12, top + 0.20 * h, h);
+        pair(xs, ys, 11, cx, 0.12 * turn, top + 0.20 * h, h);
         pair(xs, ys, 13, cx, 0.195, top + 0.335 * h, h);
         for (int i = 15; i <= 21; i += 2) {
             pair(xs, ys, i, cx, 0.27, top + 0.46 * h, h);
         }
-        pair(xs, ys, 23, cx, 0.07, top + 0.52 * h, h);
+        pair(xs, ys, 23, cx, 0.07 * turn, top + 0.52 * h, h);
         pair(xs, ys, 25, cx, 0.075, top + 0.735 * h, h);
         pair(xs, ys, 27, cx, 0.08, top + 0.93 * h, h);
         pair(xs, ys, 29, cx, 0.08, top + 0.975 * h, h);

@@ -14,9 +14,18 @@ import java.util.Map;
  * @param levels each level's figure, by name ({@link Level#NAMES})
  * @param frame where the processed image sits in the original frame
  * @param presence how sure the model was that there's one body, 0 to 1
+ * @param legs hips-to-ankles over shoulders-to-hips, along the body: it changes with the camera's
+ *     height, so two photos taken from different heights show it; null in figures from before it was
+ *     kept
  */
 public record BodyFigures(
-        int version, BodyPose pose, double heightPx, Map<String, Level> levels, Frame frame, double presence) {
+        int version,
+        BodyPose pose,
+        double heightPx,
+        Map<String, Level> levels,
+        Frame frame,
+        double presence,
+        @org.jspecify.annotations.Nullable Double legs) {
 
     /** The current measuring method. */
     public static final int VERSION = 1;

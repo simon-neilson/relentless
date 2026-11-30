@@ -231,7 +231,12 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
     }
 
     private MvcTestResult process(TestUser user, String pose, double waistHalf) throws Exception {
-        return upload(user, pose, png(SyntheticBody.draw(1200, 1600, 600, 150, 1300, waistHalf)));
+        FakeLandmarker.turn = pose.equals("SIDE") ? 0.15 : 1;
+        try {
+            return upload(user, pose, png(SyntheticBody.draw(1200, 1600, 600, 150, 1300, waistHalf)));
+        } finally {
+            FakeLandmarker.turn = 1;
+        }
     }
 
     private MvcTestResult upload(TestUser user, String pose, byte[] photo) {

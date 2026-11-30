@@ -135,16 +135,23 @@ final class BodyPhotoProcessor {
             float[] grey = grey(argb);
             Located body = locate(argb, width, height);
             Arrays.fill(argb, 0);
+            PhotoChecks.checkOnePerson(body.wholePhoto(), PoseLandmarker.SIZE);
             Mask model = new Mask(body.detection().mask(), body.roiX(), body.roiY(), body.roiSize());
-            Outline mask = RefinedOutline.of(model, grey, width, height);
             double[][] p = body.points();
             checkWhole(p, width, height);
 
             Vec ankles = mid(p, LEFT_ANKLE, RIGHT_ANKLE);
             Vec shoulders = mid(p, LEFT_SHOULDER, RIGHT_SHOULDER);
             Vec hips = mid(p, LEFT_HIP, RIGHT_HIP);
+            Vec knees = mid(p, LEFT_KNEE, RIGHT_KNEE);
             Vec mouth = mid(p, MOUTH_LEFT, MOUTH_RIGHT);
             Vec up = shoulders.minus(ankles).unit();
+            PhotoChecks.checkPose(p, up, pose);
+            double[] box = model.extent(0.5);
+            if (box.length > 0) {
+                PhotoChecks.checkLight(grey, width, height, model, box);
+            }
+            Outline mask = RefinedOutline.of(model, grey, width, height);
 
             double top = headTop(mask, pt(p, NOSE), up, height);
             double sole = sole(mask, p, up, height);
@@ -153,6 +160,10 @@ final class BodyPhotoProcessor {
                 throw new Unusable(
                         "TOO_FAR", "You're too far away. Come a little closer, with your feet still in frame.");
             }
+
+            PhotoChecks.checkSharp(PhotoChecks.edgeWidth(grey, width, height, mask, shoulders, knees, up, heightPx));
+            double torso = shoulders.minus(hips).dot(up);
+            Double legs = torso > 0 ? round(hips.minus(ankles).dot(up) / torso, 4) : null;
 
             Map<String, BodyFigures.Level> levels =
                     measure(mask, p, pose, shoulders, hips, mouth, heightPx, body.roiSize());
@@ -184,7 +195,8 @@ final class BodyPhotoProcessor {
                             round(heightPx, 2),
                             levels,
                             frame,
-                            round(body.detection().presence(), 4)));
+                            round(body.detection().presence(), 4),
+                            legs));
         } finally {
             Arrays.fill(argb, 0);
         }
@@ -192,16 +204,26 @@ final class BodyPhotoProcessor {
 
     // --- Finding the body ---
 
+    /** @param wholePhoto the model's outline over the whole photo, from its first look */
     private record Located(
-            PoseLandmarker.Detection detection, double roiX, double roiY, double roiSize, double[][] points) {}
+            PoseLandmarker.Detection detection,
+            double roiX,
+            double roiY,
+            double roiSize,
+            double[][] points,
+            float[] wholePhoto) {}
 
     private Located locate(int[] argb, int width, int height) {
         double size = Math.max(width, height);
         double x0 = (width - size) / 2;
         double y0 = (height - size) / 2;
         Located found = null;
+        float[] wholePhoto = null;
         for (int i = 0; i < REFINEMENTS; i++) {
             PoseLandmarker.Detection d = landmarker.detect(crop(argb, width, height, x0, y0, size));
+            if (wholePhoto == null) {
+                wholePhoto = d.mask();
+            }
             // The presence output is already a probability.
             if (d.presence() < 0.5) {
                 throw new Unusable(
@@ -219,7 +241,7 @@ final class BodyPhotoProcessor {
                     maxY = Math.max(maxY, points[j][1]);
                 }
             }
-            found = new Located(d, x0, y0, size, points);
+            found = new Located(d, x0, y0, size, points, wholePhoto);
             size = Math.max(maxX - minX, maxY - minY) * CROP_MARGIN;
             x0 = (minX + maxX) / 2 - size / 2;
             y0 = (minY + maxY) / 2 - size / 2;
