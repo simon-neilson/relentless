@@ -51,6 +51,38 @@ class FakeBodyPhotos {
           ],
         });
       },
+      'POST $root/add': (request) {
+        final form = request.options.data as FormData;
+        final day = form.fields
+            .where((f) => f.key == 'occurredOn')
+            .firstOrNull
+            ?.value;
+        added.add((
+          day: day,
+          key: request.options.headers['Idempotency-Key'] as String?,
+        ));
+        final outcome = addOutcomes.isEmpty ? 'FRONT' : addOutcomes.removeAt(0);
+        if (!const {'FRONT', 'SIDE', 'BACK'}.contains(outcome)) {
+          return FakeBackend.json(422, {
+            'detail': outcome == 'UNCLEAR_POSE'
+                ? "We couldn't tell which way you're facing."
+                : 'Part of your body is out of frame.',
+            'reason': outcome,
+          });
+        }
+        photos.add(
+          photo('photo-${photos.length + 1}', outcome, day ?? '2026-11-29'),
+        );
+        return FakeBackend.json(201, {
+          'changesetId': 'changeset-add-${photos.length}',
+          'photo': photos.last,
+          'checked': true,
+          'problems': [
+            for (final advice in problems) {'code': 'OTHER', 'advice': advice},
+          ],
+          'undoSeconds': 10,
+        });
+      },
       'POST $root': (request) {
         final body = request.body! as Json;
         saved.add(body);
@@ -100,6 +132,17 @@ class FakeBodyPhotos {
         'undoSeconds': 10,
       });
     };
+    backend.prefixHandlers['POST $root/'] = (request) {
+      final rest = request.options.path.substring('$root/'.length);
+      final id = rest.substring(0, rest.indexOf('/'));
+      final photo = photos.firstWhere((p) => p['id'] == id)
+        ..['deleted'] = false;
+      return FakeBackend.json(200, {
+        'photo': photo,
+        'changesetId': 'changeset-2',
+        'undoSeconds': 10,
+      });
+    };
     backend.prefixHandlers['GET $root/'] = (request) {
       final rest = request.options.path.substring('$root/'.length);
       if (rest.endsWith('/image')) {
@@ -128,6 +171,13 @@ class FakeBodyPhotos {
 
   /// Each photo sent to be processed: its pose and content type.
   final processed = <({String pose, String type})>[];
+
+  /// Each photo added in one step: its day and idempotency key.
+  final added = <({String? day, String? key})>[];
+
+  /// What each next add does: a pose it's found as, or a refusal reason
+  /// such as UNCLEAR_POSE. Front when empty.
+  final addOutcomes = <String>[];
 
   /// Each save request's body.
   final saved = <Json>[];
@@ -215,19 +265,30 @@ class FakeBodyCamera implements BodyCamera {
   Future<void> stop() async {}
 }
 
-/// A gallery that returns [next] once, as a cleaned JPEG taken on [takenOn].
+/// A gallery that returns [count] cleaned stand-in JPEGs, taken on
+/// [takenOn]; when [notAnImage] is set, the first one isn't a photo.
 class FakeBodyPhotoGallery implements BodyPhotoGallery {
-  bool next = true;
+  int count = 1;
   DateTime? takenOn;
   bool notAnImage = false;
 
+  /// The limit each pick asked for.
+  final limits = <int>[];
+
   @override
-  Future<GalleryPhoto?> pick() async {
-    if (notAnImage) throw const FormatException('Not an image.');
-    if (!next) return null;
-    return (
-      jpeg: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]),
-      takenOn: takenOn,
-    );
+  Future<List<GalleryPick>> pickMany({required int limit}) async {
+    limits.add(limit);
+    return [
+      for (var i = 0; i < count; i++)
+        () async {
+          if (notAnImage && i == 0) {
+            throw const FormatException('Not an image.');
+          }
+          return (
+            jpeg: Uint8List.fromList([0xFF, 0xD8, i, 0xFF, 0xD9]),
+            takenOn: takenOn,
+          );
+        },
+    ];
   }
 }

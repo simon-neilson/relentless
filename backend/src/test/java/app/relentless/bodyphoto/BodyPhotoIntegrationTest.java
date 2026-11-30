@@ -277,6 +277,83 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
         assertThat(api.get("/api/v1/body-photos/" + id, other.accessToken())).hasStatus(404);
     }
 
+    @Test
+    void photosAddedFromTheGalleryHaveTheirPoseFoundAndAreSavedAtOnce() throws Exception {
+        TestUser user = agreedUser();
+        LocalDate day = LocalDate.now().minusDays(20);
+
+        MvcTestResult front = add(user, 1, day, "add-1");
+        assertThat(front).hasStatus(201);
+        JsonNode added = api.body(front);
+        assertThat(added.get("photo").get("pose").asString()).isEqualTo("FRONT");
+        assertThat(added.get("photo").get("occurredOn").asString()).isEqualTo(day.toString());
+        assertThat(added.get("checked").asBoolean()).isTrue();
+
+        MvcTestResult side = add(user, 0.15, day, "add-2");
+        assertThat(side).hasStatus(201);
+        assertThat(api.body(side).get("photo").get("pose").asString()).isEqualTo("SIDE");
+
+        // A retry of the first one returns it, not a second copy.
+        MvcTestResult again = add(user, 1, day, "add-1");
+        assertThat(again).hasStatus(201);
+        assertThat(api.body(again).get("photo").get("id").asString())
+                .isEqualTo(added.get("photo").get("id").asString());
+        JsonNode list = api.body(api.get("/api/v1/body-photos?from=" + day + "&to=" + day, user.accessToken()));
+        assertThat(list.get("photos")).hasSize(2);
+
+        // Removed afterwards like any photo.
+        String id = added.get("photo").get("id").asString();
+        assertThat(api.delete("/api/v1/body-photos/" + id, user.accessToken(), null))
+                .hasStatusOk();
+    }
+
+    @Test
+    void aHalfTurnedPhotoIsRefusedAndNothingIsKept() throws Exception {
+        TestUser user = agreedUser();
+
+        MvcTestResult refused = add(user, 0.42, null, null);
+
+        assertThat(refused).hasStatus(422);
+        assertThat(api.body(refused).get("reason").asString()).isEqualTo("UNCLEAR_POSE");
+        JsonNode list = api.body(api.get(
+                "/api/v1/body-photos?from=" + LocalDate.now().minusDays(1) + "&to=" + LocalDate.now(),
+                user.accessToken()));
+        assertThat(list.get("photos")).isEmpty();
+    }
+
+    @Test
+    void addingNeedsTheBodyPhotoConsent() throws Exception {
+        TestUser user = Consents.consentedUser(api);
+
+        assertThat(add(user, 1, null, null)).hasStatus(403);
+    }
+
+    private MvcTestResult add(TestUser user, double turn, LocalDate day, String key) throws Exception {
+        claude.enqueue("bodyphoto/check_ok");
+        FakeLandmarker.turn = turn;
+        try {
+            var request = mvc.post()
+                    .uri("/api/v1/body-photos/add")
+                    .header("Authorization", "Bearer " + user.accessToken())
+                    .multipart()
+                    .file(new MockMultipartFile(
+                            "photo",
+                            "photo.png",
+                            "image/png",
+                            png(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085))));
+            if (day != null) {
+                request = request.file(new MockMultipartFile(
+                        "occurredOn", "", "text/plain", day.toString().getBytes()));
+            }
+            if (key != null) {
+                request = request.header("Idempotency-Key", key);
+            }
+            return request.exchange();
+        } finally {
+            FakeLandmarker.turn = 1;
+        }
+    }
+
     private TestUser agreedUser() {
         TestUser user = Consents.consentedUser(api);
         assertThat(api.put("/api/v1/body-photos/consent", user.accessToken(), Map.of("version", 1)))

@@ -249,6 +249,90 @@ public class BodyPhotoService {
     }
 
     /**
+     * Adds a photo from the gallery in one step (FR-PHOTO-11): finds its pose, processes it as {@link
+     * #process} does and saves it straight away, with no preview to confirm. The original is discarded
+     * before this returns. A photo whose pose can't be told is refused like any unusable photo.
+     *
+     * @param occurredOn the day it was taken; today when null
+     */
+    public BodyPhotosApi.BodyPhotoAdded add(UUID userId, byte[] bytes, LocalDate occurredOn, String idempotencyKey) {
+        Optional<BodyPhotosApi.BodyPhotoAdded> done;
+        Double heightMm;
+        record Ready(Optional<BodyPhotosApi.BodyPhotoAdded> done, Double heightMm) {}
+        try {
+            Ready ready = bound(userId, () -> {
+                requireConsents(userId);
+                if (idempotencyKey != null) {
+                    Optional<Changeset> earlier = changesets.findByIdempotencyKey(userId, idempotencyKey);
+                    if (earlier.isPresent()) {
+                        List<UUID> ids =
+                                changesets.entityIds(userId, earlier.get().getId());
+                        return new Ready(
+                                Optional.of(new BodyPhotosApi.BodyPhotoAdded(
+                                        earlier.get().getId(),
+                                        view(userId, load(userId, ids.getFirst())),
+                                        false,
+                                        List.of(),
+                                        undoSeconds(userId))),
+                                null);
+                    }
+                }
+                LocalDate today = entries.currentDay(userId);
+                checkDate(occurredOn == null ? today : occurredOn, today);
+                AppUser user = users.findById(userId).orElseThrow();
+                return new Ready(
+                        Optional.empty(),
+                        user.getHeightCm() == null ? null : user.getHeightCm().doubleValue() * 10);
+            });
+            done = ready.done();
+            heightMm = ready.heightMm();
+        } catch (RuntimeException e) {
+            Arrays.fill(bytes, (byte) 0);
+            throw e;
+        }
+        if (done.isPresent()) {
+            Arrays.fill(bytes, (byte) 0);
+            return done.get();
+        }
+        BodyPhotoProcessor.Result result;
+        try {
+            int[] size = new int[2];
+            int[] argb = decode(bytes, size);
+            Arrays.fill(bytes, (byte) 0);
+            result = run(argb, size[0], size[1], null, heightMm);
+        } finally {
+            Arrays.fill(bytes, (byte) 0);
+        }
+        BodyPose pose = result.figures().pose();
+        record Saved(UUID changesetId, BodyPhotoView view, BodyFigures earlier, int undoSeconds) {}
+        Saved saved = bound(userId, () -> {
+            LocalDate day = occurredOn == null ? entries.currentDay(userId) : occurredOn;
+            BodyFigures earlier = latestBefore(userId, pose, day, null)
+                    .map(p -> figures(userId, p))
+                    .orElse(null);
+            UUID id = UUID.randomUUID();
+            BodyPhoto photo = photos.save(new BodyPhoto(
+                    id,
+                    userId,
+                    new BodyPhoto.State(day, null, pose, null, null, null),
+                    cipher.encryptBytes(userId, IMAGE_FIELD, result.png()),
+                    cipher.encrypt(userId, FIGURES_FIELD, json.writeValueAsString(result.figures()))));
+            photos.flush();
+            Changeset changeset =
+                    changesets.open(userId, ChangeOrigin.PHOTO, "Body photo, " + label(pose), idempotencyKey, null);
+            changesets.record(changeset, ENTITY, id, null, json.valueToTree(photo.state()));
+            return new Saved(changeset.getId(), view(userId, photo), earlier, undoSeconds(userId));
+        });
+        List<BodyPhotoProblem> problems = new ArrayList<>();
+        cameraHeight(saved.earlier(), result.figures()).ifPresent(problems::add);
+        Optional<List<BodyPhotoProblem>> checked = check.check(userId, result.png(), pose);
+        checked.ifPresent(problems::addAll);
+        log.info("Body photo added from the gallery, pose {}", label(pose));
+        return new BodyPhotosApi.BodyPhotoAdded(
+                saved.changesetId(), saved.view(), checked.isPresent(), List.copyOf(problems), saved.undoSeconds());
+    }
+
+    /**
      * Legs against torso change by more than this share when the camera is at another height, which
      * stretches or squashes the body and makes figures disagree.
      */

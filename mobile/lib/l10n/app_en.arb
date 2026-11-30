@@ -3735,6 +3735,28 @@
   "bodyPhotoGuideFacing": "Stand inside the outline: arms a little away from your body, feet hip-width apart.",
   "bodyPhotoGuideSide": "Side on, with your hands on your head so your arms stay clear of your waist.",
   "bodyPhotoGuideBreath": "Relax and take the photo after a normal breath out. Don't hold your stomach in.",
+  "bodyPhotoBatchTitle": "Adding photos",
+  "bodyPhotoBatchIntro": "Each photo is processed on our server, its pose found, then saved. Originals aren't kept.",
+  "bodyPhotoBatchProgress": "{current} of {total}",
+  "@bodyPhotoBatchProgress": {
+    "placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "bodyPhotoBatchSummary": "{added, plural, =1{1 added} other{{added} added}}, {notAdded} not added.",
+  "@bodyPhotoBatchSummary": {
+    "placeholders": {"added": {"type": "int"}, "notAdded": {"type": "int"}}
+  },
+  "bodyPhotoBatchWaiting": "Waiting",
+  "bodyPhotoBatchFinding": "Finding your pose…",
+  "bodyPhotoBatchAdded": "Added",
+  "bodyPhotoBatchAddedAs": "{pose} · {day}",
+  "@bodyPhotoBatchAddedAs": {
+    "placeholders": {"pose": {"type": "String"}, "day": {"type": "String"}}
+  },
+  "bodyPhotoBatchRemoved": "Removed",
+  "bodyPhotoBatchRemove": "Remove",
+  "bodyPhotoBatchNotAdded": "Not added",
+  "bodyPhotoBatchChoosePose": "Add with a pose",
+  "bodyPhotoBatchDone": "Done",
   "bodyPhotoSaved": "{pose} photo saved.",
   "@bodyPhotoSaved": {
     "placeholders": {"pose": {"type": "String"}}

@@ -6477,6 +6477,58 @@ class AppLocalizationsEn extends AppLocalizations {
       'Relax and take the photo after a normal breath out. Don\'t hold your stomach in.';
 
   @override
+  String get bodyPhotoBatchTitle => 'Adding photos';
+
+  @override
+  String get bodyPhotoBatchIntro =>
+      'Each photo is processed on our server, its pose found, then saved. Originals aren\'t kept.';
+
+  @override
+  String bodyPhotoBatchProgress(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String bodyPhotoBatchSummary(int added, int notAdded) {
+    String _temp0 = intl.Intl.pluralLogic(
+      added,
+      locale: localeName,
+      other: '$added added',
+      one: '1 added',
+    );
+    return '$_temp0, $notAdded not added.';
+  }
+
+  @override
+  String get bodyPhotoBatchWaiting => 'Waiting';
+
+  @override
+  String get bodyPhotoBatchFinding => 'Finding your pose…';
+
+  @override
+  String get bodyPhotoBatchAdded => 'Added';
+
+  @override
+  String bodyPhotoBatchAddedAs(String pose, String day) {
+    return '$pose · $day';
+  }
+
+  @override
+  String get bodyPhotoBatchRemoved => 'Removed';
+
+  @override
+  String get bodyPhotoBatchRemove => 'Remove';
+
+  @override
+  String get bodyPhotoBatchNotAdded => 'Not added';
+
+  @override
+  String get bodyPhotoBatchChoosePose => 'Add with a pose';
+
+  @override
+  String get bodyPhotoBatchDone => 'Done';
+
+  @override
   String bodyPhotoSaved(String pose) {
     return '$pose photo saved.';
   }

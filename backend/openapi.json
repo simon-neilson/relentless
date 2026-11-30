@@ -1236,6 +1236,31 @@
         },
         "type": "object"
       },
+      "BodyPhotoAdded": {
+        "properties": {
+          "changesetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/BodyPhotoView"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoProblem"
+            },
+            "type": "array"
+          },
+          "undoSeconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "BodyPhotoChange": {
         "properties": {
           "level": {
@@ -11887,6 +11912,60 @@
           }
         },
         "summary": "Save a processed body photo to the Log",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/add": {
+      "post": {
+        "description": "A JPEG or PNG under 10 MB, sent one at a time. The pose is found from the body, and a photo that passes every check is saved with no preview. It's refused with 422 and a `reason` as for processing, or UNCLEAR_POSE when it can't tell which way the body faces. `occurredOn` is the day it was taken, 2026-03-14, or today when left out. Claude's advice comes back as `problems`.",
+        "operationId": "addBodyPhoto",
+        "parameters": [
+          {
+            "description": "A retry with the same key returns the first result",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "occurredOn": {
+                    "type": "string"
+                  },
+                  "photo": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "photo"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoAdded"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a photo from the gallery: find its pose, process it and save it (FR-PHOTO-11)",
         "tags": [
           "Body photos"
         ]

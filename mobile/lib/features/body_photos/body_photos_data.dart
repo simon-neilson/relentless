@@ -92,15 +92,44 @@ Future<BodyPhotoPreview> processBodyPhoto(
   );
 }
 
+/// Adds a gallery photo in one step (FR-PHOTO-11): the server finds its
+/// pose, processes it and saves it. Throws as the API does: a 422 explains
+/// why the photo can't be used, with UNCLEAR_POSE when the pose can't be told.
+Future<BodyPhotoAdded> addBodyPhoto(
+  RelentlessApi api,
+  GalleryPhoto photo, {
+  required String idempotencyKey,
+}) {
+  return api.bodyPhotos.postBodyPhotosAdd(
+    idempotencyKey: idempotencyKey,
+    body: FormData.fromMap({
+      'photo': MultipartFile.fromBytes(
+        photo.jpeg,
+        filename: 'photo.jpg',
+        contentType: DioMediaType('image', 'jpeg'),
+      ),
+      if (photo.takenOn case final day?) 'occurredOn': apiDay(day),
+    }),
+  );
+}
+
 /// A photo from the gallery, ready to send, and the day it was taken when
 /// the photo says.
 typedef GalleryPhoto = ({Uint8List jpeg, DateTime? takenOn});
 
+/// One chosen photo, read and cleaned only when it's its turn, so a long
+/// list doesn't sit in memory. Throws [FormatException] if it isn't an image.
+typedef GalleryPick = Future<GalleryPhoto> Function();
+
 /// The gallery, behind an interface so widget tests use a fake.
 abstract interface class BodyPhotoGallery {
-  /// One photo, or null when the person changed their mind.
-  Future<GalleryPhoto?> pick();
+  /// Up to [limit] photos, in the order chosen; empty when the person
+  /// changed their mind.
+  Future<List<GalleryPick>> pickMany({required int limit});
 }
+
+/// The most photos added in one go (FR-PHOTO-11).
+const bodyPhotoBatchLimit = 20;
 
 final bodyPhotoGalleryProvider = Provider<BodyPhotoGallery>(
   (ref) => DeviceBodyPhotoGallery(),
@@ -110,12 +139,15 @@ class DeviceBodyPhotoGallery implements BodyPhotoGallery {
   final _picker = ImagePicker();
 
   @override
-  Future<GalleryPhoto?> pick() async {
+  Future<List<GalleryPick>> pickMany({required int limit}) async {
     // Full metadata, so the date it was taken can be read; it's all removed
     // before the photo leaves the phone.
-    final file = await _picker.pickImage(source: ImageSource.gallery);
-    if (file == null) return null;
-    return compute(BodyPhotoCleaner.cleanWithDate, await file.readAsBytes());
+    final files = await _picker.pickMultiImage(limit: limit);
+    return [
+      for (final file in files.take(limit))
+        () async =>
+            compute(BodyPhotoCleaner.cleanWithDate, await file.readAsBytes()),
+    ];
   }
 }
 

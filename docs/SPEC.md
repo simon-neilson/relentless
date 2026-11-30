@@ -781,7 +781,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - The camera shows an outline of the pose (arms held a little away from the body, feet hip-width apart), and a faint "ghost" of your last processed photo of that pose, placed where it was in that frame, so you can line up the same distance and position.
   - A self-timer (10 s by default, `bodyPhotos.timerSeconds`) with a countdown and beeps lets you prop the phone up and step back. The front or back camera can be used.
   - A short guide says how to keep photos comparable: phone upright at about waist height, 2.5–3 m away, the same place and light each time, fitted clothing, relaxed after a normal breath out.
-  - A photo can also be chosen from the gallery, for photos taken earlier.
+  - Photos can also be chosen from the gallery, for photos taken earlier, several at once (FR-PHOTO-11).
   - The app permission to use the camera is asked for the first time you open it, with the reason.
 - **FR-PHOTO-03** (Must) Processing on the server, in memory.
   - The app sends the photo (re-encoded with no EXIF or location, as for food photos) over TLS with its pose and date.
@@ -824,6 +824,14 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - Screenshots and the app switcher preview are blocked on every body photo screen.
   - Processed images never appear on Today, in notifications or in the welcome tour, and never leave the server except to you and, when allowed, to the coach (FR-PHOTO-08).
   - The data export (FR-DATA-01) includes each processed image as a PNG, with its figures.
+- **FR-PHOTO-11** (Must) Several at once from the gallery, pose found for you (Simon, 30 Nov 2026).
+  - "From gallery" chooses up to 20 photos at once. Nothing asks for the pose.
+  - The photos go to the server one at a time, in the order chosen, so only one original is ever in memory (FR-PHOTO-03). Each is processed exactly as a single photo is.
+  - The server finds the pose from the body's landmarks. **Side** when the shoulders and hips are narrow against the torso's length (under 0.2 of it). **Front** or **back**, when they're wide (over 0.3), from which side of the picture the person's left shoulder and hip fall on, and whether the face can be seen. Between the two, or when those signs disagree, the photo is refused as `UNCLEAR_POSE` ("We couldn't tell which way you're facing"), and it can still be added on its own with its pose chosen.
+  - A photo whose pose is found and that passes every check of FR-PHOTO-03 is saved straight away, with no result screen to confirm. Its date is the one the photo says it was taken (EXIF), or today when it says none. Claude's check still runs, and its advice is shown beside the saved photo.
+  - A refused photo is not kept, and shows its reason and what to do.
+  - A list follows each photo through: waiting, adding, added (thumbnail, pose, date, any advice, and Remove) or not added (the reason). Remove deletes the photo the usual way, with Undo, and it can be restored until it's purged (FR-PHOTO-07). A photo's pose and date can be corrected afterwards from the photo itself.
+  - Taking photos with the camera is unchanged: the pose is chosen there, and the result screen still asks before saving.
 - **FR-PHOTO-10** (Later) Zero-knowledge (§15 Q1). Body photos are the natural first candidate: the engine does no arithmetic on the image itself, so the image could be encrypted with a key only you hold, with the app opening it for you and attaching it to the coach's request when you allow it. The figures would still need the server, or would move to the phone.
 
 ---
@@ -1495,7 +1503,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
-| Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b` |
+| Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b` |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 
 ### 8.6 Scheduled work

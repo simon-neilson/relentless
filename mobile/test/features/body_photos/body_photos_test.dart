@@ -5,6 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/body_photos/body_camera.dart';
 import 'package:relentless/features/body_photos/body_camera_screen.dart';
+import 'package:relentless/features/body_photos/body_photo_batch_screen.dart';
 import 'package:relentless/features/body_photos/body_photo_result_screen.dart';
 import 'package:relentless/features/body_photos/body_photos_data.dart';
 import 'package:relentless/features/body_photos/body_photos_screen.dart';
@@ -180,29 +181,92 @@ void main() {
       expect(photos.saved, hasLength(1));
     });
 
-    testWidgets('a gallery photo keeps the day it was taken, with its pose '
-        'chosen', (tester) async {
-      final gallery = FakeBodyPhotoGallery()..takenOn = DateTime(2026, 3, 14);
+    testWidgets('several gallery photos are added at once, each with the '
+        'pose the server found, and saved with no confirmation', (
+      tester,
+    ) async {
+      final gallery = FakeBodyPhotoGallery()
+        ..count = 3
+        ..takenOn = DateTime(2026, 3, 14);
       final photos = await openBodyPhotos(
         tester,
         gallery: gallery,
-        prepare: (photos) => photos.consented = true,
+        prepare: (photos) {
+          photos.consented = true;
+          photos.addOutcomes.addAll(['FRONT', 'SIDE', 'NOT_WHOLE_BODY']);
+        },
       );
 
       await tester.tap(find.text('From your gallery'));
+      await tester.settle();
+
+      expect(gallery.limits, [20]);
+      expect(find.byType(BodyPhotoBatchScreen), findsOneWidget);
+      expect(photos.added.map((a) => a.day), [
+        '2026-03-14',
+        '2026-03-14',
+        '2026-03-14',
+      ]);
+      // A key for each photo, so a retry never saves one twice.
+      expect(photos.added.map((a) => a.key).toSet(), hasLength(3));
+      expect(photos.processed, isEmpty);
+      expect(photos.saved, isEmpty);
+      expect(find.text('Front · Sat 14 Mar 2026'), findsOneWidget);
+      expect(find.text('Side · Sat 14 Mar 2026'), findsOneWidget);
+      expect(find.text('Not added'), findsOneWidget);
+      expect(find.text('Part of your body is out of frame.'), findsOneWidget);
+      expect(find.text('2 added, 1 not added.'), findsOneWidget);
+
+      // Removed afterwards, and brought back.
+      await tester.tap(find.text('Remove').first);
+      await tester.settle();
+      expect(
+        photos.backend.sentTo('DELETE /api/v1/body-photos/photo-1'),
+        hasLength(1),
+      );
+      expect(find.text('Removed'), findsOneWidget);
+      expect(find.text('1 added, 1 not added.'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.settle();
+      expect(find.text('Removed'), findsNothing);
+
+      await tester.tap(find.text('Done'));
+      await tester.settle();
+      expect(find.byType(BodyPhotosScreen), findsOneWidget);
+      expect(find.text('1 PHOTO'), findsOneWidget);
+    });
+
+    testWidgets('a photo whose pose cannot be told can be added with a '
+        'chosen pose', (tester) async {
+      final photos = await openBodyPhotos(
+        tester,
+        gallery: FakeBodyPhotoGallery()..takenOn = DateTime(2026, 3, 14),
+        prepare: (photos) {
+          photos.consented = true;
+          photos.addOutcomes.add('UNCLEAR_POSE');
+        },
+      );
+      await tester.tap(find.text('From your gallery'));
+      await tester.settle();
+      expect(
+        find.text("We couldn't tell which way you're facing."),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Add with a pose'));
       await tester.settle();
       expect(find.text('Which pose is it?'), findsOneWidget);
       await tester.tap(find.text('Side').last);
       await tester.pump();
       await tester.tap(find.text('Use this photo'));
       await tester.settle();
-
       expect(photos.processed.single.pose, 'SIDE');
-      expect(find.text('Side photo'), findsOneWidget);
       expect(find.text('Sat 14 Mar 2026'), findsOneWidget);
       await tester.tapOnResult('Save');
       expect(photos.saved.single['occurredOn'], '2026-03-14');
-      expect(find.text('Side photo saved.'), findsOneWidget);
+      expect(find.byType(BodyPhotoBatchScreen), findsOneWidget);
+      expect(find.text('Added'), findsOneWidget);
+      expect(find.text('1 added, 0 not added.'), findsOneWidget);
     });
 
     testWidgets('a gallery file that is not a photo is turned away', (
@@ -216,7 +280,7 @@ void main() {
       await tester.tap(find.text('From your gallery'));
       await tester.settle();
       expect(find.text("That file isn't a photo."), findsOneWidget);
-      expect(photos.processed, isEmpty);
+      expect(photos.added, isEmpty);
     });
 
     testWidgets('the camera explains when it has no permission', (
