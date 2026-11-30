@@ -31,9 +31,9 @@ abstract final class LogFeatures {
   static const library = true;
 
   /// The floating mic-and-compose button on every other screen, which opens
-  /// a compact composer (FR-NLI-01, FR-NLI-04). Off until it's been tried
-  /// on the phone over the other tabs' screens.
-  static const universalInput = false;
+  /// a compact composer (FR-NLI-01, FR-NLI-04). It hides over the live
+  /// session, the camera and the tour, which have their own bottom buttons.
+  static const universalInput = true;
 
   /// The composer's camera and gallery: photos of a meal or a label, then
   /// the draft to confirm (FR-FOOD-04).

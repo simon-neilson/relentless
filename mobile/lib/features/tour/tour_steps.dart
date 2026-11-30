@@ -9,15 +9,15 @@ import 'tour_animations.dart';
 /// The welcome tour's steps, in order (FR-ACC-08). The copy is in
 /// lib/l10n/app_en.arb.
 ///
-/// Each step can be switched off here. Steps about features that haven't
-/// shipped stay off until their milestone lands, so the tour only shows what's
-/// built (SPEC §13, M2).
+/// Each step can be switched off here, so the tour only shows what's built
+/// (SPEC §13). Logging, never a blank day, training and the watch link are
+/// the daily jobs, so they're on (app review, recommendation 1).
 enum TourStep {
   welcome(enabled: true),
-  logInSeconds(enabled: false), // M4
-  neverBlank(enabled: false), // M4
-  train(enabled: false), // M7
-  watch(enabled: false), // M5
+  logInSeconds(enabled: true),
+  neverBlank(enabled: true),
+  train(enabled: true),
+  watch(enabled: true),
   numbers(enabled: true), // M6
   // Says Relentless interviews you to gather what it needs (O1).
   coach(enabled: true),

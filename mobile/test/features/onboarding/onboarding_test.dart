@@ -26,36 +26,37 @@ void main() {
 
       expect(find.byType(TourScreen), findsOneWidget);
       expect(find.text('Welcome to Relentless'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 1 of 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 1 of 8'), findsOneWidget);
 
-      await tester.tap(find.text('Next'));
-      await tester.settle();
-      expect(find.text('Numbers you can trust'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 2 of 4'), findsOneWidget);
-
-      // Relentless interviews you to gather what it needs.
-      await tester.tap(find.text('Next'));
-      await tester.settle();
-      expect(find.text('Your coach interviews you'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 3 of 4'), findsOneWidget);
-
-      await tester.tap(find.text('Next'));
-      await tester.settle();
-      expect(find.text('Your data stays yours'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 4 of 4'), findsOneWidget);
+      // The daily jobs first: logging, never a blank day, training and the
+      // watch.
+      for (final (i, title) in [
+        'Log it in seconds',
+        'Never a blank day',
+        'Train to beat last time',
+        'Your watch does the rest',
+        'Numbers you can trust',
+        // Relentless interviews you to gather what it needs.
+        'Your coach interviews you',
+        'Your data stays yours',
+      ].indexed) {
+        await tester.tap(find.text('Next'));
+        await tester.settle();
+        expect(find.text(title), findsOneWidget);
+        expect(find.bySemanticsLabel('Step ${i + 2} of 8'), findsOneWidget);
+      }
 
       await tester.tap(find.text('Back'));
       await tester.settle();
       expect(find.text('Your coach interviews you'), findsOneWidget);
     });
 
-    testWidgets('only shows the steps that are switched on', (tester) async {
+    testWidgets('ends with Get started and a sign-in link', (tester) async {
       await tester.pumpApp(tourSeen: false, signedIn: false);
       await tester.skipSplash();
 
-      // Steps for milestones still to ship are off; M6's and the
-      // interview's are on.
-      for (var i = 0; i < 3; i++) {
+      // Every step is on now.
+      for (var i = 0; i < 7; i++) {
         await tester.tap(find.text('Next'));
         await tester.settle();
       }
@@ -68,7 +69,7 @@ void main() {
       (tester) async {
         await tester.pumpApp(tourSeen: false, signedIn: false);
         await tester.skipSplash();
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < 7; i++) {
           await tester.tap(find.text('Next'));
           await tester.settle();
         }
