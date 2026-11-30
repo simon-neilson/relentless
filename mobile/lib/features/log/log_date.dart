@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
+import '../today/today_data.dart' show currentDayProvider;
 
 /// Today, on the phone's calendar, by [clockProvider]'s clock.
 DateTime todayBy(DateTime Function() clock) => DateUtils.dateOnly(clock());
@@ -36,16 +37,37 @@ String? shownTime(String? time) {
 }
 
 /// The day the Log tab logs to: today unless the date chip says otherwise
-/// (FR-BACK-01).
+/// (FR-BACK-01). Today is the day by the cut-off rule (SPEC §5.1), and it
+/// moves on when the day ends, so a Log tab left open overnight logs to the
+/// new day.
 final logDateProvider = NotifierProvider<LogDateController, DateTime>(
   LogDateController.new,
 );
 
+/// The day picked on the date chip, or null for today.
+final _pickedLogDateProvider = NotifierProvider<_PickedLogDate, DateTime?>(
+  _PickedLogDate.new,
+);
+
+class _PickedLogDate extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+
+  void pick(DateTime? day) => state = day;
+}
+
 class LogDateController extends Notifier<DateTime> {
   @override
-  DateTime build() => todayBy(ref.read(clockProvider));
+  DateTime build() =>
+      ref.watch(_pickedLogDateProvider) ?? ref.watch(currentDayProvider);
 
-  void set(DateTime day) => state = DateUtils.dateOnly(day);
+  /// Logs to [day]. Picking today follows today again.
+  void set(DateTime day) {
+    final only = DateUtils.dateOnly(day);
+    ref
+        .read(_pickedLogDateProvider.notifier)
+        .pick(only == ref.read(currentDayProvider) ? null : only);
+  }
 
-  void reset() => state = todayBy(ref.read(clockProvider));
+  void reset() => ref.read(_pickedLogDateProvider.notifier).pick(null);
 }

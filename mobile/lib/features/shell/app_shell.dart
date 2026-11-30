@@ -7,6 +7,7 @@ import '../../ui/bottom_nav.dart';
 import '../../ui/screen_background.dart';
 import '../health_connect/sync/health_sync_on_open.dart';
 import '../log/universal_input.dart';
+import '../today/today_data.dart' show KeepDayCurrent;
 import '../train/rest_done_view.dart';
 import '../train/rest_pill.dart';
 import '../train/session_burns.dart';
@@ -32,9 +33,11 @@ class AppShell extends StatelessWidget {
         // ends (FR-TRN-10).
         body: Stack(
           children: [
-            HealthSyncOnOpen(
-              child: SessionBurnsOnOpen(
-                child: SyncOnOpen(child: UniversalInput(child: shell)),
+            KeepDayCurrent(
+              child: HealthSyncOnOpen(
+                child: SessionBurnsOnOpen(
+                  child: SyncOnOpen(child: UniversalInput(child: shell)),
+                ),
               ),
             ),
             const FloatingRestPill(),

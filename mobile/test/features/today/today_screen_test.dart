@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Scrollable, ValueKey;
+import 'package:material_ui/material_ui.dart'
+    show AppLifecycleState, Scrollable, ValueKey;
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
 import 'package:relentless/features/health_connect/sync/hc_records.dart';
@@ -216,6 +217,60 @@ void main() {
     await tester.skipSplash();
 
     expect(find.text('15 June'), findsOneWidget);
+  });
+
+  group('left open overnight', () {
+    late DateTime now;
+
+    Future<FakeBackend> pumpAt(WidgetTester tester, DateTime at) async {
+      now = at;
+      tester.usePhoneScreen();
+      final backend = await tester.pumpApp(
+        overrides: [clockProvider.overrideWithValue(() => now)],
+      );
+      await tester.skipSplash();
+      return backend;
+    }
+
+    testWidgets('shows the new day when the app comes back to the front', (
+      tester,
+    ) async {
+      final backend = await pumpAt(tester, DateTime(2026, 6, 15, 22));
+      expect(find.text('15 June'), findsOneWidget);
+
+      void become(AppLifecycleState state) =>
+          tester.binding.handleAppLifecycleStateChanged(state);
+      become(AppLifecycleState.inactive);
+      become(AppLifecycleState.hidden);
+      become(AppLifecycleState.paused);
+      // Overnight, with the phone asleep, nothing ticks.
+      now = DateTime(2026, 6, 16, 6, 56);
+      become(AppLifecycleState.hidden);
+      become(AppLifecycleState.inactive);
+      become(AppLifecycleState.resumed);
+      await tester.settle();
+
+      expect(find.text('16 June'), findsOneWidget);
+      expect(backend.sentTo('GET /api/v1/days/2026-06-16'), isNotEmpty);
+    });
+
+    testWidgets('moves on to the new day while it is on screen', (
+      tester,
+    ) async {
+      await pumpAt(tester, DateTime(2026, 6, 15, 23, 59));
+      expect(find.text('15 June'), findsOneWidget);
+
+      // Midnight isn't the end of the day: the cut-off hour is.
+      now = DateTime(2026, 6, 16, 0, 1);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.settle();
+      expect(find.text('15 June'), findsOneWidget);
+
+      now = DateTime(2026, 6, 16, 3, 1);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.settle();
+      expect(find.text('16 June'), findsOneWidget);
+    });
   });
 
   group('tapping steps', () {

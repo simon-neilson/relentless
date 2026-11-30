@@ -52,8 +52,7 @@ class TodayScreen extends ConsumerWidget {
     final date = apiDate(day);
     final stats = ref.watch(dayStatsProvider(date));
     final entries = ref.watch(dayEntriesProvider(date));
-    final cutoff = ref.watch(cutoffHourProvider).value ?? 3;
-    final today = todayAt(ref.watch(clockProvider)(), cutoff);
+    final today = ref.watch(currentDayProvider);
     final syncing = ref.watch(healthSyncProvider.select((s) => s.running));
 
     // A sync from anywhere (a tap on steps, opening the app) brings in new

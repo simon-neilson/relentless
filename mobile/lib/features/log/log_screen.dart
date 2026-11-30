@@ -17,6 +17,7 @@ import '../../ui/sync_pill.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../today/today_data.dart' show currentDayProvider;
 import 'chat_item.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
@@ -299,7 +300,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     if (!LogFeatures.dayView) return _pickDay();
     final l10n = AppLocalizations.of(context);
     final day = ref.read(logDateProvider);
-    final today = todayBy(ref.read(clockProvider));
+    final today = ref.read(currentDayProvider);
     final choice = await showModalBottomSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
@@ -329,6 +330,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   }
 
   Future<void> _pickDay() async {
+    // After midnight, before the day ends, the calendar's new day can be
+    // picked too.
     final today = todayBy(ref.read(clockProvider));
     final picked = await showDatePicker(
       context: context,
@@ -362,7 +365,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final l10n = AppLocalizations.of(context);
     final chat = ref.watch(logChatProvider);
     final day = ref.watch(logDateProvider);
-    final today = todayBy(ref.watch(clockProvider));
+    final today = ref.watch(currentDayProvider);
     // Read early, so the undo time is there by the first save.
     ref.watch(logSettingsProvider);
 
