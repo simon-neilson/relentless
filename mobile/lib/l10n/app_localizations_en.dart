@@ -2765,7 +2765,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logYesterday => 'Yesterday';
 
   @override
-  String get logComposerHint => 'Say what you had or did';
+  String get logComposerHint => 'Tell me what you ate, drank or did';
 
   @override
   String get logSend => 'Send';
@@ -5499,10 +5499,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get coachAskTitle => 'Ask anything';
+  String get coachAskTitle => 'Ask your coach';
 
   @override
-  String get coachAskHint => 'Ask your coach about your data, training or food';
+  String get coachAskHint => 'Ask about your progress, food or training';
 
   @override
   String get coachFollowUpHint => 'Ask a follow-up';
@@ -7172,4 +7172,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalsEdit => 'Edit your goals';
+
+  @override
+  String get logAskCoachNotice =>
+      'That sounds like a question for your coach. Log records what you eat, drink and do, and your coach answers questions.';
+
+  @override
+  String get logAskCoach => 'Ask your coach';
+
+  @override
+  String get askOrLogTitle => 'Log this?';
+
+  @override
+  String get askOrLogBody =>
+      'This reads like something to record. Log records what you eat, drink and do, and your coach answers questions.';
+
+  @override
+  String get askOrLogLog => 'Log it';
+
+  @override
+  String get askOrLogAsk => 'Ask your coach about it';
 }

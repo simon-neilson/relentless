@@ -542,7 +542,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-COACH-02** (Must) Post-log feedback: a short reaction after each log. Its length and tone come from context, and it can be turned off.
 - **FR-COACH-03** (Must) A session review after each gym session.
 - **FR-COACH-04** (Must) A weekly review. It reports goal by goal first (FR-GOAL-09), then always includes the body and energy chart (FR-TRD-05), with commentary on waist and weight against the smoothed deficit and Estimated BMR. The day the week starts is a setting.
-- **FR-COACH-05** (Must) Ask anything. Questions are answered from the user's own data and context.
+- **FR-COACH-05** (Must) Ask your coach. Questions are answered from the user's own data and context. Something to record goes to Log instead (FR-NLI-10).
 - **FR-COACH-06** (Must) Every number in coaching output comes from an engine tool call. Outputs carry references to the stats used, which you can tap in the UI.
 - **FR-COACH-07** (Must) Time awareness. The coach knows the current local time and what's still likely to come today, such as dinner, as described in context.
 - **FR-COACH-08** (Must) Qualified medical opinion.
@@ -784,6 +784,10 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
   - Haptic and sound cues mark start, stop and sent.
 - **FR-NLI-08** (Should) Hands-free gym mode. During a session, the mic stays one tap away on the rest-timer screen, so you can log sets by voice.
 - **FR-NLI-09** (Later) Spoken replies, using the phone's text-to-speech.
+- **FR-NLI-10** (Must) Log records, Coach answers. The two are one coach with two jobs, and each says so: Log's box reads "Tell me what you ate, drank or did", and Coach's reads "Ask about your progress, food or training". Using the wrong one hands off rather than failing:
+  - **A question said in Log** (or the quick-log sheet) isn't answered there. Log says it sounds like a question for your coach, with an **Ask your coach** button that opens the answer with the question already asked.
+  - **Something to record typed into Coach's box** ("2 eggs and toast") gets a short sheet first, "Log this?", with **Log it** (sends it to today's Log chat and opens Log) or **Ask your coach about it**. It reads as a question when it has a "?" or starts with a question word ("how", "should", "is"...), and then goes straight to the coach.
+  - The coach itself never claims to have saved something said to it in Coach; it says Log records it. Merging Log and Coach into one place is left for later (app review, recommendation 13).
 
 ### 4.17 Body progress photos
 

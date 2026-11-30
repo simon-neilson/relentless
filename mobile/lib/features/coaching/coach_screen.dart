@@ -14,6 +14,7 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../shell/tab_page.dart';
+import 'ask_or_log.dart';
 import 'coach_data.dart';
 import 'coach_output_view.dart';
 import 'live_run.dart';
@@ -170,14 +171,14 @@ class _SuggestedChanges extends ConsumerWidget {
   }
 }
 
-class _AskCard extends StatefulWidget {
+class _AskCard extends ConsumerStatefulWidget {
   const _AskCard();
 
   @override
-  State<_AskCard> createState() => _AskCardState();
+  ConsumerState<_AskCard> createState() => _AskCardState();
 }
 
-class _AskCardState extends State<_AskCard> {
+class _AskCardState extends ConsumerState<_AskCard> {
   final _question = TextEditingController();
 
   @override
@@ -186,11 +187,14 @@ class _AskCardState extends State<_AskCard> {
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
     final question = _question.text.trim();
     if (question.isEmpty) return;
+    // Coach answers; something to record goes to Log (FR-NLI-10).
+    final ask = await askOrLog(context, ref, question);
+    if (!mounted) return;
     _question.clear();
-    context.push(AppRoutes.coachAsk(question));
+    if (ask) unawaited(context.push(AppRoutes.coachAsk(question)));
   }
 
   @override

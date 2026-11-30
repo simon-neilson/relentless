@@ -1770,7 +1770,7 @@
   "uploadOr": "or",
   "logToday": "Today",
   "logYesterday": "Yesterday",
-  "logComposerHint": "Say what you had or did",
+  "logComposerHint": "Tell me what you ate, drank or did",
   "logSend": "Send",
   "logDayChipSemantics": "Logging to {day}. Change the day",
   "@logDayChipSemantics": {"placeholders": {"day": {"type": "String"}}},
@@ -3253,8 +3253,8 @@
   "@coachBudgetPaused": {"placeholders": {"date": {"type": "String"}}},
   "coachBudgetWarning": "You've used {percent}% of this month's AI budget.",
   "@coachBudgetWarning": {"placeholders": {"percent": {"type": "int"}}},
-  "coachAskTitle": "Ask anything",
-  "coachAskHint": "Ask your coach about your data, training or food",
+  "coachAskTitle": "Ask your coach",
+  "coachAskHint": "Ask about your progress, food or training",
   "coachFollowUpHint": "Ask a follow-up",
   "coachAskSend": "Send",
   "coachWeeklyTitle": "Weekly review",
@@ -4476,5 +4476,11 @@
   "goalsEdit": "Edit your goals",
   "@goalsEdit": {
     "description": "Tooltip on Your goals' edit button: opens the goals in Your coach."
-  }
+  },
+  "logAskCoachNotice": "That sounds like a question for your coach. Log records what you eat, drink and do, and your coach answers questions.",
+  "logAskCoach": "Ask your coach",
+  "askOrLogTitle": "Log this?",
+  "askOrLogBody": "This reads like something to record. Log records what you eat, drink and do, and your coach answers questions.",
+  "askOrLogLog": "Log it",
+  "askOrLogAsk": "Ask your coach about it"
 }

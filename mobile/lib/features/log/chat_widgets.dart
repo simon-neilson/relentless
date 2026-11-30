@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show Uint8List;
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/markdown_text.dart';
@@ -376,6 +380,45 @@ class NoticeLine extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A question said in Log, handed to the coach (FR-NLI-10): Log records,
+/// Coach answers. "Ask your coach" opens the answer, closing the quick-log
+/// sheet first if that's where it was said.
+class AskCoachLine extends StatelessWidget {
+  const AskCoachLine({super.key, required this.question});
+
+  final String question;
+
+  void _open(BuildContext context) {
+    final router = GoRouter.of(context);
+    if (ModalRoute.of(context) is PopupRoute) Navigator.of(context).pop();
+    unawaited(router.push(AppRoutes.coachAsk(question)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        NoticeLine(
+          icon: LucideIcons.messageCircleQuestion,
+          text: l10n.logAskCoachNotice,
+          color: TokenColors.accentLight,
+        ),
+        if (question.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 26),
+            child: TextButton(
+              key: const ValueKey('logAskCoach'),
+              onPressed: () => _open(context),
+              child: Text(l10n.logAskCoach),
+            ),
+          ),
+      ],
     );
   }
 }
