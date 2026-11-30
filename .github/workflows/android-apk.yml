@@ -6,9 +6,10 @@
 #   build (R8 and all) still passes. The CI workflow builds only the debug APK.
 # - By hand (workflow_dispatch): build, and publish only if run on main.
 #
-# The APK is signed with the runner's debug key, which is new on every run: there is no release
-# key yet (a later step the owner approves). Android only updates an app signed with the same
-# key, so each new build needs the old one uninstalled first.
+# A published APK is signed with the release key, from the RELENTLESS_KEYSTORE_BASE64 and
+# RELENTLESS_KEYSTORE_PASSWORD secrets, so each build installs over the last. Builds that don't
+# publish use a throwaway key made for the run, which checks the signing setup without exposing
+# the real key to pull request code (mobile/README.md, "Release signing").
 name: Android APK
 
 on:
@@ -56,6 +57,8 @@ jobs:
         with:
           # Enough history for the release notes' list of recent commits.
           fetch-depth: 20
+          # gh gets the token from GH_TOKEN; the build doesn't need it in .git/config.
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -72,15 +75,35 @@ jobs:
           flutter-version: "3.50.1"
           cache: true
 
-      - name: Build the release APK
+      - name: Build the release APK (throwaway key)
         if: env.PUBLISH != 'true'
-        run: tool/build_phone_apk.sh
+        run: |
+          export RELENTLESS_KEYSTORE_PATH="$RUNNER_TEMP/throwaway.p12"
+          RELENTLESS_KEYSTORE_PASSWORD="$(openssl rand -hex 16)"
+          export RELENTLESS_KEYSTORE_PASSWORD
+          keytool -genkeypair -keystore "$RELENTLESS_KEYSTORE_PATH" -storetype PKCS12 \
+            -storepass:env RELENTLESS_KEYSTORE_PASSWORD -keypass:env RELENTLESS_KEYSTORE_PASSWORD \
+            -alias relentless -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Relentless throwaway"
+          tool/build_phone_apk.sh
 
       - name: Build and publish the release APK
         if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tool/build_phone_apk.sh --publish
+          KEYSTORE_BASE64: ${{ secrets.RELENTLESS_KEYSTORE_BASE64 }}
+          RELENTLESS_KEYSTORE_PASSWORD: ${{ secrets.RELENTLESS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$RELENTLESS_KEYSTORE_PASSWORD" ]; then
+            echo "::error::The release key secrets aren't set (mobile/README.md, \"Release signing\")."
+            exit 1
+          fi
+          export RELENTLESS_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RELENTLESS_KEYSTORE_PATH"
+          tool/build_phone_apk.sh --publish
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/throwaway.p12"
 
       # On builds that don't publish, the APK is kept with the run for a few days.
       - name: Keep the APK
