@@ -2269,6 +2269,62 @@
       }
     }
   },
+  "macroSoFar": "So far",
+  "@macroSoFar": {
+    "description": "Today's macro breakdown, opened by tapping the bar: the amount eaten so far today."
+  },
+  "macroTarget": "Day's target",
+  "@macroTarget": {
+    "description": "Today's macro breakdown: the day's target."
+  },
+  "macroToGo": "To go",
+  "@macroToGo": {
+    "description": "Today's macro breakdown: how much is left to reach the target."
+  },
+  "macroOver": "Over by",
+  "@macroOver": {
+    "description": "Today's macro breakdown, in place of To go once the target is passed."
+  },
+  "macroNoTarget": "None set",
+  "@macroNoTarget": {
+    "description": "Today's macro breakdown: there is no target for this macro."
+  },
+  "macroPercentOfTarget": "{percent}% of the day's target",
+  "@macroPercentOfTarget": {
+    "description": "Today's macro breakdown: how far through the target the day is.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "macroBarSemantics": "{macro}: {amount} g eaten",
+  "@macroBarSemantics": {
+    "description": "Screen reader label for a macro bar with no target.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "macroBarSemanticsTarget": "{macro}: {amount} g of {target} g target",
+  "@macroBarSemanticsTarget": {
+    "description": "Screen reader label for a macro bar with a target.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "weight": "Weight",
   "@weight": {
     "description": "Measurement and chart line."

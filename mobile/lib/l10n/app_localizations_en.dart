@@ -4127,6 +4127,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get macroSoFar => 'So far';
+
+  @override
+  String get macroTarget => 'Day\'s target';
+
+  @override
+  String get macroToGo => 'To go';
+
+  @override
+  String get macroOver => 'Over by';
+
+  @override
+  String get macroNoTarget => 'None set';
+
+  @override
+  String macroPercentOfTarget(String percent) {
+    return '$percent% of the day\'s target';
+  }
+
+  @override
+  String macroBarSemantics(String macro, String amount) {
+    return '$macro: $amount g eaten';
+  }
+
+  @override
+  String macroBarSemanticsTarget(String macro, String amount, String target) {
+    return '$macro: $amount g of $target g target';
+  }
+
+  @override
   String get weight => 'Weight';
 
   @override
