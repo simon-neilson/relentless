@@ -11074,6 +11074,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calories: {amount} kcal over a {budget} kcal budget. {status}.'**
   String budgetSemanticsOver(String amount, String budget, String status);
+
+  /// Today: the heading of the goals card (FR-GOAL-05).
+  ///
+  /// In en, this message translates to:
+  /// **'Your goals'**
+  String get goalsTitle;
+
+  /// Today goals card: how many goals are on track or done.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} on track'**
+  String goalsOnTrack(int count, int total);
+
+  /// Today goals card with no goals yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your goals with your coach, and Today shows how each one is going.'**
+  String get goalsEmpty;
+
+  /// Button on the empty goals card: opens the Goals section of Your coach.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your goals'**
+  String get goalsSetUp;
+
+  /// Goal status: reached for the period.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get goalStatusDone;
+
+  /// Goal status.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get goalStatusOnTrack;
+
+  /// Goal status.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind'**
+  String get goalStatusBehind;
+
+  /// Goal status.
+  ///
+  /// In en, this message translates to:
+  /// **'Off track'**
+  String get goalStatusOffTrack;
+
+  /// Goal status: the day or week is still open, not reached yet.
+  ///
+  /// In en, this message translates to:
+  /// **'To go'**
+  String get goalStatusToGo;
+
+  /// Goal status: not enough time or data yet to judge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too early'**
+  String get goalStatusTooEarly;
+
+  /// Goal status: nothing to judge it on.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get goalStatusNoData;
+
+  /// Habit goal button: tick it off for the shown day.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick'**
+  String get goalTick;
+
+  /// Habit goal button once ticked; tapping unticks.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get goalTicked;
+
+  /// Screen reader label for a habit's tick button.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick {name} off for this day'**
+  String goalTickA11y(String name);
+
+  /// Screen reader label for a ticked habit's button.
+  ///
+  /// In en, this message translates to:
+  /// **'Untick {name} for this day'**
+  String goalUntickA11y(String name);
+
+  /// Snack bar when ticking a habit fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that. Try again.'**
+  String get goalTickFailed;
+
+  /// A daily goal's figure, such as 142 of 200 g.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of {target} {unit}'**
+  String goalFigureDay(String value, String target, String unit);
+
+  /// A weekly goal's figure.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of {target} {unit} this week'**
+  String goalFigureWeek(String value, String target, String unit);
+
+  /// A by-date goal's figure: the latest trend and how far along.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit} now · {percent} of the way'**
+  String goalFigureByDate(String value, String unit, String percent);
+
+  /// An ongoing goal's figure: the 7-day mean.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit}, last 7 days'**
+  String goalFigureOngoing(String value, String unit);
+
+  /// A goal's figure with no data.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to go on yet'**
+  String get goalFigureNoData;
+
+  /// A goal with no figure the app collects.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can\'t measure this yet'**
+  String get goalFigureNotMeasured;
+
+  /// A daily habit ticked on the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked · {count}-day streak'**
+  String goalHabitTicked(int count);
+
+  /// A daily habit not ticked on an open day.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ticked yet'**
+  String get goalHabitNotYet;
+
+  /// A daily habit not ticked on a past day.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ticked'**
+  String get goalHabitMissed;
+
+  /// A weekly habit's figure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {target} days this week'**
+  String goalHabitWeek(int count, String target);
+
+  /// Opened goal: the starting figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get goalStarted;
+
+  /// Opened goal: where a by-date goal should be by now.
+  ///
+  /// In en, this message translates to:
+  /// **'Pace line today'**
+  String get goalPaceToday;
+
+  /// Opened goal: ahead of the pace line.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} ahead'**
+  String goalAhead(String amount);
+
+  /// Opened goal: behind the pace line.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} behind'**
+  String goalBehindBy(String amount);
+
+  /// Opened goal: the change a week still needed.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed from here'**
+  String get goalNeeded;
+
+  /// Opened goal: a change a week.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a week'**
+  String goalPerWeek(String amount);
+
+  /// Opened goal: the due date.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String goalDue(String date);
+
+  /// Opened goal: the dates the figure covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get goalPeriod;
+
+  /// Opened goal: where a weekly goal should be by now.
+  ///
+  /// In en, this message translates to:
+  /// **'Pace so far'**
+  String get goalPace;
+
+  /// Opened goal: the statuses of the periods before, as dots.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count}'**
+  String goalLastPeriods(int count);
+
+  /// Opened goal: opens its chart.
+  ///
+  /// In en, this message translates to:
+  /// **'See in Trends'**
+  String get goalSeeTrends;
+
+  /// Screen reader label for the history dots.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {count} on track'**
+  String goalHistoryA11y(int done, int count);
+
+  /// Button and screen title: choose and order what Today shows (FR-GOAL-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Today'**
+  String get editToday;
+
+  /// Edit Today: the hint under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder. Your goals\' order is their priority.'**
+  String get editTodayHint;
+
+  /// Edit Today: the goals list heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your goals'**
+  String get editTodayGoals;
+
+  /// Edit Today: the standard cards list heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard cards'**
+  String get editTodayCards;
+
+  /// Screen reader label for a switch on Edit Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name} on Today'**
+  String editTodayShow(String name);
+
+  /// Edit Today: a goal switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from Today, still tracked'**
+  String get editTodayHiddenGoal;
+
+  /// Snack bar when saving Edit Today fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the layout. Try again.'**
+  String get editTodaySaveFailed;
+
+  /// Edit Today: the energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy ring'**
+  String get todayCardEnergy;
+
+  /// Edit Today: the calories left card.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories left'**
+  String get todayCardBudget;
+
+  /// Edit Today: the macros card, which shows protein.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get todayCardMacros;
+
+  /// Edit Today: the metric tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight, waist and steps'**
+  String get todayCardMetrics;
+
+  /// Edit Today: the day's entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get todayCardTimeline;
+
+  /// Edit Today: a standard card that shows a goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows your goal: {name}'**
+  String editTodayCovers(String name);
 }
 
 class _AppLocalizationsDelegate

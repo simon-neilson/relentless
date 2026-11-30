@@ -36,8 +36,8 @@ public class GoalsService {
     /** How far back figures are read for a goal's history: 8 weeks. */
     private static final int LOOKBACK_DAYS = 56;
 
-    /** Metrics a standard Today card already shows against a daily goal (FR-GOAL-05). */
-    private static final Set<String> MACROS = Set.of("intake.protein", "intake.carbs", "intake.fat");
+    /** What Today's Macros card shows against a daily goal (FR-GOAL-05): protein. */
+    private static final Set<String> MACROS = Set.of("intake.protein");
 
     private final TargetService targets;
     private final SnapshotLoader loader;
@@ -189,7 +189,7 @@ public class GoalsService {
 
     /**
      * The standard card that already shows a daily goal: a calorie deficit or limit in Calories
-     * left, a macro in Macros (FR-GOAL-05).
+     * left, protein in Macros (FR-GOAL-05).
      */
     static String coveredBy(TargetsApi.Target t, String metric) {
         if (metric == null || t.cadence() != TargetCadence.DAILY) {

@@ -6740,4 +6740,193 @@ class AppLocalizationsEn extends AppLocalizations {
   String budgetSemanticsOver(String amount, String budget, String status) {
     return 'Calories: $amount kcal over a $budget kcal budget. $status.';
   }
+
+  @override
+  String get goalsTitle => 'Your goals';
+
+  @override
+  String goalsOnTrack(int count, int total) {
+    return '$count of $total on track';
+  }
+
+  @override
+  String get goalsEmpty =>
+      'Set your goals with your coach, and Today shows how each one is going.';
+
+  @override
+  String get goalsSetUp => 'Set your goals';
+
+  @override
+  String get goalStatusDone => 'Done';
+
+  @override
+  String get goalStatusOnTrack => 'On track';
+
+  @override
+  String get goalStatusBehind => 'Behind';
+
+  @override
+  String get goalStatusOffTrack => 'Off track';
+
+  @override
+  String get goalStatusToGo => 'To go';
+
+  @override
+  String get goalStatusTooEarly => 'Too early';
+
+  @override
+  String get goalStatusNoData => 'No data';
+
+  @override
+  String get goalTick => 'Tick';
+
+  @override
+  String get goalTicked => 'Done';
+
+  @override
+  String goalTickA11y(String name) {
+    return 'Tick $name off for this day';
+  }
+
+  @override
+  String goalUntickA11y(String name) {
+    return 'Untick $name for this day';
+  }
+
+  @override
+  String get goalTickFailed => 'Couldn\'t save that. Try again.';
+
+  @override
+  String goalFigureDay(String value, String target, String unit) {
+    return '$value of $target $unit';
+  }
+
+  @override
+  String goalFigureWeek(String value, String target, String unit) {
+    return '$value of $target $unit this week';
+  }
+
+  @override
+  String goalFigureByDate(String value, String unit, String percent) {
+    return '$value $unit now · $percent of the way';
+  }
+
+  @override
+  String goalFigureOngoing(String value, String unit) {
+    return '$value $unit, last 7 days';
+  }
+
+  @override
+  String get goalFigureNoData => 'Nothing to go on yet';
+
+  @override
+  String get goalFigureNotMeasured => 'The app can\'t measure this yet';
+
+  @override
+  String goalHabitTicked(int count) {
+    return 'Ticked · $count-day streak';
+  }
+
+  @override
+  String get goalHabitNotYet => 'Not ticked yet';
+
+  @override
+  String get goalHabitMissed => 'Not ticked';
+
+  @override
+  String goalHabitWeek(int count, String target) {
+    return '$count of $target days this week';
+  }
+
+  @override
+  String get goalStarted => 'Started';
+
+  @override
+  String get goalPaceToday => 'Pace line today';
+
+  @override
+  String goalAhead(String amount) {
+    return '$amount ahead';
+  }
+
+  @override
+  String goalBehindBy(String amount) {
+    return '$amount behind';
+  }
+
+  @override
+  String get goalNeeded => 'Needed from here';
+
+  @override
+  String goalPerWeek(String amount) {
+    return '$amount a week';
+  }
+
+  @override
+  String goalDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get goalPeriod => 'Period';
+
+  @override
+  String get goalPace => 'Pace so far';
+
+  @override
+  String goalLastPeriods(int count) {
+    return 'Last $count';
+  }
+
+  @override
+  String get goalSeeTrends => 'See in Trends';
+
+  @override
+  String goalHistoryA11y(int done, int count) {
+    return '$done of $count on track';
+  }
+
+  @override
+  String get editToday => 'Edit Today';
+
+  @override
+  String get editTodayHint =>
+      'Drag to reorder. Your goals\' order is their priority.';
+
+  @override
+  String get editTodayGoals => 'Your goals';
+
+  @override
+  String get editTodayCards => 'Standard cards';
+
+  @override
+  String editTodayShow(String name) {
+    return 'Show $name on Today';
+  }
+
+  @override
+  String get editTodayHiddenGoal => 'Hidden from Today, still tracked';
+
+  @override
+  String get editTodaySaveFailed => 'Couldn\'t save the layout. Try again.';
+
+  @override
+  String get todayCardEnergy => 'Energy ring';
+
+  @override
+  String get todayCardBudget => 'Calories left';
+
+  @override
+  String get todayCardMacros => 'Protein';
+
+  @override
+  String get todayCardMetrics => 'Weight, waist and steps';
+
+  @override
+  String get todayCardTimeline => 'Timeline';
+
+  @override
+  String editTodayCovers(String name) {
+    return 'Shows your goal: $name';
+  }
 }

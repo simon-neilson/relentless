@@ -63,6 +63,10 @@ abstract final class AppRoutes {
   static String trainExerciseHistory(String exercise) =>
       '$trainReports?exercise=${Uri.encodeQueryComponent(exercise)}';
 
+  /// Edit Today: goals' order and which show, and the standard cards
+  /// (FR-GOAL-06).
+  static const editToday = '$today/edit';
+
   /// One metric's chart, under Trends (FR-TRD-02).
   static String trendsMetric(String metric) => '$trends/metric/$metric';
 

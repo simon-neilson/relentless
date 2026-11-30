@@ -18,6 +18,7 @@ import 'exports.dart'
         DraftsClient,
         EntriesClient,
         EstimatesClient,
+        GoalsClient,
         HistoryClient,
         ImportsClient,
         InterviewClient,
@@ -74,6 +75,7 @@ final class RelentlessApi {
   late final clients.EstimatesClient estimates = clients.EstimatesClient(
     _client,
   );
+  late final clients.GoalsClient goals = clients.GoalsClient(_client);
   late final clients.HistoryClient history = clients.HistoryClient(_client);
   late final clients.ImportsClient imports = clients.ImportsClient(_client);
   late final clients.InterviewClient interview = clients.InterviewClient(
