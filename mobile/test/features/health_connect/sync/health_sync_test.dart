@@ -319,4 +319,72 @@ void main() {
     expect(run.outcome, SyncOutcome.unavailable);
     expect(backend.sent, isEmpty);
   });
+
+  group('progress and time limits', () {
+    HealthSync quick(List<SyncProgress> seen) => HealthSync(
+      source: source,
+      backend: backend,
+      clock: () => now,
+      stepTimeout: const Duration(milliseconds: 50),
+      onProgress: seen.add,
+    );
+
+    test('reports each step, and daily totals a month at a time', () async {
+      final seen = <SyncProgress>[];
+      final run = await quick(seen).run();
+
+      expect(run.outcome, SyncOutcome.done);
+      expect(seen.first.step, SyncStep.starting);
+      expect(seen.map((p) => p.step).toSet(), {
+        SyncStep.starting,
+        SyncStep.reading,
+        SyncStep.heartRate,
+        SyncStep.dailyTotals,
+        SyncStep.sending,
+      });
+      final steps = [
+        for (final p in seen)
+          if (p.step == SyncStep.dailyTotals && p.type == SyncType.steps) p,
+      ];
+      // A year of history, 31 days at a time.
+      expect(steps.length, 12);
+      expect(seen.last.step, SyncStep.sending);
+    });
+
+    test(
+      'a type whose read is stuck times out, and the rest still sync',
+      () async {
+        source.hanging.add(SyncType.weight);
+
+        final run = await quick([]).run();
+
+        expect(run.outcome, SyncOutcome.done);
+        expect(run.failedTypes, contains('weight'));
+        final report = backend.sent.last.types!.firstWhere(
+          (r) => r.recordType == 'weight',
+        );
+        expect(report.error, 'timed_out');
+      },
+    );
+
+    test('stuck daily totals stop the run and say where', () async {
+      source.hanging.add(SyncType.steps);
+
+      final run = await quick([]).run();
+
+      expect(run.outcome, SyncOutcome.failed);
+      expect(run.failedAt, SyncStep.dailyTotals);
+      expect(run.reason, 'timed_out');
+    });
+
+    test('a stuck upload stops the run and says where', () async {
+      backend.hangs = true;
+
+      final run = await quick([]).run();
+
+      expect(run.outcome, SyncOutcome.failed);
+      expect(run.failedAt, SyncStep.sending);
+      expect(run.reason, 'timed_out');
+    });
+  });
 }

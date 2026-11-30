@@ -19,7 +19,8 @@ class MetricTile extends StatelessWidget {
   final String? unit;
   final String? note;
 
-  /// Opens Show the working.
+  /// Opens Show the working, or does what the tile offers, such as
+  /// refreshing steps.
   final VoidCallback? onTap;
 
   @override

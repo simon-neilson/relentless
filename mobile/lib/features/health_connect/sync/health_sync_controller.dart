@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/api_providers.dart';
@@ -26,22 +28,29 @@ class HealthSyncState {
   const HealthSyncState({
     required this.connected,
     this.running = false,
+    this.progress,
     this.lastRun,
   });
 
   final bool connected;
   final bool running;
 
+  /// How far the running sync has got, if one is running.
+  final SyncProgress? progress;
+
   /// The latest sync from this screen or on opening the app.
   final SyncRun? lastRun;
 
+  /// A copy. [progress] is the running sync's, so it's cleared unless given.
   HealthSyncState copyWith({
     bool? connected,
     bool? running,
+    SyncProgress? progress,
     SyncRun? lastRun,
   }) => HealthSyncState(
     connected: connected ?? this.connected,
     running: running ?? this.running,
+    progress: progress,
     lastRun: lastRun ?? this.lastRun,
   );
 }
@@ -56,6 +65,10 @@ final healthSyncProvider =
 class HealthSyncController extends Notifier<HealthSyncState> {
   /// Opening the app syncs at most this often.
   static const openSyncGap = Duration(minutes: 5);
+
+  /// The longest a whole sync may take before it's given up as timed out. Each
+  /// call has its own, shorter limit too ([HealthSync.stepTimeout]).
+  static const runTimeout = Duration(minutes: 10);
 
   @override
   HealthSyncState build() => HealthSyncState(
@@ -88,19 +101,29 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   /// Syncs now, unless a sync is already running.
   Future<SyncRun?> syncNow() async {
     if (state.running || !state.connected) return null;
-    state = state.copyWith(running: true);
+    state = state.copyWith(
+      running: true,
+      progress: const SyncProgress(SyncStep.starting),
+    );
+    SyncStep? step = SyncStep.starting;
     try {
       final run = await HealthSync(
         source: _source,
         backend: _backend,
         clock: ref.read(clockProvider),
-      ).run();
+        onProgress: (progress) {
+          step = progress.step;
+          if (state.running) state = state.copyWith(progress: progress);
+        },
+      ).run().timeout(runTimeout);
       state = state.copyWith(running: false, lastRun: run);
       return run;
-    } catch (_) {
+    } catch (error) {
       final run = SyncRun(
         at: ref.read(clockProvider)(),
         outcome: SyncOutcome.failed,
+        failedAt: step,
+        reason: error is TimeoutException ? 'timed_out' : 'failed',
       );
       state = state.copyWith(running: false, lastRun: run);
       return run;

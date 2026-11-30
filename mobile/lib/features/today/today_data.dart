@@ -71,4 +71,22 @@ final dayEntriesProvider = FutureProvider.autoDispose.family<DayView, String>((
   return ref.watch(apiProvider).entries.getDaysByDate(date: date);
 }, retry: (_, _) => null);
 
+/// The share of [day]'s Estimated BMR burnt by [now] (FR-TRD-01): the part of
+/// the day's 24 hours, from midnight, gone so far. So half by midday, 0 before
+/// the day starts and 1 once it's over. A day's length comes from the
+/// calendar, so a daylight-saving change is counted right.
+double bmrShareAt(DateTime day, DateTime now) {
+  final start = DateTime(day.year, day.month, day.day);
+  final end = DateTime(day.year, day.month, day.day + 1);
+  if (!now.isAfter(start)) return 0;
+  if (!now.isBefore(end)) return 1;
+  return now.difference(start).inSeconds / end.difference(start).inSeconds;
+}
+
+/// Ticks once a minute while Today shows, so figures that build up through
+/// the day stay current.
+final minuteTickProvider = StreamProvider.autoDispose<int>(
+  (ref) => Stream.periodic(const Duration(minutes: 1), (i) => i),
+);
+
 String apiDate(DateTime day) => ApiDate.of(day);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
@@ -33,6 +35,9 @@ class FakeHealthSyncSource implements HealthSyncSource {
   /// What [changes] answers for a token.
   final changesFor = <String, HcChanges>{};
   final failing = <SyncType>{};
+
+  /// Types whose reads never answer, like a stuck Health Connect call.
+  final hanging = <SyncType>{};
 
   /// Every read, as "type from to".
   final reads = <String>[];
@@ -81,6 +86,7 @@ class FakeHealthSyncSource implements HealthSyncSource {
 
   @override
   Future<HcRecords> read(SyncType type, DateTime from, DateTime to) async {
+    if (hanging.contains(type)) return Completer<HcRecords>().future;
     if (failing.contains(type)) throw StateError('Rate limit exceeded');
     reads.add('${type.name} $from $to');
     bool inRange(DateTime at) => !at.isBefore(from) && at.isBefore(to);
@@ -119,6 +125,7 @@ class FakeHealthSyncSource implements HealthSyncSource {
     DateTime from,
     DateTime to,
   ) async => [
+    if (hanging.contains(type)) ...await Completer<List<HcTotal>>().future,
     for (final t in hourly[type] ?? const <HcTotal>[])
       if (!t.start.isBefore(from) && t.start.isBefore(to)) t,
   ];
@@ -148,6 +155,9 @@ class FakeSyncBackend implements SyncBackend {
   bool statusFails = false;
   final sent = <SyncBatchRequest>[];
   Object? failWith;
+
+  /// Sending never answers, like a request stuck on a bad connection.
+  bool hangs = false;
 
   /// The registry's default types, all on except those the spec has off, with
   /// no changes tokens yet.
@@ -186,6 +196,7 @@ class FakeSyncBackend implements SyncBackend {
   @override
   Future<SyncBatchResponse> send(SyncBatchRequest batch) async {
     if (failWith != null) throw failWith!;
+    if (hangs) return Completer<SyncBatchResponse>().future;
     sent.add(batch);
     return SyncBatchResponse(
       created:
