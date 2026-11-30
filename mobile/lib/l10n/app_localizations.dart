@@ -11746,6 +11746,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit your goals'**
   String get goalsEdit;
+
+  /// No description provided for @trainQuickWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick workout'**
+  String get trainQuickWorkout;
+
+  /// No description provided for @trainQuickWorkoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan needed. Start now and add exercises as you go.'**
+  String get trainQuickWorkoutBody;
+
+  /// No description provided for @trainQuickWorkoutStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a workout'**
+  String get trainQuickWorkoutStart;
+
+  /// No description provided for @trainQuickWorkoutName.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get trainQuickWorkoutName;
+
+  /// No description provided for @trainWatchCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts your watch records, such as runs, walks and classes, count on their own once your phone syncs. Start one here when you want to log sets.'**
+  String get trainWatchCounts;
+
+  /// No description provided for @trainAddToSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an exercise'**
+  String get trainAddToSession;
+
+  /// No description provided for @trainAddToSessionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get trainAddToSessionShort;
+
+  /// No description provided for @trainFirstExerciseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you doing first?'**
+  String get trainFirstExerciseTitle;
+
+  /// No description provided for @trainFirstExerciseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an exercise from your library. Add more as you go. Each one only goes in this workout.'**
+  String get trainFirstExerciseBody;
 }
 
 class _AppLocalizationsDelegate
