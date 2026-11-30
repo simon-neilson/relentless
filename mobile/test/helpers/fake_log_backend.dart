@@ -350,6 +350,9 @@ class FakeLogBackend {
   Json food(
     String description, {
     num? kcal,
+    num? protein,
+    num? carbs,
+    num? fat,
     String provenance = 'ESTIMATED',
     String? time,
     String on = '2026-11-29',
@@ -361,7 +364,13 @@ class FakeLogBackend {
     'source': 'CHAT',
     'provenance': provenance,
     'confidence': 0.7,
-    'food': {'mealSlot': 'SNACK', 'kcal': kcal},
+    'food': {
+      'mealSlot': 'SNACK',
+      'kcal': kcal,
+      'proteinG': ?protein,
+      'carbsG': ?carbs,
+      'fatG': ?fat,
+    },
     'activity': null,
     'measurement': null,
   });
@@ -432,7 +441,7 @@ class FakeLogBackend {
     };
     backend.handlers['DELETE $path'] = (_) {
       entry['deleted'] = true;
-      return _changed([entry]);
+      return _changed([entry], deleting: true);
     };
     backend.handlers['POST $path/restore'] = (_) {
       entry['deleted'] = false;
@@ -441,16 +450,23 @@ class FakeLogBackend {
   }
 
   /// An EntryChangeResult for [touched], as a new changeset.
-  ResponseBody _changed(List<Json> touched, {int status = 200}) =>
-      FakeBackend.json(status, {
-        'changesetId': _changeset([
-          for (final entry in touched) entry['id']! as String,
-        ]),
-        'entries': touched,
-        'undoSeconds': 10,
-      });
+  ResponseBody _changed(
+    List<Json> touched, {
+    int status = 200,
+    bool deleting = false,
+  }) => FakeBackend.json(status, {
+    'changesetId': _changeset([
+      for (final entry in touched) entry['id']! as String,
+    ], deleting: deleting),
+    'entries': touched,
+    'undoSeconds': 10,
+  });
 
-  String _changeset(List<String> entryIds, {String? description}) {
+  String _changeset(
+    List<String> entryIds, {
+    String? description,
+    bool deleting = false,
+  }) {
     final id = _id('c5000000');
     changesets[id] = entryIds;
     changesetDescriptions[id] =
@@ -471,8 +487,9 @@ class FakeLogBackend {
         );
       }
       undone.add(id);
+      // Undoing a log deletes its entries; undoing a delete brings them back.
       for (final entryId in entryIds) {
-        entries[entryId]?['deleted'] = true;
+        entries[entryId]?['deleted'] = !deleting;
       }
       return FakeBackend.json(200, {
         'changeset': null,

@@ -56,12 +56,14 @@ void main() {
         'screen': 'today',
         'date': '2026-11-29',
       });
-      expect(find.text('Logged a flat white.'), findsOneWidget);
+      // The message, processed, with the reply folded inside it.
       expect(find.text('120 kcal'), findsOneWidget);
-      // Undo on the card, and on the sheet's own toast.
-      expect(find.bySemanticsLabel('Undo'), findsWidgets);
+      expect(find.text('Logged a flat white.'), findsNothing);
+      // Undo on the sheet's own toast, and inside the message.
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
 
+      await tester.openProcessed('flat white');
+      expect(find.text('Logged a flat white.'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Undo').first);
       await tester.settle();
       expect(log.undone, hasLength(1));

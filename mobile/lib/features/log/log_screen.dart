@@ -360,7 +360,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         ],
       );
     }
-    final items = chat.items;
+    final items = foldProcessed(chat.items);
     if (items.isEmpty) return const _Welcome();
     final children = [
       for (final item in items)

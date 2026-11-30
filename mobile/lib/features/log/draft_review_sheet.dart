@@ -6,6 +6,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import 'day_data.dart';
 import 'draft_screen.dart';
 
 /// A draft as it stands now, so its card in the chat says whether it's been
@@ -14,6 +15,26 @@ final draftProvider = FutureProvider.autoDispose.family<DraftView, String>(
   (ref, draftId) => ref.watch(apiProvider).drafts.getDraftsById(id: draftId),
   retry: (_, _) => null,
 );
+
+/// What a saved draft put in the log, as it is now, deleted entries
+/// included, so the message it came from can show its macros and edit or
+/// delete them. Empty until the draft is saved.
+final draftEntriesProvider = FutureProvider.autoDispose
+    .family<List<Entry>, String>((ref, draftId) async {
+      ref.watch(entriesChangedProvider);
+      final draft = await ref.watch(draftProvider(draftId).future);
+      if (draft.status != DraftViewStatus.committed) return const [];
+      final entries = ref.watch(apiProvider).entries;
+      final found = await Future.wait([
+        for (final day in draft.days ?? const <DraftDay>[])
+          for (final item in day.items ?? const <DraftItemView>[])
+            if (item.committedEntryId case final id?)
+              entries
+                  .getEntriesById(id: id)
+                  .then<Entry?>((entry) => entry, onError: (_) => null),
+      ]);
+      return found.nonNulls.toList();
+    }, retry: (_, _) => null);
 
 /// Opens a draft's review over the chat (FR-BACK-03), so a back-fill's days
 /// are confirmed or adjusted, then saved, without leaving the Log tab. It has
