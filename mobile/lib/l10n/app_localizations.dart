@@ -6598,6 +6598,30 @@ abstract class AppLocalizations {
   /// **'Steps'**
   String get steps;
 
+  /// Under Est. BMR on Today while the day is open: the BMR burnt so far is shown, and this is the whole day's.
+  ///
+  /// In en, this message translates to:
+  /// **'so far, of {kcal} today'**
+  String bmrOfDay(String kcal);
+
+  /// Under the step count on Today while Health Connect is read again.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing…'**
+  String get stepsRefreshing;
+
+  /// No description provided for @stepsRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh steps from Health Connect. Try again in a moment.'**
+  String get stepsRefreshFailed;
+
+  /// No description provided for @stepsConnectHealthConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Health Connect in Settings to bring in your steps.'**
+  String get stepsConnectHealthConnect;
+
   /// Under a measurement, its trend.
   ///
   /// In en, this message translates to:
@@ -7282,6 +7306,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Health Connect isn\'t available on this phone.'**
   String get syncRunUnavailable;
+
+  /// No description provided for @syncStepStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking what to read…'**
+  String get syncStepStarting;
+
+  /// No description provided for @syncStepReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {type} ({done} of {total})'**
+  String syncStepReading(String type, int done, int total);
+
+  /// No description provided for @syncStepHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading heart rate, day {done} of {total}'**
+  String syncStepHeartRate(int done, int total);
+
+  /// No description provided for @syncStepDailyTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding up {type} ({done} of {total})'**
+  String syncStepDailyTotals(String type, int done, int total);
+
+  /// No description provided for @syncStepSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to Relentless ({done} of {total})'**
+  String syncStepSending(int done, int total);
+
+  /// No description provided for @syncFailedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync stopped while {step}: {reason}. Tap Sync now to try again.'**
+  String syncFailedAt(String step, String reason);
+
+  /// No description provided for @syncAtStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'checking what to read'**
+  String get syncAtStarting;
+
+  /// No description provided for @syncAtReading.
+  ///
+  /// In en, this message translates to:
+  /// **'reading from Health Connect'**
+  String get syncAtReading;
+
+  /// No description provided for @syncAtHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'reading heart rate'**
+  String get syncAtHeartRate;
+
+  /// No description provided for @syncAtDailyTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'adding up daily totals'**
+  String get syncAtDailyTotals;
+
+  /// No description provided for @syncAtSending.
+  ///
+  /// In en, this message translates to:
+  /// **'sending to Relentless'**
+  String get syncAtSending;
+
+  /// No description provided for @syncWhyTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'it took too long'**
+  String get syncWhyTimedOut;
+
+  /// No description provided for @syncWhyOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'no connection'**
+  String get syncWhyOffline;
+
+  /// No description provided for @syncWhyServer.
+  ///
+  /// In en, this message translates to:
+  /// **'the server turned it down'**
+  String get syncWhyServer;
+
+  /// No description provided for @syncWhyRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect asked it to slow down'**
+  String get syncWhyRateLimited;
+
+  /// No description provided for @syncWhyNotPermitted.
+  ///
+  /// In en, this message translates to:
+  /// **'a permission is missing'**
+  String get syncWhyNotPermitted;
+
+  /// No description provided for @syncWhyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'something went wrong'**
+  String get syncWhyFailed;
+
+  /// No description provided for @syncCouldNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read: {types}'**
+  String syncCouldNotRead(String types);
 
   /// No description provided for @syncStale.
   ///

@@ -3858,6 +3858,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steps => 'Steps';
 
   @override
+  String bmrOfDay(String kcal) {
+    return 'so far, of $kcal today';
+  }
+
+  @override
+  String get stepsRefreshing => 'Refreshing…';
+
+  @override
+  String get stepsRefreshFailed =>
+      'Couldn\'t refresh steps from Health Connect. Try again in a moment.';
+
+  @override
+  String get stepsConnectHealthConnect =>
+      'Connect Health Connect in Settings to bring in your steps.';
+
+  @override
   String trendNote(String value) {
     return 'trend $value';
   }
@@ -4249,6 +4265,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncRunUnavailable =>
       'Health Connect isn\'t available on this phone.';
+
+  @override
+  String get syncStepStarting => 'Checking what to read…';
+
+  @override
+  String syncStepReading(String type, int done, int total) {
+    return 'Reading $type ($done of $total)';
+  }
+
+  @override
+  String syncStepHeartRate(int done, int total) {
+    return 'Reading heart rate, day $done of $total';
+  }
+
+  @override
+  String syncStepDailyTotals(String type, int done, int total) {
+    return 'Adding up $type ($done of $total)';
+  }
+
+  @override
+  String syncStepSending(int done, int total) {
+    return 'Sending to Relentless ($done of $total)';
+  }
+
+  @override
+  String syncFailedAt(String step, String reason) {
+    return 'The last sync stopped while $step: $reason. Tap Sync now to try again.';
+  }
+
+  @override
+  String get syncAtStarting => 'checking what to read';
+
+  @override
+  String get syncAtReading => 'reading from Health Connect';
+
+  @override
+  String get syncAtHeartRate => 'reading heart rate';
+
+  @override
+  String get syncAtDailyTotals => 'adding up daily totals';
+
+  @override
+  String get syncAtSending => 'sending to Relentless';
+
+  @override
+  String get syncWhyTimedOut => 'it took too long';
+
+  @override
+  String get syncWhyOffline => 'no connection';
+
+  @override
+  String get syncWhyServer => 'the server turned it down';
+
+  @override
+  String get syncWhyRateLimited => 'Health Connect asked it to slow down';
+
+  @override
+  String get syncWhyNotPermitted => 'a permission is missing';
+
+  @override
+  String get syncWhyFailed => 'something went wrong';
+
+  @override
+  String syncCouldNotRead(String types) {
+    return 'Couldn\'t read: $types';
+  }
 
   @override
   String syncStale(String types) {

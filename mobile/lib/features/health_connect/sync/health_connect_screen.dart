@@ -178,7 +178,7 @@ class HealthConnectScreen extends ConsumerWidget {
                           ),
                     style: TokenText.body,
                   ),
-                  if (lastRun != null) ...[
+                  if (lastRun != null && !sync.running) ...[
                     const SizedBox(height: TokenSpace.s4),
                     Text(
                       switch (lastRun.outcome) {
@@ -186,7 +186,7 @@ class HealthConnectScreen extends ConsumerWidget {
                           lastRun.created,
                           lastRun.updated,
                         ),
-                        SyncOutcome.failed => l10n.syncRunFailed,
+                        SyncOutcome.failed => syncFailure(l10n, lastRun),
                         SyncOutcome.unavailable => l10n.syncRunUnavailable,
                       },
                       style: TokenText.caption.copyWith(
@@ -195,6 +195,20 @@ class HealthConnectScreen extends ConsumerWidget {
                             : TokenColors.statusWarning,
                       ),
                     ),
+                    if (lastRun.failedTypes.isNotEmpty) ...[
+                      const SizedBox(height: TokenSpace.s4),
+                      Text(
+                        l10n.syncCouldNotRead(
+                          [
+                            for (final key in lastRun.failedTypes)
+                              SyncType.forKey(key)?.label(l10n) ?? key,
+                          ].join(', '),
+                        ),
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.statusWarning,
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -208,6 +222,10 @@ class HealthConnectScreen extends ConsumerWidget {
         busy: sync.running,
         onPressed: () => ref.read(healthSyncProvider.notifier).syncNow(),
       ),
+      if (sync.running) ...[
+        const SizedBox(height: TokenSpace.s12),
+        SyncProgressLine(progress: sync.progress),
+      ],
       if (stale.isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s16),
         GlassCard(
@@ -464,4 +482,75 @@ String _when(DateTime at, DateTime now) {
   return sameDay
       ? DateFormat('HH:mm').format(at)
       : DateFormat('d MMM, HH:mm').format(at);
+}
+
+/// What a failed sync was doing and why it stopped, in words.
+String syncFailure(AppLocalizations l10n, SyncRun run) {
+  final step = run.failedAt;
+  if (step == null) return l10n.syncRunFailed;
+  return l10n.syncFailedAt(
+    switch (step) {
+      SyncStep.starting => l10n.syncAtStarting,
+      SyncStep.reading => l10n.syncAtReading,
+      SyncStep.heartRate => l10n.syncAtHeartRate,
+      SyncStep.dailyTotals => l10n.syncAtDailyTotals,
+      SyncStep.sending => l10n.syncAtSending,
+    },
+    switch (run.reason) {
+      'timed_out' => l10n.syncWhyTimedOut,
+      'offline' => l10n.syncWhyOffline,
+      'server' => l10n.syncWhyServer,
+      'rate_limited' => l10n.syncWhyRateLimited,
+      'not_permitted' => l10n.syncWhyNotPermitted,
+      _ => l10n.syncWhyFailed,
+    },
+  );
+}
+
+/// The running sync's step, in words, over a bar that fills as the step's
+/// parts are done (or moves on its own when the step has no count).
+class SyncProgressLine extends StatelessWidget {
+  const SyncProgressLine({super.key, required this.progress});
+
+  final SyncProgress? progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = progress ?? const SyncProgress(SyncStep.starting);
+    final type = p.type?.label(l10n) ?? '';
+    final text = switch (p.step) {
+      SyncStep.starting => l10n.syncStepStarting,
+      SyncStep.reading => l10n.syncStepReading(type, p.done + 1, p.total),
+      SyncStep.heartRate => l10n.syncStepHeartRate(p.done + 1, p.total),
+      SyncStep.dailyTotals => l10n.syncStepDailyTotals(
+        type,
+        p.done + 1,
+        p.total,
+      ),
+      SyncStep.sending => l10n.syncStepSending(p.done + 1, p.total),
+    };
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(TokenRadius.chip),
+            child: LinearProgressIndicator(
+              value: p.fraction,
+              minHeight: 4,
+              backgroundColor: TokenColors.surfacePill,
+              color: TokenColors.accentBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
