@@ -739,6 +739,7 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
 - **FR-HIST-02** (Must) Undo.
   - Every save shows a toast with **Undo**.
   - Any changeset can be undone later from the day's history, including a whole import or back-fill batch.
+  - The day's history is one tap away: **History and undo** on Today (above the timeline and at the foot of the screen) and in the Log tab's header, for the day shown. The Log date chip offers three choices that each say what they do: **Look at** the day, **History and undo** for it, and **Log to a different day**.
   - Deleted entries can be restored.
 - **FR-HIST-03** (Must) Revert to an earlier state.
   - A day, a date range or an import can be put back exactly as it was at a chosen time.
