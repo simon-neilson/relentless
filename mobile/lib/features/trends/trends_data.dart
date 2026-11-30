@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../log/day_data.dart';
 import '../stats/stats_format.dart';
 
 /// The chart periods (FR-TRD-02): 7, 30, 90 and 365 days, all time, or custom.
@@ -50,35 +51,40 @@ final trendRangeProvider = NotifierProvider<TrendRangeNotifier, TrendRange>(
   TrendRangeNotifier.new,
 );
 
-/// The body and energy chart for a window (FR-TRD-05).
+/// The body and energy chart for a window (FR-TRD-05). Reloads when an
+/// entry is saved, edited, deleted or undone anywhere in the app.
 final bodyEnergyProvider = FutureProvider.autoDispose
-    .family<ChartResponse, String>(
-      (ref, window) =>
-          ref.watch(apiProvider).stats.getTrendsBodyEnergy(window: window),
-      retry: (_, _) => null,
-    );
+    .family<ChartResponse, String>((ref, window) {
+      ref.watch(entriesChangedProvider);
+      return ref.watch(apiProvider).stats.getTrendsBodyEnergy(window: window);
+    }, retry: (_, _) => null);
 
-/// A metric's trend for a window (FR-TRD-02).
+/// A metric's trend for a window (FR-TRD-02). Reloads with every change to
+/// entries.
 final metricTrendProvider = FutureProvider.autoDispose
-    .family<TrendResponse, ({String metric, String window})>(
-      (ref, query) => ref
+    .family<TrendResponse, ({String metric, String window})>((ref, query) {
+      ref.watch(entriesChangedProvider);
+      return ref
           .watch(apiProvider)
           .stats
-          .getTrends(metric: query.metric, window: query.window),
-      retry: (_, _) => null,
-    );
+          .getTrends(metric: query.metric, window: query.window);
+    }, retry: (_, _) => null);
 
-/// One figure for a metric, such as workouts per week.
+/// One figure for a metric, such as workouts per week. Reloads with every
+/// change to entries.
 final metricStatProvider = FutureProvider.autoDispose
     .family<StatResponse, ({String metric, String window, String aggregation})>(
-      (ref, query) => ref
-          .watch(apiProvider)
-          .stats
-          .getStats(
-            metric: query.metric,
-            window: query.window,
-            aggregation: query.aggregation,
-          ),
+      (ref, query) {
+        ref.watch(entriesChangedProvider);
+        return ref
+            .watch(apiProvider)
+            .stats
+            .getStats(
+              metric: query.metric,
+              window: query.window,
+              aggregation: query.aggregation,
+            );
+      },
       retry: (_, _) => null,
     );
 
