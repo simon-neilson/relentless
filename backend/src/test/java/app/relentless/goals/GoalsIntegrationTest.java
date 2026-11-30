@@ -26,7 +26,8 @@ class GoalsIntegrationTest extends IntegrationTest {
         write(api, user, "goals_phases", "Stretch every day. Train 4 times a week. Eat 150 g protein.");
         UUID goals = sectionId(api, user, "goals_phases");
         String stretch = create(user, goals, "Stretch every day", "habit.stretch", "AT_LEAST", 1, "days", "DAILY");
-        String train = create(user, goals, "Train 4 times a week", "training_sessions", "AT_LEAST", 4, "sessions", "WEEKLY");
+        String train =
+                create(user, goals, "Train 4 times a week", "training_sessions", "AT_LEAST", 4, "sessions", "WEEKLY");
         String protein = create(user, goals, "Protein", "protein_g", "AT_LEAST", 150, "g", "DAILY");
         String today = today(user);
 
@@ -61,9 +62,11 @@ class GoalsIntegrationTest extends IntegrationTest {
         MvcTestResult placed = api.put(
                 "/api/v1/goals/order",
                 user.accessToken(),
-                Map.of("goals", List.of(
-                        Map.of("id", protein, "showOnToday", true),
-                        Map.of("id", stretch, "showOnToday", false))));
+                Map.of(
+                        "goals",
+                        List.of(
+                                Map.of("id", protein, "showOnToday", true),
+                                Map.of("id", stretch, "showOnToday", false))));
         assertThat(placed).hasStatus(HttpStatus.NO_CONTENT);
         list = progress(user, today);
         assertThat(list.findValuesAsString("name"))
@@ -76,7 +79,14 @@ class GoalsIntegrationTest extends IntegrationTest {
         TestUser owner = consentedUser(api);
         write(api, owner, "goals_phases", "Stretch every day.");
         String stretch = create(
-                owner, sectionId(api, owner, "goals_phases"), "Stretch", "habit.stretch", "AT_LEAST", 1, "days", "DAILY");
+                owner,
+                sectionId(api, owner, "goals_phases"),
+                "Stretch",
+                "habit.stretch",
+                "AT_LEAST",
+                1,
+                "days",
+                "DAILY");
         TestUser other = consentedUser(api);
         assertThat(api.put("/api/v1/goals/" + stretch + "/ticks/" + today(other), other.accessToken(), Map.of()))
                 .hasStatus(HttpStatus.NOT_FOUND);
@@ -85,16 +95,17 @@ class GoalsIntegrationTest extends IntegrationTest {
     @Test
     void todaysLayoutStartsWithTheDefaultsAndIsSaved() {
         TestUser user = consentedUser(api);
-        JsonNode layout = api.body(api.get("/api/v1/today/layout", user.accessToken())).get("cards");
+        JsonNode layout =
+                api.body(api.get("/api/v1/today/layout", user.accessToken())).get("cards");
         assertThat(layout.findValuesAsString("key"))
                 .containsExactly("energy", "budget", "macros", "metrics", "timeline");
 
         MvcTestResult saved = api.put(
                 "/api/v1/today/layout",
                 user.accessToken(),
-                Map.of("cards", List.of(
-                        Map.of("key", "timeline", "shown", true),
-                        Map.of("key", "metrics", "shown", false))));
+                Map.of(
+                        "cards",
+                        List.of(Map.of("key", "timeline", "shown", true), Map.of("key", "metrics", "shown", false))));
         assertThat(saved).hasStatusOk();
         layout = api.body(api.get("/api/v1/today/layout", user.accessToken())).get("cards");
         assertThat(layout.findValuesAsString("key"))

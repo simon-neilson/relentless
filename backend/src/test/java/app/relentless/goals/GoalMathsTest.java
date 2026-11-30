@@ -32,7 +32,8 @@ class GoalMathsTest {
     void anAtLeastDailyGoalIsNotJudgedWhileTheDayIsOpen() {
         var values = new TreeMap<LocalDate, Double>();
         values.put(TODAY, 90.0);
-        Judgement j = GoalMaths.judge(spec(TargetComparator.AT_LEAST, 150, TargetCadence.DAILY, true), days(values), TODAY);
+        Judgement j =
+                GoalMaths.judge(spec(TargetComparator.AT_LEAST, 150, TargetCadence.DAILY, true), days(values), TODAY);
         assertThat(j.status()).isEqualTo(GoalStatus.TO_GO);
         assertThat(j.progress()).isEqualTo(0.6);
     }
@@ -66,7 +67,8 @@ class GoalMathsTest {
     void anAtMostDailyGoalOverTheLimitIsOff() {
         var values = new TreeMap<LocalDate, Double>();
         values.put(TODAY, 4.0);
-        Judgement j = GoalMaths.judge(spec(TargetComparator.AT_MOST, 2, TargetCadence.DAILY, true), days(values), TODAY);
+        Judgement j =
+                GoalMaths.judge(spec(TargetComparator.AT_MOST, 2, TargetCadence.DAILY, true), days(values), TODAY);
         assertThat(j.status()).isEqualTo(GoalStatus.OFF_TRACK);
     }
 
@@ -76,7 +78,8 @@ class GoalMathsTest {
         var values = new TreeMap<LocalDate, Double>();
         values.put(MONDAY, 1.0);
         values.put(MONDAY.plusDays(1), 1.0);
-        Judgement onPace = GoalMaths.judge(spec(TargetComparator.AT_LEAST, 4, TargetCadence.WEEKLY, true), days(values), TODAY);
+        Judgement onPace =
+                GoalMaths.judge(spec(TargetComparator.AT_LEAST, 4, TargetCadence.WEEKLY, true), days(values), TODAY);
         assertThat(onPace.status()).isEqualTo(GoalStatus.ON_TRACK);
         assertThat(onPace.value()).isEqualTo(2.0);
         assertThat(onPace.from()).isEqualTo(MONDAY);
@@ -90,10 +93,12 @@ class GoalMathsTest {
     void aWeeklyLimitAheadOfPaceIsBehindAndOverItIsOff() {
         var values = new TreeMap<LocalDate, Double>();
         values.put(MONDAY, 7.0);
-        Judgement j = GoalMaths.judge(spec(TargetComparator.AT_MOST, 8, TargetCadence.WEEKLY, true), days(values), TODAY);
+        Judgement j =
+                GoalMaths.judge(spec(TargetComparator.AT_MOST, 8, TargetCadence.WEEKLY, true), days(values), TODAY);
         assertThat(j.status()).isEqualTo(GoalStatus.BEHIND);
         values.put(TODAY, 3.0);
-        Judgement over = GoalMaths.judge(spec(TargetComparator.AT_MOST, 8, TargetCadence.WEEKLY, true), days(values), TODAY);
+        Judgement over =
+                GoalMaths.judge(spec(TargetComparator.AT_MOST, 8, TargetCadence.WEEKLY, true), days(values), TODAY);
         assertThat(over.status()).isEqualTo(GoalStatus.OFF_TRACK);
     }
 
@@ -149,8 +154,8 @@ class GoalMathsTest {
 
     @Test
     void historyLeavesOutPeriodsBeforeTheGoalStarted() {
-        Spec habit = new Spec(
-                TargetComparator.AT_LEAST, 1, null, TargetCadence.DAILY, true, TODAY.minusDays(2), null, true);
+        Spec habit =
+                new Spec(TargetComparator.AT_LEAST, 1, null, TargetCadence.DAILY, true, TODAY.minusDays(2), null, true);
         assertThat(GoalMaths.history(habit, days(new TreeMap<>()), TODAY)).hasSize(2);
     }
 }

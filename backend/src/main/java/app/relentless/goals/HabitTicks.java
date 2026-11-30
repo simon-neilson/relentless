@@ -22,33 +22,21 @@ class HabitTicks {
 
     /** The days ticked between the dates, both included, in order. */
     List<LocalDate> between(UUID userId, UUID targetId, LocalDate from, LocalDate to) {
-        return jdbc.queryForList(
-                        """
+        return jdbc.queryForList("""
                         select occurred_on from habit_tick
                         where user_id = ? and target_id = ? and occurred_on between ? and ?
                         order by occurred_on
-                        """,
-                        Date.class,
-                        userId,
-                        targetId,
-                        Date.valueOf(from),
-                        Date.valueOf(to))
-                .stream()
+                        """, Date.class, userId, targetId, Date.valueOf(from), Date.valueOf(to)).stream()
                 .map(Date::toLocalDate)
                 .toList();
     }
 
     /** Ticks the day. Ticking it again changes nothing. */
     void tick(UUID userId, UUID targetId, LocalDate date) {
-        jdbc.update(
-                """
+        jdbc.update("""
                 insert into habit_tick (id, user_id, target_id, occurred_on) values (?, ?, ?, ?)
                 on conflict (target_id, occurred_on) do nothing
-                """,
-                UUID.randomUUID(),
-                userId,
-                targetId,
-                Date.valueOf(date));
+                """, UUID.randomUUID(), userId, targetId, Date.valueOf(date));
     }
 
     /** Unticks the day. */

@@ -73,9 +73,7 @@ class GoalsController {
     }
 
     @GetMapping("/today/layout")
-    @Operation(
-            operationId = "getTodayLayout",
-            summary = "Which of Today's standard cards show, in order (FR-GOAL-06)")
+    @Operation(operationId = "getTodayLayout", summary = "Which of Today's standard cards show, in order (FR-GOAL-06)")
     GoalsApi.TodayLayout layout(CurrentUser user) {
         return layouts.get(user.id());
     }

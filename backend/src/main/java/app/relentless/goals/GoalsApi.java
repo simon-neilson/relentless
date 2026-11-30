@@ -98,7 +98,8 @@ public final class GoalsApi {
     public record GoalPlace(@NotNull UUID id, boolean showOnToday) {}
 
     /** The goals in their new order, first first. Goals left out go after them. */
-    public record PlaceGoalsRequest(@NotNull @Size(max = 100) List<@Valid @NotNull GoalPlace> goals) {}
+    public record PlaceGoalsRequest(
+            @NotNull @Size(max = 100) List<@Valid @NotNull GoalPlace> goals) {}
 
     /**
      * One of Today's standard cards (FR-GOAL-06).
@@ -106,7 +107,11 @@ public final class GoalsApi {
      * @param key {@code energy}, {@code budget}, {@code macros}, {@code metrics} or {@code timeline};
      *     cards added later get their own keys
      */
-    public record TodayCard(@NotBlank @Pattern(regexp = "^[a-z][a-zA-Z0-9]{0,30}$") String key, boolean shown) {}
+    public record TodayCard(
+            @NotBlank @Pattern(regexp = "^[a-z][a-zA-Z0-9]{0,30}$")
+            String key,
+
+            boolean shown) {}
 
     /** Today's standard cards in order, each shown or hidden. */
     public record TodayLayout(@NotNull @Size(max = 30) List<@Valid @NotNull TodayCard> cards) {}

@@ -42,8 +42,8 @@ public class TodayLayouts {
     }
 
     TodayLayout getBound(UUID userId) {
-        List<String> stored = jdbc.queryForList(
-                "select cards::text from today_layout where user_id = ?", String.class, userId);
+        List<String> stored =
+                jdbc.queryForList("select cards::text from today_layout where user_id = ?", String.class, userId);
         List<TodayCard> saved = stored.isEmpty()
                 ? List.of()
                 : json.readValue(stored.getFirst(), new TypeReference<List<TodayCard>>() {});
@@ -61,20 +61,18 @@ public class TodayLayouts {
                 cards.add(new TodayCard(card.key(), card.shown()));
             }
         }
-        jdbc.update(
-                """
+        jdbc.update("""
                 insert into today_layout (user_id, cards) values (?, ?::jsonb)
                 on conflict (user_id) do update set cards = excluded.cards, updated_at = now()
-                """,
-                userId,
-                json.writeValueAsString(cards));
+                """, userId, json.writeValueAsString(cards));
         return new TodayLayout(withDefaults(cards));
     }
 
     /** The saved cards, then any default card missing from them, shown. */
     static List<TodayCard> withDefaults(List<TodayCard> saved) {
         List<TodayCard> all = new ArrayList<>(saved);
-        Set<String> keys = new LinkedHashSet<>(saved.stream().map(TodayCard::key).toList());
+        Set<String> keys =
+                new LinkedHashSet<>(saved.stream().map(TodayCard::key).toList());
         for (String key : DEFAULT_ORDER) {
             if (!keys.contains(key)) {
                 all.add(new TodayCard(key, true));

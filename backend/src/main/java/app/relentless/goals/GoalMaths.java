@@ -99,7 +99,8 @@ final class GoalMaths {
                 case BY_DATE, ONGOING -> date.minusWeeks(i);
             };
             LocalDate periodStart = spec.cadence() == TargetCadence.WEEKLY ? at.minusDays(6) : at;
-            if (spec.startedOn() != null && periodStart.isBefore(spec.startedOn())
+            if (spec.startedOn() != null
+                    && periodStart.isBefore(spec.startedOn())
                     && spec.cadence() != TargetCadence.ONGOING) {
                 continue;
             }
@@ -130,8 +131,8 @@ final class GoalMaths {
     private static Judgement daily(Spec spec, Days days, LocalDate date) {
         Double value = days.values().get(date);
         boolean open = days.open(date);
-        if (value == null && (spec.counted() || (spec.additive()
-                && (open || spec.comparator() == TargetComparator.AT_MOST)))) {
+        if (value == null
+                && (spec.counted() || (spec.additive() && (open || spec.comparator() == TargetComparator.AT_MOST)))) {
             // Nothing yet on an open day is 0 so far, and nothing at all under a limit keeps it. A
             // closed day with nothing logged otherwise reads as no data, never as zero (§5.5).
             value = 0.0;
@@ -152,7 +153,10 @@ final class GoalMaths {
             if (week.isEmpty()) {
                 return none(from, to);
             }
-            double mean = week.values().stream().mapToDouble(Double::doubleValue).average().orElse(0);
+            double mean = week.values().stream()
+                    .mapToDouble(Double::doubleValue)
+                    .average()
+                    .orElse(0);
             Point point = point(spec, mean, open);
             return new Judgement(mean, point.status, point.severity, fill(spec, mean), from, to, null, null, null);
         }
@@ -236,8 +240,7 @@ final class GoalMaths {
             return new Judgement(now, GoalStatus.TOO_EARLY, 0, progress, startDay, due, expected, start, needed);
         }
         double severity = journey == 0 ? 1 : clamp(Math.abs(now - expected) / journey * 4);
-        return new Judgement(
-                now, offOrBehind(severity), severity, progress, startDay, due, expected, start, needed);
+        return new Judgement(now, offOrBehind(severity), severity, progress, startDay, due, expected, start, needed);
     }
 
     private static Judgement ongoing(Spec spec, Days days, LocalDate date) {
@@ -250,7 +253,8 @@ final class GoalMaths {
         if (complete.isEmpty()) {
             return none(from, date);
         }
-        double mean = complete.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+        double mean =
+                complete.stream().mapToDouble(Double::doubleValue).average().orElse(0);
         Point point = point(spec, mean, false);
         GoalStatus status = point.status == GoalStatus.DONE ? GoalStatus.ON_TRACK : point.status;
         return new Judgement(mean, status, point.severity, fill(spec, mean), from, date, null, null, null);
