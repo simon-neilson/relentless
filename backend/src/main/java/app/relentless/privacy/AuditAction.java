@@ -14,6 +14,8 @@ public enum AuditAction {
     CONSENT_GRANTED,
     CONSENT_WITHDRAWN,
     EXPORT_CREATED,
+    /** A profile data set was loaded into the account (temporary testing tool, app.relentless.dataset). */
+    DATASET_IMPORTED,
     ACCOUNT_DELETED,
     CONTEXT_SECTION_CREATED,
     CONTEXT_SECTION_UPDATED,

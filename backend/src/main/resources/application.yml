@@ -94,6 +94,12 @@ relentless:
   stats:
     workout-activity-types: [gym, workout, strength, weights, run, cycle, swim, hiit, class, sport, rowing]
 
+  # Temporary testing tool (feedback item O3): save your profile data set to a file and load it
+  # into another account, at /api/v1/me/dataset. Set false, or DATASET_TOOL_ENABLED=false, to turn
+  # it off; the endpoints are then not there at all. Removal steps: backend/README.md.
+  dataset:
+    enabled: ${DATASET_TOOL_ENABLED:true}
+
   profile-defaults:
     units: METRIC
     week-start: MONDAY
