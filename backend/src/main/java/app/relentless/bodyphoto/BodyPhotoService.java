@@ -28,8 +28,6 @@ import app.relentless.privacy.AuditService;
 import app.relentless.settings.SettingsService;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -112,14 +110,15 @@ public class BodyPhotoService {
     /** One photo at a time: the model and a full-size photo take real memory on a small server. */
     private final Semaphore processing = new Semaphore(1);
 
-    /** Processed photos waiting for Save. Never the original. */
-    private final Cache<UUID, Pending> pending =
-            Caffeine.newBuilder().expireAfterWrite(PREVIEW_KEPT).maximumSize(50).build();
-
-    private record Pending(UUID userId, byte[] png, BodyFigures figures) {}
+    /**
+     * Processed photos waiting for Save, encrypted. Never the original. In the database, not memory,
+     * so a save reaching another instance, or coming after a restart, still finds its photo.
+     */
+    private final BodyPhotoPendingRepository pending;
 
     BodyPhotoService(
             BodyPhotoRepository photos,
+            BodyPhotoPendingRepository pending,
             PoseModels models,
             BodyPhotoCheck check,
             FieldCipher cipher,
@@ -134,6 +133,7 @@ public class BodyPhotoService {
             Clock clock,
             PlatformTransactionManager transactionManager) {
         this.photos = photos;
+        this.pending = pending;
         this.models = models;
         this.check = check;
         this.cipher = cipher;
@@ -178,7 +178,7 @@ public class BodyPhotoService {
                 erased++;
             }
         }
-        pending.asMap().values().removeIf(p -> p.userId().equals(userId));
+        pending.deleteAllForUser(userId);
         audit.record(userId, AuditActor.USER, AuditAction.BODY_PHOTOS_ERASED, ENTITY, null);
         log.info("Body photo consent withdrawn; {} photos erased", erased);
         return consentView(userId);
@@ -217,7 +217,16 @@ public class BodyPhotoService {
             Arrays.fill(bytes, (byte) 0);
         }
         UUID token = UUID.randomUUID();
-        pending.put(token, new Pending(userId, result.png(), result.figures()));
+        bound(userId, () -> {
+            Instant now = now();
+            pending.deleteExpired(userId, now);
+            return pending.save(new BodyPhotoPending(
+                    token,
+                    userId,
+                    cipher.encryptBytes(userId, IMAGE_FIELD, result.png()),
+                    cipher.encrypt(userId, FIGURES_FIELD, json.writeValueAsString(result.figures())),
+                    now.plus(PREVIEW_KEPT)));
+        });
         record Previous(UUID id, BodyFigures figures) {}
         Optional<Previous> previous = bound(
                 userId,
@@ -357,15 +366,16 @@ public class BodyPhotoService {
                         done.get().getId(), view(userId, load(userId, ids.getFirst())), undoSeconds(userId));
             }
         }
-        Pending held = pending.getIfPresent(request.token());
-        if (held == null || !held.userId().equals(userId)) {
-            throw Problems.of(HttpStatus.GONE, "That photo is no longer held. Take it again.");
-        }
+        BodyPhotoPending held = pending.findByIdAndUserId(request.token(), userId)
+                .filter(p -> p.getExpiresAt().isAfter(now()))
+                .orElseThrow(() -> Problems.of(HttpStatus.GONE, "That photo is no longer held. Take it again."));
+        BodyFigures heldFigures =
+                json.readValue(cipher.decrypt(userId, FIGURES_FIELD, held.getFigures()), BodyFigures.class);
         ZoneId zone = zone(userId);
         LocalDate today = entries.currentDay(userId);
         LocalDate day = request.occurredOn() == null ? today : request.occurredOn();
         checkDate(day, today);
-        BodyPose pose = request.pose() == null ? held.figures().pose() : request.pose();
+        BodyPose pose = request.pose() == null ? heldFigures.pose() : request.pose();
         UUID id = UUID.randomUUID();
         BodyPhoto.State state =
                 new BodyPhoto.State(day, at(day, request.time(), zone), pose, blankToNull(request.note()), null, null);
@@ -373,10 +383,11 @@ public class BodyPhotoService {
                 id,
                 userId,
                 state,
-                cipher.encryptBytes(userId, IMAGE_FIELD, held.png()),
-                cipher.encrypt(userId, FIGURES_FIELD, json.writeValueAsString(held.figures()))));
+                // Already encrypted for this user under the same fields.
+                held.getImage(),
+                held.getFigures()));
         photos.flush();
-        pending.invalidate(request.token());
+        pending.delete(held);
         Changeset changeset =
                 changesets.open(userId, ChangeOrigin.PHOTO, "Body photo, " + label(pose), idempotencyKey, null);
         changesets.record(changeset, ENTITY, id, null, json.valueToTree(photo.state()));

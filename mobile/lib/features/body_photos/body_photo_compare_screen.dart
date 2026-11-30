@@ -89,11 +89,11 @@ class _BodyPhotoCompareScreenState
     final earlier = comparison.earlier!;
     final later = comparison.later!;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24,
+        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         if (_overlay) ...[
