@@ -10,6 +10,7 @@ import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/privacy/data_privacy_screen.dart';
 import 'package:relentless/features/privacy/profile_data_set.dart';
 import 'package:relentless/features/privacy/share_file.dart';
+import 'package:relentless/features/privacy/training_history_import.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 
 import '../../helpers/app_harness.dart';
@@ -271,6 +272,116 @@ void main() {
       expect(
         find.text("That file isn't a Relentless data set."),
         findsOneWidget,
+      );
+    });
+  });
+
+  group('training history (FR-TRN-26, testing tool)', () {
+    Map<String, Object?> result({required bool dryRun}) => {
+      'dryRun': dryRun,
+      'exercises': [
+        {'name': 'Leg Press', 'source': 'LIBRARY', 'matched': 'Leg Press'},
+        {'name': 'Iso row', 'source': 'EXISTING', 'matched': 'Iso row'},
+        {'name': 'Dragon Crunch', 'source': 'NEW', 'matched': null},
+      ],
+      'blocks': [
+        {
+          'name': '2026.1',
+          'outcome': 'ADDED',
+          'sessions': 3,
+          'first': '2026-03-02',
+          'last': '2026-03-09',
+        },
+      ],
+      'sessionsAdded': 3,
+      'setsAdded': 8,
+      'lengthened': 2,
+      'burnsPending': 5,
+    };
+
+    testWidgets('says what the file adds, then loads it and has the coach '
+        'estimate the burns', (tester) async {
+      final file = utf8.encode(jsonEncode({'exercises': [], 'blocks': []}));
+      final burns = [
+        {'estimated': 4, 'remaining': 1},
+        {'estimated': 1, 'remaining': 0},
+      ];
+      final backend = FakeBackend();
+      backend.handlers['POST /api/v1/training/history/import'] = (request) =>
+          FakeBackend.json(
+            200,
+            result(dryRun: request.options.queryParameters['dryRun'] == true),
+          );
+      await openDataPrivacy(
+        tester,
+        backend: backend,
+        overrides: [
+          testingToolsProvider.overrideWithValue(true),
+          chooseTrainingHistoryFileProvider.overrideWithValue(() async => file),
+        ],
+      );
+      final burnsOnOpen = backend.sentTo('POST /api/v1/workouts/burns').length;
+      // Only the burns of the sessions just loaded remain.
+      backend.handlers['POST /api/v1/workouts/burns'] = (_) => FakeBackend.json(
+        200,
+        burns.isEmpty ? {'estimated': 0, 'remaining': 0} : burns.removeAt(0),
+      );
+
+      await tester.tapText('Load training history');
+      expect(find.text('Load this training history?'), findsOneWidget);
+      expect(
+        find.textContaining('Blocks: 1, sessions: 3, sets: 8.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('1 you have, 1 from the starter library, 1 new'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining("given the file's session length: 2."),
+        findsOneWidget,
+      );
+      final checks = backend.sentTo('POST /api/v1/training/history/import');
+      expect(checks.single.options.queryParameters['dryRun'], true);
+
+      await tester.tap(button('Load'));
+      await tester.pumpAndSettle();
+
+      final sent = backend.sentTo('POST /api/v1/training/history/import');
+      expect(sent, hasLength(2));
+      expect(sent.last.options.queryParameters['dryRun'], false);
+      expect(
+        backend.sentTo('POST /api/v1/workouts/burns').length - burnsOnOpen,
+        2,
+      );
+      expect(
+        find.text('The coach estimated the burns of 5 sessions.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('writes nothing when cancelled', (tester) async {
+      final backend = FakeBackend()
+        ..handlers['POST /api/v1/training/history/import'] = (_) =>
+            FakeBackend.json(200, result(dryRun: true));
+      await openDataPrivacy(
+        tester,
+        backend: backend,
+        overrides: [
+          testingToolsProvider.overrideWithValue(true),
+          chooseTrainingHistoryFileProvider.overrideWithValue(
+            () async => utf8.encode('{"exercises": [], "blocks": []}'),
+          ),
+        ],
+      );
+
+      await tester.tapText('Load training history');
+      await tester.tap(button('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(
+        backend.sentTo('POST /api/v1/training/history/import'),
+        hasLength(1),
       );
     });
   });

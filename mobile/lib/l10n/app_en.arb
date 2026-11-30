@@ -114,6 +114,47 @@
     }
   },
   "dataSetNotAFile": "That file isn't a Relentless data set.",
+  "trainingHistoryLoad": "Load training history",
+  "trainingHistoryLoadBody": "Past blocks, sessions and sets from a file. It shows what the file adds before anything is written.",
+  "trainingHistoryCheckTitle": "Load this training history?",
+  "trainingHistoryCheckBody": "Blocks: {blocks}, sessions: {sessions}, sets: {sets}.\nExercises: {have} you have, {library} from the starter library, {fresh} new to review.",
+  "@trainingHistoryCheckBody": {
+    "placeholders": {
+      "blocks": {"type": "int"},
+      "sessions": {"type": "int"},
+      "sets": {"type": "int"},
+      "have": {"type": "int"},
+      "library": {"type": "int"},
+      "fresh": {"type": "int"}
+    }
+  },
+  "trainingHistoryAlreadyThere": "Blocks you already have, left out: {count}.",
+  "@trainingHistoryAlreadyThere": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "trainingHistoryLengthen": "Sessions already in Train given the file's session length: {count}.",
+  "@trainingHistoryLengthen": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "trainingHistoryConfirm": "Load",
+  "trainingHistoryNothing": "There's nothing new in this file.",
+  "trainingHistoryLoaded": "Training history loaded: {sessions} sessions. The coach is estimating their burns.",
+  "@trainingHistoryLoaded": {
+    "placeholders": {
+      "sessions": {"type": "int"}
+    }
+  },
+  "trainingHistoryBurnsDone": "The coach estimated the burns of {count} sessions.",
+  "@trainingHistoryBurnsDone": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "trainingHistoryNotAFile": "That file isn't a training history.",
   "profileSetupTitle": "About you",
   "profileDetailsIntro": "Your coach uses these for its starting estimates. Leave out anything you'd rather not give: you can add or change it later in Profile.",
   "profileUnits": "Units",
