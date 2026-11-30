@@ -140,7 +140,7 @@ class FieldCipherIntegrationTest extends IntegrationTest {
         as(user, () -> cipher.encrypt(user.id(), FIELD, NOTE));
         assertThat(dataKeyRows(user.id())).isEqualTo(1);
 
-        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("password", TestApi.PASSWORD)))
+        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("googleIdToken", TestApi.googleToken(user))))
                 .hasStatus2xxSuccessful();
 
         assertThat(dataKeyRows(user.id())).isZero();

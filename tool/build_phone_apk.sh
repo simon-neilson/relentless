@@ -13,6 +13,9 @@
 # The build:
 #   - talks to the deployed API. Set API_BASE_URL to use another one (HTTPS only: release builds
 #     refuse plain HTTP).
+#   - signs in with Google using the OAuth web client ID in GOOGLE_SERVER_CLIENT_ID (the Android APK
+#     workflow sets it from the GOOGLE_OAUTH_WEB_CLIENT_ID repo variable). Without it, the app says
+#     Google sign-in isn't set up, and only the password sign-in for older accounts works.
 #   - gets a new versionCode every time: minutes since 1970 (UTC), so a later build always
 #     installs over an earlier one. Set BUILD_NUMBER to choose it yourself.
 #   - is for 64-bit ARM, which every current Galaxy phone is. That keeps the APK small.
@@ -104,6 +107,10 @@ version_name="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)"
 build_label_commit="$commit"
 [[ -z "$dirty" ]] || build_label_commit="$commit+dirty"
 
+if [[ -z "${GOOGLE_SERVER_CLIENT_ID:-}" ]]; then
+  echo "GOOGLE_SERVER_CLIENT_ID isn't set, so this build can't sign in with Google." >&2
+fi
+
 # TEMPORARY: Testing tools in Data & privacy, to save and load a profile data set (backend/README.md,
 # "Profile data set"). Set TESTING_TOOLS=false to build without them.
 
@@ -111,6 +118,7 @@ flutter build apk --release \
   --target-platform android-arm64 \
   --build-number "$build_number" \
   --dart-define "API_BASE_URL=$api_base_url" \
+  --dart-define "GOOGLE_SERVER_CLIENT_ID=${GOOGLE_SERVER_CLIENT_ID:-}" \
   --dart-define "SHOW_BUILD_LABEL=${SHOW_BUILD_LABEL:-true}" \
   --dart-define "TESTING_TOOLS=${TESTING_TOOLS:-true}" \
   --dart-define "BUILD_VERSION=$version_name+$build_number" \

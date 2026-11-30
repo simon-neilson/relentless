@@ -15,6 +15,8 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../auth/google_failure_message.dart';
+import '../auth/google_id_tokens.dart';
 import '../auth/password_field.dart';
 import '../auth/session.dart';
 import '../consent/consent_copy.dart';
@@ -386,8 +388,10 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
   }
 }
 
-/// Deleting the account takes the password again (FR-DATA-03). Afterwards the
-/// phone forgets the session, and the router goes to sign-in.
+/// Deleting the account asks the user to confirm who they are again
+/// (FR-DATA-03): a fresh Google sign-in, or the password for an account that
+/// isn't linked to Google yet. Afterwards the phone forgets the session, and
+/// the router goes to sign-in.
 class _DeleteAccountDialog extends ConsumerStatefulWidget {
   const _DeleteAccountDialog();
 
@@ -398,8 +402,32 @@ class _DeleteAccountDialog extends ConsumerStatefulWidget {
 
 class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
   final _password = TextEditingController();
+
+  /// Whether the account signs in with Google; null until the server says.
+  bool? _linked;
   bool _busy = false;
-  ApiProblem? _problem;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLinked();
+  }
+
+  Future<void> _loadLinked() async {
+    try {
+      final status = await ref.read(apiProvider).auth.getAuthGoogleLink();
+      if (mounted) setState(() => _linked = status.linked ?? false);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = ApiProblem.from(error)
+                  .message(AppLocalizations.of(context)),
+        );
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -408,22 +436,33 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
   }
 
   Future<void> _delete() async {
-    if (_password.text.isEmpty) return;
+    final linked = _linked;
+    if (linked == null || (!linked && _password.text.isEmpty)) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
-      _problem = null;
+      _error = null;
     });
     try {
-      await ref
-          .read(apiProvider)
-          .privacy
-          .deleteMe(body: DeleteAccountRequest(password: _password.text));
+      final body = linked
+          ? DeleteAccountRequest(
+              googleIdToken: await ref.read(googleIdTokensProvider).idToken(),
+            )
+          : DeleteAccountRequest(password: _password.text);
+      await ref.read(apiProvider).privacy.deleteMe(body: body);
       if (mounted) Navigator.pop(context);
       await ref.read(sessionProvider.notifier).accountDeleted();
+    } on GoogleSignInFailure catch (failure) {
+      if (mounted) {
+        setState(() {
+          _error = googleFailureMessage(failure, l10n);
+          _busy = false;
+        });
+      }
     } on Object catch (error) {
       if (mounted) {
         setState(() {
-          _problem = ApiProblem.from(error);
+          _error = ApiProblem.from(error).message(l10n);
           _busy = false;
         });
       }
@@ -442,14 +481,25 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
           children: [
             Text(l10n.privacyDeleteWarning),
             const SizedBox(height: TokenSpace.s16),
-            PasswordField(
-              controller: _password,
-              autofillHints: const [AutofillHints.password],
-              onSubmitted: (_) => _delete(),
-            ),
-            if (_problem case final problem?) ...[
+            switch (_linked) {
+              true => Text(l10n.privacyDeleteWithGoogle),
+              false => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.privacyDeleteWithPassword),
+                  const SizedBox(height: TokenSpace.s12),
+                  PasswordField(
+                    controller: _password,
+                    autofillHints: const [AutofillHints.password],
+                    onSubmitted: (_) => _delete(),
+                  ),
+                ],
+              ),
+              null => const SizedBox.shrink(),
+            },
+            if (_error case final error?) ...[
               const SizedBox(height: TokenSpace.s12),
-              ErrorMessage(problem.message(l10n)),
+              ErrorMessage(error),
             ],
           ],
         ),
@@ -461,7 +511,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
         ),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: TokenColors.statusError),
-          onPressed: _busy ? null : _delete,
+          onPressed: _busy || _linked == null ? null : _delete,
           child: Text(l10n.privacyDeleteConfirm),
         ),
       ],

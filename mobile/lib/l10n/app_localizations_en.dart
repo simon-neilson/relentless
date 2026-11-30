@@ -141,7 +141,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyDeleteWarning =>
-      'This deletes your account and all of its data for good. It can\'t be undone. Export your data first if you want a copy.\n\nEnter your password to confirm.';
+      'This deletes your account and all of its data for good. It can\'t be undone. Export your data first if you want a copy.';
+
+  @override
+  String get privacyDeleteWithGoogle =>
+      'To confirm, pick your Google account again.';
+
+  @override
+  String get privacyDeleteWithPassword => 'Enter your password to confirm.';
 
   @override
   String get privacyDeleteConfirm => 'Delete account';
@@ -358,9 +365,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldOptional => 'Optional';
 
   @override
-  String get passwordHint => '12 to 128 characters';
-
-  @override
   String get showPassword => 'Show password';
 
   @override
@@ -373,13 +377,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get validationPassword => 'Enter your password';
 
   @override
-  String get validationPasswordLength => 'Use 12 to 128 characters';
-
-  @override
   String get validationInviteCode => 'Enter your invite code';
 
   @override
   String get signInTitle => 'Welcome back';
+
+  @override
+  String get signInIntro => 'Sign in with your Google account.';
+
+  @override
+  String get signInGoogle => 'Continue with Google';
 
   @override
   String get signInButton => 'Sign in';
@@ -388,14 +395,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCreateAccount => 'New here? Create an account';
 
   @override
+  String get signInNeedsInvite => 'Create an account with an invite code';
+
+  @override
+  String get signInUsePassword => 'Use your old password instead';
+
+  @override
+  String get signInPasswordIntro =>
+      'Only for accounts made before Google sign-in. Afterwards you\'ll link your Google account once.';
+
+  @override
+  String get signInUseGoogle => 'Sign in with Google instead';
+
+  @override
+  String get googleNotConfigured =>
+      'Google sign-in isn\'t set up in this build yet.';
+
+  @override
+  String get googleFailed =>
+      'Google sign-in didn\'t work. Check your connection and try again.';
+
+  @override
+  String get linkGoogleTitle => 'Sign in with Google from now on';
+
+  @override
+  String get linkGoogleBody =>
+      'Relentless now signs in with Google instead of a password. Link your Google account once and everything you\'ve logged stays with your account. After that, your password stops working and you sign in with Google.';
+
+  @override
+  String get linkGoogleButton => 'Link Google account';
+
+  @override
+  String get linkGoogleLater => 'Not now';
+
+  @override
   String get registerTitle => 'Create your account';
 
   @override
   String get registerIntro =>
-      'Relentless is invite-only for now. Enter the code you were given.';
+      'Relentless is invite-only for now. Enter the code you were given, then continue with your Google account.';
 
   @override
-  String get registerButton => 'Create account';
+  String get registerButton => 'Continue with Google';
 
   @override
   String get registerHaveAccount => 'Already have an account? Sign in';

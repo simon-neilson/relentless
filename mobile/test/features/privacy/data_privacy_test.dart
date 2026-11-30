@@ -25,6 +25,12 @@ void main() {
   }) async {
     final fake = await tester.pumpApp(backend: backend, overrides: overrides);
     await tester.skipSplash();
+    if (!fake.googleLinked) {
+      // An account made before Google sign-in is asked to link first.
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Data & privacy'));
@@ -270,13 +276,41 @@ void main() {
   });
 
   group('deleting the account (FR-DATA-03)', () {
-    testWidgets('takes the password, then signs out on this phone', (
+    testWidgets('confirms with Google, then signs out on this phone', (
       tester,
     ) async {
       final backend = await openDataPrivacy(tester);
 
       await tester.tapText('Delete my account');
       expect(find.text('Delete your account?'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('To confirm, pick your Google account again.'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Password'), findsNothing);
+
+      await tester.tap(button('Delete account'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(
+        (backend.sentTo('DELETE /api/v1/me').single.body!
+            as Map)['googleIdToken'],
+        FakeBackend.goodGoogleToken,
+      );
+      expect(await const FlutterSecureStorage().read(key: 'auth.tokens'), null);
+      // The tokens went with the account, so there's nothing to revoke.
+      expect(backend.sentTo('POST /api/v1/auth/logout'), isEmpty);
+    });
+
+    testWidgets('an account not linked to Google yet takes the password', (
+      tester,
+    ) async {
+      await openDataPrivacy(tester, backend: FakeBackend(googleLinked: false));
+
+      await tester.tapText('Delete my account');
+      await tester.pumpAndSettle();
 
       await tester.enterText(find.bySemanticsLabel('Password'), 'not-it');
       await tester.tap(button('Delete account'));
@@ -292,8 +326,6 @@ void main() {
 
       expect(find.byType(SignInScreen), findsOneWidget);
       expect(await const FlutterSecureStorage().read(key: 'auth.tokens'), null);
-      // The tokens went with the account, so there's nothing to revoke.
-      expect(backend.sentTo('POST /api/v1/auth/logout'), isEmpty);
     });
 
     testWidgets('does nothing when cancelled', (tester) async {

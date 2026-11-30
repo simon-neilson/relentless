@@ -14,27 +14,35 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Auth", description = "Registration and sign-in (FR-ACC-01, FR-ACC-02)")
+@Tag(name = "Auth", description = "Sign in with Google, registration and sessions (FR-ACC-01, FR-ACC-02)")
 @SecurityRequirements
 class AuthController {
 
     private final AuthService auth;
+    private final GoogleSignInService google;
     private final SessionService sessions;
 
-    AuthController(AuthService auth, SessionService sessions) {
+    AuthController(AuthService auth, GoogleSignInService google, SessionService sessions) {
         this.auth = auth;
+        this.google = google;
         this.sessions = sessions;
     }
 
-    @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create an account with an invite code, and sign in")
-    TokenResponse register(@Valid @RequestBody AuthRequests.RegisterRequest request, HttpServletRequest http) {
-        return auth.register(request, http.getRemoteAddr());
+    @PostMapping("/google")
+    @Operation(
+            summary = "Sign in with Google",
+            description = "Signs in the account linked to the Google account. An account made before Google"
+                    + " sign-in, with the same email that Google has verified, is linked on the way. A Google"
+                    + " account with no Relentless account needs an invite code to make one: without it the"
+                    + " answer is 403, and the app asks for the code.")
+    TokenResponse google(@Valid @RequestBody AuthRequests.GoogleSignInRequest request, HttpServletRequest http) {
+        return google.signIn(request, http.getRemoteAddr());
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Sign in with email and password")
+    @Operation(
+            summary = "Sign in with email and password",
+            description = "Only for an account made before Google sign-in that isn't linked yet.")
     TokenResponse login(@Valid @RequestBody AuthRequests.LoginRequest request, HttpServletRequest http) {
         return auth.login(request, http.getRemoteAddr());
     }

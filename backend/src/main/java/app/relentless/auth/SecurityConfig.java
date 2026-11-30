@@ -26,7 +26,9 @@ class SecurityConfig {
                 // Clients send bearer tokens, never cookies, so cross-site request forgery doesn't apply.
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.POST, "/api/v1/auth/**")
+                .authorizeHttpRequests(requests -> requests.requestMatchers("/api/v1/auth/google/link")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/**")
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()

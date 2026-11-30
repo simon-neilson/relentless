@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.ZoneOffset;
 import org.springframework.http.ContentDisposition;
@@ -50,16 +49,25 @@ class PrivacyController {
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete your account and all its data", description = "Asks for the password again.")
+    @Operation(
+            summary = "Delete your account and all its data",
+            description = "Asks the user to sign in with Google again, and sends that fresh ID token. An account"
+                    + " made before Google sign-in that isn't linked yet sends its password instead.")
     void delete(CurrentUser user, @Valid @RequestBody DeleteAccountRequest request, HttpServletRequest http) {
-        deletions.delete(user.id(), request.password(), http.getRemoteAddr());
+        deletions.delete(user.id(), request.googleIdToken(), request.password(), http.getRemoteAddr());
     }
 
-    record DeleteAccountRequest(@NotBlank @Size(max = 128) String password) {
+    /**
+     * @param googleIdToken a fresh Google ID token for the account's linked Google account
+     * @param password for an account that isn't linked to Google yet
+     */
+    record DeleteAccountRequest(
+            @Size(max = 4096) String googleIdToken,
+            @Size(max = 128) String password) {
 
         @Override
         public String toString() {
-            return "DeleteAccountRequest[password=***]";
+            return "DeleteAccountRequest[googleIdToken=***, password=***]";
         }
     }
 }

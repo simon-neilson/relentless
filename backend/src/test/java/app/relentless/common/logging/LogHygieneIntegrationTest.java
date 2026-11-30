@@ -2,6 +2,7 @@ package app.relentless.common.logging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.auth.FakeGoogleIdTokens;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
@@ -20,9 +21,12 @@ class LogHygieneIntegrationTest extends IntegrationTest {
     void aFullSessionLogsNoPersonalDataOrSecrets(CapturedOutput output) {
         String invite = api.newInviteCode();
         String email = TestApi.uniqueEmail();
-        api.register(invite, email, TestApi.PASSWORD);
+        String subject = TestApi.newGoogleSubject();
+        String idToken = FakeGoogleIdTokens.token(subject, email);
+        api.signInWithGoogle("fake-google|not a real token", null);
+        TestUser user = TestUser.from(email, subject, api.body(api.signInWithGoogle(idToken, invite)));
+        api.signInWithGoogle(idToken, null);
         api.login(email, "a wrong password for the log test");
-        TestUser user = TestUser.from(email, api.body(api.login(email, TestApi.PASSWORD)));
         api.patch("/api/v1/me", user.accessToken(), Map.of("dob", "1975-06-15", "heightCm", 171.3));
         api.patch("/api/v1/me", user.accessToken(), Map.of("heightCm", 999.9));
         api.post(
@@ -37,7 +41,8 @@ class LogHygieneIntegrationTest extends IntegrationTest {
                 .contains("Refresh token reused")
                 .doesNotContain(
                         email,
-                        TestApi.PASSWORD,
+                        subject,
+                        idToken,
                         "a wrong password for the log test",
                         invite,
                         user.accessToken(),

@@ -20,8 +20,11 @@ public class AppUser extends AbstractEntity {
     @Column(nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    /** Only on accounts made before Google sign-in that aren't linked yet. */
     private String passwordHash;
+
+    /** The Google account's stable id (the ID token's {@code sub}), once linked. */
+    private String googleSubject;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -49,10 +52,11 @@ public class AppUser extends AbstractEntity {
 
     protected AppUser() {}
 
-    public AppUser(UUID id, String email, String passwordHash, String timezone, Units units, DayOfWeek weekStart) {
+    /** A new account that signs in with Google. */
+    public AppUser(UUID id, String email, String googleSubject, String timezone, Units units, DayOfWeek weekStart) {
         super(id);
         this.email = email;
-        this.passwordHash = passwordHash;
+        this.googleSubject = googleSubject;
         this.status = UserStatus.ACTIVE;
         this.timezone = timezone;
         this.units = units;
@@ -73,6 +77,16 @@ public class AppUser extends AbstractEntity {
 
     public void changePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public String getGoogleSubject() {
+        return googleSubject;
+    }
+
+    /** Binds the account to a Google account, which from then on is the only way in. */
+    public void linkGoogle(String googleSubject) {
+        this.googleSubject = googleSubject;
+        this.passwordHash = null;
     }
 
     public UserStatus getStatus() {

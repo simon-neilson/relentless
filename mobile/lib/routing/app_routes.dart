@@ -7,6 +7,9 @@ abstract final class AppRoutes {
   static const signIn = '/sign-in';
   static const register = '/register';
 
+  // Signed in: the one-time Google linking step for older accounts (FR-ACC-01).
+  static const linkGoogle = '/link-google';
+
   // Signed in, before onboarding is done.
   static const consent = '/consent';
   static const profileSetup = '/profile-setup';

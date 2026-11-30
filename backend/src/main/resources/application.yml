@@ -88,6 +88,11 @@ relentless:
       window: 15m
       max-failures-per-account: 5
       max-failures-per-address: 20
+    # Sign in with Google. GOOGLE_OAUTH_CLIENT_ID is the OAuth web client ID the app asks Google
+    # for ID tokens for (comma-separate several). It's not a secret. Unset, Google sign-in is off.
+    google:
+      client-ids: ${GOOGLE_OAUTH_CLIENT_ID:}
+      jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
 
   # The calculation engine's reading of logged activity (SPEC §5.5). Activity entries of these
   # types, and any entry from a logged gym session, count towards workouts.count.

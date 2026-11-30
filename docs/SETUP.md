@@ -100,6 +100,24 @@ I'll ask before each of these, and you answer in the chat:
 
 Claude Code also asks before running commands. You can approve each one, or allow the kinds of command you're comfortable with.
 
+## 6. Sign in with Google (once, about 10 minutes)
+
+Relentless signs in with Google. The app gets a Google ID token from Android's Credential Manager and the API checks it, so Google needs two OAuth clients in the `relentless-prod-4f56` project. Neither is a secret. Creating OAuth clients is only possible in the Cloud Console.
+
+1. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview?project=relentless-prod-4f56). If it asks you to get started, give the app name **Relentless**, your email as the support and contact email, and **External** as the audience.
+2. Under **Audience**, press **Publish app**. Relentless only asks for your name and email (no sensitive scopes), so Google doesn't need to review it.
+3. Under **Clients**, press **Create client**, choose **Web application**, name it **Relentless API**, and create it. Copy its **Client ID**, which ends in `.apps.googleusercontent.com`.
+4. Press **Create client** again, choose **Android**, name it **Relentless phone**, with package name `app.relentless` and SHA-1 certificate fingerprint `3C:21:92:B4:D1:C0:91:29:FE:FD:B0:E1:09:AD:BF:B6:04:DE:9F:03` (the release key's, read from the published APK; its SHA-256 matches the one in the release notes). Create it. Nothing from this client is needed: Google matches the phone by package name and key.
+5. Store the web client ID where the deploy and the APK build read it:
+
+   ```bash
+   gh variable set GOOGLE_OAUTH_WEB_CLIENT_ID --repo simon-neilson/relentless --body "PASTE-THE-WEB-CLIENT-ID"
+   ```
+
+The next merge to `main` passes it to Cloud Run as `GOOGLE_OAUTH_CLIENT_ID` and builds it into the APK. Until it's set, the API answers Google sign-in with 503 and the app says Google sign-in isn't set up.
+
+An account made before Google sign-in keeps everything. The first time you open a build with Google sign-in, it asks you to link your Google account once (or signing in with Google using the same email links it). After that the password no longer works.
+
 ## What I set up
 
 - **Tools.** Everything installed and checked with `flutter doctor`.

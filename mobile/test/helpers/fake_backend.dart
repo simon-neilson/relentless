@@ -14,6 +14,8 @@ class FakeBackend implements HttpClientAdapter {
     bool lockEnabled = false,
     int lockTimeoutMinutes = 0,
     Map<String, Object?> settings = const {},
+    this.googleAccountKnown = true,
+    this.googleLinked = true,
   }) {
     consents = [
       for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
@@ -150,10 +152,20 @@ class FakeBackend implements HttpClientAdapter {
               'notes': <Object?>[],
             })
           : problem(400, "That file isn't a Relentless profile data set."),
-      'DELETE /api/v1/me': (request) =>
-          (request.body! as Map)['password'] == goodPassword
-          ? ResponseBody.fromString('', 204)
-          : problem(403, 'The password is incorrect.'),
+      'DELETE /api/v1/me': (request) {
+        final body = request.body! as Map;
+        return switch (googleLinked) {
+          true when body['googleIdToken'] == goodGoogleToken =>
+            ResponseBody.fromString('', 204),
+          false when body['password'] == goodPassword =>
+            ResponseBody.fromString('', 204),
+          true => problem(
+            403,
+            'Sign in with the Google account linked to this account.',
+          ),
+          false => problem(403, 'The password is incorrect.'),
+        };
+      },
       'GET /api/v1/settings': (_) => json(200, _settingsBody()),
       'GET /api/v1/entries': (request) {
         final from = request.options.queryParameters['from'] as String;
@@ -201,10 +213,31 @@ class FakeBackend implements HttpClientAdapter {
           (request.body! as Map)['password'] == goodPassword
           ? json(200, tokens())
           : problem(401, 'The email or password is incorrect.'),
-      'POST /api/v1/auth/register': (request) =>
-          (request.body! as Map)['inviteCode'] == goodInviteCode
-          ? json(201, tokens())
-          : problem(400, 'The invite code is invalid or has expired.'),
+      'POST /api/v1/auth/google': (request) {
+        final body = request.body! as Map;
+        if (body['idToken'] != goodGoogleToken) {
+          return problem(401, "The Google sign-in didn't work. Try again.");
+        }
+        if (googleAccountKnown) return json(200, tokens());
+        return switch (body['inviteCode']) {
+          null => problem(
+            403,
+            'No account uses this Google account yet. Creating one needs an '
+            'invite code.',
+          ),
+          goodInviteCode => json(200, tokens()),
+          _ => problem(400, 'The invite code is invalid or has expired.'),
+        };
+      },
+      'GET /api/v1/auth/google/link': (_) =>
+          json(200, {'linked': googleLinked}),
+      'POST /api/v1/auth/google/link': (request) {
+        if ((request.body! as Map)['idToken'] != goodGoogleToken) {
+          return problem(401, "The Google sign-in didn't work. Try again.");
+        }
+        googleLinked = true;
+        return ResponseBody.fromString('', 204);
+      },
       'POST /api/v1/auth/refresh': (_) => json(200, tokens()),
       'POST /api/v1/auth/logout': (_) => ResponseBody.fromString('', 204),
       // Your coach: nothing in progress and no targets, until a test says so.
@@ -273,6 +306,14 @@ class FakeBackend implements HttpClientAdapter {
 
   static const goodPassword = 'correct-horse-battery';
   static const goodInviteCode = 'GOOD-CODE';
+  static const goodGoogleToken = 'google-id-token';
+
+  /// Whether the Google account the user picks already has an account.
+  bool googleAccountKnown;
+
+  /// Whether the signed-in account is linked to Google. False is an account
+  /// made before Google sign-in.
+  bool googleLinked;
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
 

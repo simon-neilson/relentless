@@ -52,3 +52,12 @@
 -keepclassmembers class * extends com.google.crypto.tink.shaded.protobuf.GeneratedMessageLite {
     <fields>;
 }
+
+# --- Sign in with Google (google_sign_in_android, on androidx.credentials) ---
+
+# Credential Manager finds its Play services provider by class name (Android's Credential Manager
+# guide asks for this rule).
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** {
+  *;
+}

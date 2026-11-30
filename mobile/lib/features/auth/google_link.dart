@@ -1,0 +1,49 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+import 'google_id_tokens.dart';
+
+/// Whether the signed-in account still has to be linked to a Google account:
+/// the one-time step for accounts made before Google sign-in (FR-ACC-01). The
+/// router shows the linking screen while this is true.
+final googleLinkNeededProvider = NotifierProvider<GoogleLinkNeeded, bool>(
+  GoogleLinkNeeded.new,
+);
+
+class GoogleLinkNeeded extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Asks the server. A build without Google sign-in never asks to link.
+  Future<void> refresh() async {
+    if (!ref.read(googleIdTokensProvider).available) {
+      state = false;
+      return;
+    }
+    final status = await ref.read(apiProvider).auth.getAuthGoogleLink();
+    state = status.linked == false;
+  }
+
+  /// Links the account to the Google account the user picks. From then on
+  /// Google is the only way in. Throws [GoogleSignInFailure] or [ApiProblem].
+  Future<void> link() async {
+    final idToken = await ref.read(googleIdTokensProvider).idToken();
+    try {
+      await ref
+          .read(apiProvider)
+          .auth
+          .postAuthGoogleLink(body: GoogleLinkRequest(idToken: idToken));
+    } on Object catch (error) {
+      throw ApiProblem.from(error);
+    }
+    state = false;
+  }
+
+  /// "Not now": asked again the next time the app starts.
+  void later() => state = false;
+
+  /// Signed out.
+  void forget() => state = false;
+}

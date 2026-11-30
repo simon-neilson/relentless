@@ -1,5 +1,6 @@
 package app.relentless.privacy;
 
+import app.relentless.auth.GoogleSignInService;
 import app.relentless.auth.PasswordConfirmation;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.user.AppUser;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.ErrorResponseException;
 
 /**
@@ -25,42 +27,47 @@ public class AccountDeletionService {
 
     private final AppUserRepository users;
     private final PasswordConfirmation passwordConfirmation;
+    private final GoogleSignInService google;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
 
     public AccountDeletionService(
             AppUserRepository users,
             PasswordConfirmation passwordConfirmation,
+            GoogleSignInService google,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit) {
         this.users = users;
         this.passwordConfirmation = passwordConfirmation;
+        this.google = google;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
     }
 
     /**
-     * The password is asked for again to confirm the deletion. Wrong passwords count towards the
-     * sign-in limits, so this can't be used to guess the password.
+     * The user confirms who they are again: with a fresh Google sign-in for a linked account, or
+     * otherwise with the password. Wrong passwords count towards the sign-in limits, so this can't
+     * be used to guess the password.
      */
     @Transactional
-    public void delete(UUID userId, String password, String clientAddress) {
+    public void delete(UUID userId, String googleIdToken, String password, String clientAddress) {
         rowLevelSecurity.bindUser(userId);
         AppUser user = users.findById(userId).orElseThrow(UserNotFoundException::new);
-        if (!passwordConfirmation.matches(user, password, clientAddress)) {
-            throw new PasswordMismatchException();
+        if (user.getGoogleSubject() != null) {
+            if (!StringUtils.hasText(googleIdToken) || !google.confirms(user, googleIdToken)) {
+                throw new ConfirmationFailedException("Sign in with the Google account linked to this account.");
+            }
+        } else if (!StringUtils.hasText(password) || !passwordConfirmation.matches(user, password, clientAddress)) {
+            throw new ConfirmationFailedException("The password is incorrect.");
         }
         users.delete(user);
         users.flush();
         audit.record(null, AuditActor.USER, AuditAction.ACCOUNT_DELETED, "app_user", userId);
     }
 
-    static class PasswordMismatchException extends ErrorResponseException {
-        PasswordMismatchException() {
-            super(
-                    HttpStatus.FORBIDDEN,
-                    ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The password is incorrect."),
-                    null);
+    static class ConfirmationFailedException extends ErrorResponseException {
+        ConfirmationFailedException(String detail) {
+            super(HttpStatus.FORBIDDEN, ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, detail), null);
         }
     }
 }
