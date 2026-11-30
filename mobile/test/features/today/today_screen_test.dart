@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show ValueKey;
+import 'package:material_ui/material_ui.dart' show Scrollable, ValueKey;
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
 import 'package:relentless/features/health_connect/sync/hc_records.dart';
@@ -15,6 +15,15 @@ import 'package:relentless/features/stats/show_working.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_health_sync.dart';
+
+/// Scrolls the steps tile to the middle of the screen, clear of the bars.
+Future<void> showSteps(WidgetTester tester) async {
+  await Scrollable.ensureVisible(
+    tester.element(find.text('Steps')),
+    alignment: 0.5,
+  );
+  await tester.pump();
+}
 
 /// Today (FR-TRD-01), laid out like the design canvas, with made-up figures.
 void main() {
@@ -64,6 +73,33 @@ void main() {
     expect(find.text('771 kcal', findRichText: true), findsOneWidget);
     expect(find.text('so far, of 1,851 today'), findsOneWidget);
     expect(find.text('14-day average: −780 kcal a day'), findsOneWidget);
+  });
+
+  testWidgets('shows the calories left against the target deficit', (
+    tester,
+  ) async {
+    await pumpToday(tester);
+
+    // Budget = 3,006 burn (all of today's BMR + active so far) − 500 target
+    // deficit = 2,506; eaten 1,954, so 552 left, on track.
+    expect(find.byKey(const ValueKey('budgetLeft')), findsOneWidget);
+    expect(find.text('552'), findsOneWidget);
+    expect(find.text('kcal left'), findsOneWidget);
+    expect(find.text('On track'), findsOneWidget);
+    expect(find.text('Budget 2,506 kcal · eaten 1,954 kcal'), findsOneWidget);
+    expect(
+      find.text('Target deficit 500 kcal · on course for a 1,052 kcal deficit'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('budgetCard')));
+    await tester.settle();
+    expect(
+      find.text('Burn: today\'s Estimated BMR + active so far'),
+      findsOneWidget,
+    );
+    expect(find.text('3,006 kcal'), findsOneWidget);
+    expect(find.text('− 500 kcal'), findsOneWidget);
   });
 
   testWidgets('shows macros against targets, measurements and the timeline', (
@@ -277,6 +313,7 @@ void main() {
       final syncsBefore = backend.sentTo(sync).length;
       final statsBefore = backend.sentTo(stats).length;
 
+      await showSteps(tester);
       await tester.tap(find.text('Steps'));
       await tester.pump();
       await tester.settle();
@@ -290,6 +327,7 @@ void main() {
     testWidgets('says so when the sync fails', (tester) async {
       await open(tester, syncFails: true);
 
+      await showSteps(tester);
       await tester.tap(find.text('Steps'));
       await tester.pump();
       await tester.settle();
@@ -310,6 +348,7 @@ void main() {
     ) async {
       final backend = await open(tester, connected: false);
 
+      await showSteps(tester);
       await tester.tap(find.text('Steps'));
       await tester.pump();
       await tester.settle();
@@ -335,6 +374,7 @@ void main() {
         ),
       );
 
+      await showSteps(tester);
       await tester.tap(find.text('Steps'));
       await tester.pump();
       await tester.settle();
@@ -352,11 +392,13 @@ void main() {
       await open(tester, health: health);
       health.hanging.add(SyncType.steps);
 
+      await showSteps(tester);
       await tester.tap(find.text('Steps'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Refreshing…'), findsOneWidget);
 
+      await showSteps(tester);
       await tester.tap(find.text('Steps'));
       await tester.pump();
 

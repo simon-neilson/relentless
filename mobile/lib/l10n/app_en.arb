@@ -3153,5 +3153,165 @@
   "trainDeleteSet": "Delete set",
   "trainDeleteSetTitle": "Delete this set?",
   "trainDeleteSetBody": "The session's volume, records and calories are worked out again without it.",
-  "trainSetSaved": "Set saved"
+  "trainSetSaved": "Set saved",
+  "budgetTitle": "Calories left",
+  "@budgetTitle": {
+    "description": "Today's budget card (FR-TRD-07): its heading."
+  },
+  "budgetOnTrack": "On track",
+  "@budgetOnTrack": {
+    "description": "Budget card status: eaten no more than the budget, so the target deficit or better."
+  },
+  "budgetBehind": "Behind target",
+  "@budgetBehind": {
+    "description": "Budget card status: over the budget, but still in a smaller deficit than the target."
+  },
+  "budgetOver": "Over budget",
+  "@budgetOver": {
+    "description": "Budget card status: over the budget by the whole target deficit or more."
+  },
+  "budgetKcalLeft": "kcal left",
+  "@budgetKcalLeft": {
+    "description": "Budget card: after the kcal still left in today's budget."
+  },
+  "budgetKcalUnder": "kcal under budget",
+  "@budgetKcalUnder": {
+    "description": "Budget card on a past day: after how far under the budget the day finished."
+  },
+  "budgetKcalOver": "kcal over budget",
+  "@budgetKcalOver": {
+    "description": "Budget card: after how far over the budget the day is."
+  },
+  "budgetLine": "Budget {budget} kcal · eaten {eaten} kcal",
+  "@budgetLine": {
+    "description": "Budget card: the day's budget and what's been eaten.",
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      },
+      "eaten": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetTargetDeficit": "Target deficit {deficit} kcal",
+  "@budgetTargetDeficit": {
+    "description": "Budget card: the target deficit from your coach's targets.",
+    "placeholders": {
+      "deficit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetFromLimit": "Your daily limit is {limit} kcal",
+  "@budgetFromLimit": {
+    "description": "Budget card, when the budget is a daily calorie limit rather than a target deficit.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOnCourseDeficit": "on course for a {amount} kcal deficit",
+  "@budgetOnCourseDeficit": {
+    "description": "Budget card on an open day: the deficit if nothing more is eaten.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOnCourseSurplus": "on course for a {amount} kcal surplus",
+  "@budgetOnCourseSurplus": {
+    "description": "Budget card on an open day: the surplus if nothing more is eaten.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDayDeficit": "the day's deficit was {amount} kcal",
+  "@budgetDayDeficit": {
+    "description": "Budget card on a past day: the day's deficit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDaySurplus": "the day's surplus was {amount} kcal",
+  "@budgetDaySurplus": {
+    "description": "Budget card on a past day: the day's surplus.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetBurn": "Burn: Estimated BMR + active",
+  "@budgetBurn": {
+    "description": "Budget card breakdown: the day's whole burn."
+  },
+  "budgetBurnSoFar": "Burn: today's Estimated BMR + active so far",
+  "@budgetBurnSoFar": {
+    "description": "Budget card breakdown on an open day: the whole day's Estimated BMR plus active burn so far."
+  },
+  "budgetLessTarget": "Target deficit",
+  "@budgetLessTarget": {
+    "description": "Budget card breakdown: the target deficit taken off the burn."
+  },
+  "budgetLessImplied": "Deficit your limit leaves",
+  "@budgetLessImplied": {
+    "description": "Budget card breakdown with a daily limit: the deficit the limit implies."
+  },
+  "budgetBudget": "Budget",
+  "@budgetBudget": {
+    "description": "Budget card breakdown: the day's budget."
+  },
+  "budgetLeft": "Left",
+  "@budgetLeft": {
+    "description": "Budget card breakdown: what's left of the budget."
+  },
+  "budgetRisesNote": "Your budget rises as you move: it counts your active burn so far, from steps, workouts and your watch.",
+  "@budgetRisesNote": {
+    "description": "Budget card breakdown on an open day."
+  },
+  "budgetNoTarget": "Set a target deficit with your coach to see how many calories are left in today's budget.",
+  "@budgetNoTarget": {
+    "description": "Budget card with no target deficit or calorie limit."
+  },
+  "budgetSetTarget": "Set a target",
+  "@budgetSetTarget": {
+    "description": "Budget card with no target: opens Your coach."
+  },
+  "budgetSemanticsLeft": "Calories left: {amount} kcal of a {budget} kcal budget. {status}.",
+  "@budgetSemanticsLeft": {
+    "description": "Screen-reader label for the budget card while under budget.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetSemanticsOver": "Calories: {amount} kcal over a {budget} kcal budget. {status}.",
+  "@budgetSemanticsOver": {
+    "description": "Screen-reader label for the budget card when over budget.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  }
 }

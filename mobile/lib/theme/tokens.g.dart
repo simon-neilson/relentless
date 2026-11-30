@@ -69,6 +69,12 @@ abstract final class TokenColors {
   /// `status.error`: #FF6B7A
   static const Color statusError = Color(0xFFFF6B7A);
 
+  /// `status.good`: #5FD99B
+  static const Color statusGood = Color(0xFF5FD99B);
+
+  /// `status.behind`: #FF9A3D
+  static const Color statusBehind = Color(0xFFFF9A3D);
+
   /// `chart.weight`: #F3F6FF
   static const Color chartWeight = Color(0xFFF3F6FF);
 

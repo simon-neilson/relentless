@@ -9022,6 +9022,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set saved'**
   String get trainSetSaved;
+
+  /// Today's budget card (FR-TRD-07): its heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories left'**
+  String get budgetTitle;
+
+  /// Budget card status: eaten no more than the budget, so the target deficit or better.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get budgetOnTrack;
+
+  /// Budget card status: over the budget, but still in a smaller deficit than the target.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind target'**
+  String get budgetBehind;
+
+  /// Budget card status: over the budget by the whole target deficit or more.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget'**
+  String get budgetOver;
+
+  /// Budget card: after the kcal still left in today's budget.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal left'**
+  String get budgetKcalLeft;
+
+  /// Budget card on a past day: after how far under the budget the day finished.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal under budget'**
+  String get budgetKcalUnder;
+
+  /// Budget card: after how far over the budget the day is.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal over budget'**
+  String get budgetKcalOver;
+
+  /// Budget card: the day's budget and what's been eaten.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget {budget} kcal · eaten {eaten} kcal'**
+  String budgetLine(String budget, String eaten);
+
+  /// Budget card: the target deficit from your coach's targets.
+  ///
+  /// In en, this message translates to:
+  /// **'Target deficit {deficit} kcal'**
+  String budgetTargetDeficit(String deficit);
+
+  /// Budget card, when the budget is a daily calorie limit rather than a target deficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily limit is {limit} kcal'**
+  String budgetFromLimit(String limit);
+
+  /// Budget card on an open day: the deficit if nothing more is eaten.
+  ///
+  /// In en, this message translates to:
+  /// **'on course for a {amount} kcal deficit'**
+  String budgetOnCourseDeficit(String amount);
+
+  /// Budget card on an open day: the surplus if nothing more is eaten.
+  ///
+  /// In en, this message translates to:
+  /// **'on course for a {amount} kcal surplus'**
+  String budgetOnCourseSurplus(String amount);
+
+  /// Budget card on a past day: the day's deficit.
+  ///
+  /// In en, this message translates to:
+  /// **'the day\'s deficit was {amount} kcal'**
+  String budgetDayDeficit(String amount);
+
+  /// Budget card on a past day: the day's surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'the day\'s surplus was {amount} kcal'**
+  String budgetDaySurplus(String amount);
+
+  /// Budget card breakdown: the day's whole burn.
+  ///
+  /// In en, this message translates to:
+  /// **'Burn: Estimated BMR + active'**
+  String get budgetBurn;
+
+  /// Budget card breakdown on an open day: the whole day's Estimated BMR plus active burn so far.
+  ///
+  /// In en, this message translates to:
+  /// **'Burn: today\'s Estimated BMR + active so far'**
+  String get budgetBurnSoFar;
+
+  /// Budget card breakdown: the target deficit taken off the burn.
+  ///
+  /// In en, this message translates to:
+  /// **'Target deficit'**
+  String get budgetLessTarget;
+
+  /// Budget card breakdown with a daily limit: the deficit the limit implies.
+  ///
+  /// In en, this message translates to:
+  /// **'Deficit your limit leaves'**
+  String get budgetLessImplied;
+
+  /// Budget card breakdown: the day's budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get budgetBudget;
+
+  /// Budget card breakdown: what's left of the budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get budgetLeft;
+
+  /// Budget card breakdown on an open day.
+  ///
+  /// In en, this message translates to:
+  /// **'Your budget rises as you move: it counts your active burn so far, from steps, workouts and your watch.'**
+  String get budgetRisesNote;
+
+  /// Budget card with no target deficit or calorie limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a target deficit with your coach to see how many calories are left in today\'s budget.'**
+  String get budgetNoTarget;
+
+  /// Budget card with no target: opens Your coach.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a target'**
+  String get budgetSetTarget;
+
+  /// Screen-reader label for the budget card while under budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories left: {amount} kcal of a {budget} kcal budget. {status}.'**
+  String budgetSemanticsLeft(String amount, String budget, String status);
+
+  /// Screen-reader label for the budget card when over budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories: {amount} kcal over a {budget} kcal budget. {status}.'**
+  String budgetSemanticsOver(String amount, String budget, String status);
 }
 
 class _AppLocalizationsDelegate

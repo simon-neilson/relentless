@@ -27,10 +27,12 @@ import '../health_connect/sync/sync_types.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import 'budget_card.dart';
 import 'today_data.dart';
 
 /// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
-/// Estimated BMR and the balance; macros against derived targets; the day's
+/// Estimated BMR and the balance; the calories left in the day's budget
+/// against the target deficit (FR-TRD-07); macros against derived targets; the day's
 /// weight, waist and steps; and the timeline of entries. Swipe or use the
 /// arrows to change day. Every calculated figure opens Show the working.
 /// Tapping steps reads Health Connect again, and the day reloads whenever a
@@ -132,6 +134,7 @@ class TodayScreen extends ConsumerWidget {
             // While it reloads, the day it had stays up rather than a skeleton.
             AsyncData(:final value) || AsyncLoading(value: final value?) => [
               _EnergyCard(day: value, date: day),
+              BudgetCard(day: value, partial: value.partial ?? false),
               _MacrosCard(day: value),
               _MetricTiles(
                 day: value,
