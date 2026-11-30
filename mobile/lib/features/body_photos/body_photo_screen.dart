@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -240,11 +242,11 @@ class BodyPhotoScreen extends ConsumerWidget {
     final circumferences =
         photo.circumferences ?? const <BodyPhotoCircumference>[];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24,
+        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         if (photo.deleted ?? false) ...[
@@ -346,7 +348,11 @@ class _EditSheetState extends ConsumerState<_EditSheet> {
         TokenLayout.screenPaddingX,
         TokenSpace.s16,
         TokenLayout.screenPaddingX,
-        TokenSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
+        TokenSpace.s16 +
+            math.max(
+              MediaQuery.viewInsetsOf(context).bottom,
+              MediaQuery.paddingOf(context).bottom,
+            ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

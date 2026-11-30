@@ -395,7 +395,12 @@ Future<void> showBodyPhotoGuide(BuildContext context, BodyPose pose) {
     useSafeArea: true,
     isScrollControlled: true,
     builder: (context) => Padding(
-      padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
+      padding: EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenLayout.screenPaddingX,
+        TokenLayout.screenPaddingX,
+        TokenLayout.screenPaddingX + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
