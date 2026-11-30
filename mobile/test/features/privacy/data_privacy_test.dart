@@ -739,5 +739,34 @@ void main() {
       expect(find.text('Backfilled 2 days'), findsOneWidget);
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
     });
+
+    testWidgets('Save clears the phone\'s navigation bar', (tester) async {
+      tester.usePhoneScreen();
+      // Edge to edge, the system's buttons sit over the bottom 48 points.
+      tester.view.padding = const FakeViewPadding(bottom: 96);
+      await openDataPrivacy(
+        tester,
+        backend: withHistory(),
+        overrides: [testingToolsProvider.overrideWithValue(true)],
+      );
+      await tester.scrollUntilVisible(
+        find.text('Backfill history'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(DataPrivacyScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(find.text('Backfill history'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Backfill history'));
+      await tester.pumpAndSettle();
+
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final save = tester.getRect(find.text('Save 2 days'));
+      expect(save.bottom, lessThanOrEqualTo(screen.height - 48));
+    });
   });
 }
