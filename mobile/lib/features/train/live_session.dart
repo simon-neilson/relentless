@@ -48,6 +48,8 @@ class LiveSessionState {
     this.currentSets = const {},
     this.draftLoad,
     this.draftReps,
+    this.draftRest,
+    this.restTouched = false,
     this.touched = false,
     this.draftKind = 'WORKING',
     this.busy = false,
@@ -74,6 +76,13 @@ class LiveSessionState {
   /// The current set's weight and reps: the suggestion until touched.
   final num? draftLoad;
   final int? draftReps;
+
+  /// The rest after the current set, in seconds (FR-TRN-27): what was used
+  /// after that set last time until changed.
+  final int? draftRest;
+
+  /// The rest was changed by hand, so a refresh from the server keeps it.
+  final bool restTouched;
   final bool touched;
   final String draftKind;
   final bool busy;
@@ -110,6 +119,8 @@ class LiveSessionState {
     Map<String, int>? currentSets,
     num? draftLoad,
     int? draftReps,
+    int? draftRest,
+    bool? restTouched,
     bool? touched,
     String? draftKind,
     bool? busy,
@@ -123,6 +134,8 @@ class LiveSessionState {
     currentSets: currentSets ?? this.currentSets,
     draftLoad: clearDraft ? null : draftLoad ?? this.draftLoad,
     draftReps: clearDraft ? null : draftReps ?? this.draftReps,
+    draftRest: clearDraft ? null : draftRest ?? this.draftRest,
+    restTouched: restTouched ?? this.restTouched,
     touched: touched ?? this.touched,
     draftKind: draftKind ?? this.draftKind,
     busy: busy ?? this.busy,
@@ -135,9 +148,13 @@ class RestCue {
     required this.seconds,
     required this.nextLabel,
     required this.exerciseName,
+    this.setId,
   });
 
   final int seconds;
+
+  /// The set just done, whose rest this is: changing the timer changes it.
+  final String? setId;
 
   /// "Set 3 · 78.2 kg × 6", or null when the session is done.
   final String? nextLabel;
@@ -289,6 +306,50 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   void stepReps(int direction) => setReps((state.draftReps ?? 0) + direction);
 
+  /// The rest after the current set moves by 15 s (FR-TRN-27).
+  void stepRest(int direction) {
+    final next = (state.draftRest ?? 0) + direction * restStep;
+    state = state.copyWith(
+      draftRest: next.clamp(0, maxRest),
+      restTouched: true,
+    );
+  }
+
+  static const restStep = 15;
+  static const maxRest = 900;
+
+  /// The rest timer after a set was changed (−15 s, +15 s): that set's rest
+  /// becomes the new length, so next time starts from it (FR-TRN-27).
+  void recordRest(String setId, int seconds) {
+    final view = state.view;
+    if (view == null) return;
+    final rest = seconds.clamp(0, maxRest);
+    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
+    Map<String, Object?>? row;
+    for (final e in (copy['exercises']! as List).cast<Map<String, Object?>>()) {
+      for (final s in (e['sets']! as List).cast<Map<String, Object?>>()) {
+        if (s['id'] == setId) row = s;
+      }
+    }
+    if (row == null || row['done'] != true) return;
+    row['restSeconds'] = rest;
+    final path = '/api/v1/sets/$setId';
+    final outbox = _outbox();
+    // Taps in a row make one change, not one each, unless the last is already
+    // on its way.
+    if (outbox.isNotEmpty &&
+        (_flushing == null || outbox.length > 1) &&
+        outbox.last.method == 'PATCH' &&
+        outbox.last.path == path &&
+        outbox.last.body?.keys.join() == 'restSecondsActual') {
+      _saveOutbox(outbox.sublist(0, outbox.length - 1));
+    }
+    _enqueue(TrainingOp('PATCH', path, {'restSecondsActual': rest}));
+    state = state.copyWith(view: copy);
+    _cache();
+    unawaited(sync());
+  }
+
   void setKind(String kind) => state = state.copyWith(draftKind: kind);
 
   /// Logs the current set and moves to the next. Returns what to rest for.
@@ -298,6 +359,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final setNo = state.currentSetNo;
     final load = state.draftLoad;
     final reps = state.draftReps;
+    final rest = state.draftRest ?? e?.restSeconds ?? 90;
     if (view == null ||
         e == null ||
         setNo == null ||
@@ -319,6 +381,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       reps: reps,
       kind: state.draftKind,
       bodyweight: known,
+      rest: rest,
       at: at,
     );
     _enqueue(
@@ -330,6 +393,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         'loadEntered': load,
         'reps': reps,
         'completedAt': at.toUtc().toIso8601String(),
+        'restSecondsActual': rest,
         if (known != null &&
             WeightRule.parse(e.weightRule?.value).needsBodyweight)
           'bodyweightKg': known,
@@ -362,7 +426,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         ?.where((s) => s.setNo == nextSet)
         .firstOrNull;
     return RestCue(
-      seconds: e.restSeconds ?? 90,
+      seconds: rest,
+      setId: setId,
       exerciseName: nextExercise?.name ?? e.name ?? '',
       nextLabel: nextRow == null || nextSet == null
           ? null
@@ -428,7 +493,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         // The server refused it: drop it, say why, and take the server's view.
         state = state.copyWith(error: problem);
       }
-      outbox = outbox.sublist(1);
+      // Read it again: changes made while this one was on its way were added.
+      outbox = _outbox().sublist(1);
       _saveOutbox(outbox);
     }
     state = state.copyWith(offline: false, pending: 0);
@@ -495,14 +561,21 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// what was logged, unless the user has already changed them.
   LiveSessionState _withDraft(LiveSessionState s, {bool keepTouched = false}) {
     if (keepTouched && s.touched) return s;
+    final keepRest = keepTouched && s.restTouched;
     final e = s.exercise;
     final setNo = s.currentSetNo;
     final row = e?.sets?.where((x) => x.setNo == setNo).firstOrNull;
-    if (row == null) return s.copyWith(clearDraft: true, touched: false);
+    if (row == null) {
+      return s.copyWith(clearDraft: true, touched: false, restTouched: false);
+    }
     final earlier = e!.sets!
         .where((x) => x.done == true && (x.setNo ?? 0) < setNo!)
         .lastOrNull;
     return s.copyWith(
+      draftRest: keepRest
+          ? s.draftRest
+          : row.restSeconds ?? e.restSeconds ?? 90,
+      restTouched: keepRest,
       draftLoad: row.done == true
           ? row.loadEntered
           : row.suggestion?.load ?? earlier?.loadEntered,

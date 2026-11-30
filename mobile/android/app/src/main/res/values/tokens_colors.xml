@@ -13,6 +13,7 @@
     <color name="user_bubble_border">#597FB2FF</color>
     <color name="text_primary">#FFF3F6FF</color>
     <color name="text_muted">#FFA3AFCC</color>
+    <color name="text_target">#FFC3A6FF</color>
     <color name="text_on_gradient">#FF061233</color>
     <color name="accent_blue">#FF2E6BFF</color>
     <color name="accent_light">#FF7FB2FF</color>

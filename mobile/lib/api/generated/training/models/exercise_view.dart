@@ -30,6 +30,7 @@ class ExerciseView {
     this.volume,
     this.weightRule,
     this.weightStep,
+    this.weightStepLearned,
     this.additionalProperties = const {},
   });
 
@@ -86,6 +87,9 @@ class ExerciseView {
     weightStep: json.containsKey("weightStep")
         ? json["weightStep"] as num
         : null,
+    weightStepLearned: json.containsKey("weightStepLearned")
+        ? json["weightStepLearned"] as bool
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -136,6 +140,8 @@ class ExerciseView {
 
   final num? weightStep;
 
+  final bool? weightStepLearned;
+
   static const _knownKeys = <String>{
     "baseLoad",
     "equipment",
@@ -159,6 +165,7 @@ class ExerciseView {
     "volume",
     "weightRule",
     "weightStep",
+    "weightStepLearned",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -192,5 +199,7 @@ class ExerciseView {
     if (this.volume != null) "volume": this.volume,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
+    if (this.weightStepLearned != null)
+      "weightStepLearned": this.weightStepLearned,
   };
 }
