@@ -18,6 +18,7 @@ import '../../ui/segmented.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
+import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import 'body_energy_chart.dart';
 import 'goals_section.dart';
@@ -272,7 +273,7 @@ class _ChartCard extends StatelessWidget {
               StatsFormat.change(summary?.weightChange),
               StatsFormat.oneDp(summary?.waistTrend),
               StatsFormat.change(summary?.waistChange),
-              StatsFormat.whole(summary?.balanceSmoothed),
+              balanceInWords(l10n, summary?.balanceSmoothed),
               StatsFormat.whole(summary?.bmr),
             ),
           ),
@@ -302,7 +303,7 @@ class _ChartCard extends StatelessWidget {
       switch (line) {
         ChartLine.weight => l10n.weight,
         ChartLine.waist => l10n.waist,
-        ChartLine.deficit => l10n.deficit,
+        ChartLine.deficit => l10n.chartBalance,
         ChartLine.bmr => l10n.estimatedBmrShort,
       };
 }
@@ -383,8 +384,10 @@ class _Headlines extends StatelessWidget {
               Expanded(
                 child: _Headline(
                   label: l10n.smoothedDeficit,
-                  value: StatsFormat.whole(summary?.balanceSmoothed),
-                  unit: l10n.kcal,
+                  value: StatsFormat.whole(summary?.balanceSmoothed?.abs()),
+                  unit: (summary?.balanceSmoothed ?? 0) > 0
+                      ? l10n.balanceSurplusCaption
+                      : l10n.balanceDeficitCaption,
                   onTap: summary?.balanceSmoothed == null
                       ? null
                       : () => showWorking(

@@ -29,6 +29,7 @@ import '../health_connect/sync/health_sync_controller.dart';
 import '../health_connect/sync/sync_types.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
+import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import 'budget_card.dart';
 import 'goals_card.dart';
@@ -402,8 +403,17 @@ class _EnergyCard extends ConsumerWidget {
             children: [
               EnergyRing(
                 fraction: fraction,
-                value: StatsFormat.whole(balance),
-                caption: partial ? l10n.balanceSoFar : l10n.balanceCaption,
+                // No sign on the number: the caption says which way it
+                // goes (app review, recommendation 2).
+                value: StatsFormat.whole(balance?.abs()),
+                caption: switch ((balance, partial)) {
+                  (null, true) => l10n.balanceSoFar,
+                  (null, false) => l10n.balanceCaption,
+                  (final b?, true) when b > 0 => l10n.balanceSurplusSoFar,
+                  (_, true) => l10n.balanceDeficitSoFar,
+                  (final b?, false) when b > 0 => l10n.balanceSurplusCaption,
+                  (_, false) => l10n.balanceDeficitCaption,
+                },
                 semanticLabel: balance == null
                     ? l10n.balanceNone
                     : l10n.balanceSemantics(
@@ -471,7 +481,7 @@ class _EnergyCard extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           l10n.smoothedDeficitLine(
-                            StatsFormat.whole(day.balanceSmoothed),
+                            balanceInWords(l10n, day.balanceSmoothed),
                           ),
                           style: TokenText.bodyS.copyWith(
                             color: TokenColors.textMuted,

@@ -68,12 +68,13 @@ void main() {
     // At 10 am, 10 of the day's 24 hours of Estimated BMR are burnt:
     // 1,851 × 10/24 = 771, so the balance is 1,954 − (1,155 + 771) = +28.
     expect(find.text('28'), findsOneWidget);
-    expect(find.text('kcal so far'), findsOneWidget);
+    // No sign on the ring's number: the caption says which way it goes.
+    expect(find.text('kcal surplus so far'), findsOneWidget);
     expect(find.text('1,954 kcal', findRichText: true), findsOneWidget);
     expect(find.text('1,155 kcal', findRichText: true), findsOneWidget);
     expect(find.text('771 kcal', findRichText: true), findsOneWidget);
     expect(find.text('so far, of 1,851 today'), findsOneWidget);
-    expect(find.text('14-day average: −780 kcal a day'), findsOneWidget);
+    expect(find.text('14-day average: 780 kcal deficit a day'), findsOneWidget);
   });
 
   testWidgets('shows the calories left against the target deficit', (

@@ -9,6 +9,7 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import '../trends/body_energy_chart.dart';
 import '../trends/trends_data.dart';
@@ -192,7 +193,7 @@ class ChartEmbed extends ConsumerWidget {
                 StatsFormat.change(summary?.weightChange),
                 StatsFormat.oneDp(summary?.waistTrend),
                 StatsFormat.change(summary?.waistChange),
-                StatsFormat.whole(summary?.balanceSmoothed),
+                balanceInWords(l10n, summary?.balanceSmoothed),
                 StatsFormat.whole(summary?.bmr),
               ),
             ),

@@ -269,7 +269,7 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);
     await tester.skipSplash();
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 7; i++) {
       await tester.tap(find.text('Next'));
       await tester.settle();
     }
@@ -286,7 +286,7 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);
     await tester.skipSplash();
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < 6; i++) {
       await tester.tap(find.text('Next'));
       await tester.settle();
     }

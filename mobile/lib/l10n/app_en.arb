@@ -2335,6 +2335,44 @@
   "@balanceSoFar": {
     "description": "Under the balance in the energy ring while the day is still open."
   },
+  "balanceDeficitCaption": "kcal deficit",
+  "@balanceDeficitCaption": {
+    "description": "Under the balance in the energy ring when more is burnt than eaten. The number above it has no sign."
+  },
+  "balanceSurplusCaption": "kcal surplus",
+  "@balanceSurplusCaption": {
+    "description": "Under the balance in the energy ring when more is eaten than burnt."
+  },
+  "balanceDeficitSoFar": "kcal deficit so far",
+  "@balanceDeficitSoFar": {
+    "description": "Under the balance in the energy ring while the day is still open, in deficit."
+  },
+  "balanceSurplusSoFar": "kcal surplus so far",
+  "@balanceSurplusSoFar": {
+    "description": "Under the balance in the energy ring while the day is still open, in surplus."
+  },
+  "chartBalance": "Balance",
+  "@chartBalance": {
+    "description": "The body and energy chart's line for the daily energy balance: below 0 is a deficit, above 0 a surplus."
+  },
+  "kcalDeficitAmount": "{amount} kcal deficit",
+  "@kcalDeficitAmount": {
+    "description": "A deficit, always written as a number without a sign and the word deficit (app review, recommendation 2).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "kcalSurplusAmount": "{amount} kcal surplus",
+  "@kcalSurplusAmount": {
+    "description": "A surplus, written as a number without a sign and the word surplus.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "balanceNone": "No balance yet: nothing logged",
   "@balanceNone": {
     "description": "Screen-reader label for the energy ring with no balance."
@@ -2367,16 +2405,16 @@
   "@bmrLeaningOnStart": {
     "description": "Estimated BMR blends in the starting estimate because data is sparse (FR-TRD-06)."
   },
-  "smoothedDeficitLine": "14-day average: {amount} kcal a day",
+  "smoothedDeficitLine": "14-day average: {amount} a day",
   "@smoothedDeficitLine": {
-    "description": "The smoothed deficit on Today's energy card.",
+    "description": "The smoothed balance on Today's energy card. amount is kcalDeficitAmount or kcalSurplusAmount.",
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
-  "smoothedDeficit": "Smoothed deficit",
+  "smoothedDeficit": "14-day average",
   "@smoothedDeficit": {
     "description": "The rolling mean of daily balance (SPEC §5.4)."
   },
@@ -2566,7 +2604,7 @@
   "@newLow": {
     "description": "Next to the latest new low on a chart (FR-TRD-04)."
   },
-  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Smoothed deficit {deficit} kcal. Estimated BMR {bmr} kcal.",
+  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Estimated BMR {bmr} kcal.",
   "@chartSemantics": {
     "description": "Screen-reader summary of the chart.",
     "placeholders": {
