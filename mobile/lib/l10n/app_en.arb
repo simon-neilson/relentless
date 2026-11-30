@@ -3988,5 +3988,324 @@
         "type": "String"
       }
     }
+  },
+  "goalsTitle": "Your goals",
+  "@goalsTitle": {
+    "description": "Today: the heading of the goals card (FR-GOAL-05)."
+  },
+  "goalsOnTrack": "{count} of {total} on track",
+  "@goalsOnTrack": {
+    "description": "Today goals card: how many goals are on track or done.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalsEmpty": "Set your goals with your coach, and Today shows how each one is going.",
+  "@goalsEmpty": {
+    "description": "Today goals card with no goals yet."
+  },
+  "goalsSetUp": "Set your goals",
+  "@goalsSetUp": {
+    "description": "Button on the empty goals card: opens the Goals section of Your coach."
+  },
+  "goalStatusDone": "Done",
+  "@goalStatusDone": {
+    "description": "Goal status: reached for the period."
+  },
+  "goalStatusOnTrack": "On track",
+  "@goalStatusOnTrack": {
+    "description": "Goal status."
+  },
+  "goalStatusBehind": "Behind",
+  "@goalStatusBehind": {
+    "description": "Goal status."
+  },
+  "goalStatusOffTrack": "Off track",
+  "@goalStatusOffTrack": {
+    "description": "Goal status."
+  },
+  "goalStatusToGo": "To go",
+  "@goalStatusToGo": {
+    "description": "Goal status: the day or week is still open, not reached yet."
+  },
+  "goalStatusTooEarly": "Too early",
+  "@goalStatusTooEarly": {
+    "description": "Goal status: not enough time or data yet to judge."
+  },
+  "goalStatusNoData": "No data",
+  "@goalStatusNoData": {
+    "description": "Goal status: nothing to judge it on."
+  },
+  "goalTick": "Tick",
+  "@goalTick": {
+    "description": "Habit goal button: tick it off for the shown day."
+  },
+  "goalTicked": "Done",
+  "@goalTicked": {
+    "description": "Habit goal button once ticked; tapping unticks."
+  },
+  "goalTickA11y": "Tick {name} off for this day",
+  "@goalTickA11y": {
+    "description": "Screen reader label for a habit's tick button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "goalUntickA11y": "Untick {name} for this day",
+  "@goalUntickA11y": {
+    "description": "Screen reader label for a ticked habit's button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTickFailed": "Couldn't save that. Try again.",
+  "@goalTickFailed": {
+    "description": "Snack bar when ticking a habit fails."
+  },
+  "goalFigureDay": "{value} of {target} {unit}",
+  "@goalFigureDay": {
+    "description": "A daily goal's figure, such as 142 of 200 g.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureWeek": "{value} of {target} {unit} this week",
+  "@goalFigureWeek": {
+    "description": "A weekly goal's figure.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureByDate": "{value} {unit} now · {percent} of the way",
+  "@goalFigureByDate": {
+    "description": "A by-date goal's figure: the latest trend and how far along.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureOngoing": "{value} {unit}, last 7 days",
+  "@goalFigureOngoing": {
+    "description": "An ongoing goal's figure: the 7-day mean.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureNoData": "Nothing to go on yet",
+  "@goalFigureNoData": {
+    "description": "A goal's figure with no data."
+  },
+  "goalFigureNotMeasured": "The app can't measure this yet",
+  "@goalFigureNotMeasured": {
+    "description": "A goal with no figure the app collects."
+  },
+  "goalHabitTicked": "Ticked · {count}-day streak",
+  "@goalHabitTicked": {
+    "description": "A daily habit ticked on the day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHabitNotYet": "Not ticked yet",
+  "@goalHabitNotYet": {
+    "description": "A daily habit not ticked on an open day."
+  },
+  "goalHabitMissed": "Not ticked",
+  "@goalHabitMissed": {
+    "description": "A daily habit not ticked on a past day."
+  },
+  "goalHabitWeek": "{count} of {target} days this week",
+  "@goalHabitWeek": {
+    "description": "A weekly habit's figure.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "goalStarted": "Started",
+  "@goalStarted": {
+    "description": "Opened goal: the starting figure."
+  },
+  "goalPaceToday": "Pace line today",
+  "@goalPaceToday": {
+    "description": "Opened goal: where a by-date goal should be by now."
+  },
+  "goalAhead": "{amount} ahead",
+  "@goalAhead": {
+    "description": "Opened goal: ahead of the pace line.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "goalBehindBy": "{amount} behind",
+  "@goalBehindBy": {
+    "description": "Opened goal: behind the pace line.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "goalNeeded": "Needed from here",
+  "@goalNeeded": {
+    "description": "Opened goal: the change a week still needed."
+  },
+  "goalPerWeek": "{amount} a week",
+  "@goalPerWeek": {
+    "description": "Opened goal: a change a week.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "goalDue": "Due {date}",
+  "@goalDue": {
+    "description": "Opened goal: the due date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalPeriod": "Period",
+  "@goalPeriod": {
+    "description": "Opened goal: the dates the figure covers."
+  },
+  "goalPace": "Pace so far",
+  "@goalPace": {
+    "description": "Opened goal: where a weekly goal should be by now."
+  },
+  "goalLastPeriods": "Last {count}",
+  "@goalLastPeriods": {
+    "description": "Opened goal: the statuses of the periods before, as dots.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalSeeTrends": "See in Trends",
+  "@goalSeeTrends": {
+    "description": "Opened goal: opens its chart."
+  },
+  "goalHistoryA11y": "{done} of {count} on track",
+  "@goalHistoryA11y": {
+    "description": "Screen reader label for the history dots.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editToday": "Edit Today",
+  "@editToday": {
+    "description": "Button and screen title: choose and order what Today shows (FR-GOAL-06)."
+  },
+  "editTodayHint": "Drag to reorder. Your goals' order is their priority.",
+  "@editTodayHint": {
+    "description": "Edit Today: the hint under the title."
+  },
+  "editTodayGoals": "Your goals",
+  "@editTodayGoals": {
+    "description": "Edit Today: the goals list heading."
+  },
+  "editTodayCards": "Standard cards",
+  "@editTodayCards": {
+    "description": "Edit Today: the standard cards list heading."
+  },
+  "editTodayShow": "Show {name} on Today",
+  "@editTodayShow": {
+    "description": "Screen reader label for a switch on Edit Today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editTodayHiddenGoal": "Hidden from Today, still tracked",
+  "@editTodayHiddenGoal": {
+    "description": "Edit Today: a goal switched off."
+  },
+  "editTodaySaveFailed": "Couldn't save the layout. Try again.",
+  "@editTodaySaveFailed": {
+    "description": "Snack bar when saving Edit Today fails."
+  },
+  "todayCardEnergy": "Energy ring",
+  "@todayCardEnergy": {
+    "description": "Edit Today: the energy card."
+  },
+  "todayCardBudget": "Calories left",
+  "@todayCardBudget": {
+    "description": "Edit Today: the calories left card."
+  },
+  "todayCardMacros": "Protein",
+  "@todayCardMacros": {
+    "description": "Edit Today: the macros card, which shows protein."
+  },
+  "todayCardMetrics": "Weight, waist and steps",
+  "@todayCardMetrics": {
+    "description": "Edit Today: the metric tiles."
+  },
+  "todayCardTimeline": "Timeline",
+  "@todayCardTimeline": {
+    "description": "Edit Today: the day's entries."
+  },
+  "editTodayCovers": "Shows your goal: {name}",
+  "@editTodayCovers": {
+    "description": "Edit Today: a standard card that shows a goal.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

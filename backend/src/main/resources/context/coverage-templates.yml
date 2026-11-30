@@ -11,7 +11,7 @@
 # under the label and given to the interview agent), importance (core or useful) and optionally
 # reviewDays (a shorter review interval that applies once the item is covered or partly covered).
 
-version: 2
+version: 3
 
 # How the coverage figure is worked out (CoverageMaths). Each item is worth its importance's
 # weight. A covered item earns all of it, a partly covered one earns `partialCredit` of it, and a
@@ -61,12 +61,10 @@ checklists:
         hint: The one outcome you most want, and the reason behind it.
         importance: core
       - key: measurable_targets
-        label: Targets to aim for (body and performance)
-        hint: What you want to change, and the number you're aiming for, such as a weight, a waist size or a lift.
-        importance: core
-      - key: target_dates
-        label: By when
-        hint: When you want to reach each target.
+        label: Goals you'll track
+        hint: >-
+          Each goal the app can track: what you want to change, the number you're aiming for, and by when or how
+          often, such as a weight by a date, protein each day or sessions each week. Or a habit to tick off.
         importance: core
       - key: success_definition
         label: What success looks like

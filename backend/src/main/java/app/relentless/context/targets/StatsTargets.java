@@ -35,7 +35,7 @@ import org.springframework.stereotype.Component;
  * daily line would mislead.
  */
 @Component
-class StatsTargets implements DerivedTargets {
+public class StatsTargets implements DerivedTargets {
 
     /** The daily energy balance, negative for a deficit. */
     static final String BALANCE = "energy.balance";
@@ -151,7 +151,7 @@ class StatsTargets implements DerivedTargets {
     }
 
     /** Whether a target's key names a calorie deficit, such as {@code deficit_kcal}. */
-    static boolean isDeficit(String key) {
+    public static boolean isDeficit(String key) {
         return key != null && !key.contains(".") && key.toLowerCase(Locale.ROOT).contains("deficit");
     }
 
@@ -178,8 +178,8 @@ class StatsTargets implements DerivedTargets {
     }
 
     /** The stats metric a target's key names, if it has one. */
-    static Optional<String> statsMetric(String key) {
-        if (key == null) {
+    public static Optional<String> statsMetric(String key) {
+        if (key == null || TargetService.isHabit(key)) {
             return Optional.empty();
         }
         if (isDeficit(key)) {

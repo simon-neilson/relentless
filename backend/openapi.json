@@ -5200,6 +5200,198 @@
         },
         "type": "object"
       },
+      "GoalPlace": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "showOnToday": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "GoalProgress": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "coveredBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "history": {
+            "items": {
+              "enum": [
+                "DONE",
+                "ON_TRACK",
+                "BEHIND",
+                "OFF_TRACK",
+                "TO_GO",
+                "TOO_EARLY",
+                "NO_DATA"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "MEASURED",
+              "HABIT"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "neededPerWeek": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "periodFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodTo": {
+            "format": "date",
+            "type": "string"
+          },
+          "progress": {
+            "format": "double",
+            "type": "number"
+          },
+          "severity": {
+            "format": "double",
+            "type": "number"
+          },
+          "showOnToday": {
+            "type": "boolean"
+          },
+          "start": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "startedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "ON_TRACK",
+              "BEHIND",
+              "OFF_TRACK",
+              "TO_GO",
+              "TOO_EARLY",
+              "NO_DATA"
+            ],
+            "type": "string"
+          },
+          "streak": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          },
+          "targetHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ticked": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "GoalsResponse": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalProgress"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "GoogleLinkRequest": {
         "properties": {
           "idToken": {
@@ -7885,6 +8077,22 @@
         },
         "type": "object"
       },
+      "PlaceGoalsRequest": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalPlace"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "goals"
+        ],
+        "type": "object"
+      },
       "Point": {
         "properties": {
           "date": {
@@ -10257,6 +10465,38 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "TodayCard": {
+        "properties": {
+          "key": {
+            "minLength": 1,
+            "pattern": "^[a-z][a-zA-Z0-9]{0,30}$",
+            "type": "string"
+          },
+          "shown": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "TodayLayout": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/TodayCard"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "cards"
+        ],
         "type": "object"
       },
       "TokenResponse": {
@@ -15410,6 +15650,130 @@
         ]
       }
     },
+    "/api/v1/goals": {
+      "get": {
+        "description": "Every confirmed goal that applies on the date, in your order, with its figure for the period, its status and the 7 periods before (FR-GOAL-04).",
+        "operationId": "getGoals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your goals and how each is going on a day",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/order": {
+      "put": {
+        "description": "The first listed comes first. Goals left out go after them (FR-GOAL-06).",
+        "operationId": "placeGoals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceGoalsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Set your goals' order, and which show on Today",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/ticks/{date}": {
+      "delete": {
+        "operationId": "untickHabit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Untick a habit goal for a day",
+        "tags": [
+          "Goals"
+        ]
+      },
+      "put": {
+        "operationId": "tickHabit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Tick a habit goal off for a day (FR-GOAL-07)",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "The database, data encryption, the AI service, each AI helper, the AI budget and device sync, each with a state and a reason code. Shared services are checked at most every 30 seconds.",
@@ -17415,6 +17779,56 @@
         ]
       }
     },
+    "/api/v1/today/layout": {
+      "get": {
+        "operationId": "getTodayLayout",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayLayout"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Which of Today's standard cards show, in order (FR-GOAL-06)",
+        "tags": [
+          "Goals"
+        ]
+      },
+      "put": {
+        "operationId": "putTodayLayout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodayLayout"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayLayout"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save which of Today's standard cards show, in order",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
     "/api/v1/training/block-grid": {
       "get": {
         "description": "For the block given, else the active one, else the latest.",
@@ -18389,6 +18803,10 @@
     {
       "description": "Estimates for gaps in logging, from the weight change across them (FR-BACK-08)",
       "name": "Estimates"
+    },
+    {
+      "description": "Your goals and how each is going (SPEC §4.18)",
+      "name": "Goals"
     },
     {
       "description": "Every change, with undo and revert (FR-HIST-01 to FR-HIST-03)",

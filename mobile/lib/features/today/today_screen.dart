@@ -31,6 +31,8 @@ import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import 'budget_card.dart';
+import 'goals_card.dart';
+import 'goals_data.dart';
 import 'today_data.dart';
 
 /// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
@@ -106,6 +108,26 @@ class TodayScreen extends ConsumerWidget {
       }
     }
 
+    // Today's standard cards in your order, and your goals (FR-GOAL-05,
+    // FR-GOAL-06). Until they load, or if they can't, the default cards and
+    // no goals card.
+    final cards = shownTodayCards(ref.watch(todayLayoutProvider).value);
+    final goals = ref.watch(goalsProvider(date)).value;
+
+    Widget? goalsCard(List<String> shown) {
+      if (goals == null) return null;
+      final list = [
+        for (final goal in goals.goals ?? const <GoalProgress>[])
+          // A goal a shown standard card already covers isn't shown twice.
+          if ((goal.showOnToday ?? true) &&
+              !(goal.coveredBy != null && shown.contains(goal.coveredBy)))
+            goal,
+      ];
+      // Every goal hidden or covered: nothing to add.
+      if (list.isEmpty && (goals.goals?.isNotEmpty ?? false)) return null;
+      return GoalsCard(goals: list, date: date);
+    }
+
     void go(int days) {
       final next = day.add(Duration(days: days));
       if (next.isAfter(today)) return;
@@ -123,6 +145,7 @@ class TodayScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(dayStatsProvider(date));
           ref.invalidate(dayEntriesProvider(date));
+          ref.invalidate(goalsProvider(date));
           await ref.read(dayStatsProvider(date).future);
         },
         child: TabPage(
@@ -136,18 +159,37 @@ class TodayScreen extends ConsumerWidget {
           children: switch (stats) {
             // While it reloads, the day it had stays up rather than a skeleton.
             AsyncData(:final value) || AsyncLoading(value: final value?) => [
-              _EnergyCard(day: value, date: day),
-              if (ref.watch(logQueueProvider).items.length case final waiting
-                  when waiting > 0)
-                _WaitingToSync(count: waiting),
-              BudgetCard(day: value, partial: value.partial ?? false),
-              _MacrosCard(day: value),
-              _MetricTiles(
-                day: value,
-                refreshingSteps: syncing,
-                onStepsTap: refreshSteps,
+              ?goalsCard(cards),
+              for (final key in cards)
+                ...switch (key) {
+                  'energy' => [
+                    _EnergyCard(day: value, date: day),
+                    if (ref.watch(logQueueProvider).items.length
+                        case final waiting when waiting > 0)
+                      _WaitingToSync(count: waiting),
+                  ],
+                  'budget' => [
+                    BudgetCard(day: value, partial: value.partial ?? false),
+                  ],
+                  'macros' => [_MacrosCard(day: value)],
+                  'metrics' => [
+                    _MetricTiles(
+                      day: value,
+                      refreshingSteps: syncing,
+                      onStepsTap: refreshSteps,
+                    ),
+                  ],
+                  'timeline' => [_Timeline(entries: entries)],
+                  _ => const <Widget>[],
+                },
+              Center(
+                child: TextButton.icon(
+                  key: const ValueKey('editToday'),
+                  onPressed: () => context.push(AppRoutes.editToday),
+                  icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
+                  label: Text(l10n.editToday),
+                ),
               ),
-              _Timeline(entries: entries),
             ],
             AsyncError(:final error) => [
               GlassCard(

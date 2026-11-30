@@ -91,6 +91,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("context_proposal", FULL),
             entry("derived_target", FULL),
             entry("derived_target_version", READ_APPEND),
+            entry("habit_tick", FULL),
+            entry("today_layout", FULL),
             entry("interview", FULL),
             entry("context_upload", FULL),
             // Flyway's own history: the app has no business with it.

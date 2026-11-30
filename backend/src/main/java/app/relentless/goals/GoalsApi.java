@@ -1,0 +1,118 @@
+package app.relentless.goals;
+
+import app.relentless.context.targets.TargetCadence;
+import app.relentless.context.targets.TargetComparator;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** Request and response shapes for {@code /api/v1/goals} and {@code /api/v1/today/layout} (SPEC §4.18). */
+public final class GoalsApi {
+
+    private GoalsApi() {}
+
+    /** How a goal is going (FR-GOAL-04). */
+    public enum GoalStatus {
+        /** Reached for the period. */
+        DONE,
+        ON_TRACK,
+        BEHIND,
+        OFF_TRACK,
+        /** The day or week is still open and the goal not reached yet: not judged. */
+        TO_GO,
+        /** Not enough time or data yet to judge. */
+        TOO_EARLY,
+        NO_DATA
+    }
+
+    /** A measured goal reads a figure the app already has; a habit is ticked off (FR-GOAL-01). */
+    public enum GoalKind {
+        MEASURED,
+        HABIT
+    }
+
+    /**
+     * One goal and how it's going on a day (FR-GOAL-04, FR-GOAL-05).
+     *
+     * @param metric the stats metric the goal reads; null for a habit, or a goal the app can't
+     *     measure yet
+     * @param coveredBy the standard Today card that already shows this goal ({@code budget} or
+     *     {@code macros}), so Today shows it there rather than twice; null for none
+     * @param value the goal's figure for the period: the day's or week's total, the latest trend for
+     *     a by-date goal, the 7-day mean for an ongoing one, the days ticked for a habit. Null with no
+     *     data.
+     * @param severity how far off it is, 0 to 1, for the colour running from behind to off track
+     * @param progress how full the goal's bar is, 0 to 1
+     * @param periodFrom first day of the period the figure covers
+     * @param periodTo last day of that period
+     * @param expected where the goal should be by now: a weekly goal's pace, or a by-date goal's
+     *     line from the start to the target
+     * @param start a by-date goal's starting figure
+     * @param startedOn the day it started from
+     * @param due a by-date goal's due date
+     * @param neededPerWeek the change a week a by-date goal still needs, signed
+     * @param ticked a habit was ticked on the day; null for a measured goal
+     * @param streak a habit's run of ticked days up to the day; 0 for a measured goal
+     * @param history the 7 periods before this one, oldest first (fewer before the goal started)
+     * @param summary the goal in words, such as "Daily protein: at least 180 g a day"
+     */
+    public record GoalProgress(
+            UUID id,
+            String name,
+            GoalKind kind,
+            @Schema(nullable = true) String metric,
+            TargetComparator comparator,
+            BigDecimal target,
+            @Schema(nullable = true) BigDecimal targetHigh,
+            String unit,
+            TargetCadence cadence,
+            boolean showOnToday,
+            @Schema(nullable = true) String coveredBy,
+            @Schema(nullable = true) Double value,
+            GoalStatus status,
+            double severity,
+            double progress,
+            LocalDate periodFrom,
+            LocalDate periodTo,
+            @Schema(nullable = true) Double expected,
+            @Schema(nullable = true) Double start,
+            @Schema(nullable = true) LocalDate startedOn,
+            @Schema(nullable = true) LocalDate due,
+            @Schema(nullable = true) Double neededPerWeek,
+            @Schema(nullable = true) Boolean ticked,
+            int streak,
+            List<GoalStatus> history,
+            String summary) {}
+
+    /** @param goals in the user's priority order */
+    public record GoalsResponse(LocalDate date, List<GoalProgress> goals) {}
+
+    /** One goal's place in the order, and whether it shows on Today. */
+    public record GoalPlace(@NotNull UUID id, boolean showOnToday) {}
+
+    /** The goals in their new order, first first. Goals left out go after them. */
+    public record PlaceGoalsRequest(
+            @NotNull @Size(max = 100) List<@Valid @NotNull GoalPlace> goals) {}
+
+    /**
+     * One of Today's standard cards (FR-GOAL-06).
+     *
+     * @param key {@code energy}, {@code budget}, {@code macros}, {@code metrics} or {@code timeline};
+     *     cards added later get their own keys
+     */
+    public record TodayCard(
+            @NotBlank @Pattern(regexp = "^[a-z][a-zA-Z0-9]{0,30}$")
+            String key,
+
+            boolean shown) {}
+
+    /** Today's standard cards in order, each shown or hidden. */
+    public record TodayLayout(@NotNull @Size(max = 30) List<@Valid @NotNull TodayCard> cards) {}
+}

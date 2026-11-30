@@ -44,6 +44,7 @@ import '../features/shell/app_shell.dart';
 import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
 import '../features/startup/splash_screen.dart';
+import '../features/today/edit_today_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/tour/tour_screen.dart';
 import '../features/train/block_builder_screen.dart';
@@ -158,6 +159,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.trainSummary(':id'),
         builder: (_, state) =>
             SessionSummaryScreen(workoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.editToday,
+        builder: (_, _) => const EditTodayScreen(),
       ),
       GoRoute(
         path: AppRoutes.trainSessions,
