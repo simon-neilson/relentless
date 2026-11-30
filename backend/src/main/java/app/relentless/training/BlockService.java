@@ -8,6 +8,7 @@ import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,16 @@ public class BlockService {
     @Transactional(readOnly = true)
     public BlockApi.BlocksResponse list(UUID userId) {
         rowLevelSecurity.bindUser(userId);
-        List<Block> all = blocks.findByUserIdOrderByCreatedAtDesc(userId);
+        // The running block, then planned ones, then finished ones by when they started: blocks
+        // loaded from past training (FR-TRN-26) are made after the ones they came before.
+        List<Block> all = blocks.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .sorted(Comparator.comparingInt((Block b) -> switch (b.getStatus()) {
+                            case ACTIVE -> 0;
+                            case PLANNED -> 1;
+                            case COMPLETED -> 2;
+                        })
+                        .thenComparing(Block::getStartDate, Comparator.nullsFirst(Comparator.reverseOrder())))
+                .toList();
         Map<UUID, Exercise> library = library(userId, all);
         return new BlockApi.BlocksResponse(
                 all.stream().map(b -> toApi(b, library)).toList());

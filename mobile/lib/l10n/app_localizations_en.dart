@@ -193,6 +193,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataSetNotAFile => 'That file isn\'t a Relentless data set.';
 
   @override
+  String get trainingHistoryLoad => 'Load training history';
+
+  @override
+  String get trainingHistoryLoadBody =>
+      'Past blocks, sessions and sets from a file. It shows what the file adds before anything is written.';
+
+  @override
+  String get trainingHistoryCheckTitle => 'Load this training history?';
+
+  @override
+  String trainingHistoryCheckBody(
+    int blocks,
+    int sessions,
+    int sets,
+    int have,
+    int library,
+    int fresh,
+  ) {
+    return 'Blocks: $blocks, sessions: $sessions, sets: $sets.\nExercises: $have you have, $library from the starter library, $fresh new to review.';
+  }
+
+  @override
+  String trainingHistoryAlreadyThere(int count) {
+    return 'Blocks you already have, left out: $count.';
+  }
+
+  @override
+  String trainingHistoryLengthen(int count) {
+    return 'Sessions already in Train given the file\'s session length: $count.';
+  }
+
+  @override
+  String get trainingHistoryConfirm => 'Load';
+
+  @override
+  String get trainingHistoryNothing => 'There\'s nothing new in this file.';
+
+  @override
+  String trainingHistoryLoaded(int sessions) {
+    return 'Training history loaded: $sessions sessions. The coach is estimating their burns.';
+  }
+
+  @override
+  String trainingHistoryBurnsDone(int count) {
+    return 'The coach estimated the burns of $count sessions.';
+  }
+
+  @override
+  String get trainingHistoryNotAFile => 'That file isn\'t a training history.';
+
+  @override
   String get profileSetupTitle => 'About you';
 
   @override
