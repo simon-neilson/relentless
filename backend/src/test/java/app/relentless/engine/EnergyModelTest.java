@@ -132,6 +132,29 @@ class EnergyModelTest {
     }
 
     @Test
+    void stepsAreAFloorUnderEverySource() {
+        // Made-up figures: 10,000 steps worth 400 kcal. Nothing logged, and a low device figure.
+        DayInput stepsOnly =
+                new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, null, 400.0, null, false);
+        DayInput lowDevice =
+                new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 150.0, null, 400.0, null, false);
+        // A gym session logged above the steps keeps its own figure.
+        DayInput bigLog =
+                new DayInput(day(2), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 150.0, 600.0, 400.0, 600.0, false);
+        EngineInputs inputs = new EngineInputs(List.of(stepsOnly, lowDevice, bigLog), List.of(), BodyProfile.UNKNOWN);
+
+        for (String source : List.of("highest", "combined", "device", "logged", "deviceWhenAvailable")) {
+            Timeline timeline = model.run(inputs, params.with(Map.of("activity.activeKcalSource", source)), day(2));
+            assertThat(timeline.on(day(0)).activeKcal()).as(source).isEqualTo(400);
+            assertThat(timeline.on(day(1)).activeKcal()).as(source).isGreaterThanOrEqualTo(400);
+        }
+        Timeline logged = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "logged")), day(2));
+        assertThat(logged.on(day(2)).activeKcal()).isEqualTo(600);
+        Timeline device = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "device")), day(2));
+        assertThat(device.on(day(2)).activeKcal()).isEqualTo(400);
+    }
+
+    @Test
     void weighInsAndTrendAreOnTheTimeline() {
         Timeline timeline = model.run(
                 new EngineInputs(List.of(), List.of(weighIn(0, 100), weighIn(1, 99)), BodyProfile.UNKNOWN),

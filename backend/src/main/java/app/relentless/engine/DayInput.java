@@ -62,6 +62,10 @@ public record DayInput(
      *
      * <p>{@code highest}, the default, adds nothing up: it's the highest of the device's, the
      * steps' and the logged figure.
+     *
+     * <p>Whatever the source, the steps are a floor: a day with steps never shows less active burn
+     * than they're worth, so the burn and the steps always agree. {@code device}, {@code logged} and
+     * {@code deviceWhenAvailable} take the larger of their own figure and the steps'.
      */
     public Double activeKcal(EngineParams params) {
         if (activeOverridden) {
@@ -73,7 +77,8 @@ public record DayInput(
             return larger(larger(deviceActiveKcal, stepsKcal), loggedActiveKcal);
         }
         if (params.activeKcalSource() != ActiveKcalSource.COMBINED) {
-            return params.activeKcalSource().pick(deviceActiveKcal, loggedActiveKcal);
+            // The chosen figure, with the steps as a floor so the burn never sits below them.
+            return larger(params.activeKcalSource().pick(deviceActiveKcal, loggedActiveKcal), stepsKcal);
         }
         Double moving = larger(deviceActiveKcal, stepsKcal);
         Double logged = deviceActiveKcal != null ? loggedBeyondWatchKcal : loggedActiveKcal;

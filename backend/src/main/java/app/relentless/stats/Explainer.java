@@ -351,7 +351,7 @@ public class Explainer {
             return highestNote(input);
         }
         if (p.activeKcalSource() != app.relentless.engine.ActiveKcalSource.COMBINED) {
-            return java.util.Optional.empty();
+            return stepsFloorNote(input, p);
         }
         List<String> parts = new ArrayList<>();
         Double device = input.deviceActiveKcal();
@@ -375,6 +375,26 @@ public class Explainer {
             return java.util.Optional.empty();
         }
         return java.util.Optional.of("Active burn is " + String.join(", plus ", parts) + ".");
+    }
+
+    /**
+     * For {@code device}, {@code logged} and {@code deviceWhenAvailable}: says so when the steps, a
+     * floor under every source (FR-DEV-06), are what set the day's active burn.
+     */
+    private static java.util.Optional<String> stepsFloorNote(DayInput input, EngineParams p) {
+        Double steps = input.stepsKcal();
+        if (steps == null || input.activeOverridden()) {
+            return java.util.Optional.empty();
+        }
+        Double chosen = p.activeKcalSource().pick(input.deviceActiveKcal(), input.loggedActiveKcal());
+        if (chosen != null && chosen >= steps) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of("Active burn is your steps' " + Fmt.kcal(steps) + " kcal, since "
+                + (chosen == null
+                        ? "the chosen source has no figure for the day"
+                        : "they're more than the chosen source's " + Fmt.kcal(chosen) + " kcal")
+                + ". Steps are a floor under every source.");
     }
 
     /** The highest of the day's figures, named, for the balance's working (§5.4). */
