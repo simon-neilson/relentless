@@ -99,6 +99,8 @@ class FakeBackend implements HttpClientAdapter {
         _serveSection(section);
         return json(201, section);
       },
+      // The public health check: up or down, nothing more.
+      'GET /actuator/health': (_) => json(200, {'status': 'UP'}),
       'GET /api/v1/me': (_) => json(200, profile),
       'PATCH /api/v1/me': (request) {
         profile.addAll(request.body! as Map<String, Object?>);

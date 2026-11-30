@@ -233,6 +233,21 @@ After M1, these screens were built in this style alongside their milestones (M3 
 - The exercise card's subtitle drops the rest ("Chest · Triceps · 6–10 reps"), since rest is per set.
 - The − and + weight buttons move by the learned step; their labels say it ("Increase weight by 7 kg"). Nothing else marks a learned step.
 
+### Settings → Connection health (FR-SET-05)
+
+- Opened from a row in Settings under a new **Connection** label, with an activity icon: "Connection health", and a muted line from the last check ("All working · checked 9:41 am"), or "Check the server, AI and sync" before the first.
+- A back button and the title "Connection health". The check runs as the screen opens.
+- A hero `GlassCard` sums it up: an icon and one line in Title ("Everything's working", "Something needs attention", "Something isn't working" or "You're offline"), then a muted line, "Checked 9:41 am · server 84 ms". Under it, an outlined "Check again" button, which shows a 14 px spinner and "Checking…" while it runs.
+- Then four `GlassCard`s, each under a `SectionLabel`: **Phone and server** (Connection, Sign-in), **Behind the server** (Database, Data encryption, AI service), **AI helpers** (Coach, Nutritionist, Log assistant, AI budget), **Device data** (Health Connect, Background sync, Saved on phone). Rows are divided by `border.glass` hairlines.
+- A `HealthRow`: a 24 px icon for the service on the left; the name in 600 weight with a `StatusChip` on the right; under it, a muted line on what it means for you, with the figure that matters in tabular figures ("84 ms", "Claude Opus 5.5", "62% of A$20 used", "Last sync 9:12 am"). When something's wrong, a second line in `text.primary` says what to do, and a text button in `accent.light` does it where there's one thing to tap ("Connect", "Open Usage", "Review consent", "Sync now"). Screen readers hear one label: name, status, then the lines.
+- A `StatusChip` is an icon and a word in Caption 600, never colour alone:
+  - **Working**: `accent.light` with a check, as the offline queue's "Synced".
+  - **Slow** and **Needs attention**: `status.warning` with a clock or alert-triangle.
+  - **Not working**: `status.error` with an x-circle. Only for real faults.
+  - **Off** and **Offline**: `text.muted` on `surface.pill` with `border.glass`, with a circle-slash or `cloudOff`. Never red or amber, matching the `SyncPill`.
+  - **Checking**: a 14 px spinner in `text.muted`.
+- Offline, the hero says "You're offline", the server-side rows show **Offline** with "Checked when you're back online", and Saved on phone still shows its count, worded as the `SyncPill` does ("3 on phone · sends when you're online").
+
 ---
 
 ## 9. App icon

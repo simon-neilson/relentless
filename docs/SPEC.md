@@ -373,6 +373,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 | Fixed base plus added | The added weight | A set base plus it | Hamstring bends, 50 kg base +20 kg, counts 70 kg |
 
   - The steppers move the number you enter, and the counted weight is shown beside it, e.g. "60 kg each leg · counts 120 kg".
+  - **Both together by default.** You enter dumbbell pairs and two-sided or one-arm exercises as the total of both hands or sides, so they count as entered and volume is that total × reps (`training.pairsEnteredAs`, `bothTogether`). Starter exercises and the coach's proposals that would count one side twice are added as "As shown", noted "Enter both dumbbells or sides together". With `eachSide`, they keep the pair and each-side rules above. Loading past training (FR-TRN-26) switches your exercises that count one side twice to "As shown" and recounts their sets.
   - **Bodyweight** comes from that day's weigh-in, or from the latest trend weight if there isn't one (a setting). The bodyweight used is saved with the set.
   - Each set stores both the entered and the counted weight, so history stays correct if a rule or your bodyweight changes later.
   - Changing an exercise's rule asks whether to recalculate past sets.
@@ -482,9 +483,9 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
     - change its date or time, or delete it. This goes through its activity entry, exactly as in the Log's day view (FR-TRN-14), with Undo.
   - The list reads `GET /workouts` with `from` and `to` (§8.5), so it needs no other API.
 - **FR-TRN-26** (Should) **Past training.** Training done before Relentless can be loaded from a file, made from a spreadsheet or another app: finished blocks named as in the file, their sessions on the days they were done, and every set.
-  - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own with the coach's proposal to review.
+  - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own: as the file describes it (equipment, weight rule, step, main and other muscles, notes), or with the coach's proposal to review when it doesn't.
   - A dry run says first what the file adds: blocks, sessions, sets, and where each exercise comes from. Nothing is written until you confirm. A block you already have by name is left out, so loading a file twice adds nothing.
-  - Sessions go in finished, in date order, an hour long by default with their sets spread through it. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
+  - Sessions go in finished, in date order, an hour long by default with their sets spread through it. A day's first session starts when the watch's strength workout that day did, if it recorded one, so they become one session and its calories count once (FR-DEV-06); otherwise at the file's time, and a second session that day follows the first. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
   - For exercises that count bodyweight, the file gives the load moved and that day's bodyweight.
   - The same file can give sessions already logged over a few days, such as ones entered after the fact in a few minutes, the same length.
   - For now it's under Testing tools in Data & privacy.
@@ -595,6 +596,13 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - At 80% of the budget the user is warned.
   - At 100%, AI features pause until the next month or until the limit is raised.
   - A usage screen shows spend by task.
+- **FR-SET-05** (Must) **Connection health**, under Settings. One tap checks, in plain English, whether the app can do its job right now, and what to do if it can't.
+  - **The phone and the server.** Whether the phone reaches Relentless, and how fast: the median of a few round trips, in ms. A first call that's much slower than the rest means the server was asleep and woke up (NFR-PERF-03), which is normal and not a fault. Then whether the phone is still signed in.
+  - **Services behind the server.** The database, data encryption (Cloud KMS), and the AI service (Anthropic): each is reached for real, timed and reported. The AI check reads the model through Anthropic's Models API, so it costs no tokens.
+  - **The AI helpers.** The coach, the nutritionist and the Log assistant: whether the model each uses (FR-SET-03) is available, whether the task is on, whether AI processing is consented to (FR-DATA-04), and where the monthly AI budget stands (FR-SET-04).
+  - **Device data.** Health Connect on the phone (installed, connected, background reading allowed), when the server last received a sync, any data type whose last read failed or that has stopped arriving (FR-DEV-07), and how many logs are saved on the phone waiting to send (NFR-UX-06).
+  - Each row has a status in words with an icon: **Working**, **Slow**, **Needs attention**, **Not working**, or **Off**, plus **Offline** when the phone can't reach the server. Offline and Off are neutral, never red, and use the offline queue's words (NFR-UX-06). Each row says what it means for you and, when something is wrong, what to do, with a button where there's one thing to tap.
+  - The detailed check needs sign-in (`GET /api/v1/health`). The public `/actuator/health` says only up or down. Neither shows errors, hostnames, keys or versions: the detailed check returns a state, a reason code, a time in ms and, for AI, the model's name. The services behind the server are checked at most every 30 seconds, however often it's asked.
 
 ### 4.14 Device health data (Health Connect)
 
@@ -1322,7 +1330,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
-| Settings and usage | `GET` / `PATCH /settings`, `GET /usage` |
+| Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 
 ### 8.6 Scheduled work
 
@@ -1738,6 +1746,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.learnStepMinSeen` | 2 | Times a weight jump must have been made on an exercise before the steppers use it (FR-TRN-27) |
 | `training.fatigueRepDrop` | 0 | Reps below today's suggestion that lower the next set by one step (0 is off) |
 | `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
+| `training.pairsEnteredAs` | `bothTogether` | Dumbbell pairs and two-sided exercises: `bothTogether` (enter the total, counted as entered) or `eachSide` (enter one side, counted twice) |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
 | `training.timerSound` | true | Play a sound when rest ends |

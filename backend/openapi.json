@@ -1776,6 +1776,21 @@
         },
         "type": "object"
       },
+      "ConnectionHealth": {
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealth"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "action": {
@@ -5128,15 +5143,73 @@
             "minItems": 0,
             "type": "array"
           },
+          "baseLoad": {
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "number"
+          },
           "catalogKey": {
             "maxLength": 60,
             "minLength": 0,
+            "type": "string"
+          },
+          "equipment": {
+            "enum": [
+              "MACHINE",
+              "CABLE",
+              "BARBELL",
+              "DUMBBELL",
+              "SMITH",
+              "BODYWEIGHT",
+              "OTHER"
+            ],
             "type": "string"
           },
           "name": {
             "maxLength": 80,
             "minLength": 0,
             "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "primaryMuscles": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": "array"
+          },
+          "secondaryMuscles": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": "array"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightStep": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "type": "number"
           }
         },
         "required": [
@@ -5232,6 +5305,12 @@
           "burnsPending": {
             "format": "int32",
             "type": "integer"
+          },
+          "countedAsEntered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "dryRun": {
             "type": "boolean"
@@ -8129,6 +8208,92 @@
           "week": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ServiceHealth": {
+        "properties": {
+          "key": {
+            "enum": [
+              "DATABASE",
+              "ENCRYPTION",
+              "AI_SERVICE",
+              "COACH",
+              "NUTRITIONIST",
+              "LOG_ASSISTANT",
+              "AI_BUDGET",
+              "DEVICE_SYNC"
+            ],
+            "type": "string"
+          },
+          "lastSyncedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latencyMs": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "percentUsed": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "NOT_CONFIGURED",
+              "UNREACHABLE",
+              "KEY_REJECTED",
+              "MODEL_UNAVAILABLE",
+              "BUSY",
+              "FAILED",
+              "DATABASE_DOWN",
+              "TASK_OFF",
+              "CONSENT_WITHDRAWN",
+              "BUDGET_WARNING",
+              "BUDGET_PAUSED",
+              "NEVER_SYNCED",
+              "SYNC_ERROR",
+              "SYNC_LATE",
+              "DATA_STALE",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resetsOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "OK",
+              "SLOW",
+              "ATTENTION",
+              "DOWN",
+              "OFF"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -14176,6 +14341,28 @@
         "summary": "Bring an archived exercise back",
         "tags": [
           "Training"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "The database, data encryption, the AI service, each AI helper, the AI budget and device sync, each with a state and a reason code. Shared services are checked at most every 30 seconds.",
+        "operationId": "getConnectionHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionHealth"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Check each service the server depends on",
+        "tags": [
+          "Connection health"
         ]
       }
     },

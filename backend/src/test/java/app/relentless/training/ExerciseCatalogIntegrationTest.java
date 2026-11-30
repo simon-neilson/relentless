@@ -50,6 +50,19 @@ class ExerciseCatalogIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void enteringOneSideAtATimeKeepsTheStarterRule() {
+        TestUser user = consentedUser(api);
+        assertThat(api.patch("/api/v1/settings", user.accessToken(), Map.of("training.pairsEnteredAs", "eachSide")))
+                .hasStatusOk();
+
+        JsonNode raise = api.body(api.post(CATALOG + "/lateral_raise", user.accessToken(), Map.of()));
+        assertThat(raise.get("weightRule").stringValue()).isEqualTo("DUMBBELL_PAIR");
+        JsonNode fly = api.body(api.post(CATALOG + "/cable_fly", user.accessToken(), Map.of()));
+        assertThat(fly.get("weightRule").stringValue()).isEqualTo("EACH_SIDE");
+        assertThat(fly.get("notes").stringValue()).isEqualTo("Enter one stack's weight; both sides are counted.");
+    }
+
+    @Test
     void addingAStarterExerciseCopiesItIntoYourLibraryOnce() {
         TestUser user = consentedUser(api);
 
@@ -58,7 +71,9 @@ class ExerciseCatalogIntegrationTest extends IntegrationTest {
         JsonNode raise = api.body(added);
         assertThat(raise.get("name").stringValue()).isEqualTo("Dumbbell Lateral Raise");
         assertThat(raise.get("equipment").stringValue()).isEqualTo("DUMBBELL");
-        assertThat(raise.get("weightRule").stringValue()).isEqualTo("DUMBBELL_PAIR");
+        // Both dumbbells are entered together and counted as entered (training.pairsEnteredAs).
+        assertThat(raise.get("weightRule").stringValue()).isEqualTo("AS_SHOWN");
+        assertThat(raise.get("notes").stringValue()).isEqualTo(ExerciseService.BOTH_TOGETHER_NOTE);
         assertThat(raise.get("reviewed").booleanValue()).isTrue();
         assertThat(raise.get("catalogKey").stringValue()).isEqualTo("lateral_raise");
         assertThat(raise.get("defaultRestSeconds").intValue()).isEqualTo(90);
