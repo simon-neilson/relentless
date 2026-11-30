@@ -10,6 +10,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
@@ -156,12 +157,12 @@ class _TabList<T> extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final items = ref.watch(provider);
     return ListView(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s16,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-      ),
+        TokenSpace.s24,
+      ).clearSystemBar(context),
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -213,7 +214,7 @@ class _Foods extends ConsumerWidget {
     FoodItemView? food,
     FoodItemInput? start,
   ]) async {
-    final result = await showModalBottomSheet<_FormResult<FoodItemInput>>(
+    final result = await showAppSheet<_FormResult<FoodItemInput>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -478,7 +479,7 @@ Future<void> openMealForm(
   MealTemplateView? meal,
   MealTemplateInput? start,
 }) async {
-  final result = await showModalBottomSheet<_FormResult<MealTemplateInput>>(
+  final result = await showAppSheet<_FormResult<MealTemplateInput>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -647,7 +648,7 @@ class _Activities extends ConsumerWidget {
     WidgetRef ref, [
     ActivityItemView? activity,
   ]) async {
-    final result = await showModalBottomSheet<_FormResult<ActivityItemInput>>(
+    final result = await showAppSheet<_FormResult<ActivityItemInput>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -838,7 +839,7 @@ class _Suggestions extends ConsumerWidget {
       fatG: food?.fatG,
       provenance: FoodItemInputProvenance.estimated,
     );
-    final result = await showModalBottomSheet<_FormResult<FoodItemInput>>(
+    final result = await showAppSheet<_FormResult<FoodItemInput>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -859,12 +860,12 @@ class _Suggestions extends ConsumerWidget {
     final suggestions = ref.watch(librarySuggestionsProvider);
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return ListView(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s16,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-      ),
+        TokenSpace.s24,
+      ).clearSystemBar(context),
       children: switch (suggestions) {
         AsyncData(:final value)
             when (value.foods ?? const []).isEmpty &&
@@ -950,36 +951,33 @@ class _Sheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          TokenLayout.screenPaddingX,
-          TokenSpace.s20,
-          TokenLayout.screenPaddingX,
-          TokenSpace.s24,
-        ),
-        children: [
-          Text(title, style: TokenText.title),
-          const SizedBox(height: TokenSpace.s16),
-          ...children,
-          if (error case final error?) ...[
-            const SizedBox(height: TokenSpace.s12),
-            ErrorMessage(error),
-          ],
-          const SizedBox(height: TokenSpace.s20),
-          GradientButton(label: l10n.logSave, onPressed: onSave),
-          if (onArchive != null) ...[
-            const SizedBox(height: TokenSpace.s8),
-            TextButton.icon(
-              onPressed: onArchive,
-              icon: const Icon(LucideIcons.archive),
-              label: Text(l10n.libraryArchive),
-            ),
-          ],
-        ],
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s20,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
       ),
+      children: [
+        Text(title, style: TokenText.title),
+        const SizedBox(height: TokenSpace.s16),
+        ...children,
+        if (error case final error?) ...[
+          const SizedBox(height: TokenSpace.s12),
+          ErrorMessage(error),
+        ],
+        const SizedBox(height: TokenSpace.s20),
+        GradientButton(label: l10n.logSave, onPressed: onSave),
+        if (onArchive != null) ...[
+          const SizedBox(height: TokenSpace.s8),
+          TextButton.icon(
+            onPressed: onArchive,
+            icon: const Icon(LucideIcons.archive),
+            label: Text(l10n.libraryArchive),
+          ),
+        ],
+      ],
     );
   }
 }

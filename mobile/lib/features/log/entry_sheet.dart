@@ -11,6 +11,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
@@ -32,7 +33,7 @@ class EntryEdit {
 Future<EntryEdit?> editEntry(BuildContext context, Entry entry) {
   // A toast from the last save would sit over the sheet's buttons.
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  return showModalBottomSheet<EntryEdit>(
+  return showAppSheet<EntryEdit>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -213,123 +214,115 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     final today = todayBy(ref.watch(clockProvider));
     final assumptions = _entry.assumptions ?? const [];
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          TokenLayout.screenPaddingX,
-          TokenSpace.s20,
-          TokenLayout.screenPaddingX,
-          TokenSpace.s24,
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s20,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
+      ),
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(l10n.logEditEntry, style: TokenText.title)),
+            ProvenanceBadge(_entry.provenance),
+          ],
         ),
-        children: [
-          Row(
+        const SizedBox(height: TokenSpace.s16),
+        TextField(
+          controller: _description,
+          maxLength: 200,
+          decoration: InputDecoration(labelText: l10n.logDescription),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        if (_entry.kind != EntryKind.measurement ||
+            _entry.measurement?.value != null)
+          TextField(
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: amountLabel,
+              suffixText: unit,
+            ),
+          ),
+        if (_entry.kind == EntryKind.food) ...[
+          const SizedBox(height: TokenSpace.s12),
+          Text(
+            l10n.logMealSlot,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s4),
+          Wrap(
+            spacing: TokenSpace.s8,
+            runSpacing: TokenSpace.s4,
             children: [
-              Expanded(child: Text(l10n.logEditEntry, style: TokenText.title)),
-              ProvenanceBadge(_entry.provenance),
+              for (final slot in EntryFoodMealSlot.values)
+                ChoiceChip(
+                  label: Text(mealSlotLabel(l10n, slot)),
+                  selected: _slot == slot,
+                  onSelected: (_) => setState(() => _slot = slot),
+                ),
             ],
           ),
-          const SizedBox(height: TokenSpace.s16),
-          TextField(
-            controller: _description,
-            maxLength: 200,
-            decoration: InputDecoration(labelText: l10n.logDescription),
+        ],
+        const SizedBox(height: TokenSpace.s8),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(LucideIcons.calendar),
+          title: Text(
+            day == null ? '' : dayLabel(l10n, parseIsoDate(day), today),
           ),
-          const SizedBox(height: TokenSpace.s8),
-          if (_entry.kind != EntryKind.measurement ||
-              _entry.measurement?.value != null)
-            TextField(
-              controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: amountLabel,
-                suffixText: unit,
-              ),
-            ),
-          if (_entry.kind == EntryKind.food) ...[
-            const SizedBox(height: TokenSpace.s12),
-            Text(
-              l10n.logMealSlot,
-              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-            ),
-            const SizedBox(height: TokenSpace.s4),
-            Wrap(
-              spacing: TokenSpace.s8,
-              runSpacing: TokenSpace.s4,
-              children: [
-                for (final slot in EntryFoodMealSlot.values)
-                  ChoiceChip(
-                    label: Text(mealSlotLabel(l10n, slot)),
-                    selected: _slot == slot,
-                    onSelected: (_) => setState(() => _slot = slot),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: TokenSpace.s8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(LucideIcons.calendar),
-            title: Text(
-              day == null ? '' : dayLabel(l10n, parseIsoDate(day), today),
-            ),
-            subtitle: Text(l10n.logDate),
-            onTap: _pickDay,
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(LucideIcons.clock),
-            title: Text(time ?? l10n.logNoTime),
-            subtitle: Text(l10n.logTime),
-            onTap: _pickTime,
-            trailing: _time == null
-                ? null
-                : IconButton(
-                    tooltip: l10n.logClearTime,
-                    icon: const Icon(LucideIcons.x),
-                    onPressed: () => setState(() => _time = null),
-                  ),
-          ),
-          if (_isWorkout) ...[
-            const SizedBox(height: TokenSpace.s4),
-            Text(
-              l10n.logGymSessionNote,
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            ),
-          ],
-          if (assumptions.isNotEmpty) ...[
-            const SizedBox(height: TokenSpace.s8),
-            SectionLabel(l10n.logAssumptions),
-            const SizedBox(height: TokenSpace.s4),
-            for (final assumption in assumptions)
-              Text(
-                '• $assumption',
-                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-              ),
-          ],
-          if (error != null) ...[
-            const SizedBox(height: TokenSpace.s12),
-            ErrorMessage(ApiProblem.from(error).message(l10n)),
-          ],
-          const SizedBox(height: TokenSpace.s20),
-          GradientButton(label: l10n.logSave, busy: _busy, onPressed: _save),
-          const SizedBox(height: TokenSpace.s8),
-          TextButton.icon(
-            onPressed: _busy ? null : _delete,
-            icon: const Icon(
-              LucideIcons.trash2,
-              color: TokenColors.statusError,
-            ),
-            label: Text(
-              l10n.logDeleteEntry,
-              style: const TextStyle(color: TokenColors.statusError),
-            ),
+          subtitle: Text(l10n.logDate),
+          onTap: _pickDay,
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(LucideIcons.clock),
+          title: Text(time ?? l10n.logNoTime),
+          subtitle: Text(l10n.logTime),
+          onTap: _pickTime,
+          trailing: _time == null
+              ? null
+              : IconButton(
+                  tooltip: l10n.logClearTime,
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: () => setState(() => _time = null),
+                ),
+        ),
+        if (_isWorkout) ...[
+          const SizedBox(height: TokenSpace.s4),
+          Text(
+            l10n.logGymSessionNote,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
           ),
         ],
-      ),
+        if (assumptions.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s8),
+          SectionLabel(l10n.logAssumptions),
+          const SizedBox(height: TokenSpace.s4),
+          for (final assumption in assumptions)
+            Text(
+              '• $assumption',
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+        ],
+        if (error != null) ...[
+          const SizedBox(height: TokenSpace.s12),
+          ErrorMessage(ApiProblem.from(error).message(l10n)),
+        ],
+        const SizedBox(height: TokenSpace.s20),
+        GradientButton(label: l10n.logSave, busy: _busy, onPressed: _save),
+        const SizedBox(height: TokenSpace.s8),
+        TextButton.icon(
+          onPressed: _busy ? null : _delete,
+          icon: const Icon(LucideIcons.trash2, color: TokenColors.statusError),
+          label: Text(
+            l10n.logDeleteEntry,
+            style: const TextStyle(color: TokenColors.statusError),
+          ),
+        ),
+      ],
     );
   }
 }

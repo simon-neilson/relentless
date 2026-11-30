@@ -8,6 +8,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/screen_background.dart';
@@ -279,7 +280,7 @@ class _FormState extends ConsumerState<_Form> {
         .where((e) => e.id != self.id)
         .toList();
     if (!mounted) return;
-    final into = await showModalBottomSheet<ExerciseItem>(
+    final into = await showAppSheet<ExerciseItem>(
       context: context,
       isScrollControlled: true,
       backgroundColor: TokenColors.bgBase,
