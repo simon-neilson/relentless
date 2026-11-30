@@ -9,6 +9,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import 'stepper_field.dart';
@@ -21,7 +22,7 @@ Future<WorkoutView?> editSet(
   BuildContext context, {
   required ExerciseView exercise,
   required SetView set,
-}) => showModalBottomSheet<WorkoutView>(
+}) => showAppSheet<WorkoutView>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -123,11 +124,11 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     final step = TrainFormat.load(_step);
     final error = _error;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        MediaQuery.viewInsetsOf(context).bottom + TokenSpace.s24,
+        TokenSpace.s24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -9,6 +9,7 @@ import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/tokens.g.dart';
+import '../../../ui/bottom_insets.dart';
 import '../../../ui/error_message.dart';
 import '../../../ui/glass_card.dart';
 import '../../../ui/gradient_button.dart';
@@ -61,7 +62,7 @@ class HealthConnectScreen extends ConsumerWidget {
               TokenSpace.s8,
               TokenLayout.screenPaddingX,
               TokenSpace.s28,
-            ),
+            ).clearSystemBar(context),
             children: [
               Text(
                 l10n.syncIntro,

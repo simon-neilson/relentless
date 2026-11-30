@@ -11,6 +11,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
@@ -135,12 +136,12 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
   Widget _photos(AppLocalizations l10n) {
     final all = ref.watch(bodyPhotosProvider);
     return ListView(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-      ),
+        TokenSpace.s24,
+      ).clearSystemBar(context),
       children: [
         GlassCard(
           hero: true,
@@ -341,12 +342,12 @@ class _ConsentViewState extends ConsumerState<_ConsentView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListView(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-      ),
+        TokenSpace.s24,
+      ).clearSystemBar(context),
       children: [
         GlassCard(
           hero: true,
@@ -418,7 +419,7 @@ Future<bool> addBodyPhotoWithPose(
 ) async {
   final l10n = AppLocalizations.of(context);
   final navigator = Navigator.of(context);
-  final pose = await showModalBottomSheet<BodyPose>(
+  final pose = await showAppSheet<BodyPose>(
     context: context,
     useSafeArea: true,
     builder: (_) => const _PoseSheet(),
@@ -491,12 +492,7 @@ class _PoseSheetState extends State<_PoseSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        TokenLayout.screenPaddingX,
-        TokenLayout.screenPaddingX,
-        TokenLayout.screenPaddingX,
-        TokenLayout.screenPaddingX + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/sync_pill.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
@@ -301,7 +302,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final l10n = AppLocalizations.of(context);
     final day = ref.read(logDateProvider);
     final today = ref.read(currentDayProvider);
-    final choice = await showModalBottomSheet<bool>(
+    final choice = await showAppSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(

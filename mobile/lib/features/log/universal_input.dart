@@ -10,6 +10,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import 'chat_item.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
@@ -136,10 +137,9 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
-    final padding = MediaQuery.paddingOf(context);
     return Positioned(
       right: TokenLayout.screenPaddingX,
-      bottom: padding.bottom + 88,
+      bottom: systemBarInset(context) + 88,
       child: RoundGradientButton(
         icon: LucideIcons.mic,
         tooltip: l10n.quickLogOpen,
@@ -158,7 +158,7 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
         screen['date'] = isoDate(day);
       }
     }
-    final shown = await showModalBottomSheet<CoachNavigationRequest>(
+    final shown = await showAppSheet<CoachNavigationRequest>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -341,10 +341,10 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
     ];
 
     final height = MediaQuery.sizeOf(context).height;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    // Compact: a little over half the screen, plus room for the keyboard.
+    // Compact: a little over half the screen. The sheet makes room for the
+    // keyboard below it (showAppSheet).
     return SizedBox(
-      height: (height * 0.55 + keyboard).clamp(0, height),
+      height: height * 0.55,
       child: ScaffoldMessenger(
         child: Scaffold(
           key: _scaffold,
