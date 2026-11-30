@@ -22,6 +22,18 @@ final dioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
+/// Options for a call made straight through Dio rather than the generated
+/// client. They mark it as needing the access token, as the generated client
+/// does, so [AuthInterceptor] adds it. Without them the call goes out signed
+/// out, and the server answers 401.
+final securedOptions = Options(
+  extra: const {
+    'openapi.security': [
+      {'bearer': <String>[]},
+    ],
+  },
+);
+
 /// Sets up Dio for the API. Tests pass a fake [adapter] in place of the network.
 Dio buildDio({
   required TokenStore tokens,

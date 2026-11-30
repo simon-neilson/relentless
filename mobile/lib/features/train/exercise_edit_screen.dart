@@ -161,6 +161,7 @@ class _FormState extends ConsumerState<_Form> {
         final response = await dio.post<Object?>(
           '/api/v1/exercises',
           data: body,
+          options: securedOptions,
         );
         if (response.data case final Map<Object?, Object?> json) {
           created = ExerciseItem.fromJson(json.cast());
@@ -169,6 +170,7 @@ class _FormState extends ConsumerState<_Form> {
         await dio.patch<Object?>(
           '/api/v1/exercises/${existing.id}',
           data: body,
+          options: securedOptions,
         );
       }
       ref.invalidate(exercisesProvider);
@@ -616,13 +618,27 @@ class _MuscleChip extends StatelessWidget {
       'SECONDARY' => '$label · ${l10n.trainSecondary}',
       _ => label,
     };
+    // Main: a solid blue chip. Also: a tinted chip with a light blue edge.
+    // Both use light text, so each reads clearly on the dark background and
+    // the two roles look different at a glance.
+    final primary = role == 'PRIMARY';
+    final ink = switch (role) {
+      'PRIMARY' => TokenColors.textPrimary,
+      'SECONDARY' => TokenColors.accentLight,
+      _ => null,
+    };
     return ChoiceChip(
       label: Text(text),
       selected: role != null,
       onSelected: (_) => onTap(),
-      selectedColor: role == 'PRIMARY'
-          ? const Color(0x592E6BFF)
-          : const Color(0x262E6BFF),
+      selectedColor: primary
+          ? TokenColors.accentBlue
+          : TokenColors.userBubbleFill,
+      checkmarkColor: ink,
+      labelStyle: ink == null ? null : TextStyle(color: ink),
+      side: role == 'SECONDARY'
+          ? const BorderSide(color: TokenColors.accentLight)
+          : null,
     );
   }
 }
