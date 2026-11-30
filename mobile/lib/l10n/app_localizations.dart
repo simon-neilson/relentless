@@ -7001,6 +7001,54 @@ abstract class AppLocalizations {
   /// **'of {target} g'**
   String ofTarget(String target);
 
+  /// Today's macro breakdown, opened by tapping the bar: the amount eaten so far today.
+  ///
+  /// In en, this message translates to:
+  /// **'So far'**
+  String get macroSoFar;
+
+  /// Today's macro breakdown: the day's target.
+  ///
+  /// In en, this message translates to:
+  /// **'Day\'s target'**
+  String get macroTarget;
+
+  /// Today's macro breakdown: how much is left to reach the target.
+  ///
+  /// In en, this message translates to:
+  /// **'To go'**
+  String get macroToGo;
+
+  /// Today's macro breakdown, in place of To go once the target is passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by'**
+  String get macroOver;
+
+  /// Today's macro breakdown: there is no target for this macro.
+  ///
+  /// In en, this message translates to:
+  /// **'None set'**
+  String get macroNoTarget;
+
+  /// Today's macro breakdown: how far through the target the day is.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the day\'s target'**
+  String macroPercentOfTarget(String percent);
+
+  /// Screen reader label for a macro bar with no target.
+  ///
+  /// In en, this message translates to:
+  /// **'{macro}: {amount} g eaten'**
+  String macroBarSemantics(String macro, String amount);
+
+  /// Screen reader label for a macro bar with a target.
+  ///
+  /// In en, this message translates to:
+  /// **'{macro}: {amount} g of {target} g target'**
+  String macroBarSemanticsTarget(String macro, String amount, String target);
+
   /// Measurement and chart line.
   ///
   /// In en, this message translates to:

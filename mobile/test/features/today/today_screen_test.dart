@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ValueKey;
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
 import 'package:relentless/features/health_connect/sync/hc_records.dart';
@@ -81,6 +82,35 @@ void main() {
     );
     expect(find.text('Estimated'), findsOneWidget);
     expect(find.text('−455 kcal'), findsOneWidget);
+  });
+
+  testWidgets('tapping the protein bar shows so far, the target and what is '
+      'left', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpToday(tester);
+
+    expect(find.text('So far'), findsNothing);
+    expect(
+      find.bySemanticsLabel('Protein: 190 g of 160 g target'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('proteinBar')));
+    await tester.settle();
+
+    expect(find.text('So far'), findsOneWidget);
+    expect(find.text('190 g'), findsOneWidget);
+    expect(find.text("Day's target"), findsOneWidget);
+    expect(find.text('160 g'), findsOneWidget);
+    // 190 g against an at-least target of 160 g: 30 g over, 119%.
+    expect(find.text('Over by'), findsOneWidget);
+    expect(find.text('30 g'), findsOneWidget);
+    expect(find.text("119% of the day's target"), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('proteinBar')));
+    await tester.settle();
+    expect(find.text('So far'), findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('Estimated BMR keeps building up as the day goes on', (

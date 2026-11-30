@@ -46,7 +46,7 @@
 
 Where it's used:
 
-- running left to right: buttons, active-tab bars, progress bars, the wordmark
+- running left to right: buttons, active-tab bars, the wordmark
 - top to bottom: the voice waveform
 - diagonally: the energy ring
 
@@ -167,7 +167,7 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 | `GlassCard` | `surface.glass` with blur, `border.glass` and `radius.card`. The hero variant adds `glow.card`. |
 | `EnergyRing` | 150 px, 12 px stroke, gradient arc over `surface.track`. Shows the balance in Display XL with gradient text. Tap: Show the working. |
 | `StatLine` | Muted label, then a Display M value with a muted unit. A dotted underline and an info icon mean you can tap for Show the working. |
-| `MacroBar` | 8 px gradient bar with a 2 px target tick |
+| `MacroBar` | A 12 px bar: a solid `accent.light` fill over a `surface.track` track outlined in `border.glass`, so both the value and the bar's extent read at a glance. The target is a 22 px `text.primary` marker edged in `bg.deep`, so it shows on the light fill and on the dark track. The scale runs to 125% of the target (or 110% of the value, once it's past that), so the track's end always shows; past the target the fill is `accent.blue`, so going over reads as an overshoot. Not a gradient: a gradient's white end reads as empty and hides the marker. On Today, tapping the protein bar opens its figures in place: so far, the day's target, to go (or over by) and the share of the target. |
 | `MetricTile` | `radius.tile`. Label, value and a muted note: trend, source or sync time. |
 | `CoachCard` | A gradient badge with a spark icon, the COACH label and body text |
 | `TypeOrTalkBar` | A 54 px pill input with a 44 px gradient mic button that has `glow.action` |
