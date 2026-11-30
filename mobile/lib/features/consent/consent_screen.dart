@@ -14,6 +14,7 @@ import '../../ui/section_label.dart';
 import '../auth/session.dart';
 import 'consent_copy.dart';
 import 'consents_complete.dart';
+import 'legal_document.dart';
 
 /// The user's consents as the server has them.
 ///
@@ -141,12 +142,21 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                   consent.kind!.body(l10n),
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
-                if (consent.kind
-                    case ConsentStatusKind.terms ||
-                        ConsentStatusKind.privacy) ...[
+                if (hasLegalDocument(consent.kind)) ...[
                   const SizedBox(height: TokenSpace.s8),
-                  SectionLabel(
-                    l10n.consentVersion(consent.currentVersion ?? 1),
+                  Row(
+                    children: [
+                      SectionLabel(
+                        l10n.consentVersion(consent.currentVersion ?? 1),
+                      ),
+                      const Spacer(),
+                      // Read before agreeing (app review, recommendation 5).
+                      TextButton(
+                        onPressed: () =>
+                            showLegalDocument(context, consent.kind!),
+                        child: Text(l10n.legalRead),
+                      ),
+                    ],
                   ),
                 ],
               ],

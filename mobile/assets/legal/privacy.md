@@ -1,0 +1,56 @@
+# Privacy notice
+
+Version 1. Relentless is built to the Australian Privacy Principles.
+
+## What's collected
+
+- **Your account:** your email address and Google sign-in, your preferred name, timezone, units, date of birth, sex and height.
+- **What you log:** food, drinks, activity, training, body measurements, and anything you tell or ask the coach.
+- **Your coach's context:** the goals, health factors and preferences you give in Your coach.
+- **Device data, if you connect Health Connect:** steps, workouts, sleep, heart rate, weight and the other types you choose. Raw heart-rate samples are kept for 30 days; daily summaries are kept.
+- **Body photos, only if you agree to them separately:** a processed outline and its figures. The original photo is never stored.
+
+Nothing about your health is stored until you agree to it.
+
+## What isn't kept
+
+- Photos of meals and labels are read and thrown away.
+- Speech is recognised on your phone. Audio is never stored or uploaded.
+
+## Why
+
+To work out your numbers, coach you, and show you your progress. Your data is never sold, and never used for advertising.
+
+## Where it's kept
+
+- The Relentless server runs in Sydney (Google Cloud), and your data is kept in a database in Sydney (Neon, on AWS). Backups are encrypted and kept for 30 days.
+- Everything is encrypted in transit and at rest. The most sensitive health details are encrypted again, field by field, and every read of them is recorded.
+
+## AI processing outside Australia
+
+To coach you, Relentless sends what each task needs to Claude, Anthropic's AI, which processes it in the United States. It sends only what the task needs: never your email or account IDs, and device data only as daily summaries. This needs your separate consent. If you withdraw it, AI features stop, and logging and charts keep working.
+
+## How long it's kept
+
+- What you log, your coach's context and your training: until you delete them or your account.
+- Conversations: 12 months by default, then summarised and deleted. You can change this in Settings.
+- Exports: the download link lasts 24 hours, and the file is deleted after 7 days.
+- Usage and audit records: 24 months.
+- A deleted account is removed from the live database at once, and from backups within 30 days.
+
+## Your rights
+
+From Profile → Data & privacy you can:
+
+- export everything, as JSON, CSV and Markdown
+- correct any entry or section of your coach's context
+- withdraw a consent
+- delete your account
+
+## If something goes wrong
+
+If there's a data breach that could harm you, you'll be told, and so will the Office of the Australian Information Commissioner where the law requires it.
+
+## Changes
+
+If this notice changes in a way that matters, the app asks you to acknowledge it again.

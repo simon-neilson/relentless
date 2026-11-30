@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/api_providers.dart';
+import '../settings/advanced_tools.dart';
 
 /// Temporary testing tool (feedback item O3): save your profile, context
 /// sections and interviews as a data set file, and load one into the account
@@ -17,8 +18,12 @@ import '../../api/api_providers.dart';
 /// "Profile data set (temporary)" in backend/README.md.
 const testingToolsEnabled = bool.fromEnvironment('TESTING_TOOLS');
 
-/// Tests override this to show the tools.
-final testingToolsProvider = Provider<bool>((ref) => testingToolsEnabled);
+/// Shown when the build has them and Settings → Advanced → Show advanced
+/// tools is on (app review, recommendation 6). Tests override this to show
+/// the tools.
+final testingToolsProvider = Provider<bool>(
+  (ref) => testingToolsEnabled && ref.watch(advancedToolsProvider),
+);
 
 /// A data set file chosen to load. Null when nothing was chosen. Tests
 /// replace it.
