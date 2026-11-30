@@ -34,6 +34,14 @@ class ApiSyncBackend implements SyncBackend {
         body: UpdateSyncTypeRequest(enabled: enabled),
       );
 
+  /// Stops warning about quiet types until their data is back (FR-DEV-07).
+  Future<SyncStatus> ignoreQuiet(List<String> keys) => _api.deviceSync
+      .postSyncIgnored(body: IgnoreQuietTypesRequest(types: keys));
+
+  /// Warns about a quiet type again.
+  Future<SyncStatus> stopIgnoring(String key) =>
+      _api.deviceSync.deleteSyncIgnoredByKey(key: key);
+
   Future<void> disconnect({required bool deleteData}) =>
       _api.deviceSync.deleteSyncHealthConnect(deleteData: deleteData);
 }

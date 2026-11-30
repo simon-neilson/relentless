@@ -6178,6 +6178,23 @@
         },
         "type": "object"
       },
+      "IgnoreQuietTypesRequest": {
+        "properties": {
+          "types": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "type": "object"
+      },
       "ImportExercisesRequest": {
         "properties": {
           "sessions": {
@@ -10679,6 +10696,31 @@
         ],
         "type": "object"
       },
+      "TypeSource": {
+        "properties": {
+          "app": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firstArrivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastArrivedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TypeStatus": {
         "properties": {
           "aggregation": {
@@ -10731,6 +10773,9 @@
             ],
             "type": "string"
           },
+          "ignored": {
+            "type": "boolean"
+          },
           "importable": {
             "type": "boolean"
           },
@@ -10770,6 +10815,13 @@
               "null"
             ]
           },
+          "quietAfterHours": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "record": {
             "type": "string"
           },
@@ -10779,6 +10831,12 @@
               "integer",
               "null"
             ]
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/TypeSource"
+            },
+            "type": "array"
           },
           "storedAs": {
             "enum": [
@@ -17715,6 +17773,69 @@
           }
         },
         "summary": "Send a batch of Health Connect records",
+        "tags": [
+          "Device sync"
+        ]
+      }
+    },
+    "/api/v1/sync/ignored": {
+      "post": {
+        "description": "Stops warning about types that have stopped arriving (STALE), for example from a watch that isn't worn. Each stays ignored only until newer data of it arrives, then it's tracked as usual. Types that aren't stale are left as they are.",
+        "operationId": "ignoreQuietTypes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IgnoreQuietTypesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ignore quiet data types until they're back",
+        "tags": [
+          "Device sync"
+        ]
+      }
+    },
+    "/api/v1/sync/ignored/{key}": {
+      "delete": {
+        "operationId": "stopIgnoringType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Warn about a quiet data type again",
         "tags": [
           "Device sync"
         ]

@@ -357,7 +357,7 @@ class ConnectionHealthService implements DisposableBean {
             reason = HealthReason.SYNC_ERROR;
         } else if (last.plus(lateAfter).isBefore(now)) {
             reason = HealthReason.SYNC_LATE;
-        } else if (on.stream().anyMatch(t -> t.health() == SyncApi.TypeHealth.STALE)) {
+        } else if (on.stream().anyMatch(t -> t.health() == SyncApi.TypeHealth.STALE && !t.ignored())) {
             reason = HealthReason.DATA_STALE;
         }
         ServiceState state = reason == null ? ServiceState.OK : ServiceState.ATTENTION;

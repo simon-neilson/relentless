@@ -44,6 +44,10 @@ abstract final class DeviceKeys {
   /// in the background (FR-DEV-01, FR-DEV-03).
   static const healthConnectConnected = 'healthConnect.connected';
 
+  /// The user chose not to be warned that Health Connect can't read in the
+  /// background (FR-SET-05). Forgotten once background reading is allowed.
+  static const hcBackgroundWarningOff = 'healthConnect.backgroundWarningOff';
+
   /// Whether the phone vibrates when a rest ends, and the pattern it plays
   /// (FR-TRN-10).
   static const restVibrate = 'training.restVibrate';
@@ -80,6 +84,7 @@ abstract final class DeviceKeys {
     reminderPlan,
     notificationsAsked,
     healthConnectConnected,
+    hcBackgroundWarningOff,
     restVibrate,
     restBuzz,
   };

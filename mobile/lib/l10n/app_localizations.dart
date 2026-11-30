@@ -8478,11 +8478,107 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read: {types}'**
   String syncCouldNotRead(String types);
 
-  /// No description provided for @syncStale.
+  /// No description provided for @quietReplaced.
   ///
   /// In en, this message translates to:
-  /// **'{types} usually arrive but haven\'t lately. Check that your watch has synced with its app on this phone, and that the app still shares with Health Connect.'**
-  String syncStale(String types);
+  /// **'{types} stopped on {date}, and {newer} now sends what {older} used to, so it looks like it replaced {older}.'**
+  String quietReplaced(String types, String date, String newer, String older);
+
+  /// No description provided for @quietFromSourceOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{types} hasn\'t come in since {date}. It came from {source}, so it looks like that hasn\'t been used or synced since.'**
+  String quietFromSourceOne(String types, String date, String source);
+
+  /// No description provided for @quietFromSourceMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{types} stopped on {date}. They came from {source}, so it looks like it hasn\'t been used or synced since.'**
+  String quietFromSourceMany(String types, String date, String source);
+
+  /// No description provided for @quietUnknownOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{types} hasn\'t come in since {date}.'**
+  String quietUnknownOne(String types, String date);
+
+  /// No description provided for @quietUnknownMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{types} haven\'t come in since {date}.'**
+  String quietUnknownMany(String types, String date);
+
+  /// No description provided for @listAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{rest} and {last}'**
+  String listAnd(String rest, String last);
+
+  /// No description provided for @quietIgnoreAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore until it\'s back'**
+  String get quietIgnoreAll;
+
+  /// No description provided for @quietIgnoreOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get quietIgnoreOne;
+
+  /// No description provided for @quietIgnoreOneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore {type} until it\'s back'**
+  String quietIgnoreOneLabel(String type);
+
+  /// No description provided for @quietHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignoring stops the warning until the data comes back. If it stops again later, you\'ll be warned again.'**
+  String get quietHint;
+
+  /// No description provided for @quietIgnoredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored until they\'re back'**
+  String get quietIgnoredTitle;
+
+  /// No description provided for @quietIgnoredSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Not since {date}'**
+  String quietIgnoredSince(String date);
+
+  /// No description provided for @quietWarnAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn me again'**
+  String get quietWarnAgain;
+
+  /// No description provided for @quietWarnAgainLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn me again about {type}'**
+  String quietWarnAgainLabel(String type);
+
+  /// No description provided for @quietIgnoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignoring {types} until they\'re back.'**
+  String quietIgnoring(String types);
+
+  /// No description provided for @syncFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {source}'**
+  String syncFrom(String source);
+
+  /// No description provided for @syncHealthIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not arriving · ignored until it\'s back'**
+  String get syncHealthIgnored;
 
   /// No description provided for @syncTypes.
   ///
@@ -10193,6 +10289,12 @@ abstract class AppLocalizations {
   /// **'Connected, but not allowed to read in the background, so data only comes in when you open the app.'**
   String get healthHcNoBackground;
 
+  /// No description provided for @healthHcNoBackgroundOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected. Data comes in when you open the app, since background reading is off.'**
+  String get healthHcNoBackgroundOk;
+
   /// No description provided for @healthHcNotConnected.
   ///
   /// In en, this message translates to:
@@ -10268,8 +10370,14 @@ abstract class AppLocalizations {
   /// No description provided for @healthSyncStaleTodo.
   ///
   /// In en, this message translates to:
-  /// **'Open your watch\'s app so it syncs to the phone.'**
+  /// **'If you\'ve stopped using a device, ignore its data until it\'s back.'**
   String get healthSyncStaleTodo;
+
+  /// No description provided for @healthSyncIgnoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignoring {types} until they\'re back.'**
+  String healthSyncIgnoring(String types);
 
   /// No description provided for @healthWaitingNone.
   ///
@@ -10330,6 +10438,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in'**
   String get healthActionSignIn;
+
+  /// No description provided for @healthActionIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore until it\'s back'**
+  String get healthActionIgnore;
+
+  /// No description provided for @healthActionDontWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t warn me'**
+  String get healthActionDontWarn;
+
+  /// No description provided for @healthActionWarnAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn me again'**
+  String get healthActionWarnAgain;
 
   /// No description provided for @bodyPhotosTitle.
   ///

@@ -6,6 +6,9 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/device_daily_summaries.dart' as models show DeviceDailySummaries;
 import 'models/disconnect_response.dart' as models show DisconnectResponse;
+import 'models/ignore_quiet_types_request.dart'
+    as models
+    show IgnoreQuietTypesRequest;
 import 'models/sync_batch_request.dart' as models show SyncBatchRequest;
 import 'models/sync_batch_response.dart' as models show SyncBatchResponse;
 import 'models/sync_status.dart' as models show SyncStatus;
@@ -136,6 +139,82 @@ class DeviceSyncClient {
     return models.DisconnectResponse.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Ignore quiet data types until they're back
+  ///
+  /// Stops warning about types that have stopped arriving (STALE), for example from a watch that isn't worn. Each stays ignored only until newer data of it arrives, then it's tracked as usual. Types that aren't stale are left as they are.
+  Future<models.SyncStatus> postSyncIgnored({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.IgnoreQuietTypesRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/sync/ignored",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SyncStatus.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Warn about a quiet data type again
+  Future<models.SyncStatus> deleteSyncIgnoredByKey({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String key,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/sync/ignored/" + Uri.encodeComponent(key),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SyncStatus.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Where syncing stands
