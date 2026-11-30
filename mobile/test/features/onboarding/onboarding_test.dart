@@ -133,6 +133,23 @@ void main() {
       expect(find.bySemanticsLabel('Password'), findsNothing);
     });
 
+    testWidgets('the terms and privacy notice can be read before agreeing', (
+      tester,
+    ) async {
+      await tester.pumpApp(consentsComplete: false);
+      await tester.skipSplash();
+      expect(find.byType(ConsentScreen), findsOneWidget);
+
+      await tester.tap(find.text('Read in full').first);
+      await tester.pumpAndSettle();
+      expect(find.text('It\'s a coach, not a doctor'), findsOneWidget);
+      await tester.tapText('Close');
+
+      await tester.tap(find.text('Read in full').last);
+      await tester.pumpAndSettle();
+      expect(find.text('AI processing outside Australia'), findsOneWidget);
+    });
+
     testWidgets(
       'signing in goes to consent, then to Today once all four are given',
       (tester) async {
@@ -282,11 +299,18 @@ void main() {
     Future<FakeBackend> openPasswordSignIn(WidgetTester tester) async {
       final backend = await tester.pumpApp(
         signedIn: false,
-        backend: FakeBackend(googleLinked: false),
+        backend: FakeBackend(googleLinked: false, googleAccountKnown: false),
       );
       await tester.skipSplash();
-      await tester.tap(find.text('Use your old password instead'));
+      // The password is offered only once Google finds no account.
+      const usePassword =
+          'Made your account before Google sign-in? Use your password';
+      expect(find.text(usePassword), findsNothing);
+      await tester.tap(find.text('Continue with Google'));
       await tester.settle();
+      await tester.tap(find.text(usePassword));
+      await tester.settle();
+      backend.googleAccountKnown = true;
       return backend;
     }
 

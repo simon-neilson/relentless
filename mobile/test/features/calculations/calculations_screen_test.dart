@@ -10,7 +10,7 @@ import '../../helpers/fake_backend.dart';
 void main() {
   Future<FakeBackend> openCalculations(WidgetTester tester) async {
     tester.usePhoneScreen();
-    final backend = await tester.pumpApp();
+    final backend = await tester.pumpApp(advancedTools: true);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();

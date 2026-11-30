@@ -131,16 +131,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             onPressed: () => context.go(AppRoutes.register),
             child: Text(l10n.signInCreateAccount),
           ),
-        TextButton(
-          onPressed: () => setState(() {
-            _withPassword = !_withPassword;
-            _error = null;
-            _needsInvite = false;
-          }),
-          child: Text(
-            _withPassword ? l10n.signInUseGoogle : l10n.signInUsePassword,
+        // The old password is only for an account made before Google
+        // sign-in, so it's offered once Google finds no account (app review,
+        // recommendation 6).
+        if (_withPassword || _needsInvite)
+          TextButton(
+            onPressed: () => setState(() {
+              _withPassword = !_withPassword;
+              _error = null;
+              _needsInvite = false;
+            }),
+            child: Text(
+              _withPassword ? l10n.signInUseGoogle : l10n.signInUsePassword,
+            ),
           ),
-        ),
       ],
     );
   }

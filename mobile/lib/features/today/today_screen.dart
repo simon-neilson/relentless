@@ -188,7 +188,7 @@ class TodayScreen extends ConsumerWidget {
                       onStepsTap: refreshSteps,
                     ),
                   ],
-                  'timeline' => [_Timeline(entries: entries)],
+                  'timeline' => [_Timeline(entries: entries, date: date)],
                   // The coach and the next session are about today.
                   'coach' when !day.isBefore(today) => [const CoachLineCard()],
                   'vitals' => [VitalsTiles(date: date)],
@@ -197,13 +197,25 @@ class TodayScreen extends ConsumerWidget {
                   ],
                   _ => const <Widget>[],
                 },
-              Center(
-                child: TextButton.icon(
-                  key: const ValueKey('editToday'),
-                  onPressed: () => context.push(AppRoutes.editToday),
-                  icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
-                  label: Text(l10n.editToday),
-                ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  // The day's changes, each one undoable, straight from
+                  // Today (FR-HIST-02; app review, recommendation 19).
+                  TextButton.icon(
+                    key: const ValueKey('todayHistory'),
+                    onPressed: () =>
+                        context.push(AppRoutes.logDayHistory(date)),
+                    icon: const Icon(LucideIcons.history, size: 16),
+                    label: Text(l10n.historyAndUndo),
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('editToday'),
+                    onPressed: () => context.push(AppRoutes.editToday),
+                    icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
+                    label: Text(l10n.editToday),
+                  ),
+                ],
               ),
             ],
             AsyncError(:final error) => [
@@ -854,9 +866,12 @@ class _MetricTiles extends StatelessWidget {
 }
 
 class _Timeline extends StatelessWidget {
-  const _Timeline({required this.entries});
+  const _Timeline({required this.entries, required this.date});
 
   final AsyncValue<DayView> entries;
+
+  /// The day, as the API writes it.
+  final String date;
 
   @override
   Widget build(BuildContext context) {
@@ -869,8 +884,16 @@ class _Timeline extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionLabel(l10n.timeline),
-          const SizedBox(height: TokenSpace.s8),
+          Row(
+            children: [
+              Expanded(child: SectionLabel(l10n.timeline)),
+              TextButton.icon(
+                onPressed: () => context.push(AppRoutes.logDayHistory(date)),
+                icon: const Icon(LucideIcons.history, size: 16),
+                label: Text(l10n.historyAndUndo),
+              ),
+            ],
+          ),
           if (entries is AsyncError)
             Text(
               l10n.timelineUnavailable,

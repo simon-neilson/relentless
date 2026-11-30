@@ -9,6 +9,7 @@ import 'package:relentless/features/health_connect/sync/health_connect_screen.da
 import 'package:relentless/features/health_connect/sync/sync_types.dart';
 import 'package:relentless/features/health_connect/sync/health_sync_source.dart';
 import 'package:relentless/features/log/day_data.dart';
+import 'package:relentless/features/log/day_history_screen.dart';
 import 'package:relentless/features/today/today_data.dart';
 import 'package:relentless/features/today/today_more_cards.dart';
 import 'package:relentless/features/today/today_screen.dart';
@@ -112,6 +113,24 @@ void main() {
 
     expect(backend.sentTo(stats).length, greaterThan(statsBefore));
     expect(backend.sentTo(day).length, greaterThan(dayBefore));
+  });
+
+  testWidgets("opens the day's history and undo straight from Today", (
+    tester,
+  ) async {
+    await pumpToday(tester);
+
+    final button = find.byKey(const ValueKey('todayHistory'));
+    await tester.scrollUntilVisible(
+      button,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pump();
+    await tester.tap(button);
+    await tester.settle();
+
+    expect(find.byType(DayHistoryScreen), findsOneWidget);
   });
 
   testWidgets('shows energy in, active burn, Estimated BMR and the balance', (
