@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -168,6 +169,62 @@ class ImportsIntegrationTest extends IntegrationTest {
         assertThat(api.body(api.get("/api/v1/days/2025-03-05", user.accessToken()))
                         .get("entries"))
                 .isEmpty();
+    }
+
+    @Test
+    void anUploadARunAndASaveEachReportHowFarTheyHaveGot() {
+        TestUser user = Consents.consentedUser(api);
+        TestUser other = Consents.consentedUser(api);
+        String uploading = UUID.randomUUID().toString();
+        assertThat(api.get("/api/v1/progress/" + uploading, user.accessToken()))
+                .as("nothing until the request starts")
+                .hasStatus(HttpStatus.NOT_FOUND);
+
+        MvcTestResult uploaded = mvc.post()
+                .uri("/api/v1/imports?progress=" + uploading)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + user.accessToken())
+                .multipart()
+                .file(new MockMultipartFile("file", "diet.csv", "text/csv", DIET_CSV.getBytes(StandardCharsets.UTF_8)))
+                .exchange();
+        assertThat(uploaded).hasStatusOk();
+        JsonNode job = api.body(uploaded);
+        JsonNode upload = progress(user, uploading);
+        assertThat(upload.get("stage").stringValue()).isEqualTo("SAVING_IMPORT");
+        assertThat(upload.get("step").intValue()).isEqualTo(3);
+        assertThat(upload.get("steps").intValue()).isEqualTo(3);
+        assertThat(upload.get("finished").booleanValue()).isTrue();
+        assertThat(api.get("/api/v1/progress/" + uploading, other.accessToken()))
+                .as("only its owner can follow it")
+                .hasStatus(HttpStatus.NOT_FOUND);
+
+        setMapping(user, job, "DAILY_TOTALS");
+        String running = UUID.randomUUID().toString();
+        MvcTestResult ran =
+                api.post("/api/v1/imports/" + id(job) + "/run?progress=" + running, user.accessToken(), null);
+        assertThat(ran).hasStatusOk();
+        JsonNode run = progress(user, running);
+        assertThat(run.get("stage").stringValue()).isEqualTo("SAVING_DRAFT");
+        assertThat(run.get("step").intValue()).isEqualTo(5);
+        assertThat(run.get("steps").intValue()).isEqualTo(5);
+        assertThat(run.get("done").intValue()).isEqualTo(1);
+        assertThat(run.get("total").intValue()).as("one draft").isEqualTo(1);
+        assertThat(run.get("finished").booleanValue()).isTrue();
+
+        String saving = UUID.randomUUID().toString();
+        JsonNode draft = draft(user, api.body(ran));
+        assertThat(api.post("/api/v1/drafts/" + id(draft) + "/commit?progress=" + saving, user.accessToken(), null))
+                .hasStatusOk();
+        JsonNode save = progress(user, saving);
+        assertThat(save.get("stage").stringValue()).isEqualTo("FINISHING");
+        assertThat(save.get("step").intValue()).isEqualTo(2);
+        assertThat(save.get("steps").intValue()).isEqualTo(2);
+        assertThat(save.get("finished").booleanValue()).isTrue();
+    }
+
+    private JsonNode progress(TestUser user, String token) {
+        MvcTestResult result = api.get("/api/v1/progress/" + token, user.accessToken());
+        assertThat(result).hasStatusOk();
+        return api.body(result);
     }
 
     @Test

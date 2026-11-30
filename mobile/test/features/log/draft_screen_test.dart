@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/log/draft_screen.dart';
 import 'package:relentless/features/log/drafts_screen.dart';
+import 'package:relentless/features/log/request_progress.dart';
+import 'package:relentless/ui/task_progress.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_log_backend.dart';
 import 'log_test_helpers.dart';
 
@@ -154,6 +159,46 @@ void main() {
       await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
       await tester.settle();
       expect(log.undone, hasLength(1));
+    });
+
+    testWidgets('saving all days shows a bar and what the server is up to '
+        '(NFR-UX-11)', (tester) async {
+      final log = await openDraft(tester);
+      final reply = Completer<void>();
+      final commit = log.backend.handlers['POST ${path('/commit')}']!;
+      log.backend.slowHandlers['POST ${path('/commit')}'] = (request) async {
+        await reply.future;
+        return commit(request);
+      };
+      log.backend.prefixHandlers['GET /api/v1/progress/'] = (_) =>
+          FakeBackend.json(200, {
+            'stage': 'SAVING_ENTRIES',
+            'step': 1,
+            'steps': 2,
+            'done': 300,
+            'total': 1200,
+            'detail': null,
+            'finished': false,
+          });
+
+      await tester.tap(find.text('Save all days'));
+      await tester.pump();
+      expect(find.byType(TaskProgress), findsOneWidget);
+      expect(find.text('Saving your days'), findsOneWidget);
+
+      await tester.pump(RequestFollower.pollEvery);
+      await tester.pump();
+      expect(find.text('Step 1 of 2 · 300 of 1,200 entries'), findsOneWidget);
+      final sent = log.backend.sentTo('POST ${path('/commit')}').single;
+      expect(
+        log.backend.requests.last.options.path,
+        '/api/v1/progress/${sent.options.queryParameters['progress']}',
+      );
+
+      reply.complete();
+      await tester.settle();
+      expect(find.byType(TaskProgress), findsNothing);
+      expect(log.entries, hasLength(3));
     });
 
     testWidgets('a draft can be discarded', (tester) async {

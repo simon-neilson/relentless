@@ -164,7 +164,7 @@ class DraftsClient {
 
   /// Save a draft's days
   ///
-  /// Saves the included items on the days given (all when left out) as one change, which can be undone as a batch.
+  /// Saves the included items on the days given (all when left out) as one change, which can be undone as a batch. Pass ?progress= with a token of your own to follow a long save at GET /progress/{token}.
   Future<models.DraftCommitResult> postDraftsByIdCommit({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -180,6 +180,9 @@ class DraftsClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+
+    /// A token of your own, to follow the save at GET /progress/{token}
+    String? progress,
     models.DraftCommitRequest? body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
@@ -201,6 +204,9 @@ class DraftsClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/drafts/" + Uri.encodeComponent(id) + "/commit",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (progress != null) "progress": progress,
+      },
       data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );

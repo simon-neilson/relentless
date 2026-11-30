@@ -4,6 +4,7 @@ import app.relentless.ai.AgentEvent;
 import app.relentless.ai.AgentLoop;
 import app.relentless.common.web.Problems;
 import app.relentless.imports.ImportsApi.ImportView;
+import app.relentless.progress.ProgressReporter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -63,13 +64,13 @@ class ImportRunner implements DisposableBean {
     }
 
     /** Runs the import in its mode: daily totals straight away, itemising in the background. */
-    ImportView run(UUID userId, UUID id) {
+    ImportView run(UUID userId, UUID id, ProgressReporter progress) {
         ImportView job = imports.get(userId, id);
         if (job.mode() == null) {
             throw Problems.conflict("Choose how the days come in first.");
         }
         if (job.mode() == ImportMode.DAILY_TOTALS) {
-            return imports.runDailyTotals(userId, id);
+            return imports.runDailyTotals(userId, id, progress);
         }
         if (imports.daysToItemise(userId, id) == 0) {
             return imports.queueItemised(userId, id, null);

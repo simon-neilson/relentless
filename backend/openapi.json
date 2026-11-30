@@ -8591,6 +8591,51 @@
         },
         "type": "object"
       },
+      "RequestProgress": {
+        "properties": {
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "stage": {
+            "enum": [
+              "READING_FILE",
+              "FINDING_DAYS",
+              "SAVING_IMPORT",
+              "READING_ROWS",
+              "CHECKING_LOGGED",
+              "BUILDING_DRAFT",
+              "FITTING_ENTRIES",
+              "SAVING_DRAFT",
+              "SAVING_ENTRIES",
+              "FINISHING"
+            ],
+            "type": "string"
+          },
+          "step": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "steps": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "RevertRequest": {
         "properties": {
           "at": {
@@ -14873,13 +14918,23 @@
     },
     "/api/v1/drafts/{id}/commit": {
       "post": {
-        "description": "Saves the included items on the days given (all when left out) as one change, which can be undone as a batch.",
+        "description": "Saves the included items on the days given (all when left out) as one change, which can be undone as a batch. Pass ?progress= with a token of your own to follow a long save at GET /progress/{token}.",
         "operationId": "commitDraft",
         "parameters": [
           {
             "in": "path",
             "name": "id",
             "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A token of your own, to follow the save at GET /progress/{token}",
+            "in": "query",
+            "name": "progress",
+            "required": false,
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -15921,8 +15976,20 @@
         ]
       },
       "post": {
-        "description": "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import, with the same 200, so a client needs only one success status.",
+        "description": "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import, with the same 200, so a client needs only one success status. Pass ?progress= with a token of your own to follow it at GET /progress/{token}.",
         "operationId": "uploadImport",
+        "parameters": [
+          {
+            "description": "A token of your own, to follow the upload at GET /progress/{token}",
+            "in": "query",
+            "name": "progress",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -16112,13 +16179,23 @@
     },
     "/api/v1/imports/{id}/run": {
       "post": {
-        "description": "Daily totals are ready at once. Itemising runs in the background: poll the import until it's READY, then review its draft day by day. Days already saved or waiting in a draft are left out.",
+        "description": "Daily totals are ready at once: pass ?progress= with a token of your own to follow them at GET /progress/{token}. Itemising runs in the background: poll the import until it's READY, then review its draft day by day. Days already saved or waiting in a draft are left out.",
         "operationId": "runImport",
         "parameters": [
           {
             "in": "path",
             "name": "id",
             "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A token of your own, to follow a daily-totals run at GET /progress/{token}",
+            "in": "query",
+            "name": "progress",
+            "required": false,
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -17182,6 +17259,39 @@
         "summary": "Remove an override, bringing the device value back",
         "tags": [
           "Overrides"
+        ]
+      }
+    },
+    "/api/v1/progress/{token}": {
+      "get": {
+        "description": "Pass a token of your own making as ?progress= on an upload, an import run or a draft save, then poll this while it runs. 404 until the request starts, after it's been gone a while, or when the poll reaches another server: show the step as under way.",
+        "operationId": "getRequestProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestProgress"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How far a long request has got",
+        "tags": [
+          "Progress"
         ]
       }
     },
@@ -18968,6 +19078,10 @@
     {
       "description": "Temporary testing tool: save your profile, context and interviews to a file, and load one into this account",
       "name": "Profile data set"
+    },
+    {
+      "description": "How far a long request has got, while the app waits (NFR-UX-11)",
+      "name": "Progress"
     },
     {
       "description": "Changes the coach suggests to your context, for you to approve (FR-CTX-08)",

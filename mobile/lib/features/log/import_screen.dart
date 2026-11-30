@@ -18,9 +18,11 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/task_progress.dart';
 import 'import_gym_grid.dart';
 import 'import_mapping_sheet.dart';
 import 'imports_screen.dart';
+import 'request_progress.dart';
 import 'revert.dart';
 
 /// What the screen is waiting on, so only that button spins.
@@ -60,6 +62,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   _Busy? _busy;
   Timer? _poll;
 
+  /// While a run makes daily totals: the server's side of it.
+  RequestFollower? _follower;
+
   ImportsClient get _imports => ref.read(apiProvider).imports;
 
   @override
@@ -71,6 +76,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    _follower?.stop();
     super.dispose();
   }
 
@@ -181,8 +187,32 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     );
   }
 
-  Future<void> _run() =>
-      _act(_Busy.run, () => _imports.postImportsByIdRun(id: widget.importId));
+  /// Runs the import, following daily totals as the server makes them.
+  /// (Itemising comes back at once and is followed by polling the import.)
+  Future<void> _run() async {
+    final follower = RequestFollower(
+      ref.read(apiProvider).progress,
+      onChange: () {
+        if (mounted) setState(() {});
+      },
+    );
+    if (_job?.mode == ImportViewMode.dailyTotals) {
+      follower.start();
+      setState(() => _follower = follower);
+    }
+    try {
+      await _act(
+        _Busy.run,
+        () => _imports.postImportsByIdRun(
+          id: widget.importId,
+          progress: follower.token,
+        ),
+      );
+    } finally {
+      follower.stop();
+      if (mounted) setState(() => _follower = null);
+    }
+  }
 
   Future<void> _review(String draftId) async {
     await context.push(AppRoutes.logDraft(draftId));
@@ -300,6 +330,25 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           },
           busy: _busy == _Busy.run || _busy == _Busy.mode,
           onPressed: _busy == null && job.mode != null ? _run : null,
+        ),
+      ],
+      if (_follower case final follower? when _busy == _Busy.run) ...[
+        const SizedBox(height: TokenSpace.s16),
+        GlassCard(
+          child: TaskProgress(
+            status: requestStatus(
+              l10n,
+              follower.latest,
+              waiting: l10n.progressReadingRows,
+              serverSteps: 5,
+              elapsed: follower.elapsed,
+            ),
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.progressKeepOpen,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
       ],
       if (_error case final error?) ...[
@@ -591,7 +640,7 @@ class _ModeChoice extends StatelessWidget {
   }
 }
 
-/// How far Claude has got itemising.
+/// How far Claude has got itemising, then the draft being built.
 class _Progress extends StatelessWidget {
   const _Progress({required this.progress});
 
@@ -602,18 +651,28 @@ class _Progress extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final total = progress?.daysTotal ?? 0;
     final done = (progress?.daysDone ?? 0).clamp(0, total);
+    // Itemising is step 1 of 2; once every day is read, the draft is built.
+    final status = switch (total) {
+      0 => TaskStatus(label: l10n.importQueued, step: 1, steps: 2),
+      _ when done >= total => TaskStatus(
+        label: l10n.progressBuildingDraft,
+        fraction: 0.5,
+        step: 2,
+        steps: 2,
+      ),
+      _ => TaskStatus(
+        label: l10n.progressItemising,
+        detail: l10n.importProgress(done, total),
+        fraction: done / total / 2,
+        step: 1,
+        steps: 2,
+      ),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionLabel(l10n.importItemising),
-        const SizedBox(height: TokenSpace.s12),
-        LinearProgressIndicator(value: total == 0 ? null : done / total),
+        GlassCard(child: TaskProgress(status: status)),
         const SizedBox(height: TokenSpace.s8),
-        Text(
-          total == 0 ? l10n.importQueued : l10n.importProgress(done, total),
-          style: TokenText.bodyS,
-        ),
-        const SizedBox(height: TokenSpace.s4),
         Text(
           l10n.importCarriesOn,
           style: TokenText.caption.copyWith(color: TokenColors.textMuted),

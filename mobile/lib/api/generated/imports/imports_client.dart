@@ -53,7 +53,7 @@ class ImportsClient {
 
   /// Upload a CSV, XLSX or text file to import
   ///
-  /// Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import, with the same 200, so a client needs only one success status.
+  /// Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet is recognised from its headers. Uploading the same file again returns the same import, with the same 200, so a client needs only one success status. Pass ?progress= with a token of your own to follow it at GET /progress/{token}.
   Future<models.ImportView> postImports({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -68,6 +68,9 @@ class ImportsClient {
     },
     CancelToken? cancelToken,
     Options? options,
+
+    /// A token of your own, to follow the upload at GET /progress/{token}
+    String? progress,
     FormData? body,
   }) async {
     final _options = (options ?? Options()).copyWith(
@@ -86,6 +89,9 @@ class ImportsClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/imports",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (progress != null) "progress": progress,
+      },
       data: body == null ? null : body,
       cancelToken: cancelToken,
     );
@@ -258,7 +264,7 @@ class ImportsClient {
 
   /// Run the import into a draft
   ///
-  /// Daily totals are ready at once. Itemising runs in the background: poll the import until it's READY, then review its draft day by day. Days already saved or waiting in a draft are left out.
+  /// Daily totals are ready at once: pass ?progress= with a token of your own to follow them at GET /progress/{token}. Itemising runs in the background: poll the import until it's READY, then review its draft day by day. Days already saved or waiting in a draft are left out.
   Future<models.ImportView> postImportsByIdRun({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -274,6 +280,9 @@ class ImportsClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+
+    /// A token of your own, to follow a daily-totals run at GET /progress/{token}
+    String? progress,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -288,6 +297,9 @@ class ImportsClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/imports/" + Uri.encodeComponent(id) + "/run",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (progress != null) "progress": progress,
+      },
       cancelToken: cancelToken,
     );
     return models.ImportView.fromJson(response.data as Map<String, Object?>);

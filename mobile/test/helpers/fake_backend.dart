@@ -322,6 +322,11 @@ class FakeBackend implements HttpClientAdapter {
   /// Handlers for paths with a part that varies, such as a date, keyed by
   /// method and the path up to it: `GET /api/v1/stats/days/`.
   final prefixHandlers = <String, ResponseBody Function(FakeRequest request)>{};
+
+  /// Handlers that take their time, such as a long save, so a test can see
+  /// what's shown while it waits. Checked before [handlers].
+  final slowHandlers =
+      <String, Future<ResponseBody> Function(FakeRequest request)>{};
   final requests = <FakeRequest>[];
 
   /// Each consent, as `GET /api/v1/me/consents` returns it.
@@ -388,6 +393,7 @@ class FakeBackend implements HttpClientAdapter {
         request.authorization == null) {
       return ResponseBody.fromString('', 401);
     }
+    if (slowHandlers[request.key] case final slow?) return slow(request);
     final handler =
         handlers[request.key] ??
         prefixHandlers.entries

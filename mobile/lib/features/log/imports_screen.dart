@@ -17,7 +17,9 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/task_progress.dart';
 import 'import_file.dart';
+import 'request_progress.dart';
 
 /// Your imports, newest first (FR-BACK-06).
 final importsProvider = FutureProvider.autoDispose<List<ImportSummary>>(
@@ -42,6 +44,18 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
   bool _busy = false;
   String? _error;
 
+  /// While a file goes up and is read: the server's side of it.
+  RequestFollower? _follower;
+
+  /// How much of the file has gone, as (sent, total) bytes.
+  (int, int)? _sent;
+
+  @override
+  void dispose() {
+    _follower?.stop();
+    super.dispose();
+  }
+
   Future<void> _choose() async {
     final l10n = AppLocalizations.of(context);
     setState(() => _error = null);
@@ -53,32 +67,90 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
       return;
     }
     if (file == null || !mounted) return;
-    if (file.bytes.length > maxImportBytes) {
+    final size = file.bytes.length;
+    if (size > maxImportBytes) {
       setState(() => _error = l10n.importTooLarge);
       return;
     }
-    setState(() => _busy = true);
+    final follower = RequestFollower(
+      ref.read(apiProvider).progress,
+      onChange: () {
+        if (mounted) setState(() {});
+      },
+    )..start();
+    setState(() {
+      _busy = true;
+      _follower = follower;
+      _sent = (0, size);
+    });
     try {
-      final view = await ref
-          .read(apiProvider)
-          .imports
-          .postImports(
-            body: FormData.fromMap({
+      // Straight through Dio, as the generated client can't report the bytes
+      // sent.
+      final response = await ref
+          .read(dioProvider)
+          .post<Map<String, Object?>>(
+            '/api/v1/imports',
+            queryParameters: {'progress': follower.token},
+            data: FormData.fromMap({
               'file': MultipartFile.fromBytes(file.bytes, filename: file.name),
             }),
+            options: securedOptions.copyWith(
+              contentType: 'multipart/form-data',
+            ),
+            onSendProgress: (sent, total) {
+              if (mounted) setState(() => _sent = (sent, total));
+            },
           );
-      if (!mounted) return;
-      setState(() => _busy = false);
-      await context.push(AppRoutes.logImport(view.id!));
-      ref.invalidate(importsProvider);
-    } on Exception catch (error) {
+      final view = ImportView.fromJson(response.data!);
+      follower.stop();
       if (!mounted) return;
       setState(() {
         _busy = false;
+        _follower = null;
+      });
+      await context.push(AppRoutes.logImport(view.id!));
+      ref.invalidate(importsProvider);
+    } on Exception catch (error) {
+      follower.stop();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _follower = null;
         _error = ApiProblem.from(error).message(l10n);
       });
     }
   }
+
+  /// Sending the file is the first step, then the server's
+  /// (`ImportService.UPLOAD_STEPS`).
+  TaskStatus _uploadStatus(AppLocalizations l10n, RequestFollower follower) {
+    const serverSteps = 3;
+    final (sent, total) = _sent ?? (0, 0);
+    if (follower.latest == null && (total == 0 || sent < total)) {
+      return TaskStatus(
+        label: l10n.progressSendingFile,
+        detail: total == 0
+            ? null
+            : l10n.progressSentOf(_size(sent), _size(total)),
+        fraction: total == 0 ? 0 : sent / total / (serverSteps + 1),
+        step: 1,
+        steps: serverSteps + 1,
+        elapsed: follower.elapsed,
+      );
+    }
+    return requestStatus(
+      l10n,
+      follower.latest,
+      waiting: l10n.progressReadingFile,
+      serverSteps: serverSteps,
+      before: 1,
+      elapsed: follower.elapsed,
+    );
+  }
+
+  static String _size(int bytes) => bytes < 1024 * 1024
+      ? '${(bytes / 1024).ceil()} KB'
+      : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +184,14 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
               busy: _busy,
               onPressed: _choose,
             ),
+            if (_follower case final follower? when _busy) ...[
+              const SizedBox(height: TokenSpace.s16),
+              GlassCard(
+                child: TaskProgress(status: _uploadStatus(l10n, follower)),
+              ),
+              const SizedBox(height: TokenSpace.s8),
+              Text(l10n.progressKeepOpen, style: muted),
+            ],
             if (_error case final error?) ...[
               const SizedBox(height: TokenSpace.s12),
               ErrorMessage(error),

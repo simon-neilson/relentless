@@ -15,10 +15,12 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/task_progress.dart';
 import 'day_data.dart';
 import 'entry_view.dart';
 import 'log_date.dart';
 import 'log_settings.dart';
+import 'request_progress.dart';
 import 'undo.dart';
 
 /// Reviews a draft day by day before saving it (§7.4 Log, FR-BACK-03,
@@ -43,7 +45,16 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
   Object? _error;
   bool _busy = false;
 
+  /// While days are saved: the server's side of it.
+  RequestFollower? _follower;
+
   DraftsClient get _drafts => ref.read(apiProvider).drafts;
+
+  @override
+  void dispose() {
+    _follower?.stop();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -130,11 +141,25 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
   /// Saves the [dates], or every day when null.
   Future<void> _commit(List<String>? dates) async {
     final l10n = AppLocalizations.of(context);
+    final follower = RequestFollower(
+      ref.read(apiProvider).progress,
+      onChange: () {
+        if (mounted) setState(() {});
+      },
+    )..start();
+    setState(() => _follower = follower);
     await _run(() async {
-      final result = await _drafts.postDraftsByIdCommit(
-        id: widget.draftId,
-        body: DraftCommitRequest(dates: dates),
-      );
+      final DraftCommitResult result;
+      try {
+        result = await _drafts.postDraftsByIdCommit(
+          id: widget.draftId,
+          body: DraftCommitRequest(dates: dates),
+          progress: follower.token,
+        );
+      } finally {
+        follower.stop();
+        if (mounted) setState(() => _follower = null);
+      }
       ref.read(entriesChangedProvider.notifier).changed();
       if (!mounted) return;
       setState(() => _draft = result.draft ?? _draft);
@@ -269,10 +294,30 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
         ),
         if (open && anyLeft)
           BottomActionBar(
-            child: GradientButton(
-              label: days.length == 1 ? l10n.draftSaveDay : l10n.draftSaveAll,
-              busy: _busy,
-              onPressed: () => _commit(null),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_follower case final follower?) ...[
+                  TaskProgress(
+                    status: requestStatus(
+                      l10n,
+                      follower.latest,
+                      waiting: l10n.progressSavingEntries,
+                      serverSteps: 2,
+                      elapsed: follower.elapsed,
+                    ),
+                  ),
+                  const SizedBox(height: TokenSpace.s12),
+                ],
+                GradientButton(
+                  label: days.length == 1
+                      ? l10n.draftSaveDay
+                      : l10n.draftSaveAll,
+                  busy: _busy,
+                  onPressed: () => _commit(null),
+                ),
+              ],
             ),
           ),
       ],

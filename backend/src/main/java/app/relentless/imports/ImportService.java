@@ -29,6 +29,8 @@ import app.relentless.logging.MeasurementTypeService;
 import app.relentless.logging.MeasurementTypesApi.MeasurementTypeView;
 import app.relentless.logging.Provenance;
 import app.relentless.logging.ValueKind;
+import app.relentless.progress.ProgressReporter;
+import app.relentless.progress.ProgressStage;
 import app.relentless.training.ExerciseApi;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -147,9 +149,27 @@ public class ImportService {
 
     // --- Uploading ---
 
+    /** The steps an upload reports, in order (NFR-UX-11). */
+    public static final List<ProgressStage> UPLOAD_STEPS =
+            List.of(ProgressStage.READING_FILE, ProgressStage.FINDING_DAYS, ProgressStage.SAVING_IMPORT);
+
+    /** The steps a daily-totals run reports, in order (NFR-UX-11). */
+    public static final List<ProgressStage> RUN_STEPS = List.of(
+            ProgressStage.READING_ROWS,
+            ProgressStage.CHECKING_LOGGED,
+            ProgressStage.BUILDING_DRAFT,
+            ProgressStage.FITTING_ENTRIES,
+            ProgressStage.SAVING_DRAFT);
+
     /** Parses and keeps an upload, or returns the import made when the same file was uploaded before. */
     @Transactional
     public ImportView upload(UUID userId, String fileName, byte[] content) {
+        return upload(userId, fileName, content, ProgressReporter.NONE);
+    }
+
+    /** {@link #upload}, saying how far it has got ({@link #UPLOAD_STEPS}). */
+    @Transactional
+    public ImportView upload(UUID userId, String fileName, byte[] content, ProgressReporter progress) {
         rowLevelSecurity.bindUser(userId);
         if (!consents.isCurrent(userId, ConsentKind.HEALTH_DATA)) {
             throw Problems.of(HttpStatus.FORBIDDEN, "Agree to storing your health information first.");
@@ -169,7 +189,8 @@ public class ImportService {
             return view(userId, existing.get());
         }
 
-        FileParser.Parsed parsed = FileParser.parse(kind, content);
+        FileParser.Parsed parsed = FileParser.parse(kind, content, progress);
+        progress.stage(ProgressStage.FINDING_DAYS, parsed.sheets().size());
         List<SheetView> sheets = new ArrayList<>();
         Map<String, List<List<String>>> rows = new LinkedHashMap<>();
         List<String> notes = new ArrayList<>(parsed.notes());
@@ -177,6 +198,7 @@ public class ImportService {
         ImportMapping detected = null;
         for (FileParser.ParsedSheet sheet : parsed.sheets()) {
             List<GridSession> sessions = sheet.gymGrid() ? GymGrid.sessions(sheet.name(), sheet.rows()) : List.of();
+            progress.advance(sheets.size(), sheet.name());
             sheets.add(new SheetView(sheet.name(), sheet.headers(), sheet.rows().size(), sheet.gymGrid(), sessions));
             if (sheet.gymGrid()) {
                 // A gym grid is shown, not imported: Train has no way to take past sessions yet.
@@ -219,6 +241,7 @@ public class ImportService {
                     .findFirst()
                     .orElse(rows.keySet().stream().findFirst().orElse(null));
         }
+        progress.stage(ProgressStage.SAVING_IMPORT, 0);
         ImportJob job = new ImportJob(
                 UUID.randomUUID(),
                 userId,
@@ -410,17 +433,28 @@ public class ImportService {
     /** Turns each new row into entries in code, and makes the draft. Costs no AI. */
     @Transactional
     public ImportView runDailyTotals(UUID userId, UUID id) {
+        return runDailyTotals(userId, id, ProgressReporter.NONE);
+    }
+
+    /** {@link #runDailyTotals}, saying how far it has got ({@link #RUN_STEPS}). */
+    @Transactional
+    public ImportView runDailyTotals(UUID userId, UUID id, ProgressReporter progress) {
         rowLevelSecurity.bindUser(userId);
         ImportJob job = load(userId, id);
         requireIdle(job);
         ImportMapping mapping = requireMapping(job, ImportMode.DAILY_TOTALS);
+        progress.stage(ProgressStage.READING_ROWS, 0);
         ImportRows.Read read = read(job, mapping);
+        progress.stage(ProgressStage.CHECKING_LOGGED, 0);
         Set<String> known = known(userId, read.days());
         List<String> notes = new ArrayList<>();
         List<NewItem> items = new ArrayList<>();
         int skipped = 0;
         int notesOnly = 0;
+        progress.stage(ProgressStage.BUILDING_DRAFT, read.days().size());
+        int built = 0;
         for (Day day : read.days()) {
+            progress.advance(built++);
             if (known.contains(day.sourceRef())) {
                 skipped++;
                 continue;
@@ -435,8 +469,9 @@ public class ImportService {
                     + " notes but no calories, so only the measurements and activities came in. Choose ITEMISED to"
                     + " have Claude read the notes.");
         }
+        progress.advance(built);
         addReadNotes(notes, read, skipped);
-        finish(userId, job, items, notes, null);
+        finish(userId, job, items, notes, null, progress);
         log.info(
                 "Import {} ran as daily totals: {} days, {} skipped",
                 job.getId(),
@@ -614,6 +649,17 @@ public class ImportService {
     // --- Making the draft ---
 
     private void finish(UUID userId, ImportJob job, List<NewItem> proposed, List<String> notes, UUID conversationId) {
+        finish(userId, job, proposed, notes, conversationId, ProgressReporter.NONE);
+    }
+
+    private void finish(
+            UUID userId,
+            ImportJob job,
+            List<NewItem> proposed,
+            List<String> notes,
+            UUID conversationId,
+            ProgressReporter progress) {
+        progress.stage(ProgressStage.FITTING_ENTRIES, 0);
         List<NewItem> items = new ArrayList<>();
         int invalid = 0;
         for (NewItem item : reconciled(userId, proposed, notes)) {
@@ -632,7 +678,9 @@ public class ImportService {
         } else {
             List<List<NewItem>> parts = parts(items);
             String title = "Import: " + job.getFileName();
+            progress.stage(ProgressStage.SAVING_DRAFT, parts.size());
             for (int i = 0; i < parts.size(); i++) {
+                progress.advance(i);
                 String partTitle =
                         parts.size() == 1 ? title : title + " (part " + (i + 1) + " of " + parts.size() + ")";
                 UUID draftId = drafts.createBound(
@@ -648,6 +696,7 @@ public class ImportService {
                     job.setDraftId(draftId);
                 }
             }
+            progress.advance(parts.size());
             if (parts.size() > 1) {
                 notes.add("This import was split into " + parts.size() + " drafts. Find the rest under Drafts.");
             }
