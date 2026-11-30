@@ -85,11 +85,11 @@ class SectionHistoryScreen extends ConsumerWidget {
           title: Text(l10n.coachHistoryTitle),
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24,
+            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: switch (versions) {
             AsyncData(:final value) => [

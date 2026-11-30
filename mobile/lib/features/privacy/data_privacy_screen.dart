@@ -336,11 +336,11 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           title: Text(l10n.profileDataPrivacy),
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24,
+            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             SectionLabel(l10n.privacyConsentsHeading),

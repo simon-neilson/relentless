@@ -277,6 +277,38 @@ void main() {
   });
 
   group('training history (FR-TRN-26, testing tool)', () {
+    testWidgets('the last tool clears the phone\'s navigation bar', (
+      tester,
+    ) async {
+      tester.usePhoneScreen();
+      // Edge to edge, the system's buttons sit over the bottom 48 points.
+      tester.view.padding = const FakeViewPadding(bottom: 96);
+      await openDataPrivacy(
+        tester,
+        overrides: [testingToolsProvider.overrideWithValue(true)],
+      );
+
+      final list = find.descendant(
+        of: find.byType(DataPrivacyScreen),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Load training history'),
+        200,
+        scrollable: list.first,
+      );
+      await tester.drag(list.first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final row = tester.getRect(
+        find.ancestor(
+          of: find.text('Load training history'),
+          matching: find.byType(ListTile),
+        ),
+      );
+      expect(row.bottom, lessThanOrEqualTo(screen.height - 48));
+    });
+
     Map<String, Object?> result({required bool dryRun}) => {
       'dryRun': dryRun,
       'exercises': [

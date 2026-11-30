@@ -205,11 +205,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           title: Text(l10n.importTitle),
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24,
+            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             if (job != null)
