@@ -62,7 +62,12 @@ class AgentLoopIntegrationTest extends IntegrationTest {
                 .map(t -> t.get("name").stringValue())
                 .toList();
         assertThat(toolNames).isSorted().contains("ask_user", "escalate", "handoff", "navigate", "test_log_food");
-        assertThat(first.get("tools").get(0).get("strict").booleanValue()).isTrue();
+        // Strict only within the API's per-request limit of 20 strict tools; the rest go as ordinary tools.
+        long strict = first.get("tools")
+                .valueStream()
+                .filter(t -> t.path("strict").asBoolean(false))
+                .count();
+        assertThat(strict).isBetween(1L, 20L);
         JsonNode system = first.get("system");
         assertThat(system.get(0).get("text").stringValue()).contains("The app does every calculation");
         assertThat(system.get(0).has("cache_control")).isFalse();

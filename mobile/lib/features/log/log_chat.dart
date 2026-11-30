@@ -287,6 +287,11 @@ class LogChatController extends Notifier<LogChatState> {
       final turn = await _api.sendPhotos(conversation.id, photos, text: text);
       _follow(turn);
       _add(_itemsFor(turn.events, live: true));
+      if (turn.events.any((event) => event.type == CoachEventType.error)) {
+        // The photo turn failed, and its conversation can't carry on, so the
+        // banner goes and later messages go to the assistant again.
+        state = state.copyWith(endSide: true);
+      }
     } on Object catch (error) {
       _replace(sent, PhotosSent(sent.key, photos, text: text, failed: error));
       state = state.copyWith(endSide: true);

@@ -17,6 +17,9 @@ class ReadToolsIntegrationTest extends IntegrationTest {
     @Autowired
     private ToolRegistry registry;
 
+    @Autowired
+    private TaskCatalogue tasks;
+
     @Test
     void theAssistantGetsEveryReadTool() {
         assertThat(registry.forTask("assistant"))
@@ -41,6 +44,30 @@ class ReadToolsIntegrationTest extends IntegrationTest {
             assertStrict(tool.name(), tool.inputSchema());
             // The SDK takes it as it is.
             assertThat(ToolRegistry.toSdk(tool).strict()).contains(true);
+        }
+    }
+
+    @Test
+    void everyTaskStaysWithinStrictToolUseLimits() {
+        for (TaskCatalogue.TaskDefaults task : tasks.all()) {
+            List<AiTool> offered = registry.forTask(task.key());
+            List<com.anthropic.models.messages.ToolUnion> sent = registry.sdkTools(task.key());
+            int strictTools = 0;
+            int optional = 0;
+            int unions = 0;
+            for (int i = 0; i < sent.size(); i++) {
+                if (sent.get(i).asTool().strict().orElse(false)) {
+                    ToolRegistry.SchemaCost cost =
+                            ToolRegistry.SchemaCost.of(offered.get(i).inputSchema());
+                    strictTools++;
+                    optional += cost.optional();
+                    unions += cost.unions();
+                }
+            }
+            // The API's documented limits, which refuse the whole request when passed.
+            assertThat(strictTools).as(task.key() + " strict tools").isLessThanOrEqualTo(20);
+            assertThat(optional).as(task.key() + " optional parameters").isLessThanOrEqualTo(24);
+            assertThat(unions).as(task.key() + " union parameters").isLessThanOrEqualTo(16);
         }
     }
 
