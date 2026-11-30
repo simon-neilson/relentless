@@ -7,7 +7,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -41,6 +44,9 @@ class DraftItem extends AbstractEntity {
     private String note;
     private UUID committedEntryId;
 
+    /** Readings this item replaces, excluded when it's saved; entry ids, comma-separated. */
+    private String replaces;
+
     protected DraftItem() {}
 
     DraftItem(
@@ -51,7 +57,8 @@ class DraftItem extends AbstractEntity {
             LocalDate occurredOn,
             String entry,
             String sourceRef,
-            String note) {
+            String note,
+            List<UUID> replaces) {
         super(id);
         this.userId = userId;
         this.draftId = draftId;
@@ -61,6 +68,15 @@ class DraftItem extends AbstractEntity {
         this.status = DraftItemStatus.INCLUDED;
         this.sourceRef = sourceRef;
         this.note = note;
+        this.replaces = replaces == null || replaces.isEmpty()
+                ? null
+                : replaces.stream().map(UUID::toString).collect(Collectors.joining(","));
+    }
+
+    List<UUID> getReplaces() {
+        return replaces == null || replaces.isBlank()
+                ? List.of()
+                : Arrays.stream(replaces.split(",")).map(UUID::fromString).toList();
     }
 
     UUID getDraftId() {

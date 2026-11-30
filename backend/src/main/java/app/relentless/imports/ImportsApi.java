@@ -50,6 +50,8 @@ public final class ImportsApi {
      * @param alcoholAs what the alcohol column holds; a mark when left out
      * @param notes the column of the day's notes, kept with the daily total or itemised by Claude
      * @param provenance how the sheet's numbers were obtained; precise when left out
+     * @param carbsExcludeSugar the carbs column leaves sugar out, as the old Diet sheet does, so sugar
+     *     is added to it: carbs here include sugar; no when left out
      */
     public record ImportMapping(
             @Schema(nullable = true) @Size(max = 200) String sheet,
@@ -69,7 +71,8 @@ public final class ImportsApi {
             @Schema(nullable = true) @Size(max = 200) String notes,
             @Schema(nullable = true) @Size(max = 20) List<@Valid @NotNull MeasurementColumn> measurements,
             @Schema(nullable = true) @Size(max = 20) List<@Valid @NotNull ActivityColumn> activities,
-            @Schema(nullable = true) Provenance provenance) {}
+            @Schema(nullable = true) Provenance provenance,
+            @Schema(nullable = true) Boolean carbsExcludeSugar) {}
 
     /** Confirms or edits the mapping, and chooses how the days come in. */
     public record MappingRequest(

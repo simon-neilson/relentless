@@ -37,6 +37,34 @@ class BackfillController {
         return backfill.gaps(user.id());
     }
 
+    @GetMapping("/history")
+    @Operation(
+            operationId = "getBackfillHistory",
+            summary = "Every gap in the whole history, with the estimate for each day",
+            description =
+                    "A dry run: nothing is saved. Oldest first. Ignores when the app was first used (FR-BACK-09).")
+    BackfillApi.BackfillHistoryResponse history(CurrentUser user) {
+        return backfill.history(user.id());
+    }
+
+    @PostMapping("/history")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            operationId = "saveBackfillHistory",
+            summary = "Save every gap in the history as entries",
+            description = "Worked out again and saved as one change that can be undone. With no gaps left, a 409.")
+    EntriesApi.ChangeResult saveHistory(
+            CurrentUser user,
+            @Parameter(description = "A retry with the same key returns the first result")
+                    @RequestHeader(value = "Idempotency-Key", required = false)
+                    String idempotencyKey) {
+        String key = idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey.strip();
+        if (key != null && key.length() > 100) {
+            throw Problems.badRequest("Idempotency-Key is at most 100 characters.");
+        }
+        return backfill.saveHistory(user.id(), key);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(

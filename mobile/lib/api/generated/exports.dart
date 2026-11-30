@@ -222,6 +222,7 @@ export 'estimates/models/backfill_day_food.dart';
 export 'estimates/models/backfill_food.dart';
 export 'estimates/models/backfill_gap.dart';
 export 'estimates/models/backfill_gaps_response.dart';
+export 'estimates/models/backfill_history_response.dart';
 export 'estimates/models/backfill_request.dart';
 export 'history/history_client.dart';
 export 'history/models/changeset_undo_request.dart';

@@ -120,6 +120,12 @@ public class ChangesetService {
                 changeset.getUserId(), changeset.getOrigin(), entityType, entityId, before, after));
     }
 
+    /** A change of the user's, for callers already in a transaction bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Changeset loadBound(UUID userId, UUID changesetId) {
+        return load(userId, changesetId);
+    }
+
     /** The entities a changeset touched, in the order it touched them. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<UUID> entityIds(UUID userId, UUID changesetId) {

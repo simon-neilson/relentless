@@ -372,6 +372,20 @@ settings:
     max: 90
     description: Days before a gap that set your usual activity and macro split
 
+  - key: backfill.historyMaxAnchorDays
+    type: integer
+    default: 60
+    min: 3
+    max: 365
+    description: For Backfill history, how far from a gap the nearest weigh-in may be
+
+  - key: backfill.historyPartialShare
+    type: decimal
+    default: 0.0
+    min: 0
+    max: 0.9
+    description: For Backfill history, days with less food than this share of their burn are topped up; 0 fills only days with nothing logged
+
   - key: interview.followUpBudget
     type: integer
     default: 3

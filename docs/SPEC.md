@@ -311,6 +311,13 @@ It's for people who already have the data, from a watch, a phone or other smart 
     - as daily totals with the notes kept, which costs no AI per row, or
     - itemised from the notes by Claude, with the estimated cost shown before it runs.
   - The old layout is mapped onto the app's normal entries; it doesn't shape the data model.
+  - The newer Diet sheet is detected too: "kCal in" is the food total, and worked-out columns such as "kCal out", "Activity Out", averages and BMR are left out. Its macros come from the nutritionist step, which gives sugar apart from carbs, so the mapping's `carbsExcludeSugar` adds sugar to carbs, as the app counts them (FR-FOOD-01).
+  - **An import fits around what's already logged, from any source** (decided with Simon, 30 Nov 2026):
+    - A measurement already logged that day with the same reading (within 0.3 kg for weight, 0.5 cm for waist) is left out.
+    - One that differs is replaced by the file's, which is the record kept by hand: saving the import excludes the logged reading with an override (FR-HIST-04) in the same change, so Undo brings it back and a sync doesn't.
+    - Food on a day that already has food: the larger total wins. When the file's is larger, only the difference comes in, as "Daily total (imported), the rest", with its macros scaled to match.
+    - A Workout mark on a day with a gym session is left out.
+    - The import's notes say what was left out or replaced, naming the replaced readings, before anything is saved.
 - **FR-BACK-07** (Must) Unlogged days in the recent past get a "tell me roughly what happened" prompt instead of staying blank. How far back it looks is a setting.
   - Only days after the user started using the app count. That start is the day they first recorded an entry, going by when it was recorded, not the day it's dated, so back-dated entries and imports never move it earlier. The start day itself and every day before it are never prompted for, and until something is logged nothing is.
   - The same goes for the Log's card, the reminder and the coach: the coach is told the start day and never calls earlier days gaps or asks about them.
@@ -325,6 +332,12 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - **Used like any other entry.** Their kcal and macros count in every total, chart, deficit, target and coach view, as if logged. Charts mark the days as reconstructed (FR-TRD-03). In Estimated BMR they count at `bmr.weightReconstructed` (0.5), since part of each estimate comes from the BMR itself.
   - **The prompt.** The Log's gap card offers the newest bounded gap: "No food logged from Fri 20 Nov to Thu 26 Nov. Your weight says a deficit of about 540 kcal a day." **Review estimate** opens the days one by one with their working, then **Save**, with Undo on the toast. **Tell me instead** starts the conversational back-fill (FR-BACK-03). Gaps that can't be estimated keep the FR-BACK-07 card.
   - A saved estimate doesn't change when later weigh-ins arrive. Deleting it (Undo, or deleting the entries) brings the gap back, to estimate again.
+- **FR-BACK-09** (Should) **Backfill history**: the same estimates across the whole history at once, for history loaded from a file (decided with Simon, 30 Nov 2026).
+  - It looks from the first day with any data, and ignores when the app was first used (FR-BACK-07).
+  - With no weigh-in within `backfill.anchorDays` of a gap, the nearest one up to `backfill.historyMaxAnchorDays` (60) away bounds it, and every weigh-in between is fitted.
+  - It fills only days with nothing logged (`backfill.historyPartialShare`, 0): a day's total from an old sheet is the whole day, even a low one.
+  - `GET /estimates/history` is a dry run: every gap, oldest first, with each day's estimate and working, and the days and kcal in all. Nothing is saved. `POST /estimates/history` works them out again and saves them as one change that can be undone.
+  - It's opened from Data & privacy → Testing tools. Load the file first (FR-BACK-06), so the sheet's weigh-ins and food bound the gaps.
 
 ### 4.8 Training
 
@@ -1407,6 +1420,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Entries | `GET /days/{date}`, `POST /days/{date}/close`, `GET /entries`, `POST /entries`, `PATCH` / `DELETE /entries/{id}`, `POST /entries/{id}/restore` |
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
 | Backfilled estimates | `GET /estimates/gaps` (gaps and each day's estimate, nothing saved), `POST /estimates` {from, to} (FR-BACK-08) |
+| Backfill history | `GET /estimates/history` (every gap in the history, a dry run), `POST /estimates/history` (save them all as one change) (FR-BACK-09) |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
 | Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
@@ -1852,6 +1866,8 @@ These are starter templates and are editable configuration. ● marks core items
 | `backfill.maxDailyBalance` | 1000 | Largest daily deficit or surplus a backfilled estimate assumes, in kcal |
 | `backfill.partialShare` | 0.5 | A day with less food logged than this share of its burn counts as part of a gap |
 | `backfill.typicalDays` | 28 | Days before a gap that set the usual activity and macro split |
+| `backfill.historyMaxAnchorDays` | 60 | For Backfill history, how far from a gap the nearest weigh-in may be (FR-BACK-09) |
+| `backfill.historyPartialShare` | 0 | For Backfill history, days with less food than this share of their burn are topped up; 0 fills only days with nothing logged |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
 | `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |

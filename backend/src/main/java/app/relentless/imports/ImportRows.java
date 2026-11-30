@@ -106,12 +106,18 @@ final class ImportRows {
                 }
             }
             String notes = cell(row, index(headers, mapping.notes())).strip();
+            BigDecimal carbs = amount(row, headers, mapping.carbsG());
+            BigDecimal sugar = amount(row, headers, mapping.sugarG());
+            if (Boolean.TRUE.equals(mapping.carbsExcludeSugar()) && carbs != null && sugar != null) {
+                // Carbs here include sugar, as on a label (FoodEnergy).
+                carbs = carbs.add(sugar);
+            }
             days.add(new Day(
                     day,
                     Values.sourceRef(day, row, date),
                     amount(row, headers, mapping.kcal()),
                     amount(row, headers, mapping.proteinG()),
-                    amount(row, headers, mapping.carbsG()),
+                    carbs,
                     amount(row, headers, mapping.fatG()),
                     amount(row, headers, mapping.sugarG()),
                     amount(row, headers, mapping.fibreG()),

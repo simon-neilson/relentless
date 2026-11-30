@@ -113,6 +113,28 @@ public class OverrideService {
         return new OverrideResult(changeset.getId(), view(override));
     }
 
+    /**
+     * Excludes a reading within a change that's already open, such as an import whose reading replaces
+     * it (FR-BACK-06), so undoing that change brings the reading back too.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void excludeInto(UUID userId, UUID changesetId, LocalDate date, UUID targetEntryId, String reason) {
+        OverrideRequest request = new OverrideRequest(
+                date, OverrideMetric.MEASUREMENT, OverrideMode.EXCLUDE, null, reason, targetEntryId);
+        check(userId, request);
+        EntryOverride override = overrides.save(new EntryOverride(
+                UUID.randomUUID(),
+                userId,
+                new EntryOverride.State(
+                        date, OverrideMetric.MEASUREMENT, OverrideMode.EXCLUDE, null, reason, targetEntryId, null)));
+        changesets.record(
+                changesets.loadBound(userId, changesetId),
+                TYPE,
+                override.getId(),
+                null,
+                json.valueToTree(override.state()));
+    }
+
     /** Removes an override, bringing the device value back. It can be undone. */
     @Transactional
     public OverrideResult remove(UUID userId, UUID overrideId, ChangeMeta meta) {

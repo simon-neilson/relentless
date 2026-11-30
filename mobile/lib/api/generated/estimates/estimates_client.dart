@@ -8,6 +8,9 @@ import '../entries/models/entry_change_result.dart'
     as models
     show EntryChangeResult;
 import 'models/backfill_gaps_response.dart' as models show BackfillGapsResponse;
+import 'models/backfill_history_response.dart'
+    as models
+    show BackfillHistoryResponse;
 import 'models/backfill_request.dart' as models show BackfillRequest;
 
 class EstimatesClient {
@@ -93,6 +96,83 @@ class EstimatesClient {
       cancelToken: cancelToken,
     );
     return models.BackfillGapsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Every gap in the whole history, with the estimate for each day
+  ///
+  /// A dry run: nothing is saved. Oldest first. Ignores when the app was first used (FR-BACK-09).
+  Future<models.BackfillHistoryResponse> getEstimatesHistory({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/estimates/history",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BackfillHistoryResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Save every gap in the history as entries
+  ///
+  /// Worked out again and saved as one change that can be undone. With no gaps left, a 409.
+  Future<models.EntryChangeResult> postEstimatesHistory({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// A retry with the same key returns the first result
+    String? idempotencyKey,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        if (idempotencyKey != null) "Idempotency-Key": idempotencyKey,
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/estimates/history",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.EntryChangeResult.fromJson(
       response.data as Map<String, Object?>,
     );
   }

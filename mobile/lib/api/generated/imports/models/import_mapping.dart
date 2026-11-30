@@ -10,6 +10,7 @@ class ImportMapping {
     this.activities,
     this.alcohol,
     this.alcoholAs,
+    this.carbsExcludeSugar,
     this.carbsG,
     required this.dateColumn,
     this.dateFormat,
@@ -41,6 +42,9 @@ class ImportMapping {
         ? json["alcoholAs"] == null
               ? null
               : ImportMappingAlcoholAs.fromJson(json["alcoholAs"])
+        : null,
+    carbsExcludeSugar: json.containsKey("carbsExcludeSugar")
+        ? json["carbsExcludeSugar"] as bool?
         : null,
     carbsG: json.containsKey("carbsG") ? json["carbsG"] as String? : null,
     dateColumn: json["dateColumn"] as String,
@@ -82,6 +86,8 @@ class ImportMapping {
 
   final ImportMappingAlcoholAs? alcoholAs;
 
+  final bool? carbsExcludeSugar;
+
   final String? carbsG;
 
   final String dateColumn;
@@ -110,6 +116,7 @@ class ImportMapping {
     "activities",
     "alcohol",
     "alcoholAs",
+    "carbsExcludeSugar",
     "carbsG",
     "dateColumn",
     "dateFormat",
@@ -133,6 +140,8 @@ class ImportMapping {
       "activities": this.activities?.map((item) => item.toJson()).toList(),
     if (this.alcohol != null) "alcohol": this.alcohol,
     if (this.alcoholAs != null) "alcoholAs": this.alcoholAs?.toJson(),
+    if (this.carbsExcludeSugar != null)
+      "carbsExcludeSugar": this.carbsExcludeSugar,
     if (this.carbsG != null) "carbsG": this.carbsG,
     "dateColumn": this.dateColumn,
     if (this.dateFormat != null) "dateFormat": this.dateFormat,

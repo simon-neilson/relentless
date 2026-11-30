@@ -16,6 +16,7 @@ import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntriesApi.EntryInput;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
+import app.relentless.logging.OverrideService;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -58,6 +59,7 @@ public class DraftService {
     private final RowLevelSecurity rowLevelSecurity;
     private final Validator validator;
     private final JsonMapper json;
+    private final OverrideService overrides;
 
     DraftService(
             DraftRepository drafts,
@@ -67,7 +69,8 @@ public class DraftService {
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
             Validator validator,
-            JsonMapper json) {
+            JsonMapper json,
+            OverrideService overrides) {
         this.drafts = drafts;
         this.items = items;
         this.entries = entries;
@@ -76,10 +79,23 @@ public class DraftService {
         this.rowLevelSecurity = rowLevelSecurity;
         this.validator = validator;
         this.json = json;
+        this.overrides = overrides;
     }
 
-    /** A proposed entry, for creating a draft. */
-    public record NewItem(EntryInput entry, String sourceRef, String note) {}
+    /**
+     * @param replaces readings this item replaces, excluded by an override in the same change when
+     *     it's saved
+     */
+    public record NewItem(EntryInput entry, String sourceRef, String note, List<UUID> replaces) {
+
+        public NewItem {
+            replaces = replaces == null ? List.of() : List.copyOf(replaces);
+        }
+
+        public NewItem(EntryInput entry, String sourceRef, String note) {
+            this(entry, sourceRef, note, List.of());
+        }
+    }
 
     /** A proposal to make along with a draft. */
     public record NewProposal(
@@ -129,7 +145,8 @@ public class DraftService {
                     item.entry().occurredOn(),
                     json.writeValueAsString(item.entry()),
                     item.sourceRef(),
-                    item.note()));
+                    item.note(),
+                    item.replaces()));
         }
         items.flush();
         return view(userId, draft);
@@ -215,7 +232,8 @@ public class DraftService {
                             change.entry().occurredOn(),
                             json.writeValueAsString(change.entry()),
                             null,
-                            change.note()));
+                            change.note(),
+                            List.of()));
                     continue;
                 }
                 DraftItem item = change.id() == null ? null : byId.get(change.id());
@@ -306,6 +324,16 @@ public class DraftService {
                             draft.getOrigin().changeOrigin(), description, key, draft.getConversationId(), null, null));
             for (int i = 0; i < toSave.size(); i++) {
                 toSave.get(i).committed(result.entries().get(i).id());
+            }
+            for (DraftItem item : toSave) {
+                for (UUID replaced : item.getReplaces()) {
+                    overrides.excludeInto(
+                            userId,
+                            result.changesetId(),
+                            item.getOccurredOn(),
+                            replaced,
+                            "Replaced by " + draft.getTitle());
+                }
             }
         }
         if (all.stream().noneMatch(i -> i.getStatus() == DraftItemStatus.INCLUDED)) {

@@ -246,6 +246,16 @@ After M1, these screens were built in this style alongside their milestones (M3 
   - A `GradientButton`, **Save N days**, pinned to the bottom. Saving closes the sheet with the usual Undo toast.
 - **The entries.** Each saved entry reads "Backfilled estimate" and carries the Reconstructed provenance badge (a history icon in `status.warning`), like other reconstructed entries. Saving shows a card in the Log chat, "Backfilled Fri 20 Nov to Thu 26 Nov", like a tap log, and the day's history names the change "Backfilled estimate". Its entry sheet lists the working as the assumptions, and Edit and Delete work as for any entry.
 
+### Data & privacy → Backfill history (FR-BACK-09)
+
+- A row at the end of **Testing tools**: a `scale` icon, "Backfill history", and a muted line, "Fill every gap in your history from your weight. Shows a dry run first."
+- It opens a bottom sheet like the Log's review: the title "Backfill history", and under it in muted Caption, "A dry run: nothing is saved until you tap Save."
+  - A summary `GlassCard` with three `StatLine`s: gaps, days, and food estimated in kcal.
+  - One `GlassCard` per gap, oldest first, as an expanding tile: the range with the year ("3 Feb 2026 to 4 Feb 2026"), then in muted Caption "2 days · 1,970 kcal", the first two lines of the working in muted Body S, and "Capped" in `status.warning` where the cap applied. Opened, it lists the days as `BackfillDayRow`s, as in the Log's review.
+  - With no gaps, a muted line: "There are no gaps in your history that weigh-ins bound."
+  - **Save N days**, a `GradientButton` pinned to the bottom. Saving closes the sheet with the Undo toast, "Backfilled N days".
+- The import's mapping sheet gets a switch under Sugar when both Carbs and Sugar are mapped: "Carbs leave sugar out", with the muted line "Sugar is added to carbs, which in the app include it."
+
 ### Live session: targets and rest per set (FR-TRN-09, FR-TRN-27)
 
 - A set not done yet shows its target ("68.2 × 7  target") in `text.target`. Once logged, the figures turn `text.primary` on the faint gradient fill; last week's column stays `text.muted`.

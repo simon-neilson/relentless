@@ -53,6 +53,10 @@ final class Headers {
             Map.entry("energy", Role.KCAL),
             Map.entry("totalcalories", Role.KCAL),
             Map.entry("totalkcal", Role.KCAL),
+            // "kCal in" beside "kCal out", as the old Diet sheet has it.
+            Map.entry("kcalin", Role.KCAL),
+            Map.entry("caloriesin", Role.KCAL),
+            Map.entry("energyin", Role.KCAL),
             Map.entry("protein", Role.PROTEIN),
             Map.entry("prot", Role.PROTEIN),
             Map.entry("pro", Role.PROTEIN),
@@ -187,7 +191,10 @@ final class Headers {
                 found.get(Role.NOTES),
                 measurements,
                 activities,
-                Provenance.PRECISE));
+                Provenance.PRECISE,
+                // The old Diet sheet's macros come from the nutritionist step, which gives sugar apart
+                // from the other carbs.
+                found.containsKey(Role.SUGAR) ? Boolean.TRUE : null));
     }
 
     /**

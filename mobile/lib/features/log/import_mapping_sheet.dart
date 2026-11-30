@@ -63,6 +63,7 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
   late String? _carbs = _from?.carbsG;
   late String? _fat = _from?.fatG;
   late String? _sugar = _from?.sugarG;
+  late bool _carbsExcludeSugar = _from?.carbsExcludeSugar ?? false;
   late String? _fibre = _from?.fibreG;
   late String? _alcohol = _from?.alcohol;
   late ImportMappingAlcoholAs _alcoholAs =
@@ -172,6 +173,10 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
         carbsG: _carbs,
         fatG: _fat,
         sugarG: _sugar,
+        carbsExcludeSugar:
+            _sugar != null && _carbs != null && _carbsExcludeSugar
+            ? true
+            : null,
         fibreG: _fibre,
         alcohol: _alcohol,
         alcoholAs: _alcohol == null ? null : _alcoholAs,
@@ -293,6 +298,14 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
           column(l10n.importFieldCarbs, _carbs, (value) => _carbs = value),
           column(l10n.importFieldFat, _fat, (value) => _fat = value),
           column(l10n.importFieldSugar, _sugar, (value) => _sugar = value),
+          if (_sugar != null && _carbs != null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.importCarbsExcludeSugar),
+              subtitle: Text(l10n.importCarbsExcludeSugarBody),
+              value: _carbsExcludeSugar,
+              onChanged: (value) => setState(() => _carbsExcludeSugar = value),
+            ),
           column(l10n.importFieldFibre, _fibre, (value) => _fibre = value),
           column(l10n.importFieldNotes, _notes, (value) => _notes = value),
           column(
