@@ -6,6 +6,7 @@ enum ChangesetViewOrigin {
   photo("PHOTO"),
   import2("IMPORT"),
   backfill("BACKFILL"),
+  estimate("ESTIMATE"),
   sync2("SYNC"),
   coach("COACH"),
   workout("WORKOUT"),

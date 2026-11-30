@@ -3119,6 +3119,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyFromBackfill => 'From a back-fill';
 
   @override
+  String get historyFromEstimate => 'Backfilled estimate';
+
+  @override
   String get historyFromSync => 'From your watch';
 
   @override
@@ -3576,6 +3579,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gapsDismiss => 'Not now';
+
+  @override
+  String backfillCardDays(String from, String to) {
+    return 'No food logged from $from to $to.';
+  }
+
+  @override
+  String backfillCardOneDay(String day) {
+    return 'No food logged on $day.';
+  }
+
+  @override
+  String backfillDeficit(String kcal) {
+    return 'Your weight says a deficit of about $kcal kcal a day.';
+  }
+
+  @override
+  String backfillSurplus(String kcal) {
+    return 'Your weight says a surplus of about $kcal kcal a day.';
+  }
+
+  @override
+  String get backfillEven => 'Your weight says you ate about what you burned.';
+
+  @override
+  String get backfillReview => 'Review estimate';
+
+  @override
+  String get backfillTellMe => 'Tell me instead';
+
+  @override
+  String get backfillTitle => 'Backfilled estimate';
+
+  @override
+  String backfillRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get backfillBalanceLabel => 'Daily balance';
+
+  @override
+  String get backfillPerDay => 'kcal/day';
+
+  @override
+  String get backfillCapped => 'Capped';
+
+  @override
+  String get backfillBmrLabel => 'Estimated BMR';
+
+  @override
+  String get backfillFoodLabel => 'Food estimated';
+
+  @override
+  String get backfillCovered => 'Covered by what\'s logged';
+
+  @override
+  String backfillActivityRecorded(String kcal) {
+    return 'Recorded: $kcal kcal';
+  }
+
+  @override
+  String backfillActivityUsual(String steps, String kcal) {
+    return 'Usual: $steps steps · $kcal kcal';
+  }
+
+  @override
+  String backfillActivityUsualKcal(String kcal) {
+    return 'Usual: $kcal kcal';
+  }
+
+  @override
+  String get backfillActivityNone => 'No activity recorded';
+
+  @override
+  String backfillLogged(String kcal) {
+    return '$kcal kcal logged';
+  }
+
+  @override
+  String backfillSave(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save $count days',
+      one: 'Save 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backfillSaved(String range) {
+    return 'Backfilled $range';
+  }
 
   @override
   String get gapsPrefill => 'Roughly: ';

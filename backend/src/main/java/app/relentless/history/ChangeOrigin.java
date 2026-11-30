@@ -9,6 +9,8 @@ public enum ChangeOrigin {
     PHOTO,
     IMPORT,
     BACKFILL,
+    /** A backfilled estimate worked out from a weight change across a gap (FR-BACK-08). */
+    ESTIMATE,
     /** Device data from Health Connect (M5). */
     SYNC,
     /** A coach suggestion the user accepted. */

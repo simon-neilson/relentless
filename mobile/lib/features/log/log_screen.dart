@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -22,6 +23,7 @@ import 'composer.dart';
 import 'draft_review_sheet.dart';
 import 'day_data.dart';
 import 'favourites.dart';
+import 'backfill.dart';
 import 'gaps.dart';
 import 'log_chat.dart';
 import 'log_date.dart';
@@ -63,6 +65,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   /// The unlogged day the person put the prompt away for.
   DateTime? _gapDismissed;
+
+  /// The last day of the backfillable gap the person put away (FR-BACK-08).
+  String? _backfillDismissed;
 
   LogChatController get _chat => ref.read(logChatProvider.notifier);
 
@@ -216,6 +221,54 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     _textFocus.requestFocus();
   }
 
+  /// The gap prompt: an estimate from the weight change when a gap has one
+  /// (FR-BACK-08), otherwise "tell me roughly what happened" (FR-BACK-07).
+  Widget _gapPrompt() {
+    final estimable = LogFeatures.backfillEstimates
+        ? ref.watch(backfillGapsProvider).value ?? const <BackfillGap>[]
+        : const <BackfillGap>[];
+    if (estimable.isEmpty) {
+      return GapsCard(
+        dismissed: _gapDismissed,
+        onDay: _fillDay,
+        onRun: _fillRun,
+        onDismiss: (day) => setState(() => _gapDismissed = day),
+      );
+    }
+    final gap = estimable.first;
+    if (gap.to == _backfillDismissed) return const SizedBox.shrink();
+    return BackfillCard(
+      gap: gap,
+      onReview: () => _reviewBackfill(gap),
+      onTellMe: () {
+        final from = parseIsoDate(gap.from!);
+        final to = parseIsoDate(gap.to!);
+        if (from == to) {
+          _fillDay(from);
+        } else {
+          _fillRun([
+            for (
+              var d = from;
+              !d.isAfter(to);
+              d = d.add(const Duration(days: 1))
+            )
+              d,
+          ]);
+        }
+      },
+      onDismiss: () => setState(() => _backfillDismissed = gap.to),
+    );
+  }
+
+  /// Reviews a gap's estimate; once saved, it shows in the chat like a tap
+  /// log, with the Undo toast (FR-BACK-08, FR-HIST-02).
+  Future<void> _reviewBackfill(BackfillGap gap) async {
+    final l10n = AppLocalizations.of(context);
+    final result = await showBackfillReview(context, gap);
+    if (result == null || !mounted) return;
+    _chat.logged(l10n.backfillSaved(backfillRange(l10n, gap)), result);
+  }
+
   /// What was said: sent straight away, or put in the composer to edit
   /// first when `voice.autoSend` is off (FR-NLI-07).
   void _heard(String words) {
@@ -309,13 +362,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       child: Column(
         children: [
           const _Header(),
-          if (LogFeatures.gaps && chat.side == null)
-            GapsCard(
-              dismissed: _gapDismissed,
-              onDay: _fillDay,
-              onRun: _fillRun,
-              onDismiss: (day) => setState(() => _gapDismissed = day),
-            ),
+          if (LogFeatures.gaps && chat.side == null) _gapPrompt(),
           Expanded(child: _body(l10n, chat)),
           if (chat.side case final side?)
             _SideBanner(side: side, onStop: _chat.endSide),
