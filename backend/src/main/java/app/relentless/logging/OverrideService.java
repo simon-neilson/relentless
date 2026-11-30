@@ -221,7 +221,14 @@ public class OverrideService {
             List<EntryOverride> dayOverrides,
             OverrideMetric metric) {
         BigDecimal device = sum(activity.stream().filter(e -> e.source() == EntrySource.HEALTH_CONNECT), figure);
-        BigDecimal logged = sum(activity.stream().filter(e -> e.source() != EntrySource.HEALTH_CONNECT), figure);
+        // A backfilled estimate stands in for activity nothing recorded (FR-BACK-08): once the
+        // device has the day, even synced later, the estimate steps aside rather than counting twice.
+        boolean deviceDay = activity.stream().anyMatch(e -> e.source() == EntrySource.HEALTH_CONNECT);
+        BigDecimal logged = sum(
+                activity.stream()
+                        .filter(e -> e.source() != EntrySource.HEALTH_CONNECT)
+                        .filter(e -> !deviceDay || e.source() != EntrySource.ESTIMATE),
+                figure);
         BigDecimal value = switch (source) {
             case "device" -> device;
             case "logged" -> logged;
