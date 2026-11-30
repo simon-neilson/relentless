@@ -10,6 +10,7 @@ import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
+import '../setup/setup_step.dart';
 import 'google_id_tokens.dart';
 import 'google_link.dart';
 import 'token_store.dart';
@@ -162,6 +163,7 @@ class SessionController extends Notifier<SessionStatus> {
     await ref.read(sectionDraftStoreProvider).clearAll();
     await ref.read(consentsCompleteProvider.notifier).forget();
     await ref.read(profileSetupDoneProvider.notifier).forget();
+    await ref.read(setupStepProvider.notifier).forget();
     ref.read(appLockProvider.notifier).release();
     ref.read(googleLinkNeededProvider.notifier).forget();
     // Signing out on purpose forgets the Google account too, so the next

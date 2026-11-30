@@ -128,6 +128,10 @@ It's for people who already have the data, from a watch, a phone or other smart 
 | 8 | Your data stays yours | It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree. | A gradient lock closing. Buttons: **Get started** · **I already have an account** |
 
 - **FR-ACC-09** (Should) Replay the tour from **Profile → Settings → Take the tour again**. It plays the same steps, the last step's buttons become **Done**, and you return to where you were.
+- **FR-ACC-10** (Must) Onboarding's last two steps follow the Quick profile, for someone new only (§7.4):
+  - **Connect your watch and phone:** the Health Connect screen (§4.14) under that title, with no way back, and **Continue** once connected or **Skip for now**.
+  - **Build your coach:** one thing to start with, your goals (about five minutes, a question at a time, skip anything), then what comes next: how you like to be coached, and your health. **Start with your goals** opens the Goals & phases interview; **I'll do it later** goes to Today.
+- **FR-ACC-11** (Must) **Getting started** on Today, for someone new, until four steps are done: connect your watch and phone, tell your coach your goals, choose how you're coached, and log something you ate. It shows *n of 4 done*, each open step is one tap from where it's done, finished steps are ticked, and **Hide this** removes it. It goes for good once all four are done.
 
 ### 4.2 Context: the user's configuration
 
@@ -1270,6 +1274,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
 
 - **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
 - **Today:**
+  - Getting started, for someone new (FR-ACC-11)
   - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06)
   - energy-balance ring
   - calories left in the day's budget, against the target deficit (FR-TRD-07)
@@ -1325,8 +1330,9 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   3. account
   4. consent
   5. quick profile
-  6. connect Health Connect (optional)
-  7. Build your coach
+  6. connect your watch and phone: Health Connect, skippable (FR-ACC-10)
+  7. Build your coach: start with your goals, or later (FR-ACC-10)
+  8. Today, with Getting started until set up (FR-ACC-11)
 
 ### 7.5 Interaction standards
 
