@@ -2381,6 +2381,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interviewListNone => 'None';
 
   @override
+  String get interviewListEmptyHint =>
+      'Nothing to list? Leave it empty and tap Next.';
+
+  @override
   String get interviewDoneTitle => 'That\'s everything for now';
 
   @override

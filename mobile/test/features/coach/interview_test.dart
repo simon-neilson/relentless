@@ -7,7 +7,6 @@ import 'package:relentless/features/coach/interview_screen.dart';
 import 'package:relentless/features/coach/section_screen.dart';
 import 'package:relentless/features/coach/upload_files.dart';
 import 'package:relentless/features/coach/upload_screen.dart';
-import 'package:relentless/ui/gradient_button.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -355,7 +354,7 @@ void main() {
   });
 
   group('list questions', () {
-    testWidgets('can be answered with none', (tester) async {
+    testWidgets('left empty, it answers none', (tester) async {
       final backend = FakeBackend();
       final training = backend.sections[3]['id'];
       backend.handlers.addAll({
@@ -369,12 +368,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Name'), findsOneWidget);
-      expect(find.text('Add another'), findsOneWidget);
-      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
-      await tester.pumpAndSettle();
-      // Nothing to list, so the rows go.
-      expect(find.text('Name'), findsNothing);
-      expect(find.text('Add another'), findsNothing);
+      expect(
+        find.text('Nothing to list? Leave it empty and tap Next.'),
+        findsOneWidget,
+      );
+      // No separate None to pick: an empty list is the answer.
+      expect(find.widgetWithText(FilterChip, 'None'), findsNothing);
 
       await tapVisible(tester, find.text('Next'));
       await tester.pumpAndSettle();
@@ -385,23 +384,30 @@ void main() {
       expect(find.text('How many sessions a week?'), findsOneWidget);
     });
 
-    testWidgets('taking none back brings the rows back', (tester) async {
+    testWidgets('sends the rows that are filled in', (tester) async {
       final backend = FakeBackend();
       final training = backend.sections[3]['id'];
-      backend.handlers['POST /api/v1/context/sections/$training/interview'] = (
-        _,
-      ) => FakeBackend.json(200, interview(backend, question: _supplements));
+      backend.handlers.addAll({
+        'POST /api/v1/context/sections/$training/interview': (_) =>
+            FakeBackend.json(200, interview(backend, question: _supplements)),
+        'POST $_interviews/answer': (_) =>
+            FakeBackend.json(200, interview(backend, question: _sessions)),
+      });
       await openTraining(tester, backend);
       await tapVisible(tester, _interviewMe);
       await tester.pumpAndSettle();
 
-      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name'),
+        'Creatine',
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Dose'), '5 g');
+      await tapVisible(tester, find.text('Next'));
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
-      await tester.pumpAndSettle();
-      expect(find.text('Name'), findsOneWidget);
-      final next = tester.widget<GradientButton>(find.byType(GradientButton));
-      expect(next.onPressed, isNull);
+      expect(backend.sentTo('POST $_interviews/answer').single.body, {
+        'questionId': 'q3',
+        'rows': ['Creatine · 5 g'],
+      });
     });
   });
 

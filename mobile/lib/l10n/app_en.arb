@@ -1596,6 +1596,7 @@
   "interviewAddRow": "Add another",
   "interviewRemoveRow": "Remove",
   "interviewListNone": "None",
+  "interviewListEmptyHint": "Nothing to list? Leave it empty and tap Next.",
   "interviewDoneTitle": "That's everything for now",
   "interviewDoneBody": "Your coach has what it needs, but saving the section didn't work. Try again.",
   "interviewDraftIt": "Save to my coach",

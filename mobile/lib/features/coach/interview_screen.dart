@@ -125,7 +125,10 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     final questionChanged = question?.id != _draft?.question.id;
     if (questionChanged) {
       _draft?.dispose();
-      _draft = question == null ? null : AnswerDraft(question);
+      final l10n = AppLocalizations.of(context);
+      _draft = question == null
+          ? null
+          : AnswerDraft(question, noneWords: l10n.interviewListNone);
     }
     final draft = interview.draft;
     if (interview.status == InterviewViewStatus.review &&
