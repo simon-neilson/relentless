@@ -107,7 +107,8 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         String conversation = start(user);
         claude.enqueue("log_tool_use", "logged_reply");
         String clientId = java.util.UUID.randomUUID().toString();
-        String saidAt = java.time.Instant.now().minus(java.time.Duration.ofHours(3)).toString();
+        String saidAt =
+                java.time.Instant.now().minus(java.time.Duration.ofHours(3)).toString();
         Map<String, Object> message = Map.of("text", "a flat white", "clientId", clientId, "saidAt", saidAt);
 
         MvcTestResult first =
@@ -116,7 +117,11 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         assertThat(first).hasStatusOk();
         assertThat(types(api.body(first).get("events"))).containsExactly("APPLIED", "TEXT", "DONE");
         // The coach is told when it was written, and to assume rather than ask.
-        String now = body(claude.requests().get(0)).get("messages").get(1).get("content").toString();
+        String now = body(claude.requests().get(0))
+                .get("messages")
+                .get(1)
+                .get("content")
+                .toString();
         assertThat(now).contains("while their phone was offline").contains("make sensible assumptions");
 
         // Sent again after a dropped connection: nothing runs or is logged twice.
@@ -141,7 +146,11 @@ class AgentLoopIntegrationTest extends IntegrationTest {
                 user.accessToken(),
                 Map.of("text", "hello", "saidAt", java.time.Instant.now().toString()));
 
-        String now = body(claude.requests().get(0)).get("messages").get(1).get("content").toString();
+        String now = body(claude.requests().get(0))
+                .get("messages")
+                .get(1)
+                .get("content")
+                .toString();
         assertThat(now).contains("Now: ").doesNotContain("offline");
     }
 
