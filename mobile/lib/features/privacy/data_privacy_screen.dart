@@ -28,6 +28,7 @@ import '../consent/consent_screen.dart';
 import '../coach/context_sections.dart';
 import '../coach/coverage.dart';
 import '../consent/consents_complete.dart';
+import '../consent/legal_document.dart';
 import '../profile/profile_setup.dart';
 import '../log/day_data.dart';
 import '../log/undo.dart';
@@ -588,6 +589,11 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
       title: Text(consent.kind!.title(l10n)),
       subtitle: Text(status),
       trailing: switch (consent.current) {
+        // Terms and privacy can't be withdrawn, but can be read again.
+        _ when hasLegalDocument(consent.kind) => TextButton(
+          onPressed: () => showLegalDocument(context, consent.kind!),
+          child: Text(l10n.legalRead),
+        ),
         _ when !withdrawable => null,
         true => TextButton(
           onPressed: () => _withdraw(consent),

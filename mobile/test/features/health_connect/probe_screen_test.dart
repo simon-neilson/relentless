@@ -12,6 +12,7 @@ import '../../helpers/fake_health_connect.dart';
 void main() {
   Future<void> openProbe(WidgetTester tester, FakeHealthConnect health) async {
     await tester.pumpApp(
+      advancedTools: true,
       overrides: [healthConnectGatewayProvider.overrideWithValue(health)],
     );
     await tester.skipSplash();

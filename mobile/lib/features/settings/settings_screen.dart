@@ -16,6 +16,7 @@ import '../lock/app_lock_settings.dart';
 import '../lock/device_auth.dart';
 import '../reminders/reminders_section.dart';
 import '../train/rest_buzz_section.dart';
+import 'advanced_tools.dart';
 import 'connection_health/connection_health.dart';
 import 'connection_health/connection_health_screen.dart';
 
@@ -38,6 +39,7 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final lock = ref.watch(appLockSettingsProvider);
     final canLock = ref.watch(_canLockProvider).value ?? true;
+    final advanced = ref.watch(advancedToolsProvider);
 
     return ScreenBackground(
       child: Scaffold(
@@ -134,11 +136,25 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: TokenSpace.s8),
             GlassCard(
               padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(LucideIcons.calculator),
-                title: Text(l10n.calcTitle),
-                subtitle: Text(l10n.calcSettingsSubtitle),
-                onTap: () => context.push(AppRoutes.calculations),
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    value: advanced,
+                    onChanged: ref.read(advancedToolsProvider.notifier).set,
+                    secondary: const Icon(LucideIcons.wrench),
+                    title: Text(l10n.settingsAdvancedTools),
+                    subtitle: Text(l10n.settingsAdvancedToolsBody),
+                  ),
+                  if (advanced) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(LucideIcons.calculator),
+                      title: Text(l10n.calcTitle),
+                      subtitle: Text(l10n.calcSettingsSubtitle),
+                      onTap: () => context.push(AppRoutes.calculations),
+                    ),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: TokenSpace.s24),

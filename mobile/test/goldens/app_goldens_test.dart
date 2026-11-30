@@ -355,6 +355,7 @@ void main() {
       },
     );
     await tester.pumpApp(
+      advancedTools: true,
       overrides: [
         healthConnectGatewayProvider.overrideWithValue(health),
         clockProvider.overrideWithValue(() => now),

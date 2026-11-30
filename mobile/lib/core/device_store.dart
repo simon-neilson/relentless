@@ -75,7 +75,12 @@ abstract final class DeviceKeys {
   static const gettingStarted = 'gettingStarted.shown';
   static const gettingStartedLogged = 'gettingStarted.logged';
 
+  /// Settings → Advanced shows the owner's tools (app review,
+  /// recommendation 6).
+  static const advancedTools = 'settings.advancedTools';
+
   static const all = {
+    advancedTools,
     setupStep,
     gettingStarted,
     gettingStartedLogged,

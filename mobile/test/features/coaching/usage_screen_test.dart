@@ -54,7 +54,7 @@ void main() {
   ) async {
     final backend = FakeBackend();
     backend.handlers['GET /api/v1/usage'] = (_) => FakeBackend.json(200, body);
-    await tester.pumpApp(backend: backend);
+    await tester.pumpApp(backend: backend, advancedTools: true);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();

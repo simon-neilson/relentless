@@ -53,6 +53,10 @@ flutter:
   # Generates AppLocalizations from lib/l10n/app_en.arb (see l10n.yaml).
   generate: true
 
+  # The full terms and privacy notice, readable from the consent screen (FR-ACC-03).
+  assets:
+    - assets/legal/
+
   # Bundled, so nothing is fetched at run time (FR-ACC-08: the tour makes no network calls).
   # Both fonts are variable; Flutter maps fontWeight onto their weight axis.
   fonts:
