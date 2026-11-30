@@ -90,17 +90,13 @@ class TrainingHistoryImportApi {
     return sum!;
   }
 
-  /// Has the coach estimate the burns of the sessions just loaded, as many
-  /// rounds as it takes. Returns how many it estimated; [onProgress] hears
-  /// how many so far and how many remain after each round.
-  Future<int> estimateBurns(
-    int pending, {
-    void Function(int estimated, int remaining)? onProgress,
-  }) => estimateSessionBurns(
-    _ref,
-    rounds: (pending / 10).ceil() + 2,
-    onProgress: onProgress,
-  );
+  /// Has the server work out the burns of the sessions just loaded, and
+  /// follows along until none remain or [stop] says to stop following; the
+  /// server carries on either way. [onProgress] hears how many remain.
+  Future<int?> estimateBurns({
+    void Function(int remaining)? onProgress,
+    bool Function()? stop,
+  }) => followSessionBurns(_ref, onProgress: onProgress, stop: stop);
 
   static String? _name(Object? block) =>
       block is Map ? block['name'] as String? : null;

@@ -240,7 +240,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainingHistoryKeepOpen =>
-      'Keep the app open until this finishes. If it stops, loading the same file again carries on where it left off.';
+      'Keep the app open while the blocks save. If it stops, loading the same file again carries on where it left off.';
+
+  @override
+  String get trainingHistoryBurnsOnServer =>
+      'Your blocks are saved. The coach works out the burns on the server, so you can close this, or the app, and they still finish.';
 
   @override
   String trainingHistorySaving(int done, int total, String name) {
@@ -319,7 +323,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String trainingHistoryBurnsLater(int done, int total) {
-    return '$done of $total done. The rest are worked out each time the app opens.';
+    return '$done of $total done. The coach has paused, so the rest are picked up the next time the app opens.';
   }
 
   @override

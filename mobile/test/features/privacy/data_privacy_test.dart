@@ -343,9 +343,9 @@ void main() {
           'lengthen': {'from': '2026-11-19', 'to': '2026-11-28'},
         }),
       );
-      final burns = [
-        {'estimated': 4, 'remaining': 1},
-        {'estimated': 1, 'remaining': 0},
+      final statuses = [
+        {'running': true, 'remaining': 1},
+        {'running': false, 'remaining': 0},
       ];
       final backend = FakeBackend();
       backend.handlers['POST /api/v1/training/history/import'] = (request) =>
@@ -361,12 +361,16 @@ void main() {
           chooseTrainingHistoryFileProvider.overrideWithValue(() async => file),
         ],
       );
-      final burnsOnOpen = backend.sentTo('POST /api/v1/workouts/burns').length;
-      // Only the burns of the sessions just loaded remain.
-      backend.handlers['POST /api/v1/workouts/burns'] = (_) => FakeBackend.json(
-        200,
-        burns.isEmpty ? {'estimated': 0, 'remaining': 0} : burns.removeAt(0),
-      );
+      final startsOnOpen = backend
+          .sentTo('POST /api/v1/workouts/burns/start')
+          .length;
+      // Only the burns of the sessions just loaded remain, 5 from each block;
+      // the server works through them.
+      backend
+        ..handlers['POST /api/v1/workouts/burns/start'] = ((_) =>
+            FakeBackend.json(200, {'running': true, 'remaining': 10}))
+        ..handlers['GET /api/v1/workouts/burns/status'] = (_) =>
+            FakeBackend.json(200, statuses.removeAt(0));
 
       await tester.tapText('Load training history');
       expect(find.text('Load this training history?'), findsOneWidget);
@@ -404,16 +408,26 @@ void main() {
         everyElement(false),
       );
       expect(
-        backend.sentTo('POST /api/v1/workouts/burns').length - burnsOnOpen,
-        2,
+        backend.sentTo('POST /api/v1/workouts/burns/start').length -
+            startsOnOpen,
+        1,
       );
+
+      // Once saved it can be closed, since the server carries on.
+      expect(find.text('0 of 10 sessions'), findsOneWidget);
+      expect(find.textContaining('you can close this'), findsOneWidget);
+      expect(button('Close'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('9 of 10 sessions'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(statuses, isEmpty);
 
       // The panel stays up, every stage finished, until it's closed.
       expect(find.text('Training history loaded'), findsOneWidget);
       expect(find.text('1 block, 3 sessions, 8 sets to add'), findsOneWidget);
       expect(find.text('Saved 2 blocks and 6 sessions'), findsOneWidget);
       expect(
-        find.text('The coach estimated the burns of 5 sessions.'),
+        find.text('The coach estimated the burns of 10 sessions.'),
         findsOneWidget,
       );
       await tester.pump(const Duration(seconds: 30));
@@ -421,6 +435,56 @@ void main() {
       await tester.tap(button('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Training history loaded'), findsNothing);
+    });
+
+    testWidgets('closing once the blocks are saved stops following the '
+        'burns, and the server carries on', (tester) async {
+      final backend = FakeBackend();
+      backend.handlers['POST /api/v1/training/history/import'] = (request) =>
+          FakeBackend.json(
+            200,
+            result(dryRun: request.options.queryParameters['dryRun'] == true),
+          );
+      await openDataPrivacy(
+        tester,
+        backend: backend,
+        overrides: [
+          testingToolsProvider.overrideWithValue(true),
+          chooseTrainingHistoryFileProvider.overrideWithValue(
+            () async => utf8.encode(
+              jsonEncode({
+                'exercises': [],
+                'blocks': [
+                  {'name': '2026.1'},
+                ],
+              }),
+            ),
+          ),
+        ],
+      );
+      backend
+        ..handlers['POST /api/v1/workouts/burns/start'] = ((_) =>
+            FakeBackend.json(200, {'running': true, 'remaining': 5}))
+        ..handlers['GET /api/v1/workouts/burns/status'] = (_) =>
+            FakeBackend.json(200, {'running': true, 'remaining': 4});
+
+      await tester.tapText('Load training history');
+      await tester.tap(button('Load'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('1 of 5 sessions'), findsOneWidget);
+
+      await tester.tap(button('Close'));
+      await tester.pumpAndSettle();
+      final asked = backend.sentTo('GET /api/v1/workouts/burns/status').length;
+      await tester.pump(const Duration(seconds: 30));
+
+      expect(find.text('Training history loaded'), findsNothing);
+      expect(find.text('Loading training history'), findsNothing);
+      expect(
+        backend.sentTo('GET /api/v1/workouts/burns/status'),
+        hasLength(asked),
+      );
     });
 
     testWidgets('a block that fails to save says so and stays up', (

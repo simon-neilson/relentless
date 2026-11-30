@@ -98,7 +98,7 @@ void main() {
         backend.requests.where(
           (r) =>
               r.key.startsWith('POST /api/v1/workouts/') &&
-              r.key != 'POST /api/v1/workouts/burns',
+              !r.key.startsWith('POST /api/v1/workouts/burns'),
         ),
         isEmpty,
       );

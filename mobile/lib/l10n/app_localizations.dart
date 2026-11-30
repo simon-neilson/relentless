@@ -482,8 +482,14 @@ abstract class AppLocalizations {
   /// No description provided for @trainingHistoryKeepOpen.
   ///
   /// In en, this message translates to:
-  /// **'Keep the app open until this finishes. If it stops, loading the same file again carries on where it left off.'**
+  /// **'Keep the app open while the blocks save. If it stops, loading the same file again carries on where it left off.'**
   String get trainingHistoryKeepOpen;
+
+  /// No description provided for @trainingHistoryBurnsOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your blocks are saved. The coach works out the burns on the server, so you can close this, or the app, and they still finish.'**
+  String get trainingHistoryBurnsOnServer;
 
   /// No description provided for @trainingHistorySaving.
   ///
@@ -554,7 +560,7 @@ abstract class AppLocalizations {
   /// No description provided for @trainingHistoryBurnsLater.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} done. The rest are worked out each time the app opens.'**
+  /// **'{done} of {total} done. The coach has paused, so the rest are picked up the next time the app opens.'**
   String trainingHistoryBurnsLater(int done, int total);
 
   /// No description provided for @trainingHistoryBurnsDone.
