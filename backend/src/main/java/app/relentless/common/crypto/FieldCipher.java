@@ -97,7 +97,10 @@ public class FieldCipher {
         try {
             Cipher cipher = cipher(Cipher.ENCRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
             byte[] ciphertext = cipher.doFinal(plaintext);
-            return ByteBuffer.allocate(1 + nonce.length + ciphertext.length)
+            if (ciphertext.length > Integer.MAX_VALUE - 1 - NONCE_BYTES) {
+                throw new IllegalArgumentException("Too large to encrypt: " + field);
+            }
+            return ByteBuffer.allocate(1 + NONCE_BYTES + ciphertext.length)
                     .put(BINARY_VERSION)
                     .put(nonce)
                     .put(ciphertext)
