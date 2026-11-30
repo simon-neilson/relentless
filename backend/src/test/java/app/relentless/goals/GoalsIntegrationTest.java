@@ -5,7 +5,12 @@ import static app.relentless.context.support.ContextFixtures.write;
 import static app.relentless.support.Consents.consentedUser;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.ai.AiTool;
+import app.relentless.ai.ToolCall;
+import app.relentless.ai.ToolResult;
+import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -13,12 +18,29 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** Goals on Today: progress, order, habit ticks and Today's layout (SPEC §4.18). Made-up figures. */
 class GoalsIntegrationTest extends IntegrationTest {
+
+    @Autowired
+    @Qualifier("tickHabitAiTool")
+    private AiTool tickHabit;
+
+    @Autowired
+    @Qualifier("getGoalProgressAiTool")
+    private AiTool getGoalProgress;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     @Test
     void goalsComeInTheUsersOrderAndHabitsTickOff() {
@@ -75,6 +97,19 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theSameGoalConfirmedTwiceShowsOnce() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Get down to 95 kg.");
+        UUID goals = sectionId(api, user, "goals_phases");
+        create(user, goals, "Target weight", "weight_kg", "AT_MOST", 95, "kg", "ONGOING");
+        create(user, goals, "Target weight 95kg", "weight_kg", "AT_MOST", 95, "kg", "ONGOING");
+
+        JsonNode list = progress(user, today(user));
+        assertThat(list.findValuesAsString("name")).containsExactly("Target weight");
+        assertThat(list.get(0).get("sectionId").stringValue()).isEqualTo(goals.toString());
+    }
+
+    @Test
     void anotherUsersGoalCantBeTicked() {
         TestUser owner = consentedUser(api);
         write(api, owner, "goals_phases", "Stretch every day.");
@@ -113,6 +148,34 @@ class GoalsIntegrationTest extends IntegrationTest {
         assertThat(layout.get(1).get("shown").booleanValue()).isFalse();
     }
 
+    @Test
+    void theAssistantTicksAHabitAndTheCoachReadsTheGoals() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Stretch every day. Eat 150 g protein.");
+        UUID goals = sectionId(api, user, "goals_phases");
+        create(user, goals, "Stretch every day", "habit.stretch", "AT_LEAST", 1, "days", "DAILY");
+        create(user, goals, "Protein", "protein_g", "AT_LEAST", 150, "g", "DAILY");
+        LocalDate today = LocalDate.parse(today(user));
+
+        ToolResult ticked = run(tickHabit, user, Map.of("habit", "did my stretching", "date", "", "done", true), today);
+        assertThat(ticked.error()).isFalse();
+        assertThat(progress(user, today.toString()).get(0).get("ticked").booleanValue())
+                .isTrue();
+
+        ToolResult unknown = run(tickHabit, user, Map.of("habit", "meditated", "date", "", "done", true), today);
+        assertThat(unknown.error()).isTrue();
+        ToolResult future = run(
+                tickHabit,
+                user,
+                Map.of("habit", "stretch", "date", today.plusDays(1).toString(), "done", true),
+                today);
+        assertThat(future.error()).isTrue();
+
+        ToolResult read = run(getGoalProgress, user, Map.of("date", ""), today);
+        assertThat(read.error()).isFalse();
+        assertThat(read.content().toString()).contains("Stretch every day").contains("Protein");
+    }
+
     private String create(
             TestUser user,
             UUID sectionId,
@@ -142,13 +205,24 @@ class GoalsIntegrationTest extends IntegrationTest {
         return api.body(result).get("goals");
     }
 
-    /** Test users are on UTC. */
-    /**
-     * The user's today: the date in Sydney, their zone, with the day starting at midnight rather
-     * than at the 3 AM cutoff, so it's the same whatever hour the tests run.
-     */
-    private String today(TestUser user) {
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("day.cutoffHour", 0));
-        return LocalDate.now(ZoneId.of("Australia/Sydney")).toString();
+    private ToolResult run(AiTool tool, TestUser user, Map<String, Object> input, LocalDate day) {
+        return transactions.execute(status -> {
+            rowLevelSecurity.bindUser(user.id());
+            return tool.run(new ToolCall(
+                    user.id(),
+                    UUID.randomUUID(),
+                    "assistant",
+                    "toolu_test",
+                    json.valueToTree(input),
+                    day,
+                    ZoneId.of(TestApi.TIMEZONE),
+                    null,
+                    false));
+        });
+    }
+
+    /** Test users are on Sydney time. */
+    private static String today(TestUser user) {
+        return LocalDate.now(ZoneId.of(TestApi.TIMEZONE)).toString();
     }
 }

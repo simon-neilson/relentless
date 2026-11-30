@@ -4307,5 +4307,73 @@
         "type": "String"
       }
     }
+  },
+  "trendsGoalsHitDays": "{count} of {total} days on track",
+  "@trendsGoalsHitDays": {
+    "description": "Trends' Goals section (FR-GOAL-08).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trendsGoalsHitWeeks": "{count} of {total} weeks on track",
+  "@trendsGoalsHitWeeks": {
+    "description": "Trends' Goals section (FR-GOAL-08).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trendsGoalsHitPeriods": "{count} of {total} on track",
+  "@trendsGoalsHitPeriods": {
+    "description": "Trends' Goals section (FR-GOAL-08).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trendsGoalsStreak": "{count}-day streak",
+  "@trendsGoalsStreak": {
+    "description": "Trends' Goals section (FR-GOAL-08).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trendsGoalsA11y": "{name}: {status}. {hits}",
+  "@trendsGoalsA11y": {
+    "description": "Trends' Goals section (FR-GOAL-08).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "hits": {
+        "type": "String"
+      }
+    }
+  },
+  "goalEdit": "Edit goal",
+  "@goalEdit": {
+    "description": "Opens the goal where it was set, in Your coach."
+  },
+  "goalsEdit": "Edit your goals",
+  "@goalsEdit": {
+    "description": "Tooltip on Your goals' edit button: opens the goals in Your coach."
   }
 }

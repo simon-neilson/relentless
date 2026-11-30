@@ -148,11 +148,30 @@ public class TargetService {
                 .toList();
         List<TargetsApi.Target> read = read(userId, found, sections);
         List<Goal> goals = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (int i = 0; i < found.size(); i++) {
             DerivedTarget t = found.get(i);
-            goals.add(new Goal(read.get(i), t.getPriority(), t.isShowOnToday(), t.getCreatedAt()));
+            TargetsApi.Target target = read.get(i);
+            // The same goal confirmed twice, such as from two sections or two interviews, is one goal:
+            // the first in the order stands for both.
+            if (!seen.add(sameGoal(target))) {
+                continue;
+            }
+            goals.add(new Goal(target, t.getPriority(), t.isShowOnToday(), t.getCreatedAt()));
         }
         return goals;
+    }
+
+    /** What makes two goals the same: what they measure and the target they set, not their names. */
+    static String sameGoal(TargetsApi.Target t) {
+        return String.join(
+                "|",
+                StatsTargets.statsMetric(t.metric()).orElse(t.metric()),
+                String.valueOf(t.comparator()),
+                t.value() == null ? "" : t.value().stripTrailingZeros().toPlainString(),
+                t.valueHigh() == null ? "" : t.valueHigh().stripTrailingZeros().toPlainString(),
+                String.valueOf(t.cadence()),
+                String.valueOf(t.validTo()));
     }
 
     /** Where a goal goes: its place in the order, and whether it shows on Today. */

@@ -257,7 +257,21 @@ final class GoalMaths {
                 complete.stream().mapToDouble(Double::doubleValue).average().orElse(0);
         Point point = point(spec, mean, false);
         GoalStatus status = point.status == GoalStatus.DONE ? GoalStatus.ON_TRACK : point.status;
-        return new Judgement(mean, status, point.severity, fill(spec, mean), from, date, null, null, null);
+        if (point.status == GoalStatus.DONE || spec.additive() || spec.startedOn() == null) {
+            return new Judgement(mean, status, point.severity, fill(spec, mean), from, date, null, null, null);
+        }
+        // A level still short of its target, such as weight: the bar shows how much of the way from
+        // where it started has been covered, not the figure over the target, which looks full.
+        Map.Entry<LocalDate, Double> startEntry = days.values().ceilingEntry(spec.startedOn());
+        if (startEntry == null || startEntry.getKey().isAfter(date)) {
+            return new Judgement(mean, status, point.severity, 0, from, date, null, null, null);
+        }
+        double start = startEntry.getValue();
+        double t = spec.target();
+        double journey = Math.abs(start - t);
+        boolean down = t < start;
+        double progress = journey == 0 ? 0 : clamp((down ? start - mean : mean - start) / journey);
+        return new Judgement(mean, status, point.severity, progress, from, date, null, start, null);
     }
 
     private record Point(GoalStatus status, double severity) {}

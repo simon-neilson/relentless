@@ -182,3 +182,20 @@ tools:
       type: object
       properties: {}
       required: []
+
+  - name: get_goal_progress
+    owner: Goals
+    citable: true
+    description: >-
+      The user's goals, in their priority order, and how each is going on a day, as Today shows
+      them: the figure for the period against the target, the status, the pace expected by now, a
+      by-date goal's start, due date and change still needed a week, a habit's tick and streak, and
+      the 7 periods before, oldest first.
+    inputSchema:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          description: YYYY-MM-DD; leave out for today
+      required: []

@@ -11458,6 +11458,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows your goal: {name}'**
   String editTodayCovers(String name);
+
+  /// Trends' Goals section (FR-GOAL-08).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} days on track'**
+  String trendsGoalsHitDays(int count, int total);
+
+  /// Trends' Goals section (FR-GOAL-08).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} weeks on track'**
+  String trendsGoalsHitWeeks(int count, int total);
+
+  /// Trends' Goals section (FR-GOAL-08).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} on track'**
+  String trendsGoalsHitPeriods(int count, int total);
+
+  /// Trends' Goals section (FR-GOAL-08).
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-day streak'**
+  String trendsGoalsStreak(int count);
+
+  /// Trends' Goals section (FR-GOAL-08).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {status}. {hits}'**
+  String trendsGoalsA11y(String name, String status, String hits);
+
+  /// Opens the goal where it was set, in Your coach.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit goal'**
+  String get goalEdit;
+
+  /// Tooltip on Your goals' edit button: opens the goals in Your coach.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your goals'**
+  String get goalsEdit;
 }
 
 class _AppLocalizationsDelegate
