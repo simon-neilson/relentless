@@ -275,8 +275,9 @@ void main() {
       expect(find.text('1 latte'), findsOneWidget);
       expect(find.text('180 kcal · P 8 g · C 12 g · F 8 g'), findsOneWidget);
       expect(find.text('I logged a medium latte.'), findsNothing);
-      expect(find.text('1 photo: 80g'), findsOneWidget);
-      expect(find.text('Deleted'), findsOneWidget);
+      // Deleted since, so the message goes with it.
+      expect(find.text('1 photo: 80g'), findsNothing);
+      expect(find.text('Deleted'), findsNothing);
       expect(find.text('I logged 80g of chips.'), findsNothing);
     });
 
@@ -297,7 +298,8 @@ void main() {
         hasLength(1),
       );
       expect(log.undone, {changeset});
-      expect(find.text('Undone'), findsWidgets);
+      // Nothing it saved is left, so the message goes from the chat.
+      expect(find.text('flat white'), findsNothing);
       expect(find.text('Flat white'), findsNothing);
     });
 
@@ -587,7 +589,16 @@ void main() {
       expect(log.backend.sentTo('DELETE /api/v1/entries/$id'), hasLength(1));
       expect(find.text('Entry deleted'), findsOneWidget);
       expect(find.text('120 kcal'), findsNothing);
-      expect(find.text('Deleted'), findsOneWidget);
+      // Nothing it saved is left, so the message goes from the chat.
+      expect(find.text('flat white'), findsNothing);
+      expect(find.text('Deleted'), findsNothing);
+
+      // Undo on the toast brings it back.
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+      await tester.settle();
+      expect(log.undone, hasLength(1));
+      expect(find.text('flat white'), findsOneWidget);
+      expect(find.text('120 kcal'), findsOneWidget);
     });
 
     testWidgets('Delete removes everything a message saved, with Undo', (
@@ -614,7 +625,8 @@ void main() {
         expect(log.backend.sentTo('DELETE /api/v1/entries/$id'), hasLength(1));
       }
       expect(find.text('2 entries deleted'), findsOneWidget);
-      expect(find.text('Deleted'), findsOneWidget);
+      expect(find.text('flat white and a banana'), findsNothing);
+      expect(find.text('Deleted'), findsNothing);
 
       await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
       await tester.settle();

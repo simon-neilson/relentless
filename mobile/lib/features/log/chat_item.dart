@@ -12,7 +12,6 @@ import 'day_data.dart';
 import 'draft_review_sheet.dart';
 import 'entry_sheet.dart';
 import 'log_chat.dart';
-import 'log_settings.dart';
 import 'processed_card.dart';
 import 'question_card.dart';
 import 'undo.dart';
@@ -28,22 +27,17 @@ class ChatItemTile extends ConsumerWidget {
   Future<void> _edit(BuildContext context, WidgetRef ref, Entry entry) async {
     final l10n = AppLocalizations.of(context);
     final chat = ref.read(logChatProvider.notifier);
+    final entriesChanged = ref.read(entriesChangedProvider.notifier);
     final edit = await editEntry(context, entry);
-    if (edit == null || !context.mounted) return;
-    ref.read(entriesChangedProvider.notifier).changed();
+    if (edit == null) return;
+    entriesChanged.changed();
     final changed = edit.changed;
     if (changed != null) chat.entryChanged(changed);
+    // The card goes once nothing on it is left, so the screen shows the toast.
     if (edit.deletedId case final id?) chat.entryDeleted(id);
-    showUndoToast(
-      context,
-      ref,
-      message: changed != null ? l10n.logEntrySaved : l10n.logEntryDeleted,
-      changesetId: edit.result.changesetId,
-      seconds:
-          edit.result.undoSeconds ??
-          (ref.read(logSettingsProvider).value ?? const LogSettings())
-              .undoSeconds,
-    );
+    chat.changed(changed != null ? l10n.logEntrySaved : l10n.logEntryDeleted, [
+      ?edit.result.changesetId,
+    ], undoSeconds: edit.result.undoSeconds);
   }
 
   @override
@@ -157,6 +151,7 @@ class _ProcessedTile extends ConsumerWidget {
     if (sure != true || !context.mounted) return;
     final api = ref.read(apiProvider).entries;
     final chat = ref.read(logChatProvider.notifier);
+    final entriesChanged = ref.read(entriesChangedProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final changesets = <String>[];
     int? seconds;
@@ -172,26 +167,18 @@ class _ProcessedTile extends ConsumerWidget {
         break;
       }
     }
-    if (changesets.isNotEmpty) {
-      ref.read(entriesChangedProvider.notifier).changed();
-    }
-    if (!context.mounted) return;
+    if (changesets.isNotEmpty) entriesChanged.changed();
     if (failed != null) {
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(failed).message(l10n))),
       );
       return;
     }
-    showUndoToast(
-      context,
-      ref,
-      message: l10n.logEntriesDeleted(entries.length),
-      changesetId: changesets.lastOrNull,
-      changesetIds: changesets,
-      seconds:
-          seconds ??
-          (ref.read(logSettingsProvider).value ?? const LogSettings())
-              .undoSeconds,
+    // The card has gone with its entries, so the screen shows the toast.
+    chat.changed(
+      l10n.logEntriesDeleted(entries.length),
+      changesets,
+      undoSeconds: seconds,
     );
   }
 
