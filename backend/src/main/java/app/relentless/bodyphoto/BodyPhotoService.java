@@ -49,6 +49,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -246,10 +247,12 @@ public class BodyPhotoService {
 
     /** Advice when the camera looks higher or lower than for the last photo of the pose. */
     static Optional<BodyPhotoProblem> cameraHeight(BodyFigures earlier, BodyFigures later) {
-        if (earlier == null || earlier.legs() == null || later.legs() == null || earlier.legs() <= 0) {
+        Double before = earlier == null ? null : earlier.legs();
+        Double after = later.legs();
+        if (before == null || after == null || before <= 0) {
             return Optional.empty();
         }
-        double change = later.legs() / earlier.legs() - 1;
+        double change = after / before - 1;
         if (Math.abs(change) <= CAMERA_HEIGHT_CHANGE) {
             return Optional.empty();
         }
@@ -659,7 +662,7 @@ public class BodyPhotoService {
     private static BodyPhoto previousIn(List<BodyPhoto> live, BodyPhoto photo) {
         BodyPhoto previous = null;
         for (BodyPhoto p : live) {
-            if (p.getId().equals(photo.getId())) {
+            if (Objects.equals(p.getId(), photo.getId())) {
                 break;
             }
             if (p.getPose() == photo.getPose() && !p.getOccurredOn().isAfter(photo.getOccurredOn())) {
@@ -672,7 +675,7 @@ public class BodyPhotoService {
     private Optional<BodyPhoto> latestBefore(UUID userId, BodyPose pose, LocalDate day, UUID except) {
         BodyPhoto found = null;
         for (BodyPhoto p : photos.findLive(userId)) {
-            if (p.isPurged() || p.getPose() != pose || p.getId().equals(except)) {
+            if (p.isPurged() || p.getPose() != pose || Objects.equals(p.getId(), except)) {
                 continue;
             }
             if (day == null || !p.getOccurredOn().isAfter(day)) {
