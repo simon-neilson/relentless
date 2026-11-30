@@ -228,7 +228,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(InterviewScreen), findsOneWidget);
       expect(find.text('How is your week split?'), findsOneWidget);
-      expect(find.text('0% covered · 0 of 1 core'), findsOneWidget);
+      expect(find.text('0% covered · 0 of 1 must-haves'), findsOneWidget);
       expect(find.text('Skip this question'), findsOneWidget);
       expect(find.text('Not relevant'), findsOneWidget);
       expect(find.text("That's enough"), findsOneWidget);
@@ -242,7 +242,7 @@ void main() {
         'choices': ['ppl'],
       });
       expect(find.text('Got it.'), findsOneWidget);
-      expect(find.text('66% covered · 1 of 1 core'), findsOneWidget);
+      expect(find.text('66% covered · 1 of 1 must-haves'), findsOneWidget);
       expect(find.text('Back'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '4');

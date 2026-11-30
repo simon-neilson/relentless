@@ -111,12 +111,12 @@ public class Explainer {
             return empty(
                     snapshot,
                     "bmr.estimate",
-                    "Estimated BMR",
+                    "Resting burn",
                     day,
                     "kcal",
                     descriptions,
                     BMR_SETTINGS,
-                    "There's no data yet, so there's no Estimated BMR. It starts from your first logged day or weigh-in.");
+                    "There's no data yet, so there's no resting burn yet. It starts from your first logged day or weigh-in.");
         }
         BmrPoint b = result.bmr();
         Prior prior = b.prior();
@@ -171,7 +171,7 @@ public class Explainer {
                 new Step("B_raw", "Today's raw estimate", r(b.raw()), "kcal"),
                 new Step("β", "Smoothing", p.bmrSmoothingBeta(), null),
                 new Step("B(yesterday)", "Yesterday's estimate", r(b.previous()), "kcal"),
-                new Step("B", "Estimated BMR", r(b.estimate()), "kcal"));
+                new Step("B", "Resting burn", r(b.estimate()), "kcal"));
 
         List<InputDay> inputs = new ArrayList<>();
         for (LocalDate d = b.windowFrom(); !d.isAfter(day); d = d.plusDays(1)) {
@@ -216,7 +216,7 @@ public class Explainer {
         String summary = bmrSummary(b, prior, p, day);
         return new Explanation(
                 "bmr.estimate",
-                "Estimated BMR",
+                "Resting burn",
                 day,
                 r(b.estimate()),
                 "kcal",
@@ -237,7 +237,7 @@ public class Explainer {
     private static String bmrSummary(BmrPoint b, Prior prior, EngineParams p, LocalDate day) {
         StringBuilder text = new StringBuilder();
         text.append(
-                "Estimated BMR is the energy you use in a day apart from logged activity. It's worked out from the gap between what you logged and what your weight change says your balance really was. ");
+                "Resting burn (your estimated BMR) is the energy you use in a day apart from logged activity. It's worked out from the gap between what you logged and what your weight change says your balance really was. ");
         text.append("On ")
                 .append(Fmt.date(day))
                 .append(" it's ")
@@ -291,7 +291,7 @@ public class Explainer {
                     "kcal",
                     descriptions,
                     keys,
-                    "There's no balance for " + Fmt.date(day) + ": it needs logged food and an Estimated BMR.");
+                    "There's no balance for " + Fmt.date(day) + ": it needs logged food and a resting burn.");
         }
         DayInput input = snapshot.inputs().get(day);
         Double active = result.activeKcal() != null ? result.activeKcal() : Double.valueOf(0);
@@ -303,7 +303,7 @@ public class Explainer {
         }
         activeNote(input, p).ifPresent(notes::add);
         String summary =
-                "Energy balance is what you ate minus what you used: your Estimated BMR plus active calories. Negative is a deficit. On "
+                "Energy balance is what you ate minus what you used: your resting burn plus active calories. Negative is a deficit. On "
                         + Fmt.date(day) + " you ate " + Fmt.kcal(result.intakeKcal()) + " kcal and used "
                         + Fmt.kcal(result.out()) + ", a " + (result.balance() <= 0 ? "deficit" : "surplus") + " of "
                         + Fmt.kcal(Math.abs(result.balance())) + " kcal.";
@@ -317,7 +317,7 @@ public class Explainer {
                 worked,
                 List.of(
                         new Step("intake", "Eaten", r(result.intakeKcal()), "kcal"),
-                        new Step("B", "Estimated BMR", r(result.bmr().estimate()), "kcal"),
+                        new Step("B", "Resting burn", r(result.bmr().estimate()), "kcal"),
                         new Step(
                                 "active", "Active burn (" + p.activeKcalSource().setting() + ")", r(active), "kcal"),
                         new Step("balance", "Balance", r(result.balance()), "kcal")),
@@ -601,7 +601,7 @@ public class Explainer {
                         null,
                         r(series.dayWeights().getOrDefault(v.date(), 0.0)),
                         !v.partial(),
-                        v.reconstructed() ? "reconstructed" : source(v.mix())))
+                        v.reconstructed() ? "filled in later" : source(v.mix())))
                 .toList();
         List<String> notes = new ArrayList<>();
         long partial = series.values().stream().filter(DailyValue::partial).count();
@@ -706,7 +706,7 @@ public class Explainer {
             parts.add(Fmt.percent(shares.estimated()) + " estimated");
         }
         if (shares.reconstructed() > 0) {
-            parts.add(Fmt.percent(shares.reconstructed()) + " reconstructed");
+            parts.add(Fmt.percent(shares.reconstructed()) + " filled in later");
         }
         return String.join(", ", parts);
     }

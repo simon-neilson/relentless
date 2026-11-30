@@ -159,14 +159,14 @@ settings:
     type: choice
     default: windowed
     choices: [windowed]
-    description: Estimated BMR method (SPEC §5.3)
+    description: Resting burn (BMR) method (SPEC §5.3)
 
   - key: bmr.windowDays
     type: integer
     default: 21
     min: 7
     max: 90
-    description: Window for Estimated BMR
+    description: Window for resting burn (BMR)
 
   - key: bmr.kcalPerKg
     type: integer
@@ -201,7 +201,7 @@ settings:
     default: 0.15
     min: 0.01
     max: 1
-    description: Smoothing for Estimated BMR
+    description: Smoothing for resting burn (BMR)
 
   - key: bmr.startKcal
     type: integer
@@ -209,7 +209,7 @@ settings:
     nullable: true
     min: 800
     max: 6000
-    description: Your starting BMR estimate, also drawn as the Start BMR line
+    description: Your starting resting burn (BMR) estimate, also drawn as the starting line on the chart
 
   - key: bmr.priorFactor
     type: decimal

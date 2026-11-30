@@ -67,7 +67,7 @@ void main() {
     ) async {
       await openYourCoach(tester, backend: withGoalsWritten());
 
-      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('IN USE'), findsOneWidget);
       expect(
         find.text('Reach 92 kg by the end of June, and keep my strength.'),
         findsOneWidget,
@@ -143,7 +143,7 @@ void main() {
       await tester.tap(find.text('Goals & phases'));
       await tester.pumpAndSettle();
 
-      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('IN USE'), findsOneWidget);
       expect(
         find.text('Reach 92 kg by the end of June, and keep my strength.'),
         findsOneWidget,

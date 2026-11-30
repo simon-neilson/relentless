@@ -27,7 +27,7 @@ void main() {
     expect(find.text('−7.4 since 13 Dec'), findsOneWidget);
     expect(find.text('89.7 cm', findRichText: true), findsOneWidget);
     expect(find.textContaining('Food logged on 71% of days'), findsOneWidget);
-    expect(find.textContaining('◆ reconstructed'), findsOneWidget);
+    expect(find.textContaining('◆ filled in later'), findsOneWidget);
     expect(find.text('Leaning on your starting estimate'), findsOneWidget);
   });
 
@@ -62,7 +62,7 @@ void main() {
   testWidgets('the headline figures show their working', (tester) async {
     await openTrends(tester);
 
-    await tester.tap(find.text('Est. BMR').last);
+    await tester.tap(find.text('Resting burn').last);
     await tester.settle();
 
     expect(find.byType(WorkingPanel), findsOneWidget);

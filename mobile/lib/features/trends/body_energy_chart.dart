@@ -60,7 +60,7 @@ class ChartLabels {
   const ChartLabels({
     this.leftUnit = 'kg · cm',
     this.rightUnit = 'kcal',
-    this.startBmr = 'Start BMR',
+    this.startBmr = 'Starting estimate',
     this.newLow = 'New low',
   });
 
