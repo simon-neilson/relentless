@@ -473,6 +473,96 @@ abstract class AppLocalizations {
   /// **'Training history loaded: {sessions} sessions. The coach is estimating their burns.'**
   String trainingHistoryLoaded(int sessions);
 
+  /// No description provided for @trainingHistoryProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading training history'**
+  String get trainingHistoryProgressTitle;
+
+  /// No description provided for @trainingHistoryKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app open while the blocks save. If it stops, loading the same file again carries on where it left off.'**
+  String get trainingHistoryKeepOpen;
+
+  /// No description provided for @trainingHistoryBurnsOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your blocks are saved. The coach works out the burns on the server, so you can close this, or the app, and they still finish.'**
+  String get trainingHistoryBurnsOnServer;
+
+  /// No description provided for @trainingHistorySaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving blocks {done} of {total} · {name}'**
+  String trainingHistorySaving(int done, int total, String name);
+
+  /// No description provided for @trainingHistoryBurning.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} sessions'**
+  String trainingHistoryBurning(int done, int total);
+
+  /// No description provided for @trainingHistoryDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Training history loaded'**
+  String get trainingHistoryDoneTitle;
+
+  /// No description provided for @trainingHistoryFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Training history didn\'t finish loading'**
+  String get trainingHistoryFailedTitle;
+
+  /// No description provided for @trainingHistoryStageCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the file'**
+  String get trainingHistoryStageCheck;
+
+  /// No description provided for @trainingHistoryStageSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save blocks and sessions'**
+  String get trainingHistoryStageSave;
+
+  /// No description provided for @trainingHistoryStageBurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach works out each session\'s burn'**
+  String get trainingHistoryStageBurns;
+
+  /// No description provided for @trainingHistoryClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get trainingHistoryClose;
+
+  /// No description provided for @trainingHistoryChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'{blocks, plural, =1{1 block} other{{blocks} blocks}}, {sessions, plural, =1{1 session} other{{sessions} sessions}}, {sets, plural, =1{1 set} other{{sets} sets}} to add'**
+  String trainingHistoryChecked(int blocks, int sessions, int sets);
+
+  /// No description provided for @trainingHistorySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {blocks, plural, =1{1 block} other{{blocks} blocks}} and {sessions, plural, =1{1 session} other{{sessions} sessions}}'**
+  String trainingHistorySaved(int blocks, int sessions);
+
+  /// No description provided for @trainingHistorySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped: {message} Blocks already saved stay saved. Load the same file again to carry on.'**
+  String trainingHistorySaveFailed(String message);
+
+  /// No description provided for @trainingHistoryBurnsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done. The coach has paused, so the rest are picked up the next time the app opens.'**
+  String trainingHistoryBurnsLater(int done, int total);
+
   /// No description provided for @trainingHistoryBurnsDone.
   ///
   /// In en, this message translates to:
@@ -2915,12 +3005,6 @@ abstract class AppLocalizations {
   /// **'/ {volume} kg last {session}'**
   String trainOfLast(String volume, String session);
 
-  /// No description provided for @trainOfflinePending.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline · {count} to sync'**
-  String trainOfflinePending(int count);
-
   /// No description provided for @trainProgressSemantics.
   ///
   /// In en, this message translates to:
@@ -4108,6 +4192,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'None'**
   String get interviewListNone;
+
+  /// No description provided for @interviewListEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to list? Leave it empty and tap Next.'**
+  String get interviewListEmptyHint;
 
   /// No description provided for @interviewDoneTitle.
   ///
@@ -9160,6 +9250,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set saved'**
   String get trainSetSaved;
+
+  /// No description provided for @syncQueuedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on phone · sends when you\'re online'**
+  String get syncQueuedWaiting;
+
+  /// No description provided for @syncQueuedBehindQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on phone · sends after you answer above'**
+  String get syncQueuedBehindQuestion;
+
+  /// No description provided for @syncQueuedSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get syncQueuedSending;
+
+  /// No description provided for @syncQueuedExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'This hasn\'t been sent yet. It\'s saved on this phone and sends by itself when you\'re back online. Then the coach logs it at the time you wrote it.'**
+  String get syncQueuedExplain;
+
+  /// No description provided for @syncQueuedRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove it'**
+  String get syncQueuedRemove;
+
+  /// No description provided for @syncPillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · {count} on phone'**
+  String syncPillOffline(int count);
+
+  /// No description provided for @syncPillSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing {count}'**
+  String syncPillSyncing(int count);
+
+  /// No description provided for @syncPillSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncPillSynced;
+
+  /// No description provided for @syncPillSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item saved on this phone, waiting to sync} other{{count} items saved on this phone, waiting to sync}}'**
+  String syncPillSemantics(int count);
+
+  /// No description provided for @syncSheetTitleOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get syncSheetTitleOffline;
+
+  /// No description provided for @syncSheetTitleSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get syncSheetTitleSyncing;
+
+  /// No description provided for @syncSheetAllSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything\'s synced'**
+  String get syncSheetAllSynced;
+
+  /// No description provided for @syncSheetExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything here is saved on this phone. It sends by itself when you\'re back online, then the coach works out calories and burns.'**
+  String get syncSheetExplain;
+
+  /// No description provided for @syncSheetPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String syncSheetPhotos(int count);
+
+  /// No description provided for @syncSheetWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 gym session change} other{{count} gym session changes}}'**
+  String syncSheetWorkout(int count);
+
+  /// No description provided for @syncSheetWorkoutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Its start, sets and finish, sent in order'**
+  String get syncSheetWorkoutNote;
+
+  /// No description provided for @syncSheetSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncSheetSyncNow;
+
+  /// No description provided for @logSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 log synced} other{{count} logs synced}}'**
+  String logSynced(int count);
+
+  /// No description provided for @todayWaitingToSync.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 log waiting to sync. Totals update once it\'s in.} other{{count} logs waiting to sync. Totals update once they\'re in.}}'**
+  String todayWaitingToSync(int count);
+
+  /// No description provided for @trainSummaryOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on phone. The burn and any records are worked out when you\'re back online.'**
+  String get trainSummaryOnPhone;
+
+  /// No description provided for @trainKcalWhenOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'When online'**
+  String get trainKcalWhenOnline;
 
   /// Settings section for the connection health check (FR-SET-05).
   ///

@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -283,21 +287,113 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           ],
         ),
       );
-      if (confirmed != true) return;
-      final loaded = await imports.load(file);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.trainingHistoryLoaded(loaded.sessionsAdded)),
+      if (confirmed != true || !mounted) return;
+      final load = ValueNotifier<_HistoryLoad>((
+        checked: l10n.trainingHistoryChecked(
+          check.blocksAdded,
+          check.sessionsAdded,
+          check.setsAdded,
         ),
+        save: (state: _Stage.running, detail: '', value: null),
+        burns: (state: _Stage.waiting, detail: '', value: null),
+        saved: false,
+        finished: false,
+      ));
+      var closed = false;
+      unawaited(
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => _HistoryProgressDialog(load: load),
+        ).whenComplete(() => closed = true),
       );
-      final estimated = await imports.estimateBurns(loaded.burnsPending);
-      if (estimated > 0) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(l10n.trainingHistoryBurnsDone(estimated))),
-          );
+      void update({
+        _StageView? save,
+        _StageView? burns,
+        bool? saved,
+        bool? finished,
+      }) => load.value = (
+        checked: load.value.checked,
+        save: save ?? load.value.save,
+        burns: burns ?? load.value.burns,
+        saved: saved ?? load.value.saved,
+        finished: finished ?? load.value.finished,
+      );
+      final TrainingHistoryResult loaded;
+      try {
+        loaded = await imports.load(
+          file,
+          onBlock: (done, total, saving) => update(
+            save: (
+              state: _Stage.running,
+              detail: saving == null
+                  ? ''
+                  : l10n.trainingHistorySaving(done + 1, total, saving),
+              value: total == 0 ? null : done / total,
+            ),
+          ),
+        );
+      } on Object catch (error) {
+        update(
+          save: (
+            state: _Stage.failed,
+            detail: l10n.trainingHistorySaveFailed(
+              ApiProblem.from(error).message(l10n),
+            ),
+            value: null,
+          ),
+          finished: true,
+        );
+        return;
       }
+      // The server works out the burns, so they finish even if this is
+      // closed; the panel follows along while it's open.
+      var burnsTotal = loaded.burnsPending;
+      update(
+        save: (
+          state: _Stage.done,
+          detail: l10n.trainingHistorySaved(
+            loaded.blocksAdded,
+            loaded.sessionsAdded,
+          ),
+          value: 1,
+        ),
+        burns: (
+          state: _Stage.running,
+          detail: l10n.trainingHistoryBurning(0, burnsTotal),
+          value: burnsTotal == 0 ? null : 0,
+        ),
+        saved: true,
+      );
+      // The tool is free again; the panel carries the burns.
+      if (mounted) setState(() => _loadingHistory = false);
+      var done = 0;
+      final left = await imports.estimateBurns(
+        stop: () => closed,
+        onProgress: (remaining) {
+          burnsTotal = math.max(burnsTotal, remaining);
+          done = burnsTotal - remaining;
+          update(
+            burns: (
+              state: _Stage.running,
+              detail: l10n.trainingHistoryBurning(done, burnsTotal),
+              value: burnsTotal == 0 ? null : done / burnsTotal,
+            ),
+          );
+        },
+      );
+      if (closed) return;
+      update(
+        burns: (
+          state: _Stage.done,
+          detail: left == 0
+              ? l10n.trainingHistoryBurnsDone(burnsTotal)
+              : l10n.trainingHistoryBurnsLater(done, burnsTotal),
+          value: burnsTotal == 0 ? 1 : done / burnsTotal,
+        ),
+        finished: true,
+      );
+      return;
     } on FormatException {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.trainingHistoryNotAFile)),
@@ -336,11 +432,11 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           title: Text(l10n.profileDataPrivacy),
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24,
+            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             SectionLabel(l10n.privacyConsentsHeading),
@@ -603,6 +699,145 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
           onPressed: _busy || _linked == null ? null : _delete,
           child: Text(l10n.privacyDeleteConfirm),
         ),
+      ],
+    );
+  }
+}
+
+enum _Stage { waiting, running, done, failed }
+
+typedef _StageView = ({_Stage state, String detail, double? value});
+
+/// Where loading training history has got: the check of the file, then saving
+/// its blocks, then the coach's burns.
+typedef _HistoryLoad = ({
+  String checked,
+  _StageView save,
+  _StageView burns,
+  bool saved,
+  bool finished,
+});
+
+/// Stays up while training history loads (FR-TRN-26) and after, until it's
+/// closed: each stage with its count and bar, and whether it finished or
+/// failed. Nothing disappears on its own. Once the blocks are saved it can be
+/// closed, since the server works out the burns without the app.
+class _HistoryProgressDialog extends StatelessWidget {
+  const _HistoryProgressDialog({required this.load});
+
+  final ValueListenable<_HistoryLoad> load;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder(
+      valueListenable: load,
+      builder: (context, now, _) {
+        final failed =
+            now.save.state == _Stage.failed || now.burns.state == _Stage.failed;
+        final closable = now.saved || now.finished;
+        return PopScope(
+          canPop: closable,
+          child: AlertDialog(
+            title: Text(
+              !now.finished
+                  ? l10n.trainingHistoryProgressTitle
+                  : failed
+                  ? l10n.trainingHistoryFailedTitle
+                  : l10n.trainingHistoryDoneTitle,
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _StageRow(
+                  number: 1,
+                  title: l10n.trainingHistoryStageCheck,
+                  stage: (state: _Stage.done, detail: now.checked, value: 1),
+                ),
+                const SizedBox(height: TokenSpace.s16),
+                _StageRow(
+                  number: 2,
+                  title: l10n.trainingHistoryStageSave,
+                  stage: now.save,
+                ),
+                const SizedBox(height: TokenSpace.s16),
+                _StageRow(
+                  number: 3,
+                  title: l10n.trainingHistoryStageBurns,
+                  stage: now.burns,
+                ),
+                if (!now.finished) ...[
+                  const SizedBox(height: TokenSpace.s16),
+                  Text(
+                    now.saved
+                        ? l10n.trainingHistoryBurnsOnServer
+                        : l10n.trainingHistoryKeepOpen,
+                    style: TokenText.bodyS.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              if (closable)
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.trainingHistoryClose),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _StageRow extends StatelessWidget {
+  const _StageRow({
+    required this.number,
+    required this.title,
+    required this.stage,
+  });
+
+  final int number;
+  final String title;
+  final _StageView stage;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, colour) = switch (stage.state) {
+      _Stage.waiting => (LucideIcons.circle, TokenColors.textMuted),
+      _Stage.running => (LucideIcons.loader, TokenColors.textPrimary),
+      _Stage.done => (LucideIcons.circleCheck, TokenColors.accentLight),
+      _Stage.failed => (LucideIcons.circleX, TokenColors.statusError),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: colour),
+            const SizedBox(width: TokenSpace.s8),
+            Expanded(child: Text('$number. $title', style: TokenText.label)),
+          ],
+        ),
+        if (stage.state == _Stage.running) ...[
+          const SizedBox(height: TokenSpace.s8),
+          LinearProgressIndicator(value: stage.value),
+        ],
+        if (stage.detail.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s4),
+          Text(
+            stage.detail,
+            style: TokenText.bodyS.copyWith(
+              color: stage.state == _Stage.failed
+                  ? TokenColors.statusError
+                  : TokenColors.textMuted,
+            ),
+          ),
+        ],
       ],
     );
   }

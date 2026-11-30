@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sync/sync_status.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/bottom_nav.dart';
 import '../../ui/screen_background.dart';
@@ -32,7 +33,9 @@ class AppShell extends StatelessWidget {
         body: Stack(
           children: [
             HealthSyncOnOpen(
-              child: SessionBurnsOnOpen(child: UniversalInput(child: shell)),
+              child: SessionBurnsOnOpen(
+                child: SyncOnOpen(child: UniversalInput(child: shell)),
+              ),
             ),
             const FloatingRestPill(),
             const RestDoneOverlay(),

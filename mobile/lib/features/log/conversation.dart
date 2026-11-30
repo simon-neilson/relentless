@@ -40,21 +40,33 @@ class ConversationApi {
 
   /// A conversation for [task]: `assistant`, `photo` or `backfill`. [fresh]
   /// starts a new one even if today's is open.
-  Future<ConversationSnapshot> start(String task, {bool fresh = false}) async {
+  Future<ConversationSnapshot> start(String task, {bool fresh = false}) async =>
+      ConversationSnapshot.fromJson(await startJson(task, fresh: fresh));
+
+  /// As [start], as the API's JSON, so the chat can be kept on the phone.
+  Future<Map<String, Object?>> startJson(
+    String task, {
+    bool fresh = false,
+  }) async {
     final response = await _dio.post<Map<String, Object?>>(
       _base,
       data: {'task': task, if (fresh) 'fresh': true},
       options: _secured,
     );
-    return ConversationSnapshot.fromJson(response.data!);
+    return response.data!;
   }
 
   /// Sends 1 to 4 photos of a meal or a label, with an optional description,
   /// to a photo conversation (FR-FOOD-04).
+  ///
+  /// [clientId] and [saidAt] are for photos queued offline (NFR-UX-06): sent
+  /// twice, they run once, and they're logged when they were taken.
   Future<Turn> sendPhotos(
     String conversationId,
     List<Uint8List> photos, {
     String? text,
+    String? clientId,
+    DateTime? saidAt,
   }) async {
     final form = FormData()
       ..files.addAll([
@@ -71,6 +83,10 @@ class ConversationApi {
     if (text != null && text.trim().isNotEmpty) {
       form.fields.add(MapEntry('text', text.trim()));
     }
+    if (clientId != null) form.fields.add(MapEntry('clientId', clientId));
+    if (saidAt != null) {
+      form.fields.add(MapEntry('saidAt', saidAt.toUtc().toIso8601String()));
+    }
     final response = await _dio.post<Map<String, Object?>>(
       '$_base/${Uri.encodeComponent(conversationId)}/photos',
       data: form,
@@ -82,18 +98,35 @@ class ConversationApi {
   }
 
   /// Sends what the person typed or said, with what's on screen (FR-NLI-04).
+  /// [clientId] is made on the phone, so a message sent again after a dropped
+  /// connection runs once; [saidAt] is when it was written, for one that
+  /// waited in the queue (NFR-UX-06).
   Future<Turn> send(
     String conversationId,
     String text, {
     required Map<String, Object?> screen,
+    String? clientId,
+    DateTime? saidAt,
   }) async {
     final response = await _dio.post<Map<String, Object?>>(
       '$_base/${Uri.encodeComponent(conversationId)}/messages',
-      data: {'text': text, 'screen': screen},
+      data: _message(text, screen, clientId, saidAt),
       options: _secured,
     );
     return Turn.fromJson(response.data!);
   }
+
+  static Map<String, Object?> _message(
+    String text,
+    Map<String, Object?> screen,
+    String? clientId,
+    DateTime? saidAt,
+  ) => {
+    'text': text,
+    'screen': screen,
+    'clientId': ?clientId,
+    'saidAt': ?saidAt?.toUtc().toIso8601String(),
+  };
 
   /// Removes a message that got no reply from the Log chat, for good: the
   /// conversation's last turn, and the note after it.
@@ -130,10 +163,12 @@ class ConversationApi {
     String conversationId,
     String text, {
     required Map<String, Object?> screen,
-  }) => _stream('$_base/${Uri.encodeComponent(conversationId)}/messages', {
-    'text': text,
-    'screen': screen,
-  });
+    String? clientId,
+    DateTime? saidAt,
+  }) => _stream(
+    '$_base/${Uri.encodeComponent(conversationId)}/messages',
+    _message(text, screen, clientId, saidAt),
+  );
 
   /// As [answer], streamed.
   Stream<CoachEvent> streamAnswer(
@@ -318,6 +353,12 @@ class Turn {
 
   /// A question needs an answer before the coach carries on.
   final bool waiting;
+
+  /// The message had already reached the server, so nothing ran again: the
+  /// conversation has what came of it.
+  bool get duplicate => events.any(
+    (event) => event.type == CoachEventType.status && event.text == 'duplicate',
+  );
   final List<CoachEvent> events;
 }
 

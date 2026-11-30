@@ -2,7 +2,12 @@
 
 class PostApiV1ConversationsByIdPhotosRequest {
   const PostApiV1ConversationsByIdPhotosRequest({
+    /// Made on the phone, so photos queued offline and sent twice run once
+    this.clientId,
     required this.photos,
+
+    /// When they were taken, for photos queued offline (ISO 8601)
+    this.saidAt,
     this.text,
     this.additionalProperties = const {},
   });
@@ -10,9 +15,11 @@ class PostApiV1ConversationsByIdPhotosRequest {
   factory PostApiV1ConversationsByIdPhotosRequest.fromJson(
     Map<String, Object?> json,
   ) => PostApiV1ConversationsByIdPhotosRequest(
+    clientId: json.containsKey("clientId") ? json["clientId"] as String : null,
     photos: (json["photos"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
+    saidAt: json.containsKey("saidAt") ? json["saidAt"] as String : null,
     text: json.containsKey("text") ? json["text"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -20,18 +27,26 @@ class PostApiV1ConversationsByIdPhotosRequest {
     },
   );
 
+  /// Made on the phone, so photos queued offline and sent twice run once
+  final String? clientId;
+
   final List<String> photos;
+
+  /// When they were taken, for photos queued offline (ISO 8601)
+  final String? saidAt;
 
   final String? text;
 
-  static const _knownKeys = <String>{"photos", "text"};
+  static const _knownKeys = <String>{"clientId", "photos", "saidAt", "text"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.clientId != null) "clientId": this.clientId,
     "photos": this.photos.map((item) => item).toList(),
+    if (this.saidAt != null) "saidAt": this.saidAt,
     if (this.text != null) "text": this.text,
   };
 }

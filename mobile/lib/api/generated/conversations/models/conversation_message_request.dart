@@ -4,6 +4,8 @@ import '../../ai_settings/models/json_node.dart';
 
 class ConversationMessageRequest {
   const ConversationMessageRequest({
+    this.clientId,
+    this.saidAt,
     this.screen,
     required this.text,
     this.additionalProperties = const {},
@@ -11,6 +13,14 @@ class ConversationMessageRequest {
 
   factory ConversationMessageRequest.fromJson(Map<String, Object?> json) =>
       ConversationMessageRequest(
+        clientId: json.containsKey("clientId")
+            ? json["clientId"] as String?
+            : null,
+        saidAt: json.containsKey("saidAt")
+            ? json["saidAt"] == null
+                  ? null
+                  : DateTime.parse(json["saidAt"] as String).toUtc()
+            : null,
         screen: json.containsKey("screen")
             ? json["screen"] == null
                   ? null
@@ -23,17 +33,23 @@ class ConversationMessageRequest {
         },
       );
 
+  final String? clientId;
+
+  final DateTime? saidAt;
+
   final JsonNode? screen;
 
   final String text;
 
-  static const _knownKeys = <String>{"screen", "text"};
+  static const _knownKeys = <String>{"clientId", "saidAt", "screen", "text"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.clientId != null) "clientId": this.clientId,
+    if (this.saidAt != null) "saidAt": this.saidAt?.toUtc().toIso8601String(),
     if (this.screen != null) "screen": this.screen?.toJson(),
     "text": this.text,
   };

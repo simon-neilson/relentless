@@ -9,4 +9,6 @@ interface ConversationMessageRepository extends JpaRepository<ConversationMessag
     List<ConversationMessage> findByUserIdAndConversationIdOrderBySeqAsc(UUID userId, UUID conversationId);
 
     long countByUserIdAndConversationId(UUID userId, UUID conversationId);
+
+    boolean existsByIdAndUserId(UUID id, UUID userId);
 }

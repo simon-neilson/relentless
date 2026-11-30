@@ -195,6 +195,14 @@ public final class WorkoutApi {
      */
     public record SessionBurnsResponse(int estimated, int remaining) {}
 
+    /**
+     * The coach's burn estimates being worked through on the server (FR-TRN-14).
+     *
+     * @param running whether the server it reached is working through them now
+     * @param remaining finished sessions still waiting for the coach's estimate
+     */
+    public record SessionBurnsStatus(boolean running, int remaining) {}
+
     /** Finished sessions, newest first. */
     public record WorkoutsResponse(List<WorkoutItem> workouts) {}
 

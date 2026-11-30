@@ -9,6 +9,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../core/device_store.dart';
+import '../log/day_data.dart';
 import 'overview_math.dart';
 import 'session_burns.dart';
 import 'training_ids.dart';
@@ -53,6 +54,7 @@ class LiveSessionState {
     this.touched = false,
     this.draftKind = 'WORKING',
     this.busy = false,
+    this.syncing = false,
   });
 
   /// The overview, as the API's `WorkoutView` JSON with any local changes.
@@ -86,6 +88,9 @@ class LiveSessionState {
   final bool touched;
   final String draftKind;
   final bool busy;
+
+  /// Changes are on their way to the server now.
+  final bool syncing;
 
   WorkoutView? get workout => view == null ? null : WorkoutView.fromJson(view!);
 
@@ -124,6 +129,7 @@ class LiveSessionState {
     bool? touched,
     String? draftKind,
     bool? busy,
+    bool? syncing,
     bool clearDraft = false,
   }) => LiveSessionState(
     view: view ?? this.view,
@@ -139,6 +145,7 @@ class LiveSessionState {
     touched: touched ?? this.touched,
     draftKind: draftKind ?? this.draftKind,
     busy: busy ?? this.busy,
+    syncing: syncing ?? this.syncing,
   );
 }
 
@@ -466,12 +473,39 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// Sends what's waiting, in order. Safe to call any time.
   Future<void> sync() =>
-      _flushing ??= _flush().whenComplete(() => _flushing = null);
+      // A microtask on, so it can be called while a screen builds.
+      _flushing ??= Future.microtask(_flush)
+          .whenComplete(() => _flushing = null);
 
   Future<void> _flush() async {
     final dio = ref.read(dioProvider);
     var outbox = _outbox();
+    if (outbox.isEmpty) return;
     Map<String, Object?>? latest;
+    final finished = <String>[];
+    state = state.copyWith(syncing: true);
+    try {
+      await _send(dio, outbox, (view) => latest = view, finished);
+    } finally {
+      if (ref.mounted) state = state.copyWith(syncing: false);
+    }
+    if (!ref.mounted) return;
+    outbox = _outbox();
+    if (outbox.isEmpty) state = state.copyWith(offline: false, pending: 0);
+    // Only the session on screen takes the server's view; one finished
+    // offline has gone from here already.
+    if (latest case final view? when view['id'] == state.view?['id']) {
+      _show(view, keepPlace: true);
+    }
+    if (finished.isNotEmpty) await _finishedOnServer(finished);
+  }
+
+  Future<void> _send(
+    Dio dio,
+    List<TrainingOp> outbox,
+    void Function(Map<String, Object?>) latest,
+    List<String> finished,
+  ) async {
     while (outbox.isNotEmpty) {
       final op = outbox.first;
       try {
@@ -482,8 +516,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         );
         if (response.data case final Map<dynamic, dynamic> body
             when body.containsKey('exercises')) {
-          latest = body.cast<String, Object?>();
+          latest(body.cast<String, Object?>());
         }
+        if (_finishedId(op) case final id?) finished.add(id);
       } on DioException catch (error) {
         final problem = ApiProblem.from(error);
         if (problem.kind == ApiProblemKind.offline) {
@@ -492,34 +527,70 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         }
         // The server refused it: drop it, say why, and take the server's view.
         state = state.copyWith(error: problem);
+        if (_finishedId(op) case final id?) finished.add(id);
       }
       // Read it again: changes made while this one was on its way were added.
       outbox = _outbox().sublist(1);
       _saveOutbox(outbox);
-    }
-    state = state.copyWith(offline: false, pending: 0);
-    if (latest != null) {
-      _show(latest, keepPlace: true);
+      state = state.copyWith(pending: outbox.length);
     }
   }
 
-  /// Finishes the session (FR-TRN-13) once everything has been sent.
+  static final _finishPath = RegExp(r'^/api/v1/workouts/([^/]+)/finish$');
+
+  /// The session a queued finish is for.
+  static String? _finishedId(TrainingOp op) =>
+      _finishPath.firstMatch(op.path)?.group(1);
+
+  /// Sessions finished offline have reached the server: the phone's copies
+  /// go, and the coach estimates their burn (FR-TRN-14).
+  Future<void> _finishedOnServer(List<String> ids) async {
+    await TrainingCache.forgetFinished(ref.read(deviceStoreProvider), ids);
+    if (!ref.mounted) return;
+    ref.read(entriesChangedProvider.notifier).changed();
+    for (final id in ids) {
+      ref.invalidate(workoutProvider(id));
+    }
+    await estimateSessionBurns(ref);
+  }
+
+  /// Finishes the session (FR-TRN-13). With no connection it finishes on the
+  /// phone: the finish waits with the session's other changes, and the
+  /// summary is worked out here until the server has it (FR-TRN-15,
+  /// NFR-UX-06).
   Future<WorkoutView> finish() async {
-    final id = state.view!['id']! as String;
+    final view = state.view!;
+    final id = view['id']! as String;
     state = state.copyWith(busy: true, clearError: true);
     try {
       await sync();
-      if (_outbox().isNotEmpty) {
-        throw const ApiProblem(kind: ApiProblemKind.offline);
+      if (_outbox().isEmpty) {
+        try {
+          final done = await ref
+              .read(apiProvider)
+              .training
+              .postWorkoutsByIdFinish(
+                id: id,
+                body: const FinishWorkoutRequest(),
+              );
+          _clear();
+          return await _withCoachBurn(id, done);
+        } on Object catch (error) {
+          if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
+        }
       }
-      final done = await ref
-          .read(apiProvider)
-          .training
-          .postWorkoutsByIdFinish(id: id, body: const FinishWorkoutRequest());
-      _clear();
-      return await _withCoachBurn(id, done);
+      final endedAt = ref.read(clockProvider)();
+      _enqueue(
+        TrainingOp('POST', '/api/v1/workouts/$id/finish', {
+          'endedAt': endedAt.toUtc().toIso8601String(),
+        }),
+      );
+      final finished = OverviewMath.finish(view, endedAt: endedAt);
+      await TrainingCache.keepFinished(ref.read(deviceStoreProvider), finished);
+      _clearSession();
+      return WorkoutView.fromJson(finished);
     } finally {
-      state = state.copyWith(busy: false);
+      if (ref.mounted) state = state.copyWith(busy: false);
     }
   }
 
@@ -536,13 +607,36 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     }
   }
 
-  /// Discards the session and everything in it.
+  /// Discards the session and everything in it. One that never reached the
+  /// server just goes from the phone; with no connection, the delete waits
+  /// with the other changes.
   Future<void> discard() async {
     final id = state.view?['id'] as String?;
-    if (id != null) {
-      await ref.read(apiProvider).training.deleteWorkoutsById(id: id);
+    if (id == null) return _clear();
+    final outbox = _outbox();
+    final neverSent = outbox.any(
+      (op) =>
+          op.method == 'POST' &&
+          op.path == '/api/v1/workouts' &&
+          op.body?['id'] == id,
+    );
+    if (neverSent) {
+      _saveOutbox([
+        for (final op in outbox)
+          if (!op.path.contains(id) && op.body?['id'] != id) op,
+      ]);
+      return _clearSession();
     }
-    _clear();
+    if (outbox.isEmpty) {
+      try {
+        await ref.read(apiProvider).training.deleteWorkoutsById(id: id);
+        return _clear();
+      } on Object catch (error) {
+        if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
+      }
+    }
+    _enqueue(TrainingOp('DELETE', '/api/v1/workouts/$id', null));
+    _clearSession();
   }
 
   void dismissError() => state = state.copyWith(clearError: true);
@@ -645,5 +739,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     unawaited(store.remove(DeviceKeys.trainingSession));
     unawaited(store.remove(DeviceKeys.trainingOutbox));
     state = const LiveSessionState();
+  }
+
+  /// Ends the session on the phone, keeping its changes still to send.
+  void _clearSession() {
+    unawaited(ref.read(deviceStoreProvider).remove(DeviceKeys.trainingSession));
+    final pending = _outbox().length;
+    state = LiveSessionState(pending: pending, offline: pending > 0);
   }
 }

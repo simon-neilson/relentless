@@ -23,10 +23,15 @@ class PersonBubble extends StatelessWidget {
     this.failedMessage,
     this.onRetry,
     this.onRemove,
+    this.queued,
   });
 
   final String text;
   final Object? failed;
+
+  /// Waiting on the phone to be sent (NFR-UX-06): shown quietly, never as a
+  /// failure. Tapping it offers Remove ([onRemove]).
+  final QueuedState? queued;
 
   /// What to say about [failed], when it isn't an error from the API.
   final String? failedMessage;
@@ -37,6 +42,29 @@ class PersonBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final failed = this.failed;
+    final queued = this.queued;
+    if (queued != null) {
+      return Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+          ),
+          child: QueuedTap(
+            state: queued,
+            onRemove: onRemove,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _bubble(),
+                const SizedBox(height: TokenSpace.s4),
+                QueuedStatus(state: queued),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: ConstrainedBox(
@@ -46,26 +74,7 @@ class PersonBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: TokenSpace.s14,
-                vertical: TokenSpace.s10,
-              ),
-              decoration: BoxDecoration(
-                color: TokenColors.userBubbleFill,
-                border: Border.all(
-                  color: TokenColors.userBubbleBorder,
-                  width: TokenColors.userBubbleBorderWidth,
-                ),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(TokenRadius.tile),
-                  topRight: Radius.circular(TokenRadius.tile),
-                  bottomLeft: Radius.circular(TokenRadius.tile),
-                  bottomRight: Radius.circular(TokenSpace.s4),
-                ),
-              ),
-              child: Text(text, style: TokenText.body),
-            ),
+            _bubble(),
             if (failed != null) ...[
               const SizedBox(height: TokenSpace.s4),
               Semantics(
@@ -114,6 +123,188 @@ class PersonBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on PersonBubble {
+  Widget _bubble() => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: TokenSpace.s14,
+      vertical: TokenSpace.s10,
+    ),
+    decoration: BoxDecoration(
+      color: TokenColors.userBubbleFill,
+      border: Border.all(
+        color: TokenColors.userBubbleBorder,
+        width: TokenColors.userBubbleBorderWidth,
+      ),
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(TokenRadius.tile),
+        topRight: Radius.circular(TokenRadius.tile),
+        bottomLeft: Radius.circular(TokenRadius.tile),
+        bottomRight: Radius.circular(TokenSpace.s4),
+      ),
+    ),
+    child: Text(text, style: TokenText.body),
+  );
+}
+
+/// Where something kept on the phone is up to (NFR-UX-06).
+enum QueuedState {
+  /// Waiting for a connection.
+  waiting,
+
+  /// Waiting behind a question from the coach that needs an answer.
+  behindQuestion,
+
+  /// On its way now.
+  sending,
+}
+
+/// The quiet status line under a log kept on the phone (DESIGN
+/// `QueuedStatus`): muted, with a cloud-off icon or a small spinner. Never
+/// an error colour: waiting isn't a problem.
+class QueuedStatus extends StatelessWidget {
+  const QueuedStatus({super.key, required this.state});
+
+  final QueuedState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (state == QueuedState.sending)
+            const SizedBox.square(
+              dimension: 12,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.5,
+                color: TokenColors.textMuted,
+              ),
+            )
+          else
+            const Icon(
+              LucideIcons.cloudOff,
+              size: 14,
+              color: TokenColors.textMuted,
+            ),
+          const SizedBox(width: TokenSpace.s4),
+          Flexible(
+            child: Text(switch (state) {
+              QueuedState.waiting => l10n.syncQueuedWaiting,
+              QueuedState.behindQuestion => l10n.syncQueuedBehindQuestion,
+              QueuedState.sending => l10n.syncQueuedSending,
+            }, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Makes a queued log tappable: a sheet says it's kept on the phone and
+/// offers Remove, while it isn't on its way.
+class QueuedTap extends StatelessWidget {
+  const QueuedTap({
+    super.key,
+    required this.state,
+    required this.child,
+    this.onRemove,
+  });
+
+  final QueuedState state;
+  final Widget child;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final onRemove = this.onRemove;
+    if (onRemove == null || state == QueuedState.sending) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _open(context, onRemove),
+      child: child,
+    );
+  }
+
+  Future<void> _open(BuildContext context, VoidCallback onRemove) async {
+    final l10n = AppLocalizations.of(context);
+    final remove = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                TokenLayout.screenPaddingX,
+                TokenSpace.s16,
+                TokenLayout.screenPaddingX,
+                TokenSpace.s8,
+              ),
+              child: Text(
+                l10n.syncQueuedExplain,
+                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.trash2),
+              title: Text(l10n.syncQueuedRemove),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (remove == true) onRemove();
+  }
+}
+
+/// A favourite tapped with no connection, waiting to be logged: a muted
+/// line with its status (NFR-UX-06).
+class QueuedFavouriteLine extends StatelessWidget {
+  const QueuedFavouriteLine({
+    super.key,
+    required this.summary,
+    required this.state,
+    this.onRemove,
+  });
+
+  final String summary;
+  final QueuedState state;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) => QueuedTap(
+    state: state,
+    onRemove: onRemove,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                LucideIcons.star,
+                size: 16,
+                color: TokenColors.textMuted,
+              ),
+              const SizedBox(width: TokenSpace.s8),
+              Flexible(child: Text(summary, style: TokenText.bodyS)),
+            ],
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s4),
+        QueuedStatus(state: state),
+      ],
+    ),
+  );
 }
 
 /// The coach's reply, on the left, with a small spark badge.
@@ -346,6 +537,7 @@ class PhotoBubble extends StatelessWidget {
     this.failed,
     this.onRetry,
     this.onRemove,
+    this.queued,
   });
 
   final List<Uint8List> photos;
@@ -354,8 +546,28 @@ class PhotoBubble extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onRemove;
 
+  /// Waiting on the phone to be sent (NFR-UX-06).
+  final QueuedState? queued;
+
   @override
   Widget build(BuildContext context) {
+    final queued = this.queued;
+    if (queued == null) return _photos(context);
+    return QueuedTap(
+      state: queued,
+      onRemove: onRemove,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _photos(context),
+          const SizedBox(height: TokenSpace.s4),
+          QueuedStatus(state: queued),
+        ],
+      ),
+    );
+  }
+
+  Widget _photos(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = this.text;
     return Column(
@@ -394,7 +606,7 @@ class PhotoBubble extends StatelessWidget {
             text: text ?? '',
             failed: failed,
             onRetry: onRetry,
-            onRemove: onRemove,
+            onRemove: queued == null ? onRemove : null,
           ),
         ],
       ],

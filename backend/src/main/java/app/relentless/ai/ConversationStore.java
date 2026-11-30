@@ -195,10 +195,26 @@ class ConversationStore implements TurnWords {
             String displayText,
             List<AgentEvent> events,
             String model) {
+        append(null, userId, conversationId, role, message, displayText, events, model);
+    }
+
+    /**
+     * As above, with the message's id made on the phone when it has one, so a queued message sent
+     * twice is stored once (NFR-UX-06).
+     */
+    void append(
+            UUID id,
+            UUID userId,
+            UUID conversationId,
+            ConversationMessage.Role role,
+            MessageParam message,
+            String displayText,
+            List<AgentEvent> events,
+            String model) {
         bound(userId, () -> {
             int seq = (int) messages.countByUserIdAndConversationId(userId, conversationId);
             messages.saveAndFlush(new ConversationMessage(
-                    UUID.randomUUID(),
+                    id == null ? UUID.randomUUID() : id,
                     userId,
                     conversationId,
                     seq,
@@ -209,6 +225,11 @@ class ConversationStore implements TurnWords {
                     model));
             return null;
         });
+    }
+
+    /** Whether the user has a message with this id, made on the phone. */
+    boolean hasMessage(UUID userId, UUID id) {
+        return bound(userId, () -> messages.existsByIdAndUserId(id, userId));
     }
 
     void setState(UUID userId, UUID conversationId, Conversation.Status status, Pending pending) {

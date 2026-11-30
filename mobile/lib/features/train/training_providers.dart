@@ -83,6 +83,53 @@ abstract final class TrainingCache {
     return (json['view']! as Map).cast<String, Object?>();
   }
 
+  /// Keeps a session finished offline, as the phone worked it out.
+  static Future<void> keepFinished(
+    SharedPreferencesWithCache store,
+    Map<String, Object?> view,
+  ) async {
+    final all = _finished(store)..[view['id']! as String] = view;
+    await store.setString(DeviceKeys.trainingFinished, jsonEncode(all));
+    // The next session is no longer under way.
+    final saved = store.getString(DeviceKeys.trainingNext);
+    if (saved != null) {
+      final next = (jsonDecode(saved) as Map).cast<String, Object?>();
+      if (next['activeWorkoutId'] == view['id']) {
+        next.remove('activeWorkoutId');
+        await store.setString(DeviceKeys.trainingNext, jsonEncode(next));
+      }
+    }
+  }
+
+  /// A session finished offline that the server doesn't have yet.
+  static Map<String, Object?>? finished(
+    SharedPreferencesWithCache store,
+    String id,
+  ) => (_finished(store)[id] as Map?)?.cast<String, Object?>();
+
+  /// The server has these now.
+  static Future<void> forgetFinished(
+    SharedPreferencesWithCache store,
+    List<String> ids,
+  ) async {
+    final all = _finished(store);
+    if (!ids.any(all.containsKey)) return;
+    ids.forEach(all.remove);
+    all.isEmpty
+        ? await store.remove(DeviceKeys.trainingFinished)
+        : await store.setString(DeviceKeys.trainingFinished, jsonEncode(all));
+  }
+
+  static Map<String, Object?> _finished(SharedPreferencesWithCache store) {
+    final raw = store.getString(DeviceKeys.trainingFinished);
+    if (raw == null) return {};
+    try {
+      return (jsonDecode(raw) as Map).cast<String, Object?>();
+    } on Object {
+      return {};
+    }
+  }
+
   /// Marks the saved next session as under way, so the Train tab offers to
   /// go back to it rather than start it again.
   static Future<void> started(
@@ -98,10 +145,23 @@ abstract final class TrainingCache {
   }
 }
 
-/// One session, finished or not, with its summary once finished.
-final workoutProvider = FutureProvider.autoDispose.family<WorkoutView, String>(
-  (ref, id) => ref.watch(apiProvider).training.getWorkoutsById(id: id),
-  retry: (_, _) => null,
+/// One session, finished or not, with its summary once finished. One
+/// finished with no connection comes from the phone until the server has it
+/// (FR-TRN-15).
+final workoutProvider = FutureProvider.autoDispose.family<WorkoutView, String>((
+  ref,
+  id,
+) async {
+  final store = ref.watch(deviceStoreProvider);
+  final local = TrainingCache.finished(store, id);
+  if (local != null) return WorkoutView.fromJson(local);
+  return ref.watch(apiProvider).training.getWorkoutsById(id: id);
+}, retry: (_, _) => null);
+
+/// Whether a finished session is still only on the phone, waiting to sync.
+final finishedOnPhoneProvider = Provider.autoDispose.family<bool, String>(
+  (ref, id) =>
+      TrainingCache.finished(ref.watch(deviceStoreProvider), id) != null,
 );
 
 /// The user's training settings that change how the phone behaves:

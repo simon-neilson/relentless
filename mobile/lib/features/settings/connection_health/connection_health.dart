@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/api_providers.dart';
 import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
+import '../../../core/sync/sync_status.dart';
 import '../../health_connect/health_connect_gateway.dart';
 import '../../health_connect/sync/health_sync_controller.dart';
 import '../../health_connect/sync/health_sync_source.dart';
@@ -108,12 +109,10 @@ class ConnectionHealthState {
   final bool running;
 }
 
-/// How many items are saved on the phone, waiting to send.
-///
-/// INTEGRATION(M9): read the offline queue's count (its `pendingSyncProvider`
-/// in lib/core/sync/sync_status.dart, `waiting`) once that lands; until then
-/// the phone doesn't know, and the row is left out.
-final waitingOnPhoneProvider = Provider<int?>((ref) => null);
+/// How many items are saved on the phone, waiting to send (NFR-UX-06).
+final waitingOnPhoneProvider = Provider<int?>(
+  (ref) => ref.watch(pendingSyncProvider.select((s) => s.waiting)),
+);
 
 final connectionHealthProvider =
     NotifierProvider<ConnectionHealthController, ConnectionHealthState>(

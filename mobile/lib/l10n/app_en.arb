@@ -148,6 +148,58 @@
       "sessions": {"type": "int"}
     }
   },
+  "trainingHistoryProgressTitle": "Loading training history",
+  "trainingHistoryKeepOpen": "Keep the app open while the blocks save. If it stops, loading the same file again carries on where it left off.",
+  "trainingHistoryBurnsOnServer": "Your blocks are saved. The coach works out the burns on the server, so you can close this, or the app, and they still finish.",
+  "trainingHistorySaving": "Saving blocks {done} of {total} · {name}",
+  "@trainingHistorySaving": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"},
+      "name": {"type": "String"}
+    }
+  },
+  "trainingHistoryBurning": "{done} of {total} sessions",
+  "@trainingHistoryBurning": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "trainingHistoryDoneTitle": "Training history loaded",
+  "trainingHistoryFailedTitle": "Training history didn't finish loading",
+  "trainingHistoryStageCheck": "Check the file",
+  "trainingHistoryStageSave": "Save blocks and sessions",
+  "trainingHistoryStageBurns": "Coach works out each session's burn",
+  "trainingHistoryClose": "Close",
+  "trainingHistoryChecked": "{blocks, plural, =1{1 block} other{{blocks} blocks}}, {sessions, plural, =1{1 session} other{{sessions} sessions}}, {sets, plural, =1{1 set} other{{sets} sets}} to add",
+  "@trainingHistoryChecked": {
+    "placeholders": {
+      "blocks": {"type": "int"},
+      "sessions": {"type": "int"},
+      "sets": {"type": "int"}
+    }
+  },
+  "trainingHistorySaved": "Saved {blocks, plural, =1{1 block} other{{blocks} blocks}} and {sessions, plural, =1{1 session} other{{sessions} sessions}}",
+  "@trainingHistorySaved": {
+    "placeholders": {
+      "blocks": {"type": "int"},
+      "sessions": {"type": "int"}
+    }
+  },
+  "trainingHistorySaveFailed": "Stopped: {message} Blocks already saved stay saved. Load the same file again to carry on.",
+  "@trainingHistorySaveFailed": {
+    "placeholders": {
+      "message": {"type": "String"}
+    }
+  },
+  "trainingHistoryBurnsLater": "{done} of {total} done. The coach has paused, so the rest are picked up the next time the app opens.",
+  "@trainingHistoryBurnsLater": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
   "trainingHistoryBurnsDone": "The coach estimated the burns of {count} sessions.",
   "@trainingHistoryBurnsDone": {
     "placeholders": {
@@ -1007,14 +1059,6 @@
       }
     }
   },
-  "trainOfflinePending": "Offline · {count} to sync",
-  "@trainOfflinePending": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "trainProgressSemantics": "{percent}% of last time’s volume",
   "@trainProgressSemantics": {
     "placeholders": {
@@ -1604,6 +1648,7 @@
   "interviewAddRow": "Add another",
   "interviewRemoveRow": "Remove",
   "interviewListNone": "None",
+  "interviewListEmptyHint": "Nothing to list? Leave it empty and tap Next.",
   "interviewDoneTitle": "That's everything for now",
   "interviewDoneBody": "Your coach has what it needs, but saving the section didn't work. Try again.",
   "interviewDraftIt": "Save to my coach",
@@ -3188,6 +3233,34 @@
   "trainDeleteSetTitle": "Delete this set?",
   "trainDeleteSetBody": "The session's volume, records and calories are worked out again without it.",
   "trainSetSaved": "Set saved",
+  "syncQueuedWaiting": "Saved on phone · sends when you're online",
+  "syncQueuedBehindQuestion": "Saved on phone · sends after you answer above",
+  "syncQueuedSending": "Sending…",
+  "syncQueuedExplain": "This hasn't been sent yet. It's saved on this phone and sends by itself when you're back online. Then the coach logs it at the time you wrote it.",
+  "syncQueuedRemove": "Remove it",
+  "syncPillOffline": "Offline · {count} on phone",
+  "@syncPillOffline": {"placeholders": {"count": {"type": "int"}}},
+  "syncPillSyncing": "Syncing {count}",
+  "@syncPillSyncing": {"placeholders": {"count": {"type": "int"}}},
+  "syncPillSynced": "Synced",
+  "syncPillSemantics": "{count, plural, =1{1 item saved on this phone, waiting to sync} other{{count} items saved on this phone, waiting to sync}}",
+  "@syncPillSemantics": {"placeholders": {"count": {"type": "int"}}},
+  "syncSheetTitleOffline": "You're offline",
+  "syncSheetTitleSyncing": "Syncing",
+  "syncSheetAllSynced": "Everything's synced",
+  "syncSheetExplain": "Everything here is saved on this phone. It sends by itself when you're back online, then the coach works out calories and burns.",
+  "syncSheetPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@syncSheetPhotos": {"placeholders": {"count": {"type": "int"}}},
+  "syncSheetWorkout": "{count, plural, =1{1 gym session change} other{{count} gym session changes}}",
+  "@syncSheetWorkout": {"placeholders": {"count": {"type": "int"}}},
+  "syncSheetWorkoutNote": "Its start, sets and finish, sent in order",
+  "syncSheetSyncNow": "Sync now",
+  "logSynced": "{count, plural, =1{1 log synced} other{{count} logs synced}}",
+  "@logSynced": {"placeholders": {"count": {"type": "int"}}},
+  "todayWaitingToSync": "{count, plural, =1{1 log waiting to sync. Totals update once it's in.} other{{count} logs waiting to sync. Totals update once they're in.}}",
+  "@todayWaitingToSync": {"placeholders": {"count": {"type": "int"}}},
+  "trainSummaryOnPhone": "Saved on phone. The burn and any records are worked out when you're back online.",
+  "trainKcalWhenOnline": "When online",
   "settingsConnection": "Connection",
   "@settingsConnection": {
     "description": "Settings section for the connection health check (FR-SET-05)."

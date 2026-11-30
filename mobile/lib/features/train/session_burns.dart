@@ -12,8 +12,13 @@ import '../log/day_data.dart';
 /// a session keeps its stand-in from its length until it works.
 ///
 /// [rounds] caps how many times it asks: a few when the app opens, more after
-/// past training was loaded (FR-TRN-26).
-Future<int> estimateSessionBurns(Ref ref, {int rounds = 5}) async {
+/// past training was loaded (FR-TRN-26). [onProgress] hears, after each round,
+/// how many have been estimated so far and how many remain.
+Future<int> estimateSessionBurns(
+  Ref ref, {
+  int rounds = 5,
+  void Function(int estimated, int remaining)? onProgress,
+}) async {
   final training = ref.read(apiProvider).training;
   var total = 0;
   try {
@@ -21,6 +26,7 @@ Future<int> estimateSessionBurns(Ref ref, {int rounds = 5}) async {
       final burns = await training.postWorkoutsBurns(options: aiCall);
       final estimated = burns.estimated ?? 0;
       total += estimated;
+      onProgress?.call(total, burns.remaining ?? 0);
       if (estimated == 0 || (burns.remaining ?? 0) == 0) break;
     }
   } on Exception {
@@ -30,14 +36,75 @@ Future<int> estimateSessionBurns(Ref ref, {int rounds = 5}) async {
   return total;
 }
 
-final sessionBurnsProvider = Provider<Future<int> Function()>(
+/// Has the server work through the burns still to estimate (FR-TRN-14,
+/// FR-TRN-26), so they finish even when the app is closed, and follows along
+/// while [stop] says to keep going, checking [every] so often. [onProgress]
+/// hears how many remain each time.
+///
+/// The server stops after a few batches that estimate nothing, such as when
+/// AI is paused. If it isn't running while some remain and nothing has
+/// moved for [restartAfter], it's started again, twice at most in a row
+/// without progress. Returns how many remained when it stopped following,
+/// or null if the server couldn't be reached.
+Future<int?> followSessionBurns(
+  Ref ref, {
+  Duration every = const Duration(seconds: 3),
+  Duration restartAfter = const Duration(seconds: 30),
+  void Function(int remaining)? onProgress,
+  bool Function()? stop,
+}) async {
+  final training = ref.read(apiProvider).training;
+  int? first;
+  int? remaining;
+  try {
+    var status = await training.postWorkoutsBurnsStart();
+    var lowest = status.remaining ?? 0;
+    var still = Duration.zero;
+    var restarts = 0;
+    while (true) {
+      remaining = status.remaining ?? 0;
+      first ??= remaining;
+      onProgress?.call(remaining);
+      if (remaining == 0) break;
+      if (remaining < lowest) {
+        lowest = remaining;
+        still = Duration.zero;
+        restarts = 0;
+      }
+      if (!(status.running ?? false) && still >= restartAfter) {
+        if (restarts == 2) break;
+        restarts++;
+        still = Duration.zero;
+        status = await training.postWorkoutsBurnsStart();
+        continue;
+      }
+      await Future<void>.delayed(every);
+      if (stop?.call() ?? false) break;
+      still += every;
+      status = await training.getWorkoutsBurnsStatus();
+    }
+  } on Exception {
+    // The server carries on, or the app starts it again when it next opens.
+  }
+  if (ref.mounted && first != null && (remaining ?? first) < first) {
+    ref.read(entriesChangedProvider.notifier).changed();
+  }
+  return remaining;
+}
+
+final sessionBurnsProvider = Provider<Future<int?> Function(bool Function())>(
   (ref) =>
-      () => estimateSessionBurns(ref),
+      (stop) => followSessionBurns(
+        ref,
+        every: const Duration(seconds: 10),
+        stop: stop,
+      ),
 );
 
-/// Asks for any burns still to estimate when the signed-in app opens and each
-/// time it comes back to the front, so sessions logged before the coach did
-/// this, or whose estimate failed, catch up.
+/// Has the server work through any burns still to estimate when the signed-in
+/// app opens and each time it comes back to the front, so sessions logged
+/// before the coach did this, or whose estimate failed, catch up. It follows
+/// along while the app is open, so the figures refresh when they're in.
 class SessionBurnsOnOpen extends ConsumerStatefulWidget {
   const SessionBurnsOnOpen({super.key, required this.child});
 
@@ -73,7 +140,7 @@ class _SessionBurnsOnOpenState extends ConsumerState<SessionBurnsOnOpen>
     if (!mounted || _running) return;
     _running = true;
     try {
-      await ref.read(sessionBurnsProvider)();
+      await ref.read(sessionBurnsProvider)(() => !mounted);
     } finally {
       _running = false;
     }

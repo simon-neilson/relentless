@@ -64,7 +64,16 @@ class ConversationsController {
             @PathVariable UUID id,
             @org.springframework.web.bind.annotation.RequestPart("photos")
                     List<org.springframework.web.multipart.MultipartFile> files,
-            @org.springframework.web.bind.annotation.RequestPart(value = "text", required = false) String text) {
+            @org.springframework.web.bind.annotation.RequestPart(value = "text", required = false) String text,
+            @io.swagger.v3.oas.annotations.Parameter(
+                            description = "Made on the phone, so photos queued offline and sent twice run once")
+                    @org.springframework.web.bind.annotation.RequestPart(value = "clientId", required = false)
+                    String clientId,
+            @io.swagger.v3.oas.annotations.Parameter(
+                            description = "When they were taken, for photos queued offline (ISO 8601)")
+                    @org.springframework.web.bind.annotation.RequestPart(value = "saidAt", required = false)
+                    String saidAt) {
+        AgentLoop.Sent sent = AgentLoop.Sent.parse(clientId, saidAt);
         if (files == null || files.isEmpty() || files.size() > PhotoStore.MAX_PHOTOS) {
             throw app.relentless.common.web.Problems.badRequest(
                     "Send between 1 and " + PhotoStore.MAX_PHOTOS + " photos.");
@@ -73,6 +82,9 @@ class ConversationsController {
             throw app.relentless.common.web.Problems.badRequest("The description is too long.");
         }
         loop.checkCanRun(user.id(), id);
+        if (loop.received(user.id(), sent)) {
+            return result(id, List.of(AgentEvent.duplicate(), AgentEvent.done("ACTIVE")));
+        }
         List<UUID> ids = new ArrayList<>();
         for (var file : files) {
             try {
@@ -82,7 +94,7 @@ class ConversationsController {
             }
         }
         List<AgentEvent> events = new ArrayList<>();
-        loop.photos(user.id(), id, ids, text, null, events::add);
+        loop.photos(user.id(), id, ids, text, null, sent, events::add);
         return result(id, events);
     }
 
@@ -125,7 +137,7 @@ class ConversationsController {
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ConversationsApi.MessageRequest request) {
         loop.checkCanRun(user.id(), id);
         List<AgentEvent> events = new ArrayList<>();
-        loop.message(user.id(), id, request.text(), request.screen(), events::add);
+        loop.message(user.id(), id, request.text(), request.screen(), sent(request), events::add);
         return result(id, events);
     }
 
@@ -137,7 +149,7 @@ class ConversationsController {
     SseEmitter streamMessage(
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ConversationsApi.MessageRequest request) {
         loop.checkCanRun(user.id(), id);
-        return stream(sink -> loop.message(user.id(), id, request.text(), request.screen(), sink));
+        return stream(sink -> loop.message(user.id(), id, request.text(), request.screen(), sent(request), sink));
     }
 
     @PostMapping(value = "/{id}/answers", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -156,6 +168,10 @@ class ConversationsController {
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ConversationsApi.AnswerRequest request) {
         loop.checkCanRun(user.id(), id);
         return stream(sink -> loop.answer(user.id(), id, request, sink));
+    }
+
+    private static AgentLoop.Sent sent(ConversationsApi.MessageRequest request) {
+        return new AgentLoop.Sent(request.clientId(), request.saidAt());
     }
 
     private static ConversationsApi.TurnResult result(UUID requested, List<AgentEvent> events) {

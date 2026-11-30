@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/api_providers.dart';
+import '../../core/view_cache.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../log/day_data.dart';
@@ -54,21 +55,37 @@ final shownDayProvider = Provider<DateTime>((ref) {
 
 /// A day's energy figures (FR-TRD-01). Reloads when an entry is saved,
 /// edited or undone anywhere in the app.
-final dayStatsProvider = FutureProvider.autoDispose.family<DayResponse, String>(
+///
+/// Both open on the copy kept on the phone, then refresh (NFR-UX-04).
+final dayStatsProvider = StreamProvider.autoDispose.family<DayResponse, String>(
   (ref, date) {
     ref.watch(entriesChangedProvider);
-    return ref.watch(apiProvider).stats.getStatsDaysByDate(date: date);
+    final stats = ref.watch(apiProvider).stats;
+    return cachedThenFresh(
+      ref,
+      'today.stats.$date',
+      fetch: () => stats.getStatsDaysByDate(date: date),
+      encode: (value) => value.toJson(),
+      decode: (json) => DayResponse.fromJson((json! as Map).cast()),
+    );
   },
   retry: (_, _) => null,
 );
 
 /// A day's entries, for the timeline. Reloads with every change to entries.
-final dayEntriesProvider = FutureProvider.autoDispose.family<DayView, String>((
+final dayEntriesProvider = StreamProvider.autoDispose.family<DayView, String>((
   ref,
   date,
 ) {
   ref.watch(entriesChangedProvider);
-  return ref.watch(apiProvider).entries.getDaysByDate(date: date);
+  final entries = ref.watch(apiProvider).entries;
+  return cachedThenFresh(
+    ref,
+    'today.entries.$date',
+    fetch: () => entries.getDaysByDate(date: date),
+    encode: (value) => value.toJson(),
+    decode: (json) => DayView.fromJson((json! as Map).cast()),
+  );
 }, retry: (_, _) => null);
 
 /// The share of [day]'s Estimated BMR burnt by [now] (FR-TRD-01): the part of

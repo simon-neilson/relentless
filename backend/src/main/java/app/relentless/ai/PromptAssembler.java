@@ -113,6 +113,19 @@ public class PromptAssembler {
         return text.toString();
     }
 
+    /**
+     * The note for a message that was queued on the phone while offline and reached the server
+     * later (NFR-UX-06): log it when it was written, and assume rather than ask.
+     */
+    public String queued(Instant saidAt, ZoneId zone) {
+        return "The person wrote this at "
+                + NOW.format(saidAt.atZone(zone))
+                + " while their phone was offline, and it has only reached you now. Treat \"now\", \"just\""
+                + " and times without a date as relative to when it was written, and log it on that day,"
+                + " not today. They aren't looking at the chat, so make sensible assumptions rather than"
+                + " asking, and say briefly what you assumed. Ask only if you truly can't log it otherwise.";
+    }
+
     private String profile(AppUser user, LocalDate date) {
         StringBuilder p = new StringBuilder("<profile_basics>\n");
         if (user.getPreferredName() != null && !user.getPreferredName().isBlank()) {

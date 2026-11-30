@@ -58,15 +58,66 @@ class TrainingHistoryImportApi {
   /// it isn't JSON.
   Future<TrainingHistoryResult> check(Uint8List file) => _post(file, true);
 
-  /// Loads [file].
-  Future<TrainingHistoryResult> load(Uint8List file) => _post(file, false);
+  /// Loads [file] a block at a time, oldest first, so [onBlock] can say how
+  /// far it has got: blocks done, of how many, and the one being saved. Each
+  /// block goes in whole or not at all, and a block already loaded is left
+  /// out, so loading again after a failure carries on where it stopped.
+  Future<TrainingHistoryResult> load(
+    Uint8List file, {
+    void Function(int done, int total, String? saving)? onBlock,
+  }) async {
+    final body = _decode(file);
+    final blocks = (body['blocks'] as List?) ?? const [];
+    if (blocks.length <= 1) {
+      onBlock?.call(0, blocks.length, _name(blocks.firstOrNull));
+      final result = await _send(body, false);
+      onBlock?.call(blocks.length, blocks.length, null);
+      return result;
+    }
+    TrainingHistoryResult? sum;
+    for (final (index, block) in blocks.indexed) {
+      onBlock?.call(index, blocks.length, _name(block));
+      final last = index == blocks.length - 1;
+      final step = await _send({
+        ...body,
+        'blocks': [block],
+        // Sessions already logged are given their length once, at the end.
+        'lengthen': last ? body['lengthen'] : null,
+      }, false);
+      sum = sum == null ? step : _add(sum, step);
+    }
+    onBlock?.call(blocks.length, blocks.length, null);
+    return sum!;
+  }
 
-  /// Has the coach estimate the burns of the sessions just loaded, as many
-  /// rounds as it takes. Returns how many it estimated.
-  Future<int> estimateBurns(int pending) =>
-      estimateSessionBurns(_ref, rounds: (pending / 10).ceil() + 2);
+  /// Has the server work out the burns of the sessions just loaded, and
+  /// follows along until none remain or [stop] says to stop following; the
+  /// server carries on either way. [onProgress] hears how many remain.
+  Future<int?> estimateBurns({
+    void Function(int remaining)? onProgress,
+    bool Function()? stop,
+  }) => followSessionBurns(_ref, onProgress: onProgress, stop: stop);
 
-  Future<TrainingHistoryResult> _post(Uint8List file, bool dryRun) async {
+  static String? _name(Object? block) =>
+      block is Map ? block['name'] as String? : null;
+
+  static TrainingHistoryResult _add(
+    TrainingHistoryResult a,
+    TrainingHistoryResult b,
+  ) => (
+    blocksAdded: a.blocksAdded + b.blocksAdded,
+    blocksAlreadyThere: a.blocksAlreadyThere + b.blocksAlreadyThere,
+    sessionsAdded: a.sessionsAdded + b.sessionsAdded,
+    setsAdded: a.setsAdded + b.setsAdded,
+    // The first block's call adds every exercise the file uses.
+    exercisesYouHave: a.exercisesYouHave,
+    exercisesFromLibrary: a.exercisesFromLibrary,
+    exercisesNew: a.exercisesNew,
+    lengthened: a.lengthened + b.lengthened,
+    burnsPending: a.burnsPending + b.burnsPending,
+  );
+
+  static Map<String, Object?> _decode(Uint8List file) {
     final Object? body;
     try {
       body = jsonDecode(utf8.decode(file));
@@ -74,6 +125,16 @@ class TrainingHistoryImportApi {
       throw const FormatException('Not a JSON file');
     }
     if (body is! Map) throw const FormatException('Not a training history');
+    return body.cast<String, Object?>();
+  }
+
+  Future<TrainingHistoryResult> _post(Uint8List file, bool dryRun) =>
+      _send(_decode(file), dryRun);
+
+  Future<TrainingHistoryResult> _send(
+    Map<String, Object?> body,
+    bool dryRun,
+  ) async {
     final response = await _ref
         .read(dioProvider)
         .post<Map<String, Object?>>(

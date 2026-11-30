@@ -44,6 +44,7 @@ import 'models/remove_exercise_response.dart'
     show RemoveExerciseResponse;
 import 'models/save_block_request.dart' as models show SaveBlockRequest;
 import 'models/session_burns_response.dart' as models show SessionBurnsResponse;
+import 'models/session_burns_status.dart' as models show SessionBurnsStatus;
 import 'models/session_report.dart' as models show SessionReport;
 import 'models/set_suggestions_response.dart'
     as models
@@ -1384,6 +1385,74 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.SessionBurnsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Have the coach work through the burns still to estimate, on the server
+  ///
+  /// Starts estimating, a batch at a time, the burns of finished sessions that wait for the coach, and carries on without the app. Returns at once with how many remain; read progress with getSessionBurnsStatus.
+  Future<models.SessionBurnsStatus> postWorkoutsBurnsStart({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/workouts/burns/start",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SessionBurnsStatus.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// How many sessions still wait for the coach's burn estimate
+  Future<models.SessionBurnsStatus> getWorkoutsBurnsStatus({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/workouts/burns/status",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SessionBurnsStatus.fromJson(
       response.data as Map<String, Object?>,
     );
   }
