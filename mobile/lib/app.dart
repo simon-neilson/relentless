@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/build_info.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
@@ -22,7 +23,10 @@ class RelentlessApp extends ConsumerWidget {
       theme: AppTheme.dark(),
       themeMode: ThemeMode.dark,
       routerConfig: router,
-      builder: (context, child) => AppLockGate(child: child!),
+      // The build label sits over everything, the lock screen too, so every
+      // screenshot shows which build it's from (temporary, see BuildInfo).
+      builder: (context, child) =>
+          BuildLabel(child: AppLockGate(child: child!)),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
