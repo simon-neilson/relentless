@@ -124,6 +124,90 @@ public class TargetService {
     }
 
     /**
+     * A confirmed target as a goal (SPEC §4.18): with the user's priority, whether it shows on
+     * Today, and when it was added, which a by-date goal starts from.
+     */
+    public record Goal(TargetsApi.Target target, Integer priority, boolean showOnToday, java.time.Instant createdAt) {}
+
+    /**
+     * Confirmed targets that apply on the date, as goals in the user's order: by priority, then
+     * those with none, oldest first. For callers already inside a transaction bound to the user.
+     */
+    public List<Goal> goalsBound(UUID userId, LocalDate date) {
+        Map<UUID, SectionRef> sections = sections(userId);
+        List<UUID> sectionOrder = new ArrayList<>(sections.keySet());
+        List<DerivedTarget> found = targets.findByUserIdOrderByCreatedAtAscIdAsc(userId).stream()
+                .filter(t -> t.getStatus() == TargetStatus.CONFIRMED)
+                .filter(t -> t.getValidFrom() == null || !t.getValidFrom().isAfter(date))
+                .filter(t -> t.getValidTo() == null
+                        || !t.getValidTo().isBefore(date)
+                        || t.getCadence() == TargetCadence.BY_DATE)
+                .sorted(Comparator.comparing(
+                                (DerivedTarget t) -> t.getPriority() == null ? Integer.MAX_VALUE : t.getPriority())
+                        .thenComparingInt(t -> sectionOrder.indexOf(t.getSectionId())))
+                .toList();
+        List<TargetsApi.Target> read = read(userId, found, sections);
+        List<Goal> goals = new ArrayList<>();
+        for (int i = 0; i < found.size(); i++) {
+            DerivedTarget t = found.get(i);
+            goals.add(new Goal(read.get(i), t.getPriority(), t.isShowOnToday(), t.getCreatedAt()));
+        }
+        return goals;
+    }
+
+    /** Where a goal goes: its place in the order, and whether it shows on Today. */
+    public record Place(UUID id, boolean showOnToday) {}
+
+    /**
+     * Sets the goals' order and whether each shows on Today (FR-GOAL-06): the first listed comes
+     * first. Goals left out keep their settings and go after.
+     */
+    @Transactional
+    public void place(UUID userId, List<Place> places) {
+        rowLevelSecurity.bindUser(userId);
+        java.util.Set<UUID> seen = new java.util.HashSet<>();
+        int priority = 0;
+        for (Place place : places) {
+            if (!seen.add(place.id())) {
+                throw Problems.badRequest("A goal is listed twice.");
+            }
+            DerivedTarget target = load(userId, place.id());
+            target.setPlace(priority++, place.showOnToday());
+        }
+        for (DerivedTarget other : targets.findByUserIdOrderByCreatedAtAscIdAsc(userId)) {
+            if (!seen.contains(other.getId()) && other.getPriority() != null) {
+                target(other, priority++);
+            }
+        }
+    }
+
+    private static void target(DerivedTarget t, int priority) {
+        t.setPlace(priority, t.isShowOnToday());
+    }
+
+    /**
+     * A confirmed habit goal (FR-GOAL-01), for ticking it off. For callers already inside a
+     * transaction bound to the user.
+     *
+     * @throws org.springframework.web.ErrorResponseException 404 when there's no such goal, 400
+     *     when it isn't a confirmed habit
+     */
+    public void requireHabitBound(UUID userId, UUID targetId) {
+        DerivedTarget target = load(userId, targetId);
+        if (target.getStatus() != TargetStatus.CONFIRMED || !isHabit(target.getMetric())) {
+            throw Problems.badRequest("Only a confirmed habit goal can be ticked.");
+        }
+    }
+
+    /** Whether a target's key is a habit (FR-GOAL-01): {@code habit.<name>}. */
+    public static boolean isHabit(String metric) {
+        return metric != null && metric.startsWith(HABIT_PREFIX) && metric.length() > HABIT_PREFIX.length();
+    }
+
+    /** The start of a habit goal's key. */
+    public static final String HABIT_PREFIX = "habit.";
+
+    /**
      * One line per confirmed target that applies on the date, such as "Daily protein: at least 180 g
      * a day (from Nutrition)", for the coach's prompts (SPEC §6.3). Targets whose section is no
      * longer active are left out, as the section itself is.

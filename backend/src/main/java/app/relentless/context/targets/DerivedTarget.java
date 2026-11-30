@@ -71,6 +71,13 @@ public class DerivedTarget extends AbstractEntity {
     @Column(nullable = false)
     private int version;
 
+    /** The user's priority order (FR-GOAL-02): lower first, null after. Not versioned. */
+    private Integer priority;
+
+    /** Whether the goal shows on Today (FR-GOAL-05). Not versioned. */
+    @Column(nullable = false)
+    private boolean showOnToday = true;
+
     protected DerivedTarget() {}
 
     DerivedTarget(UUID id, UUID userId, UUID sectionId, TargetOrigin origin, TargetStatus status, int sourceVersion) {
@@ -116,6 +123,11 @@ public class DerivedTarget extends AbstractEntity {
 
     void setSourceVersion(int sourceVersion) {
         this.sourceVersion = sourceVersion;
+    }
+
+    void setPlace(Integer priority, boolean showOnToday) {
+        this.priority = priority;
+        this.showOnToday = showOnToday;
     }
 
     void nextVersion() {
@@ -188,5 +200,13 @@ public class DerivedTarget extends AbstractEntity {
 
     public int getVersion() {
         return version;
+    }
+
+    public Integer getPriority() {
+        return priority;
+    }
+
+    public boolean isShowOnToday() {
+        return showOnToday;
     }
 }

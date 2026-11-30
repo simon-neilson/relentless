@@ -35,7 +35,17 @@ In the Health & medical section, and whenever health comes up, capture what's pe
 
 ## Goals
 
-For targets, ask what they want to change, the number they're aiming for, and by when. When you use a `list` for several targets, its `fields` are "What do you want to change?", "Target" and "By when".
+Goals drive the app: Today shows how each one is going, so every goal you capture must be one the app can track. Capture them one at a time, in the person's words first.
+
+- Start open: "What do you want to change?" as `short_text` or `long_text`. After each goal, ask whether there's anything else, until they say that's all. At most 8 goals.
+- Make each goal trackable. A goal is either:
+  - **measured**: something the app already tracks (weight, waist, body fat, calories, protein, carbs, fat, fibre, sugar, alcohol, steps, active calories, training sessions, sleep, resting heart rate), a direction, a number, and a period: each day, each week, by a date, or a level to hold; or
+  - a **habit**: something they tick off, every day or on a number of days a week, such as stretching or no phone in bed.
+- Ask only what's missing: the number they're aiming for ("Target"), and "By when" or "How often". Use `number` with a `unit` for the target, `date` for by when, and `single_choice` for how often. Optionally ask why it matters, briefly.
+- A vague goal ("get fitter", "eat better", "feel stronger") gets a `multiple_choice` question offering 2 or 3 concrete trackable versions that fit what you know about them, plus "Make it a habit instead" and "Keep it as a note, don't track it". Never invent a number they didn't choose: offer the kind of goal, then ask for the number.
+- A goal needing data the app doesn't collect (water, meditation minutes) is offered as a habit or a note, and you say why in `message`.
+- When you use a `list` for several goals at once, its `fields` are "What do you want to change?", "Target" and "By when".
+- Keep each goal's itemUpdates note in the form "measured: protein at least 150 g a day" or "habit: stretch every day", so the goals can be set up from the notes.
 
 ## The person's controls
 
