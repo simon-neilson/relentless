@@ -90,11 +90,14 @@ class ConversationsController {
     @Operation(
             operationId = "startConversation",
             summary = "Open a conversation for a task",
-            description = "For the assistant, today's conversation is reused unless fresh is set.")
+            description = "For the assistant, today's conversation is reused unless fresh is set, and its messages"
+                    + " include the rest of the day's chat: earlier parts of it, photos and back-fills.")
     ConversationsApi.ConversationView start(
             CurrentUser user, @Valid @RequestBody ConversationsApi.StartRequest request) {
         UUID id = loop.start(user.id(), request.task(), Boolean.TRUE.equals(request.fresh()));
-        return store.view(user.id(), id);
+        return "assistant".equals(request.task())
+                ? store.dayView(user.id(), id, loop::running)
+                : store.view(user.id(), id);
     }
 
     @GetMapping("/{id}")

@@ -14,4 +14,7 @@ interface ConversationRepository extends JpaRepository<Conversation, UUID> {
             UUID userId, String task, LocalDate day, Conversation.Status status);
 
     List<Conversation> findByUserIdOrderByCreatedAtAsc(UUID userId);
+
+    List<Conversation> findByUserIdAndDayAndTaskInOrderByCreatedAtAsc(
+            UUID userId, LocalDate day, java.util.Collection<String> tasks);
 }

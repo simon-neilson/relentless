@@ -162,6 +162,8 @@ class AgentLoopIntegrationTest extends IntegrationTest {
 
         JsonNode declined = send(user, conversation, "something declined");
         assertThat(types(declined.get("events"))).containsExactly("ERROR", "DONE");
+        // Opened again, the chat says the message got no reply, rather than leaving it hanging.
+        assertThat(chat(user)).containsExactly("person: something declined", "coach: - ERROR");
 
         claude.enqueue("off_topic_reply");
         JsonNode next = send(user, conversation, "who won the footy?");
@@ -177,6 +179,13 @@ class AgentLoopIntegrationTest extends IntegrationTest {
                 .contains("something declined");
         assertThat(sent.get(1).get("role").stringValue()).isEqualTo("system");
         assertThat(start(user)).isEqualTo(continued);
+        // The chat shows the whole day, not just the conversation it continued in.
+        assertThat(chat(user))
+                .containsExactly(
+                        "person: something declined",
+                        "coach: - ERROR",
+                        "person: who won the footy?",
+                        "coach: I'm your health coach, so I'll leave that one.");
     }
 
     @Test
@@ -407,6 +416,23 @@ class AgentLoopIntegrationTest extends IntegrationTest {
                 api.post("/api/v1/conversations", user.accessToken(), Map.of("task", "assistant", "fresh", false));
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return api.body(result).get("id").stringValue();
+    }
+
+    /** The Log chat as it opens: each message as "from: text", with any event types after it. */
+    private List<String> chat(TestUser user) {
+        MvcTestResult result =
+                api.post("/api/v1/conversations", user.accessToken(), Map.of("task", "assistant", "fresh", false));
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        return api.body(result)
+                .get("messages")
+                .valueStream()
+                .map(m -> m.get("from").stringValue() + ": "
+                        + (m.get("text").isNull() ? "-" : m.get("text").stringValue())
+                        + m.get("events")
+                                .valueStream()
+                                .map(e -> " " + e.get("type").stringValue())
+                                .collect(java.util.stream.Collectors.joining()))
+                .toList();
     }
 
     private JsonNode send(TestUser user, String conversation, String text) {

@@ -142,6 +142,17 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
         assertThat(saved).hasSize(2);
         assertThat(saved.get(0).get("source").stringValue()).isEqualTo("PHOTO");
         assertThat(saved.get(0).get("provenance").stringValue()).isEqualTo("ESTIMATED");
+
+        // Opening the Log chat again shows the photo and what it saved, with the assistant's chat.
+        JsonNode chat = api.body(api.post("/api/v1/conversations", user.accessToken(), Map.of("task", "assistant")))
+                .get("messages");
+        assertThat(chat.get(0).get("from").stringValue()).isEqualTo("person");
+        assertThat(chat.get(0).get("text").stringValue()).isEqualTo("1 photo: ate about half, light mayo");
+        assertThat(chat.valueStream()
+                        .flatMap(m -> m.get("events").valueStream())
+                        .filter(e -> e.get("type").stringValue().equals("APPLIED"))
+                        .map(e -> e.get("applied").get("changesetId").stringValue()))
+                .containsExactly(applied.get("changesetId").stringValue());
     }
 
     @Test

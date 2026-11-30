@@ -42,6 +42,28 @@ void main() {
       expect(find.text('Logged a banana.'), findsOneWidget);
     });
 
+    testWidgets('says when a message earlier today got no reply', (
+      tester,
+    ) async {
+      const note = "This one didn't get a reply, so nothing from it was saved.";
+      await openLog(
+        tester,
+        prepare: (log) => log.messages.addAll([
+          {'from': 'person', 'text': '1 latte'},
+          {
+            'from': 'coach',
+            'text': null,
+            'events': [
+              {'type': 'ERROR', 'text': note},
+            ],
+          },
+        ]),
+      );
+
+      expect(find.text('1 latte'), findsOneWidget);
+      expect(find.text(note), findsOneWidget);
+    });
+
     testWidgets('a message comes back as a confirmation card and a reply', (
       tester,
     ) async {

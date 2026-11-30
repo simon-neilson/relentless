@@ -11544,7 +11544,7 @@
     },
     "/api/v1/conversations": {
       "post": {
-        "description": "For the assistant, today's conversation is reused unless fresh is set.",
+        "description": "For the assistant, today's conversation is reused unless fresh is set, and its messages include the rest of the day's chat: earlier parts of it, photos and back-fills.",
         "operationId": "startConversation",
         "requestBody": {
           "content": {
