@@ -266,6 +266,13 @@ settings:
     max: 10
     description: Reps below today's suggestion that lower the next set by one step (0 is off)
 
+  - key: training.learnStepMinSeen
+    type: integer
+    default: 2
+    min: 1
+    max: 10
+    description: Times a weight jump must have been made on an exercise before the steppers use it
+
   - key: training.secondaryMuscleWeight
     type: decimal
     default: 0.5

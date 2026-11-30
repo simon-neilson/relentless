@@ -10,11 +10,14 @@ import '../log/day_data.dart';
 /// does a few at a time, so it asks again while some remain and progress is
 /// being made. Returns how many were estimated; failures count as none, since
 /// a session keeps its stand-in from its length until it works.
-Future<int> estimateSessionBurns(Ref ref) async {
+///
+/// [rounds] caps how many times it asks: a few when the app opens, more after
+/// past training was loaded (FR-TRN-26).
+Future<int> estimateSessionBurns(Ref ref, {int rounds = 5}) async {
   final training = ref.read(apiProvider).training;
   var total = 0;
   try {
-    for (var round = 0; round < 5; round++) {
+    for (var round = 0; round < rounds; round++) {
       final burns = await training.postWorkoutsBurns(options: aiCall);
       final estimated = burns.estimated ?? 0;
       total += estimated;

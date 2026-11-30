@@ -27,6 +27,7 @@ import '../consent/consents_complete.dart';
 import '../profile/profile_setup.dart';
 import 'profile_data_set.dart';
 import 'share_file.dart';
+import 'training_history_import.dart';
 
 /// Data & privacy, from Profile (SPEC §9.4, §9.6): the consents on record, with
 /// the two that can be withdrawn (FR-DATA-04); an export of everything
@@ -45,6 +46,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
   bool _exporting = false;
   bool _savingDataSet = false;
   bool _loadingDataSet = false;
+  bool _loadingHistory = false;
 
   /// Runs a change, and says why in a snackbar if it fails.
   Future<void> _attempt(Future<void> Function() change) async {
@@ -230,6 +232,85 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     if (mounted) setState(() => _loadingDataSet = false);
   }
 
+  /// Loads past training from a file (FR-TRN-26): a dry run first, to say
+  /// what it adds, then the load, then the coach's burn estimates.
+  Future<void> _loadTrainingHistory() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final file = await ref.read(chooseTrainingHistoryFileProvider)();
+    if (file == null || !mounted) return;
+    final imports = ref.read(trainingHistoryImportProvider);
+
+    setState(() => _loadingHistory = true);
+    try {
+      final check = await imports.check(file);
+      if (!mounted) return;
+      if (check.sessionsAdded == 0 && check.lengthened == 0) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.trainingHistoryNothing)),
+        );
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.trainingHistoryCheckTitle),
+          content: Text(
+            [
+              l10n.trainingHistoryCheckBody(
+                check.blocksAdded,
+                check.sessionsAdded,
+                check.setsAdded,
+                check.exercisesYouHave,
+                check.exercisesFromLibrary,
+                check.exercisesNew,
+              ),
+              if (check.blocksAlreadyThere > 0)
+                l10n.trainingHistoryAlreadyThere(check.blocksAlreadyThere),
+              if (check.lengthened > 0)
+                l10n.trainingHistoryLengthen(check.lengthened),
+            ].join('\n\n'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.privacyCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.trainingHistoryConfirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      final loaded = await imports.load(file);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.trainingHistoryLoaded(loaded.sessionsAdded)),
+        ),
+      );
+      final estimated = await imports.estimateBurns(loaded.burnsPending);
+      if (estimated > 0) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(l10n.trainingHistoryBurnsDone(estimated))),
+          );
+      }
+    } on FormatException {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.trainingHistoryNotAFile)),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    } finally {
+      if (mounted) setState(() => _loadingHistory = false);
+    }
+  }
+
   static Widget? _busy(bool busy) => busy
       ? const SizedBox.square(
           dimension: 20,
@@ -345,6 +426,14 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                       subtitle: Text(l10n.dataSetLoadBody),
                       trailing: _busy(_loadingDataSet),
                       onTap: _loadingDataSet ? null : _loadDataSet,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(LucideIcons.dumbbell),
+                      title: Text(l10n.trainingHistoryLoad),
+                      subtitle: Text(l10n.trainingHistoryLoadBody),
+                      trailing: _busy(_loadingHistory),
+                      onTap: _loadingHistory ? null : _loadTrainingHistory,
                     ),
                   ],
                 ),

@@ -22,8 +22,10 @@ Map<String, Object?> pushWeek3() {
     (num, int) before, {
     (num, int)? done,
     (num, int)? suggested,
+    int rest = 90,
   }) => {
     'setNo': n,
+    'restSeconds': rest,
     'id': done == null ? null : 'set-$n',
     'done': done != null,
     'kind': done == null ? null : 'WORKING',
@@ -121,8 +123,9 @@ Map<String, Object?> pushWeek3() {
         rows: [
           row(1, (98.2, 7), done: (98.2, 8)),
           row(2, (88.2, 6), done: (88.2, 7)),
-          row(3, (78.2, 6), suggested: (78.2, 6)),
-          row(4, (68.2, 7), suggested: (68.2, 7)),
+          // The rests used after sets 3 and 4 last time (FR-TRN-27).
+          row(3, (78.2, 6), suggested: (78.2, 6), rest: 120),
+          row(4, (68.2, 7), suggested: (68.2, 7), rest: 105),
         ],
       ),
       exercise(
@@ -182,6 +185,7 @@ extension FakeTraining on FakeBackend {
         entered: body['loadEntered'] as num,
         reps: body['reps'] as int,
         kind: body['kind'] as String,
+        rest: body['restSecondsActual'] as int?,
         at: DateTime.parse(body['completedAt'] as String),
       );
       return FakeBackend.json(200, view);

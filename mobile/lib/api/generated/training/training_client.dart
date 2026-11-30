@@ -26,6 +26,8 @@ import 'models/finish_workout_request.dart' as models show FinishWorkoutRequest;
 import 'models/get_api_v1_exercises_equipment.dart'
     as models
     show GetApiV1ExercisesEquipment;
+import 'models/history_import_file.dart' as models show HistoryImportFile;
+import 'models/history_import_result.dart' as models show HistoryImportResult;
 import 'models/import_exercises_request.dart'
     as models
     show ImportExercisesRequest;
@@ -994,6 +996,51 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.BlockGrid.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Load past blocks, sessions and sets from a file
+  ///
+  /// Matches the file's exercises to your library, adds finished blocks you don't have by name, and their sessions on the days they were done. With dryRun, says what it would add and writes nothing. Afterwards, ask for the coach's burn estimates with estimateSessionBurns.
+  Future<models.HistoryImportResult> postTrainingHistoryImport({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    bool? dryRun,
+    required models.HistoryImportFile body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/history/import",
+      options: _options,
+      queryParameters: <String, Object?>{if (dryRun != null) "dryRun": dryRun},
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.HistoryImportResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// The next session in your block, with the volume to beat

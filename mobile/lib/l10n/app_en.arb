@@ -114,6 +114,47 @@
     }
   },
   "dataSetNotAFile": "That file isn't a Relentless data set.",
+  "trainingHistoryLoad": "Load training history",
+  "trainingHistoryLoadBody": "Past blocks, sessions and sets from a file. It shows what the file adds before anything is written.",
+  "trainingHistoryCheckTitle": "Load this training history?",
+  "trainingHistoryCheckBody": "Blocks: {blocks}, sessions: {sessions}, sets: {sets}.\nExercises: {have} you have, {library} from the starter library, {fresh} new to review.",
+  "@trainingHistoryCheckBody": {
+    "placeholders": {
+      "blocks": {"type": "int"},
+      "sessions": {"type": "int"},
+      "sets": {"type": "int"},
+      "have": {"type": "int"},
+      "library": {"type": "int"},
+      "fresh": {"type": "int"}
+    }
+  },
+  "trainingHistoryAlreadyThere": "Blocks you already have, left out: {count}.",
+  "@trainingHistoryAlreadyThere": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "trainingHistoryLengthen": "Sessions already in Train given the file's session length: {count}.",
+  "@trainingHistoryLengthen": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "trainingHistoryConfirm": "Load",
+  "trainingHistoryNothing": "There's nothing new in this file.",
+  "trainingHistoryLoaded": "Training history loaded: {sessions} sessions. The coach is estimating their burns.",
+  "@trainingHistoryLoaded": {
+    "placeholders": {
+      "sessions": {"type": "int"}
+    }
+  },
+  "trainingHistoryBurnsDone": "The coach estimated the burns of {count} sessions.",
+  "@trainingHistoryBurnsDone": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "trainingHistoryNotAFile": "That file isn't a training history.",
   "profileSetupTitle": "About you",
   "profileDetailsIntro": "Your coach uses these for its starting estimates. Leave out anything you'd rather not give: you can add or change it later in Profile.",
   "profileUnits": "Units",
@@ -727,7 +768,7 @@
     }
   },
   "trainNow": "Now",
-  "trainNowSuggested": "Now · suggested {set}",
+  "trainNowSuggested": "Now · target {set}",
   "@trainNowSuggested": {
     "placeholders": {
       "set": {
@@ -767,7 +808,8 @@
   "trainSessionComplete": "Session complete",
   "trainShare": "Share",
   "trainStartNextSet": "Start the next set",
-  "trainSuggested": "suggested",
+  "trainSuggested": "target",
+  "trainRestAfterSet": "Rest after this set",
   "trainTapToType": "Tap to type a number",
   "trainUseNumber": "Use",
   "trainVolumeToBeat": "Volume to beat",
@@ -1113,7 +1155,7 @@
       }
     }
   },
-  "trainSetToDoSemantics": "Set {number}, to do, suggested {today}. Tap to do it now.",
+  "trainSetToDoSemantics": "Set {number}, to do, target {today}. Tap to do it now.",
   "@trainSetToDoSemantics": {
     "placeholders": {
       "number": {
@@ -2222,6 +2264,62 @@
   "@ofTarget": {
     "description": "After a macro amount, its derived target.",
     "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "macroSoFar": "So far",
+  "@macroSoFar": {
+    "description": "Today's macro breakdown, opened by tapping the bar: the amount eaten so far today."
+  },
+  "macroTarget": "Day's target",
+  "@macroTarget": {
+    "description": "Today's macro breakdown: the day's target."
+  },
+  "macroToGo": "To go",
+  "@macroToGo": {
+    "description": "Today's macro breakdown: how much is left to reach the target."
+  },
+  "macroOver": "Over by",
+  "@macroOver": {
+    "description": "Today's macro breakdown, in place of To go once the target is passed."
+  },
+  "macroNoTarget": "None set",
+  "@macroNoTarget": {
+    "description": "Today's macro breakdown: there is no target for this macro."
+  },
+  "macroPercentOfTarget": "{percent}% of the day's target",
+  "@macroPercentOfTarget": {
+    "description": "Today's macro breakdown: how far through the target the day is.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "macroBarSemantics": "{macro}: {amount} g eaten",
+  "@macroBarSemantics": {
+    "description": "Screen reader label for a macro bar with no target.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "macroBarSemanticsTarget": "{macro}: {amount} g of {target} g target",
+  "@macroBarSemanticsTarget": {
+    "description": "Screen reader label for a macro bar with a target.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
       "target": {
         "type": "String"
       }

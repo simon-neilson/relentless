@@ -412,6 +412,79 @@ abstract class AppLocalizations {
   /// **'That file isn\'t a Relentless data set.'**
   String get dataSetNotAFile;
 
+  /// No description provided for @trainingHistoryLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load training history'**
+  String get trainingHistoryLoad;
+
+  /// No description provided for @trainingHistoryLoadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Past blocks, sessions and sets from a file. It shows what the file adds before anything is written.'**
+  String get trainingHistoryLoadBody;
+
+  /// No description provided for @trainingHistoryCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Load this training history?'**
+  String get trainingHistoryCheckTitle;
+
+  /// No description provided for @trainingHistoryCheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks: {blocks}, sessions: {sessions}, sets: {sets}.\nExercises: {have} you have, {library} from the starter library, {fresh} new to review.'**
+  String trainingHistoryCheckBody(
+    int blocks,
+    int sessions,
+    int sets,
+    int have,
+    int library,
+    int fresh,
+  );
+
+  /// No description provided for @trainingHistoryAlreadyThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks you already have, left out: {count}.'**
+  String trainingHistoryAlreadyThere(int count);
+
+  /// No description provided for @trainingHistoryLengthen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions already in Train given the file\'s session length: {count}.'**
+  String trainingHistoryLengthen(int count);
+
+  /// No description provided for @trainingHistoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get trainingHistoryConfirm;
+
+  /// No description provided for @trainingHistoryNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing new in this file.'**
+  String get trainingHistoryNothing;
+
+  /// No description provided for @trainingHistoryLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Training history loaded: {sessions} sessions. The coach is estimating their burns.'**
+  String trainingHistoryLoaded(int sessions);
+
+  /// No description provided for @trainingHistoryBurnsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach estimated the burns of {count} sessions.'**
+  String trainingHistoryBurnsDone(int count);
+
+  /// No description provided for @trainingHistoryNotAFile.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a training history.'**
+  String get trainingHistoryNotAFile;
+
   /// No description provided for @profileSetupTitle.
   ///
   /// In en, this message translates to:
@@ -2491,7 +2564,7 @@ abstract class AppLocalizations {
   /// No description provided for @trainNowSuggested.
   ///
   /// In en, this message translates to:
-  /// **'Now · suggested {set}'**
+  /// **'Now · target {set}'**
   String trainNowSuggested(String set);
 
   /// No description provided for @trainReps.
@@ -2605,8 +2678,14 @@ abstract class AppLocalizations {
   /// No description provided for @trainSuggested.
   ///
   /// In en, this message translates to:
-  /// **'suggested'**
+  /// **'target'**
   String get trainSuggested;
+
+  /// No description provided for @trainRestAfterSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest after this set'**
+  String get trainRestAfterSet;
 
   /// No description provided for @trainTapToType.
   ///
@@ -2923,7 +3002,7 @@ abstract class AppLocalizations {
   /// No description provided for @trainSetToDoSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Set {number}, to do, suggested {today}. Tap to do it now.'**
+  /// **'Set {number}, to do, target {today}. Tap to do it now.'**
   String trainSetToDoSemantics(int number, String today);
 
   /// No description provided for @trainSetLabel.
@@ -6927,6 +7006,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'of {target} g'**
   String ofTarget(String target);
+
+  /// Today's macro breakdown, opened by tapping the bar: the amount eaten so far today.
+  ///
+  /// In en, this message translates to:
+  /// **'So far'**
+  String get macroSoFar;
+
+  /// Today's macro breakdown: the day's target.
+  ///
+  /// In en, this message translates to:
+  /// **'Day\'s target'**
+  String get macroTarget;
+
+  /// Today's macro breakdown: how much is left to reach the target.
+  ///
+  /// In en, this message translates to:
+  /// **'To go'**
+  String get macroToGo;
+
+  /// Today's macro breakdown, in place of To go once the target is passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by'**
+  String get macroOver;
+
+  /// Today's macro breakdown: there is no target for this macro.
+  ///
+  /// In en, this message translates to:
+  /// **'None set'**
+  String get macroNoTarget;
+
+  /// Today's macro breakdown: how far through the target the day is.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the day\'s target'**
+  String macroPercentOfTarget(String percent);
+
+  /// Screen reader label for a macro bar with no target.
+  ///
+  /// In en, this message translates to:
+  /// **'{macro}: {amount} g eaten'**
+  String macroBarSemantics(String macro, String amount);
+
+  /// Screen reader label for a macro bar with a target.
+  ///
+  /// In en, this message translates to:
+  /// **'{macro}: {amount} g of {target} g target'**
+  String macroBarSemanticsTarget(String macro, String amount, String target);
 
   /// Measurement and chart line.
   ///

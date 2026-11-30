@@ -38,7 +38,10 @@
 |---|---|---|
 | `text.primary` | `#F3F6FF` | about 17:1 |
 | `text.muted` | `#A3AFCC` | about 8.5:1 |
+| `text.target` | `#C3A6FF` | about 9:1 |
 | `text.onGradient` | `#061233` | Text and icons on gradient fills |
+
+`text.target` is only for a target: the weight and reps planned for a set you haven't done yet, wherever they show (set rows, the current set's line and its steppers until you touch them). Logged figures are `text.primary`, last time's are `text.muted`, so the three never look alike. A target also keeps its word ("target") beside it, so colour isn't the only signal.
 
 ### Brand gradient
 
@@ -46,7 +49,7 @@
 
 Where it's used:
 
-- running left to right: buttons, active-tab bars, progress bars, the wordmark
+- running left to right: buttons, active-tab bars, the wordmark
 - top to bottom: the voice waveform
 - diagonally: the energy ring
 
@@ -167,7 +170,7 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 | `GlassCard` | `surface.glass` with blur, `border.glass` and `radius.card`. The hero variant adds `glow.card`. |
 | `EnergyRing` | 150 px, 12 px stroke, gradient arc over `surface.track`. Shows the balance in Display XL with gradient text. Tap: Show the working. |
 | `StatLine` | Muted label, then a Display M value with a muted unit. A dotted underline and an info icon mean you can tap for Show the working. |
-| `MacroBar` | 8 px gradient bar with a 2 px target tick |
+| `MacroBar` | A 12 px bar: a solid `accent.light` fill over a `surface.track` track outlined in `border.glass`, so both the value and the bar's extent read at a glance. The target is a 22 px `text.primary` marker edged in `bg.deep`, so it shows on the light fill and on the dark track. The scale runs to 125% of the target (or 110% of the value, once it's past that), so the track's end always shows; past the target the fill is `accent.blue`, so going over reads as an overshoot. Not a gradient: a gradient's white end reads as empty and hides the marker. On Today, tapping the protein bar opens its figures in place: so far, the day's target, to go (or over by) and the share of the target. |
 | `MetricTile` | `radius.tile`. Label, value and a muted note: trend, source or sync time. |
 | `CoachCard` | A gradient badge with a spark icon, the COACH label and body text |
 | `TypeOrTalkBar` | A 54 px pill input with a 44 px gradient mic button that has `glow.action` |
@@ -210,6 +213,14 @@ After M1, these screens were built in this style alongside their milestones (M3 
 - With nothing in the range: "No sessions in this range." muted, with a hint to try a wider range.
 - Tapping a session opens its summary. Reached from the list, the summary's label is the day ("Mon 30 Nov") instead of "Session complete", a back button sits top left, and the bottom buttons are Share and Edit session in place of Done. Edit session opens the session's log entry sheet: date, time and Delete, as in the Log.
 - On the summary, each exercise under By exercise lists its sets as pills ("98.2 × 8", `surface.pill`, `radius.chip`, 36 px tall). Tapping one opens a sheet with the weight and reps steppers from the live session (the weight rule's unit under the weight), and Delete set and Save. Warm-up sets show muted.
+
+### Live session: targets and rest per set (FR-TRN-09, FR-TRN-27)
+
+- A set not done yet shows its target ("68.2 × 7  target") in `text.target`. Once logged, the figures turn `text.primary` on the faint gradient fill; last week's column stays `text.muted`.
+- The current set's line reads "Now · target 78.2 × 6" in `text.target`, and its weight and reps steppers show their numbers in `text.target` until touched, then `text.primary`.
+- Under the set-kind chips, a row "Rest after this set": a `timer` icon and the label muted, then − (15 s), the time ("2:00", Body S 600) and + (15 s), each button a 48 px icon button. The rest timer starts from this time.
+- The exercise card's subtitle drops the rest ("Chest · Triceps · 6–10 reps"), since rest is per set.
+- The − and + weight buttons move by the learned step; their labels say it ("Increase weight by 7 kg"). Nothing else marks a learned step.
 
 ### Log → Body photos (FR-PHOTO-01 to FR-PHOTO-09)
 
