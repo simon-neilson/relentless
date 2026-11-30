@@ -156,11 +156,11 @@ class _TabList<T> extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final items = ref.watch(provider);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s16,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24,
+        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         Align(
@@ -859,11 +859,11 @@ class _Suggestions extends ConsumerWidget {
     final suggestions = ref.watch(librarySuggestionsProvider);
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s16,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24,
+        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: switch (suggestions) {
         AsyncData(:final value)

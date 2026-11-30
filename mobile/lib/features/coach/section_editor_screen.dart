@@ -245,11 +245,11 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             TokenSpace.s8,
             TokenLayout.screenPaddingX,
-            TokenSpace.s24,
+            TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: switch (sections) {
             _ when section != null => _fields(l10n, section),
