@@ -5369,6 +5369,12 @@ abstract class AppLocalizations {
   /// **'From a back-fill'**
   String get historyFromBackfill;
 
+  /// No description provided for @historyFromEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Backfilled estimate'**
+  String get historyFromEstimate;
+
   /// No description provided for @historyFromSync.
   ///
   /// In en, this message translates to:
@@ -6088,6 +6094,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get gapsDismiss;
+
+  /// No description provided for @backfillCardDays.
+  ///
+  /// In en, this message translates to:
+  /// **'No food logged from {from} to {to}.'**
+  String backfillCardDays(String from, String to);
+
+  /// No description provided for @backfillCardOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No food logged on {day}.'**
+  String backfillCardOneDay(String day);
+
+  /// No description provided for @backfillDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weight says a deficit of about {kcal} kcal a day.'**
+  String backfillDeficit(String kcal);
+
+  /// No description provided for @backfillSurplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weight says a surplus of about {kcal} kcal a day.'**
+  String backfillSurplus(String kcal);
+
+  /// No description provided for @backfillEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weight says you ate about what you burned.'**
+  String get backfillEven;
+
+  /// No description provided for @backfillReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review estimate'**
+  String get backfillReview;
+
+  /// No description provided for @backfillTellMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me instead'**
+  String get backfillTellMe;
+
+  /// No description provided for @backfillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backfilled estimate'**
+  String get backfillTitle;
+
+  /// No description provided for @backfillRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String backfillRange(String from, String to);
+
+  /// No description provided for @backfillBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily balance'**
+  String get backfillBalanceLabel;
+
+  /// No description provided for @backfillPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal/day'**
+  String get backfillPerDay;
+
+  /// No description provided for @backfillCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Capped'**
+  String get backfillCapped;
+
+  /// No description provided for @backfillBmrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated BMR'**
+  String get backfillBmrLabel;
+
+  /// No description provided for @backfillFoodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Food estimated'**
+  String get backfillFoodLabel;
+
+  /// No description provided for @backfillCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered by what\'s logged'**
+  String get backfillCovered;
+
+  /// No description provided for @backfillActivityRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded: {kcal} kcal'**
+  String backfillActivityRecorded(String kcal);
+
+  /// No description provided for @backfillActivityUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual: {steps} steps · {kcal} kcal'**
+  String backfillActivityUsual(String steps, String kcal);
+
+  /// No description provided for @backfillActivityUsualKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual: {kcal} kcal'**
+  String backfillActivityUsualKcal(String kcal);
+
+  /// No description provided for @backfillActivityNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity recorded'**
+  String get backfillActivityNone;
+
+  /// No description provided for @backfillLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal logged'**
+  String backfillLogged(String kcal);
+
+  /// No description provided for @backfillSave.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Save 1 day} other{Save {count} days}}'**
+  String backfillSave(int count);
+
+  /// No description provided for @backfillSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backfilled {range}'**
+  String backfillSaved(String range);
 
   /// No description provided for @gapsPrefill.
   ///
@@ -7000,6 +7138,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'of {target} g'**
   String ofTarget(String target);
+
+  /// Today's macro breakdown, opened by tapping the bar: the amount eaten so far today.
+  ///
+  /// In en, this message translates to:
+  /// **'So far'**
+  String get macroSoFar;
+
+  /// Today's macro breakdown: the day's target.
+  ///
+  /// In en, this message translates to:
+  /// **'Day\'s target'**
+  String get macroTarget;
+
+  /// Today's macro breakdown: how much is left to reach the target.
+  ///
+  /// In en, this message translates to:
+  /// **'To go'**
+  String get macroToGo;
+
+  /// Today's macro breakdown, in place of To go once the target is passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by'**
+  String get macroOver;
+
+  /// Today's macro breakdown: there is no target for this macro.
+  ///
+  /// In en, this message translates to:
+  /// **'None set'**
+  String get macroNoTarget;
+
+  /// Today's macro breakdown: how far through the target the day is.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the day\'s target'**
+  String macroPercentOfTarget(String percent);
+
+  /// Screen reader label for a macro bar with no target.
+  ///
+  /// In en, this message translates to:
+  /// **'{macro}: {amount} g eaten'**
+  String macroBarSemantics(String macro, String amount);
+
+  /// Screen reader label for a macro bar with a target.
+  ///
+  /// In en, this message translates to:
+  /// **'{macro}: {amount} g of {target} g target'**
+  String macroBarSemanticsTarget(String macro, String amount, String target);
 
   /// Measurement and chart line.
   ///

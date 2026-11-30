@@ -755,6 +755,14 @@ public class EntryService {
                 .orElseThrow(() -> Problems.notFound("No such entry"));
     }
 
+    /** The first result of an earlier change made with this idempotency key, if there was one. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<ChangeResult> replayBound(UUID userId, String idempotencyKey) {
+        return idempotencyKey == null
+                ? Optional.empty()
+                : replay(userId, ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey));
+    }
+
     private Optional<ChangeResult> replay(UUID userId, ChangeMeta meta) {
         return changesets.findByIdempotencyKey(userId, meta.idempotencyKey()).map(existing -> {
             Context context = context(userId);
@@ -959,7 +967,7 @@ public class EntryService {
         }
         return switch (source) {
             case CHAT, PHOTO -> Provenance.ESTIMATED;
-            case BACKFILL -> Provenance.RECONSTRUCTED;
+            case BACKFILL, ESTIMATE -> Provenance.RECONSTRUCTED;
             case FORM, IMPORT, HEALTH_CONNECT, WORKOUT -> Provenance.PRECISE;
         };
     }

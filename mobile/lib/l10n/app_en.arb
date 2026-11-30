@@ -1861,6 +1861,7 @@
   "historyFromPhoto": "From a photo",
   "historyFromImport": "From an import",
   "historyFromBackfill": "From a back-fill",
+  "historyFromEstimate": "Backfilled estimate",
   "historyFromSync": "From your watch",
   "historyFromCoach": "From the coach",
   "historyFromWorkout": "From a workout",
@@ -2002,6 +2003,39 @@
   "gapsDays": "Nothing logged from {from} to {to}. Tell me roughly what happened?",
   "@gapsDays": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "gapsDismiss": "Not now",
+  "backfillCardDays": "No food logged from {from} to {to}.",
+  "@backfillCardDays": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "backfillCardOneDay": "No food logged on {day}.",
+  "@backfillCardOneDay": {"placeholders": {"day": {"type": "String"}}},
+  "backfillDeficit": "Your weight says a deficit of about {kcal} kcal a day.",
+  "@backfillDeficit": {"placeholders": {"kcal": {"type": "String"}}},
+  "backfillSurplus": "Your weight says a surplus of about {kcal} kcal a day.",
+  "@backfillSurplus": {"placeholders": {"kcal": {"type": "String"}}},
+  "backfillEven": "Your weight says you ate about what you burned.",
+  "backfillReview": "Review estimate",
+  "backfillTellMe": "Tell me instead",
+  "backfillTitle": "Backfilled estimate",
+  "backfillRange": "{from} to {to}",
+  "@backfillRange": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "backfillBalanceLabel": "Daily balance",
+  "backfillPerDay": "kcal/day",
+  "backfillCapped": "Capped",
+  "backfillBmrLabel": "Estimated BMR",
+  "backfillFoodLabel": "Food estimated",
+  "backfillCovered": "Covered by what's logged",
+  "backfillActivityRecorded": "Recorded: {kcal} kcal",
+  "@backfillActivityRecorded": {"placeholders": {"kcal": {"type": "String"}}},
+  "backfillActivityUsual": "Usual: {steps} steps · {kcal} kcal",
+  "@backfillActivityUsual": {"placeholders": {"steps": {"type": "String"}, "kcal": {"type": "String"}}},
+  "backfillActivityUsualKcal": "Usual: {kcal} kcal",
+  "@backfillActivityUsualKcal": {"placeholders": {"kcal": {"type": "String"}}},
+  "backfillActivityNone": "No activity recorded",
+  "backfillLogged": "{kcal} kcal logged",
+  "@backfillLogged": {"placeholders": {"kcal": {"type": "String"}}},
+  "backfillSave": "{count, plural, =1{Save 1 day} other{Save {count} days}}",
+  "@backfillSave": {"placeholders": {"count": {"type": "int"}}},
+  "backfillSaved": "Backfilled {range}",
+  "@backfillSaved": {"placeholders": {"range": {"type": "String"}}},
   "gapsPrefill": "Roughly: ",
   "logMeasurementPrefill": "Measurements today: ",
   "gapsRunPrefill": "From {from} to {to}, ",
@@ -2256,6 +2290,62 @@
   "@ofTarget": {
     "description": "After a macro amount, its derived target.",
     "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "macroSoFar": "So far",
+  "@macroSoFar": {
+    "description": "Today's macro breakdown, opened by tapping the bar: the amount eaten so far today."
+  },
+  "macroTarget": "Day's target",
+  "@macroTarget": {
+    "description": "Today's macro breakdown: the day's target."
+  },
+  "macroToGo": "To go",
+  "@macroToGo": {
+    "description": "Today's macro breakdown: how much is left to reach the target."
+  },
+  "macroOver": "Over by",
+  "@macroOver": {
+    "description": "Today's macro breakdown, in place of To go once the target is passed."
+  },
+  "macroNoTarget": "None set",
+  "@macroNoTarget": {
+    "description": "Today's macro breakdown: there is no target for this macro."
+  },
+  "macroPercentOfTarget": "{percent}% of the day's target",
+  "@macroPercentOfTarget": {
+    "description": "Today's macro breakdown: how far through the target the day is.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "macroBarSemantics": "{macro}: {amount} g eaten",
+  "@macroBarSemantics": {
+    "description": "Screen reader label for a macro bar with no target.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "macroBarSemanticsTarget": "{macro}: {amount} g of {target} g target",
+  "@macroBarSemanticsTarget": {
+    "description": "Screen reader label for a macro bar with a target.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
       "target": {
         "type": "String"
       }
