@@ -23,7 +23,7 @@ void main() {
     'the library lists exercises by group, with the ones to check (FR-TRN-01, FR-TRN-02)',
     (tester) async {
       await openTrain(tester);
-      await tester.tap(find.text('Exercises'));
+      await tester.tapText('Exercises');
       await tester.settle();
 
       expect(find.byType(ExerciseLibraryScreen), findsOneWidget);
@@ -51,7 +51,7 @@ void main() {
     'editing an exercise changes how its weight is counted, and asks about past sets (FR-TRN-22)',
     (tester) async {
       final backend = await openTrain(tester);
-      await tester.tap(find.text('Exercises'));
+      await tester.tapText('Exercises');
       await tester.settle();
       await tester.tap(find.text('Bulgarian Split Squats (smith)'));
       await tester.settle();
@@ -137,7 +137,7 @@ void main() {
     tester,
   ) async {
     final backend = await openTrain(tester);
-    await tester.tap(find.text('Exercises'));
+    await tester.tapText('Exercises');
     await tester.settle();
     await tester.tap(find.text('Bulgarian Split Squats (smith)'));
     await tester.settle();

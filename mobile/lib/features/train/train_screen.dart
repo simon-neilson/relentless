@@ -77,6 +77,24 @@ class TrainScreen extends ConsumerWidget {
     }
   }
 
+  /// A workout with no plan, in one tap (FR-TRN-28).
+  Future<void> _startFree(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final id = await ref
+          .read(liveSessionProvider.notifier)
+          .startFree(l10n.trainQuickWorkoutName);
+      ref.invalidate(nextSessionProvider);
+      unawaited(router.push(AppRoutes.trainSession(id)));
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -207,6 +225,38 @@ class TrainScreen extends ConsumerWidget {
           ),
           _ => const Center(child: CircularProgressIndicator()),
         },
+        if (next case AsyncData(:final value)
+            when value.activeWorkoutId == null)
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionLabel(l10n.trainQuickWorkout),
+                const SizedBox(height: TokenSpace.s8),
+                Text(l10n.trainQuickWorkoutBody, style: muted),
+                const SizedBox(height: TokenSpace.s12),
+                OutlinedButton.icon(
+                  key: const ValueKey('trainQuickWorkout'),
+                  onPressed: () => _startFree(context, ref),
+                  icon: const Icon(LucideIcons.play, size: 16),
+                  label: Text(l10n.trainQuickWorkoutStart),
+                ),
+                const SizedBox(height: TokenSpace.s12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      LucideIcons.watch,
+                      size: 16,
+                      color: TokenColors.textMuted,
+                    ),
+                    const SizedBox(width: TokenSpace.s8),
+                    Expanded(child: Text(l10n.trainWatchCounts, style: muted)),
+                  ],
+                ),
+              ],
+            ),
+          ),
         GlassCard(
           padding: EdgeInsets.zero,
           child: Column(
