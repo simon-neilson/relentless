@@ -37,8 +37,19 @@ class GoalsChanged extends Notifier<int> {
   void changed() => state++;
 }
 
-/// Today's standard cards, in the order you chose (FR-GOAL-06).
-const defaultTodayCards = ['energy', 'budget', 'macros', 'metrics', 'timeline'];
+/// Today's standard cards in their default order (FR-GOAL-06): what's left
+/// first, then a line from the coach, then how the day stands (app review,
+/// recommendation 11). The same as the server's TodayLayouts.DEFAULT_ORDER.
+const defaultTodayCards = [
+  'budget',
+  'coach',
+  'energy',
+  'macros',
+  'metrics',
+  'vitals',
+  'session',
+  'timeline',
+];
 
 /// Today's layout. Until it loads, or if it can't, the default order with
 /// every card shown.

@@ -33,6 +33,7 @@ import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import 'budget_card.dart';
 import 'getting_started_card.dart';
+import 'today_more_cards.dart';
 import 'goals_card.dart';
 import 'goals_data.dart';
 import 'today_data.dart';
@@ -167,13 +168,21 @@ class TodayScreen extends ConsumerWidget {
               for (final key in cards)
                 ...switch (key) {
                   'energy' => [
-                    _EnergyCard(day: value, date: day),
+                    _EnergyCard(
+                      day: value,
+                      date: day,
+                      hero: cards.firstOrNull == 'energy',
+                    ),
                     if (ref.watch(logQueueProvider).items.length
                         case final waiting when waiting > 0)
                       _WaitingToSync(count: waiting),
                   ],
                   'budget' => [
-                    BudgetCard(day: value, partial: value.partial ?? false),
+                    BudgetCard(
+                      day: value,
+                      partial: value.partial ?? false,
+                      hero: cards.firstOrNull == 'budget',
+                    ),
                   ],
                   'macros' => [_MacrosCard(day: value)],
                   'metrics' => [
@@ -184,6 +193,12 @@ class TodayScreen extends ConsumerWidget {
                     ),
                   ],
                   'timeline' => [_Timeline(entries: entries, date: date)],
+                  // The coach and the next session are about today.
+                  'coach' when !day.isBefore(today) => [const CoachLineCard()],
+                  'vitals' => [VitalsTiles(date: date)],
+                  'session' when !day.isBefore(today) => [
+                    const NextSessionCard(),
+                  ],
                   _ => const <Widget>[],
                 },
               Wrap(
@@ -373,10 +388,17 @@ class _RoundButton extends StatelessWidget {
 /// builds up through the day ([bmrShareAt]), so the burn and the balance are
 /// to the current minute rather than the whole day's.
 class _EnergyCard extends ConsumerWidget {
-  const _EnergyCard({required this.day, required this.date});
+  const _EnergyCard({
+    required this.day,
+    required this.date,
+    required this.hero,
+  });
 
   final DayResponse day;
   final DateTime date;
+
+  /// The first card on Today.
+  final bool hero;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -412,7 +434,7 @@ class _EnergyCard extends ConsumerWidget {
       bmrNote = bmrNote == null ? ofDay : '$ofDay · $bmrNote';
     }
     return GlassCard(
-      hero: true,
+      hero: hero,
       child: Column(
         children: [
           Row(

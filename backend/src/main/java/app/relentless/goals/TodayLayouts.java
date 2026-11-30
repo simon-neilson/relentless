@@ -22,8 +22,12 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class TodayLayouts {
 
-    /** Today's standard cards, in their default order. */
-    static final List<String> DEFAULT_ORDER = List.of("energy", "budget", "macros", "metrics", "timeline");
+    /**
+     * Today's standard cards, in their default order: what's left first, then a line from the coach, then
+     * how the day stands (SPEC §7.4). The same as the app's {@code defaultTodayCards}.
+     */
+    static final List<String> DEFAULT_ORDER =
+            List.of("budget", "coach", "energy", "macros", "metrics", "vitals", "session", "timeline");
 
     private final JdbcTemplate jdbc;
     private final RowLevelSecurity rowLevelSecurity;
