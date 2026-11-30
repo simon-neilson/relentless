@@ -76,6 +76,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **Context section**: a block of free text holding part of the user's configuration, of a given type (e.g. Goals). It can have a date range and a task scope.
 - **Coverage checklist**: a template listing the topics a context section should cover. It drives the guided interview.
 - **Derived target**: a measurable target, such as a protein minimum, that Claude extracts from context and the user confirms. The UI and engine use it.
+- **Goal**: what the app calls a confirmed derived target (§4.18). A goal is either **measured** (something the app measures, a direction, a number and a period) or a **habit** (a yes or no ticked off, with how often). Goals drive Today, Trends and the coach's reports (D30).
 - **Task**: a kind of AI job (logging, interview, briefing…). Each task has its own model, effort, context scope and tools.
 - **Draft**: proposed entries not yet saved, awaiting the user's review. Drafts come from back-fills, imports and photos.
 - **Trend weight**: smoothed body weight.
@@ -160,6 +161,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - The user confirms, edits or rejects each one. Only confirmed targets reach the UI and the engine.
   - A target can't exist without a source in context.
   - The app labels a target in plain words: "What do you want to change?", "Target" and "By when". It never says "metric" or "measure"; the metric key is worked out behind the scenes.
+  - In the app, targets are called **goals** (§4.18): "Your goals", "New goal". "Target" stays only as the label for a goal's number.
 - **FR-CTX-07** (Should) Staleness.
   - Sections and checklist items can have a review interval.
   - The coach suggests a refresh when an interval is due, when a goal date passes, or when an event ends.
@@ -196,13 +198,14 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - Health questions stay high level: the agent captures what's pertinent for coaching (the condition, the medication and its timing, what the doctor has cleared, what it means for training or eating) and doesn't drill into a health problem. The safety rule (§6.7) doesn't depend on the interview.
   - The agent never asks a question whose answer is close to certain, such as whether you'd see a doctor for warning signs.
   - Questions use plain words. Goals ask "What do you want to change?", "Target" and "By when", never "metric" or "measure".
+  - Goals are captured trackable (FR-GOAL-03): the Goals & phases interview ends with a list of measured and habit goals the user has agreed, not only words.
 - **FR-INT-04** (Must) These controls are always available: **Skip**, **Not relevant**, **That's enough** (ends the current item), **Pause** (resume later) and **Back** (revise the previous answer). Skip is the most prominent of them, and an optional question says it's optional.
 - **FR-INT-05** (Must) Live coverage. Each checklist item shows as covered, partial, skipped or not relevant. Each section has a coverage meter, and the profile shows overall coverage.
   - The figure counts core items only: useful items are optional and don't count toward it.
   - A core item that doesn't apply (no events coming up, so nothing to treat) counts as not relevant rather than missing, so 100% is reachable.
 - **FR-INT-06** (Must) Finishing a section saves it straight away, with no review step: the drafted body, in the user's words, becomes a new version and the section becomes active. The version before it stays in the history, so the user can review, edit or restore it later (FR-CTX-04).
   - The done screen says what's covered. If the agent stopped with core items still open, it lists them and offers to keep going.
-  - Proposed derived targets follow, for the user to confirm (FR-CTX-06).
+  - Proposed derived targets follow, for the user to confirm (FR-CTX-06). Goals already confirmed on the interview's goal card (FR-GOAL-03) aren't proposed again.
 - **FR-INT-07** (Must) Upload.
   - The user uploads a document (PDF, DOCX, Markdown or plain text) or pastes text.
   - Claude maps the content to section types and checklist items and shows the proposed sections.
@@ -520,10 +523,10 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 
 ### 4.9 Coaching outputs
 
-- **FR-COACH-01** (Must) Daily briefing. It's generated on the first open of the day, and on demand. Its content, structure and tone come from the Reports and Coach persona context. New users get a default template to edit. Briefings and reviews can embed live app charts, such as the body and energy chart (FR-TRD-05).
+- **FR-COACH-01** (Must) Daily briefing. It's generated on the first open of the day, and on demand. It opens with the goals that need attention today, a sentence each (FR-GOAL-09). Its content, structure and tone come from the Reports and Coach persona context. New users get a default template to edit. Briefings and reviews can embed live app charts, such as the body and energy chart (FR-TRD-05).
 - **FR-COACH-02** (Must) Post-log feedback: a short reaction after each log. Its length and tone come from context, and it can be turned off.
 - **FR-COACH-03** (Must) A session review after each gym session.
-- **FR-COACH-04** (Must) A weekly review. It always includes the body and energy chart (FR-TRD-05), with commentary on waist and weight against the smoothed deficit and Estimated BMR. The day the week starts is a setting.
+- **FR-COACH-04** (Must) A weekly review. It reports goal by goal first (FR-GOAL-09), then always includes the body and energy chart (FR-TRD-05), with commentary on waist and weight against the smoothed deficit and Estimated BMR. The day the week starts is a setting.
 - **FR-COACH-05** (Must) Ask anything. Questions are answered from the user's own data and context.
 - **FR-COACH-06** (Must) Every number in coaching output comes from an engine tool call. Outputs carry references to the stats used, which you can tap in the UI.
 - **FR-COACH-07** (Must) Time awareness. The coach knows the current local time and what's still likely to come today, such as dinner, as described in context.
@@ -542,6 +545,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-TRD-01** (Must) Today shows:
   - energy in, active burn, Estimated BMR and balance
   - the calories left in the day's budget and the target deficit, with how the day is going (FR-TRD-07)
+  - your goals first, one row each in your order, with how each is going (FR-GOAL-05)
   - macros against derived targets
   - a timeline of entries
   - the next session
@@ -811,6 +815,61 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
 
 ---
 
+### 4.18 Goals
+
+Goals make the app personal: what Today shows, what Trends leads with and what the coach reports on all follow the goals each person sets (D30). Every goal is trackable, so the app can always say how it's going.
+
+- **FR-GOAL-01** (Must) Two kinds of goal. Both are confirmed derived targets (FR-CTX-06), so each has a source section (D9).
+  - **Measured:** something the app already measures (a stats metric, §5.5), a direction (at least, at most, about, between), a number and unit, and a period: each day, each week, by a date, or ongoing. For example "protein at least 200 g a day", "weight down to 95 kg by 1 June", "4 training sessions a week", "resting heart rate under 60".
+  - **Habit:** a yes or no ticked off, daily or on N days a week, such as "stretch every day" or "no phone in bed 5 nights a week". Its figure is the count of ticked days.
+- **FR-GOAL-02** (Must) A goal also holds:
+  - a **starting point**: the goal's figure on the day it's confirmed, read from the data, or the first reading after it when there's none yet
+  - an optional **why it matters**, in the user's words
+  - a **priority order**, set by the user
+  - **show on Today**, on by default
+  - a **state**: proposed, active, paused, reached or retired. Every change is a version (FR-CTX-04), and past periods are judged against the version in force then.
+  - At most `goals.maxActive` (8) goals are active at once. Others wait as proposed, ready to swap in.
+- **FR-GOAL-03** (Must) Capturing goals in the interview (§4.3).
+  1. The coach asks what you want to change, in your words, one goal at a time, until you say that's all.
+  2. For each, it works out the measured version, or a habit when nothing the app collects can measure it, and asks only what's missing: the target, the period or "By when", and optionally why it matters.
+  3. A vague goal ("get fitter") gets 2 or 3 concrete options to choose from, plus "Make it a habit" and "Keep it as a note, don't track it". The coach never invents a number the user didn't choose.
+  4. A goal that needs data the app doesn't collect (water, say) is offered as a habit or a note, with the reason.
+  5. Before the section finishes, all goals show on one card to edit, reorder, drop or add to. Confirming saves them as active goals straight away, in that order, with no second review (FR-INT-06); they can be undone from the history.
+  6. Another section's interview that hears a goal ("under 10 drinks a week", "sleep 7 hours") asks whether to track it, and on yes adds it the same way.
+  7. **New goal**, from Today or Your coach, runs steps 2 to 5 for one goal (FR-CTX-10 quick add).
+- **FR-GOAL-04** (Must) How a goal is judged. Each goal has a figure for its current period, how far along it is, and a status. The goal progress service in the backend works it out once for Today, Trends and the coach.
+
+  | Period | Figure | On track when | Off track |
+  |---|---|---|---|
+  | Each day, at least | the day's total | reached, or the day is still open | a closed day short of the target |
+  | Each day, at most | the day's total | at or under | over |
+  | Each week | the week's total, from the week start day | on pace: the share of the week gone, at least (or within, for at most) | behind or over pace |
+  | By a date | the latest trend value | at or past a straight line from the starting point to the target on the due date | behind the line |
+  | Ongoing | the last 7 days' mean | inside the target | outside it |
+  | Habit, daily | ticked that day | ticked, or the day is still open | a closed day not ticked |
+  | Habit, N days a week | ticked days this week | on pace for N | behind pace |
+
+  - The statuses are **Done** (reached for the period), **On track**, **Behind**, **Off track**, **Too early** (not enough data or time to judge) and **No data** (with what's missing, such as "no weigh-in this week"). No data is never shown as zero (§5.5).
+  - Colour follows the calories-left card (FR-TRD-07): `status.good` for Done and On track; off track runs from `status.behind` to `status.error` as the gap grows against the target (for a by-date goal, against the whole change); Too early and No data are muted. Each status has an icon and words.
+  - Every figure opens Show the working (FR-TRD-06).
+  - Days covered by an Events entry such as illness or travel are marked, and by default don't count as missed. A paused goal isn't judged.
+- **FR-GOAL-05** (Must) Today opens on **Your goals**, above the energy ring: one row per active goal shown on Today, in priority order.
+  - A row has the name, the figure against the target ("142 / 200 g", "3 of 4 sessions", "98.4 → 95 kg"), a bar, and the status.
+  - Tapping a row opens it in place: the period and its dates, the pace needed ("0.4 kg a week to make 1 June"), the starting point, the last 7 periods as dots, Show the working, and a link to its chart in Trends.
+  - A habit row has a tick button for the shown day. Tapping again unticks. The opened row ticks an earlier day this week.
+  - A goal a standard card already shows (a calorie deficit or limit in Calories left, a macro in Macros) shows there with its status, not again as a row. Hiding that card moves the goal into Your goals.
+  - On a past day, each goal shows as it stood that day.
+  - With no goals, the card offers to set them with the coach.
+- **FR-GOAL-06** (Must) Edit Today. Your goals and the standard cards (energy ring, calories left, macros, watch metrics, next session, coach, timeline) are listed with switches and drag handles. Standard cards are on by default; hiding one is undone in the same list. The layout is saved to the account, so it follows the user to a new phone.
+- **FR-GOAL-07** (Must) Logging habits. "Did my stretching" in Log ticks the matching habit for the right day, shown as a processed message with Undo (§7.4). If it could be two habits, the coach asks which. A tick is an entry like any other: it can be back-dated (FR-BACK-01), and it's in the day's history with undo (D15). Measured goals need nothing new: every log already feeds them.
+- **FR-GOAL-08** (Must) Trends opens with a **Goals** section, in priority order, above the body and energy chart. Each goal is a small chart of its figure per period with its target line (and, for a by-date goal, the line from the starting point), coloured by status, and its hit rate and current streak over the range ("22 of 30 days"). A habit is a strip of ticked and missed days. Tapping opens the full chart (FR-TRD-02).
+- **FR-GOAL-09** (Must) Coaching leads with goals.
+  - The daily briefing opens with the goals that need attention today: behind, or one push from done.
+  - The weekly review reports each goal: last week's figure, hit rate, trend and one suggestion.
+  - Post-log feedback can say what a log did for a goal ("that's protein done for today"), within the tone and length set in context (FR-COACH-02).
+  - Every figure comes from `get_goal_progress` (§6.4, FR-COACH-06).
+- **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept.
+
 ## 5. Calculation engine
 
 All engine code is deterministic Java with unit tests. Parameters come from settings (Appendix B). Every result also reports:
@@ -1061,6 +1120,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `search_food_library(query)`
 - `get_context_section(type)`
 - `get_coverage(sectionType)`
+- `get_goal_progress(date | window)`: each goal's figure, target, status, pace and hit rate, as Today and Trends show them (§4.18)
 - `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
 - `get_body_photos(window)`: body photos' dates, poses, figures with ±, changes and circumference estimates (FR-PHOTO-08)
 - `view_body_photos(ids)`: at most two processed body photos of the same pose, as images (FR-PHOTO-08)
@@ -1074,6 +1134,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `save_food_to_library(item)`
 - `propose_context_edit(section, newBody, reason)`
 - `propose_targets(targets[])`
+- `tick_habit(goal, date, done)`: ticks or unticks a habit goal for a day (FR-GOAL-07)
 - `update_coverage(items[])`
 - `undo(changesetId | "last")`, and `revert(scope, at)`, which shows a preview to confirm
 - `set_override(metric, date, mode, value, reason)`
@@ -1168,6 +1229,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
 
 - **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
 - **Today:**
+  - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06)
   - energy-balance ring
   - calories left in the day's budget, against the target deficit (FR-TRD-07)
   - macro bars against targets
@@ -1200,7 +1262,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - the exercise library: add, edit, merge, archive, with muscles and equipment
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
 - **Trends:**
-  - the body and energy chart first (FR-TRD-05), with Show the working on every figure
+  - your goals first (FR-GOAL-08), then the body and energy chart (FR-TRD-05), with Show the working on every figure
   - metric and range pickers
   - charts shaded for missing data, with reconstructed days marked
   - target lines
@@ -1338,7 +1400,9 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `context_section_version` | section_id, version, body_md, changed_by (user / coach-approved), changed_at |
 | `coverage_template` | id, owner (system / user), section_type, items (jsonb) |
 | `coverage_state` | section_id, item_key, status, note |
-| `derived_target` | id, user_id, source_section_id, name, metric, comparator, value, unit, valid_from, valid_to, status |
+| `derived_target` | id, user_id, source_section_id, name, kind (measured / habit), metric, comparator, value, unit, cadence, valid_from, valid_to, start_value, start_on, why, priority, show_on_today, status (proposed / confirmed / paused / reached / rejected / retired) |
+| `habit_tick` | id, user_id, target_id, occurred_on, changeset_id, deleted_at |
+| `today_layout` | user_id, cards (ordered list of card keys and whether each shows) |
 | `day` | user_id, date, status (open or closed; unlogged and reconstructed are derived, ADR 0001), closed_at |
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
 | `food_item` | id, user_id, name, aliases[], basis (per 100 g / piece / serving), kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, use_count, last_used_at |
@@ -1708,6 +1772,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D27 | Barcode scanning (later) uses a free open product service, and the scan is combined with your own description of what you had | A barcode names the product, not the amount. Your call, 30 November 2026 |
 | D28 | Body progress photos are the one exception to D25. With their own consent, the original is processed on our server in memory and discarded; only a processed image (body only, no head or background, greyscale, fine detail softened, normalised to a standard frame) and its figures are stored, encrypted. The coach treats them as the reality check against logs, scale and tape (§4.17) | Photos show what the body is actually doing. Processing on the server keeps the phone simple; storing only the processed image keeps what's held to what the goals need. Your call, 30 November 2026 |
 | D29 | Body photo figures are relative first (fractions of your height in the same photo, compared photo to photo with ±), and tape measurements taken near a photo calibrate them into centimetres | Comparing like with like is where photos are accurate; tape gives the centimetres meaning. Your call, 30 November 2026 |
+| D30 | Goals drive Today, Trends and the coach's reports. Every goal is measured or a habit, and the coach turns vague goals into one of the two, with the user's agreement (§4.18) | A goal the app can't measure can't be shown or coached against; goals the user sets make the app personal. Your call, 30 November 2026 |
 
 ---
 
@@ -1733,8 +1798,7 @@ These are starter templates and are editable configuration. ● marks core items
 
 **Goals & phases**
 - ● Primary goal, and why it matters
-- ● Targets to aim for (body and performance)
-- ● By when
+- ● Goals you'll track: each with what you want to change, the target, and by when or how often (FR-GOAL-03)
 - ● What success looks like
 - ○ Phases, and what each prioritises
 - ○ Secondary goals
@@ -1855,6 +1919,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |
 | `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |
 | `bodyPhotos.timerSeconds` | 10 | The body photo camera's self-timer; 0 is off |
+| `goals.maxActive` | 8 | Most goals active at once (FR-GOAL-02) |
 | `bodyPhotos.purgeAfterDays` | 30 | Days after deletion before a body photo's image is erased for good |
 | `bodyPhotos.calibrationDays` | 3 | How close in date a tape measurement must be to a photo pair to calibrate it |
 | `nutrition.gramsAlcoholPerStandardDrink` | 10 | Grams of alcohol in a standard drink, for the calories from alcohol (FR-FOOD-01) |
