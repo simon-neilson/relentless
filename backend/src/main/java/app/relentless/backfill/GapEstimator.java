@@ -270,7 +270,7 @@ public final class GapEstimator {
         double trust = Math.min(1.0, n / (double) Math.max(1, p.fullTrustDays()));
         double blended = trust * weightBalance + (1 - trust) * (recent == null ? 0 : recent);
         double balance = Math.max(-p.maxDailyBalance(), Math.min(p.maxDailyBalance(), blended));
-        boolean capped = balance != blended;
+        boolean capped = Math.abs(blended) > p.maxDailyBalance();
 
         LocalDate typicalFrom = from.minusDays(p.typicalDays());
         Double typicalActive = mean(in, typicalFrom, before, DayFacts::activeKcal);
