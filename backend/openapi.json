@@ -3997,6 +3997,9 @@
           },
           "weightStep": {
             "type": "number"
+          },
+          "weightStepLearned": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -8167,6 +8170,10 @@
               "null"
             ]
           },
+          "restSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
           "rpe": {
             "type": [
               "number",
@@ -9925,6 +9932,12 @@
           "reps": {
             "format": "int32",
             "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "restSecondsActual": {
+            "format": "int32",
+            "maximum": 3600,
             "minimum": 0,
             "type": "integer"
           },

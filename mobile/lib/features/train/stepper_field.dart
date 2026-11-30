@@ -116,7 +116,7 @@ class StepperField extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             height: 1.1,
                             color: suggested
-                                ? TokenColors.textMuted
+                                ? TokenColors.textTarget
                                 : TokenColors.textPrimary,
                           ),
                         ),
