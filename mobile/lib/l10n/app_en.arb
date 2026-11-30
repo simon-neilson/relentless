@@ -4512,7 +4512,7 @@
   "trainAddToSession": "Add an exercise",
   "trainAddToSessionShort": "Exercise",
   "trainFirstExerciseTitle": "What are you doing first?",
-  "trainFirstExerciseBody": "Pick an exercise from your library. Add more as you go. Each one only goes in this workout."
+  "trainFirstExerciseBody": "Pick an exercise from your library. Add more as you go. Each one only goes in this workout.",
   "close": "Close",
   "termHelpLabel": "{term}. Tap to see what it means",
   "@termHelpLabel": {

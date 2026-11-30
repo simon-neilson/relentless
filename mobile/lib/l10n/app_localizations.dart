@@ -4724,7 +4724,7 @@ abstract class AppLocalizations {
   /// No description provided for @logComposerHint.
   ///
   /// In en, this message translates to:
-  /// **'Say what you had or did'**
+  /// **'Tell me what you ate, drank or did'**
   String get logComposerHint;
 
   /// No description provided for @logSend.
@@ -9255,13 +9255,13 @@ abstract class AppLocalizations {
   /// No description provided for @coachAskTitle.
   ///
   /// In en, this message translates to:
-  /// **'Ask anything'**
+  /// **'Ask your coach'**
   String get coachAskTitle;
 
   /// No description provided for @coachAskHint.
   ///
   /// In en, this message translates to:
-  /// **'Ask your coach about your data, training or food'**
+  /// **'Ask about your progress, food or training'**
   String get coachAskHint;
 
   /// No description provided for @coachFollowUpHint.
@@ -11860,6 +11860,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit your goals'**
   String get goalsEdit;
+
+  /// No description provided for @logAskCoachNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'That sounds like a question for your coach. Log records what you eat, drink and do, and your coach answers questions.'**
+  String get logAskCoachNotice;
+
+  /// No description provided for @logAskCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your coach'**
+  String get logAskCoach;
+
+  /// No description provided for @askOrLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log this?'**
+  String get askOrLogTitle;
+
+  /// No description provided for @askOrLogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This reads like something to record. Log records what you eat, drink and do, and your coach answers questions.'**
+  String get askOrLogBody;
+
+  /// No description provided for @askOrLogLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log it'**
+  String get askOrLogLog;
+
+  /// No description provided for @askOrLogAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your coach about it'**
+  String get askOrLogAsk;
 
   /// No description provided for @trainQuickWorkout.
   ///
