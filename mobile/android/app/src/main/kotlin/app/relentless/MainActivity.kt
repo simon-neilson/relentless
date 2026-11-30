@@ -9,6 +9,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -36,6 +37,23 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(true)
                 } catch (e: ActivityNotFoundException) {
                     result.success(false)
+                }
+            }
+
+        // Body photos (secure_window.dart): while one is on screen, screenshots and the
+        // recent-apps preview show nothing (FR-PHOTO-09).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.relentless/secure_window")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "secure" -> {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(true)
+                    }
+                    "plain" -> {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
                 }
             }
 

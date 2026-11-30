@@ -237,11 +237,27 @@ public class CoachAgent {
                                         notes),
                                 refs);
             }
-            results.add(BetaContentBlockParam.ofToolResult(BetaToolResultBlockParam.builder()
-                    .toolUseId(call.id())
-                    .content(json.writeValueAsString(result.content()))
-                    .isError(result.error())
-                    .build()));
+            BetaToolResultBlockParam.Builder answer =
+                    BetaToolResultBlockParam.builder().toolUseId(call.id()).isError(result.error());
+            if (result.images().isEmpty()) {
+                answer.content(json.writeValueAsString(result.content()));
+            } else {
+                // Pictures go with the result, each after its caption; nothing of them is stored.
+                List<BetaToolResultBlockParam.Content.Block> blocks = new ArrayList<>();
+                blocks.add(BetaToolResultBlockParam.Content.Block.ofText(json.writeValueAsString(result.content())));
+                for (ToolResult.Image image : result.images()) {
+                    blocks.add(BetaToolResultBlockParam.Content.Block.ofText(image.caption()));
+                    blocks.add(BetaToolResultBlockParam.Content.Block.ofImage(
+                            com.anthropic.models.beta.messages.BetaBase64ImageSource.builder()
+                                    .data(image.base64Png())
+                                    .mediaType(
+                                            com.anthropic.models.beta.messages.BetaBase64ImageSource.MediaType
+                                                    .IMAGE_PNG)
+                                    .build()));
+                }
+                answer.contentOfBlocks(blocks);
+            }
+            results.add(BetaContentBlockParam.ofToolResult(answer.build()));
         }
         return results;
     }

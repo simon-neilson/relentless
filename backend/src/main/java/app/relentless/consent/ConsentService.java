@@ -54,6 +54,13 @@ public class ConsentService {
         rowLevelSecurity.bindUser(userId);
         Instant now = clock.instant();
         for (ConsentApi.ConsentDecision decision : decisions) {
+            if (!decision.kind().isOnboarding()) {
+                throw new ErrorResponseException(
+                        HttpStatus.BAD_REQUEST,
+                        ProblemDetail.forStatusAndDetail(
+                                HttpStatus.BAD_REQUEST, decision.kind() + " is given or withdrawn where it's used."),
+                        null);
+            }
             switch (decision.action()) {
                 case GRANT -> grant(userId, decision, now);
                 case WITHDRAW -> withdraw(userId, decision.kind(), now);
@@ -70,6 +77,26 @@ public class ConsentService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public boolean isCurrent(UUID userId, ConsentKind kind) {
         return status(userId, kind).current();
+    }
+
+    /** The status of one consent, for a feature that asks for its own; bound to the user already. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public ConsentApi.ConsentStatus statusBound(UUID userId, ConsentKind kind) {
+        return status(userId, kind);
+    }
+
+    /** Grants a feature consent (such as {@link ConsentKind#BODY_PHOTOS}); bound to the user already. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void grantBound(UUID userId, ConsentKind kind, int version) {
+        grant(userId, new ConsentApi.ConsentDecision(kind, ConsentApi.ConsentAction.GRANT, version), clock.instant());
+        consents.flush();
+    }
+
+    /** Withdraws a feature consent; the feature erases what it held. Bound to the user already. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void withdrawBound(UUID userId, ConsentKind kind) {
+        withdraw(userId, kind, clock.instant());
+        consents.flush();
     }
 
     private void grant(UUID userId, ConsentApi.ConsentDecision decision, Instant now) {
@@ -106,6 +133,7 @@ public class ConsentService {
 
     private ConsentApi.ConsentsResponse response(UUID userId) {
         List<ConsentApi.ConsentStatus> statuses = Arrays.stream(ConsentKind.values())
+                .filter(ConsentKind::isOnboarding)
                 .map(kind -> status(userId, kind))
                 .toList();
         return new ConsentApi.ConsentsResponse(statuses.stream().allMatch(ConsentApi.ConsentStatus::current), statuses);

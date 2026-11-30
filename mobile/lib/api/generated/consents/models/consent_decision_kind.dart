@@ -4,7 +4,8 @@ enum ConsentDecisionKind {
   terms("TERMS"),
   privacy("PRIVACY"),
   healthData("HEALTH_DATA"),
-  aiProcessing("AI_PROCESSING");
+  aiProcessing("AI_PROCESSING"),
+  bodyPhotos("BODY_PHOTOS");
 
   const ConsentDecisionKind(this.value);
 

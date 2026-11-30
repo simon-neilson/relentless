@@ -1,6 +1,9 @@
 package app.relentless.consent;
 
-/** The four first-run consents (FR-ACC-03, SPEC §9.4). */
+/**
+ * The consents (SPEC §9.4): the four asked for on first run (FR-ACC-03), and feature consents asked
+ * for when a feature is first used.
+ */
 public enum ConsentKind {
     /** Acceptance of the terms. */
     TERMS(false),
@@ -9,12 +12,29 @@ public enum ConsentKind {
     /** Explicit consent to store health information. */
     HEALTH_DATA(true),
     /** Explicit consent to send it to Anthropic for AI processing, outside Australia. */
-    AI_PROCESSING(true);
+    AI_PROCESSING(true),
+    /**
+     * Explicit consent to body progress photos (FR-PHOTO-01): the original processed in memory on the
+     * server and discarded, the processed image kept. Asked before the first one, not at onboarding,
+     * and handled by the body photos API, because withdrawing it erases them.
+     */
+    BODY_PHOTOS(true, false);
 
     private final boolean withdrawable;
+    private final boolean onboarding;
 
     ConsentKind(boolean withdrawable) {
+        this(withdrawable, true);
+    }
+
+    ConsentKind(boolean withdrawable, boolean onboarding) {
         this.withdrawable = withdrawable;
+        this.onboarding = onboarding;
+    }
+
+    /** Asked for on first run, and needed for the app to go on (FR-ACC-03). */
+    public boolean isOnboarding() {
+        return onboarding;
     }
 
     /** Terms and privacy can't be withdrawn on their own; deleting the account ends them. */

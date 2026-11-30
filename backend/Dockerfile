@@ -31,11 +31,14 @@ WORKDIR /app
 COPY --from=build /workspace/extracted/dependencies/ ./
 COPY --from=build /workspace/extracted/spring-boot-loader/ ./
 COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
+# The body photo pose model (SPEC §4.17, models/NOTICE), read from models/ under /app.
+COPY models/ models/
 COPY --from=build /workspace/extracted/application/ ./
 
 # The same JVM flags at training and at run time, so the cache is accepted. SerialGC suits
 # Cloud Run's single vCPU, and makes the choice of collector independent of the build machine.
-ENV JAVA_OPTS="-XX:+UseSerialGC -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+# ONNX Runtime (body photos) loads a native library, so JNI is enabled for it explicitly.
+ENV JAVA_OPTS="-XX:+UseSerialGC -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError --enable-native-access=ALL-UNNAMED"
 
 # Training run: start the app without a database (aot-training profile), stop as soon as the
 # context is ready, and write the AOT cache.

@@ -248,6 +248,23 @@ After M1, these screens were built in this style alongside their milestones (M3 
   - **Checking**: a 14 px spinner in `text.muted`.
 - Offline, the hero says "You're offline", the server-side rows show **Offline** with "Checked when you're back online", and Saved on phone still shows its count, worded as the `SyncPill` does ("3 on phone · sends when you're online").
 
+### Log → Body photos (FR-PHOTO-01 to FR-PHOTO-09)
+
+- **Entry points.** The Log composer's camera menu (a bottom sheet) gains a third row under Take photo and Choose photos: "Body photo", with a person icon and the muted line "Progress photo for the coach". The Log's ⋮ menu and the Trends screen's links gain "Body photos".
+- **Consent sheet**, once, before anything else. A `GlassCard` sheet titled "Body photos" with four short points, each beside an outline icon: what's sent and where (cloud), what's kept (person), who sees it (lock), how to erase (trash). Then "Heavily inked tattoos may still show faintly." muted, and two buttons: `GradientButton` "Agree and continue" and a text button "Not now".
+- **Pose chooser.** A `Segmented` control: Front, Side, Back. A session opens on Front, and after a front is saved the camera moves straight on to Side with a "Now the side" chip, so the pair is taken together. Back is there for those who want it, never prompted.
+- **Camera.** Full-screen preview, dark scrim at the edges.
+  - The pose outline: a 2 px `accent.light` stroke at 70% opacity, dashed, drawn from the pose's template (head circle, shoulders, arms a little away from the body, legs hip-width), sized to fill 80% of the preview's height.
+  - The ghost: your last processed photo of this pose, drawn at 28% opacity where the body was in that frame, so lining up with it gives the same distance and framing. A small pill toggles it ("Ghost on").
+  - Top: close, the pose `Segmented`, camera switch. Bottom: the timer chip ("10 s", tap to cycle 0 / 3 / 10), and a 72 px shutter ring with the brand gradient. A "How to" text button opens the guide sheet (distance, height, light, clothing, breath).
+  - During the countdown, the remaining seconds sit centred in Display XL gradient text, with a beep each second and a double beep at the shot.
+- **Processing.** The captured frame shows blurred behind a glass card: a spinner and "Processing on our server. The original isn't kept." When done, the processed image replaces it with a 300 ms crossfade.
+- **Result.** The processed image on `surface.base`, then the date chip (as in the Log), a note field, and the headline figures as `StatLine`s (waist, hips, chest) with the change since your last photo of this pose and its ±. A level left out shows "Arms touching: not measured" muted. Buttons: `GradientButton` "Save", text button "Retake". A failed processing shows the reason in `status.warning` with Retake.
+- **Body photo card** in the Log and the day view: a `radius.tile` glass tile with a 56 × 92 thumbnail, the pose and time in 600 weight, and the two biggest changes in Caption ("Waist −1.8% ± 0.6"). Tapping it opens the photo.
+- **Photo view.** The image large, with its date and pose, the figures with ± and centimetre estimates when there are any, and Edit (date, time, pose, note), Delete (with Undo on the toast) and, in the ⋮ menu, "Delete for good" (a confirm dialog in `status.error`).
+- **Body photos screen.** A `Segmented` pose filter, then a grid of thumbnails, newest first, with the date under each. "Compare" selects two: they open side by side, with an Overlay toggle that stacks them with a slider (the earlier in `accent.light` tint, the later in white). Under them, each figure's change with ±, a "real change" tick when it's bigger than the uncertainty.
+- Every body photo screen sets the window as secure: no screenshots, and a blank preview in the app switcher.
+
 ---
 
 ## 9. App icon

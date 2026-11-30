@@ -27,6 +27,14 @@ public enum AuditAction {
     SENSITIVE_CONTEXT_READ,
     /** Measurements of a sensitive type, such as blood pressure, were decrypted and returned (SPEC §9.2). */
     SENSITIVE_MEASUREMENT_READ,
+    /** Body photos' figures were decrypted and listed (SPEC §4.17, FR-PHOTO-09). */
+    BODY_PHOTOS_READ,
+    /** A processed body photo was decrypted and returned, to the user or the coach (FR-PHOTO-09). */
+    BODY_PHOTO_VIEWED,
+    /** A body photo's image was erased for good (FR-PHOTO-07). */
+    BODY_PHOTO_ERASED,
+    /** Every body photo was erased, when their consent was withdrawn (FR-PHOTO-01). */
+    BODY_PHOTOS_ERASED,
     /** Health Connect was disconnected, keeping the data it brought in (FR-DEV-08). */
     HEALTH_CONNECT_DISCONNECTED,
     /** Health Connect was disconnected and the data it brought in deleted (FR-DEV-08). */
