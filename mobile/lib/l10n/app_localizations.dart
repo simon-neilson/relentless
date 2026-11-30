@@ -10637,6 +10637,84 @@ abstract class AppLocalizations {
   /// **'Relax and take the photo after a normal breath out. Don\'t hold your stomach in.'**
   String get bodyPhotoGuideBreath;
 
+  /// No description provided for @bodyPhotoBatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding photos'**
+  String get bodyPhotoBatchTitle;
+
+  /// No description provided for @bodyPhotoBatchIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Each photo is processed on our server, its pose found, then saved. Originals aren\'t kept.'**
+  String get bodyPhotoBatchIntro;
+
+  /// No description provided for @bodyPhotoBatchProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String bodyPhotoBatchProgress(int current, int total);
+
+  /// No description provided for @bodyPhotoBatchSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{added, plural, =1{1 added} other{{added} added}}, {notAdded} not added.'**
+  String bodyPhotoBatchSummary(int added, int notAdded);
+
+  /// No description provided for @bodyPhotoBatchWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get bodyPhotoBatchWaiting;
+
+  /// No description provided for @bodyPhotoBatchFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your pose…'**
+  String get bodyPhotoBatchFinding;
+
+  /// No description provided for @bodyPhotoBatchAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get bodyPhotoBatchAdded;
+
+  /// No description provided for @bodyPhotoBatchAddedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'{pose} · {day}'**
+  String bodyPhotoBatchAddedAs(String pose, String day);
+
+  /// No description provided for @bodyPhotoBatchRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get bodyPhotoBatchRemoved;
+
+  /// No description provided for @bodyPhotoBatchRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get bodyPhotoBatchRemove;
+
+  /// No description provided for @bodyPhotoBatchNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added'**
+  String get bodyPhotoBatchNotAdded;
+
+  /// No description provided for @bodyPhotoBatchChoosePose.
+  ///
+  /// In en, this message translates to:
+  /// **'Add with a pose'**
+  String get bodyPhotoBatchChoosePose;
+
+  /// No description provided for @bodyPhotoBatchDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get bodyPhotoBatchDone;
+
   /// No description provided for @bodyPhotoSaved.
   ///
   /// In en, this message translates to:

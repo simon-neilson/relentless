@@ -18,6 +18,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import 'body_camera_screen.dart';
+import 'body_photo_batch_screen.dart';
 import 'body_photo_result_screen.dart';
 import 'body_photo_widgets.dart';
 import 'body_photos_data.dart';
@@ -154,7 +155,7 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
               ),
               const SizedBox(height: TokenSpace.s8),
               OutlinedButton.icon(
-                onPressed: () => importBodyPhoto(context, ref),
+                onPressed: () => addBodyPhotosFromGallery(context, ref),
                 icon: const Icon(LucideIcons.image),
                 label: Text(l10n.bodyPhotoFromGallery),
               ),
@@ -390,26 +391,39 @@ class _ConsentViewState extends ConsumerState<_ConsentView> {
   }
 }
 
-/// A photo taken earlier, from the gallery (FR-PHOTO-02): its pose, then
-/// processing, then the result with the date it was taken.
-Future<void> importBodyPhoto(BuildContext context, WidgetRef ref) async {
+/// Photos taken earlier, from the gallery, several at once (FR-PHOTO-11):
+/// each one's pose is found and it's saved, on the Adding photos screen.
+Future<void> addBodyPhotosFromGallery(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final List<GalleryPick> picks;
+  picks = await ref
+      .read(bodyPhotoGalleryProvider)
+      .pickMany(limit: bodyPhotoBatchLimit);
+  if (picks.isEmpty || !context.mounted) return;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => BodyPhotoBatchScreen(picks: picks)),
+  );
+  ref.invalidate(bodyPhotosProvider);
+}
+
+/// One gallery photo whose pose couldn't be found (FR-PHOTO-11): its pose
+/// is chosen, then it's processed and shown on the result screen to save.
+/// True when it was saved.
+Future<bool> addBodyPhotoWithPose(
+  BuildContext context,
+  WidgetRef ref,
+  GalleryPhoto photo,
+) async {
   final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
-  final GalleryPhoto? photo;
-  try {
-    photo = await ref.read(bodyPhotoGalleryProvider).pick();
-  } on FormatException {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.bodyPhotoNotAnImage)));
-    return;
-  }
-  if (photo == null || !context.mounted) return;
   final pose = await showModalBottomSheet<BodyPose>(
     context: context,
     useSafeArea: true,
     builder: (_) => const _PoseSheet(),
   );
-  if (pose == null || !context.mounted) return;
+  if (pose == null || !context.mounted) return false;
   unawaited(
     showDialog<void>(
       context: context,
@@ -433,7 +447,7 @@ Future<void> importBodyPhoto(BuildContext context, WidgetRef ref) async {
     preview = await processBodyPhoto(ref.read(apiProvider), photo.jpeg, pose);
   } on Object catch (error) {
     navigator.pop();
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -447,7 +461,7 @@ Future<void> importBodyPhoto(BuildContext context, WidgetRef ref) async {
         ],
       ),
     );
-    return;
+    return false;
   }
   navigator.pop();
   final saved = await navigator.push<bool>(
@@ -455,15 +469,11 @@ Future<void> importBodyPhoto(BuildContext context, WidgetRef ref) async {
       builder: (_) => BodyPhotoResultScreen(
         preview: preview,
         pose: pose,
-        takenOn: photo!.takenOn,
+        takenOn: photo.takenOn,
       ),
     ),
   );
-  if (saved == true) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.bodyPhotoSaved(poseLabel(l10n, pose)))),
-    );
-  }
+  return saved ?? false;
 }
 
 /// Which pose a gallery photo is.

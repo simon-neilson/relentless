@@ -127,10 +127,11 @@ final class BodyPhotoProcessor {
     /**
      * @param argb the photo's pixels, in rows; cleared before this returns, so no copy of the original
      *     outlives the call
+     * @param chosen the pose the person chose, or null to find it from the body (FR-PHOTO-11)
      * @param heightMm the person's height, for the blur's size only; null if unknown
-     * @throws Unusable when there's no whole body to measure
+     * @throws Unusable when there's no whole body to measure, or the pose can't be told
      */
-    Result process(int[] argb, int width, int height, BodyPose pose, Double heightMm) {
+    Result process(int[] argb, int width, int height, BodyPose chosen, Double heightMm) {
         try {
             float[] grey = grey(argb);
             Located body = locate(argb, width, height);
@@ -146,7 +147,13 @@ final class BodyPhotoProcessor {
             Vec knees = mid(p, LEFT_KNEE, RIGHT_KNEE);
             Vec mouth = mid(p, MOUTH_LEFT, MOUTH_RIGHT);
             Vec up = shoulders.minus(ankles).unit();
-            PhotoChecks.checkPose(p, up, pose);
+            BodyPose pose;
+            if (chosen == null) {
+                pose = PhotoChecks.findPose(p, body.detection().visibility(), up);
+            } else {
+                pose = chosen;
+                PhotoChecks.checkPose(p, up, pose);
+            }
             double[] box = model.extent(0.5);
             if (box.length > 0) {
                 PhotoChecks.checkLight(grey, width, height, model, box);

@@ -11,6 +11,7 @@ class ApiProblem implements Exception {
     required this.kind,
     this.status,
     this.detail,
+    this.reason,
     this.fieldErrors = const {},
   });
 
@@ -35,6 +36,7 @@ class ApiProblem implements Exception {
       kind: ApiProblemKind.refused,
       status: response.statusCode,
       detail: body['detail'] as String?,
+      reason: body['reason'] as String?,
       fieldErrors: {
         for (final error in (body['errors'] as List<dynamic>? ?? const []))
           if (error case {
@@ -51,6 +53,10 @@ class ApiProblem implements Exception {
 
   /// The server's explanation, written for people.
   final String? detail;
+
+  /// A code for why it was refused, when the endpoint gives one, such as a
+  /// body photo's UNCLEAR_POSE.
+  final String? reason;
 
   /// Messages for individual request fields, by field name.
   final Map<String, String> fieldErrors;

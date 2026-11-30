@@ -67,6 +67,64 @@ final class PhotoChecks {
         }
     }
 
+    /** Finding the pose (FR-PHOTO-11): side on below this facing ratio, facing the camera above the next. */
+    static final double SIDE_BELOW = 0.2;
+
+    static final double FACING_ABOVE = 0.3;
+
+    /** How sure the model is it sees the face, 0 to 1: below this it's the back of the head. */
+    static final double NO_FACE = 0.2;
+
+    /** A front photo needs at least this much face. */
+    static final double SOME_FACE = 0.5;
+
+    /** A back photo can't show more face than this. */
+    static final double CLEAR_FACE = 0.8;
+
+    /**
+     * Which way the body faces (FR-PHOTO-11), for a photo added without a pose. Side on from how
+     * narrow the shoulders and hips are; front or back from which side of the picture the person's
+     * left shoulder and hip fall on (the right of a front photo, the left of a back one), and whether
+     * the face shows. Refuses a photo that's half turned, or whose signs disagree, rather than guess.
+     *
+     * @param visibility each landmark's visibility, as a logit
+     */
+    static BodyPose findPose(double[][] p, float[] visibility, Vec up) {
+        double facing = facing(p, up);
+        if (facing < SIDE_BELOW) {
+            return BodyPose.SIDE;
+        }
+        if (facing > FACING_ABOVE) {
+            double face = (BodyPhotoProcessor.sigmoid(visibility[BodyPhotoProcessor.NOSE])
+                            + BodyPhotoProcessor.sigmoid(visibility[LEFT_EYE])
+                            + BodyPhotoProcessor.sigmoid(visibility[RIGHT_EYE]))
+                    / 3;
+            if (face < NO_FACE) {
+                return BodyPose.BACK;
+            }
+            Vec across = up.perpendicular();
+            double shoulders = span(p, BodyPhotoProcessor.LEFT_SHOULDER, BodyPhotoProcessor.RIGHT_SHOULDER)
+                    .dot(across);
+            double hips = span(p, BodyPhotoProcessor.LEFT_HIP, BodyPhotoProcessor.RIGHT_HIP)
+                    .dot(across);
+            if (shoulders > 0 && hips > 0 && face >= SOME_FACE) {
+                return BodyPose.FRONT;
+            }
+            if (shoulders < 0 && hips < 0 && face < CLEAR_FACE) {
+                return BodyPose.BACK;
+            }
+        }
+        throw new BodyPhotoProcessor.Unusable(
+                "UNCLEAR_POSE",
+                "We couldn't tell which way you're facing. Add this one on its own and choose the pose,"
+                        + " or use a photo square on to the camera or fully side on.");
+    }
+
+    /** MediaPipe's eye landmarks. */
+    private static final int LEFT_EYE = 2;
+
+    private static final int RIGHT_EYE = 5;
+
     /**
      * The model's outline over the whole photo, split into separate figures by size, largest first,
      * in the model's mask pixels.

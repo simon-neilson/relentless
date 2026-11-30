@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData;
 
+import 'models/body_photo_added.dart' as models show BodyPhotoAdded;
 import 'models/body_photo_change_result.dart'
     as models
     show BodyPhotoChangeResult;
@@ -110,6 +111,53 @@ class BodyPhotosClient {
       cancelToken: cancelToken,
     );
     return models.BodyPhotoChangeResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Add a photo from the gallery: find its pose, process it and save it (FR-PHOTO-11)
+  ///
+  /// A JPEG or PNG under 10 MB, sent one at a time. The pose is found from the body, and a photo that passes every check is saved with no preview. It's refused with 422 and a `reason` as for processing, or UNCLEAR_POSE when it can't tell which way the body faces. `occurredOn` is the day it was taken, 2026-03-14, or today when left out. Claude's advice comes back as `problems`.
+  Future<models.BodyPhotoAdded> postBodyPhotosAdd({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// A retry with the same key returns the first result
+    String? idempotencyKey,
+    FormData? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (idempotencyKey != null) "Idempotency-Key": idempotencyKey,
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/body-photos/add",
+      options: _options,
+      data: body == null ? null : body,
+      cancelToken: cancelToken,
+    );
+    return models.BodyPhotoAdded.fromJson(
       response.data as Map<String, Object?>,
     );
   }

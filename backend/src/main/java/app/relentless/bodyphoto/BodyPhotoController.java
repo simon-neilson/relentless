@@ -97,6 +97,42 @@ class BodyPhotoController {
         return service.process(user.id(), bytes, chosen);
     }
 
+    @PostMapping(
+            value = "/add",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            operationId = "addBodyPhoto",
+            summary = "Add a photo from the gallery: find its pose, process it and save it (FR-PHOTO-11)",
+            description = "A JPEG or PNG under 10 MB, sent one at a time. The pose is found from the body, and a"
+                    + " photo that passes every check is saved with no preview. It's refused with 422 and a"
+                    + " `reason` as for processing, or UNCLEAR_POSE when it can't tell which way the body faces."
+                    + " `occurredOn` is the day it was taken, 2026-03-14, or today when left out. Claude's advice"
+                    + " comes back as `problems`.")
+    BodyPhotosApi.BodyPhotoAdded add(
+            CurrentUser user,
+            @Parameter(description = "A retry with the same key returns the first result")
+                    @RequestHeader(value = "Idempotency-Key", required = false)
+                    String idempotencyKey,
+            @RequestPart("photo") MultipartFile photo,
+            @RequestPart(value = "occurredOn", required = false) String occurredOn) {
+        LocalDate day;
+        try {
+            day = occurredOn == null || occurredOn.isBlank() ? null : LocalDate.parse(occurredOn.strip());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw Problems.badRequest("The date is a day, like 2026-03-14.");
+        }
+        byte[] bytes;
+        try {
+            bytes = photo.getBytes();
+        } catch (IOException e) {
+            throw Problems.badRequest("The photo couldn't be read.");
+        }
+        return service.add(
+                user.id(), bytes, day, idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "saveBodyPhoto", summary = "Save a processed body photo to the Log")

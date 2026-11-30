@@ -126,6 +126,17 @@ public final class BodyPhotosApi {
             boolean checked,
             List<BodyPhotoProblem> problems) {}
 
+    /**
+     * A photo added from the gallery and saved in one step, its pose found from the body
+     * (FR-PHOTO-11).
+     *
+     * @param checked Claude looked at the processed image; false when the check is off or failed, or
+     *     this is a retry of a photo already added
+     * @param problems advice on what may make it harder to compare; it's saved regardless
+     */
+    public record BodyPhotoAdded(
+            UUID changesetId, BodyPhotoView photo, boolean checked, List<BodyPhotoProblem> problems, int undoSeconds) {}
+
     /** @param occurredOn the day it's for; today when left out */
     public record BodyPhotoSaveRequest(
             @NotNull UUID token,
