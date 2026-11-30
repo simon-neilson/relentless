@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -143,7 +143,12 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     /** Test users are on UTC. */
-    private static String today(TestUser user) {
-        return LocalDate.now(ZoneOffset.UTC).toString();
+    /**
+     * The user's today: the date in Sydney, their zone, with the day starting at midnight rather
+     * than at the 3 AM cutoff, so it's the same whatever hour the tests run.
+     */
+    private String today(TestUser user) {
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("day.cutoffHour", 0));
+        return LocalDate.now(ZoneId.of("Australia/Sydney")).toString();
     }
 }
