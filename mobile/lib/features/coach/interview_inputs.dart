@@ -28,6 +28,10 @@ class AnswerDraft extends ChangeNotifier {
   DateTime? date;
   DateTime? dateTo;
 
+  /// For a list: the words of a "none" answer, such as "None", once the
+  /// person says they have nothing to list. Null while they haven't.
+  String? none;
+
   static final _iso = DateFormat('yyyy-MM-dd');
 
   String get type => question.type ?? 'short_text';
@@ -56,6 +60,13 @@ class AnswerDraft extends ChangeNotifier {
     } else {
       date = value;
     }
+    notifyListeners();
+  }
+
+  /// Says there's nothing to list ([words] is the answer to send), or takes
+  /// that back with null.
+  void setNone(String? words) {
+    none = words;
     notifyListeners();
   }
 
@@ -129,6 +140,7 @@ class AnswerDraft extends ChangeNotifier {
           text: detail,
         );
       case 'list':
+        if (none != null) return AnswerRequest(questionId: id, text: none);
         final rows = _rows;
         if (rows.isEmpty && detail == null) return null;
         return AnswerRequest(
@@ -212,7 +224,22 @@ class QuestionInput extends StatelessWidget {
             const SizedBox(height: TokenSpace.s8),
             _date(context, l10n.interviewTo, end: true),
           ],
-          'list' => [..._rows(l10n)],
+          'list' => [
+            Wrap(
+              children: [
+                FilterChip(
+                  label: Text(l10n.interviewListNone),
+                  selected: draft.none != null,
+                  onSelected: enabled
+                      ? (on) =>
+                            draft.setNone(on ? l10n.interviewListNone : null)
+                      : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: TokenSpace.s12),
+            if (draft.none == null) ..._rows(l10n),
+          ],
           'long_text' => [_text(l10n.interviewYourAnswer, lines: 5)],
           _ => [_text(l10n.interviewYourAnswer)],
         },

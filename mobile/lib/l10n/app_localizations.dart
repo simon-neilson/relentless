@@ -3664,6 +3664,12 @@ abstract class AppLocalizations {
   /// **'Remove'**
   String get interviewRemoveRow;
 
+  /// No description provided for @interviewListNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get interviewListNone;
+
   /// No description provided for @interviewDoneTitle.
   ///
   /// In en, this message translates to:

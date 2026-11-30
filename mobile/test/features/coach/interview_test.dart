@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coach/interview_screen.dart';
 import 'package:relentless/features/coach/upload_files.dart';
 import 'package:relentless/features/coach/upload_screen.dart';
+import 'package:relentless/ui/gradient_button.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -96,6 +97,21 @@ const _sessions = {
   'min': 1,
   'max': 14,
   'fields': <String>[],
+  'followUp': false,
+};
+
+const _supplements = {
+  'id': 'q3',
+  'type': 'list',
+  'prompt': 'Which supplements do you take?',
+  'why': '',
+  'itemKey': 'program_structure',
+  'itemLabel': 'Program structure',
+  'options': <Object?>[],
+  'unit': null,
+  'min': null,
+  'max': null,
+  'fields': ['Name', 'Dose'],
   'followUp': false,
 };
 
@@ -283,6 +299,10 @@ void main() {
         'questionId': 'q1',
       });
       expect(find.text('How many sessions a week?'), findsOneWidget);
+      // A general question can still be not relevant, but has no item to end.
+      expect(find.text('Skip'), findsOneWidget);
+      expect(find.text('Not relevant'), findsOneWidget);
+      expect(find.text("That's enough"), findsNothing);
 
       await tester.tap(find.byTooltip('Pause'));
       await tester.pumpAndSettle();
@@ -292,6 +312,57 @@ void main() {
         'PAUSE',
       );
       expect(find.byType(InterviewScreen), findsNothing);
+    });
+  });
+
+  group('list questions', () {
+    testWidgets('can be answered with none', (tester) async {
+      final backend = FakeBackend();
+      final training = backend.sections[3]['id'];
+      backend.handlers.addAll({
+        'POST /api/v1/context/sections/$training/interview': (_) =>
+            FakeBackend.json(200, interview(backend, question: _supplements)),
+        'POST $_interviews/answer': (_) =>
+            FakeBackend.json(200, interview(backend, question: _sessions)),
+      });
+      await openTraining(tester, backend);
+      await tapVisible(tester, find.text('Interview me'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Name'), findsOneWidget);
+      expect(find.text('Add another'), findsOneWidget);
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
+      await tester.pumpAndSettle();
+      // Nothing to list, so the rows go.
+      expect(find.text('Name'), findsNothing);
+      expect(find.text('Add another'), findsNothing);
+
+      await tapVisible(tester, find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(backend.sentTo('POST $_interviews/answer').single.body, {
+        'questionId': 'q3',
+        'text': 'None',
+      });
+      expect(find.text('How many sessions a week?'), findsOneWidget);
+    });
+
+    testWidgets('taking none back brings the rows back', (tester) async {
+      final backend = FakeBackend();
+      final training = backend.sections[3]['id'];
+      backend.handlers['POST /api/v1/context/sections/$training/interview'] = (
+        _,
+      ) => FakeBackend.json(200, interview(backend, question: _supplements));
+      await openTraining(tester, backend);
+      await tapVisible(tester, find.text('Interview me'));
+      await tester.pumpAndSettle();
+
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
+      await tester.pumpAndSettle();
+      expect(find.text('Name'), findsOneWidget);
+      final next = tester.widget<GradientButton>(find.byType(GradientButton));
+      expect(next.onPressed, isNull);
     });
   });
 

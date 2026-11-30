@@ -1447,6 +1447,7 @@
   "interviewPickDate": "Pick a date",
   "interviewAddRow": "Add another",
   "interviewRemoveRow": "Remove",
+  "interviewListNone": "None",
   "interviewDoneTitle": "That's everything for now",
   "interviewDoneBody": "Your coach has what it needs. Next it drafts the section for you to check.",
   "interviewDraftIt": "Draft my section",
