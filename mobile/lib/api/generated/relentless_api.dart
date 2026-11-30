@@ -9,12 +9,14 @@ import 'exports.dart'
         AuthClient,
         CalculationsClient,
         CoachClient,
+        ConnectionHealthClient,
         ConsentsClient,
         ContextClient,
         ConversationsClient,
         DeviceSyncClient,
         DraftsClient,
         EntriesClient,
+        EstimatesClient,
         HistoryClient,
         ImportsClient,
         InterviewClient,
@@ -54,6 +56,8 @@ final class RelentlessApi {
   late final clients.CalculationsClient calculations =
       clients.CalculationsClient(_client);
   late final clients.CoachClient coach = clients.CoachClient(_client);
+  late final clients.ConnectionHealthClient connectionHealth =
+      clients.ConnectionHealthClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);
   late final clients.ContextClient context = clients.ContextClient(_client);
   late final clients.ConversationsClient conversations =
@@ -63,6 +67,9 @@ final class RelentlessApi {
   );
   late final clients.DraftsClient drafts = clients.DraftsClient(_client);
   late final clients.EntriesClient entries = clients.EntriesClient(_client);
+  late final clients.EstimatesClient estimates = clients.EstimatesClient(
+    _client,
+  );
   late final clients.HistoryClient history = clients.HistoryClient(_client);
   late final clients.ImportsClient imports = clients.ImportsClient(_client);
   late final clients.InterviewClient interview = clients.InterviewClient(

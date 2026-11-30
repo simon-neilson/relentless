@@ -217,6 +217,15 @@ After M1, these screens were built in this style alongside their milestones (M3 
 - Tapping a session opens its summary. Reached from the list, the summary's label is the day ("Mon 30 Nov") instead of "Session complete", a back button sits top left, and the bottom buttons are Share and Edit session in place of Done. Edit session opens the session's log entry sheet: date, time and Delete, as in the Log.
 - On the summary, each exercise under By exercise lists its sets as pills ("98.2 × 8", `surface.pill`, `radius.chip`, 36 px tall). Tapping one opens a sheet with the weight and reps steppers from the live session (the weight rule's unit under the weight), and Delete set and Save. Warm-up sets show muted.
 
+### Log → Backfilled estimates (FR-BACK-08)
+
+- **The gap card.** The Log's gap card (`GlassCard`, a `calendarDays` icon in `accent.light`, a close button) offers the newest gap the weight change bounds: "No food logged from Fri 20 Nov to Thu 26 Nov." Under it, muted Caption: "Your weight says a deficit of about 540 kcal a day." Two pills: a filled **Review estimate** and an outlined **Tell me instead**, which starts the conversational back-fill as the card did before. The close button puts the card away for that gap. When no gap can be estimated, the card is the FR-BACK-07 one, unchanged.
+- **The review sheet.** A bottom sheet titled "Backfilled estimate", with the range under it in muted Caption ("Fri 20 Nov to Thu 26 Nov").
+  - A summary `GlassCard`: three `StatLine`s for the daily balance used ("−540 kcal/day"), Estimated BMR, and food estimated across the gap. Where the cap applied, the balance's note says "Capped" as a warning. Under them, the working in muted Body S: the weight change and weigh-ins, and the smoothing ("A 7-day gap uses 50% weight change and 50% your recent average").
+  - One row per day: the weekday and date on the left; on the right, the food estimated in tabular figures ("1,865 kcal · P 140 g · C 187 g · F 56 g"), and a muted line under it for activity ("Recorded: 500 kcal" or "Usual: 8,000 steps · 400 kcal") and anything already logged ("500 kcal logged"). Tapping a row opens its working in place, line by line.
+  - A `GradientButton`, **Save N days**, pinned to the bottom. Saving closes the sheet with the usual Undo toast.
+- **The entries.** Each saved entry reads "Backfilled estimate" and carries the Reconstructed provenance badge (a history icon in `status.warning`), like other reconstructed entries. Saving shows a card in the Log chat, "Backfilled Fri 20 Nov to Thu 26 Nov", like a tap log, and the day's history names the change "Backfilled estimate". Its entry sheet lists the working as the assumptions, and Edit and Delete work as for any entry.
+
 ### Live session: targets and rest per set (FR-TRN-09, FR-TRN-27)
 
 - A set not done yet shows its target ("68.2 × 7  target") in `text.target`. Once logged, the figures turn `text.primary` on the faint gradient fill; last week's column stays `text.muted`.
@@ -224,6 +233,21 @@ After M1, these screens were built in this style alongside their milestones (M3 
 - Under the set-kind chips, a row "Rest after this set": a `timer` icon and the label muted, then − (15 s), the time ("2:00", Body S 600) and + (15 s), each button a 48 px icon button. The rest timer starts from this time.
 - The exercise card's subtitle drops the rest ("Chest · Triceps · 6–10 reps"), since rest is per set.
 - The − and + weight buttons move by the learned step; their labels say it ("Increase weight by 7 kg"). Nothing else marks a learned step.
+
+### Settings → Connection health (FR-SET-05)
+
+- Opened from a row in Settings under a new **Connection** label, with an activity icon: "Connection health", and a muted line from the last check ("All working · checked 9:41 am"), or "Check the server, AI and sync" before the first.
+- A back button and the title "Connection health". The check runs as the screen opens.
+- A hero `GlassCard` sums it up: an icon and one line in Title ("Everything's working", "Something needs attention", "Something isn't working" or "You're offline"), then a muted line, "Checked 9:41 am · server 84 ms". Under it, an outlined "Check again" button, which shows a 14 px spinner and "Checking…" while it runs.
+- Then four `GlassCard`s, each under a `SectionLabel`: **Phone and server** (Connection, Sign-in), **Behind the server** (Database, Data encryption, AI service), **AI helpers** (Coach, Nutritionist, Log assistant, AI budget), **Device data** (Health Connect, Background sync, Saved on phone). Rows are divided by `border.glass` hairlines.
+- A `HealthRow`: a 24 px icon for the service on the left; the name in 600 weight with a `StatusChip` on the right; under it, a muted line on what it means for you, with the figure that matters in tabular figures ("84 ms", "Claude Opus 5.5", "62% of A$20 used", "Last sync 9:12 am"). When something's wrong, a second line in `text.primary` says what to do, and a text button in `accent.light` does it where there's one thing to tap ("Connect", "Open Usage", "Review consent", "Sync now"). Screen readers hear one label: name, status, then the lines.
+- A `StatusChip` is an icon and a word in Caption 600, never colour alone:
+  - **Working**: `accent.light` with a check, as the offline queue's "Synced".
+  - **Slow** and **Needs attention**: `status.warning` with a clock or alert-triangle.
+  - **Not working**: `status.error` with an x-circle. Only for real faults.
+  - **Off** and **Offline**: `text.muted` on `surface.pill` with `border.glass`, with a circle-slash or `cloudOff`. Never red or amber, matching the `SyncPill`.
+  - **Checking**: a 14 px spinner in `text.muted`.
+- Offline, the hero says "You're offline", the server-side rows show **Offline** with "Checked when you're back online", and Saved on phone still shows its count, worded as the `SyncPill` does ("3 on phone · sends when you're online").
 
 ---
 

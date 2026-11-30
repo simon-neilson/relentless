@@ -3119,6 +3119,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyFromBackfill => 'From a back-fill';
 
   @override
+  String get historyFromEstimate => 'Backfilled estimate';
+
+  @override
   String get historyFromSync => 'From your watch';
 
   @override
@@ -3576,6 +3579,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gapsDismiss => 'Not now';
+
+  @override
+  String backfillCardDays(String from, String to) {
+    return 'No food logged from $from to $to.';
+  }
+
+  @override
+  String backfillCardOneDay(String day) {
+    return 'No food logged on $day.';
+  }
+
+  @override
+  String backfillDeficit(String kcal) {
+    return 'Your weight says a deficit of about $kcal kcal a day.';
+  }
+
+  @override
+  String backfillSurplus(String kcal) {
+    return 'Your weight says a surplus of about $kcal kcal a day.';
+  }
+
+  @override
+  String get backfillEven => 'Your weight says you ate about what you burned.';
+
+  @override
+  String get backfillReview => 'Review estimate';
+
+  @override
+  String get backfillTellMe => 'Tell me instead';
+
+  @override
+  String get backfillTitle => 'Backfilled estimate';
+
+  @override
+  String backfillRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get backfillBalanceLabel => 'Daily balance';
+
+  @override
+  String get backfillPerDay => 'kcal/day';
+
+  @override
+  String get backfillCapped => 'Capped';
+
+  @override
+  String get backfillBmrLabel => 'Estimated BMR';
+
+  @override
+  String get backfillFoodLabel => 'Food estimated';
+
+  @override
+  String get backfillCovered => 'Covered by what\'s logged';
+
+  @override
+  String backfillActivityRecorded(String kcal) {
+    return 'Recorded: $kcal kcal';
+  }
+
+  @override
+  String backfillActivityUsual(String steps, String kcal) {
+    return 'Usual: $steps steps · $kcal kcal';
+  }
+
+  @override
+  String backfillActivityUsualKcal(String kcal) {
+    return 'Usual: $kcal kcal';
+  }
+
+  @override
+  String get backfillActivityNone => 'No activity recorded';
+
+  @override
+  String backfillLogged(String kcal) {
+    return '$kcal kcal logged';
+  }
+
+  @override
+  String backfillSave(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save $count days',
+      one: 'Save 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backfillSaved(String range) {
+    return 'Backfilled $range';
+  }
 
   @override
   String get gapsPrefill => 'Roughly: ';
@@ -5365,6 +5462,443 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainSetSaved => 'Set saved';
+
+  @override
+  String get settingsConnection => 'Connection';
+
+  @override
+  String get healthTitle => 'Connection health';
+
+  @override
+  String get healthSettingsSubtitle => 'Check the server, AI and sync';
+
+  @override
+  String healthSettingsLast(String summary, String time) {
+    return '$summary · checked $time';
+  }
+
+  @override
+  String get healthSectionPhone => 'Phone and server';
+
+  @override
+  String get healthSectionServer => 'Behind the server';
+
+  @override
+  String get healthSectionAi => 'AI helpers';
+
+  @override
+  String get healthSectionDevice => 'Device data';
+
+  @override
+  String get healthHeroWorking => 'Everything\'s working';
+
+  @override
+  String get healthHeroAttention => 'Something needs attention';
+
+  @override
+  String get healthHeroDown => 'Something isn\'t working';
+
+  @override
+  String get healthHeroOffline => 'You\'re offline';
+
+  @override
+  String get healthHeroChecking => 'Checking…';
+
+  @override
+  String healthCheckedAt(String time) {
+    return 'Checked $time';
+  }
+
+  @override
+  String healthCheckedAtPing(String time, int ms) {
+    return 'Checked $time · server $ms ms';
+  }
+
+  @override
+  String get healthCheckAgain => 'Check again';
+
+  @override
+  String get healthChecking => 'Checking…';
+
+  @override
+  String get healthStatusWorking => 'Working';
+
+  @override
+  String get healthStatusSlow => 'Slow';
+
+  @override
+  String get healthStatusAttention => 'Needs attention';
+
+  @override
+  String get healthStatusDown => 'Not working';
+
+  @override
+  String get healthStatusOff => 'Off';
+
+  @override
+  String get healthStatusOffline => 'Offline';
+
+  @override
+  String get healthStatusUnknown => 'Not checked';
+
+  @override
+  String get healthStatusChecking => 'Checking';
+
+  @override
+  String healthAtTime(String time) {
+    return 'at $time';
+  }
+
+  @override
+  String healthOnDay(String day, String time) {
+    return 'on $day at $time';
+  }
+
+  @override
+  String get healthConnection => 'Connection';
+
+  @override
+  String get healthSignIn => 'Sign-in';
+
+  @override
+  String get healthDatabase => 'Database';
+
+  @override
+  String get healthEncryption => 'Data encryption';
+
+  @override
+  String get healthAiService => 'AI service';
+
+  @override
+  String get healthCoach => 'Coach';
+
+  @override
+  String get healthNutritionist => 'Nutritionist';
+
+  @override
+  String get healthLogAssistant => 'Log assistant';
+
+  @override
+  String get healthAiBudget => 'AI budget';
+
+  @override
+  String get healthHealthConnect => 'Health Connect';
+
+  @override
+  String get healthBackgroundSync => 'Background sync';
+
+  @override
+  String get healthSavedOnPhone => 'Saved on phone';
+
+  @override
+  String get healthBackOnline => 'Checked when you\'re back online.';
+
+  @override
+  String get healthNoAnswer =>
+      'Couldn\'t be checked, because the server didn\'t answer.';
+
+  @override
+  String get healthDatabaseNeeded =>
+      'Couldn\'t be checked, because the database isn\'t working.';
+
+  @override
+  String get healthTryLater =>
+      'This is on the server\'s side, so there\'s nothing to change on your phone. Try again in a few minutes.';
+
+  @override
+  String get healthServerSetup =>
+      'This needs fixing in the server\'s setup, not on your phone.';
+
+  @override
+  String healthConnectionOk(int ms) {
+    return 'Your phone reaches Relentless in $ms ms.';
+  }
+
+  @override
+  String healthConnectionWokeUp(int ms, String seconds) {
+    return 'Your phone reaches Relentless in $ms ms. The server was asleep and took $seconds s to wake up, which is normal after a quiet spell.';
+  }
+
+  @override
+  String healthConnectionSlow(int ms) {
+    return 'Your phone reaches Relentless, but slowly: $ms ms. Screens will take longer to load.';
+  }
+
+  @override
+  String get healthConnectionSlowTodo =>
+      'A stronger Wi-Fi or mobile signal helps.';
+
+  @override
+  String get healthConnectionOffline =>
+      'Your phone can\'t reach Relentless right now.';
+
+  @override
+  String get healthConnectionOfflineTodo =>
+      'Check Wi-Fi or mobile data. What you log is saved on your phone and sends when you\'re back online.';
+
+  @override
+  String get healthConnectionTrouble =>
+      'Your phone is online, but Relentless didn\'t answer properly.';
+
+  @override
+  String get healthConnectionTroubleTodo =>
+      'It\'s usually back within a few minutes. What you log is saved on your phone meanwhile.';
+
+  @override
+  String get healthSignInOk =>
+      'You\'re signed in, so your data loads and saves.';
+
+  @override
+  String get healthSignInOut =>
+      'Your sign-in has run out, so nothing can load or save.';
+
+  @override
+  String get healthSignInOutTodo => 'Sign in again.';
+
+  @override
+  String healthDatabaseOk(int ms) {
+    return 'Where everything you log is kept. It answered in $ms ms.';
+  }
+
+  @override
+  String healthDatabaseSlow(int ms) {
+    return 'Where everything you log is kept. It\'s answering slowly ($ms ms), so screens may take longer to load.';
+  }
+
+  @override
+  String get healthDatabaseDown =>
+      'Where everything you log is kept. It isn\'t answering, so your data can\'t load or save on the server.';
+
+  @override
+  String healthEncryptionOk(int ms) {
+    return 'Sensitive health notes are encrypted with a key held by Google Cloud. It answered in $ms ms.';
+  }
+
+  @override
+  String healthEncryptionSlow(int ms) {
+    return 'Sensitive health notes are encrypted with a key held by Google Cloud. It\'s answering slowly ($ms ms).';
+  }
+
+  @override
+  String get healthEncryptionDown =>
+      'Sensitive health notes can\'t be encrypted or read right now, so screens that show them may fail.';
+
+  @override
+  String get healthEncryptionMissing =>
+      'The server has no encryption key set, so sensitive health notes can\'t be saved.';
+
+  @override
+  String healthAiServiceOk(int ms) {
+    return 'Anthropic, which runs the AI behind your coach, answered in $ms ms.';
+  }
+
+  @override
+  String healthAiServiceSlow(int ms) {
+    return 'Anthropic is answering slowly ($ms ms), so AI replies may take longer.';
+  }
+
+  @override
+  String get healthAiServiceMissing =>
+      'The server has no Anthropic key, so AI features can\'t run. Logging still works.';
+
+  @override
+  String get healthAiServiceKeyRejected =>
+      'Anthropic refused the server\'s key, so AI features can\'t run. Logging still works.';
+
+  @override
+  String get healthAiServiceKeyRejectedTodo =>
+      'The key needs replacing in the server\'s setup.';
+
+  @override
+  String get healthAiServiceUnreachable =>
+      'Anthropic isn\'t answering, so AI features can\'t run right now. Logging still works.';
+
+  @override
+  String get healthAiServiceBusy =>
+      'Anthropic is busy right now, so AI replies may be slow or fail.';
+
+  @override
+  String get healthAiServiceFailed =>
+      'Anthropic answered with an error, so AI features may fail.';
+
+  @override
+  String get healthCoachRole => 'Your daily briefing, reviews and answers.';
+
+  @override
+  String get healthNutritionistRole =>
+      'Calories and macros for what you eat and drink.';
+
+  @override
+  String get healthLogAssistantRole =>
+      'Reads what you type, say or photograph in Log.';
+
+  @override
+  String healthHelperOk(String role, String model, int ms) {
+    return '$role Uses $model, which answered in $ms ms.';
+  }
+
+  @override
+  String healthHelperSlow(String role, String model) {
+    return '$role Uses $model, which is answering slowly.';
+  }
+
+  @override
+  String healthHelperOff(String role) {
+    return '$role Turned off in its AI settings.';
+  }
+
+  @override
+  String healthHelperNoConsent(String role) {
+    return '$role Off, because you withdrew consent to AI processing. Logging and charts still work.';
+  }
+
+  @override
+  String healthHelperPaused(String role, String date) {
+    return '$role Paused: this month\'s AI budget is used up. It starts again on $date.';
+  }
+
+  @override
+  String healthHelperNoModel(String role, String model) {
+    return '$role Its model, $model, isn\'t available from Anthropic.';
+  }
+
+  @override
+  String get healthHelperNoModelTodo =>
+      'The model this helper uses needs changing in the server\'s setup.';
+
+  @override
+  String healthHelperBusy(String role) {
+    return '$role Anthropic is busy, so replies may be slow or fail.';
+  }
+
+  @override
+  String healthHelperCantRun(String role) {
+    return '$role Can\'t run right now. See AI service above.';
+  }
+
+  @override
+  String healthBudgetOk(int percent) {
+    return '$percent% of this month\'s AI budget used.';
+  }
+
+  @override
+  String healthBudgetWarning(int percent, String date) {
+    return '$percent% of this month\'s AI budget used. AI features pause at 100% until $date.';
+  }
+
+  @override
+  String healthBudgetPaused(String date) {
+    return 'This month\'s AI budget is used up, so AI features are paused until $date. Logging and charts still work.';
+  }
+
+  @override
+  String get healthBudgetPausedTodo =>
+      'Raise the budget in Usage to carry on now.';
+
+  @override
+  String get healthBudgetNoConsent =>
+      'Off, because you withdrew consent to AI processing.';
+
+  @override
+  String get healthHcOk => 'Connected, and allowed to read in the background.';
+
+  @override
+  String get healthHcNoBackground =>
+      'Connected, but not allowed to read in the background, so data only comes in when you open the app.';
+
+  @override
+  String get healthHcNotConnected =>
+      'Not connected. Connect it to bring in steps, sleep, heart rate and workouts from your watch and phone.';
+
+  @override
+  String get healthHcNotInstalled =>
+      'Health Connect isn\'t on this phone, so watch and phone data can\'t come in.';
+
+  @override
+  String get healthHcNeedsUpdate =>
+      'Health Connect needs an update before it can share data.';
+
+  @override
+  String get healthHcUnknown => 'Couldn\'t ask Health Connect on this phone.';
+
+  @override
+  String healthSyncOk(String when) {
+    return 'The last sync reached the server $when.';
+  }
+
+  @override
+  String get healthSyncNeedsHc => 'Starts once Health Connect is connected.';
+
+  @override
+  String get healthSyncNever =>
+      'Health Connect is connected, but nothing has reached the server yet.';
+
+  @override
+  String healthSyncLate(String when) {
+    return 'The last sync reached the server $when. Android may be holding background sync back to save battery.';
+  }
+
+  @override
+  String get healthSyncLateTodo =>
+      'Open the app now and then, or let Relentless run in the background in Android\'s battery settings.';
+
+  @override
+  String healthSyncError(String when) {
+    return 'Some data failed to read on the last sync, $when.';
+  }
+
+  @override
+  String get healthSyncErrorTodo =>
+      'Health Connect\'s screen shows which data, and why.';
+
+  @override
+  String get healthSyncStale =>
+      'Syncs arrive, but some data hasn\'t come in lately, for example when the watch hasn\'t synced to the phone.';
+
+  @override
+  String get healthSyncStaleTodo =>
+      'Open your watch\'s app so it syncs to the phone.';
+
+  @override
+  String get healthWaitingNone =>
+      'Nothing waiting. Everything you\'ve logged has reached the server.';
+
+  @override
+  String healthWaitingOnline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items are waiting to send.',
+      one: '1 item is waiting to send.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthWaitingOffline(int count) {
+    return '$count on phone · sends when you\'re online.';
+  }
+
+  @override
+  String get healthActionConnect => 'Connect';
+
+  @override
+  String get healthActionSetUp => 'Set up';
+
+  @override
+  String get healthActionOpenUsage => 'Open Usage';
+
+  @override
+  String get healthActionReviewConsent => 'Review consent';
+
+  @override
+  String get healthActionSyncNow => 'Sync now';
+
+  @override
+  String get healthActionSeeWhich => 'See which';
+
+  @override
+  String get healthActionSignIn => 'Sign in';
 
   @override
   String get budgetTitle => 'Calories left';

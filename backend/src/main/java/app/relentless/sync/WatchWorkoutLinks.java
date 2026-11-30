@@ -2,6 +2,7 @@ package app.relentless.sync;
 
 import app.relentless.history.ChangeOrigin;
 import app.relentless.logging.ChangeMeta;
+import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryService;
 import app.relentless.training.WatchSessions;
 import java.math.RoundingMode;
@@ -73,6 +74,34 @@ class WatchWorkoutLinks implements WatchSessions {
                 ref.getDevice());
         refs.save(ref);
         return kcal(ref);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Instant> strengthStart(UUID userId, Instant from, Instant to) {
+        return refs
+                .findByUserIdAndRecordTypeAndRecordStartAtBeforeAndRecordEndAtAfter(userId, EXERCISE, to, from)
+                .stream()
+                .filter(ref -> ref.getLink() == RefLink.OWN
+                        && SyncIngestService.ACTIVITY_ENTRY.equals(ref.getEntityType())
+                        && !ref.getRecordStartAt().isBefore(from))
+                .filter(ref -> strength(userId, ref.getEntityId()))
+                .map(ExternalRef::getRecordStartAt)
+                .min(Instant::compareTo);
+    }
+
+    /** Whether a watch session's entry is weights: Health Connect's strength training or weightlifting. */
+    private boolean strength(UUID userId, UUID entryId) {
+        try {
+            EntriesApi.Entry entry = entries.getBound(userId, entryId);
+            if (entry.deleted() || entry.activity() == null || entry.activity().type() == null) {
+                return false;
+            }
+            String type = entry.activity().type();
+            return type.contains("strength") || type.contains("weight");
+        } catch (ErrorResponseException e) {
+            return false;
+        }
     }
 
     private boolean exists(UUID userId, UUID entryId) {

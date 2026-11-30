@@ -44,6 +44,7 @@ public record ChangeMeta(
             case PHOTO -> EntrySource.PHOTO;
             case IMPORT -> EntrySource.IMPORT;
             case BACKFILL -> EntrySource.BACKFILL;
+            case ESTIMATE -> EntrySource.ESTIMATE;
             case SYNC -> EntrySource.HEALTH_CONNECT;
             case WORKOUT -> EntrySource.WORKOUT;
         };

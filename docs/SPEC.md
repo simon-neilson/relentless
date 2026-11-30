@@ -70,8 +70,8 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **Provenance**: how an entry's numbers were obtained, with a 0–1 confidence.
   - `precise`: weighed, read from a label, measured, or imported from a device.
   - `estimated`: from a description or photo.
-  - `reconstructed`: back-filled from general recall.
-- **Source**: where an entry came from: chat, photo, form, import, or a device through Health Connect. Device entries also record the app and device they came from, where reported (e.g. Samsung Health, Galaxy Watch).
+  - `reconstructed`: back-filled from general recall, or estimated from the weight change across a gap (FR-BACK-08).
+- **Source**: where an entry came from: chat, photo, form, import, back-fill, a backfilled estimate (FR-BACK-08), a gym session, or a device through Health Connect. Device entries also record the app and device they came from, where reported (e.g. Samsung Health, Galaxy Watch).
 - **Day**: a calendar date in the user's timezone, with a status of `open`, `closed` (finished logging), `unlogged` or `reconstructed`.
 - **Context section**: a block of free text holding part of the user's configuration, of a given type (e.g. Goals). It can have a date range and a task scope.
 - **Coverage checklist**: a template listing the topics a context section should cover. It drives the guided interview.
@@ -314,6 +314,17 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **FR-BACK-07** (Must) Unlogged days in the recent past get a "tell me roughly what happened" prompt instead of staying blank. How far back it looks is a setting.
   - Only days after the user started using the app count. That start is the day they first recorded an entry, going by when it was recorded, not the day it's dated, so back-dated entries and imports never move it earlier. The start day itself and every day before it are never prompted for, and until something is logged nothing is.
   - The same goes for the Log's card, the reminder and the coach: the coach is told the start day and never calls earlier days gaps or asks about them.
+- **FR-BACK-08** (Must) **Backfilled estimates** from the weight change across a gap (decided with Simon, 30 Nov 2026).
+  - **What counts as a gap.** A run of past days with no food logged, or with less than `backfill.partialShare` (half) of the day's burn logged, even when the watch recorded steps. It needs a day with food logged on each side, and a weigh-in on each side within `backfill.anchorDays` (3) days. Only days after the user started count (FR-BACK-07), looking back `backfill.lookbackDays` (90).
+  - **The daily balance.** The weight change is the least-squares slope of every weigh-in from `backfill.anchorDays` before the gap to the same after it, so no single reading decides it, at `bmr.kcalPerKg` (7,700) kcal per kg.
+  - **Smoothing, because short gaps are noisy.** Water and glycogen move bodyweight 1 to 2 kg from day to day, which is 7,700 to 15,000 kcal, more than the real deficit over a few days. So the weight's balance is blended with the recent smoothed balance (§5.4): trust = min(1, gap days ÷ `backfill.fullTrustDays` (14)). A 14-day gap uses the weight as it is, a 7-day gap half, and a 1-to-3-day gap mostly the recent average. With no recent average yet, the rest is even (maintenance). The result is capped at ±`backfill.maxDailyBalance` (1,000) kcal a day.
+  - **Each day.** Food = Estimated BMR (on the day before the gap) + that day's activity + the balance, less any food already logged. Only what's missing is estimated.
+  - **Activity.** What was recorded is kept as it is: the watch, a gym session with its coach burn (§5.6), a logged activity, with the larger-value rule already applied (FR-DEV-06). A day with nothing recorded gets the person's average steps and active kcal over the `backfill.typicalDays` (28) days before the gap, saved as its own activity entry.
+  - **Macros.** The person's own split of protein, carbs, fat, sugar, fibre and alcohol over those 28 days, scaled to the day's estimate, so calories follow from the macros as for any food (FR-FOOD-01). With fewer than 3 logged days, a standard 25% protein, 45% carbs and 30% fat.
+  - **The entries.** Each day gets a food entry, "Backfilled estimate", and an activity entry where one was estimated. They're `reconstructed`, with source `estimate`, and carry their working as assumptions: the weight change and weigh-ins, the smoothing, the burn, the food and what was already logged, and the macro split. They're saved together as one change that can be undone, and each can be edited or deleted like any other entry.
+  - **Used like any other entry.** Their kcal and macros count in every total, chart, deficit, target and coach view, as if logged. Charts mark the days as reconstructed (FR-TRD-03). In Estimated BMR they count at `bmr.weightReconstructed` (0.5), since part of each estimate comes from the BMR itself.
+  - **The prompt.** The Log's gap card offers the newest bounded gap: "No food logged from Fri 20 Nov to Thu 26 Nov. Your weight says a deficit of about 540 kcal a day." **Review estimate** opens the days one by one with their working, then **Save**, with Undo on the toast. **Tell me instead** starts the conversational back-fill (FR-BACK-03). Gaps that can't be estimated keep the FR-BACK-07 card.
+  - A saved estimate doesn't change when later weigh-ins arrive. Deleting it (Undo, or deleting the entries) brings the gap back, to estimate again.
 
 ### 4.8 Training
 
@@ -362,6 +373,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 | Fixed base plus added | The added weight | A set base plus it | Hamstring bends, 50 kg base +20 kg, counts 70 kg |
 
   - The steppers move the number you enter, and the counted weight is shown beside it, e.g. "60 kg each leg · counts 120 kg".
+  - **Both together by default.** You enter dumbbell pairs and two-sided or one-arm exercises as the total of both hands or sides, so they count as entered and volume is that total × reps (`training.pairsEnteredAs`, `bothTogether`). Starter exercises and the coach's proposals that would count one side twice are added as "As shown", noted "Enter both dumbbells or sides together". With `eachSide`, they keep the pair and each-side rules above. Loading past training (FR-TRN-26) switches your exercises that count one side twice to "As shown" and recounts their sets.
   - **Bodyweight** comes from that day's weigh-in, or from the latest trend weight if there isn't one (a setting). The bodyweight used is saved with the set.
   - Each set stores both the entered and the counted weight, so history stays correct if a rule or your bodyweight changes later.
   - Changing an exercise's rule asks whether to recalculate past sets.
@@ -471,9 +483,9 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
     - change its date or time, or delete it. This goes through its activity entry, exactly as in the Log's day view (FR-TRN-14), with Undo.
   - The list reads `GET /workouts` with `from` and `to` (§8.5), so it needs no other API.
 - **FR-TRN-26** (Should) **Past training.** Training done before Relentless can be loaded from a file, made from a spreadsheet or another app: finished blocks named as in the file, their sessions on the days they were done, and every set.
-  - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own with the coach's proposal to review.
+  - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own: as the file describes it (equipment, weight rule, step, main and other muscles, notes), or with the coach's proposal to review when it doesn't.
   - A dry run says first what the file adds: blocks, sessions, sets, and where each exercise comes from. Nothing is written until you confirm. A block you already have by name is left out, so loading a file twice adds nothing.
-  - Sessions go in finished, in date order, an hour long by default with their sets spread through it. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
+  - Sessions go in finished, in date order, an hour long by default with their sets spread through it. A day's first session starts when the watch's strength workout that day did, if it recorded one, so they become one session and its calories count once (FR-DEV-06); otherwise at the file's time, and a second session that day follows the first. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
   - For exercises that count bodyweight, the file gives the load moved and that day's bodyweight.
   - The same file can give sessions already logged over a few days, such as ones entered after the fact in a few minutes, the same length.
   - For now it's under Testing tools in Data & privacy.
@@ -590,6 +602,13 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - At 80% of the budget the user is warned.
   - At 100%, AI features pause until the next month or until the limit is raised.
   - A usage screen shows spend by task.
+- **FR-SET-05** (Must) **Connection health**, under Settings. One tap checks, in plain English, whether the app can do its job right now, and what to do if it can't.
+  - **The phone and the server.** Whether the phone reaches Relentless, and how fast: the median of a few round trips, in ms. A first call that's much slower than the rest means the server was asleep and woke up (NFR-PERF-03), which is normal and not a fault. Then whether the phone is still signed in.
+  - **Services behind the server.** The database, data encryption (Cloud KMS), and the AI service (Anthropic): each is reached for real, timed and reported. The AI check reads the model through Anthropic's Models API, so it costs no tokens.
+  - **The AI helpers.** The coach, the nutritionist and the Log assistant: whether the model each uses (FR-SET-03) is available, whether the task is on, whether AI processing is consented to (FR-DATA-04), and where the monthly AI budget stands (FR-SET-04).
+  - **Device data.** Health Connect on the phone (installed, connected, background reading allowed), when the server last received a sync, any data type whose last read failed or that has stopped arriving (FR-DEV-07), and how many logs are saved on the phone waiting to send (NFR-UX-06).
+  - Each row has a status in words with an icon: **Working**, **Slow**, **Needs attention**, **Not working**, or **Off**, plus **Offline** when the phone can't reach the server. Offline and Off are neutral, never red, and use the offline queue's words (NFR-UX-06). Each row says what it means for you and, when something is wrong, what to do, with a button where there's one thing to tap.
+  - The detailed check needs sign-in (`GET /api/v1/health`). The public `/actuator/health` says only up or down. Neither shows errors, hostnames, keys or versions: the detailed check returns a state, a reason code, a time in ms and, for AI, the model's name. The services behind the server are checked at most every 30 seconds, however often it's asked.
 
 ### 4.14 Device health data (Health Connect)
 
@@ -1297,6 +1316,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Conversations (all AI tasks) | `POST /conversations` {task, params}, `POST /conversations/{id}/messages` (SSE reply), `POST /conversations/{id}/answers` (answers to `ask_user`, SSE), `POST /attachments` (photos) |
 | Entries | `GET /days/{date}`, `POST /days/{date}/close`, `GET /entries`, `POST /entries`, `PATCH` / `DELETE /entries/{id}`, `POST /entries/{id}/restore` |
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
+| Backfilled estimates | `GET /estimates/gaps` (gaps and each day's estimate, nothing saved), `POST /estimates` {from, to} (FR-BACK-08) |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
 | Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
@@ -1307,7 +1327,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
-| Settings and usage | `GET` / `PATCH /settings`, `GET /usage` |
+| Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 
 ### 8.6 Scheduled work
 
@@ -1723,12 +1743,19 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.learnStepMinSeen` | 2 | Times a weight jump must have been made on an exercise before the steppers use it (FR-TRN-27) |
 | `training.fatigueRepDrop` | 0 | Reps below today's suggestion that lower the next set by one step (0 is off) |
 | `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
+| `training.pairsEnteredAs` | `bothTogether` | Dumbbell pairs and two-sided exercises: `bothTogether` (enter the total, counted as entered) or `eachSide` (enter one side, counted twice) |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
 | `training.timerSound` | true | Play a sound when rest ends |
 | `training.keepScreenAwake` | true | Keep the screen on during a session |
 | `training.defaultKcalPerMin` | 6 | The stand-in session burn rate, until the coach's estimate arrives and before one has been learned from your watch |
 | `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look, never before the user started (FR-BACK-07) |
+| `backfill.lookbackDays` | 90 | How far back backfilled estimates look for gaps in food logging (FR-BACK-08) |
+| `backfill.anchorDays` | 3 | Days either side of a gap whose weigh-ins set the weight change |
+| `backfill.fullTrustDays` | 14 | Gap length at which the weight change is fully trusted; shorter gaps lean on the recent smoothed balance |
+| `backfill.maxDailyBalance` | 1000 | Largest daily deficit or surplus a backfilled estimate assumes, in kcal |
+| `backfill.partialShare` | 0.5 | A day with less food logged than this share of its burn counts as part of a gap |
+| `backfill.typicalDays` | 28 | Days before a gap that set the usual activity and macro split |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
 | `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |
