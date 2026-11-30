@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/tokens.g.dart';
+import 'bottom_insets.dart';
 
 /// A word with a small info mark beside it. Tapping either opens a sheet
 /// that says what the word means (NFR-UX-10), for terms that lifters know
@@ -52,7 +53,7 @@ Future<void> showTermHelp(
   BuildContext context, {
   required String term,
   required String meaning,
-}) => showModalBottomSheet<void>(
+}) => showAppSheet<void>(
   context: context,
   builder: (context) {
     final l10n = AppLocalizations.of(context);
