@@ -7403,6 +7403,48 @@ abstract class AppLocalizations {
   /// **'kcal so far'**
   String get balanceSoFar;
 
+  /// Under the balance in the energy ring when more is burnt than eaten. The number above it has no sign.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal deficit'**
+  String get balanceDeficitCaption;
+
+  /// Under the balance in the energy ring when more is eaten than burnt.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal surplus'**
+  String get balanceSurplusCaption;
+
+  /// Under the balance in the energy ring while the day is still open, in deficit.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal deficit so far'**
+  String get balanceDeficitSoFar;
+
+  /// Under the balance in the energy ring while the day is still open, in surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal surplus so far'**
+  String get balanceSurplusSoFar;
+
+  /// The body and energy chart's line for the daily energy balance: below 0 is a deficit, above 0 a surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get chartBalance;
+
+  /// A deficit, always written as a number without a sign and the word deficit (app review, recommendation 2).
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kcal deficit'**
+  String kcalDeficitAmount(String amount);
+
+  /// A surplus, written as a number without a sign and the word surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kcal surplus'**
+  String kcalSurplusAmount(String amount);
+
   /// Screen-reader label for the energy ring with no balance.
   ///
   /// In en, this message translates to:
@@ -7439,16 +7481,16 @@ abstract class AppLocalizations {
   /// **'Leaning on your starting estimate'**
   String get bmrLeaningOnStart;
 
-  /// The smoothed deficit on Today's energy card.
+  /// The smoothed balance on Today's energy card. amount is kcalDeficitAmount or kcalSurplusAmount.
   ///
   /// In en, this message translates to:
-  /// **'14-day average: {amount} kcal a day'**
+  /// **'14-day average: {amount} a day'**
   String smoothedDeficitLine(String amount);
 
   /// The rolling mean of daily balance (SPEC §5.4).
   ///
   /// In en, this message translates to:
-  /// **'Smoothed deficit'**
+  /// **'14-day average'**
   String get smoothedDeficit;
 
   /// Macro.
@@ -7712,7 +7754,7 @@ abstract class AppLocalizations {
   /// Screen-reader summary of the chart.
   ///
   /// In en, this message translates to:
-  /// **'Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Smoothed deficit {deficit} kcal. Estimated BMR {bmr} kcal.'**
+  /// **'Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Estimated BMR {bmr} kcal.'**
   String chartSemantics(
     String weight,
     String weightChange,

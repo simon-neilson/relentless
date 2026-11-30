@@ -119,6 +119,7 @@ The lines differ in lightness and dash pattern, not just hue:
 | Caption | Inter | 11–12 / 400 | Secondary details, chart axes |
 
 - All numbers use tabular figures.
+- An energy balance in words is a number without a sign and the word that says which way it goes: "780 kcal deficit", "120 kcal surplus", "kcal deficit so far" under the ring. Never "−780". Only a chart's axis is signed, and its line is called Balance.
 - Text scales with Android's font-size setting. Layouts must hold up at 130%.
 
 ---
