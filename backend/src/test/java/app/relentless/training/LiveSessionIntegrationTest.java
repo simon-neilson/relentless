@@ -87,11 +87,12 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         assertThat(lastWeek(rows.get(0))).isEqualTo("98.20 × 7");
         assertThat(rows.get(0).get("volumeChange").decimalValue()).isEqualByComparingTo("98.2");
         assertThat(rows.get(1).get("volumeChange").decimalValue()).isEqualByComparingTo("88.2");
-        // The current set and the next, suggested from last week: 78.2 × 6 then 68.2 × 7.
+        // The current set and the next keep the weight just used (88.2 × 7), not last week's
+        // 78.2 and 68.2: the weight doesn't jump between sets.
         assertThat(rows.get(2).get("done").booleanValue()).isFalse();
         assertThat(lastWeek(rows.get(2))).isEqualTo("78.20 × 6");
-        assertThat(suggested(rows.get(2))).isEqualTo("78.20 × 6");
-        assertThat(suggested(rows.get(3))).isEqualTo("68.20 × 7");
+        assertThat(suggested(rows.get(2))).isEqualTo("88.20 × 7");
+        assertThat(suggested(rows.get(3))).isEqualTo("88.20 × 7");
 
         // Up next: Incline smith press with last week's sets.
         JsonNode incline = live.get("exercises").get(1);

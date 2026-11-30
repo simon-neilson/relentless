@@ -15,10 +15,22 @@ class DoubleProgressionTest {
 
     @Test
     void withinTheRangeItSuggestsTheSameAgain() {
-        // Live session, set 3: last week 78.2 × 6 in a 6–10 range: "suggested 78.2 × 6".
+        // The first set: last week 78.2 × 6 in a 6–10 range: "suggested 78.2 × 6".
         assertThat(suggest(done("78.2", 6), null, null, "10", 6, 10)).isEqualTo(s("78.2", 6, "LAST_TIME"));
-        // Set 4: last week 68.2 × 7: "68.2 × 7 suggested".
         assertThat(suggest(done("68.2", 7), null, null, "10", 6, 10)).isEqualTo(s("68.2", 7, "LAST_TIME"));
+    }
+
+    @Test
+    void laterSetsKeepTheWeightJustUsed() {
+        // Set 2 was 88.2 × 7; last week's set 3 was 78.2 × 6. Set 3 stays at 88.2.
+        assertThat(suggest(done("78.2", 6), done("88.2", 7), s("88.2", 6, "LAST_TIME"), "10", 6, 10))
+                .isEqualTo(s("88.2", 7, "EARLIER_TODAY"));
+        // Last week's set 3 at the same weight: aim for its reps.
+        assertThat(suggest(done("88.2", 9), done("88.2", 7), null, "10", 6, 10))
+                .isEqualTo(s("88.2", 9, "EARLIER_TODAY"));
+        // Even when last week's set topped the range, the weight doesn't jump mid-session.
+        assertThat(suggest(done("88.2", 12), done("88.2", 8), null, "10", 6, 10))
+                .isEqualTo(s("88.2", 12, "EARLIER_TODAY"));
     }
 
     @Test
@@ -36,14 +48,18 @@ class DoubleProgressionTest {
     }
 
     @Test
-    void aSetWellShortOfItsSuggestionTodayLowersTheNextOne() {
+    void aSetWellShortOfItsSuggestionKeepsTheWeightUnlessTheFatigueDropIsOn() {
         Suggestion setTwo = s("88.2", 6, "LAST_TIME");
-        // Set 2 came in at 4, two short: set 3 drops a step from 78.2.
+        // Off (0, the default): set 2 came in at 4, two short, and set 3 still keeps 88.2.
+        assertThat(progression.suggest(
+                        new Input(done("78.2", 6), done("88.2", 4), setTwo, bd("10"), 6, 10, null, false, 2, 0)))
+                .isEqualTo(s("88.2", 4, "EARLIER_TODAY"));
+        // On at 2: set 3 drops a step from today's 88.2.
         assertThat(suggest(done("78.2", 6), done("88.2", 4), setTwo, "10", 6, 10))
-                .isEqualTo(s("68.2", 6, "LAST_TIME"));
-        // As on the canvas, 88.2 × 7 beat its suggestion: no change.
+                .isEqualTo(s("78.2", 4, "EARLIER_TODAY"));
+        // 88.2 × 7 beat its suggestion: no change.
         assertThat(suggest(done("78.2", 6), done("88.2", 7), setTwo, "10", 6, 10))
-                .isEqualTo(s("78.2", 6, "LAST_TIME"));
+                .isEqualTo(s("88.2", 7, "EARLIER_TODAY"));
     }
 
     @Test
