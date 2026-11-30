@@ -295,14 +295,16 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     _textFocus.requestFocus();
   }
 
-  /// The date chip: see the day, or log to another one (FR-BACK-01,
-  /// FR-BACK-02).
+  /// The date chip: look at the day, its history, or log to a different
+  /// one (FR-BACK-01, FR-BACK-02, FR-HIST-02). Each says what it does, so
+  /// looking and logging aren't confused (app review, recommendation 19).
   Future<void> _dayChip() async {
     if (!LogFeatures.dayView) return _pickDay();
     final l10n = AppLocalizations.of(context);
     final day = ref.read(logDateProvider);
     final today = ref.read(currentDayProvider);
-    final choice = await showAppSheet<bool>(
+    final label = dayLabel(l10n, day, today);
+    final choice = await showAppSheet<_DayChoice>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -310,23 +312,35 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           children: [
             ListTile(
               leading: const Icon(LucideIcons.calendarDays),
-              title: Text(l10n.logSeeDay(dayLabel(l10n, day, today))),
-              onTap: () => Navigator.of(context).pop(true),
+              title: Text(l10n.logSeeDay(label)),
+              subtitle: Text(l10n.logSeeDayBody),
+              onTap: () => Navigator.of(context).pop(_DayChoice.look),
             ),
             ListTile(
-              leading: const Icon(LucideIcons.calendar),
+              leading: const Icon(LucideIcons.history),
+              title: Text(l10n.logDayHistory(label)),
+              subtitle: Text(l10n.logDayHistoryBody),
+              onTap: () => Navigator.of(context).pop(_DayChoice.history),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(LucideIcons.calendarPlus),
               title: Text(l10n.logAnotherDay),
-              onTap: () => Navigator.of(context).pop(false),
+              subtitle: Text(l10n.logAnotherDayBody),
+              onTap: () => Navigator.of(context).pop(_DayChoice.logTo),
             ),
           ],
         ),
       ),
     );
     if (choice == null || !mounted) return;
-    if (choice) {
-      await context.push(AppRoutes.logDay(isoDate(day)));
-    } else {
-      await _pickDay();
+    switch (choice) {
+      case _DayChoice.look:
+        await context.push(AppRoutes.logDay(isoDate(day)));
+      case _DayChoice.history:
+        await context.push(AppRoutes.logDayHistory(isoDate(day)));
+      case _DayChoice.logTo:
+        await _pickDay();
     }
   }
 
@@ -588,6 +602,16 @@ class _Header extends ConsumerWidget {
           const SyncPill(
             padding: EdgeInsetsDirectional.only(end: TokenSpace.s4),
           ),
+          // The shown day's changes, each one undoable (FR-HIST-02; app
+          // review, recommendation 19).
+          if (LogFeatures.dayView)
+            IconButton(
+              tooltip: l10n.historyAndUndo,
+              icon: const Icon(LucideIcons.history),
+              onPressed: () => context.push(
+                AppRoutes.logDayHistory(isoDate(ref.read(logDateProvider))),
+              ),
+            ),
           LogMenu(
             failed: failed,
             onClearFailed: ref.read(logChatProvider.notifier).clearFailed,
@@ -718,3 +742,6 @@ class _Welcome extends StatelessWidget {
     );
   }
 }
+
+/// What the date chip's sheet was asked to do.
+enum _DayChoice { look, history, logTo }

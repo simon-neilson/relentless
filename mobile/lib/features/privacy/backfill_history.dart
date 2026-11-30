@@ -192,7 +192,8 @@ class _BackfillHistoryReviewState extends ConsumerState<BackfillHistoryReview> {
             ),
           },
         ),
-        Padding(
+        // showAppSheet keeps it above the phone's navigation bar.
+        BottomActionBar(
           padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
             0,
