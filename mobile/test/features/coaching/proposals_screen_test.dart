@@ -50,7 +50,9 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Coach, tab 5 of 5'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Your coach has suggested a change to your context.'),
+      find.text(
+        'Your coach has suggested a change to what it knows about you.',
+      ),
       findsOneWidget,
     );
     await tester.tap(find.text('Review'));

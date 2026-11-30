@@ -77,7 +77,7 @@ void main() {
       expect(find.text('-0.6 kg'), findsOneWidget);
       expect(find.text('Data on 86% of days'), findsOneWidget);
       expect(
-        find.text('100% precise, 0% estimated, 0% reconstructed'),
+        find.text('100% precise, 0% estimated, 0% filled in later'),
         findsOneWidget,
       );
     });

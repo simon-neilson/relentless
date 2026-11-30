@@ -1730,13 +1730,13 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionDraft.
   ///
   /// In en, this message translates to:
-  /// **'Draft'**
+  /// **'Not in use'**
   String get coachSectionDraft;
 
   /// No description provided for @coachSectionActive.
   ///
   /// In en, this message translates to:
-  /// **'Active'**
+  /// **'In use'**
   String get coachSectionActive;
 
   /// No description provided for @coachSectionArchived.
@@ -1910,13 +1910,13 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionMakeActive.
   ///
   /// In en, this message translates to:
-  /// **'Make active'**
+  /// **'Start using'**
   String get coachSectionMakeActive;
 
   /// No description provided for @coachSectionMakeDraft.
   ///
   /// In en, this message translates to:
-  /// **'Back to draft'**
+  /// **'Stop using'**
   String get coachSectionMakeDraft;
 
   /// No description provided for @coachSectionArchive.
@@ -1928,13 +1928,13 @@ abstract class AppLocalizations {
   /// No description provided for @coachSectionActiveHint.
   ///
   /// In en, this message translates to:
-  /// **'Your coach only uses active sections.'**
+  /// **'Your coach only uses sections marked In use.'**
   String get coachSectionActiveHint;
 
   /// No description provided for @coachSectionMadeActive.
   ///
   /// In en, this message translates to:
-  /// **'{title} is active. Your coach is using it now.'**
+  /// **'Your coach is now using {title}.'**
   String coachSectionMadeActive(String title);
 
   /// No description provided for @coachSectionEncrypted.
@@ -2294,7 +2294,7 @@ abstract class AppLocalizations {
   /// No description provided for @coverageItemCore.
   ///
   /// In en, this message translates to:
-  /// **'Core'**
+  /// **'Must-have'**
   String get coverageItemCore;
 
   /// No description provided for @coverageItemCoreHint.
@@ -2354,7 +2354,7 @@ abstract class AppLocalizations {
   /// No description provided for @coverageUseful.
   ///
   /// In en, this message translates to:
-  /// **'Useful'**
+  /// **'Nice to have'**
   String get coverageUseful;
 
   /// No description provided for @coverageNote.
@@ -2396,13 +2396,13 @@ abstract class AppLocalizations {
   /// No description provided for @coverageCore.
   ///
   /// In en, this message translates to:
-  /// **'{covered} of {total} core'**
+  /// **'{covered} of {total} must-haves'**
   String coverageCore(int covered, int total);
 
   /// No description provided for @profileCoverage.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% of your context covered'**
+  /// **'Your coach knows {percent}% of what it needs'**
   String profileCoverage(int percent);
 
   /// No description provided for @trainActive.
@@ -4304,7 +4304,7 @@ abstract class AppLocalizations {
   /// No description provided for @interviewSavedBody.
   ///
   /// In en, this message translates to:
-  /// **'It\'s active, so your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.'**
+  /// **'Your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.'**
   String get interviewSavedBody;
 
   /// No description provided for @interviewStillOpen.
@@ -4880,7 +4880,7 @@ abstract class AppLocalizations {
   /// No description provided for @logReconstructed.
   ///
   /// In en, this message translates to:
-  /// **'Reconstructed'**
+  /// **'Filled in later'**
   String get logReconstructed;
 
   /// No description provided for @logEditEntry.
@@ -5606,7 +5606,7 @@ abstract class AppLocalizations {
   /// No description provided for @dayStatusReconstructed.
   ///
   /// In en, this message translates to:
-  /// **'Reconstructed'**
+  /// **'Filled in later'**
   String get dayStatusReconstructed;
 
   /// No description provided for @dayStatusUnlogged.
@@ -6494,7 +6494,7 @@ abstract class AppLocalizations {
   /// No description provided for @backfillBmrLabel.
   ///
   /// In en, this message translates to:
-  /// **'Estimated BMR'**
+  /// **'Resting burn'**
   String get backfillBmrLabel;
 
   /// No description provided for @backfillFoodLabel.
@@ -6884,7 +6884,7 @@ abstract class AppLocalizations {
   /// No description provided for @importProvenanceReconstructed.
   ///
   /// In en, this message translates to:
-  /// **'Reconstructed later from memory'**
+  /// **'Filled in later from memory'**
   String get importProvenanceReconstructed;
 
   /// No description provided for @importModeSection.
@@ -7412,7 +7412,7 @@ abstract class AppLocalizations {
   /// Short label for Estimated BMR (SPEC §5.3).
   ///
   /// In en, this message translates to:
-  /// **'Est. BMR'**
+  /// **'Resting burn'**
   String get estimatedBmrShort;
 
   /// The unit for energy.
@@ -7730,7 +7730,7 @@ abstract class AppLocalizations {
   /// Provenance: back-filled from recall.
   ///
   /// In en, this message translates to:
-  /// **'Reconstructed'**
+  /// **'Filled in later'**
   String get provenanceReconstructed;
 
   /// Screen-reader label for the chart period picker.
@@ -7790,7 +7790,7 @@ abstract class AppLocalizations {
   /// The reference line for the starting estimate.
   ///
   /// In en, this message translates to:
-  /// **'Start BMR'**
+  /// **'Starting estimate'**
   String get startBmr;
 
   /// Next to the latest new low on a chart (FR-TRD-04).
@@ -7802,7 +7802,7 @@ abstract class AppLocalizations {
   /// Screen-reader summary of the chart.
   ///
   /// In en, this message translates to:
-  /// **'Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Estimated BMR {bmr} kcal.'**
+  /// **'Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Resting burn {bmr} kcal.'**
   String chartSemantics(
     String weight,
     String weightChange,
@@ -7827,7 +7827,7 @@ abstract class AppLocalizations {
   /// Explains the chart's reconstructed-day markers.
   ///
   /// In en, this message translates to:
-  /// **'◆ reconstructed'**
+  /// **'◆ filled in later'**
   String get reconstructedMarked;
 
   /// Tells you the chart zooms.
@@ -8115,7 +8115,7 @@ abstract class AppLocalizations {
   /// Under Calculations in Settings.
   ///
   /// In en, this message translates to:
-  /// **'How trend weight, Estimated BMR and your deficit are worked out'**
+  /// **'How trend weight, resting burn and your deficit are worked out'**
   String get calcSettingsSubtitle;
 
   /// At the top of Calculations.
@@ -8139,7 +8139,7 @@ abstract class AppLocalizations {
   /// Group of engine settings.
   ///
   /// In en, this message translates to:
-  /// **'Estimated BMR'**
+  /// **'Resting burn (BMR)'**
   String get calcGroupBmr;
 
   /// Group of engine settings.
@@ -8259,7 +8259,7 @@ abstract class AppLocalizations {
   /// Helper text when naming a parameter set.
   ///
   /// In en, this message translates to:
-  /// **'So you can find them again, such as \"Slower BMR\"'**
+  /// **'So you can find them again, such as \"Slower resting burn\"'**
   String get calcLabelHelp;
 
   /// Snackbar after saving or switching settings (FR-ENG-03).
@@ -9423,7 +9423,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachStatMix.
   ///
   /// In en, this message translates to:
-  /// **'{precise}% precise, {estimated}% estimated, {reconstructed}% reconstructed'**
+  /// **'{precise}% precise, {estimated}% estimated, {reconstructed}% filled in later'**
   String coachStatMix(int precise, int estimated, int reconstructed);
 
   /// No description provided for @usageBudgetTitle.
@@ -9567,13 +9567,13 @@ abstract class AppLocalizations {
   /// No description provided for @proposalsNone.
   ///
   /// In en, this message translates to:
-  /// **'Nothing waiting. When your coach suggests a change to your context, it shows here.'**
+  /// **'Nothing waiting. When your coach suggests a change to what it knows about you, it shows here.'**
   String get proposalsNone;
 
   /// No description provided for @proposalsWaiting.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Your coach has suggested a change to your context.} other{Your coach has suggested {count} changes to your context.}}'**
+  /// **'{count, plural, =1{Your coach has suggested a change to what it knows about you.} other{Your coach has suggested {count} changes to what it knows about you.}}'**
   String proposalsWaiting(int count);
 
   /// No description provided for @proposalsReview.
@@ -11450,13 +11450,13 @@ abstract class AppLocalizations {
   /// Budget card breakdown: the day's whole burn.
   ///
   /// In en, this message translates to:
-  /// **'Burn: Estimated BMR + active'**
+  /// **'Burn: resting burn + active'**
   String get budgetBurn;
 
   /// Budget card breakdown on an open day: the whole day's Estimated BMR plus active burn so far.
   ///
   /// In en, this message translates to:
-  /// **'Burn: today\'s Estimated BMR + active so far'**
+  /// **'Burn: today\'s resting burn + active so far'**
   String get budgetBurnSoFar;
 
   /// Budget card breakdown: the target deficit taken off the burn.
@@ -11896,6 +11896,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask your coach about it'**
   String get askOrLogAsk;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// Screen-reader label for a term with a tap-to-explain sheet (NFR-UX-10).
+  ///
+  /// In en, this message translates to:
+  /// **'{term}. Tap to see what it means'**
+  String termHelpLabel(String term);
+
+  /// No description provided for @termBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s a block?'**
+  String get termBlock;
+
+  /// No description provided for @termBlockMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'A block is a run of weeks that follows one plan, such as four weeks of the same sessions with the weights going up a little each week. When it ends, you start the next one, often by copying it.'**
+  String get termBlockMeaning;
+
+  /// No description provided for @termVolumeMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume is everything you lifted in a session added up: weight times reps, for every set. Beating it means you did a bit more work than last time.'**
+  String get termVolumeMeaning;
+
+  /// No description provided for @termE1rmMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. 1RM is the most you could probably lift once, worked out from a set of several reps. It lets you compare a heavy set of 3 with a lighter set of 10, so you can see strength going up without testing a true maximum.'**
+  String get termE1rmMeaning;
 }
 
 class _AppLocalizationsDelegate

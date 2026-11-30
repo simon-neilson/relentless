@@ -1001,10 +1001,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachSectionNotStarted => 'Not started';
 
   @override
-  String get coachSectionDraft => 'Draft';
+  String get coachSectionDraft => 'Not in use';
 
   @override
-  String get coachSectionActive => 'Active';
+  String get coachSectionActive => 'In use';
 
   @override
   String get coachSectionArchived => 'Archived';
@@ -1100,20 +1100,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachSectionMoreActions => 'More';
 
   @override
-  String get coachSectionMakeActive => 'Make active';
+  String get coachSectionMakeActive => 'Start using';
 
   @override
-  String get coachSectionMakeDraft => 'Back to draft';
+  String get coachSectionMakeDraft => 'Stop using';
 
   @override
   String get coachSectionArchive => 'Archive';
 
   @override
-  String get coachSectionActiveHint => 'Your coach only uses active sections.';
+  String get coachSectionActiveHint =>
+      'Your coach only uses sections marked In use.';
 
   @override
   String coachSectionMadeActive(String title) {
-    return '$title is active. Your coach is using it now.';
+    return 'Your coach is now using $title.';
   }
 
   @override
@@ -1317,7 +1318,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'A hint for yourself and the interview (optional)';
 
   @override
-  String get coverageItemCore => 'Core';
+  String get coverageItemCore => 'Must-have';
 
   @override
   String get coverageItemCoreHint => 'The section isn\'t complete without it';
@@ -1348,7 +1349,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coverageCore1 => 'Core';
 
   @override
-  String get coverageUseful => 'Useful';
+  String get coverageUseful => 'Nice to have';
 
   @override
   String get coverageNote => 'Note (optional)';
@@ -1374,12 +1375,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coverageCore(int covered, int total) {
-    return '$covered of $total core';
+    return '$covered of $total must-haves';
   }
 
   @override
   String profileCoverage(int percent) {
-    return '$percent% of your context covered';
+    return 'Your coach knows $percent% of what it needs';
   }
 
   @override
@@ -2536,7 +2537,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interviewSavedBody =>
-      'It\'s active, so your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.';
+      'Your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.';
 
   @override
   String get interviewStillOpen => 'Still open';
@@ -2858,7 +2859,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logEstimated => 'Estimated';
 
   @override
-  String get logReconstructed => 'Reconstructed';
+  String get logReconstructed => 'Filled in later';
 
   @override
   String get logEditEntry => 'Edit entry';
@@ -3304,7 +3305,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dayStatusAutoClosed => 'Closed after the cut-off';
 
   @override
-  String get dayStatusReconstructed => 'Reconstructed';
+  String get dayStatusReconstructed => 'Filled in later';
 
   @override
   String get dayStatusUnlogged => 'Nothing logged';
@@ -3862,7 +3863,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backfillCapped => 'Capped';
 
   @override
-  String get backfillBmrLabel => 'Estimated BMR';
+  String get backfillBmrLabel => 'Resting burn';
 
   @override
   String get backfillFoodLabel => 'Food estimated';
@@ -4114,7 +4115,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importProvenanceEstimated => 'Estimated at the time';
 
   @override
-  String get importProvenanceReconstructed => 'Reconstructed later from memory';
+  String get importProvenanceReconstructed => 'Filled in later from memory';
 
   @override
   String get importModeSection => 'How the days come in';
@@ -4446,7 +4447,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeBurn => 'Active burn';
 
   @override
-  String get estimatedBmrShort => 'Est. BMR';
+  String get estimatedBmrShort => 'Resting burn';
 
   @override
   String get kcal => 'kcal';
@@ -4630,7 +4631,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get provenanceEstimated => 'Estimated';
 
   @override
-  String get provenanceReconstructed => 'Reconstructed';
+  String get provenanceReconstructed => 'Filled in later';
 
   @override
   String get periodLabel => 'Period';
@@ -4660,7 +4661,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chartLeftUnit => 'kg · cm';
 
   @override
-  String get startBmr => 'Start BMR';
+  String get startBmr => 'Starting estimate';
 
   @override
   String get newLow => 'New low';
@@ -4674,7 +4675,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String deficit,
     String bmr,
   ) {
-    return 'Body and energy chart. Weight trend $weight kg, $weightChange over the period. Waist trend $waist cm, $waistChange. Average day $deficit. Estimated BMR $bmr kcal.';
+    return 'Body and energy chart. Weight trend $weight kg, $weightChange over the period. Waist trend $waist cm, $waistChange. Average day $deficit. Resting burn $bmr kcal.';
   }
 
   @override
@@ -4686,7 +4687,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shadedNotLogged => 'shaded days weren\'t logged';
 
   @override
-  String get reconstructedMarked => '◆ reconstructed';
+  String get reconstructedMarked => '◆ filled in later';
 
   @override
   String get pinchToZoom => 'pinch to zoom';
@@ -4855,7 +4856,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calcSettingsSubtitle =>
-      'How trend weight, Estimated BMR and your deficit are worked out';
+      'How trend weight, resting burn and your deficit are worked out';
 
   @override
   String get calcIntro =>
@@ -4868,7 +4869,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calcGroupTrend => 'Trend weight';
 
   @override
-  String get calcGroupBmr => 'Estimated BMR';
+  String get calcGroupBmr => 'Resting burn (BMR)';
 
   @override
   String get calcGroupEnergy => 'Energy balance';
@@ -4933,7 +4934,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calcLabelHelp =>
-      'So you can find them again, such as \"Slower BMR\"';
+      'So you can find them again, such as \"Slower resting burn\"';
 
   @override
   String get calcSaved =>
@@ -5665,7 +5666,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coachStatMix(int precise, int estimated, int reconstructed) {
-    return '$precise% precise, $estimated% estimated, $reconstructed% reconstructed';
+    return '$precise% precise, $estimated% estimated, $reconstructed% filled in later';
   }
 
   @override
@@ -5760,15 +5761,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proposalsNone =>
-      'Nothing waiting. When your coach suggests a change to your context, it shows here.';
+      'Nothing waiting. When your coach suggests a change to what it knows about you, it shows here.';
 
   @override
   String proposalsWaiting(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your coach has suggested $count changes to your context.',
-      one: 'Your coach has suggested a change to your context.',
+      other:
+          'Your coach has suggested $count changes to what it knows about you.',
+      one: 'Your coach has suggested a change to what it knows about you.',
     );
     return '$_temp0';
   }
@@ -6978,10 +6980,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetBurn => 'Burn: Estimated BMR + active';
+  String get budgetBurn => 'Burn: resting burn + active';
 
   @override
-  String get budgetBurnSoFar => 'Burn: today\'s Estimated BMR + active so far';
+  String get budgetBurnSoFar => 'Burn: today\'s resting burn + active so far';
 
   @override
   String get budgetLessTarget => 'Target deficit';
@@ -7255,4 +7257,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get askOrLogAsk => 'Ask your coach about it';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String termHelpLabel(String term) {
+    return '$term. Tap to see what it means';
+  }
+
+  @override
+  String get termBlock => 'What\'s a block?';
+
+  @override
+  String get termBlockMeaning =>
+      'A block is a run of weeks that follows one plan, such as four weeks of the same sessions with the weights going up a little each week. When it ends, you start the next one, often by copying it.';
+
+  @override
+  String get termVolumeMeaning =>
+      'Volume is everything you lifted in a session added up: weight times reps, for every set. Beating it means you did a bit more work than last time.';
+
+  @override
+  String get termE1rmMeaning =>
+      'Est. 1RM is the most you could probably lift once, worked out from a set of several reps. It lets you compare a heavy set of 3 with a lighter set of 10, so you can see strength going up without testing a true maximum.';
 }

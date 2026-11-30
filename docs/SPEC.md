@@ -80,7 +80,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **Task**: a kind of AI job (logging, interview, briefing…). Each task has its own model, effort, context scope and tools.
 - **Draft**: proposed entries not yet saved, awaiting the user's review. Drafts come from back-fills, imports and photos.
 - **Trend weight**: smoothed body weight.
-- **Estimated BMR**: daily energy use excluding logged activity. It's the gap between your logged calorie balance and the balance your weight change implies (§5.3), and it's shown smoothed.
+- **Estimated BMR**: daily energy use excluding logged activity. It's the gap between your logged calorie balance and the balance your weight change implies (§5.3), and it's shown smoothed. On screen it's called **resting burn** (NFR-UX-10).
 - **Smoothed deficit**: the rolling average of daily calorie balance (§5.4).
 - **Changeset**: a group of changes made together, such as one chat log, an import or a sync. It can be undone as a unit.
 - **Override**: a manual value that replaces, tops up or excludes a device value, for example adding steps the watch missed. Syncing never overwrites it.
@@ -1376,6 +1376,13 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - The day view's timeline can be filtered to one class (All, In, Out, Estimated, Other, each with its count), and shown by time or grouped by class, each group with its total ("1,840 kcal in", "620 kcal out").
   - A processed message in the Log chat shows the kinds of what it saved in front of its summary.
   - The mapping from an entry to its class and kind lives in one place in the app, so every screen (and later ones, such as goals) agrees.
+- **NFR-UX-10** Screens use the user's words, not the builder's. The spec's terms stay in the spec, the code and the advanced tools (Calculations, Show the working's settings); the screens a user sees every day say:
+  - **Resting burn** for Estimated BMR, and **Starting estimate** for the Start BMR line on charts. Calculations keeps "(BMR)" beside it for those who know the term.
+  - **Filled in later** for reconstructed entries and days, and on chart markers.
+  - **In use** and **Not in use** for a coach section's Active and Draft status, with **Start using** and **Stop using** to switch it.
+  - **Must-have** and **Nice to have** for a section checklist's core and useful items, and "Your coach knows {n}% of what it needs" on Profile.
+  - **What your coach knows about you** for the user's context, in proposals and anywhere else it's named.
+  - Lifting terms a newcomer may not know (block, volume, est. 1RM) keep their names, since lifters use them, but each explains itself when tapped: a small info mark beside the word opens a sheet that says what it means. Train shows "What's a block?" before the first block, and Volume to beat, est. 1RM and best volume explain themselves.
 
 ---
 

@@ -286,20 +286,26 @@ void main() {
         'Goals & phases',
         backend: withGoalsWritten(),
       );
-      expect(find.text('DRAFT'), findsOneWidget);
-      expect(find.text('Your coach only uses active sections.'), findsOne);
+      expect(find.text('NOT IN USE'), findsOneWidget);
+      expect(
+        find.text('Your coach only uses sections marked In use.'),
+        findsOne,
+      );
 
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Make active').last);
+      await tester.tap(find.text('Start using').last);
       await tester.pumpAndSettle();
 
       expect(backend.sentTo(change(backend, 1)).single.body, {
         'expectedVersion': 1,
         'status': 'ACTIVE',
       });
-      expect(find.text('ACTIVE'), findsOneWidget);
-      expect(find.text('Your coach only uses active sections.'), findsNothing);
+      expect(find.text('IN USE'), findsOneWidget);
+      expect(
+        find.text('Your coach only uses sections marked In use.'),
+        findsNothing,
+      );
     });
 
     testWidgets('a written draft can be made active in one tap', (
@@ -314,7 +320,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(SectionScreen),
-          matching: find.widgetWithText(TextButton, 'Make active'),
+          matching: find.widgetWithText(TextButton, 'Start using'),
         ),
       );
       await tester.pumpAndSettle();
@@ -323,9 +329,9 @@ void main() {
         'expectedVersion': 1,
         'status': 'ACTIVE',
       });
-      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('IN USE'), findsOneWidget);
       expect(
-        find.text('Goals & phases is active. Your coach is using it now.'),
+        find.text('Your coach is now using Goals & phases.'),
         findsOneWidget,
       );
     });
@@ -370,7 +376,7 @@ void main() {
 
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Make active'));
+      await tester.tap(find.text('Start using'));
       await tester.pumpAndSettle();
 
       expect(
