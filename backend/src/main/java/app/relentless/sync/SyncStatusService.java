@@ -278,8 +278,9 @@ public class SyncStatusService {
      * @param spanSeconds from the window's first record to the newest
      */
     static @Nullable Duration quietAfter(DataType type, long days, long spanSeconds) {
-        if (type.staleAfterHours() != null) {
-            return Duration.ofHours(type.staleAfterHours());
+        @Nullable Integer fixed = type.staleAfterHours();
+        if (fixed != null) {
+            return Duration.ofHours(fixed);
         }
         if (days < RHYTHM_MIN_DAYS || spanSeconds <= 0) {
             return null;
