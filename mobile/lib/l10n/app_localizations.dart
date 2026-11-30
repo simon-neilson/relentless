@@ -4642,6 +4642,18 @@ abstract class AppLocalizations {
   /// **'Value'**
   String get logValue;
 
+  /// No description provided for @logDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get logDate;
+
+  /// No description provided for @logGymSessionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A gym session from Train. Changing its date or time moves the session, and deleting it deletes the session until you restore it.'**
+  String get logGymSessionNote;
+
   /// No description provided for @logTime.
   ///
   /// In en, this message translates to:

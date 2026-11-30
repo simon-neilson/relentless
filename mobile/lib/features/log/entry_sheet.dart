@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
@@ -54,6 +55,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     text: widget.entry.description ?? '',
   );
   late final _amount = TextEditingController(text: _amountText());
+  late String? _day = widget.entry.occurredOn;
   late String? _time = widget.entry.time;
   late EntryFoodMealSlot? _slot = widget.entry.food?.mealSlot;
   bool _busy = false;
@@ -80,6 +82,23 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     _description.dispose();
     _amount.dispose();
     super.dispose();
+  }
+
+  /// A gym session from Train: a new date or time moves the session, and
+  /// deleting the entry deletes it until it's restored.
+  bool get _isWorkout => _entry.source == EntrySource.workout;
+
+  Future<void> _pickDay() async {
+    final today = todayBy(ref.read(clockProvider));
+    final current = _day == null ? today : parseIsoDate(_day!);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current.isAfter(today) ? today : current,
+      firstDate: DateTime(today.year - 10),
+      lastDate: today,
+    );
+    if (picked == null) return;
+    setState(() => _day = isoDate(picked));
   }
 
   Future<void> _pickTime() async {
@@ -110,6 +129,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         _slot != null &&
         _slot != _entry.food?.mealSlot;
     final patch = EntryPatch(
+      occurredOn: _day != null && _day != _entry.occurredOn ? _day : null,
       description: description.isNotEmpty && description != _entry.description
           ? description
           : null,
@@ -189,6 +209,8 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     };
     final error = _error;
     final time = shownTime(_time);
+    final day = _day;
+    final today = todayBy(ref.watch(clockProvider));
     final assumptions = _entry.assumptions ?? const [];
 
     return Padding(
@@ -250,6 +272,15 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
           const SizedBox(height: TokenSpace.s8),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: const Icon(LucideIcons.calendar),
+            title: Text(
+              day == null ? '' : dayLabel(l10n, parseIsoDate(day), today),
+            ),
+            subtitle: Text(l10n.logDate),
+            onTap: _pickDay,
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             leading: const Icon(LucideIcons.clock),
             title: Text(time ?? l10n.logNoTime),
             subtitle: Text(l10n.logTime),
@@ -262,6 +293,13 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
                     onPressed: () => setState(() => _time = null),
                   ),
           ),
+          if (_isWorkout) ...[
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              l10n.logGymSessionNote,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
           if (assumptions.isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s8),
             SectionLabel(l10n.logAssumptions),

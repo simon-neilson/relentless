@@ -57,7 +57,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class EntryService {
 
     static final String FOOD = "food_entry";
-    static final String ACTIVITY = "activity_entry";
+    public static final String ACTIVITY = "activity_entry";
     static final String MEASUREMENT = "measurement";
 
     /** The name sensitive measurement values are encrypted under; see {@link FieldCipher}. */

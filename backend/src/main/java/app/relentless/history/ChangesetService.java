@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,7 @@ public class ChangesetService {
     private final Map<String, RevisionStore> stores;
     private final RowLevelSecurity rowLevelSecurity;
     private final JsonMapper json;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     ChangesetService(
@@ -59,12 +61,14 @@ public class ChangesetService {
             List<RevisionStore> stores,
             RowLevelSecurity rowLevelSecurity,
             JsonMapper json,
+            ApplicationEventPublisher events,
             Clock clock) {
         this.changesets = changesets;
         this.revisions = revisions;
         this.stores = stores.stream().collect(Collectors.toMap(RevisionStore::entityType, Function.identity()));
         this.rowLevelSecurity = rowLevelSecurity;
         this.json = json;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -95,7 +99,8 @@ public class ChangesetService {
 
     /**
      * Records one entity's state before and after. A null before means it was just created. States
-     * come from the entity's {@link RevisionStore#current}.
+     * come from the entity's {@link RevisionStore#current}. Other features hear of it through an
+     * {@link EntityChangedEvent}, in the same transaction.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(Changeset changeset, String entityType, UUID entityId, JsonNode before, JsonNode after) {
@@ -111,6 +116,8 @@ public class ChangesetService {
                 after == null ? null : store.occurredOn(after).orElse(null),
                 before == null ? null : json.writeValueAsString(before),
                 after == null ? null : json.writeValueAsString(after)));
+        events.publishEvent(new EntityChangedEvent(
+                changeset.getUserId(), changeset.getOrigin(), entityType, entityId, before, after));
     }
 
     /** The entities a changeset touched, in the order it touched them. */
