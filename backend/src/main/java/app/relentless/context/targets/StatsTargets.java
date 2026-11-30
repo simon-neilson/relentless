@@ -4,11 +4,14 @@ import app.relentless.stats.source.DerivedTargets;
 import app.relentless.stats.source.Target;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,7 +21,9 @@ import org.springframework.stereotype.Component;
  * <p>A target's metric is the key Claude or the person chose ({@code protein_g}); the stats service
  * names metrics its own way ({@code intake.protein}). The keys the target prompt suggests are mapped
  * here, a key that's already a stats metric is kept, and {@code <measurement>_<unit>} becomes that
- * measurement. A target with no stats metric, such as water, isn't drawn.
+ * measurement. A target the person adds gets its key from the name they typed, so plain names are
+ * read too: "Protein" ({@code protein}), "Daily protein" and "Protein target" all mean {@code
+ * intake.protein}. A target with no stats metric, such as water, isn't drawn.
  *
  * <p>A target deficit ({@code deficit_kcal}, or any key that names a deficit, such as {@code
  * daily_deficit} from a target typed in by hand) is written as a positive number of kcal, as people
@@ -54,6 +59,50 @@ class StatsTargets implements DerivedTargets {
             Map.entry("training_sessions", "workouts.count"),
             Map.entry("sleep_hours", "sleep.duration"),
             Map.entry("resting_hr_bpm", "heart.resting"));
+
+    /**
+     * Plain names for a metric, as a key made from a typed name reads once {@link #FILLER} words are
+     * dropped: "Daily protein" → {@code daily_protein} → {@code protein}.
+     */
+    static final Map<String, String> NAMES = Map.ofEntries(
+            Map.entry("protein", "intake.protein"),
+            Map.entry("carbs", "intake.carbs"),
+            Map.entry("carb", "intake.carbs"),
+            Map.entry("carbohydrate", "intake.carbs"),
+            Map.entry("carbohydrates", "intake.carbs"),
+            Map.entry("fat", "intake.fat"),
+            Map.entry("fats", "intake.fat"),
+            Map.entry("fibre", "intake.fibre"),
+            Map.entry("fiber", "intake.fibre"),
+            Map.entry("sugar", "intake.sugar"),
+            Map.entry("sugars", "intake.sugar"),
+            Map.entry("kcal", "intake.kcal"),
+            Map.entry("calories", "intake.kcal"),
+            Map.entry("calorie", "intake.kcal"),
+            Map.entry("energy", "intake.kcal"),
+            Map.entry("steps", "activity.steps"),
+            Map.entry("step", "activity.steps"),
+            Map.entry("active_calories", "activity.activeKcal"),
+            Map.entry("active_energy", "activity.activeKcal"),
+            Map.entry("active_burn", "activity.activeKcal"),
+            Map.entry("alcohol", "alcohol.stdDrinks"),
+            Map.entry("standard_drinks", "alcohol.stdDrinks"),
+            Map.entry("drinks", "alcohol.stdDrinks"),
+            Map.entry("sleep", "sleep.duration"),
+            Map.entry("weight", "weight.trend"),
+            Map.entry("body_weight", "weight.trend"),
+            Map.entry("bodyweight", "weight.trend"),
+            Map.entry("waist", "measurement.waist"),
+            Map.entry("resting_heart_rate", "heart.resting"),
+            Map.entry("resting_hr", "heart.resting"),
+            Map.entry("training_sessions", "workouts.count"),
+            Map.entry("workouts", "workouts.count"));
+
+    /** Words around a metric's name that don't change what it measures: "daily", "target", "g". */
+    private static final Set<String> FILLER = Set.of(
+            "daily", "day", "a", "per", "each", "every", "my", "target", "goal", "total", "intake", "eat", "eaten",
+            "min", "minimum", "max", "maximum", "at", "least", "most", "of", "g", "grams", "gram", "kg", "kgs", "hours",
+            "hrs", "h", "bpm", "count");
 
     /** Measurement types a {@code <key>_<unit>} metric can name. */
     private static final List<String> UNITS = List.of("_cm", "_mm", "_kg", "_pct", "_bpm", "_mmhg");
@@ -144,6 +193,13 @@ class StatsTargets implements DerivedTargets {
         if (k.contains(".")) {
             // Already a stats metric, such as intake.protein.
             return Optional.of(key);
+        }
+        String plain = Arrays.stream(k.split("_"))
+                .filter(word -> !word.isEmpty() && !FILLER.contains(word))
+                .collect(Collectors.joining("_"));
+        String named = NAMES.get(plain);
+        if (named != null) {
+            return Optional.of(named);
         }
         for (String unit : UNITS) {
             if (k.endsWith(unit) && k.length() > unit.length()) {

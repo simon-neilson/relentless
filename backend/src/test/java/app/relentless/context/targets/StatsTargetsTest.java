@@ -60,4 +60,27 @@ class StatsTargetsTest {
                 "",
                 Instant.EPOCH);
     }
+
+    /** A target the person adds is keyed by the name they typed, so plain names count too. */
+    @Test
+    void plainNamesMapToStatsMetrics() {
+        assertThat(StatsTargets.statsMetric("protein")).contains("intake.protein");
+        assertThat(StatsTargets.statsMetric("daily_protein")).contains("intake.protein");
+        assertThat(StatsTargets.statsMetric("protein_target")).contains("intake.protein");
+        assertThat(StatsTargets.statsMetric("minimum_protein_per_day")).contains("intake.protein");
+        assertThat(StatsTargets.statsMetric("daily_protein_grams")).contains("intake.protein");
+        assertThat(StatsTargets.statsMetric("carbs")).contains("intake.carbs");
+        assertThat(StatsTargets.statsMetric("fiber")).contains("intake.fibre");
+        assertThat(StatsTargets.statsMetric("daily_calories")).contains("intake.kcal");
+        assertThat(StatsTargets.statsMetric("steps_a_day")).contains("activity.steps");
+        assertThat(StatsTargets.statsMetric("step_count")).contains("activity.steps");
+        assertThat(StatsTargets.statsMetric("body_weight_kg")).contains("weight.trend");
+        assertThat(StatsTargets.statsMetric("resting_heart_rate")).contains("heart.resting");
+        // A unit-suffixed measurement still reads as that measurement.
+        assertThat(StatsTargets.statsMetric("hip_cm")).contains("measurement.hip");
+        // Something else that mentions a macro isn't that macro.
+        assertThat(StatsTargets.statsMetric("protein_per_meal")).isEmpty();
+        assertThat(StatsTargets.statsMetric("protein_shakes")).isEmpty();
+        assertThat(StatsTargets.statsMetric("daily")).isEmpty();
+    }
 }
