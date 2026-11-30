@@ -336,6 +336,11 @@ public class AgentLoop {
         return running.contains(conversationId);
     }
 
+    /** Removes the conversation's last turn, which got no reply, from the Log chat. */
+    public void dismissFailure(UUID userId, UUID conversationId) {
+        store.dismissFailure(userId, conversationId, this::running, clock.instant());
+    }
+
     private void exclusive(UUID conversationId, Runnable turn) {
         if (!running.add(conversationId)) {
             throw Problems.conflict("Still working on your last message.");

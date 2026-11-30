@@ -5,9 +5,12 @@ import 'agent_event.dart';
 class ConversationChatMessage {
   const ConversationChatMessage({
     this.at,
+    this.conversationId,
     this.events,
+    this.failed,
     this.from,
     this.seq,
+    this.task,
     this.text,
     this.additionalProperties = const {},
   });
@@ -17,6 +20,9 @@ class ConversationChatMessage {
         at: json.containsKey("at")
             ? DateTime.parse(json["at"] as String).toUtc()
             : null,
+        conversationId: json.containsKey("conversationId")
+            ? json["conversationId"] as String
+            : null,
         events: json.containsKey("events")
             ? (json["events"] as List<Object?>)
                   .map(
@@ -24,8 +30,10 @@ class ConversationChatMessage {
                   )
                   .toList()
             : null,
+        failed: json.containsKey("failed") ? json["failed"] as bool : null,
         from: json.containsKey("from") ? json["from"] as String : null,
         seq: json.containsKey("seq") ? json["seq"] as int : null,
+        task: json.containsKey("task") ? json["task"] as String : null,
         text: json.containsKey("text") ? json["text"] as String? : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -35,15 +43,30 @@ class ConversationChatMessage {
 
   final DateTime? at;
 
+  final String? conversationId;
+
   final List<AgentEvent>? events;
+
+  final bool? failed;
 
   final String? from;
 
   final int? seq;
 
+  final String? task;
+
   final String? text;
 
-  static const _knownKeys = <String>{"at", "events", "from", "seq", "text"};
+  static const _knownKeys = <String>{
+    "at",
+    "conversationId",
+    "events",
+    "failed",
+    "from",
+    "seq",
+    "task",
+    "text",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -51,10 +74,13 @@ class ConversationChatMessage {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.at != null) "at": this.at?.toUtc().toIso8601String(),
+    if (this.conversationId != null) "conversationId": this.conversationId,
     if (this.events != null)
       "events": this.events?.map((item) => item.toJson()).toList(),
+    if (this.failed != null) "failed": this.failed,
     if (this.from != null) "from": this.from,
     if (this.seq != null) "seq": this.seq,
+    if (this.task != null) "task": this.task,
     if (this.text != null) "text": this.text,
   };
 }

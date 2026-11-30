@@ -2515,6 +2515,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logDeleteEntry => 'Delete entry';
 
   @override
+  String get logNoReply =>
+      'This one didn\'t get a reply, so nothing from it was saved.';
+
+  @override
+  String get logRemoveFailed => 'Remove';
+
+  @override
+  String logClearFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Clear $count failed messages',
+      one: 'Clear the failed message',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String logMacroProtein(String grams) {
     return 'P $grams g';
   }

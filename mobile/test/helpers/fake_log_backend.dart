@@ -120,6 +120,51 @@ class FakeLogBackend {
   static const conversationId = 'c0000000-0000-4000-8000-000000000001';
   static const _conversation = '/api/v1/conversations/$conversationId';
 
+  /// Conversations whose failed last turn was removed from the chat.
+  final dismissed = <String>[];
+
+  /// Serves removing [id]'s failed turn (`DELETE .../failure`).
+  void serveDismiss(String id) {
+    backend.handlers['DELETE /api/v1/conversations/$id/failure'] = (_) {
+      dismissed.add(id);
+      return ResponseBody.fromString('', 204);
+    };
+  }
+
+  /// A message from earlier today that got no reply, as the API returns it:
+  /// the person's words, then the note, both marked failed.
+  List<Json> noReply(
+    String text, {
+    String? conversation,
+    String task = 'assistant',
+  }) {
+    final id = conversation ?? conversationId;
+    serveDismiss(id);
+    return [
+      {
+        'from': 'person',
+        'text': text,
+        'conversationId': id,
+        'task': task,
+        'failed': true,
+      },
+      {
+        'from': 'coach',
+        'text': null,
+        'events': [
+          {
+            'type': 'ERROR',
+            'text':
+                "This one didn't get a reply, so nothing from it was saved.",
+          },
+        ],
+        'conversationId': id,
+        'task': task,
+        'failed': true,
+      },
+    ];
+  }
+
   /// When streaming, the wait before each event, to see text arrive.
   Duration? streamPause;
 
@@ -977,6 +1022,9 @@ class FakeLogBackend {
           'text': message['text'],
           'events': message['events'] ?? <Json>[],
           'at': '2026-11-29T01:00:00Z',
+          'conversationId': message['conversationId'] ?? conversationId,
+          'task': message['task'] ?? 'assistant',
+          'failed': message['failed'] ?? false,
         },
     ],
   };

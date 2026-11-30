@@ -490,12 +490,15 @@ class _PhotoTray extends StatelessWidget {
 }
 
 /// The tab's title, with the avatar that opens Profile (SPEC §7.3).
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final failed = ref.watch(
+      logChatProvider.select((chat) => chat.failedCount),
+    );
     void openProfile() => context.push(AppRoutes.profile);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -513,7 +516,10 @@ class _Header extends StatelessWidget {
               child: Text(l10n.tabLog, style: TokenText.displayL),
             ),
           ),
-          const LogMenu(),
+          LogMenu(
+            failed: failed,
+            onClearFailed: ref.read(logChatProvider.notifier).clearFailed,
+          ),
           Semantics(
             container: true,
             button: true,
@@ -551,12 +557,22 @@ class _Header extends StatelessWidget {
 /// The Log tab's other screens: drafts to review, importing a file, the
 /// library and measurement types.
 class LogMenu extends StatelessWidget {
-  const LogMenu({super.key});
+  const LogMenu({super.key, this.failed = 0, this.onClearFailed});
+
+  /// How many messages didn't get through or got no reply.
+  final int failed;
+
+  /// Removes them all (§7.4 Log).
+  final VoidCallback? onClearFailed;
+
+  static const _clearFailed = 'clear-failed';
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final items = [
+      if (failed > 0 && onClearFailed != null)
+        (LucideIcons.trash2, l10n.logClearFailed(failed), _clearFailed),
       if (LogFeatures.drafts)
         (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
       if (LogFeatures.imports)
@@ -574,7 +590,8 @@ class LogMenu extends StatelessWidget {
     return PopupMenuButton<String>(
       tooltip: l10n.logMore,
       icon: const Icon(LucideIcons.ellipsisVertical),
-      onSelected: (route) => context.push(route),
+      onSelected: (route) =>
+          route == _clearFailed ? onClearFailed?.call() : context.push(route),
       itemBuilder: (_) => [
         for (final (icon, label, route) in items)
           PopupMenuItem(

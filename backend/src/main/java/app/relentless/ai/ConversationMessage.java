@@ -69,6 +69,10 @@ class ConversationMessage extends AbstractEntity {
         this.model = model;
     }
 
+    UUID getConversationId() {
+        return conversationId;
+    }
+
     int getSeq() {
         return seq;
     }

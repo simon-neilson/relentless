@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -39,6 +40,9 @@ class Conversation extends AbstractEntity {
     private String pending;
 
     private UUID continues;
+
+    /** When the person removed this conversation's last turn, which got no reply. */
+    private Instant failureDismissedAt;
 
     protected Conversation() {}
 
@@ -81,5 +85,13 @@ class Conversation extends AbstractEntity {
 
     UUID getContinues() {
         return continues;
+    }
+
+    Instant getFailureDismissedAt() {
+        return failureDismissedAt;
+    }
+
+    void setFailureDismissedAt(Instant failureDismissedAt) {
+        this.failureDismissedAt = failureDismissedAt;
     }
 }

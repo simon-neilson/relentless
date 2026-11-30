@@ -50,20 +50,109 @@ void main() {
       const note = "This one didn't get a reply, so nothing from it was saved.";
       await openLog(
         tester,
-        prepare: (log) => log.messages.addAll([
-          {'from': 'person', 'text': '1 latte'},
-          {
-            'from': 'coach',
-            'text': null,
-            'events': [
-              {'type': 'ERROR', 'text': note},
-            ],
-          },
-        ]),
+        prepare: (log) => log.messages.addAll(log.noReply('1 latte')),
       );
 
       expect(find.text('1 latte'), findsOneWidget);
+      // Said once, under the message, with Remove and Try again.
       expect(find.text(note), findsOneWidget);
+      expect(find.text('Remove'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('a message that got no reply can be removed for good', (
+      tester,
+    ) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.messages.addAll(log.noReply('1 latte')),
+      );
+
+      await tester.tap(find.text('Remove'));
+      await tester.settle();
+
+      expect(find.text('1 latte'), findsNothing);
+      expect(log.dismissed, [FakeLogBackend.conversationId]);
+    });
+
+    testWidgets('a message that got no reply can be sent again', (
+      tester,
+    ) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.messages.addAll(log.noReply('1 latte')),
+      );
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Latte', kcal: 150)]),
+      ];
+
+      await tester.tap(find.text('Try again'));
+      await tester.settle();
+
+      expect(log.dismissed, [FakeLogBackend.conversationId]);
+      expect(
+        (log.backend.sentTo(messages).single.body! as Json)['text'],
+        '1 latte',
+      );
+      expect(find.text('Try again'), findsNothing);
+      expect(find.text('150 kcal'), findsOneWidget);
+    });
+
+    testWidgets('a photo that got no reply can be removed, not resent', (
+      tester,
+    ) async {
+      await openLog(
+        tester,
+        prepare: (log) => log.messages.addAll(
+          log.noReply('1 photo', conversation: 'p-1', task: 'photo'),
+        ),
+      );
+
+      expect(find.text('Remove'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+    });
+
+    testWidgets('every failed message can be cleared at once', (tester) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.messages.addAll([
+          ...log.noReply('1 latte', conversation: 'a-1'),
+          ...log.noReply('1 photo', conversation: 'p-1', task: 'photo'),
+          {'from': 'person', 'text': 'a banana'},
+          {'from': 'coach', 'text': 'Logged a banana.'},
+        ]),
+      );
+
+      await tester.tap(find.byTooltip('More'));
+      await tester.settle();
+      await tester.tap(find.text('Clear 2 failed messages'));
+      await tester.settle();
+
+      expect(find.text('1 latte'), findsNothing);
+      expect(find.text('1 photo'), findsNothing);
+      expect(find.text('a banana'), findsOneWidget);
+      expect(log.dismissed, unorderedEquals(['a-1', 'p-1']));
+    });
+
+    testWidgets('a turn that ends in an error marks the message failed', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.serveDismiss(FakeLogBackend.conversationId);
+      log.onMessage = (_, _) => [
+        FakeLogBackend.error("Sorry, that didn't work. Nothing was saved."),
+      ];
+
+      await tester.say('1 latte');
+
+      expect(
+        find.text("Sorry, that didn't work. Nothing was saved."),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Remove'));
+      await tester.settle();
+      expect(find.text('1 latte'), findsNothing);
+      expect(log.dismissed, [FakeLogBackend.conversationId]);
     });
 
     testWidgets('a message comes back as a confirmation card and a reply', (

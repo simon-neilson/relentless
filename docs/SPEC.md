@@ -1020,6 +1020,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - The coach still writes in the chat when it needs something, such as a question, and its words stay visible until the question is answered. Errors and hand-offs stay visible too.
   - A message reads the same when the chat is reopened from history, and shows its entries as they are now: edited, deleted or undone since.
   - Anything logged with a tap, such as a favourite chip, shows as its own editable card.
+  - A message that didn't get through, or whose turn ended without a reply, says so under the message, with Remove and Try again (not for a photo, which isn't kept). Remove takes it out of the chat for good, also after reopening; the stored conversation is kept. Try again removes it and sends it again. The ⋮ menu offers Clear failed messages when there are any.
   - A draft review screen handles back-fills and imports. A message that led to a draft shows the draft's state and opens its review.
 - **Train:**
   - the next session, with its volume to beat

@@ -57,10 +57,23 @@ public final class ConversationsApi {
     @Schema(name = "ConversationTurnResult")
     public record TurnResult(UUID conversationId, String status, List<AgentEvent> events) {}
 
-    /** @param from {@code person} or {@code coach} */
+    /**
+     * @param from {@code person} or {@code coach}
+     * @param conversationId the conversation it was said in: the day's chat spans several
+     * @param task that conversation's task: {@code assistant}, {@code photo} or {@code backfill}
+     * @param failed what the person said in a turn that got no reply, or the note saying so. It
+     *     can be sent again or removed (DELETE /conversations/{conversationId}/failure).
+     */
     @Schema(name = "ConversationChatMessage")
     public record ChatMessage(
-            int seq, String from, @Schema(nullable = true) String text, List<AgentEvent> events, Instant at) {}
+            int seq,
+            String from,
+            @Schema(nullable = true) String text,
+            List<AgentEvent> events,
+            Instant at,
+            UUID conversationId,
+            String task,
+            boolean failed) {}
 
     /** @param pendingQuestion the question waiting for an answer, if any */
     @Schema(name = "ConversationView")

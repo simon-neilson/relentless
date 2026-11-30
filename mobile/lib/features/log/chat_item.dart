@@ -52,10 +52,15 @@ class ChatItemTile extends ConsumerWidget {
     final chat = ref.read(logChatProvider.notifier);
     final item = this.item;
     return switch (item) {
-      PersonSaid(:final text, :final failed) => PersonBubble(
+      PersonSaid(:final text, :final failed, :final canRetry) => PersonBubble(
         text: text,
         failed: failed,
-        onRetry: () => chat.retry(item),
+        failedMessage: switch (failed) {
+          NoReply(:final text) => text ?? l10n.logNoReply,
+          _ => null,
+        },
+        onRetry: canRetry ? () => chat.retry(item) : null,
+        onRemove: () => chat.removeFailed(item),
       ),
       CoachSaid(:final text) => CoachBubble(text: text),
       ProcessedEntry() => _ProcessedTile(
@@ -84,6 +89,7 @@ class ChatItemTile extends ConsumerWidget {
         text: text,
         failed: failed,
         onRetry: () => chat.retryPhotos(item),
+        onRemove: () => chat.removeFailed(item),
       ),
       DraftProposed(:final draftId, :final summary) => Consumer(
         builder: (context, ref, _) {
