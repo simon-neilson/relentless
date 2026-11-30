@@ -1184,6 +1184,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - A message reads the same when the chat is reopened from history, and shows its entries as they are now: edited, deleted or undone since.
   - A message whose entries have all been deleted or undone, wherever that happened, leaves the chat, as does a tap-logged card with nothing left; one with some entries left shows only those. Undo on the delete's toast brings it back, and deleted entries can still be restored from the day view.
   - Anything logged with a tap, such as a favourite chip, shows as its own editable card.
+  - Entries are colour-coded by class, with an icon for their kind: calories in, calories out, estimated, and neutral for everything else (NFR-UX-09).
   - A message that didn't get through, or whose turn ended without a reply, says so under the message, with Remove and Try again (not for a photo, which isn't kept). Remove takes it out of the chat for good, also after reopening; the stored conversation is kept. Try again removes it and sends it again. The ⋮ menu offers Clear failed messages when there are any.
   - A draft review screen handles back-fills and imports. A message that led to a draft shows the draft's state and opens its review.
   - The composer's camera menu offers **Body photo**, which opens the posed camera (FR-PHOTO-02). A saved body photo shows as its own card; the ⋮ menu opens Body photos (FR-PHOTO-07).
@@ -1253,6 +1254,15 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - The live transcript appears as you speak.
   - A simple spoken log is confirmed in about 3 seconds.
   - Offline, speech is still transcribed on the phone and queued, then processed when you're back online.
+- **NFR-UX-09** Every entry shows what kind it is, by colour and icon, everywhere entries are listed (the Log chat, the day view, Today's timeline). There are three main classes and a neutral one:
+  - **Calories in**: food and drink, in one warm colour. The icon says which: a meal (breakfast, lunch, dinner, or no meal given), a snack, a drink, or alcohol.
+  - **Calories out**: activity, in one cool colour. The icon says which: a workout (gym, strength, weights, HIIT, a class or sport), cardio (running, cycling, swimming, rowing, walking or hiking as a session), steps, or other activity.
+  - **Estimated**: anything whose figures were reconstructed rather than logged: a back-filled day, a gap estimate, or any entry marked Reconstructed. It keeps its kind's icon, but in a muted colour with a dashed outline, so it never passes for a real log. A food or burn the coach estimated from what you said is still a real log: it keeps its in or out colour and its Estimated badge.
+  - **Other** stays neutral: weight, waist and other measurements, notes and body photos, each with its own icon.
+  - Colour is never the only signal (NFR-UX-05): the icon and the class's name go with it, and screen readers hear the class ("Calories in, snack").
+  - The day view's timeline can be filtered to one class (All, In, Out, Estimated, Other, each with its count), and shown by time or grouped by class, each group with its total ("1,840 kcal in", "620 kcal out").
+  - A processed message in the Log chat shows the kinds of what it saved in front of its summary.
+  - The mapping from an entry to its class and kind lives in one place in the app, so every screen (and later ones, such as goals) agrees.
 
 ---
 

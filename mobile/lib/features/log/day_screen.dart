@@ -18,6 +18,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../body_photos/body_photo_widgets.dart';
 import 'day_data.dart';
+import 'day_timeline.dart';
 import 'entry_sheet.dart';
 import 'entry_view.dart';
 import 'log_date.dart';
@@ -333,20 +334,9 @@ class _DayPage extends ConsumerWidget {
           if ((value.entries ?? const []).isEmpty)
             Text(l10n.dayNothingLogged, style: muted)
           else
-            GlassCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: TokenSpace.s16,
-                vertical: TokenSpace.s4,
-              ),
-              child: Column(
-                children: [
-                  for (final entry in _byTime(value.entries!))
-                    EntryRow(
-                      entry: entry,
-                      onTap: () => _edit(context, ref, entry),
-                    ),
-                ],
-              ),
+            DayTimeline(
+              entries: _byTime(value.entries!),
+              onEdit: (entry) => _edit(context, ref, entry),
             ),
           if (LogFeatures.bodyPhotos)
             DayBodyPhotos(

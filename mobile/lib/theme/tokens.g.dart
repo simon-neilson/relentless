@@ -75,6 +75,15 @@ abstract final class TokenColors {
   /// `status.behind`: #FF9A3D
   static const Color statusBehind = Color(0xFFFF9A3D);
 
+  /// `entry.in`: #FFB38A
+  static const Color entryIn = Color(0xFFFFB38A);
+
+  /// `entry.out`: #5CCFE6
+  static const Color entryOut = Color(0xFF5CCFE6);
+
+  /// `entry.estimated`: #A3AFCC
+  static const Color entryEstimated = Color(0xFFA3AFCC);
+
   /// `chart.weight`: #F3F6FF
   static const Color chartWeight = Color(0xFFF3F6FF);
 

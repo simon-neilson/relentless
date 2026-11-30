@@ -3113,6 +3113,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dayTimeline => 'Timeline';
 
   @override
+  String get entryClassIn => 'Calories in';
+
+  @override
+  String get entryClassOut => 'Calories out';
+
+  @override
+  String get entryClassEstimated => 'Estimated';
+
+  @override
+  String get entryClassOther => 'Other';
+
+  @override
+  String get entryKindMeal => 'food';
+
+  @override
+  String get entryKindSnack => 'snack';
+
+  @override
+  String get entryKindDrink => 'drink';
+
+  @override
+  String get entryKindAlcohol => 'alcohol';
+
+  @override
+  String get entryKindWorkout => 'workout';
+
+  @override
+  String get entryKindCardio => 'cardio';
+
+  @override
+  String get entryKindSteps => 'steps';
+
+  @override
+  String get entryKindActivity => 'activity';
+
+  @override
+  String get entryKindWeight => 'weight';
+
+  @override
+  String get entryKindWaist => 'waist';
+
+  @override
+  String get entryKindMeasurement => 'measurement';
+
+  @override
+  String get entryKindNote => 'note';
+
+  @override
+  String entryKindSemantics(String entryClass, String kind) {
+    return '$entryClass, $kind';
+  }
+
+  @override
+  String entryKindsMore(int count) {
+    return '+$count';
+  }
+
+  @override
+  String get dayFilterAll => 'All';
+
+  @override
+  String get dayFilterIn => 'In';
+
+  @override
+  String get dayFilterOut => 'Out';
+
+  @override
+  String get dayFilterEstimated => 'Estimated';
+
+  @override
+  String get dayFilterOther => 'Other';
+
+  @override
+  String dayFilterCount(String label, int count) {
+    return '$label $count';
+  }
+
+  @override
+  String get dayByTime => 'Show by time';
+
+  @override
+  String get dayByClass => 'Group by class';
+
+  @override
+  String dayGroupIn(String kcal) {
+    return '$kcal kcal in';
+  }
+
+  @override
+  String dayGroupOut(String kcal) {
+    return '$kcal kcal out';
+  }
+
+  @override
+  String dayGroupEstimated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count estimated',
+      one: '1 estimated',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayGroupEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get dayNothingLogged => 'Nothing logged on this day yet.';
 
   @override

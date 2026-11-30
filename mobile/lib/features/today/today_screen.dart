@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/sync_pill.dart';
+import '../log/entry_class.dart';
 import '../log/log_queue.dart';
 import '../../ui/energy_ring.dart';
 import '../../ui/error_message.dart';
@@ -851,6 +852,8 @@ class _EntryRow extends StatelessWidget {
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),
           ),
+          EntryKindChip(entry: entry, size: 28),
+          const SizedBox(width: TokenSpace.s10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -880,7 +883,14 @@ class _EntryRow extends StatelessWidget {
               ],
             ),
           ),
-          Text(amount, style: TokenText.bodyS),
+          Text(
+            amount,
+            style: TokenText.bodyS.copyWith(
+              color: entryClassOf(entry) == EntryClass.estimated
+                  ? TokenColors.textMuted
+                  : null,
+            ),
+          ),
         ],
       ),
     );

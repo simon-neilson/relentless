@@ -5291,6 +5291,186 @@ abstract class AppLocalizations {
   /// **'Timeline'**
   String get dayTimeline;
 
+  /// No description provided for @entryClassIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories in'**
+  String get entryClassIn;
+
+  /// No description provided for @entryClassOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories out'**
+  String get entryClassOut;
+
+  /// No description provided for @entryClassEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get entryClassEstimated;
+
+  /// No description provided for @entryClassOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get entryClassOther;
+
+  /// No description provided for @entryKindMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'food'**
+  String get entryKindMeal;
+
+  /// No description provided for @entryKindSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'snack'**
+  String get entryKindSnack;
+
+  /// No description provided for @entryKindDrink.
+  ///
+  /// In en, this message translates to:
+  /// **'drink'**
+  String get entryKindDrink;
+
+  /// No description provided for @entryKindAlcohol.
+  ///
+  /// In en, this message translates to:
+  /// **'alcohol'**
+  String get entryKindAlcohol;
+
+  /// No description provided for @entryKindWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'workout'**
+  String get entryKindWorkout;
+
+  /// No description provided for @entryKindCardio.
+  ///
+  /// In en, this message translates to:
+  /// **'cardio'**
+  String get entryKindCardio;
+
+  /// No description provided for @entryKindSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'steps'**
+  String get entryKindSteps;
+
+  /// No description provided for @entryKindActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'activity'**
+  String get entryKindActivity;
+
+  /// No description provided for @entryKindWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'weight'**
+  String get entryKindWeight;
+
+  /// No description provided for @entryKindWaist.
+  ///
+  /// In en, this message translates to:
+  /// **'waist'**
+  String get entryKindWaist;
+
+  /// No description provided for @entryKindMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'measurement'**
+  String get entryKindMeasurement;
+
+  /// No description provided for @entryKindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'note'**
+  String get entryKindNote;
+
+  /// No description provided for @entryKindSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{entryClass}, {kind}'**
+  String entryKindSemantics(String entryClass, String kind);
+
+  /// No description provided for @entryKindsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count}'**
+  String entryKindsMore(int count);
+
+  /// No description provided for @dayFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dayFilterAll;
+
+  /// No description provided for @dayFilterIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get dayFilterIn;
+
+  /// No description provided for @dayFilterOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get dayFilterOut;
+
+  /// No description provided for @dayFilterEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get dayFilterEstimated;
+
+  /// No description provided for @dayFilterOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get dayFilterOther;
+
+  /// No description provided for @dayFilterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {count}'**
+  String dayFilterCount(String label, int count);
+
+  /// No description provided for @dayByTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Show by time'**
+  String get dayByTime;
+
+  /// No description provided for @dayByClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by class'**
+  String get dayByClass;
+
+  /// No description provided for @dayGroupIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal in'**
+  String dayGroupIn(String kcal);
+
+  /// No description provided for @dayGroupOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal out'**
+  String dayGroupOut(String kcal);
+
+  /// No description provided for @dayGroupEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 estimated} other{{count} estimated}}'**
+  String dayGroupEstimated(int count);
+
+  /// No description provided for @dayGroupEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry} other{{count} entries}}'**
+  String dayGroupEntries(int count);
+
   /// No description provided for @dayNothingLogged.
   ///
   /// In en, this message translates to:
