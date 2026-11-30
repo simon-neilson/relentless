@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Turns mapped rows into days, and days into entries, in code: no AI (FR-BACK-06, P2). A day's
@@ -112,15 +113,27 @@ final class ImportRows {
                 // Carbs here include sugar, as on a label (FoodEnergy).
                 carbs = carbs.add(sugar);
             }
+            BigDecimal kcal = amount(row, headers, mapping.kcal());
+            BigDecimal protein = amount(row, headers, mapping.proteinG());
+            BigDecimal fat = amount(row, headers, mapping.fatG());
+            BigDecimal fibre = amount(row, headers, mapping.fibreG());
+            if (kcal != null
+                    && kcal.signum() == 0
+                    && Stream.of(protein, carbs, fat, sugar, fibre, alcoholStd)
+                            .allMatch(v -> v == null || v.signum() == 0)) {
+                // A sheet that works out its own totals shows 0 on a day nobody wrote food down. That's
+                // a gap to estimate, not a day without food.
+                kcal = null;
+            }
             days.add(new Day(
                     day,
                     Values.sourceRef(day, row, date),
-                    amount(row, headers, mapping.kcal()),
-                    amount(row, headers, mapping.proteinG()),
+                    kcal,
+                    protein,
                     carbs,
-                    amount(row, headers, mapping.fatG()),
-                    amount(row, headers, mapping.sugarG()),
-                    amount(row, headers, mapping.fibreG()),
+                    fat,
+                    sugar,
+                    fibre,
                     alcoholStd,
                     alcoholNote,
                     notes.isEmpty() ? null : notes,
