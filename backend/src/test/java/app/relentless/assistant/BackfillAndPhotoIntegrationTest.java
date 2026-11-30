@@ -106,6 +106,7 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user, "photo");
         claude.enqueue("assistant/photo_log", Map.of("today", today().toString()))
+                .enqueue("nutrition/schnitzel_salad")
                 .enqueue("assistant/photo_reply");
 
         MvcTestResult result = mvc.post()
@@ -144,6 +145,10 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
         assertThat(saved).hasSize(2);
         assertThat(saved.get(0).get("source").stringValue()).isEqualTo("PHOTO");
         assertThat(saved.get(0).get("provenance").stringValue()).isEqualTo("ESTIMATED");
+        // The nutritionist estimated what the photo task read (FR-FOOD-04), without leaving any out:
+        // a photo's items come from the photo, not the words. 4×30 + 4×20 + 9×19 + 2×1 = 373.
+        assertThat(body(1).get("system").toString()).doesNotContain("Estimate only what their latest words");
+        assertThat(saved.get(0).get("food").get("kcal").decimalValue()).isEqualByComparingTo("373");
 
         // Opening the Log chat again shows the photo and what it saved, with the assistant's chat.
         JsonNode chat = api.body(api.post("/api/v1/conversations", user.accessToken(), Map.of("task", "assistant")))

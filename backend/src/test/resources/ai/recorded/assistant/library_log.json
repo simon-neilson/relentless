@@ -4,13 +4,45 @@
   "role": "assistant",
   "model": "claude-haiku-5-5",
   "content": [
-    {"type": "tool_use", "id": "toolu_l1", "name": "log_food", "input": {
-      "phrase": "250 g of my usual yoghurt", "mealTemplateId": null, "cacheId": null,
-      "items": [{"date": null, "time": null, "description": "Greek yoghurt", "mealSlot": "breakfast", "quantity": 250, "unit": "g",
-                 "kcal": null, "proteinG": null, "carbsG": null, "fatG": null, "sugarG": null, "fibreG": null, "alcoholStd": null,
-                 "confidence": null, "assumptions": [], "foodItemId": "{{foodId}}"}]}}
+    {
+      "type": "tool_use",
+      "id": "toolu_l1",
+      "name": "log_food",
+      "input": {
+        "phrase": "250 g of my usual yoghurt",
+        "mealTemplateId": null,
+        "cacheId": null,
+        "items": [
+          {
+            "date": null,
+            "time": null,
+            "description": "Greek yoghurt",
+            "mealSlot": "breakfast",
+            "quantity": 250,
+            "unit": "g",
+            "kcal": null,
+            "proteinG": null,
+            "carbsG": null,
+            "fatG": null,
+            "sugarG": null,
+            "fibreG": null,
+            "alcoholStd": null,
+            "confidence": null,
+            "assumptions": [],
+            "foodItemId": "{{foodId}}",
+            "food": "greek yoghurt",
+            "numbersFrom": null
+          }
+        ]
+      }
+    }
   ],
   "stop_reason": "tool_use",
   "stop_sequence": null,
-  "usage": {"input_tokens": 900, "output_tokens": 120, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 2400}
+  "usage": {
+    "input_tokens": 900,
+    "output_tokens": 120,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 2400
+  }
 }

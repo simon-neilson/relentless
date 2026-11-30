@@ -912,6 +912,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachTaskPhoto => 'Photo logging';
 
   @override
+  String get coachTaskNutritionist => 'Nutritionist';
+
+  @override
   String get coachTaskBackfill => 'Filling in past days';
 
   @override

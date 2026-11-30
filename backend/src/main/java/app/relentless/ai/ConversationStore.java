@@ -13,7 +13,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  * transaction, so the agent loop never holds one open while Claude thinks.
  */
 @Component
-class ConversationStore {
+class ConversationStore implements TurnWords {
 
     /** A conversation longer than this continues in a new one, seeded with a summary (§6.5). */
     static final int MAX_MESSAGES = 300;
@@ -125,16 +124,67 @@ class ConversationStore {
                         .toList());
     }
 
-    /** A short summary of an earlier conversation, to seed the one that continues it. */
+    /**
+     * A short summary of an earlier conversation, to seed the one that continues it: what was said
+     * and what was saved. A message whose turn got no reply is left out: nothing was done for it,
+     * and the person can send it again (the Log chat offers Retry), so the next turn mustn't act on
+     * it as well. Anything that turn did save is listed, so it isn't logged twice.
+     */
     String summary(UUID userId, UUID conversationId) {
-        return bound(
-                userId,
-                () -> messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId).stream()
-                        .filter(m -> m.getDisplayText() != null)
-                        .skip(Math.max(0, messages.countByUserIdAndConversationId(userId, conversationId) - 40))
-                        .map(m -> (m.getRole() == ConversationMessage.Role.USER ? "Person: " : "Coach: ")
-                                + m.getDisplayText())
-                        .collect(Collectors.joining("\n")));
+        return bound(userId, () -> {
+            List<ConversationMessage> all = messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId);
+            boolean noReply = !all.isEmpty() && all.getLast().getRole() == ConversationMessage.Role.SYSTEM;
+            int lastAssistant = -1;
+            for (int i = 0; i < all.size(); i++) {
+                if (all.get(i).getRole() == ConversationMessage.Role.ASSISTANT) {
+                    lastAssistant = i;
+                }
+            }
+            List<String> lines = new ArrayList<>();
+            for (int i = 0; i < all.size(); i++) {
+                ConversationMessage m = all.get(i);
+                boolean person = m.getRole() == ConversationMessage.Role.USER;
+                boolean unanswered = noReply && i > lastAssistant;
+                if (m.getDisplayText() != null && !(person && unanswered)) {
+                    lines.add((person ? "Person: " : "Coach: ") + m.getDisplayText());
+                }
+                lines.addAll(saved(m.getEvents()));
+            }
+            return String.join("\n", lines.subList(Math.max(0, lines.size() - 40), lines.size()));
+        });
+    }
+
+    @Override
+    public String saidThisTurn(UUID userId, UUID conversationId) {
+        return bound(userId, () -> {
+            List<ConversationMessage> all = messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId);
+            List<String> said = new ArrayList<>();
+            for (int i = all.size() - 1; i >= 0; i--) {
+                ConversationMessage m = all.get(i);
+                if (m.getRole() == ConversationMessage.Role.ASSISTANT && m.getDisplayText() != null) {
+                    break;
+                }
+                if (m.getRole() == ConversationMessage.Role.USER && m.getDisplayText() != null) {
+                    said.addFirst(m.getDisplayText());
+                }
+            }
+            return String.join("\n", said);
+        });
+    }
+
+    /** What a message's tool calls saved, one line each, from their APPLIED events. */
+    private List<String> saved(String events) {
+        if (events == null) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (tools.jackson.databind.JsonNode event : json.readTree(events)) {
+            String summary = event.path("applied").path("summary").asString("");
+            if ("APPLIED".equals(event.path("type").asString("")) && !summary.isBlank()) {
+                out.add("Saved: " + summary);
+            }
+        }
+        return out;
     }
 
     void append(

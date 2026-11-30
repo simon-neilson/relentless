@@ -213,7 +213,11 @@ It's for people who already have the data, from a watch, a phone or other smart 
 ### 4.4 Logging food and drink
 
 - **FR-FOOD-01** (Must) Chat logging. The user writes free text such as "400 g kangaroo fillet with 300 g sweet potato mash, 20 g butter".
-  - Claude identifies the items and estimates each one's calories, protein, carbs, fat, sugar and fibre, plus alcohol in standard drinks, then saves them.
+  - Two steps, as the original coach's "AI Nutritionist" did it. The `assistant` works out what was eaten and how much: each item's food, amount and meal. The `nutritionist` task (§6.2) then estimates each item's protein, carbs, fat, sugar and fibre, plus alcohol in standard drinks, for the amount eaten, and the entries are saved.
+  - The nutritionist works from the person's own words in that message, today's log so far (for consistency) and the Nutrition, Logging style, Health & medical and Profile sections, which carry the person's own estimation rules.
+  - **Calories follow from the macros**, worked out by the app, not guessed separately: 4 kcal per g of protein and of available carbohydrate, 9 per g of fat, 2 per g of fibre and 7 per g of alcohol, with `nutrition.gramsAlcoholPerStandardDrink` (10) g of alcohol in a standard drink. Carbohydrate is available carbohydrate, not counting fibre, as on Australian labels. Alcohol always counts.
+  - It estimates only what the message describes. An item that isn't in the person's words and is already in today's log was added again by mistake, and is left out; "another latte" is new.
+  - Numbers read from a nutrition label, or stated by the person, are used as given. With the nutritionist turned off (FR-AI-01), the assistant estimates the numbers itself, as before.
   - Voice works through the app's microphone button (§4.16).
 - **FR-FOOD-02** (Must) When the user lists raw ingredients for a cooked dish, they're logged as the dish actually eaten.
 - **FR-FOOD-03** (Must) Clarifying questions.
@@ -228,22 +232,25 @@ It's for people who already have the data, from a watch, a phone or other smart 
     - "shared with one other person"
     - "light mayo"
   - Before-and-after photos work too: what was eaten is what was served minus what's left.
-  - Claude lists each item with its portion and the amount eaten, and states its assumptions. The user confirms or adjusts before saving.
+  - Claude lists each item with its portion and the amount eaten, and states its assumptions; the nutritionist then estimates each item from that description, as for typed logs (FR-FOOD-01). A label's numbers are read exactly and used as given. The entries save straight away, and can be edited, deleted or undone.
   - Items in the photo are matched against the personal library first (FR-FOOD-05).
 - **FR-FOOD-05** (Must) Personal food library ("usuals").
   - Library items hold nutrition per unit (per 100 g, per piece or per serving), so any quantity scales without asking Claude.
   - Foods eaten together, such as a usual breakfast, are saved as meal templates.
   - Items and meals you log repeatedly are offered for saving automatically. Any library item can be edited.
   - Library items appear as one-tap chips, ordered by how often and when you eat them.
-- **FR-FOOD-09** (Must) Library and estimate cache, to save AI cost on repeat foods.
+- **FR-FOOD-09** (Must) Library and estimate cache, to save AI cost on repeat foods. A food the nutritionist has estimated is never estimated again for the same food in another amount.
   - Typed and spoken input always goes through Claude, so intent is read properly (P10).
   - Claude looks items up in the library and estimate cache through tools, and reuses known numbers instead of estimating them again. That keeps calls short and cheap, and repeat entries consistent.
   - Every Claude estimate you confirm is cached against its phrase.
+  - **Kept estimates per food.** Every item the nutritionist estimates, and every item read from a label or stated by the person, is also kept per food and per unit: per gram (g, kg, oz, lb), per millilitre (ml, litres) or per one of a count unit (a cup, a piece, a slice; no unit is one serving). The same food in any amount of a compatible unit is then scaled by the app with no AI call: half, double, 300 g after 200 g, two lattes after one. The assistant names foods consistently, and `search_food_library` shows these known foods, so it reuses their names. A food described differently enough to change the estimate (skim rather than full-cream) is a new food, and is estimated once.
+  - Estimates made before the nutritionist aren't reused, so each distinct food is estimated once by the nutritionist and kept from then on.
   - Tapping a library chip or meal template logs it directly, with no AI call.
   - An optional setting, `ai.skipExactRepeats` (off by default), logs an exact repeat of a phrase you've already confirmed without calling Claude.
   - The usage screen shows how many estimates were reused and roughly how much that saved.
 - **FR-FOOD-06** (Must) Corrections.
   - Corrections in chat ("actually only 300 g", "remove the beer") update the right entries.
+  - A new amount of the same food rescales the entry's own numbers, with no AI call. A food that's now a different food ("it was skim milk") is scaled from a kept estimate for it, or estimated again by the nutritionist, which is told what the entry was.
   - Entries can also be edited or deleted directly.
   - Every save can be undone for a few seconds (a setting).
 - **FR-FOOD-07** (Must) Each entry records a meal slot (breakfast, lunch, dinner, snack or drink; inferred and editable) and an optional time.
@@ -887,7 +894,8 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | Task | Purpose | Default model / effort → escalation model | Default context scope |
 |---|---|---|---|
 | `assistant` | Universal input, typed or spoken (§4.16). Works out intent; logs, corrects, undoes, overrides, navigates or changes settings through tools; hands questions, back-fills and reviews to the tasks below | Haiku 5.5 / low → Sonnet 5.5 | Logging style, Nutrition, Health & medical, Training, Events, Profile |
-| `photo` | Photo → items | Sonnet 5.5 / low → Opus 5.5 | Logging style, Nutrition |
+| `photo` | Photo → items and amounts | Sonnet 5.5 / low → Opus 5.5 | Logging style, Nutrition |
+| `nutritionist` | Nutrition for the items the assistant or photo task read, for the amount eaten (FR-FOOD-01); calories follow from the macros | Opus 5.5 / medium | Nutrition, Logging style, Health & medical, Profile |
 | `backfill` | Conversational back-fill | Sonnet 5.5 / medium → Opus 5.5 | Logging style, Nutrition, Events, Lifestyle & social |
 | `import_map` | Propose mappings for uploaded files | Sonnet 5.5 / medium → Opus 5.5 | none |
 | `interview` | Guided context intake | Sonnet 5.5 / medium → Opus 5.5 | The section being built, plus Profile |
@@ -908,7 +916,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 - **FR-AI-02** (Must) The defaults put a fast, cheap model on input and stronger ones where judgment matters:
   - **Haiku 5.5** reads everything you type or say. It's quick to respond, and costs about 1/40th of Opus 5.5 per token.
   - **Sonnet 5.5** handles photos, back-fills, imports and the interview, where judgment matters but speed still counts.
-  - **Opus 5.5** writes the coaching: briefings, reviews and answers to your questions, plus context extraction.
+  - **Opus 5.5** writes the coaching: briefings, reviews and answers to your questions, plus context extraction. It's also the nutritionist, which estimates what's in your food (D5).
 - **FR-AI-03** (Must) Escalation.
   - A request is retried once on the task's escalation model when the first model's answer fails validation, it says it isn't confident, or it declines.
   - The assistant hands real questions to `ask`, which runs on Opus 5.5, rather than answering them itself.
@@ -949,7 +957,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 
 **Write.** Every write is validated and limited to the current user and conversation.
 
-- `log_food(items[])`, `log_activity(items[])`, `log_measurements(items[])`, `log_sets(session, sets[])`
+- `log_food(items[])`: each item's food, amount and meal; the nutritionist or a kept estimate supplies the numbers (FR-FOOD-01, FR-FOOD-09). `log_activity(items[])`, `log_measurements(items[])`, `log_sets(session, sets[])`
 - `update_entries(ids, changes)`
 - `delete_entries(ids)`: a soft delete with undo
 - `propose_draft(entries[])`: sends back-fills and imports to the review screen
@@ -974,7 +982,8 @@ Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particul
 - Every assistant turn is stored exactly as returned, including thinking blocks, and replayed unchanged.
 - History is append-only: past turns are never edited or trimmed. Opus 5.5 checks this when it replays its earlier reasoning.
 - Each task instance has its own conversation: an assistant conversation per day, an interview per section, a briefing per day.
-- When a conversation gets long, the app starts a new one, seeded with a summary, rather than editing history.
+- When a conversation gets long, or its last turn got no reply, the app starts a new one, seeded with a summary, rather than editing history.
+  - The summary lists what was said and what was saved, and says it has all been dealt with, so nothing in it is logged again. A message that got no reply is left out of it: nothing was done for it, and the chat offers Retry.
 
 ### 6.6 Reliability
 
@@ -1209,7 +1218,8 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
 | `food_item` | id, user_id, name, aliases[], basis (per 100 g / piece / serving), kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, use_count, last_used_at |
 | `meal_template` | id, user_id, name, items (jsonb), use_count |
-| `estimate_cache` | user_id, phrase_normalised, result (jsonb), model, confirmed_at, hits |
+| `estimate_cache` | user_id, phrase_normalised, result (jsonb), model (where the numbers came from; null for estimates made before the nutritionist, which aren't reused), confirmed_at, hits |
+| `food_estimate` | id, user_id, food_normalised, basis (g, ml, or a count unit), description, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std (each per one unit of the basis), confidence, assumptions, model, hits |
 | `activity_item` | id, user_id, name, aliases[], typical_active_kcal, basis (per session / per hour), learned_from |
 | `activity_entry` | id, user_id, occurred_on, occurred_at, type, description, duration_min, steps, active_kcal, source, provenance, confidence, deleted_at |
 | `measurement_type` | id, user_id (a copy per user of the seeded types, ADR 0001), key, label, unit, value_kind, definition (what and where, how, when, equipment), definition_version |
@@ -1509,7 +1519,7 @@ Estimates in AUD at about A$1.55 per US$1, before GST. They'll be confirmed with
 | Claude API, typical daily use with the default model mix (§6.2) | 20–30 |
 | **Total** | **≈ 20–40** |
 
-Running every task on Opus 5.5 would put the Claude line at about A$40–55.
+Running every task on Opus 5.5 would put the Claude line at about A$40–55. The nutritionist on Opus 5.5 (D5) adds about A$15–20 a month at eight food logs a day, less as repeat foods are scaled from kept estimates instead (FR-FOOD-09).
 
 A one-off cost comes later: a Google Play developer account (US$25), when other users join.
 
@@ -1542,7 +1552,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D2 | Java 25, Spring Boot 4, Maven | Your skillset; easy for you to review |
 | D3 | Budget hosting: Cloud Run plus Neon, both in Sydney | About A$0–5 a month for infrastructure, with a clear upgrade path |
 | D4 | Agent loop in Spring via the Messages API | Tools live in the app, data stays in our database, no session fees |
-| D5 | A model per task: Haiku 5.5 for input; Sonnet 5.5 for photos, back-fill, imports and the interview; Opus 5.5 for coaching. All are settings, with escalation. | Fast, cheap input and high-quality coaching, tunable without code changes |
+| D5 | A model per task: Haiku 5.5 for input; Sonnet 5.5 for photos, back-fill, imports and the interview; Opus 5.5 for coaching and for the nutritionist, which estimates food (changed 30 Nov 2026, at the owner's request, until a measured comparison shows a cheaper model is within 10%). All are settings, with escalation. | Fast, cheap input and high-quality coaching and food estimates, tunable without code changes |
 | D6 | Clean start, with a generic back-load feature instead of a legacy import | Your choice; back-load can bring old data in later |
 | D7 | Install the APK directly to start | Single user for now; Google Play when others join |
 | D8 | GitHub Flow with a protected `main` | Feature branches, pull-request review, always deployable |
@@ -1701,5 +1711,6 @@ These are starter templates and are editable configuration. ● marks core items
 | `sync.measurementMergeMinutes` | 30 | Time window for merging a manual entry with a matching device reading |
 | `activity.activeKcalSource` | `deviceWhenAvailable` | Active-calorie source for the energy model: `device`, `logged` or `deviceWhenAvailable` |
 | `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |
+| `nutrition.gramsAlcoholPerStandardDrink` | 10 | Grams of alcohol in a standard drink, for the calories from alcohol (FR-FOOD-01) |
 | `voice.autoSend` | true | Send automatically after a pause; off means you review the transcript first |
 | `voice.pauseMs` | 1200 | Length of pause that ends a spoken input |

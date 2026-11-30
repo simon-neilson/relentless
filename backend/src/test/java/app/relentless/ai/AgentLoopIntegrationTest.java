@@ -174,9 +174,12 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         assertThat(next.get("events").get(0).get("conversationId").stringValue())
                 .isEqualTo(continued);
         JsonNode sent = body(claude.requests().get(1)).get("messages");
-        assertThat(sent.get(0).get("content").get(0).get("text").stringValue())
-                .contains("<earlier_today>")
-                .contains("something declined");
+        // The message that got no reply isn't carried over, so it can't be acted on twice: nothing
+        // was done for it, and the chat offers Retry. With nothing else earlier, there's no summary.
+        assertThat(sent.get(0).get("content").toString())
+                .doesNotContain("<earlier_today>")
+                .doesNotContain("something declined");
+        assertThat(sent.get(0).get("content").get(0).get("text").stringValue()).isEqualTo("who won the footy?");
         assertThat(sent.get(1).get("role").stringValue()).isEqualTo("system");
         assertThat(start(user)).isEqualTo(continued);
         // The chat shows the whole day, not just the conversation it continued in.

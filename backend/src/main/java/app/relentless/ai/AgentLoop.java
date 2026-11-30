@@ -75,6 +75,14 @@ public class AgentLoop {
 
     static final String FAILED =
             "Sorry, something went wrong on my side. Anything I hadn't saved wasn't saved;" + " try again in a moment.";
+    /**
+     * Heads the summary that seeds a conversation continuing an earlier one, so nothing in it is
+     * done again: a weight logged after a failed turn mustn't log that turn's latte too.
+     */
+    static final String EARLIER_TODAY = "Earlier today, in a conversation that has ended. All of it has been"
+            + " dealt with, and every \"Saved:\" line is already in their log. Don't log, change or redo"
+            + " anything from it: act only on the message after this.";
+
     static final String TOO_LONG = "That took too long, so I stopped. Anything already saved is in your history.";
     static final String DECLINED = "I can't help with that one.";
 
@@ -200,10 +208,13 @@ public class AgentLoop {
                 return;
             }
         }
-        if (conversation.continues() != null
-                && store.history(userId, conversationId).isEmpty()) {
+        String earlier = conversation.continues() != null
+                        && store.history(userId, conversationId).isEmpty()
+                ? store.summary(userId, conversation.continues())
+                : "";
+        if (!earlier.isBlank()) {
             content.add(ContentBlockParam.ofText(TextBlockParam.builder()
-                    .text("<earlier_today>\n" + PromptAssembler.escape(store.summary(userId, conversation.continues()))
+                    .text("<earlier_today>\n" + EARLIER_TODAY + "\n\n" + PromptAssembler.escape(earlier)
                             + "\n</earlier_today>")
                     .build()));
         }
@@ -584,9 +595,10 @@ public class AgentLoop {
                 screen,
                 confirmed);
         try {
+            ToolCall prepared = tool.get().prepare(call);
             return transactions.execute(status -> {
                 rowLevelSecurity.bindUser(userId);
-                return tool.get().run(call);
+                return tool.get().run(prepared);
             });
         } catch (ErrorResponseException e) {
             String detail = e.getBody().getDetail() == null
