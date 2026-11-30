@@ -1,20 +1,44 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/log/day_data.dart';
+import 'package:relentless/features/today/today_screen.dart';
 import 'package:relentless/features/stats/show_working.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
 
 /// Today (FR-TRD-01), laid out like the design canvas, with made-up figures.
 void main() {
   final monday = DateTime(2026, 6, 15, 10);
 
-  Future<void> pumpToday(WidgetTester tester) async {
+  Future<FakeBackend> pumpToday(WidgetTester tester) async {
     tester.usePhoneScreen();
-    await tester.pumpApp(
+    final backend = await tester.pumpApp(
       overrides: [clockProvider.overrideWithValue(() => monday)],
     );
     await tester.skipSplash();
+    return backend;
   }
+
+  testWidgets('reloads when an entry is logged anywhere in the app', (
+    tester,
+  ) async {
+    final backend = await pumpToday(tester);
+    const stats = 'GET /api/v1/stats/days/2026-06-15';
+    const day = 'GET /api/v1/days/2026-06-15';
+    final statsBefore = backend.sentTo(stats).length;
+    final dayBefore = backend.sentTo(day).length;
+    expect(statsBefore, greaterThan(0));
+
+    ProviderScope.containerOf(tester.element(find.byType(TodayScreen)))
+        .read(entriesChangedProvider.notifier)
+        .changed();
+    await tester.settle();
+
+    expect(backend.sentTo(stats).length, greaterThan(statsBefore));
+    expect(backend.sentTo(day).length, greaterThan(dayBefore));
+  });
 
   testWidgets('shows energy in, active burn, Estimated BMR and the balance', (
     tester,
