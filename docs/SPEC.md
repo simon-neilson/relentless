@@ -314,7 +314,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
     - as daily totals with the notes kept, which costs no AI per row, or
     - itemised from the notes by Claude, with the estimated cost shown before it runs.
   - The old layout is mapped onto the app's normal entries; it doesn't shape the data model.
-  - The newer Diet sheet is detected too: "kCal in" is the food total, and worked-out columns such as "kCal out", "Activity Out", averages and BMR are left out. Its macros come from the nutritionist step, which gives sugar apart from carbs, so the mapping's `carbsExcludeSugar` adds sugar to carbs, as the app counts them (FR-FOOD-01).
+  - The newer Diet sheet is detected too: "kCal in" is the food total, and worked-out columns such as "kCal out", "Activity Out", averages and BMR are left out. Its macros come from the nutritionist step, which gives sugar apart from carbs, so the mapping's `carbsExcludeSugar` adds sugar to carbs, as the app counts them (FR-FOOD-01). A day whose total is 0 with no macros is a day with no food written down, as the sheet's own sums show 0 there, so it stays a gap for Backfill to estimate.
   - **An import fits around what's already logged, from any source** (decided with Simon, 30 Nov 2026):
     - A measurement already logged that day with the same reading (within 0.3 kg for weight, 0.5 cm for waist) is left out.
     - One that differs is replaced by the file's, which is the record kept by hand: saving the import excludes the logged reading with an override (FR-HIST-04) in the same change, so Undo brings it back and a sync doesn't.

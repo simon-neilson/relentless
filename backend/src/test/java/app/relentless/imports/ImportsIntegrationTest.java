@@ -47,13 +47,14 @@ class ImportsIntegrationTest extends IntegrationTest {
 
     /**
      * The newer Diet sheet: "kCal in" beside worked-out columns that aren't entries, such as "kCal
-     * out", "Activity Out" and averages, and a weigh-in on a day with no food.
+     * out", "Activity Out" and averages, and a weigh-in on a day with no food, where the sheet's
+     * own sums show 0.
      */
     private static final String NEWER_DIET_CSV = """
             Date,weight,weight_avg,waist,kCal in,Activity Out (kcal),Smoothed BMR,kCal out,Deficit,Workout,Alcohol,Protein,Carbs,Sugar,Fibre,Fat
             3/03/2025,92.4,92.5,98,2150,450,1990,2440,-290,x,,160,210,40,25,70
             4/03/2025,92.1,92.3,,2400,300,1990,2290,110,x,x,150,250,55,20,85
-            5/03/2025,91.8,92.1,97.5,,,1990,,,,,,,,,
+            5/03/2025,91.8,92.1,97.5,0,0,1990,100,-100,,,,,,,
             """;
 
     /** Something that isn't the Diet sheet, so Claude proposes the mapping. */
@@ -236,7 +237,7 @@ class ImportsIntegrationTest extends IntegrationTest {
         assertThat(food.get("sugarG").decimalValue()).isEqualByComparingTo("40");
         // The 4th's weigh-in is already there, and its Workout mark gives way to the gym session.
         assertThat(kinds(draft.get("days").get(1))).containsExactly("FOOD");
-        // A weigh-in on a day with no food still comes in.
+        // A weigh-in on a day with no food still comes in, and the sheet's 0 isn't taken as a day's food.
         assertThat(kinds(draft.get("days").get(2))).containsExactly("MEASUREMENT", "MEASUREMENT");
         assertThat(ready.get("notes").valueStream().map(JsonNode::stringValue))
                 .contains(
