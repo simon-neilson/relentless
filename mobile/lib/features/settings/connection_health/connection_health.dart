@@ -110,7 +110,7 @@ class ConnectionHealthState {
 
 /// How many items are saved on the phone, waiting to send.
 ///
-/// INTEGRATION(M9): read the offline queue's count (its `syncStatusProvider`
+/// INTEGRATION(M9): read the offline queue's count (its `pendingSyncProvider`
 /// in lib/core/sync/sync_status.dart, `waiting`) once that lands; until then
 /// the phone doesn't know, and the row is left out.
 final waitingOnPhoneProvider = Provider<int?>((ref) => null);
