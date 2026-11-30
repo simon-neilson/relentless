@@ -26,6 +26,11 @@ updates:
     schedule:
       interval: monthly
     labels: [type:chore, area:backend]
+    # Local dev stays on the Postgres major that tests, backups and Neon use. Moving to a new
+    # major is one planned change to all of them.
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pub
     directory: /mobile

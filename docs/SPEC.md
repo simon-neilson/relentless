@@ -17,6 +17,8 @@
 
 **Relentless** is a personal AI health coach on your phone. It makes logging food, training and body measurements close to effortless and keeps exact numbers. It coaches in a voice, and by rules, that you define. It replaces the n8n + Gemini + Google Sheets + Telegram system entirely.
 
+It's for people who already have the data, from a watch, a phone or other smart devices, and want to put it to use.
+
 ### 1.2 Goals for v1
 
 - **G1** Log food, drink, activity, training and measurements in seconds, for any date. You can do it by chat, photo, one-tap favourites or a form.
@@ -33,7 +35,7 @@
 - Acting as a doctor. The coach may give a properly qualified medical opinion (FR-COACH-08). It never gives a definitive diagnosis, never changes medication, and defers to your treating clinicians.
 - An iOS build. The architecture keeps it possible.
 - Social features, sharing, leaderboards.
-- A third-party nutrition database. Claude estimates a food once, and your personal library and the estimate cache reuse those numbers for repeat foods and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04).
+- Our own nutrition database. Claude estimates a food once, and your personal library and the estimate cache reuse those numbers for repeat foods and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04). Barcode scanning, later, looks products up in a free open service rather than a database we build (FR-FOOD-08).
 - Shaping the data model around the legacy Google Sheets. The app starts clean. The back-load feature can still read and interpret your old Diet sheet and gym grid if you choose to load them (FR-BACK-06).
 - Cloud health connectors such as the Google Health API, which covers Fitbit and Pixel devices (Later). In v1, device data comes through Android Health Connect (§4.14).
 
@@ -119,7 +121,7 @@
 | 2 | Log it in seconds | Just say or type what you had, like "two flat whites and a banana". Or snap a photo of your meal or the label, or tap a favourite. | A spoken sentence turning into entries |
 | 3 | Never a blank day | Not sure of the details? The coach asks a quick question or makes a sensible estimate, and shows how sure it is. Missed a few days? Fill them in later. | An entry gaining its "estimated" badge |
 | 4 | Train to beat last time | Every set sits next to last week's. Big + and − buttons, a rest timer that starts itself, and a bar that fills as you close in on last time's volume. | The live-session header filling with the gradient |
-| 5 | Your watch does the rest | Connect Health Connect, and your steps, workouts, sleep and heart rate arrive on their own. If the watch missed something, just tell the coach. | Watch metrics flowing onto Today |
+| 5 | Your devices do the rest | Connect Health Connect, and your steps, workouts, sleep, heart rate and weigh-ins arrive on their own from your watch, phone or smart devices. If something was missed, just tell the coach. | Device metrics flowing onto Today |
 | 6 | Numbers you can trust | The app does the maths, not the AI. Trend weight, energy balance and your daily burn come from tested formulas. Tap any number to see how it was worked out. | The body and energy chart opening Show the working |
 | 7 | A coach built around you | Tell it your goals, your health, your training rules and how blunt you like it. You get a morning briefing, session reviews and a weekly review, on your terms. | The coach card writing today's briefing |
 | 8 | Your data stays yours | It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree. | A gradient lock closing. Buttons: **Get started** · **I already have an account** |
@@ -241,7 +243,10 @@
   - Entries can also be edited or deleted directly.
   - Every save can be undone for a few seconds (a setting).
 - **FR-FOOD-07** (Must) Each entry records a meal slot (breakfast, lunch, dinner, snack or drink; inferred and editable) and an optional time.
-- **FR-FOOD-08** (Later) Barcode scanning against an open food database.
+- **FR-FOOD-08** (Later) Barcode scanning.
+  - A scan looks the product up in a free open service, such as Open Food Facts. We don't build or host a food database.
+  - A barcode only identifies the product. You add what you actually had or used, by voice or text ("half the packet, with milk"), and Claude combines the two into the entries.
+  - If the product isn't found, the scan falls back to a label photo (FR-FOOD-03) or a description.
 
 ### 4.5 Logging activity
 
@@ -267,7 +272,7 @@
   - **When.** For example, "morning, after the toilet, before food or drink".
   - **Equipment.** For example, the same scale each time, or a cuff rather than the watch.
 
-  The definition shows when you log and on charts. Claude uses it to work out which type an entry means ("belly 104" is waist). The seeded definitions are starting suggestions; you confirm or edit each one during setup.
+  The definition shows when you log and on charts, with a simple icon for each type in the Relentless style, as a visual cue to which measurement it is and where it's taken. Claude uses it to work out which type an entry means ("belly 104" is waist). The seeded definitions are starting suggestions; you confirm or edit each one during setup.
 - **FR-MEAS-05** (Must) Each value records which version of its definition it was taken under.
   - Changing a definition starts a new version, and charts mark the change.
   - The engine doesn't compare values across definition versions unless you say they're equivalent.
@@ -506,7 +511,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 
 ### 4.13 Settings
 
-- **FR-SET-01** (Must) User settings: units, timezone, week start, reminders, app lock, post-log feedback and photo retention. Settings also holds **Take the tour again** (FR-ACC-09).
+- **FR-SET-01** (Must) User settings: units, timezone, when your day ends (§5.1), week start, reminders, app lock, post-log feedback and how long conversations are kept (§9.5). Settings also holds **Take the tour again** (FR-ACC-09).
 - **FR-SET-02** (Must) Engine parameters (Appendix B), with defaults. Editable under Advanced.
 - **FR-SET-03** (Must) AI settings for each task: model, effort, context scope and on/off (defaults in §6.2). Editable under Advanced.
 - **FR-SET-04** (Must) Monthly AI budget per user, in A$.
@@ -657,6 +662,9 @@ All engine code is deterministic Java with unit tests. Parameters come from sett
 
 - A day is a calendar date in the user's timezone at the time of logging. Changing timezone later doesn't move past entries.
 - Entries logged after midnight but before `day.cutoffHour` are assumed to belong to the previous day. The app shows this and the user can change it.
+- **When your day ends is yours to set.** It's offered in plain words, not as an engine parameter: "My day ends at 3:00 am", with a time picker and a line on what it means ("Anything you log between midnight and 3:00 am counts toward the day before"). It's in Settings, and it's asked in onboarding as one simple question. The default is 3:00 am.
+- **You can pick the day as you log.** Late in the evening and during the window after midnight (from `day.chooseFromHour` until the day ends), an entry shows which day it counts toward ("Counts toward Monday"), and one tap moves it to the other day. Outside that time, the day picker (FR-BACK-02) still works as usual.
+- **Catching up late is normal.** Logging earlier meals or activity late in the day, or just after midnight, is common. Claude reads the wording ("lunch was a wrap", "this morning's walk", "last night's dinner") to set the day, meal slot and time. The entry shows the day it was put on, and when it's unclear Claude asks one quick question rather than guessing.
 - A day's intake counts as complete once the day is `closed`.
   - The user can close it ("done for today").
   - Otherwise it closes automatically after the cut-off hour the next day.
@@ -1063,7 +1071,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
         ▼
  Cloud Run (australia-southeast1) ── Spring Boot API
         ├── Neon Postgres (AWS Sydney) ── nightly encrypted backup ─► Cloud Storage
-        ├── Cloud Storage (exports, backups; photos only if retained)
+        ├── Cloud Storage (exports, backups)
         ├── Secret Manager (+ Cloud KMS key for field encryption)
         └── Anthropic API (Claude)
 
@@ -1168,7 +1176,6 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `entity_revision` | changeset_id, entity_type, entity_id, before (jsonb), after (jsonb) |
 | `override` | id, user_id, date, metric, mode (replace / add / exclude), value, reason, target_record_id |
 | `calc_profile` | id, user_id, params (jsonb), created_at, active |
-| `photo` | id, user_id, storage_key, expires_at (only when retention is on; not built yet, so photos are held in memory only, ADR 0001) |
 
 Some defaults live in versioned resource files (YAML or Markdown) in the repo, loaded at start-up, not in Java constants:
 
@@ -1251,7 +1258,7 @@ The budget setup has no always-on scheduler.
 | Account | Email, password hash | Encrypted at rest; never sent to Claude |
 | Health: sensitive | Health & medical context, medications, conditions, blood pressure | Field-level encryption, using envelope encryption with a key in Cloud KMS. Smallest possible scope in prompts. Reads are audited. |
 | Health: general | Food, activity, measurements, training, and device data such as steps, heart rate and sleep | Encrypted at rest by the platform. Sent to Claude only when a task needs it; device data only as daily summaries. |
-| Media | Photos | Processed in memory and discarded by default. Stored only if the user turns retention on, with location and other metadata (EXIF) stripped. |
+| Media | Photos | Processed in memory and discarded. Never stored (D25). |
 | Voice | Speech | Recognised on the phone. Audio is never stored or uploaded; transcripts are kept like any other message. |
 | Operational | Logs, metrics | No health data or prompts |
 
@@ -1294,9 +1301,9 @@ The budget setup has no always-on scheduler.
 | Data | Default |
 |---|---|
 | Entries, context, training | Until the user deletes them or the account |
-| Photos | Not stored. Optional retention: 30 days or forever |
+| Photos | Never stored: read, then thrown away |
 | Raw heart-rate samples | 30 days; daily summaries are kept (a setting) |
-| Conversations | 12 months, then summarised and deleted (a setting) |
+| Conversations | 12 months by default, then summarised and deleted. You choose how long in Settings (`conversations.retentionMonths`). |
 | Exports | Download link valid for 24 hours; file deleted after 7 days |
 | Usage ledger, audit log | 24 months |
 | Backups | 30 days, rolling |
@@ -1339,7 +1346,7 @@ A documented plan in `docs/security/`:
 |---|---|---|
 | API | Cloud Run, `australia-southeast1` (Sydney) | Scales to zero; 1 vCPU / 1 GiB; startup CPU boost; maximum 2 instances |
 | Database | Neon Postgres, AWS Sydney | Free tier; scales to zero; a branch for development |
-| Files | Cloud Storage, Sydney | Exports, backups, and retained photos only; lifecycle rules |
+| Files | Cloud Storage, Sydney | Exports and backups only; lifecycle rules |
 | Secrets and keys | Secret Manager, Cloud KMS | Anthropic key, database URL, JWT signing key, field-encryption key |
 | Container images | Artifact Registry | Cleanup policy keeps the last 5 images |
 | CI/CD | GitHub Actions | Workload Identity Federation to GCP; free minutes are enough |
@@ -1490,22 +1497,18 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D21 | Volume counts towards muscles: primary fully, secondary at half (a setting) | Gives reports by muscle and group without double counting |
 | D22 | First launch shows a skippable, self-paced welcome tour before sign-up, once per phone, built from the app's own components with sample data | Your request; shows what the app does before asking for an invite code and consent, and real components keep it accurate as the app changes |
 | D23 | Differences between versions of a section are shown in one column, with removed lines marked − and added lines marked +, not side by side | On a phone each side of a side-by-side view is too narrow to read. Your call, 29 November 2026 |
+| D24 | You set when your day ends (default 3:00 am), and late-evening and after-midnight entries show which day they count toward, with a one-tap switch | Catching up on the day late is common. Your call, 30 November 2026 |
+| D25 | Photos are never stored | Less to protect, and nothing needs them once the entries are made. Your call, 30 November 2026 |
+| D26 | Conversations are kept 12 months by default, and how long is a setting | Your call, 30 November 2026 |
+| D27 | Barcode scanning (later) uses a free open product service, and the scan is combined with your own description of what you had | A barcode names the product, not the amount. Your call, 30 November 2026 |
 
 ---
 
 ## 15. Open questions
 
-1. App icon, for the design milestone. The name is settled: **Relentless**.
-2. Design direction: settled, A · Midnight Glass (see [design/DESIGN.md](design/DESIGN.md)).
-3. The hour that ends a day (`day.cutoffHour`): is the proposed 03:00 right?
-4. Default photo retention. Proposed: don't store photos.
-5. Conversation retention. Proposed: 12 months.
-6. Which device data types to turn on by default: settled by the M2 probe (§4.14).
-7. Whether to add a nutrition reference database later, for barcode scanning.
-8. GitHub Pro for enforced branch protection, or GitHub Free with protection by convention (SETUP.md §1).
-9. Confirm the seeded measurement definitions, starting with waist (just below the navel) and hip.
-10. Your starting BMR for the Start BMR line (`bmr.startKcal`; your sheet used 2,200).
-11. Welcome tour (FR-ACC-08): are the eight draft steps the right features, in the right order, or should it be shorter? Final wording is settled in M1.
+1. A zero-knowledge model: your data stored encrypted, decrypted only by you, and opaque to Relentless. Not needed now; to be worked through together. It has to be weighed against features that need the server to read your data: the calculation engine, Claude's coaching and the nightly jobs.
+
+Answered on 30 November 2026: the day's end (D24), photos (D25), conversation retention (D26), barcode scanning (D27), the measurement definitions (kept as seeded, with an icon for each), the welcome tour (kept, with step 5 covering any device), and branch protection (D8: `main` is protected now the repo is public). Earlier: the app icon (DESIGN §9), the design direction (D18) and the device data types (§4.14).
 
 ---
 
@@ -1597,7 +1600,8 @@ These are starter templates and are editable configuration. ● marks core items
 
 | Key | Default | Meaning |
 |---|---|---|
-| `day.cutoffHour` | 3 | Entries logged after midnight but before this hour default to the previous day; open days auto-close after this hour the next day |
+| `day.cutoffHour` | 3 | When your day ends. Entries logged after midnight but before this hour default to the previous day; open days auto-close after this hour the next day |
+| `day.chooseFromHour` | 21 | From this hour until the day ends, entries show which day they count toward, with a one-tap switch |
 | `trend.weightAlpha` | 0.1 | Smoothing for trend weight |
 | `trend.method` | `ewma` | Trend method for weight, waist and other measurements: `ewma` or `rollingMean` |
 | `trend.windowDays` | 14 | Window used by `rollingMean` |
@@ -1629,6 +1633,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `sync.backgroundIntervalMinutes` | 60 | Background sync interval (Android may delay it) |
 | `sync.historyDays` | 365 | History back-filled on first connection |
 | `sync.hrRawRetentionDays` | 30 | How long raw heart-rate samples are kept |
+| `conversations.retentionMonths` | 12 | How long conversations are kept before they're summarised and deleted |
 | `sync.measurementMergeMinutes` | 30 | Time window for merging a manual entry with a matching device reading |
 | `activity.activeKcalSource` | `deviceWhenAvailable` | Active-calorie source for the energy model: `device`, `logged` or `deviceWhenAvailable` |
 | `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |

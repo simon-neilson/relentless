@@ -141,7 +141,7 @@ On the Mac, the golden tests are skipped, because they're rendered on Linux.
 
 ### Saving minutes
 
-On a private repo, GitHub's runners are paid for by the minute, and each job is rounded up to a whole minute. So the workflows only do the work a change needs:
+The workflows only do the work a change needs. This began when the repo was private and its runners were paid for by the minute, and it still makes checks faster:
 
 - **CI** runs Backend and Container image only when `backend/` changes. It runs Mobile only when `mobile/`, `docs/design/` or `backend/openapi.json` changes. Its debug APK build takes about 9 of Mobile's 14 minutes, so it runs only when the Android build changes: `mobile/android/` or `pubspec.yaml`/`pubspec.lock`. The secret scan always runs. A change to `ci.yml`, or a run by hand, checks everything.
 - **Draft pull requests** aren't checked until they're marked ready for review.
