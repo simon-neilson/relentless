@@ -1824,6 +1824,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String trainExerciseCopyOf(String name) {
+    return 'A copy of $name, with its muscles and settings. Give it its own name.';
+  }
+
+  @override
+  String get trainCopyAsNew => 'Copy as new exercise';
+
+  @override
   String trainCountsAs(String rule) {
     return 'Weight counts $rule';
   }

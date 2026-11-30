@@ -27,13 +27,22 @@ final _exerciseProvider = FutureProvider.autoDispose
 /// Adding or editing an exercise (FR-TRN-01, FR-TRN-22): equipment, muscles,
 /// how the weight is counted with a live preview, the step, rest and notes.
 class ExerciseEditScreen extends ConsumerWidget {
-  const ExerciseEditScreen({super.key, this.exerciseId, this.initialName});
+  const ExerciseEditScreen({
+    super.key,
+    this.exerciseId,
+    this.initialName,
+    this.copyOfId,
+  });
 
   /// Null for a new exercise.
   final String? exerciseId;
 
+  /// For a new exercise, the exercise it starts as a copy of: its equipment,
+  /// weight rule, step, rest, notes and muscles are filled in, ready to change.
+  final String? copyOfId;
+
   /// The name a new exercise starts with, e.g. what a picker search found
-  /// nothing for. Saving a new exercise pops with it, as an [ExerciseItem].
+  /// nothing for. Saving pops with the saved exercise, as an [ExerciseItem].
   final String? initialName;
 
   @override
@@ -43,7 +52,13 @@ class ExerciseEditScreen extends ConsumerWidget {
     final existing = exerciseId == null
         ? null
         : ref.watch(_exerciseProvider(exerciseId!));
-    final ready = muscles.hasValue && (existing == null || existing.hasValue);
+    final template = exerciseId != null || copyOfId == null
+        ? null
+        : ref.watch(_exerciseProvider(copyOfId!));
+    final ready =
+        muscles.hasValue &&
+        (existing == null || existing.hasValue) &&
+        (template == null || template.hasValue);
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -51,14 +66,18 @@ class ExerciseEditScreen extends ConsumerWidget {
           child: ready
               ? _Form(
                   exercise: existing?.value,
+                  template: template?.value,
                   groups: muscles.value!,
                   initialName: initialName,
                 )
-              : muscles.hasError || (existing?.hasError ?? false)
+              : muscles.hasError ||
+                    (existing?.hasError ?? false) ||
+                    (template?.hasError ?? false)
               ? Center(
                   child: Text(
-                    ApiProblem.from(muscles.error ?? existing!.error!)
-                        .message(l10n),
+                    ApiProblem.from(
+                      muscles.error ?? existing?.error ?? template!.error!,
+                    ).message(l10n),
                   ),
                 )
               : const Center(child: CircularProgressIndicator()),
@@ -69,9 +88,17 @@ class ExerciseEditScreen extends ConsumerWidget {
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form({required this.exercise, required this.groups, this.initialName});
+  const _Form({
+    required this.exercise,
+    required this.groups,
+    this.initialName,
+    this.template,
+  });
 
   final ExerciseItem? exercise;
+
+  /// What a new exercise starts as a copy of, if anything.
+  final ExerciseItem? template;
   final String? initialName;
   final List<MuscleGroupItem> groups;
 
@@ -80,25 +107,29 @@ class _Form extends ConsumerStatefulWidget {
 }
 
 class _FormState extends ConsumerState<_Form> {
+  /// Where the fields start from: the exercise being edited, or the one a new
+  /// exercise copies. Aliases aren't copied, since names are unique.
+  late final ExerciseItem? _source = widget.exercise ?? widget.template;
   late final _name = TextEditingController(
-    text: widget.exercise?.name ?? widget.initialName ?? '',
+    text: _source?.name ?? widget.initialName ?? '',
   );
-  late final _notes = TextEditingController(text: widget.exercise?.notes ?? '');
-  late String _equipment = widget.exercise?.equipment?.value ?? 'MACHINE';
-  late WeightRule _rule = WeightRule.parse(widget.exercise?.weightRule?.value);
-  late num _base = widget.exercise?.baseLoad ?? 0;
-  late num _step = widget.exercise?.weightStep ?? 2.5;
-  late int? _rest = widget.exercise?.defaultRestSeconds;
+  late final _notes = TextEditingController(text: _source?.notes ?? '');
+  late String _equipment = _source?.equipment?.value ?? 'MACHINE';
+  late WeightRule _rule = WeightRule.parse(_source?.weightRule?.value);
+  late num _base = _source?.baseLoad ?? 0;
+  late num _step = _source?.weightStep ?? 2.5;
+  late int? _rest = _source?.defaultRestSeconds;
   late final Map<String, String> _muscles = {
-    for (final m in widget.exercise?.muscles ?? const <ExerciseMuscleItem>[])
+    for (final m in _source?.muscles ?? const <ExerciseMuscleItem>[])
       m.muscleId!: m.role!.value,
   };
   num _sample = 60;
 
   /// For a new exercise, the rule and step follow the equipment until you
   /// choose them yourself.
-  bool _ruleChosen = false;
-  bool _stepChosen = false;
+  /// A copy keeps the rule and step it started with.
+  late bool _ruleChosen = widget.template != null;
+  late bool _stepChosen = widget.template != null;
   bool _saving = false;
 
   @override
@@ -156,7 +187,7 @@ class _FormState extends ConsumerState<_Form> {
     setState(() => _saving = true);
     try {
       final dio = ref.read(dioProvider);
-      ExerciseItem? created;
+      ExerciseItem? saved;
       if (existing == null) {
         final response = await dio.post<Object?>(
           '/api/v1/exercises',
@@ -164,17 +195,20 @@ class _FormState extends ConsumerState<_Form> {
           options: securedOptions,
         );
         if (response.data case final Map<Object?, Object?> json) {
-          created = ExerciseItem.fromJson(json.cast());
+          saved = ExerciseItem.fromJson(json.cast());
         }
       } else {
-        await dio.patch<Object?>(
+        final response = await dio.patch<Object?>(
           '/api/v1/exercises/${existing.id}',
           data: body,
           options: securedOptions,
         );
+        if (response.data case final Map<Object?, Object?> json) {
+          saved = ExerciseItem.fromJson(json.cast());
+        }
       }
       ref.invalidate(exercisesProvider);
-      router.pop(created);
+      router.pop(saved);
     } on Object catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
@@ -358,6 +392,13 @@ class _FormState extends ConsumerState<_Form> {
                     ),
                 ],
               ),
+              if (widget.template case final from?) ...[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.trainExerciseCopyOf(from.name ?? ''),
+                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+                ),
+              ],
               const SizedBox(height: 12),
               TextField(
                 controller: _name,

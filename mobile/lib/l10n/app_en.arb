@@ -1172,6 +1172,15 @@
       }
     }
   },
+  "trainExerciseCopyOf": "A copy of {name}, with its muscles and settings. Give it its own name.",
+  "@trainExerciseCopyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trainCopyAsNew": "Copy as new exercise",
   "trainCountsAs": "Weight counts {rule}",
   "@trainCountsAs": {
     "placeholders": {
