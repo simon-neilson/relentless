@@ -504,8 +504,8 @@
   "hcHydration": "Hydration",
   "coachIntro": "What your coach knows about you, one section at a time.",
   "coachSectionNotStarted": "Not started",
-  "coachSectionDraft": "Draft",
-  "coachSectionActive": "Active",
+  "coachSectionDraft": "Not in use",
+  "coachSectionActive": "In use",
   "coachSectionArchived": "Archived",
   "coachSectionUpdated": "Updated {date}",
   "@coachSectionUpdated": {
@@ -565,11 +565,11 @@
   "coachTaskAsk": "Your questions",
   "coachSectionEdit": "Edit",
   "coachSectionMoreActions": "More",
-  "coachSectionMakeActive": "Make active",
-  "coachSectionMakeDraft": "Back to draft",
+  "coachSectionMakeActive": "Start using",
+  "coachSectionMakeDraft": "Stop using",
   "coachSectionArchive": "Archive",
-  "coachSectionActiveHint": "Your coach only uses active sections.",
-  "coachSectionMadeActive": "{title} is active. Your coach is using it now.",
+  "coachSectionActiveHint": "Your coach only uses sections marked In use.",
+  "coachSectionMadeActive": "Your coach is now using {title}.",
   "@coachSectionMadeActive": {
     "placeholders": {"title": {"type": "String"}}
   },
@@ -680,7 +680,7 @@
   "coverageAddItemTitle": "Add a checklist item",
   "coverageItemLabel": "What should this section cover?",
   "coverageItemHint": "A hint for yourself and the interview (optional)",
-  "coverageItemCore": "Core",
+  "coverageItemCore": "Must-have",
   "coverageItemCoreHint": "The section isn't complete without it",
   "coverageNoItems": "This section has no checklist yet. Add the things it should cover.",
   "coverageCantLoad": "The checklist couldn't be loaded.",
@@ -690,7 +690,7 @@
   "coverageNotRelevant": "Not relevant",
   "coverageNotCovered": "Not yet covered",
   "coverageCore1": "Core",
-  "coverageUseful": "Useful",
+  "coverageUseful": "Nice to have",
   "coverageNote": "Note (optional)",
   "coverageSave": "Save",
   "coverageRemoveItem": "Remove item",
@@ -711,7 +711,7 @@
       }
     }
   },
-  "coverageCore": "{covered} of {total} core",
+  "coverageCore": "{covered} of {total} must-haves",
   "@coverageCore": {
     "placeholders": {
       "covered": {
@@ -722,7 +722,7 @@
       }
     }
   },
-  "profileCoverage": "{percent}% of your context covered",
+  "profileCoverage": "Your coach knows {percent}% of what it needs",
   "@profileCoverage": {
     "placeholders": {
       "percent": {
@@ -1679,7 +1679,7 @@
   "@interviewSavedTitle": {
     "placeholders": {"section": {"type": "String"}}
   },
-  "interviewSavedBody": "It's active, so your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.",
+  "interviewSavedBody": "Your coach is using it now. Read or change it any time from the section, and bring back an earlier version from its History.",
   "interviewStillOpen": "Still open",
   "interviewStillOpenBody": "Your coach stopped before covering these. Keep going to answer them now, or come back to them later.",
   "interviewKeepGoing": "Keep going",
@@ -1802,7 +1802,7 @@
   "logKcalUnit": "kcal",
   "logPrecise": "Precise",
   "logEstimated": "Estimated",
-  "logReconstructed": "Reconstructed",
+  "logReconstructed": "Filled in later",
   "logEditEntry": "Edit entry",
   "logDescription": "What it was",
   "logEnergy": "Energy",
@@ -1947,7 +1947,7 @@
   "dayStatusOpen": "Open",
   "dayStatusClosed": "Closed",
   "dayStatusAutoClosed": "Closed after the cut-off",
-  "dayStatusReconstructed": "Reconstructed",
+  "dayStatusReconstructed": "Filled in later",
   "dayStatusUnlogged": "Nothing logged",
   "historyTitle": "History, {day}",
   "@historyTitle": {"placeholders": {"day": {"type": "String"}}},
@@ -2123,7 +2123,7 @@
   "backfillBalanceLabel": "Daily balance",
   "backfillPerDay": "kcal/day",
   "backfillCapped": "Capped",
-  "backfillBmrLabel": "Estimated BMR",
+  "backfillBmrLabel": "Resting burn",
   "backfillFoodLabel": "Food estimated",
   "backfillCovered": "Covered by what's logged",
   "backfillActivityRecorded": "Recorded: {kcal} kcal",
@@ -2200,7 +2200,7 @@
   "importFieldProvenance": "The numbers are",
   "importProvenancePrecise": "Precise: weighed or from labels",
   "importProvenanceEstimated": "Estimated at the time",
-  "importProvenanceReconstructed": "Reconstructed later from memory",
+  "importProvenanceReconstructed": "Filled in later from memory",
   "importModeSection": "How the days come in",
   "importModeTotals": "Daily totals, notes kept",
   "importModeTotalsHint": "One entry a day from the sheet's numbers. No AI, so no cost.",
@@ -2314,7 +2314,7 @@
   "@activeBurn": {
     "description": "Active calories, on Today's energy card."
   },
-  "estimatedBmrShort": "Est. BMR",
+  "estimatedBmrShort": "Resting burn",
   "@estimatedBmrShort": {
     "description": "Short label for Estimated BMR (SPEC §5.3)."
   },
@@ -2563,7 +2563,7 @@
   "@provenanceEstimated": {
     "description": "Provenance: from a description or photo."
   },
-  "provenanceReconstructed": "Reconstructed",
+  "provenanceReconstructed": "Filled in later",
   "@provenanceReconstructed": {
     "description": "Provenance: back-filled from recall."
   },
@@ -2603,7 +2603,7 @@
   "@chartLeftUnit": {
     "description": "Units of the chart's left axis."
   },
-  "startBmr": "Start BMR",
+  "startBmr": "Starting estimate",
   "@startBmr": {
     "description": "The reference line for the starting estimate."
   },
@@ -2611,7 +2611,7 @@
   "@newLow": {
     "description": "Next to the latest new low on a chart (FR-TRD-04)."
   },
-  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Estimated BMR {bmr} kcal.",
+  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Resting burn {bmr} kcal.",
   "@chartSemantics": {
     "description": "Screen-reader summary of the chart.",
     "placeholders": {
@@ -2651,7 +2651,7 @@
   "@shadedNotLogged": {
     "description": "Explains the chart's shading."
   },
-  "reconstructedMarked": "◆ reconstructed",
+  "reconstructedMarked": "◆ filled in later",
   "@reconstructedMarked": {
     "description": "Explains the chart's reconstructed-day markers."
   },
@@ -2911,7 +2911,7 @@
   "@calcTitle": {
     "description": "Advanced → Calculations (SPEC §5.8)."
   },
-  "calcSettingsSubtitle": "How trend weight, Estimated BMR and your deficit are worked out",
+  "calcSettingsSubtitle": "How trend weight, resting burn and your deficit are worked out",
   "@calcSettingsSubtitle": {
     "description": "Under Calculations in Settings."
   },
@@ -2927,7 +2927,7 @@
   "@calcGroupTrend": {
     "description": "Group of engine settings."
   },
-  "calcGroupBmr": "Estimated BMR",
+  "calcGroupBmr": "Resting burn (BMR)",
   "@calcGroupBmr": {
     "description": "Group of engine settings."
   },
@@ -3020,7 +3020,7 @@
   "@calcLabel": {
     "description": "Label of the field naming a parameter set."
   },
-  "calcLabelHelp": "So you can find them again, such as \"Slower BMR\"",
+  "calcLabelHelp": "So you can find them again, such as \"Slower resting burn\"",
   "@calcLabelHelp": {
     "description": "Helper text when naming a parameter set."
   },
@@ -3307,7 +3307,7 @@
   "@coachStatWindow": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "coachStatCoverage": "Data on {percent}% of days",
   "@coachStatCoverage": {"placeholders": {"percent": {"type": "int"}}},
-  "coachStatMix": "{precise}% precise, {estimated}% estimated, {reconstructed}% reconstructed",
+  "coachStatMix": "{precise}% precise, {estimated}% estimated, {reconstructed}% filled in later",
   "@coachStatMix": {"placeholders": {"precise": {"type": "int"}, "estimated": {"type": "int"}, "reconstructed": {"type": "int"}}},
   "usageBudgetTitle": "This month's AI budget",
   "usageSpentOf": "A${spent} of A${limit}",
@@ -3339,8 +3339,8 @@
   "@usageTaskLine": {"placeholders": {"calls": {"type": "int"}, "seconds": {"type": "String"}, "escalated": {"type": "int"}, "reused": {"type": "int"}}},
   "usageSave": "Save",
   "proposalsTitle": "Suggested changes",
-  "proposalsNone": "Nothing waiting. When your coach suggests a change to your context, it shows here.",
-  "proposalsWaiting": "{count, plural, =1{Your coach has suggested a change to your context.} other{Your coach has suggested {count} changes to your context.}}",
+  "proposalsNone": "Nothing waiting. When your coach suggests a change to what it knows about you, it shows here.",
+  "proposalsWaiting": "{count, plural, =1{Your coach has suggested a change to what it knows about you.} other{Your coach has suggested {count} changes to what it knows about you.}}",
   "@proposalsWaiting": {"placeholders": {"count": {"type": "int"}}},
   "proposalsReview": "Review",
   "proposalsReviewOne": "Review the suggested change",
@@ -4045,11 +4045,11 @@
       }
     }
   },
-  "budgetBurn": "Burn: Estimated BMR + active",
+  "budgetBurn": "Burn: resting burn + active",
   "@budgetBurn": {
     "description": "Budget card breakdown: the day's whole burn."
   },
-  "budgetBurnSoFar": "Burn: today's Estimated BMR + active so far",
+  "budgetBurnSoFar": "Burn: today's resting burn + active so far",
   "@budgetBurnSoFar": {
     "description": "Budget card breakdown on an open day: the whole day's Estimated BMR plus active burn so far."
   },
@@ -4506,5 +4506,19 @@
   "trainAddToSession": "Add an exercise",
   "trainAddToSessionShort": "Exercise",
   "trainFirstExerciseTitle": "What are you doing first?",
-  "trainFirstExerciseBody": "Pick an exercise from your library. Add more as you go. Each one only goes in this workout."
+  "trainFirstExerciseBody": "Pick an exercise from your library. Add more as you go. Each one only goes in this workout.",
+  "close": "Close",
+  "termHelpLabel": "{term}. Tap to see what it means",
+  "@termHelpLabel": {
+    "description": "Screen-reader label for a term with a tap-to-explain sheet (NFR-UX-10).",
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "termBlock": "What's a block?",
+  "termBlockMeaning": "A block is a run of weeks that follows one plan, such as four weeks of the same sessions with the weights going up a little each week. When it ends, you start the next one, often by copying it.",
+  "termVolumeMeaning": "Volume is everything you lifted in a session added up: weight times reps, for every set. Beating it means you did a bit more work than last time.",
+  "termE1rmMeaning": "Est. 1RM is the most you could probably lift once, worked out from a set of several reps. It lets you compare a heavy set of 3 with a lighter set of 10, so you can see strength going up without testing a true maximum."
 }

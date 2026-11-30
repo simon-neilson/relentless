@@ -68,7 +68,7 @@ void main() {
       overrides: [clockProvider.overrideWithValue(() => monday)],
     );
     await tester.skipSplash();
-    await tester.tap(find.text('Est. BMR'));
+    await tester.tap(find.text('Resting burn'));
     await tester.settle();
 
     await expectLater(

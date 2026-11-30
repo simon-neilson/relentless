@@ -16,6 +16,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/section_label.dart';
+import '../../ui/term_help.dart';
 import '../shell/tab_page.dart';
 import 'live_session.dart';
 import 'rest_timer.dart';
@@ -150,7 +151,11 @@ class TrainScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: TokenSpace.s16),
                   if (value.volumeToBeat != null) ...[
-                    Text(l10n.trainVolumeToBeat, style: muted),
+                    TermHelp(
+                      term: l10n.trainVolumeToBeat,
+                      meaning: l10n.termVolumeMeaning,
+                      style: muted,
+                    ),
                     GradientText(
                       '${TrainFormat.volume(value.volumeToBeat)} ${l10n.trainKg}',
                       style: TokenText.displayXL,
@@ -191,6 +196,12 @@ class TrainScreen extends ConsumerWidget {
                 SectionLabel(l10n.trainNoBlock),
                 const SizedBox(height: TokenSpace.s8),
                 Text(l10n.trainNoBlockBody, style: muted),
+                const SizedBox(height: TokenSpace.s8),
+                TermHelp(
+                  term: l10n.termBlock,
+                  meaning: l10n.termBlockMeaning,
+                  style: muted,
+                ),
                 const SizedBox(height: TokenSpace.s16),
                 GradientButton(
                   label: l10n.trainBuildBlock,

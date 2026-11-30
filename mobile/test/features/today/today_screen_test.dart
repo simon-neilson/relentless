@@ -116,7 +116,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('budgetCard')));
     await tester.settle();
     expect(
-      find.text('Burn: today\'s Estimated BMR + active so far'),
+      find.text('Burn: today\'s resting burn + active so far'),
       findsOneWidget,
     );
     expect(find.text('3,006 kcal'), findsOneWidget);
@@ -198,7 +198,7 @@ void main() {
   testWidgets('Estimated BMR shows its working', (tester) async {
     await pumpToday(tester);
 
-    await tester.tap(find.text('Est. BMR'));
+    await tester.tap(find.text('Resting burn'));
     await tester.settle();
 
     expect(find.byType(WorkingPanel), findsOneWidget);
