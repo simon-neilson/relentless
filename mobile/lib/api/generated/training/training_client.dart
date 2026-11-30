@@ -425,6 +425,9 @@ class TrainingClient {
     String? muscle,
     models.GetApiV1ExercisesEquipment? equipment,
     bool? includeArchived,
+
+    /// Only exercises with a counted set in a finished session, for reports
+    bool? logged,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -441,6 +444,7 @@ class TrainingClient {
         if (muscle != null) "muscle": muscle,
         if (equipment != null) "equipment": equipment.toJson(),
         if (includeArchived != null) "includeArchived": includeArchived,
+        if (logged != null) "logged": logged,
       },
       cancelToken: cancelToken,
     );

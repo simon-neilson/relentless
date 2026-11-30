@@ -208,6 +208,17 @@ public final class StatsApi {
             String paramsHash,
             Map<String, Object> params) {}
 
+    /**
+     * Which metrics have data in a window, from {@code GET /trends/with-data}, so screens list only
+     * those.
+     */
+    public record MetricsWithData(WindowView window, List<MetricDays> metrics) {}
+
+    /**
+     * @param days the days in the window with a value other than zero
+     */
+    public record MetricDays(String metric, int days) {}
+
     static double round(double value, int places) {
         double scale = Math.pow(10, places);
         return Math.round(value * scale) / scale;

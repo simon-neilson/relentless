@@ -6280,6 +6280,32 @@
         ],
         "type": "object"
       },
+      "MetricDays": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "metric": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MetricsWithData": {
+        "properties": {
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricDays"
+            },
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowView"
+          }
+        },
+        "type": "object"
+      },
       "Mix": {
         "properties": {
           "estimated": {
@@ -13156,6 +13182,16 @@
               "default": false,
               "type": "boolean"
             }
+          },
+          {
+            "description": "Only exercises with a counted set in a finished session, for reports",
+            "in": "query",
+            "name": "logged",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -15796,6 +15832,52 @@
           }
         },
         "summary": "The body and energy chart: weight and waist with trends, daily and smoothed deficit, Estimated BMR, the Start BMR line and targets (FR-TRD-05)",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/trends/with-data": {
+      "get": {
+        "description": "Each metric with a value other than zero on at least one day, and how many days. Metrics with no data, and unknown ones, are left out. At most 60 are checked.",
+        "operationId": "getMetricsWithData",
+        "parameters": [
+          {
+            "description": "Such as intake.kcal, sleep.duration or measurement.waist",
+            "in": "query",
+            "name": "metrics",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsWithData"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Which of the given metrics have data in a window",
         "tags": [
           "Stats"
         ]

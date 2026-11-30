@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -16,4 +17,7 @@ interface ExerciseHistory {
 
     /** Recounts the logged sets' counted load under the exercise's current rule (FR-TRN-22). */
     void recount(UUID userId, Exercise exercise);
+
+    /** The exercises with a counted set in a finished session: the ones with a history to report. */
+    Set<UUID> withHistory(UUID userId);
 }

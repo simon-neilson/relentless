@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../health_connect/sync/device_data_changed.dart';
 import '../log/day_data.dart';
 import '../stats/stats_format.dart';
 
@@ -52,18 +53,23 @@ final trendRangeProvider = NotifierProvider<TrendRangeNotifier, TrendRange>(
 );
 
 /// The body and energy chart for a window (FR-TRD-05). Reloads when an
-/// entry is saved, edited, deleted or undone anywhere in the app.
+/// entry is saved, edited, deleted or undone anywhere in the app, and when a
+/// sync brings in device data.
 final bodyEnergyProvider = FutureProvider.autoDispose
     .family<ChartResponse, String>((ref, window) {
-      ref.watch(entriesChangedProvider);
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(deviceDataChangedProvider);
       return ref.watch(apiProvider).stats.getTrendsBodyEnergy(window: window);
     }, retry: (_, _) => null);
 
 /// A metric's trend for a window (FR-TRD-02). Reloads with every change to
-/// entries.
+/// entries, and after a sync.
 final metricTrendProvider = FutureProvider.autoDispose
     .family<TrendResponse, ({String metric, String window})>((ref, query) {
-      ref.watch(entriesChangedProvider);
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(deviceDataChangedProvider);
       return ref
           .watch(apiProvider)
           .stats
@@ -71,11 +77,13 @@ final metricTrendProvider = FutureProvider.autoDispose
     }, retry: (_, _) => null);
 
 /// One figure for a metric, such as workouts per week. Reloads with every
-/// change to entries.
+/// change to entries, and after a sync.
 final metricStatProvider = FutureProvider.autoDispose
     .family<StatResponse, ({String metric, String window, String aggregation})>(
       (ref, query) {
-        ref.watch(entriesChangedProvider);
+        ref
+          ..watch(entriesChangedProvider)
+          ..watch(deviceDataChangedProvider);
         return ref
             .watch(apiProvider)
             .stats
@@ -96,4 +104,27 @@ final measurementTypesProvider =
           .measurementTypes
           .getMeasurementTypes();
       return response.types ?? const [];
+    }, retry: (_, _) => null);
+
+/// Which of [metrics] have data in a window, so Trends lists only those.
+/// The metrics are joined with commas, so the key compares by value.
+final metricsWithDataProvider = FutureProvider.autoDispose
+    .family<Map<String, int>, ({String metrics, String window})>((
+      ref,
+      query,
+    ) async {
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(deviceDataChangedProvider);
+      final response = await ref
+          .watch(apiProvider)
+          .stats
+          .getTrendsWithData(
+            metrics: query.metrics.split(','),
+            window: query.window,
+          );
+      return {
+        for (final m in response.metrics ?? const <MetricDays>[])
+          if (m.metric != null) m.metric!: m.days ?? 0,
+      };
     }, retry: (_, _) => null);

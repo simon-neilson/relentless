@@ -73,4 +73,9 @@ class JdbcExerciseHistory implements ExerciseHistory {
         }
         sessions.flush();
     }
+
+    @Override
+    public Set<UUID> withHistory(UUID userId) {
+        return sets.exercisesWithHistory(userId);
+    }
 }

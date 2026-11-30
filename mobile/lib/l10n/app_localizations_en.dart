@@ -4151,6 +4151,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreCharts => 'More charts';
 
   @override
+  String get trendsLoading => 'Loading your charts…';
+
+  @override
+  String get trendsSyncing =>
+      'Syncing Health Connect. The charts update when it finishes.';
+
+  @override
+  String get noOtherChartsWithData =>
+      'No other charts have data for this period.';
+
+  @override
   String get metricIntake => 'Energy in';
 
   @override

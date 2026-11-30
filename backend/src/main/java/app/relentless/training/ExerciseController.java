@@ -2,6 +2,7 @@ package app.relentless.training;
 
 import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -52,8 +53,11 @@ class ExerciseController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String muscle,
             @RequestParam(required = false) Equipment equipment,
-            @RequestParam(defaultValue = "false") boolean includeArchived) {
-        return exercises.list(user.id(), q, muscle, equipment, includeArchived);
+            @RequestParam(defaultValue = "false") boolean includeArchived,
+            @Parameter(description = "Only exercises with a counted set in a finished session, for reports")
+                    @RequestParam(defaultValue = "false")
+                    boolean logged) {
+        return exercises.list(user.id(), q, muscle, equipment, includeArchived, logged);
     }
 
     @PostMapping("/exercises")

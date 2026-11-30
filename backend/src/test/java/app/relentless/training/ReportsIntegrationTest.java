@@ -179,6 +179,28 @@ class ReportsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void reportsListOnlyExercisesWithAHistory() {
+        TrainingFixture f = TrainingFixture.library(api);
+        JsonNode block = f.createBlock("Block 4");
+        String push = block.get("sessions").get(0).get("id").stringValue();
+        String pull = block.get("sessions").get(1).get("id").stringValue();
+        SessionLog log = new SessionLog(f);
+        log.session(push, 1, now.minus(Duration.ofDays(7)), LiveSessionIntegrationTest.PUSH_WEEK_1);
+        // A set in a session that isn't finished yet doesn't count.
+        JsonNode live = log.start(pull, 1, now.minus(Duration.ofMinutes(30)));
+        log.set(live, 0, 1, s("50", 8));
+
+        JsonNode all = api.body(api.get("/api/v1/exercises", f.user.accessToken()));
+        JsonNode logged = api.body(api.get("/api/v1/exercises?logged=true", f.user.accessToken()));
+
+        assertThat(strings(logged.get("exercises"), "name"))
+                .hasSize(5)
+                .contains("Unilateral Bench Machine")
+                .doesNotContain(strings(live.get("exercises"), "name").getFirst());
+        assertThat(all.get("exercises").size()).isGreaterThan(5);
+    }
+
+    @Test
     void trainingFiguresAreStatsMetrics() {
         TrainingFixture f = TrainingFixture.library(api);
         String push = f.createBlock("Block 4").get("sessions").get(0).get("id").stringValue();

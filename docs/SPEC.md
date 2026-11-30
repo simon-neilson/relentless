@@ -446,6 +446,8 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - best sets
   - personal records
   - full history
+
+  Reports list only exercises, muscles and sessions with something logged.
 - **FR-TRN-18** (Must) **Reports by muscle and muscle group:**
   - weekly sets and volume for each muscle and group. Primary muscles count fully and secondary muscles count half (a setting).
   - balance against what your Training context prioritises, e.g. arms, shoulders and chest
@@ -493,7 +495,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - how often you work out and drink
   - training volume per session and per exercise
 
-  Ranges are 7, 30, 90 and 365 days, all time, or custom.
+  Ranges are 7, 30, 90 and 365 days, all time, or custom. Only charts with data in the chosen range are listed. While a chart loads, Trends says so, and charts refresh when a device sync finishes.
 - **FR-TRD-03** (Must) Every chart shows how much of the period has data and marks reconstructed days.
 - **FR-TRD-04** (Should) New lows and highs are highlighted, and lines show targets from derived targets.
 - **FR-TRD-05** (Must) The body and energy chart is the main Trends view, modelled on your current sheet chart. Every line can be toggled, and you can pinch to zoom the period.

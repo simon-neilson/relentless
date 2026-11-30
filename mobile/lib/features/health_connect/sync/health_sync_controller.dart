@@ -7,6 +7,7 @@ import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../core/device_store.dart';
 import 'background_sync.dart';
+import 'device_data_changed.dart';
 import 'device_days.dart';
 import 'health_sync.dart';
 import 'health_sync_source.dart';
@@ -127,6 +128,9 @@ class HealthSyncController extends Notifier<HealthSyncState> {
         runTimeout,
       );
       state = state.copyWith(running: false, lastRun: run);
+      if (run.created + run.updated + run.deleted > 0) {
+        ref.read(deviceDataChangedProvider.notifier).changed();
+      }
       return run;
     } catch (error) {
       final run = SyncRun(
@@ -137,6 +141,8 @@ class HealthSyncController extends Notifier<HealthSyncState> {
         todayOnly: todayOnly,
       );
       state = state.copyWith(running: false, lastRun: run);
+      // Some of it may have been stored before it failed.
+      ref.read(deviceDataChangedProvider.notifier).changed();
       return run;
     } finally {
       ref.invalidate(syncStatusProvider);

@@ -344,6 +344,8 @@ export 'stats/models/explanation.dart';
 export 'stats/models/input_day.dart';
 export 'stats/models/input_day_status.dart';
 export 'stats/models/measure_view.dart';
+export 'stats/models/metric_days.dart';
+export 'stats/models/metrics_with_data.dart';
 export 'stats/models/mix.dart';
 export 'stats/models/nutrition.dart';
 export 'stats/models/point.dart';

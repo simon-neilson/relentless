@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -130,8 +131,11 @@ public class DayService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Map<LocalDate, DayStatus> statuses(UUID userId, LocalDate from, LocalDate to) {
-        Map<LocalDate, List<Entry>> byDay = entries.entriesBound(userId, from, to, null, false).stream()
-                .collect(Collectors.groupingBy(Entry::occurredOn));
+        // Only food and activity decide a day's status, so measurements, which a watch can send by the
+        // thousand, aren't read.
+        Map<LocalDate, List<Entry>> byDay =
+                entries.entriesBound(userId, from, to, EnumSet.of(EntryKind.FOOD, EntryKind.ACTIVITY), false).stream()
+                        .collect(Collectors.groupingBy(Entry::occurredOn));
         Map<LocalDate, Day> stored = storedDays(userId, from, to);
         Settings s = settings(userId);
         Map<LocalDate, DayStatus> result = new LinkedHashMap<>();
