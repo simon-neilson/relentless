@@ -1,0 +1,56 @@
+# CodeQL code scanning (SPEC §9.3), free on a public repo. Findings appear under the repo's
+# Security tab, and on pull requests as annotations.
+#
+# - java-kotlin: the backend, and the app's small Kotlin layer. Analysed from source, without a
+#   build (build-mode none), so it needs no JDK, Docker or Gradle.
+# - actions: the workflows themselves, for things like script injection and unsafe triggers.
+# Dart isn't a CodeQL language; the app's Dart code is covered by flutter analyze in CI.
+#
+# Always GitHub's runners, never CI_RUNS_ON (infra/README.md, "CI runners").
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    # Weekly, for new queries against unchanged code. Monday 04:23 UTC.
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyse:
+    name: CodeQL (${{ matrix.language }})
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, actions]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
