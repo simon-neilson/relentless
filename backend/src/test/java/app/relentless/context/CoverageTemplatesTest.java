@@ -35,7 +35,7 @@ class CoverageTemplatesTest {
                 }))
                 .containsExactly(
                         "profile 3+3",
-                        "goals_phases 4+3",
+                        "goals_phases 3+3",
                         "health_medical 3+5",
                         "training 5+4",
                         "nutrition 2+6",
