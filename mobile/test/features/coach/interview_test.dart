@@ -331,7 +331,7 @@ void main() {
 
       expect(find.text('Name'), findsOneWidget);
       expect(find.text('Add another'), findsOneWidget);
-      await tapVisible(tester, find.text('None'));
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
       await tester.pumpAndSettle();
       // Nothing to list, so the rows go.
       expect(find.text('Name'), findsNothing);
@@ -349,15 +349,16 @@ void main() {
     testWidgets('taking none back brings the rows back', (tester) async {
       final backend = FakeBackend();
       final training = backend.sections[3]['id'];
-      backend.handlers['POST /api/v1/context/sections/$training/interview'] =
-          (_) => FakeBackend.json(200, interview(backend, question: _supplements));
+      backend.handlers['POST /api/v1/context/sections/$training/interview'] = (
+        _,
+      ) => FakeBackend.json(200, interview(backend, question: _supplements));
       await openTraining(tester, backend);
       await tapVisible(tester, find.text('Interview me'));
       await tester.pumpAndSettle();
 
-      await tapVisible(tester, find.text('None'));
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.text('None'));
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));
       await tester.pumpAndSettle();
       expect(find.text('Name'), findsOneWidget);
       final next = tester.widget<GradientButton>(find.byType(GradientButton));
