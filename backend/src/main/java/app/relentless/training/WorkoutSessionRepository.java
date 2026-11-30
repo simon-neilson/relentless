@@ -51,4 +51,15 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
             + " and s.status = app.relentless.training.WorkoutStatus.FINISHED"
             + " and (s.coachKcal is null or s.kcalStale = true) order by s.startedAt desc")
     List<UUID> findPendingBurns(@Param("userId") UUID userId);
+
+    /**
+     * Sessions whose burn the coach estimated itself, from the same exercises and sets: the
+     * candidates to reuse an estimate from (D14), newest first.
+     */
+    @Query("select s from WorkoutSession s where s.userId = :userId"
+            + " and s.status = app.relentless.training.WorkoutStatus.FINISHED"
+            + " and s.coachKcal is not null and s.coachKcalFrom is null and s.kcalStale = false"
+            + " and s.coachKcalSignature = :signature and s.id <> :exclude order by s.startedAt desc")
+    List<WorkoutSession> findBurnReferences(
+            @Param("userId") UUID userId, @Param("signature") String signature, @Param("exclude") UUID exclude);
 }
