@@ -156,7 +156,7 @@ class UsageIntegrationTest extends IntegrationTest {
         for (int i = 0; i < 2; i++) {
             ownerJdbc()
                     .update(
-                            "insert into estimate_reuse (id, user_id, task, at) values (gen_random_uuid(), ?, ?, now())",
+                            "insert into app.estimate_reuse (id, user_id, task, at) values (gen_random_uuid(), ?, ?, now())",
                             user.id(),
                             "session_burn");
         }
