@@ -7163,6 +7163,24 @@ abstract class AppLocalizations {
   /// **'More charts'**
   String get moreCharts;
 
+  /// Shown on Trends while a chart is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your charts…'**
+  String get trendsLoading;
+
+  /// Shown on Trends while a Health Connect sync is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing Health Connect. The charts update when it finishes.'**
+  String get trendsSyncing;
+
+  /// Shown under More charts when none of them has data in the chosen period.
+  ///
+  /// In en, this message translates to:
+  /// **'No other charts have data for this period.'**
+  String get noOtherChartsWithData;
+
   /// Chart of daily intake.
   ///
   /// In en, this message translates to:

@@ -2403,6 +2403,18 @@
   "@moreCharts": {
     "description": "Label over the list of other charts."
   },
+  "trendsLoading": "Loading your charts…",
+  "@trendsLoading": {
+    "description": "Shown on Trends while a chart is loading."
+  },
+  "trendsSyncing": "Syncing Health Connect. The charts update when it finishes.",
+  "@trendsSyncing": {
+    "description": "Shown on Trends while a Health Connect sync is running."
+  },
+  "noOtherChartsWithData": "No other charts have data for this period.",
+  "@noOtherChartsWithData": {
+    "description": "Shown under More charts when none of them has data in the chosen period."
+  },
   "metricIntake": "Energy in",
   "@metricIntake": {
     "description": "Chart of daily intake."

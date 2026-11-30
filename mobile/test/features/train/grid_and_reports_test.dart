@@ -12,7 +12,7 @@ import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_training.dart';
 
 void main() {
-  Future<void> openTrain(WidgetTester tester) async {
+  Future<FakeBackend> openTrain(WidgetTester tester) async {
     tester.usePhoneScreen();
     final backend = FakeBackend()
       ..serveLibrary()
@@ -21,6 +21,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.text('Train').last);
     await tester.settle();
+    return backend;
   }
 
   testWidgets(
@@ -50,9 +51,18 @@ void main() {
   testWidgets(
     'reports by exercise, muscle with the body map, and session (FR-TRN-17 to FR-TRN-19)',
     (tester) async {
-      await openTrain(tester);
+      final backend = await openTrain(tester);
       await tester.tapText('Reports');
       expect(find.byType(ReportsScreen), findsOneWidget);
+      // Only exercises with a history are offered.
+      expect(
+        backend.requests.any(
+          (r) =>
+              r.key == 'GET /api/v1/exercises' &&
+              r.options.queryParameters['logged'] == true,
+        ),
+        isTrue,
+      );
 
       expect(find.text('108.2 kg'), findsOneWidget);
       expect(find.text('126.23 kg'), findsOneWidget);
@@ -66,6 +76,7 @@ void main() {
       expect(map.intensity, {'mid_chest': 1.0, 'triceps': 0.5});
       expect(find.text('Chest'), findsOneWidget);
       expect(find.text('4 sets · 2,163 kg'), findsOneWidget);
+      expect(find.text('Back'), findsNothing);
       expect(
         find.text('Main muscles count fully; muscles it also works count 50%.'),
         findsOneWidget,
@@ -76,6 +87,7 @@ void main() {
       expect(find.text('4 / 20'), findsOneWidget);
       expect(find.text('Against Block 3'), findsOneWidget);
       expect(find.text('5,235 (+11.9%) · 5,202 (−0.6%) · –'), findsOneWidget);
+      expect(find.text('Legs'), findsNothing);
       expect(find.text('3 weeks'), findsOneWidget);
     },
   );

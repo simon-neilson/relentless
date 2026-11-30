@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart' show ListTile, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/stats/show_working.dart';
 import 'package:relentless/features/trends/body_energy_chart.dart';
@@ -79,5 +80,34 @@ void main() {
 
     await tester.tapText('Sleep');
     expect(find.textContaining('No data from this source yet'), findsOneWidget);
+  });
+
+  testWidgets('more charts lists only those with data in the period', (
+    tester,
+  ) async {
+    await openTrends(tester);
+    // Hip, a measurement type, comes last.
+    await tester.scrollUntilVisible(
+      find.text('Hip'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(
+      find.widgetWithText(ListTile, 'Steps', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(ListTile, 'Sleep', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(ListTile, 'Drinking days', skipOffstage: false),
+      findsNothing,
+    );
+    expect(
+      find.widgetWithText(ListTile, 'Heart rate', skipOffstage: false),
+      findsNothing,
+    );
   });
 }

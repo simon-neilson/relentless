@@ -125,7 +125,19 @@ public class ExerciseService {
     @Transactional(readOnly = true)
     public ExerciseApi.ExercisesResponse list(
             UUID userId, String query, String muscle, Equipment equipment, boolean includeArchived) {
+        return list(userId, query, muscle, equipment, includeArchived, false);
+    }
+
+    /**
+     * The library, filtered.
+     *
+     * @param logged only exercises with a counted set in a finished session
+     */
+    @Transactional(readOnly = true)
+    public ExerciseApi.ExercisesResponse list(
+            UUID userId, String query, String muscle, Equipment equipment, boolean includeArchived, boolean logged) {
         rowLevelSecurity.bindUser(userId);
+        Set<UUID> withHistory = logged ? history.withHistory(userId) : null;
         Lookup lookup = lookup();
         Set<UUID> muscleFilter = muscle == null ? null : lookup.matching(muscle);
         String q = query == null || query.isBlank() ? null : query.strip().toLowerCase(Locale.ROOT);
@@ -133,6 +145,7 @@ public class ExerciseService {
                 ? exercises.findByUserIdOrderByNameAsc(userId)
                 : exercises.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId);
         return new ExerciseApi.ExercisesResponse(all.stream()
+                .filter(e -> withHistory == null || withHistory.contains(e.getId()))
                 .filter(e -> equipment == null || e.getEquipment() == equipment)
                 .filter(e -> q == null || matches(e, q))
                 .filter(e -> muscleFilter == null

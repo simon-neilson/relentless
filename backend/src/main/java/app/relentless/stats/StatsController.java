@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -82,6 +83,20 @@ class StatsController {
                     String metric,
             @Parameter(description = WINDOW_HELP) @RequestParam String window) {
         return stats.trend(user.id(), metric, window);
+    }
+
+    @GetMapping("/trends/with-data")
+    @Operation(
+            operationId = "getMetricsWithData",
+            summary = "Which of the given metrics have data in a window",
+            description = "Each metric with a value other than zero on at least one day, and how many days."
+                    + " Metrics with no data, and unknown ones, are left out. At most 60 are checked.")
+    StatsApi.MetricsWithData withData(
+            CurrentUser user,
+            @Parameter(description = "Such as intake.kcal, sleep.duration or measurement.waist") @RequestParam
+                    List<String> metrics,
+            @Parameter(description = WINDOW_HELP) @RequestParam(defaultValue = "all") String window) {
+        return stats.withData(user.id(), metrics, window);
     }
 
     @GetMapping("/trends/body-energy")

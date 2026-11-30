@@ -15,6 +15,8 @@ import app.relentless.stats.StatsApi.ChartResponse;
 import app.relentless.stats.StatsApi.ChartSummary;
 import app.relentless.stats.StatsApi.DayResponse;
 import app.relentless.stats.StatsApi.MeasureView;
+import app.relentless.stats.StatsApi.MetricDays;
+import app.relentless.stats.StatsApi.MetricsWithData;
 import app.relentless.stats.StatsApi.Mix;
 import app.relentless.stats.StatsApi.Nutrition;
 import app.relentless.stats.StatsApi.Point;
@@ -45,6 +47,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class StatsService {
+
+    /** The most metrics one with-data request checks. */
+    static final int MAX_METRICS = 60;
 
     static final String WAIST = "waist";
 
@@ -77,6 +82,33 @@ public class StatsService {
     public TrendResponse trend(UUID userId, String metric, String window) {
         rowLevelSecurity.bindUser(userId);
         return trend(loader.load(userId), metric, Window.parse(window));
+    }
+
+    /**
+     * The metrics, of those asked about, with a value other than zero on at least one day of the
+     * window, with how many days. Unknown metrics and ones with no data are left out.
+     */
+    @Transactional(readOnly = true)
+    public MetricsWithData withData(UUID userId, List<String> wanted, String window) {
+        rowLevelSecurity.bindUser(userId);
+        Snapshot snapshot = loader.load(userId);
+        ResolvedWindow resolved = snapshot.resolve(Window.parse(window));
+        LocalDate to = resolved.to().isAfter(snapshot.today()) ? snapshot.today() : resolved.to();
+        List<MetricDays> found = new ArrayList<>();
+        for (String metric : wanted.stream().distinct().limit(MAX_METRICS).toList()) {
+            if (!Metrics.isKnown(metric) || resolved.from().isAfter(to)) {
+                continue;
+            }
+            int days = (int) metrics.series(metric, snapshot, resolved.from(), to).values().stream()
+                    .filter(v -> v.value() != 0)
+                    .map(DailyValue::date)
+                    .distinct()
+                    .count();
+            if (days > 0) {
+                found.add(new MetricDays(metric, days));
+            }
+        }
+        return new MetricsWithData(WindowView.of(resolved), found);
     }
 
     @Transactional(readOnly = true)

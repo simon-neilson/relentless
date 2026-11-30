@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:dio/dio.dart' show ListParam;
+
 import 'fake_backend.dart';
 
 /// The engine's answers for the fake backend, laid out like the design
@@ -394,6 +396,24 @@ class FakeStats {
         200,
         chart('${request.options.queryParameters['window'] ?? 'all'}'),
       ),
+      // Every chart has data but drinking and heart rate.
+      'GET /api/v1/trends/with-data': (request) {
+        final asked = request.options.queryParameters['metrics'];
+        final metrics = asked is ListParam ? asked.value : asked as List;
+        return FakeBackend.json(200, {
+          'window': {
+            'spec': '${request.options.queryParameters['window'] ?? 'all'}',
+            'from': '2025-12-13',
+            'to': '2026-08-08',
+            'days': 239,
+          },
+          'metrics': [
+            for (final m in metrics)
+              if (m != 'alcohol.days' && m != 'heart.avg')
+                {'metric': m, 'days': 30},
+          ],
+        });
+      },
       'GET /api/v1/stats/explain': (request) => FakeBackend.json(
         200,
         explanation('${request.options.queryParameters['figure']}'),

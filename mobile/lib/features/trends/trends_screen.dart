@@ -15,6 +15,7 @@ import '../../ui/gradient_text.dart';
 import '../../ui/legend_chip.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
+import '../health_connect/sync/health_sync_controller.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
@@ -38,6 +39,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
     final l10n = AppLocalizations.of(context);
     final range = ref.watch(trendRangeProvider);
     final chart = ref.watch(bodyEnergyProvider(range.window));
+    final syncing = ref.watch(healthSyncProvider.select((s) => s.running));
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(bodyEnergyProvider(range.window));
@@ -47,8 +49,17 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         title: l10n.tabTrends,
         children: [
           const PeriodPicker(),
+          if (syncing)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                l10n.trendsSyncing,
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+            ),
+          // While a chart reloads, such as after a sync, the last one stays.
           ...switch (chart) {
-            AsyncData(:final value) => [
+            AsyncValue(:final value?) => [
               _ChartCard(
                 chart: value,
                 lines: _lines,
@@ -73,20 +84,42 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
                 ),
               ),
             ],
-            _ => [
-              Container(
-                height: 340,
-                decoration: BoxDecoration(
-                  color: TokenColors.surfaceGlass,
-                  borderRadius: BorderRadius.circular(TokenRadius.card),
-                ),
-              ),
-            ],
+            _ => [_Loading(label: l10n.trendsLoading)],
           },
         ],
       ),
     );
   }
+}
+
+/// The chart's place while it loads: a spinner and what's happening, so a
+/// slow load doesn't look like no data.
+class _Loading extends StatelessWidget {
+  const _Loading({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 340,
+    decoration: BoxDecoration(
+      color: TokenColors.surfaceGlass,
+      borderRadius: BorderRadius.circular(TokenRadius.card),
+    ),
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: TokenSpace.s14),
+          Text(
+            label,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// 7D · 30D · 90D · 1Y · All, and a custom range (FR-TRD-02).
@@ -509,7 +542,8 @@ class _MoreCharts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final types = ref.watch(measurementTypesProvider).value ?? const [];
-    final metrics = [
+    final window = ref.watch(trendRangeProvider).window;
+    final candidates = [
       ...chartMetrics(l10n),
       for (final type in types)
         if (type.key != 'weight' &&
@@ -522,6 +556,22 @@ class _MoreCharts extends ConsumerWidget {
             LucideIcons.ruler,
           ),
     ];
+    // Only the charts with data in the period; all of them if that can't be
+    // checked, so a failed check never hides one.
+    final withData = ref.watch(
+      metricsWithDataProvider((
+        metrics: [for (final (metric, _, _) in candidates) metric].join(','),
+        window: window,
+      )),
+    );
+    final metrics = switch (withData) {
+      AsyncValue(:final value?) => [
+        for (final c in candidates)
+          if (value.containsKey(c.$1)) c,
+      ],
+      AsyncError() => candidates,
+      _ => null,
+    };
     return GlassCard(
       padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
       child: Column(
@@ -531,7 +581,21 @@ class _MoreCharts extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(18, 6, 18, 4),
             child: SectionLabel(l10n.moreCharts),
           ),
-          for (final (metric, label, icon) in metrics)
+          if (metrics == null)
+            const Padding(
+              padding: EdgeInsets.all(TokenSpace.s16),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (metrics.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+              child: Text(
+                l10n.noOtherChartsWithData,
+                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+              ),
+            ),
+          for (final (metric, label, icon)
+              in metrics ?? const <(String, String, IconData)>[])
             ListTile(
               leading: Icon(icon, size: 20, color: TokenColors.textMuted),
               title: Text(label, style: TokenText.bodyS),

@@ -13,8 +13,17 @@ import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'body_map.dart';
-import 'library_providers.dart';
 import 'train_format.dart';
+
+/// The exercises with a history to report: a counted set in a finished
+/// session. Others have nothing to show, so they aren't offered.
+final _loggedExercisesProvider = FutureProvider.autoDispose<List<ExerciseItem>>(
+  (ref) async =>
+      (await ref.watch(apiProvider).training.getExercises(logged: true))
+          .exercises ??
+      const [],
+  retry: (_, _) => null,
+);
 
 final _exerciseReportProvider = FutureProvider.autoDispose
     .family<ExerciseReport, String>(
@@ -127,41 +136,44 @@ class _ExerciseTabState extends ConsumerState<_ExerciseTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final exercises = ref.watch(exercisesProvider);
-    return _async(context, exercises, () => ref.invalidate(exercisesProvider), (
-      all,
-    ) {
-      if (all.isEmpty) {
-        return Center(child: Text(l10n.trainNoExercises, style: _muted));
-      }
-      final id = _id ?? matching(all, widget.initial)?.id ?? all.first.id!;
-      final report = ref.watch(_exerciseReportProvider(id));
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          DropdownButtonFormField<String>(
-            initialValue: id,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.trainExercise),
-            items: [
-              for (final e in all)
-                DropdownMenuItem(
-                  value: e.id,
-                  child: Text(e.name ?? '', overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) => setState(() => _id = v),
-          ),
-          const SizedBox(height: 12),
-          _async(
-            context,
-            report,
-            () => ref.invalidate(_exerciseReportProvider(id)),
-            (r) => _exercise(context, r),
-          ),
-        ],
-      );
-    });
+    final exercises = ref.watch(_loggedExercisesProvider);
+    return _async(
+      context,
+      exercises,
+      () => ref.invalidate(_loggedExercisesProvider),
+      (all) {
+        if (all.isEmpty) {
+          return Center(child: Text(l10n.trainNoHistory, style: _muted));
+        }
+        final id = _id ?? matching(all, widget.initial)?.id ?? all.first.id!;
+        final report = ref.watch(_exerciseReportProvider(id));
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: id,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: l10n.trainExercise),
+              items: [
+                for (final e in all)
+                  DropdownMenuItem(
+                    value: e.id,
+                    child: Text(e.name ?? '', overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _id = v),
+            ),
+            const SizedBox(height: 12),
+            _async(
+              context,
+              report,
+              () => ref.invalidate(_exerciseReportProvider(id)),
+              (r) => _exercise(context, r),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _exercise(BuildContext context, ExerciseReport r) {
@@ -336,15 +348,24 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
         _async(context, shown, () => ref.invalidate(_muscleReportProvider), (
           m,
         ) {
-          final rows = [...?m.rows]
-            ..sort(
-              (a, b) => (b.averageWeeklyVolume ?? 0).compareTo(
-                a.averageWeeklyVolume ?? 0,
-              ),
-            );
+          // Only muscles worked in the period.
+          final rows =
+              (m.rows ?? const <MuscleRow>[])
+                  .where(
+                    (r) =>
+                        (r.averageWeeklySets ?? 0) > 0 ||
+                        (r.averageWeeklyVolume ?? 0) > 0,
+                  )
+                  .toList()
+                ..sort(
+                  (a, b) => (b.averageWeeklyVolume ?? 0).compareTo(
+                    a.averageWeeklyVolume ?? 0,
+                  ),
+                );
           return _Card(
             label: l10n.trainWeeklyAverage,
             children: [
+              if (rows.isEmpty) Text(l10n.trainNoHistory, style: _muted),
               for (final r in rows)
                 _Stat(
                   r.name ?? '',
@@ -404,7 +425,12 @@ class _SessionTab extends ConsumerWidget {
             _Card(
               label: l10n.trainSessionsAcrossWeeks,
               children: [
-                for (final s in r.sessions ?? const <SessionSeries>[])
+                // Only sessions done at least once.
+                for (final s in (r.sessions ?? const <SessionSeries>[]).where(
+                  (s) => (s.weeks ?? const <SeriesWeek>[]).any(
+                    (w) => (w.volume ?? 0) > 0,
+                  ),
+                ))
                   _Stat(
                     s.name ?? '',
                     [

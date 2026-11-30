@@ -190,6 +190,20 @@ class StatsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void onlyMetricsWithDataAreListed() {
+        JsonNode found = get("/api/v1/trends/with-data?window=range:2026-02-01..2026-02-28"
+                + "&metrics=intake.kcal,measurement.weight,sleep.duration,measurement.never,nonsense");
+
+        assertThat(found.get("window").get("days").intValue()).isEqualTo(28);
+        assertThat(found.get("metrics").findValuesAsString("metric"))
+                .containsExactly("intake.kcal", "measurement.weight");
+        assertThat(found.get("metrics").get(0).get("days").intValue()).isBetween(20, 28);
+
+        JsonNode future = get("/api/v1/trends/with-data?window=range:2030-01-01..2030-01-31&metrics=intake.kcal");
+        assertThat(future.get("metrics")).isEmpty();
+    }
+
+    @Test
     void changingAParameterRecalculatesEverything() {
         JsonNode before = get("/api/v1/stats/days/2026-08-08");
         api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.minCoverage", 0));

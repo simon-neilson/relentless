@@ -603,6 +603,8 @@ extension FakeReports on FakeBackend {
             ? [
                 row('chest', 'Chest', 'chest', 2163.2),
                 row('arms', 'Arms', 'arms', 1081.6),
+                // Not worked in the period, so Reports leaves it out.
+                {...row('back', 'Back', 'back', 0), 'averageWeeklySets': 0},
               ]
             : [
                 row('mid_chest', 'Mid chest', 'chest', 2163.2),
@@ -626,6 +628,13 @@ extension FakeReports on FakeBackend {
                 {'week': 1, 'volume': 5235, 'percentChange': 11.9},
                 {'week': 2, 'volume': 5202, 'percentChange': -0.6},
                 {'week': 3, 'volume': null, 'percentChange': null},
+              ],
+            },
+            // Not done yet, so Reports leaves it out.
+            {
+              'name': 'Legs',
+              'weeks': [
+                {'week': 1, 'volume': null, 'percentChange': null},
               ],
             },
           ],
