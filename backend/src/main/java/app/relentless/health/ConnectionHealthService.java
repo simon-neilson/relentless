@@ -204,7 +204,8 @@ class ConnectionHealthService implements DisposableBean {
         if (result == null) {
             return ServiceHealth.of(ServiceKey.ENCRYPTION, ServiceState.DOWN, HealthReason.UNREACHABLE);
         }
-        EncryptionProbe.Outcome outcome = result.failed() ? EncryptionProbe.Outcome.FAILED : result.value();
+        EncryptionProbe.Outcome value = result.value();
+        EncryptionProbe.Outcome outcome = result.failed() || value == null ? EncryptionProbe.Outcome.FAILED : value;
         return switch (outcome) {
             case OK -> timed(ServiceKey.ENCRYPTION, result, ENCRYPTION_SLOW);
             case NOT_CONFIGURED ->
@@ -309,7 +310,8 @@ class ConnectionHealthService implements DisposableBean {
         if (result == null) {
             return AiServiceProbe.Outcome.UNREACHABLE;
         }
-        return result.failed() ? AiServiceProbe.Outcome.FAILED : result.value();
+        AiServiceProbe.Outcome value = result.value();
+        return result.failed() || value == null ? AiServiceProbe.Outcome.FAILED : value;
     }
 
     static ServiceHealth budgetHealth(@Nullable UserFacts facts) {
