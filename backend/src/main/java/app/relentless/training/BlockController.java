@@ -42,6 +42,25 @@ class BlockController {
         return blocks.create(user.id(), request);
     }
 
+    @GetMapping("/templates")
+    @Operation(
+            operationId = "listSplitTemplates",
+            summary = "The standard splits a new block can start from",
+            description = "Push/Pull/Legs + Upper/Lower, Push/Pull/Legs, Upper/Lower, Full Body and more.")
+    BlockApi.SplitTemplatesResponse templates() {
+        return blocks.templates();
+    }
+
+    @PostMapping("/templates/{key}/draft")
+    @Operation(
+            operationId = "draftBlockFromTemplate",
+            summary = "Fill in a new block from a split, to edit before saving",
+            description = "Named after the split. Its exercises come from your library; any you don't have yet are"
+                    + " added from the starter library. The block isn't saved until you create it.")
+    BlockApi.BlockDraft draft(CurrentUser user, @PathVariable String key) {
+        return blocks.draft(user.id(), key);
+    }
+
     @GetMapping("/{id}")
     @Operation(operationId = "getBlock", summary = "One block with its sessions")
     BlockApi.BlockItem get(CurrentUser user, @PathVariable UUID id) {

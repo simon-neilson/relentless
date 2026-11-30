@@ -276,6 +276,95 @@ extension FakeLibrary on FakeBackend {
       'id': 'ex-new',
       'muscles': <Object?>[],
     });
+    final starters = <Map<String, Object?>>[
+      {
+        'key': 'lateral_raise',
+        'name': 'Dumbbell Lateral Raise',
+        'aliases': ['Lateral Raise'],
+        'equipment': 'DUMBBELL',
+        'weightRule': 'DUMBBELL_PAIR',
+        'weightStep': 2,
+        'notes': '',
+        'muscles': [
+          {
+            'muscleId': 'm-side',
+            'key': 'side_delts',
+            'name': 'Side delts',
+            'groupKey': 'shoulders',
+            'role': 'PRIMARY',
+          },
+        ],
+      },
+    ];
+    handlers['GET /api/v1/exercises/catalog'] = (_) => FakeBackend.json(200, {
+      'exercises': starters,
+      'credit': 'Starter exercises checked against free-exercise-db.',
+    });
+    handlers['POST /api/v1/exercises/catalog/lateral_raise'] = (_) =>
+        FakeBackend.json(
+          200,
+          {
+            ...exercises.first,
+            ...starters.first,
+            'id': 'ex-raise',
+            'defaultRestSeconds': 90,
+            'reviewed': true,
+            'catalogKey': 'lateral_raise',
+          }..remove('key'),
+        );
+    handlers['GET /api/v1/blocks/templates'] = (_) => FakeBackend.json(200, {
+      'templates': [
+        {
+          'key': 'ppl',
+          'name': 'Push/Pull/Legs',
+          'description': 'Three sessions in rotation.',
+          'weeks': 4,
+          'sessions': [
+            {
+              'name': 'Push',
+              'exercises': ['Unilateral Bench Machine'],
+            },
+            {'name': 'Pull', 'exercises': <String>[]},
+            {
+              'name': 'Legs',
+              'exercises': ['Bulgarian Split Squats (smith)'],
+            },
+          ],
+        },
+      ],
+    });
+    Map<String, Object?> drafted(String id, String name, int sets, int? rest) =>
+        {
+          'exerciseId': id,
+          'exerciseName': name,
+          'weightRule': 'AS_SHOWN',
+          'weightStep': 5,
+          'defaultRestSeconds': 90,
+          'sets': sets,
+          'repMin': 6,
+          'repMax': 10,
+          'restSeconds': rest,
+        };
+    handlers['POST /api/v1/blocks/templates/ppl/draft'] = (_) =>
+        FakeBackend.json(200, {
+          'name': 'Push/Pull/Legs',
+          'weeks': 4,
+          'sessions': [
+            {
+              'name': 'Push',
+              'exercises': [
+                drafted('ex-bench', 'Unilateral Bench Machine', 4, 180),
+              ],
+            },
+            {'name': 'Pull', 'exercises': <Object?>[]},
+            {
+              'name': 'Legs',
+              'exercises': [
+                drafted('ex-bss', 'Bulgarian Split Squats (smith)', 3, null),
+              ],
+            },
+          ],
+        });
     handlers['GET /api/v1/muscles'] = (_) => FakeBackend.json(200, {
       'groups': [
         {

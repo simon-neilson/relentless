@@ -61,6 +61,9 @@ public class Exercise extends AbstractEntity {
 
     private UUID mergedIntoId;
 
+    /** The starter exercise this one came from or was matched to, if any (FR-TRN-02). */
+    private String catalogKey;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "exercise_muscle", joinColumns = @JoinColumn(name = "exercise_id"))
     private Set<ExerciseMuscle> muscles = new HashSet<>();
@@ -124,6 +127,10 @@ public class Exercise extends AbstractEntity {
         return mergedIntoId;
     }
 
+    public String getCatalogKey() {
+        return catalogKey;
+    }
+
     public Set<ExerciseMuscle> getMuscles() {
         return Set.copyOf(muscles);
     }
@@ -159,6 +166,10 @@ public class Exercise extends AbstractEntity {
 
     void setReviewed(boolean reviewed) {
         this.reviewed = reviewed;
+    }
+
+    void setCatalogKey(String catalogKey) {
+        this.catalogKey = catalogKey;
     }
 
     void setMuscles(Set<ExerciseMuscle> muscles) {

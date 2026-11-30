@@ -74,6 +74,25 @@ class ExerciseController {
         return exercises.importFromGrid(user.id(), request);
     }
 
+    @GetMapping("/exercises/catalog")
+    @Operation(
+            operationId = "listCatalogExercises",
+            summary = "Starter exercises you haven't added yet",
+            description = "Gym-standard exercises with their muscles, equipment and weight rule. Ones already in"
+                    + " your library, by name or alias, are left out.")
+    ExerciseApi.CatalogExercisesResponse catalog(CurrentUser user) {
+        return exercises.catalog(user.id());
+    }
+
+    @PostMapping("/exercises/catalog/{key}")
+    @Operation(
+            operationId = "addCatalogExercise",
+            summary = "Add a starter exercise to your library",
+            description = "Returns the exercise in your library. If you already have it, nothing is added.")
+    ExerciseApi.ExerciseItem addFromCatalog(CurrentUser user, @PathVariable String key) {
+        return exercises.addFromCatalog(user.id(), key);
+    }
+
     @GetMapping("/exercises/{id}")
     @Operation(operationId = "getExercise", summary = "One exercise")
     ExerciseApi.ExerciseItem get(CurrentUser user, @PathVariable UUID id) {

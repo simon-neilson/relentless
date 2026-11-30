@@ -11,6 +11,23 @@ final exercisesProvider = FutureProvider.autoDispose<List<ExerciseItem>>(
   retry: (_, _) => null,
 );
 
+/// The starter exercises you haven't added yet (FR-TRN-02). Without a
+/// connection the picker just shows your own library.
+final catalogProvider = FutureProvider.autoDispose<CatalogExercisesResponse>(
+  (ref) => ref.watch(apiProvider).training.getExercisesCatalog(),
+  retry: (_, _) => null,
+);
+
+/// The standard splits a new block can start from (FR-TRN-23).
+final splitTemplatesProvider =
+    FutureProvider.autoDispose<List<SplitTemplateItem>>(
+      (ref) async =>
+          (await ref.watch(apiProvider).training.getBlocksTemplates())
+              .templates ??
+          const [],
+      retry: (_, _) => null,
+    );
+
 /// Muscle groups with their muscles (FR-TRN-03).
 final musclesProvider = FutureProvider.autoDispose<List<MuscleGroupItem>>(
   (ref) async =>

@@ -9,6 +9,7 @@ class ExerciseItem {
     this.aliases,
     this.archivedAt,
     this.baseLoad,
+    this.catalogKey,
     this.defaultRestSeconds,
     this.equipment,
     this.id,
@@ -34,6 +35,9 @@ class ExerciseItem {
               : DateTime.parse(json["archivedAt"] as String).toUtc()
         : null,
     baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num? : null,
+    catalogKey: json.containsKey("catalogKey")
+        ? json["catalogKey"] as String?
+        : null,
     defaultRestSeconds: json.containsKey("defaultRestSeconds")
         ? json["defaultRestSeconds"] as int
         : null,
@@ -73,6 +77,8 @@ class ExerciseItem {
 
   final num? baseLoad;
 
+  final String? catalogKey;
+
   final int? defaultRestSeconds;
 
   final ExerciseItemEquipment? equipment;
@@ -97,6 +103,7 @@ class ExerciseItem {
     "aliases",
     "archivedAt",
     "baseLoad",
+    "catalogKey",
     "defaultRestSeconds",
     "equipment",
     "id",
@@ -119,6 +126,7 @@ class ExerciseItem {
     if (this.archivedAt != null)
       "archivedAt": this.archivedAt?.toUtc().toIso8601String(),
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
+    if (this.catalogKey != null) "catalogKey": this.catalogKey,
     if (this.defaultRestSeconds != null)
       "defaultRestSeconds": this.defaultRestSeconds,
     if (this.equipment != null) "equipment": this.equipment?.toJson(),

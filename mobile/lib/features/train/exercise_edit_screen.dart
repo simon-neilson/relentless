@@ -27,10 +27,14 @@ final _exerciseProvider = FutureProvider.autoDispose
 /// Adding or editing an exercise (FR-TRN-01, FR-TRN-22): equipment, muscles,
 /// how the weight is counted with a live preview, the step, rest and notes.
 class ExerciseEditScreen extends ConsumerWidget {
-  const ExerciseEditScreen({super.key, this.exerciseId});
+  const ExerciseEditScreen({super.key, this.exerciseId, this.initialName});
 
   /// Null for a new exercise.
   final String? exerciseId;
+
+  /// The name a new exercise starts with, e.g. what a picker search found
+  /// nothing for. Saving a new exercise pops with it, as an [ExerciseItem].
+  final String? initialName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +49,11 @@ class ExerciseEditScreen extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         body: SafeArea(
           child: ready
-              ? _Form(exercise: existing?.value, groups: muscles.value!)
+              ? _Form(
+                  exercise: existing?.value,
+                  groups: muscles.value!,
+                  initialName: initialName,
+                )
               : muscles.hasError || (existing?.hasError ?? false)
               ? Center(
                   child: Text(
@@ -61,9 +69,10 @@ class ExerciseEditScreen extends ConsumerWidget {
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form({required this.exercise, required this.groups});
+  const _Form({required this.exercise, required this.groups, this.initialName});
 
   final ExerciseItem? exercise;
+  final String? initialName;
   final List<MuscleGroupItem> groups;
 
   @override
@@ -71,7 +80,9 @@ class _Form extends ConsumerStatefulWidget {
 }
 
 class _FormState extends ConsumerState<_Form> {
-  late final _name = TextEditingController(text: widget.exercise?.name ?? '');
+  late final _name = TextEditingController(
+    text: widget.exercise?.name ?? widget.initialName ?? '',
+  );
   late final _notes = TextEditingController(text: widget.exercise?.notes ?? '');
   late String _equipment = widget.exercise?.equipment?.value ?? 'MACHINE';
   late WeightRule _rule = WeightRule.parse(widget.exercise?.weightRule?.value);
@@ -83,6 +94,11 @@ class _FormState extends ConsumerState<_Form> {
       m.muscleId!: m.role!.value,
   };
   num _sample = 60;
+
+  /// For a new exercise, the rule and step follow the equipment until you
+  /// choose them yourself.
+  bool _ruleChosen = false;
+  bool _stepChosen = false;
   bool _saving = false;
 
   @override
@@ -140,8 +156,15 @@ class _FormState extends ConsumerState<_Form> {
     setState(() => _saving = true);
     try {
       final dio = ref.read(dioProvider);
+      ExerciseItem? created;
       if (existing == null) {
-        await dio.post<Object?>('/api/v1/exercises', data: body);
+        final response = await dio.post<Object?>(
+          '/api/v1/exercises',
+          data: body,
+        );
+        if (response.data case final Map<Object?, Object?> json) {
+          created = ExerciseItem.fromJson(json.cast());
+        }
       } else {
         await dio.patch<Object?>(
           '/api/v1/exercises/${existing.id}',
@@ -149,13 +172,28 @@ class _FormState extends ConsumerState<_Form> {
         );
       }
       ref.invalidate(exercisesProvider);
-      router.pop();
+      router.pop(created);
     } on Object catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// What a new exercise with this equipment is most likely counted as.
+  void _followEquipment(String equipment) {
+    if (widget.exercise != null) return;
+    if (!_ruleChosen) {
+      _rule = switch (equipment) {
+        'DUMBBELL' => WeightRule.dumbbellPair,
+        'BODYWEIGHT' => WeightRule.bodyweightPlus,
+        _ => WeightRule.asShown,
+      };
+    }
+    if (!_stepChosen) {
+      _step = equipment == 'MACHINE' ? 5 : 2.5;
     }
   }
 
@@ -334,14 +372,20 @@ class _FormState extends ConsumerState<_Form> {
                       child: Text(equipmentLabel(l10n, value)),
                     ),
                 ],
-                onChanged: (v) => setState(() => _equipment = v ?? _equipment),
+                onChanged: (v) => setState(() {
+                  _equipment = v ?? _equipment;
+                  _followEquipment(_equipment);
+                }),
               ),
               const SizedBox(height: 16),
               SectionLabel(l10n.trainHowCounted),
               const SizedBox(height: 6),
               RadioGroup<WeightRule>(
                 groupValue: _rule,
-                onChanged: (r) => setState(() => _rule = r ?? _rule),
+                onChanged: (r) => setState(() {
+                  _rule = r ?? _rule;
+                  _ruleChosen = true;
+                }),
                 child: Column(
                   children: [
                     for (final rule in WeightRule.values)
@@ -394,14 +438,16 @@ class _FormState extends ConsumerState<_Form> {
                           semanticsLabel: l10n.trainWeightStep,
                           decreaseLabel: l10n.trainSmallerStep,
                           increaseLabel: l10n.trainBiggerStep,
-                          onStep: (d) => setState(
-                            () => _step =
-                                ((_step + d * 0.5) * 10).round() / 10 < 0.5
+                          onStep: (d) => setState(() {
+                            _stepChosen = true;
+                            _step = ((_step + d * 0.5) * 10).round() / 10 < 0.5
                                 ? 0.5
-                                : ((_step + d * 0.5) * 10).round() / 10,
-                          ),
-                          onTyped: (n) =>
-                              setState(() => _step = n <= 0 ? _step : n),
+                                : ((_step + d * 0.5) * 10).round() / 10;
+                          }),
+                          onTyped: (n) => setState(() {
+                            _stepChosen = true;
+                            _step = n <= 0 ? _step : n;
+                          }),
                         ),
                       ],
                     ),

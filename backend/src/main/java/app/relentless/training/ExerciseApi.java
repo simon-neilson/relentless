@@ -47,6 +47,7 @@ public final class ExerciseApi {
      * @param reviewed false while the muscles, equipment, rule and step are a proposal to check
      * @param archivedAt set when it was archived; archived exercises keep their history
      * @param mergedIntoId set when it was merged into another exercise
+     * @param catalogKey the starter exercise it came from or matches, if any
      */
     public record ExerciseItem(
             UUID id,
@@ -61,7 +62,8 @@ public final class ExerciseApi {
             boolean reviewed,
             List<ExerciseMuscleItem> muscles,
             @Schema(nullable = true) Instant archivedAt,
-            @Schema(nullable = true) UUID mergedIntoId) {}
+            @Schema(nullable = true) UUID mergedIntoId,
+            @Schema(nullable = true) String catalogKey) {}
 
     public record ExerciseMuscleItem(UUID muscleId, String key, String name, String groupKey, MuscleRole role) {}
 
@@ -140,4 +142,23 @@ public final class ExerciseApi {
      */
     public record ImportExercisesResponse(
             List<ExerciseItem> created, List<ExerciseItem> existing, boolean proposedByCoach) {}
+
+    /**
+     * The starter exercises you haven't got yet (FR-TRN-02). One you already have, by its key, its
+     * name or an alias, is left out.
+     *
+     * @param credit where the starter library comes from, to show beside it
+     */
+    public record CatalogExercisesResponse(List<CatalogExerciseItem> exercises, String credit) {}
+
+    /** A starter exercise. Adding it puts a copy in your library, which you can then change. */
+    public record CatalogExerciseItem(
+            String key,
+            String name,
+            List<String> aliases,
+            Equipment equipment,
+            WeightRule weightRule,
+            BigDecimal weightStep,
+            String notes,
+            List<ExerciseMuscleItem> muscles) {}
 }

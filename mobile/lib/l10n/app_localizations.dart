@@ -2740,6 +2740,54 @@ abstract class AppLocalizations {
   /// **'Add exercise from library'**
   String get trainAddFromLibrary;
 
+  /// No description provided for @trainStartFromSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a split'**
+  String get trainStartFromSplit;
+
+  /// No description provided for @trainStartFromSplitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a standard split to fill in the sessions and exercises. You can change anything before you save.'**
+  String get trainStartFromSplitHint;
+
+  /// No description provided for @trainStartFromScratch.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from scratch'**
+  String get trainStartFromScratch;
+
+  /// No description provided for @trainChooseDifferentSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different split'**
+  String get trainChooseDifferentSplit;
+
+  /// No description provided for @trainSplitSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 session} other{{count} sessions}} · {names}'**
+  String trainSplitSessions(int count, String names);
+
+  /// No description provided for @trainAddsToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds it to your library'**
+  String get trainAddsToLibrary;
+
+  /// No description provided for @trainAddNamedExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Add “{name}” as a new exercise'**
+  String trainAddNamedExercise(String name);
+
+  /// No description provided for @trainAddNamedExerciseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set its muscles, equipment and how the weight is counted'**
+  String get trainAddNamedExerciseHint;
+
   /// No description provided for @trainAddSession.
   ///
   /// In en, this message translates to:

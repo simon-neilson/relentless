@@ -8,9 +8,11 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
-import 'exercise_library_screen.dart';
+import '../../ui/section_label.dart';
+import 'exercise_picker.dart';
 import 'library_providers.dart';
 import 'stepper_field.dart';
 import 'training_providers.dart';
@@ -75,6 +77,10 @@ class _Session {
 /// The block builder (FR-TRN-04 to FR-TRN-06): sessions × weeks, each session
 /// an ordered list of exercises with 1 to 6 sets, a rep range and a rest. The
 /// steppers are 44 px, larger than the mockup's.
+///
+/// A new block starts by choosing a standard split (FR-TRN-23), which fills in
+/// the sessions and exercises and names the block after the split, or from
+/// scratch, when the block is named after its sessions until you name it.
 class BlockBuilderScreen extends ConsumerStatefulWidget {
   const BlockBuilderScreen({super.key, this.blockId});
 
@@ -95,6 +101,15 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   bool _saving = false;
   String? _copiedFrom;
   ApiProblem? _error;
+
+  /// A new block shows the splits to start from first.
+  late bool _choosing = widget.blockId == null;
+
+  /// The split being filled in.
+  String? _drafting;
+
+  /// Once you've named the block yourself, it keeps your name.
+  bool _nameTouched = false;
 
   @override
   void initState() {
@@ -118,6 +133,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       });
       return;
     }
+    _nameTouched = true;
     try {
       final api = ref.read(apiProvider).training;
       final block = await api.getBlocksById(id: widget.blockId!);
@@ -161,6 +177,86 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     } on Object catch (error) {
       setState(() => _error = ApiProblem.from(error));
     }
+  }
+
+  /// Fills the block in from a split, named after it.
+  Future<void> _startFrom(SplitTemplateItem template) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _drafting = template.key);
+    try {
+      final draft = await ref
+          .read(apiProvider)
+          .training
+          .postBlocksTemplatesByKeyDraft(key: template.key!);
+      ref.invalidate(exercisesProvider);
+      setState(() {
+        _name.text = draft.name ?? template.name ?? '';
+        _nameTouched = true;
+        _weeks = draft.weeks ?? 4;
+        _sessions
+          ..clear()
+          ..addAll([
+            for (final s in draft.sessions ?? const <BlockDraftSession>[])
+              _Session(
+                name: s.name ?? '',
+                items: [
+                  for (final e in s.exercises ?? const <BlockDraftExercise>[])
+                    _Item(
+                      exerciseId: e.exerciseId!,
+                      name: e.exerciseName ?? '',
+                      rule: WeightRule.parse(e.weightRule?.value),
+                      defaultRest: e.defaultRestSeconds ?? 90,
+                      sets: e.sets ?? 3,
+                      repMin: e.repMin ?? 8,
+                      repMax: e.repMax ?? 12,
+                      rest: e.restSeconds,
+                    ),
+                ],
+              ),
+          ]);
+        if (_sessions.isEmpty) {
+          _sessions.add(_Session(name: l10n.trainSessionN(1)));
+        }
+        _selected = 0;
+        _expanded = null;
+        _choosing = false;
+      });
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    } finally {
+      if (mounted) setState(() => _drafting = null);
+    }
+  }
+
+  void _startFromScratch() {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _sessions
+        ..clear()
+        ..add(_Session(name: l10n.trainSessionN(1)));
+      _weeks = 4;
+      _selected = 0;
+      _expanded = null;
+      _nameTouched = false;
+      _name.text = l10n.trainNewBlockName;
+      _choosing = false;
+    });
+  }
+
+  /// Until you name it, a block is named after its split: its sessions'
+  /// names, e.g. "Push/Pull/Legs".
+  void _followSessions() {
+    if (_nameTouched) return;
+    final l10n = AppLocalizations.of(context);
+    final named = [
+      for (final (i, s) in _sessions.indexed)
+        if (s.name != l10n.trainSessionN(i + 1)) s.name,
+    ];
+    final name = named.isEmpty ? l10n.trainNewBlockName : named.join('/');
+    _name.text = name.length > 60 ? name.substring(0, 60) : name;
   }
 
   Future<void> _save() async {
@@ -207,7 +303,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: TokenColors.bgBase,
-      builder: (_) => const _ExercisePicker(),
+      builder: (_) => const ExercisePicker(),
     );
     if (picked == null) return;
     setState(() {
@@ -255,31 +351,15 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     if (!mounted) return;
     switch (action) {
       case 'rename':
-        final controller = TextEditingController(text: _sessions[index].name);
         final name = await showDialog<String>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l10n.trainRenameSession),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              maxLength: 40,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l10n.cancel),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, controller.text.trim()),
-                child: Text(l10n.trainUseNumber),
-              ),
-            ],
-          ),
+          builder: (_) => _RenameDialog(initial: _sessions[index].name),
         );
-        controller.dispose();
         if (name != null && name.isNotEmpty) {
-          setState(() => _sessions[index].name = name);
+          setState(() {
+            _sessions[index].name = name;
+            _followSessions();
+          });
         }
       case 'duplicate' when _sessions.length < 7:
         setState(() {
@@ -292,12 +372,14 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             ),
           );
           _selected = index + 1;
+          _followSessions();
         });
       case 'remove':
         setState(() {
           _sessions.removeAt(index);
           _selected = _selected.clamp(0, _sessions.length - 1);
           _expanded = null;
+          _followSessions();
         });
     }
   }
@@ -317,6 +399,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         ),
       );
     }
+    if (_choosing) return _chooser(context);
     final session = _sessions[_selected];
     final muted = TokenText.caption.copyWith(
       fontSize: 12,
@@ -355,6 +438,16 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                               ),
                               if (_copiedFrom != null)
                                 Text(l10n.trainCopiedFrom, style: muted),
+                              if (widget.blockId == null)
+                                GestureDetector(
+                                  onTap: () => setState(() => _choosing = true),
+                                  child: Text(
+                                    l10n.trainChooseDifferentSplit,
+                                    style: muted.copyWith(
+                                      color: TokenColors.accentLight,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -364,6 +457,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                     TextField(
                       controller: _name,
                       maxLength: 60,
+                      onChanged: (_) => _nameTouched = true,
                       decoration: InputDecoration(
                         labelText: l10n.trainBlockName,
                       ),
@@ -431,6 +525,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                                 );
                                 _selected = _sessions.length - 1;
                                 _expanded = null;
+                                _followSessions();
                               }),
                             ),
                         ],
@@ -511,6 +606,205 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// The splits a new block can start from, and starting from scratch.
+  Widget _chooser(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final templates = ref.watch(splitTemplatesProvider);
+    final muted = TokenText.caption.copyWith(
+      fontSize: 12,
+      color: TokenColors.textMuted,
+    );
+    return ScreenBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(LucideIcons.x),
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    onPressed: context.pop,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      l10n.trainNewBlock,
+                      style: TokenText.displayL.copyWith(fontSize: 22),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SectionLabel(l10n.trainStartFromSplit),
+              const SizedBox(height: 4),
+              Text(l10n.trainStartFromSplitHint, style: muted),
+              const SizedBox(height: 12),
+              ...switch (templates) {
+                AsyncData(:final value) => [
+                  for (final t in value)
+                    _SplitCard(
+                      template: t,
+                      busy: _drafting == t.key,
+                      onTap: _drafting == null ? () => _startFrom(t) : null,
+                    ),
+                ],
+                AsyncError(:final error) => [
+                  ErrorMessage(ApiProblem.from(error).message(l10n)),
+                  TextButton(
+                    onPressed: () => ref.invalidate(splitTemplatesProvider),
+                    child: Text(l10n.tryAgain),
+                  ),
+                ],
+                _ => [
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ],
+              },
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(LucideIcons.plus),
+                label: Text(l10n.trainStartFromScratch),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(
+                    TokenLayout.minTouchTarget,
+                  ),
+                ),
+                onPressed: _drafting == null ? _startFromScratch : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A split to start from: its name, its sessions and what it's for.
+class _SplitCard extends StatelessWidget {
+  const _SplitCard({required this.template, required this.busy, this.onTap});
+
+  final SplitTemplateItem template;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final sessions = [
+      for (final s in template.sessions ?? const <SplitTemplateSession>[])
+        s.name ?? '',
+    ];
+    final muted = TokenText.caption.copyWith(
+      fontSize: 12,
+      color: TokenColors.textMuted,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: TokenColors.surfaceGlass,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TokenRadius.tile),
+          side: const BorderSide(color: TokenColors.borderGlass),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(TokenRadius.tile),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        template.name ?? '',
+                        style: TokenText.bodyS.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.trainSplitSessions(
+                          sessions.length,
+                          sessions.join(', '),
+                        ),
+                        style: muted.copyWith(color: TokenColors.accentLight),
+                      ),
+                      if (template.description case final d?
+                          when d.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(d, style: muted),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (busy)
+                  const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  const Icon(LucideIcons.chevronRight, size: 18),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Renames a session. It owns its text controller, so the controller outlives
+/// the dialog's closing animation.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.trainRenameSession),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 40,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text(l10n.trainUseNumber),
+        ),
+      ],
     );
   }
 }
@@ -729,155 +1023,6 @@ class _Labelled extends StatelessWidget {
         ),
         child,
       ],
-    );
-  }
-}
-
-/// Pick an exercise from the library (FR-TRN-06): search, filter by muscle
-/// group or equipment, or show the ones in your recent blocks first.
-class _ExercisePicker extends ConsumerStatefulWidget {
-  const _ExercisePicker();
-
-  @override
-  ConsumerState<_ExercisePicker> createState() => _ExercisePickerState();
-}
-
-class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
-  String _query = '';
-  String? _group;
-  String? _equipment;
-  bool _recent = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final exercises =
-        ref.watch(exercisesProvider).value ?? const <ExerciseItem>[];
-    final groups =
-        ref.watch(musclesProvider).value ?? const <MuscleGroupItem>[];
-    final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
-    // Newest block first, so the most recently planned exercises rank first.
-    final recent = <String>[
-      for (final b in blocks)
-        for (final s in b.sessions ?? const <SessionItem>[])
-          for (final e in s.exercises ?? const <TemplateExerciseItem>[])
-            ?e.exerciseId,
-    ];
-    final q = _query.toLowerCase();
-    var shown = exercises.where((e) {
-      if (q.isNotEmpty &&
-          !(e.name ?? '').toLowerCase().contains(q) &&
-          !(e.aliases ?? const []).any((a) => a.toLowerCase().contains(q))) {
-        return false;
-      }
-      if (_group != null &&
-          !(e.muscles ?? const []).any((m) => m.groupKey == _group)) {
-        return false;
-      }
-      if (_equipment != null && e.equipment?.value != _equipment) return false;
-      if (_recent && !recent.contains(e.id)) return false;
-      return true;
-    }).toList();
-    if (_recent) {
-      shown = [
-        ...shown,
-      ]..sort((a, b) => recent.indexOf(a.id!).compareTo(recent.indexOf(b.id!)));
-    }
-    Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: FilterChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-      ),
-    );
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.8,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: TextField(
-                autofocus: true,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(LucideIcons.search),
-                  hintText: l10n.trainSearchExercises,
-                ),
-                onChanged: (t) => setState(() => _query = t),
-              ),
-            ),
-            SizedBox(
-              height: TokenLayout.minTouchTarget,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  chip(
-                    l10n.trainRecentlyUsed,
-                    _recent,
-                    () => setState(() => _recent = !_recent),
-                  ),
-                  for (final g in groups)
-                    chip(
-                      g.name ?? '',
-                      _group == g.key,
-                      () => setState(
-                        () => _group = _group == g.key ? null : g.key,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: TokenLayout.minTouchTarget,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  for (final (value, _) in equipmentKinds)
-                    chip(
-                      equipmentLabel(l10n, value),
-                      _equipment == value,
-                      () => setState(
-                        () => _equipment = _equipment == value ? null : value,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: shown.isEmpty
-                  ? Center(
-                      child: Text(
-                        l10n.trainNoExercises,
-                        style: TokenText.bodyS.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    )
-                  : ListView(
-                      children: [
-                        for (final e in shown)
-                          ListTile(
-                            minTileHeight: 52,
-                            title: Text(e.name ?? ''),
-                            subtitle: Text(
-                              [
-                                equipmentLabel(l10n, e.equipment?.value),
-                                ...(e.muscles ?? const []).map(
-                                  (m) => m.name ?? '',
-                                ),
-                              ].join(' · '),
-                            ),
-                            onTap: () => Navigator.of(context).pop(e),
-                          ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
