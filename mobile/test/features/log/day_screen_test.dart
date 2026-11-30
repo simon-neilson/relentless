@@ -25,7 +25,7 @@ void main() {
     final log = await openLog(tester, prepare: withEntries);
     await tester.tap(find.bySemanticsLabel('Logging to Today. Change the day'));
     await tester.settle();
-    await tester.tap(find.text('See Today'));
+    await tester.tap(find.text('Look at Today'));
     await tester.settle();
     expect(find.byType(DayScreen), findsOneWidget);
     return log;
@@ -143,7 +143,7 @@ void main() {
         find.bySemanticsLabel('Logging to Today. Change the day'),
       );
       await tester.settle();
-      await tester.tap(find.text('See Today'));
+      await tester.tap(find.text('Look at Today'));
       await tester.settle();
 
       await tester.tap(find.text('Push · Week 1'));
@@ -236,13 +236,35 @@ void main() {
   });
 
   group("the day's history (FR-HIST-02, FR-HIST-03)", () {
+    /// Straight from the Log tab's header (app review, recommendation 19).
     Future<FakeLogBackend> openHistory(WidgetTester tester) async {
-      final log = await openDay(tester);
-      await tester.tap(find.byTooltip('History'));
+      final log = await openLog(tester, prepare: withEntries);
+      await tester.tap(find.byTooltip('History and undo'));
       await tester.settle();
       expect(find.byType(DayHistoryScreen), findsOneWidget);
       return log;
     }
+
+    testWidgets('opens from the day view and the date chip too', (
+      tester,
+    ) async {
+      await openDay(tester);
+      await tester.tap(find.byTooltip('History'));
+      await tester.settle();
+      expect(find.byType(DayHistoryScreen), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.settle();
+      await tester.pageBack();
+      await tester.settle();
+      await tester.tap(
+        find.bySemanticsLabel('Logging to Today. Change the day'),
+      );
+      await tester.settle();
+      await tester.tap(find.text('History and undo for Today'));
+      await tester.settle();
+      expect(find.byType(DayHistoryScreen), findsOneWidget);
+    });
 
     testWidgets('lists the changes, each with Undo', (tester) async {
       final log = await openHistory(tester);

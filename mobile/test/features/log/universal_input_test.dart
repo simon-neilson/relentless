@@ -94,7 +94,7 @@ void main() {
         find.bySemanticsLabel('Logging to Today. Change the day'),
       );
       await tester.settle();
-      await tester.tap(find.text('See Today'));
+      await tester.tap(find.text('Look at Today'));
       await tester.settle();
       await tester.tap(find.byTooltip('Day before'));
       await tester.settle();

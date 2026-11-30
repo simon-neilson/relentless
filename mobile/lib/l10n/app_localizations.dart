@@ -5216,14 +5216,44 @@ abstract class AppLocalizations {
   /// No description provided for @logSeeDay.
   ///
   /// In en, this message translates to:
-  /// **'See {day}'**
+  /// **'Look at {day}'**
   String logSeeDay(String day);
+
+  /// No description provided for @logSeeDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything logged, with the day\'s totals'**
+  String get logSeeDayBody;
+
+  /// No description provided for @logDayHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History and undo for {day}'**
+  String logDayHistory(String day);
+
+  /// No description provided for @logDayHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change made to the day, each one undoable'**
+  String get logDayHistoryBody;
 
   /// No description provided for @logAnotherDay.
   ///
   /// In en, this message translates to:
-  /// **'Log to another day'**
+  /// **'Log to a different day'**
   String get logAnotherDay;
+
+  /// No description provided for @logAnotherDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the day what you send next is saved to'**
+  String get logAnotherDayBody;
+
+  /// Opens a day's history, where each change can be undone (FR-HIST-02). On Today and the Log tab.
+  ///
+  /// In en, this message translates to:
+  /// **'History and undo'**
+  String get historyAndUndo;
 
   /// No description provided for @dayTitle.
   ///
