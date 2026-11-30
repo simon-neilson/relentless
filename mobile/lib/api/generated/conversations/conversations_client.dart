@@ -26,7 +26,7 @@ class ConversationsClient {
 
   /// Open a conversation for a task
   ///
-  /// For the assistant, today's conversation is reused unless fresh is set.
+  /// For the assistant, today's conversation is reused unless fresh is set, and its messages include the rest of the day's chat: earlier parts of it, photos and back-fills.
   Future<models.ConversationView> postConversations({
     Map<String, Object?> extra = const {
       "openapi.servers": [

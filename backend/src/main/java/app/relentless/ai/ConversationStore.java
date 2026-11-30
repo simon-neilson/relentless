@@ -5,9 +5,13 @@ import app.relentless.common.web.Problems;
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.messages.MessageParam;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -23,6 +27,13 @@ class ConversationStore {
 
     /** A conversation longer than this continues in a new one, seeded with a summary (§6.5). */
     static final int MAX_MESSAGES = 300;
+
+    /** The tasks whose conversations run in the Log chat. */
+    static final Set<String> IN_THE_LOG_CHAT = Set.of("assistant", "photo", "backfill");
+
+    /** Shown after a message whose turn ended without a reply, when the chat is opened again. */
+    static final String NO_REPLY =
+            "This one didn't get a reply, so nothing from it was saved. Send it again if" + " you still need it.";
 
     private static final com.fasterxml.jackson.databind.json.JsonMapper SDK_JSON = ObjectMappers.jsonMapper();
 
@@ -165,15 +176,8 @@ class ConversationStore {
             Conversation conversation = find(userId, conversationId);
             List<ConversationsApi.ChatMessage> chat =
                     messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId).stream()
-                            .filter(m -> m.getDisplayText() != null || m.getEvents() != null)
-                            .map(m -> new ConversationsApi.ChatMessage(
-                                    m.getSeq(),
-                                    m.getRole() == ConversationMessage.Role.USER ? "person" : "coach",
-                                    m.getDisplayText(),
-                                    m.getEvents() == null
-                                            ? List.of()
-                                            : List.of(json.readValue(m.getEvents(), AgentEvent[].class)),
-                                    m.getCreatedAt()))
+                            .map(this::chatMessage)
+                            .flatMap(Optional::stream)
                             .toList();
             Pending pending = pending(conversation);
             return new ConversationsApi.ConversationView(
@@ -184,6 +188,58 @@ class ConversationStore {
                     pending == null ? null : pending.question(),
                     chat);
         });
+    }
+
+    /**
+     * The assistant's conversation as the Log chat shows it: everything said in the chat that day,
+     * in order. That's the earlier parts of a conversation that continued in a new one, and the
+     * photo and back-fill conversations that ran in the chat. A turn that ended without a reply
+     * (a failure, a refusal or a timeout) is followed by a note saying so, unless it's still
+     * running, so a message that got nowhere doesn't look answered or lost.
+     */
+    ConversationsApi.ConversationView dayView(UUID userId, UUID conversationId, Predicate<UUID> running) {
+        return bound(userId, () -> {
+            Conversation conversation = find(userId, conversationId);
+            List<Conversation> day = conversation.getDay() == null
+                    ? List.of(conversation)
+                    : conversations.findByUserIdAndDayAndTaskInOrderByCreatedAtAsc(
+                            userId, conversation.getDay(), IN_THE_LOG_CHAT);
+            List<ConversationsApi.ChatMessage> chat = new ArrayList<>();
+            for (Conversation part : day) {
+                List<ConversationMessage> stored =
+                        messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, part.getId());
+                stored.stream().map(this::chatMessage).flatMap(Optional::stream).forEach(chat::add);
+                if (!stored.isEmpty()
+                        && stored.getLast().getRole() == ConversationMessage.Role.SYSTEM
+                        && !running.test(part.getId())) {
+                    ConversationMessage last = stored.getLast();
+                    chat.add(new ConversationsApi.ChatMessage(
+                            last.getSeq(), "coach", null, List.of(AgentEvent.error(NO_REPLY)), last.getCreatedAt()));
+                }
+            }
+            // Stable, so messages saved in the same instant keep their order.
+            chat.sort(Comparator.comparing(ConversationsApi.ChatMessage::at));
+            Pending pending = pending(conversation);
+            return new ConversationsApi.ConversationView(
+                    conversation.getId(),
+                    conversation.getTask(),
+                    conversation.getStatus().name(),
+                    conversation.getDay(),
+                    pending == null ? null : pending.question(),
+                    chat);
+        });
+    }
+
+    private Optional<ConversationsApi.ChatMessage> chatMessage(ConversationMessage m) {
+        if (m.getDisplayText() == null && m.getEvents() == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new ConversationsApi.ChatMessage(
+                m.getSeq(),
+                m.getRole() == ConversationMessage.Role.USER ? "person" : "coach",
+                m.getDisplayText(),
+                m.getEvents() == null ? List.of() : List.of(json.readValue(m.getEvents(), AgentEvent[].class)),
+                m.getCreatedAt()));
     }
 
     // --- Internals ---

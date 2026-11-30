@@ -331,6 +331,11 @@ public class AgentLoop {
     /** Conversations with a turn running; a second message waits for the first to finish. */
     private final java.util.Set<UUID> running = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Whether a turn is running in the conversation now. */
+    boolean running(UUID conversationId) {
+        return running.contains(conversationId);
+    }
+
     private void exclusive(UUID conversationId, Runnable turn) {
         if (!running.add(conversationId)) {
             throw Problems.conflict("Still working on your last message.");
