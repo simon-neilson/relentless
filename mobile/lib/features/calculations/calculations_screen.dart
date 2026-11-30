@@ -13,6 +13,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import '../today/today_data.dart';
 import '../trends/body_energy_chart.dart';
@@ -497,7 +498,7 @@ class _PreviewCard extends StatelessWidget {
             StatsFormat.change(c.summary?.weightChange),
             StatsFormat.oneDp(c.summary?.waistTrend),
             StatsFormat.change(c.summary?.waistChange),
-            StatsFormat.whole(c.summary?.balanceSmoothed),
+            balanceInWords(l10n, c.summary?.balanceSmoothed),
             StatsFormat.whole(c.summary?.bmr),
           ),
         ),

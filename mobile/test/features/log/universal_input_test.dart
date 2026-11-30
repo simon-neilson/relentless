@@ -10,7 +10,6 @@ import 'log_test_helpers.dart';
 void main() {
   const messages =
       'POST /api/v1/conversations/${FakeLogBackend.conversationId}/messages';
-  final on = [universalInputEnabledProvider.overrideWithValue(true)];
 
   Future<void> tell(WidgetTester tester, String text) async {
     await tester.tap(find.byTooltip('Tell the coach'));
@@ -20,7 +19,7 @@ void main() {
   }
 
   group('type or talk on every screen (FR-NLI-01, FR-NLI-04)', () {
-    testWidgets('is off until its switch is on', (tester) async {
+    testWidgets('is off when its switch is off', (tester) async {
       await startApp(tester);
 
       expect(find.byTooltip('Tell the coach'), findsNothing);
@@ -29,7 +28,7 @@ void main() {
     testWidgets('floats over other tabs, but not Log, which has its own', (
       tester,
     ) async {
-      await startApp(tester, overrides: on);
+      await startApp(tester, universalInput: true);
       expect(find.byTooltip('Tell the coach'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
@@ -44,7 +43,7 @@ void main() {
     testWidgets('sends with the tab as context and shows the card inline', (
       tester,
     ) async {
-      final log = await startApp(tester, overrides: on);
+      final log = await startApp(tester, universalInput: true);
       log.onMessage = (_, _) => [
         log.logged([log.food('Flat white', kcal: 120)]),
         FakeLogBackend.text('Logged a flat white.'),
@@ -70,7 +69,7 @@ void main() {
     });
 
     testWidgets('a question is answered in the sheet', (tester) async {
-      final log = await startApp(tester, overrides: on);
+      final log = await startApp(tester, universalInput: true);
       log.onMessage = (_, _) => [log.question('yes_no', 'Was it a large?')];
       log.onAnswer = (_) => [FakeLogBackend.text('Large it is.')];
 
@@ -84,7 +83,7 @@ void main() {
     testWidgets('on the day view, the day goes with it', (tester) async {
       final log = await startApp(
         tester,
-        overrides: on,
+        universalInput: true,
         prepare: (log) =>
             log.serveDays(DateTime(2026, 11, 20), DateTime(2026, 11, 29)),
       );
@@ -109,7 +108,7 @@ void main() {
     });
 
     testWidgets('Open in Log goes to the full chat', (tester) async {
-      final log = await startApp(tester, overrides: on);
+      final log = await startApp(tester, universalInput: true);
       log.onMessage = (_, _) => [FakeLogBackend.text('Noted.')];
       await tell(tester, 'a banana');
 
@@ -139,5 +138,13 @@ void main() {
     });
     expect(screenContext('/profile/coach/abc', now)['screen'], 'your_coach');
     expect(screenContext('/settings', now)['screen'], 'settings');
+  });
+
+  test('hides over screens with their own bottom buttons', () {
+    expect(hidesQuickLog('/train-session/abc'), isTrue);
+    expect(hidesQuickLog('/log/body-photos/camera'), isTrue);
+    expect(hidesQuickLog('/tour'), isTrue);
+    expect(hidesQuickLog('/train'), isFalse);
+    expect(hidesQuickLog('/today'), isFalse);
   });
 }
