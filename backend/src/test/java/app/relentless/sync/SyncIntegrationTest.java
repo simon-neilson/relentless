@@ -584,16 +584,17 @@ class SyncIntegrationTest extends IntegrationTest {
         assertThat(api.text(result)).doesNotContain("\"bpm\"");
 
         // The same figures are stats metrics, for the sleep and heart-rate charts (FR-TRD-02).
-        JsonNode asleep = api.body(
-                api.get("/api/v1/stats?metric=sleep.duration&window=last:3&aggregation=mean", user.accessToken()));
+        JsonNode asleep = api.body(api.get(
+                "/api/v1/stats?metric=sleep.duration&window=last:3@" + today + "&aggregation=mean",
+                user.accessToken()));
         assertThat(asleep.get("available").booleanValue()).isTrue();
         assertThat(asleep.get("unit").stringValue()).isEqualTo("h");
         assertThat(asleep.get("value").doubleValue()).isEqualTo(7.5);
-        JsonNode deep =
-                api.body(api.get("/api/v1/stats?metric=sleep.deep&window=last:3&aggregation=sum", user.accessToken()));
+        JsonNode deep = api.body(api.get(
+                "/api/v1/stats?metric=sleep.deep&window=last:3@" + today + "&aggregation=sum", user.accessToken()));
         assertThat(deep.get("value").doubleValue()).isEqualTo(90);
-        JsonNode resting = api.body(
-                api.get("/api/v1/stats?metric=heart.resting&window=last:3&aggregation=last", user.accessToken()));
+        JsonNode resting = api.body(api.get(
+                "/api/v1/stats?metric=heart.resting&window=last:3@" + today + "&aggregation=last", user.accessToken()));
         assertThat(resting.get("value").doubleValue()).isEqualTo(53);
         assertThat(resting.get("unit").stringValue()).isEqualTo("bpm");
 
