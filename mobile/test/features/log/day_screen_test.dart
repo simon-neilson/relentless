@@ -104,6 +104,56 @@ void main() {
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
     });
 
+    testWidgets('an entry can be moved to another day', (tester) async {
+      final log = await openDay(tester);
+      final id = log.entries.entries
+          .firstWhere((entry) => entry.value['description'] == 'Banana')
+          .key;
+
+      await tester.tap(find.text('Banana'));
+      await tester.settle();
+      await tester.tap(find.text('Date'));
+      await tester.settle();
+      await tester.tap(find.text('28'));
+      await tester.tap(find.text('OK'));
+      await tester.settle();
+      expect(find.text('Yesterday'), findsOneWidget);
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      expect(log.backend.sentTo('PATCH /api/v1/entries/$id').single.body, {
+        'occurredOn': '2026-11-28',
+      });
+    });
+
+    testWidgets('a gym session says that changes move the session', (
+      tester,
+    ) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log
+          ..serveDays(DateTime(2026, 11, 20), DateTime(2026, 11, 29))
+          ..logged([
+            log.food('Push · Week 1', kcal: 300, time: '18:00:00')
+              ..['source'] = 'WORKOUT',
+          ]),
+      );
+      await tester.tap(
+        find.bySemanticsLabel('Logging to Today. Change the day'),
+      );
+      await tester.settle();
+      await tester.tap(find.text('See Today'));
+      await tester.settle();
+
+      await tester.tap(find.text('Push · Week 1'));
+      await tester.settle();
+      expect(
+        find.textContaining('Changing its date or time moves the session'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets("an entry's meal slot can be changed (FR-FOOD-07)", (
       tester,
     ) async {

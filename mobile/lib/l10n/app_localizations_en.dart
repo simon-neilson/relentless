@@ -2615,6 +2615,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logValue => 'Value';
 
   @override
+  String get logDate => 'Date';
+
+  @override
+  String get logGymSessionNote =>
+      'A gym session from Train. Changing its date or time moves the session, and deleting it deletes the session until you restore it.';
+
+  @override
   String get logTime => 'Time';
 
   @override

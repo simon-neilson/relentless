@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -51,6 +52,7 @@ public class WorkoutService {
     private final Bodyweights bodyweights;
     private final WatchSessions watch;
     private final TrainingActivities activities;
+    private final RemovedWorkouts removed;
     private final LibraryService library;
     private final SettingsService settings;
     private final ConsentService consents;
@@ -71,6 +73,7 @@ public class WorkoutService {
             Bodyweights bodyweights,
             WatchSessions watch,
             TrainingActivities activities,
+            RemovedWorkouts removed,
             LibraryService library,
             SettingsService settings,
             ConsentService consents,
@@ -89,6 +92,7 @@ public class WorkoutService {
         this.bodyweights = bodyweights;
         this.watch = watch;
         this.activities = activities;
+        this.removed = removed;
         this.library = library;
         this.settings = settings;
         this.consents = consents;
@@ -313,6 +317,7 @@ public class WorkoutService {
         if (request.notes() != null) {
             session.setNotes(request.notes().strip());
         }
+        Instant movedFrom = null;
         if (request.startedAt() != null || request.endedAt() != null) {
             Instant start = request.startedAt() == null ? session.getStartedAt() : request.startedAt();
             Instant end = request.endedAt() == null ? session.getEndedAt() : request.endedAt();
@@ -322,13 +327,77 @@ public class WorkoutService {
             if (end != null && !session.isFinished() && request.endedAt() != null) {
                 throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "Finish the session to set when it ended.");
             }
+            movedFrom = start.isBefore(session.getStartedAt()) ? start : session.getStartedAt();
             session.setTimes(start, end, calendar.dateOf(userId, start));
         }
         sessions.saveAndFlush(session);
         if (session.isFinished()) {
-            refresh(userId, session);
+            if (movedFrom != null) {
+                // Later sessions' previous session and records depend on this one's time, and
+                // its activity entry carries its day and length (FR-TRN-14).
+                refreshFrom(userId, movedFrom);
+                recordCalories(userId, session);
+            } else {
+                refresh(userId, session);
+            }
         }
         return view(userId, session);
+    }
+
+    // --- Changes made from the Log (FR-TRN-14, FR-HIST-02) ---
+
+    /**
+     * The session's activity entry moved in the Log, to another day or time: the session, its sets
+     * and records move with it. Previous sessions and records are worked out again from the
+     * earlier of the two times, since they depend on what came before.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void movedInLog(UUID userId, UUID activityEntryId, Duration shift) {
+        sessions.findByUserIdAndActivityEntryId(userId, activityEntryId)
+                .filter(WorkoutSession::isFinished)
+                .ifPresent(session -> {
+                    Instant from = session.getStartedAt();
+                    Instant start = from.plus(shift);
+                    Instant end = session.getEndedAt() == null
+                            ? null
+                            : session.getEndedAt().plus(shift);
+                    session.setTimes(start, end, calendar.dateOf(userId, start));
+                    sessions.saveAndFlush(session);
+                    List<SetEntry> logged = sets.findBySessionIdOrderBySetNoAsc(session.getId());
+                    logged.forEach(set -> set.shift(shift));
+                    sets.saveAllAndFlush(logged);
+                    refreshFrom(userId, from.isBefore(start) ? from : start);
+                });
+    }
+
+    /** The session's activity entry was deleted in the Log: the session goes too, kept to restore. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void removedFromLog(UUID userId, UUID activityEntryId) {
+        sessions.findByUserIdAndActivityEntryId(userId, activityEntryId).ifPresent(session -> {
+            Instant from = session.getStartedAt();
+            sessions.flush();
+            removed.keep(userId, session.getId());
+            sessions.delete(session);
+            sessions.flush();
+            refreshFrom(userId, from);
+        });
+    }
+
+    /** The session's activity entry was restored, or its delete undone: the session comes back. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void restoredToLog(UUID userId, UUID activityEntryId) {
+        sessions.flush();
+        removed.restore(userId, activityEntryId)
+                .flatMap(id -> sessions.findByIdAndUserId(id, userId))
+                .ifPresent(session -> refreshFrom(userId, session.getStartedAt()));
+    }
+
+    /** Works out again the previous session and records of every finished session from a time on. */
+    private void refreshFrom(UUID userId, Instant from) {
+        for (WorkoutSession session : sessions.findByUserIdAndStatusAndStartedAtGreaterThanEqualOrderByStartedAtAsc(
+                userId, WorkoutStatus.FINISHED, from)) {
+            refresh(userId, session);
+        }
     }
 
     /** Discards a session and everything logged in it, with its activity entry. */

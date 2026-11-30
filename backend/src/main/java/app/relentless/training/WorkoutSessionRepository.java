@@ -25,6 +25,13 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     List<WorkoutSession> findByUserIdAndStatusAndOccurredOnBetweenOrderByStartedAtAsc(
             UUID userId, WorkoutStatus status, LocalDate from, LocalDate to);
 
+    /** Finished sessions that started at or after a time, oldest first. */
+    List<WorkoutSession> findByUserIdAndStatusAndStartedAtGreaterThanEqualOrderByStartedAtAsc(
+            UUID userId, WorkoutStatus status, Instant from);
+
+    /** The session whose calories an activity entry carries (FR-TRN-14). */
+    Optional<WorkoutSession> findByUserIdAndActivityEntryId(UUID userId, UUID activityEntryId);
+
     List<WorkoutSession> findByUserIdAndIdIn(UUID userId, Collection<UUID> ids);
 
     /** Whether the user has a session of this name, ignoring case, at any time. */
