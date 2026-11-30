@@ -305,6 +305,8 @@ It's for people who already have the data, from a watch, a phone or other smart 
     - itemised from the notes by Claude, with the estimated cost shown before it runs.
   - The old layout is mapped onto the app's normal entries; it doesn't shape the data model.
 - **FR-BACK-07** (Must) Unlogged days in the recent past get a "tell me roughly what happened" prompt instead of staying blank. How far back it looks is a setting.
+  - Only days after the user started using the app count. That start is the day they first recorded an entry, going by when it was recorded, not the day it's dated, so back-dated entries and imports never move it earlier. The start day itself and every day before it are never prompted for, and until something is logged nothing is.
+  - The same goes for the Log's card, the reminder and the coach: the coach is told the start day and never calls earlier days gaps or asks about them.
 
 ### 4.8 Training
 
@@ -1652,7 +1654,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.timerSound` | true | Play a sound when rest ends |
 | `training.keepScreenAwake` | true | Keep the screen on during a session |
 | `training.defaultKcalPerMin` | 6 | Session burn rate until one has been learned from your watch |
-| `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look |
+| `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look, never before the user started (FR-BACK-07) |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
 | `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |

@@ -105,17 +105,27 @@ public class DayService {
     /**
      * Unlogged days in the recent past, newest first, for the "tell me roughly what happened"
      * prompt (FR-BACK-07). How far back it looks is {@code gaps.promptWindowDays}; today isn't
-     * included.
+     * included. Only days after the user started using the app count (see {@link
+     * EntryService#firstUseDay}): nobody is asked about the time before they'd logged anything.
      */
     @Transactional
     public EntriesApi.GapsResponse gaps(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         int window = settings.value(userId, "gaps.promptWindowDays").asInt();
         LocalDate today = entries.currentDay(userId);
-        if (window <= 0) {
+        Optional<LocalDate> firstUse = entries.firstUseDayBound(userId);
+        if (window <= 0 || firstUse.isEmpty()) {
             return new EntriesApi.GapsResponse(List.of(), window);
         }
-        Map<LocalDate, DayStatus> statuses = statuses(userId, today.minusDays(window), today.minusDays(1));
+        LocalDate from = today.minusDays(window);
+        if (!firstUse.get().isBefore(from)) {
+            from = firstUse.get().plusDays(1);
+        }
+        LocalDate to = today.minusDays(1);
+        if (from.isAfter(to)) {
+            return new EntriesApi.GapsResponse(List.of(), window);
+        }
+        Map<LocalDate, DayStatus> statuses = statuses(userId, from, to);
         List<LocalDate> gaps = statuses.entrySet().stream()
                 .filter(e -> e.getValue() == DayStatus.UNLOGGED)
                 .map(Map.Entry::getKey)

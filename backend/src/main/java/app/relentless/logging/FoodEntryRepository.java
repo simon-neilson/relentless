@@ -1,5 +1,6 @@
 package app.relentless.logging;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -25,4 +26,8 @@ interface FoodEntryRepository extends JpaRepository<FoodEntry, UUID> {
     List<FoodEntry> findByUserIdAndIdIn(UUID userId, Collection<UUID> ids);
 
     List<FoodEntry> findByUserId(UUID userId);
+
+    /** When the user first recorded one, deleted or not; null if they never have. */
+    @Query("select min(e.createdAt) from FoodEntry e where e.userId = :userId")
+    Instant firstCreatedAt(@Param("userId") UUID userId);
 }
