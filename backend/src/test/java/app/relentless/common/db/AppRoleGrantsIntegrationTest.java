@@ -29,6 +29,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
     private static final Set<String> READ_APPEND = Set.of("SELECT", "INSERT");
     private static final Set<String> NO_DELETE = Set.of("SELECT", "INSERT", "UPDATE");
     private static final Set<String> FULL = Set.of("SELECT", "INSERT", "UPDATE", "DELETE");
+    private static final Set<String> NO_UPDATE = Set.of("SELECT", "INSERT", "DELETE");
 
     /** Every table in the app schema, and what the app role may do with it. */
     private static final Map<String, Set<String>> EXPECTED = Map.ofEntries(
@@ -73,6 +74,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("workout_session", FULL),
             entry("workout_exercise", FULL),
             entry("set_entry", FULL),
+            entry("workout_session_removed", NO_UPDATE),
             entry("personal_record", FULL),
             entry("import_job", FULL),
             entry("external_ref", FULL),

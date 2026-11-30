@@ -430,6 +430,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-TRN-14** (Must) **Calories.** A finished session becomes an activity entry automatically, and feeds the day's energy balance straight away. Its active kcal come from:
   - the watch's exercise session, if one overlaps (FR-DEV-06)
   - otherwise, the activity library's learned figure for that session (FR-ACT-04), scaled by duration and volume
+  - That entry is a log entry like any other: it shows in the Log's day view, and can be edited, deleted, restored or undone there. Changing its date or time moves the whole session (sets and records too); deleting it deletes the session until the entry is restored or the delete undone. Changing a session's times in Train moves its entry.
 - **FR-TRN-15** (Must) A session works with no connection and syncs later.
 
 #### Block totals and reports

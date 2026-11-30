@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -151,6 +152,11 @@ public class SetEntry extends AbstractEntity {
 
     TrainingMaths.Figures figures() {
         return new TrainingMaths.Figures(loadCounted, reps, kind);
+    }
+
+    /** Moves the set in time with its session. */
+    void shift(Duration by) {
+        this.completedAt = completedAt.plus(by);
     }
 
     void placeIn(WorkoutExercise exercise, int setNo) {
