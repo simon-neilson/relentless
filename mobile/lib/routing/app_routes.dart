@@ -38,6 +38,10 @@ abstract final class AppRoutes {
   /// A new exercise, starting with this name.
   static String trainExerciseNewNamed(String name) =>
       '$trainExerciseNew?name=${Uri.encodeQueryComponent(name)}';
+
+  /// A new exercise that starts as a copy of another one.
+  static String trainExerciseCopyOf(String id) =>
+      '$trainExerciseNew?copyOf=${Uri.encodeQueryComponent(id)}';
   static String trainExercise(String id) => '/training/exercises/$id';
   static const trainBlockNew = '/training/blocks/new';
   static String trainBlock(String id) => '/training/blocks/$id';

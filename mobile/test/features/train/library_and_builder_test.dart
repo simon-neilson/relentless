@@ -305,4 +305,60 @@ void main() {
       expect(find.text('Belt Squat'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'in the block builder, an exercise can be copied as a new one, with its muscles and settings (FR-TRN-01)',
+    (tester) async {
+      final backend = await openTrain(tester);
+      await tester.tap(find.text('Build a block'));
+      await tester.settle();
+      await tester.tapText('Start from scratch');
+      await tester.tapText('Add exercise from library');
+      await tester.tap(find.text('Unilateral Bench Machine').last);
+      await tester.settle();
+
+      await tester.tapText('Copy as new exercise');
+      expect(find.text('New exercise'), findsOneWidget);
+      expect(
+        find.text(
+          'A copy of Unilateral Bench Machine, with its muscles and '
+          'settings. Give it its own name.',
+        ),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Unilateral Bench Machine'),
+        'Unilateral Chest Press',
+      );
+      await tester.tapText('Save exercise');
+
+      final created =
+          backend.requests
+                  .lastWhere((r) => r.key == 'POST /api/v1/exercises')
+                  .body!
+              as Map;
+      expect(created['name'], 'Unilateral Chest Press');
+      expect(created['equipment'], 'MACHINE');
+      expect(created['weightRule'], 'AS_SHOWN');
+      expect(created['weightStep'], 10);
+      expect(created['muscles'], [
+        {'muscleId': 'm-chest', 'role': 'PRIMARY'},
+      ]);
+      expect(find.text('New exercise'), findsNothing);
+      // The copy takes the original's place in the session.
+      expect(find.text('Unilateral Chest Press'), findsOneWidget);
+      expect(find.text('Unilateral Bench Machine'), findsNothing);
+
+      await tester.tap(find.text('Save block · 1 sessions × 4 weeks'));
+      await tester.settle();
+      final saved =
+          backend.requests
+                  .lastWhere((r) => r.key == 'POST /api/v1/blocks')
+                  .body!
+              as Map;
+      final exercise =
+          ((saved['sessions'] as List).single as Map)['exercises'] as List;
+      expect((exercise.single as Map)['exerciseId'], 'ex-new');
+    },
+  );
 }

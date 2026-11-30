@@ -3214,6 +3214,18 @@ abstract class AppLocalizations {
   /// **'All · {count}'**
   String trainAllCount(int count);
 
+  /// No description provided for @trainExerciseCopyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of {name}, with its muscles and settings. Give it its own name.'**
+  String trainExerciseCopyOf(String name);
+
+  /// No description provided for @trainCopyAsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as new exercise'**
+  String get trainCopyAsNew;
+
   /// No description provided for @trainCountsAs.
   ///
   /// In en, this message translates to:
