@@ -412,7 +412,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         final response = await dio.request<Object?>(
           op.path,
           data: op.body,
-          options: Options(method: op.method),
+          options: securedOptions.copyWith(method: op.method),
         );
         if (response.data case final Map<dynamic, dynamic> body
             when body.containsKey('exercises')) {

@@ -281,9 +281,17 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     try {
       final dio = ref.read(dioProvider);
       if (widget.blockId == null) {
-        await dio.post<Object?>('/api/v1/blocks', data: body);
+        await dio.post<Object?>(
+          '/api/v1/blocks',
+          data: body,
+          options: securedOptions,
+        );
       } else {
-        await dio.put<Object?>('/api/v1/blocks/${widget.blockId}', data: body);
+        await dio.put<Object?>(
+          '/api/v1/blocks/${widget.blockId}',
+          data: body,
+          options: securedOptions,
+        );
       }
       ref
         ..invalidate(blocksProvider)

@@ -317,6 +317,14 @@ class FakeBackend implements HttpClientAdapter {
   ) async {
     final request = FakeRequest(options);
     requests.add(request);
+    // Like the real API, everything but signing in needs the access token. A
+    // call made straight through Dio without securedOptions goes out without
+    // it, and the server refuses it.
+    if (options.path.startsWith('/api/v1/') &&
+        !options.path.startsWith('/api/v1/auth/') &&
+        request.authorization == null) {
+      return ResponseBody.fromString('', 401);
+    }
     final handler =
         handlers[request.key] ??
         prefixHandlers.entries

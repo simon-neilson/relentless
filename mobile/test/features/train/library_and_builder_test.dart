@@ -76,6 +76,9 @@ void main() {
       expect(patch['weightRule'], 'EACH_SIDE');
       expect(patch['recalculatePastSets'], isTrue);
       expect(patch['reviewed'], isTrue);
+      // Saved, signed in: the form closes with no error.
+      expect(find.text('Something went wrong. Try again.'), findsNothing);
+      expect(find.text('Edit exercise'), findsNothing);
     },
   );
 
@@ -117,6 +120,8 @@ void main() {
                   .body!
               as Map;
       expect(saved['weeks'], 5);
+      expect(find.text('Something went wrong. Try again.'), findsNothing);
+      expect(find.byType(BlockBuilderScreen), findsNothing);
       final exercise =
           ((saved['sessions'] as List).single as Map)['exercises'] as List;
       expect(exercise.single, {
@@ -292,6 +297,10 @@ void main() {
                   .body!
               as Map;
       expect(created['name'], 'Belt Squat');
+      // Saved, signed in: the form closes with no error (it used to go out
+      // without the access token, and the server refused it).
+      expect(find.text('Something went wrong. Try again.'), findsNothing);
+      expect(find.text('New exercise'), findsNothing);
       expect(find.byType(ExercisePicker), findsNothing);
       expect(find.text('Belt Squat'), findsOneWidget);
     },
