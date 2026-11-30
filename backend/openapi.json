@@ -7429,7 +7429,8 @@
           "changedBy": {
             "enum": [
               "USER",
-              "COACH_APPROVED"
+              "COACH_APPROVED",
+              "INTERVIEW"
             ],
             "type": "string"
           },
@@ -11179,7 +11180,7 @@
     },
     "/api/v1/context/interviews/{id}/approve": {
       "post": {
-        "description": "As a new version. The targets you kept are added as proposals to confirm.",
+        "description": "As a new version. The targets you kept are added as proposals to confirm. Only for an interview still waiting in review from before drafts were saved straight away.",
         "operationId": "approveInterview",
         "parameters": [
           {
@@ -11265,7 +11266,7 @@
     },
     "/api/v1/context/interviews/{id}/finish": {
       "post": {
-        "description": "The draft, what's covered and what's missing, and proposed targets come back for you to edit and approve (FR-INT-06). Nothing changes in the section yet.",
+        "description": "The section's new text is saved as a new version and made active straight away (FR-INT-06); the version before it stays in the history to review or restore. The targets it implies are added as proposals to confirm. What's covered and what's missing come back with the text.",
         "operationId": "finishInterview",
         "parameters": [
           {
@@ -11290,7 +11291,7 @@
             "description": "OK"
           }
         },
-        "summary": "Draft the section from the interview",
+        "summary": "Write the section from the interview, and save it",
         "tags": [
           "Interview"
         ]
@@ -11649,6 +11650,39 @@
         "summary": "Bring back an earlier version",
         "tags": [
           "Context"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{sectionId}/clear": {
+      "post": {
+        "description": "Its text goes, as a new version, so the old text stays in the history to restore. It becomes a draft, its checklist starts again, and any open interview of it is set aside.",
+        "operationId": "clearContextSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Section"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Clear a section to build it again",
+        "tags": [
+          "Interview"
         ]
       }
     },

@@ -15,16 +15,18 @@ import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
-import '../../ui/section_label.dart';
 import 'coach_features.dart';
 import 'context_sections.dart';
 import 'coverage.dart';
 import 'in_progress.dart';
 import 'section_settings.dart';
+import 'section_status.dart';
 
 /// Your coach, from Profile (SPEC §7.4, FR-CTX-10): every context section as a
-/// card with its coverage meter and, when it's due for review, a flag
-/// (FR-INT-05, FR-CTX-07). Tapping one opens its reading view.
+/// card with its status, colour-coded, its coverage meter and, when it's due
+/// for review, a flag (FR-INT-05, FR-CTX-07). A draft has a one-tap Make
+/// active, and a section not started has Interview me. Tapping a card opens
+/// its reading view.
 class YourCoachScreen extends ConsumerWidget {
   const YourCoachScreen({super.key});
 
@@ -126,8 +128,9 @@ class YourCoachScreen extends ConsumerWidget {
 
 /// One section on the overview: its status, title, and either what it says or,
 /// while it's empty, what belongs in it; its coverage, and whether it's due
-/// for review.
-class _SectionCard extends StatelessWidget {
+/// for review. A draft can be made active from here, and a section not started
+/// can start its interview.
+class _SectionCard extends ConsumerWidget {
   const _SectionCard({required this.section, required this.coverage});
 
   final Section section;
@@ -136,10 +139,12 @@ class _SectionCard extends StatelessWidget {
   static final _shownDate = DateFormat('d MMM yyyy');
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     final updatedAt = section.updatedAt;
+    final interview =
+        CoachFeatures.interview && section.state == SectionState.notStarted;
 
     return GlassCard(
       padding: EdgeInsets.zero,
@@ -153,13 +158,8 @@ class _SectionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SectionLabel(
-                      section.statusLabel(l10n),
-                      color: section.status == SectionStatus.active
-                          ? TokenColors.accentLight
-                          : TokenColors.textMuted,
-                    ),
-                    const SizedBox(height: TokenSpace.s4),
+                    SectionStatusPill(section),
+                    const SizedBox(height: TokenSpace.s8),
                     Text(section.title ?? '', style: TokenText.title),
                     const SizedBox(height: TokenSpace.s4),
                     Text(
@@ -190,6 +190,32 @@ class _SectionCard extends StatelessWidget {
                         style: TokenText.caption.copyWith(
                           color: TokenColors.textMuted,
                         ),
+                      ),
+                    ],
+                    if (section.canMakeActive || interview) ...[
+                      const SizedBox(height: TokenSpace.s4),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: section.canMakeActive
+                            ? TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                ),
+                                icon: const Icon(LucideIcons.circleCheck),
+                                label: Text(l10n.coachSectionMakeActive),
+                                onPressed: () =>
+                                    makeSectionActive(context, ref, section),
+                              )
+                            : TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                ),
+                                icon: const Icon(LucideIcons.messagesSquare),
+                                label: Text(l10n.interviewStart),
+                                onPressed: () => context.push(
+                                  AppRoutes.coachInterview(section.id!),
+                                ),
+                              ),
                       ),
                     ],
                   ],

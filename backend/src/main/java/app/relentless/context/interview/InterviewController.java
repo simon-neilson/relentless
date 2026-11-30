@@ -77,9 +77,11 @@ class InterviewController {
     @PostMapping("/interviews/{id}/finish")
     @Operation(
             operationId = "finishInterview",
-            summary = "Draft the section from the interview",
-            description = "The draft, what's covered and what's missing, and proposed targets come back for you to"
-                    + " edit and approve (FR-INT-06). Nothing changes in the section yet.")
+            summary = "Write the section from the interview, and save it",
+            description = "The section's new text is saved as a new version and made active straight away"
+                    + " (FR-INT-06); the version before it stays in the history to review or restore. The targets"
+                    + " it implies are added as proposals to confirm. What's covered and what's missing come back"
+                    + " with the text.")
     InterviewApi.InterviewView finish(CurrentUser user, @PathVariable UUID id) {
         return interviews.finish(user.id(), id);
     }
@@ -88,10 +90,21 @@ class InterviewController {
     @Operation(
             operationId = "approveInterview",
             summary = "Save your edited draft as the section's text",
-            description = "As a new version. The targets you kept are added as proposals to confirm.")
+            description = "As a new version. The targets you kept are added as proposals to confirm. Only for an"
+                    + " interview still waiting in review from before drafts were saved straight away.")
     InterviewApi.InterviewView approve(
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody InterviewApi.ApproveRequest request) {
         return interviews.approve(user.id(), id, request);
+    }
+
+    @PostMapping("/sections/{sectionId}/clear")
+    @Operation(
+            operationId = "clearContextSection",
+            summary = "Clear a section to build it again",
+            description = "Its text goes, as a new version, so the old text stays in the history to restore. It"
+                    + " becomes a draft, its checklist starts again, and any open interview of it is set aside.")
+    app.relentless.context.ContextApi.Section clear(CurrentUser user, @PathVariable UUID sectionId) {
+        return interviews.clear(user.id(), sectionId);
     }
 
     @DeleteMapping("/interviews/{id}")

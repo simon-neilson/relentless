@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coach/interview_screen.dart';
+import 'package:relentless/features/coach/section_screen.dart';
 import 'package:relentless/features/coach/upload_files.dart';
 import 'package:relentless/features/coach/upload_screen.dart';
 import 'package:relentless/ui/gradient_button.dart';
@@ -115,6 +116,13 @@ const _supplements = {
   'followUp': false,
 };
 
+/// The section's own Interview me, not the one on the overview's card
+/// underneath it.
+final _interviewMe = find.descendant(
+  of: find.byType(SectionScreen),
+  matching: find.text('Interview me'),
+);
+
 /// Scrolls [finder] into view, then taps it.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -138,13 +146,13 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Training'));
+    await tapVisible(tester, find.text('Training'));
     await tester.pumpAndSettle();
     return fake;
   }
 
   group('the guided interview (FR-INT-02 to FR-INT-06)', () {
-    testWidgets('asks one question at a time and ends in a draft to approve', (
+    testWidgets('asks one question at a time and saves the section itself', (
       tester,
     ) async {
       final backend = FakeBackend();
@@ -191,7 +199,7 @@ void main() {
           200,
           interview(
             backend,
-            status: 'REVIEW',
+            status: 'FINISHED',
             turns: [
               {
                 'prompt': 'x',
@@ -214,17 +222,15 @@ void main() {
             },
           ),
         ),
-        'POST $_interviews/approve': (_) =>
-            FakeBackend.json(200, interview(backend, status: 'FINISHED')),
       });
       await openTraining(tester, backend);
 
-      await tapVisible(tester, find.text('Interview me'));
+      await tapVisible(tester, _interviewMe);
       await tester.pumpAndSettle();
       expect(find.byType(InterviewScreen), findsOneWidget);
       expect(find.text('How is your week split?'), findsOneWidget);
       expect(find.text('0% covered · 0 of 1 core'), findsOneWidget);
-      expect(find.text('Skip'), findsOneWidget);
+      expect(find.text('Skip this question'), findsOneWidget);
       expect(find.text('Not relevant'), findsOneWidget);
       expect(find.text("That's enough"), findsOneWidget);
 
@@ -248,27 +254,60 @@ void main() {
             as Map)['number'],
         4,
       );
-      expect(find.text("That's everything for now"), findsOneWidget);
-
-      await tapVisible(tester, find.text('Draft my section'));
-      await tester.pumpAndSettle();
-      expect(find.text('Check your draft'), findsOneWidget);
-      expect(find.text('Deload rules.'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Save to section'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.tap(find.text('Save to section'));
-      await tester.pumpAndSettle();
-
-      expect(backend.sentTo('POST $_interviews/approve').single.body, {
-        'bodyMd': '## Program\n\n- Push, pull, legs',
-        'activate': true,
-        'targets': [0],
-      });
-      expect(find.byType(InterviewScreen), findsNothing);
+      // No review step: the coach writes the section and it's saved.
+      expect(backend.sentTo('POST $_interviews/finish'), hasLength(1));
+      expect(backend.sentTo('POST $_interviews/approve'), isEmpty);
       expect(find.text('Saved to Training'), findsOneWidget);
+      expect(find.text('Structure and frequency.'), findsOneWidget);
+      // Every core item is covered, so there's nothing to keep going on.
+      expect(find.text('Keep going'), findsNothing);
+
+      await tapVisible(tester, find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byType(InterviewScreen), findsNothing);
+    });
+
+    testWidgets('when the coach stops with core items open, it lists them '
+        'and offers to keep going', (tester) async {
+      final backend = FakeBackend();
+      final training = backend.sections[3]['id'];
+      var starts = 0;
+      backend.handlers.addAll({
+        'POST /api/v1/context/sections/$training/interview': (_) {
+          starts++;
+          return FakeBackend.json(
+            200,
+            starts == 1
+                ? interview(backend, readyToDraft: true)
+                : interview(backend, question: _split),
+          );
+        },
+        'POST $_interviews/finish': (_) => FakeBackend.json(
+          200,
+          interview(
+            backend,
+            status: 'FINISHED',
+            draft: {
+              'bodyMd': '## Program',
+              'covered': 'Not much yet.',
+              'missing': 'Program structure.',
+              'targets': <Object?>[],
+            },
+          ),
+        ),
+      });
+      await openTraining(tester, backend);
+
+      await tapVisible(tester, _interviewMe);
+      await tester.pumpAndSettle();
+      expect(find.text('Saved to Training'), findsOneWidget);
+      expect(find.text('STILL OPEN'), findsOneWidget);
+      expect(find.text('Program structure'), findsOneWidget);
+
+      await tapVisible(tester, find.text('Keep going'));
+      await tester.pumpAndSettle();
+      expect(starts, 2);
+      expect(find.text('How is your week split?'), findsOneWidget);
     });
 
     testWidgets('Skip and Pause are always there', (tester) async {
@@ -289,10 +328,10 @@ void main() {
         ),
       });
       await openTraining(tester, backend);
-      await tapVisible(tester, find.text('Interview me'));
+      await tapVisible(tester, _interviewMe);
       await tester.pumpAndSettle();
 
-      await tapVisible(tester, find.text('Skip'));
+      await tapVisible(tester, find.text('Skip this question'));
       await tester.pumpAndSettle();
       expect(backend.sentTo('POST $_interviews/control').single.body, {
         'control': 'SKIP',
@@ -300,7 +339,7 @@ void main() {
       });
       expect(find.text('How many sessions a week?'), findsOneWidget);
       // A general question can still be not relevant, but has no item to end.
-      expect(find.text('Skip'), findsOneWidget);
+      expect(find.text('Skip this question'), findsOneWidget);
       expect(find.text('Not relevant'), findsOneWidget);
       expect(find.text("That's enough"), findsNothing);
 
@@ -326,7 +365,7 @@ void main() {
             FakeBackend.json(200, interview(backend, question: _sessions)),
       });
       await openTraining(tester, backend);
-      await tapVisible(tester, find.text('Interview me'));
+      await tapVisible(tester, _interviewMe);
       await tester.pumpAndSettle();
 
       expect(find.text('Name'), findsOneWidget);
@@ -353,7 +392,7 @@ void main() {
         _,
       ) => FakeBackend.json(200, interview(backend, question: _supplements));
       await openTraining(tester, backend);
-      await tapVisible(tester, find.text('Interview me'));
+      await tapVisible(tester, _interviewMe);
       await tester.pumpAndSettle();
 
       await tapVisible(tester, find.widgetWithText(FilterChip, 'None'));

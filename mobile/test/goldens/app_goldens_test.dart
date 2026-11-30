@@ -209,7 +209,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Health & medical'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Edit'));
+    // An empty section leads with the interview; writing is the quieter link.
+    await tester.tap(find.text('Write it yourself'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.bySemanticsLabel('What your coach should know'),
@@ -268,14 +269,31 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);
     await tester.skipSplash();
-    await tester.tap(find.text('Next'));
-    await tester.settle();
-    await tester.tap(find.text('Next'));
-    await tester.settle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Next'));
+      await tester.settle();
+    }
 
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/tour_privacy.png'),
+    );
+  });
+
+  testWidgets('welcome tour, the interview step', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    await tester.pumpApp(tourSeen: false, signedIn: false);
+    await tester.skipSplash();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Next'));
+      await tester.settle();
+    }
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/tour_interview.png'),
     );
   });
 

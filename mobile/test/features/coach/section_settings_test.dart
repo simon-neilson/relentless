@@ -151,6 +151,11 @@ void main() {
       await openYourCoach(tester, backend: backend);
       await tester.tap(find.text('Goals & phases'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('1 Dec 2026 to 30 Jun 2027'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('1 Dec 2026 to 30 Jun 2027'), findsOneWidget);
 
       await tester.tapText('Change dates');

@@ -51,7 +51,7 @@ class InterviewIntegrationTest extends IntegrationTest {
     private ScriptedContextModel claude;
 
     @Test
-    void anInterviewWorksThroughTheChecklistAndEndsInADraftToApprove() {
+    void anInterviewWorksThroughTheChecklistAndSavesTheSectionStraightAway() {
         TestUser user = consentedUser(api);
         UUID training = sectionId(api, user, "training");
 
@@ -87,30 +87,61 @@ class InterviewIntegrationTest extends IntegrationTest {
 
         claude.answer(user.id(), DRAFT);
         interview = post(user, INTERVIEWS + "/" + id + "/finish", null);
-        assertThat(interview.get("status").stringValue()).isEqualTo("REVIEW");
+        // No review step: the section is saved and active straight away (FR-INT-06).
+        assertThat(interview.get("status").stringValue()).isEqualTo("FINISHED");
+        assertThat(interview.get("readyToDraft").booleanValue()).isFalse();
         assertThat(interview.get("draft").get("missing").stringValue()).isEqualTo("Deload rules.");
         assertThat(interview.get("draft").get("targets").get(0).get("summary").stringValue())
                 .isEqualTo("Training sessions: at least 4 sessions a week");
-        // Nothing reaches the section before it's approved.
-        assertThat(section(api, user, "training").get("bodyMd").stringValue()).isEmpty();
-
-        interview = post(
-                user,
-                INTERVIEWS + "/" + id + "/approve",
-                Map.of(
-                        "bodyMd",
-                        "## Program\n\n- Push, pull, legs, 4 a week",
-                        "activate",
-                        true,
-                        "targets",
-                        List.of(0)));
-        assertThat(interview.get("status").stringValue()).isEqualTo("FINISHED");
         JsonNode saved = section(api, user, "training");
-        assertThat(saved.get("bodyMd").stringValue()).isEqualTo("## Program\n\n- Push, pull, legs, 4 a week");
+        assertThat(saved.get("bodyMd").stringValue())
+                .isEqualTo("## Program\n\n- Push, pull, legs\n- 4 sessions a week");
         assertThat(saved.get("status").stringValue()).isEqualTo("ACTIVE");
+        // The version before it stays in the history, to review or restore.
+        JsonNode versions = api.body(api.get("/api/v1/context/sections/" + training + "/versions", user.accessToken()))
+                .get("versions");
+        assertThat(versions.get(0).get("changedBy").stringValue()).isEqualTo("INTERVIEW");
+        assertThat(versions.get(1).get("bodyMd").stringValue()).isEmpty();
+        // The targets it implies wait to be confirmed.
         JsonNode proposed = api.body(api.get("/api/v1/context/targets?sectionId=" + training, user.accessToken()))
                 .get("targets");
         assertThat(proposed.findValuesAsString("status")).containsExactly("PROPOSED");
+        assertThat(api.body(api.get(INTERVIEWS, user.accessToken())).get("interviews"))
+                .isEmpty();
+    }
+
+    @Test
+    void aSectionCanBeClearedAndBuiltAgainWithTheOldTextKept() {
+        TestUser user = consentedUser(api);
+        UUID training = sectionId(api, user, "training");
+        claude.answer(user.id(), ASK_STRUCTURE);
+        JsonNode interview = start(user, training, null);
+        String id = interview.get("id").stringValue();
+        claude.answer(user.id(), COVERED_THEN_ASK_FREQUENCY);
+        answer(
+                user,
+                id,
+                Map.of("questionId", interview.get("question").get("id").stringValue(), "choices", List.of("ppl")));
+        claude.answer(user.id(), DRAFT);
+        post(user, INTERVIEWS + "/" + id + "/finish", null);
+        // A second interview, left open.
+        claude.answer(user.id(), ASK_STRUCTURE);
+        start(user, training, null);
+
+        JsonNode cleared = post(user, "/api/v1/context/sections/" + training + "/clear", null);
+
+        assertThat(cleared.get("bodyMd").stringValue()).isEmpty();
+        assertThat(cleared.get("status").stringValue()).isEqualTo("DRAFT");
+        JsonNode versions = api.body(api.get("/api/v1/context/sections/" + training + "/versions", user.accessToken()))
+                .get("versions");
+        assertThat(versions.get(1).get("bodyMd").stringValue()).contains("Push, pull, legs");
+        JsonNode coverage = api.body(api.get("/api/v1/context/coverage", user.accessToken()))
+                .get("sections");
+        for (JsonNode section : coverage) {
+            if (section.get("sectionId").stringValue().equals(training.toString())) {
+                assertThat(section.get("items").findValuesAsString("status")).containsOnly("NOT_COVERED");
+            }
+        }
         assertThat(api.body(api.get(INTERVIEWS, user.accessToken())).get("interviews"))
                 .isEmpty();
     }

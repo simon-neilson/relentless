@@ -117,7 +117,7 @@ public final class InterviewApi {
     public record DraftTarget(int position, String summary, String rationale) {}
 
     /**
-     * The drafted section, for the person to edit and approve (FR-INT-06).
+     * The section the interview wrote (FR-INT-06).
      *
      * @param covered what the section now covers
      * @param missing what's still missing; empty if nothing is
@@ -132,7 +132,8 @@ public final class InterviewApi {
      * @param readyToDraft the coach has nothing more to ask, so the next step is the draft
      * @param canGoBack there's an earlier answer to change
      * @param coverage the section's checklist as it stands now (FR-INT-05)
-     * @param draft once asked for: the drafted section to edit and approve
+     * @param draft once finished: the section's text as saved, with what's covered and what's
+     *     missing
      * @param followUpBudget follow-ups allowed per checklist item (FR-INT-03)
      */
     public record InterviewView(

@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import '../context/models/section.dart' as models show Section;
 import 'models/answer_request.dart' as models show AnswerRequest;
 import 'models/approve_request.dart' as models show ApproveRequest;
 import 'models/control_request.dart' as models show ControlRequest;
@@ -169,7 +170,7 @@ class InterviewClient {
 
   /// Save your edited draft as the section's text
   ///
-  /// As a new version. The targets you kept are added as proposals to confirm.
+  /// As a new version. The targets you kept are added as proposals to confirm. Only for an interview still waiting in review from before drafts were saved straight away.
   Future<models.InterviewView> postContextInterviewsByIdApprove({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -257,9 +258,9 @@ class InterviewClient {
     return models.InterviewView.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Draft the section from the interview
+  /// Write the section from the interview, and save it
   ///
-  /// The draft, what's covered and what's missing, and proposed targets come back for you to edit and approve (FR-INT-06). Nothing changes in the section yet.
+  /// The section's new text is saved as a new version and made active straight away (FR-INT-06); the version before it stays in the history to review or restore. The targets it implies are added as proposals to confirm. What's covered and what's missing come back with the text.
   Future<models.InterviewView> postContextInterviewsByIdFinish({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -292,6 +293,43 @@ class InterviewClient {
       cancelToken: cancelToken,
     );
     return models.InterviewView.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Clear a section to build it again
+  ///
+  /// Its text goes, as a new version, so the old text stays in the history to restore. It becomes a draft, its checklist starts again, and any open interview of it is set aside.
+  Future<models.Section> postContextSectionsBySectionIdClear({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sectionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sectionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/context/sections/" + Uri.encodeComponent(sectionId) + "/clear",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.Section.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Start, or carry on with, the interview of a section

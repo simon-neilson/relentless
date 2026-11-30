@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../ui/brand_mark.dart';
+import 'interview_animation.dart';
 import 'numbers_animation.dart';
 import 'tour_animations.dart';
 
@@ -18,7 +19,8 @@ enum TourStep {
   train(enabled: false), // M7
   watch(enabled: false), // M5
   numbers(enabled: true), // M6
-  coach(enabled: false), // M3 and M8
+  // Says Relentless interviews you to gather what it needs (O1).
+  coach(enabled: true),
   privacy(enabled: true);
 
   const TourStep({required this.enabled});
@@ -57,8 +59,9 @@ enum TourStep {
     welcome => const WelcomeAnimation(),
     privacy => const LockAnimation(),
     numbers => const NumbersAnimation(),
+    coach => const InterviewAnimation(),
     // Each of these gets its animation with its milestone, built from that
     // milestone's real components and sample data.
-    logInSeconds || neverBlank || train || watch || coach => const BrandRing(),
+    logInSeconds || neverBlank || train || watch => const BrandRing(),
   };
 }

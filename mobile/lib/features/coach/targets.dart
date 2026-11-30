@@ -361,7 +361,8 @@ class _TargetFields {
   final String? validTo;
 }
 
-/// Adds a target of your own, or edits one.
+/// Adds a target of your own, or edits one, in plain words: what you want to
+/// change, the target and by when (FR-CTX-06).
 class _TargetDialog extends StatefulWidget {
   const _TargetDialog({this.target});
 
@@ -373,7 +374,6 @@ class _TargetDialog extends StatefulWidget {
 
 class _TargetDialogState extends State<_TargetDialog> {
   late final _name = TextEditingController(text: widget.target?.name);
-  late final _metric = TextEditingController(text: widget.target?.metric);
   late final _value = TextEditingController(
     text: widget.target?.value?.toString(),
   );
@@ -389,7 +389,7 @@ class _TargetDialogState extends State<_TargetDialog> {
 
   @override
   void dispose() {
-    for (final c in [_name, _metric, _value, _high, _unit]) {
+    for (final c in [_name, _value, _high, _unit]) {
       c.dispose();
     }
     super.dispose();
@@ -410,7 +410,8 @@ class _TargetDialogState extends State<_TargetDialog> {
     final name = _name.text.trim();
     final value = _number(_value);
     final high = _comparator == 'BETWEEN' ? _number(_high) : null;
-    final metric = _key(_metric.text.trim().isEmpty ? name : _metric.text);
+    // The key is worked out from the name: the person never sees "metric".
+    final metric = widget.target?.metric ?? _key(name);
     if (name.isEmpty || value == null || metric.isEmpty) return null;
     if (_comparator == 'BETWEEN' && (high == null || high < value)) return null;
     if (_cadence == 'BY_DATE' && _due == null) return null;
@@ -444,12 +445,6 @@ class _TargetDialogState extends State<_TargetDialog> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: l10n.targetName),
             ),
-            if (widget.target == null)
-              TextField(
-                controller: _metric,
-                onChanged: changed,
-                decoration: InputDecoration(labelText: l10n.targetMetric),
-              ),
             DropdownButtonFormField<String>(
               initialValue: _comparator,
               decoration: InputDecoration(labelText: l10n.targetComparator),

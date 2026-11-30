@@ -8,10 +8,13 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
+import '../../ui/gradient_button.dart';
 import 'interviews.dart';
 
 /// On a section's reading view: start the guided interview, or carry on with
-/// the one that's open (FR-INT-02, FR-INT-04).
+/// the one that's open (FR-INT-02, FR-INT-04). It's the default way in
+/// (FR-CTX-03), so on an empty section, or with an interview open, it's the
+/// hero card with the screen's main button.
 class InterviewCard extends ConsumerWidget {
   const InterviewCard({
     super.key,
@@ -32,44 +35,50 @@ class InterviewCard extends ConsumerWidget {
         .value
         ?.where((i) => i.sectionId == sectionId && i.focusItemKey == null)
         .firstOrNull;
+    final lead = empty || open != null;
 
+    Future<void> go() async {
+      await context.push(AppRoutes.coachInterview(sectionId));
+      ref.invalidate(openInterviewsProvider);
+    }
+
+    final label = open == null ? l10n.interviewStart : l10n.interviewResume;
     return GlassCard(
-      padding: const EdgeInsets.all(TokenSpace.s14),
-      child: Row(
+      hero: lead,
+      padding: const EdgeInsets.all(TokenSpace.s18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(
-            LucideIcons.messagesSquare,
-            color: TokenColors.accentLight,
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.messagesSquare,
+                color: TokenColors.accentLight,
+              ),
+              const SizedBox(width: TokenSpace.s12),
+              Expanded(
+                child: Text(l10n.interviewCardTitle, style: TokenText.title),
+              ),
+            ],
           ),
-          const SizedBox(width: TokenSpace.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.interviewCardTitle, style: TokenText.bodyS),
-                if (empty || open != null) ...[
-                  const SizedBox(height: TokenSpace.s4),
-                  Text(
-                    open == null
-                        ? l10n.interviewCardBody
-                        : l10n.interviewAnswered(open.answered ?? 0),
-                    style: TokenText.caption.copyWith(
-                      color: TokenColors.textMuted,
-                    ),
-                  ),
-                ],
-              ],
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            open != null
+                ? l10n.interviewAnswered(open.answered ?? 0)
+                : empty
+                ? l10n.interviewCardBody
+                : l10n.interviewCardBodyMore,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s14),
+          if (lead)
+            GradientButton(label: label, onPressed: go)
+          else
+            OutlinedButton.icon(
+              icon: const Icon(LucideIcons.messagesSquare),
+              label: Text(label),
+              onPressed: go,
             ),
-          ),
-          TextButton(
-            onPressed: () async {
-              await context.push(AppRoutes.coachInterview(sectionId));
-              ref.invalidate(openInterviewsProvider);
-            },
-            child: Text(
-              open == null ? l10n.interviewStart : l10n.interviewResume,
-            ),
-          ),
         ],
       ),
     );

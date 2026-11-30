@@ -105,7 +105,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **FR-ACC-05** (Must) Onboarding ends in **Build your coach** (§4.3).
 - **FR-ACC-06** (Should) Passkey sign-in. Email verification and password reset through a transactional email provider; both are required before other users join.
 - **FR-ACC-07** (Must) Biometric app lock, on by default, with auto-lock after a period of inactivity (a setting).
-- **FR-ACC-08** (Must) Welcome tour. On the very first launch, the splash (NFR-UX-07) hands over to a short, step-by-step tour of what Relentless does, before sign-up.
+- **FR-ACC-08** (Must) Welcome tour. On the very first launch, the splash (NFR-UX-07) hands over to a short, step-by-step tour of what Relentless does, before sign-up. One step explains that Relentless interviews you, a quick question at a time, to gather what your coach needs, and that you can skip anything.
   - **One idea per step.** Each step has a title, one or two plain sentences, and a short looping animation. The animations are built from the app's real components with sample data (never yours), so they look like the app and stay accurate as it changes.
   - **You set the pace.** Nothing advances on its own. Swipe or tap **Next** to go on, and swipe or tap **Back** to go back. Dots show where you are ("Step 3 of 8" for screen readers). Read at a normal pace, the whole tour takes under a minute.
   - **Skip at any time.** **Skip** sits in the top corner of every step and ends the tour at once. The last step offers **Get started** (to the invite code) and **I already have an account** (to sign in); the first step also has a **Sign in** link for returning users. System back goes to the previous step.
@@ -152,20 +152,21 @@ It's for people who already have the data, from a watch, a phone or other smart 
 | Logging style | How much to ask, what to assume, estimation rules |
 | Reports | What the daily briefing, weekly review and session review contain and how they're laid out |
 
-- **FR-CTX-03** (Must) A section can be built three ways: by guided interview (§4.3), by uploading a document (§4.3), or by editing it directly.
+- **FR-CTX-03** (Must) A section can be built three ways: by guided interview (§4.3), by uploading a document (§4.3), or by editing it directly. The interview is the default way in: it's the most prominent action on an empty section, and writing it yourself is the quieter alternative.
 - **FR-CTX-04** (Must) Every change creates a version. The user can view the differences between versions and roll back.
 - **FR-CTX-05** (Must) Each section lists the tasks it feeds, with defaults from its template. A task's prompt includes only the sections that are in its scope, active, and valid for the date.
 - **FR-CTX-06** (Must) Derived targets.
   - After a section changes, Claude proposes the measurable targets it implies: name, metric, comparator, value, unit, date range and source section.
   - The user confirms, edits or rejects each one. Only confirmed targets reach the UI and the engine.
   - A target can't exist without a source in context.
+  - The app labels a target in plain words: "What do you want to change?", "Target" and "By when". It never says "metric" or "measure"; the metric key is worked out behind the scenes.
 - **FR-CTX-07** (Should) Staleness.
   - Sections and checklist items can have a review interval.
   - The coach suggests a refresh when an interval is due, when a goal date passes, or when an event ends.
-- **FR-CTX-08** (Should) Coach-proposed edits. Claude may propose a change to a section, for example "Phase 1 target reached". The change shows as a diff for the user to approve. Claude never edits context without approval.
+- **FR-CTX-08** (Should) Coach-proposed edits. Claude may propose a change to a section, for example "Phase 1 target reached". The change shows as a diff for the user to approve. Claude never edits context without approval. The guided interview is the exception: what it writes comes from the user's own answers, so it's saved straight away and can be reverted from the history (FR-INT-06).
 - **FR-CTX-09** (Must) Written and uploaded context is treated as data, never as instructions to the system. This guards against prompt injection (§6.7).
 - **FR-CTX-10** (Must) Viewing and editing context is quick and pleasant:
-  - **Overview:** every section as a card showing a coverage meter, when it was last updated, and a flag if it's stale.
+  - **Overview:** every section as a card showing its status, colour-coded with an icon (not started, draft, active, archived), a coverage meter, when it was last updated, and a flag if it's stale. A draft with text has a one-tap **Make active**, and a section not started has **Interview me**.
   - **Reading view:** formatted text, with the section's derived targets and active dates alongside.
   - **Editing:** a rich text editor (headings, lists, tables, dates) with keyboard dictation, autosave, and drafts that survive leaving the screen.
   - **Ask the coach:** select text and ask Claude to rewrite, expand, tighten or turn it into a checklist. The result comes back as a suggestion to accept or reject.
@@ -191,20 +192,23 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - short text
   - long text
   - list builder, for example medications with name, dose and timing
-- **FR-INT-03** (Must) Probing. When an answer opens a relevant thread, the agent follows up: for example, a condition leads to what triggers it, then to how it affects training. Each item has a follow-up budget (a setting, default 3) so the interview stays focused.
-- **FR-INT-04** (Must) These controls are always available: **Skip**, **Not relevant**, **That's enough** (ends the current item), **Pause** (resume later) and **Back** (revise the previous answer).
+- **FR-INT-03** (Must) Probing. When an answer opens a relevant thread, the agent follows up: for example, an injury leads to what it stops you doing in training. Each item has a follow-up budget (a setting, default 3) so the interview stays focused.
+  - Health questions stay high level: the agent captures what's pertinent for coaching (the condition, the medication and its timing, what the doctor has cleared, what it means for training or eating) and doesn't drill into a health problem. The safety rule (§6.7) doesn't depend on the interview.
+  - The agent never asks a question whose answer is close to certain, such as whether you'd see a doctor for warning signs.
+  - Questions use plain words. Goals ask "What do you want to change?", "Target" and "By when", never "metric" or "measure".
+- **FR-INT-04** (Must) These controls are always available: **Skip**, **Not relevant**, **That's enough** (ends the current item), **Pause** (resume later) and **Back** (revise the previous answer). Skip is the most prominent of them, and an optional question says it's optional.
 - **FR-INT-05** (Must) Live coverage. Each checklist item shows as covered, partial, skipped or not relevant. Each section has a coverage meter, and the profile shows overall coverage.
-- **FR-INT-06** (Must) Finishing a section produces two things for the user to edit and approve before the section becomes active:
-  - a drafted section body, in the user's words
-  - a summary of what's covered and what's missing
-
-  Proposed derived targets follow (FR-CTX-06).
+  - The figure counts core items only: useful items are optional and don't count toward it.
+  - A core item that doesn't apply (no events coming up, so nothing to treat) counts as not relevant rather than missing, so 100% is reachable.
+- **FR-INT-06** (Must) Finishing a section saves it straight away, with no review step: the drafted body, in the user's words, becomes a new version and the section becomes active. The version before it stays in the history, so the user can review, edit or restore it later (FR-CTX-04).
+  - The done screen says what's covered. If the agent stopped with core items still open, it lists them and offers to keep going.
+  - Proposed derived targets follow, for the user to confirm (FR-CTX-06).
 - **FR-INT-07** (Must) Upload.
   - The user uploads a document (PDF, DOCX, Markdown or plain text) or pastes text.
   - Claude maps the content to section types and checklist items and shows the proposed sections.
   - It then interviews the user only about the gaps.
 - **FR-INT-08** (Must) Staying on track. The agent declines off-topic requests during the interview and never gives medical advice during intake.
-- **FR-INT-09** (Should) A single section or item can be re-interviewed later, for example "update my medications".
+- **FR-INT-09** (Should) A single section or item can be re-interviewed later, for example "update my medications". A section can also be cleared and rebuilt from scratch: its text goes as a new version (the old one stays in the history), it becomes a draft and its checklist starts again.
 
 ### 4.4 Logging food and drink
 
@@ -1533,7 +1537,7 @@ Answered on 30 November 2026: the day's end (D24), photos (D25), conversation re
 
 ## Appendix A: default coverage checklists
 
-These are starter templates and are editable configuration. ● marks core items; ○ marks useful items.
+These are starter templates and are editable configuration. ● marks core items; ○ marks useful items, which are optional and don't count toward the coverage figure (FR-INT-05).
 
 **Profile**
 - ● Age, sex, height
@@ -1545,8 +1549,8 @@ These are starter templates and are editable configuration. ● marks core items
 
 **Goals & phases**
 - ● Primary goal, and why it matters
-- ● Measurable targets (body and performance)
-- ● Target dates
+- ● Targets to aim for (body and performance)
+- ● By when
 - ● What success looks like
 - ○ Phases, and what each prioritises
 - ○ Secondary goals
@@ -1556,7 +1560,7 @@ These are starter templates and are editable configuration. ● marks core items
 - ● Diagnosed conditions
 - ● Medications (name, dose, timing)
 - ● Guidance or restrictions from your doctor
-- ● Warning signs that mean seeing a doctor
+- ○ Warning signs your doctor has told you to watch for
 - ○ Injuries and limitations
 - ○ Recent test results
 - ○ Relevant family history

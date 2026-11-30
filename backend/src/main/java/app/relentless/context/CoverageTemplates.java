@@ -89,8 +89,8 @@ public final class CoverageTemplates {
                 || weights.core() == null
                 || weights.useful() == null
                 || weights.core() < 1
-                || weights.useful() < 1) {
-            throw invalid("'weights' needs a core and a useful weight of at least 1");
+                || weights.useful() < 0) {
+            throw invalid("'weights' needs a core weight of at least 1 and a useful weight of at least 0");
         }
         if (file.partialCredit() == null || file.partialCredit() < 0 || file.partialCredit() > 1) {
             throw invalid("'partialCredit' must be between 0 and 1");
