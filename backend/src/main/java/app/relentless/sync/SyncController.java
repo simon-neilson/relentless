@@ -75,6 +75,23 @@ class SyncController {
         return status.updateType(user.id(), key, request);
     }
 
+    @PostMapping("/ignored")
+    @Operation(
+            operationId = "ignoreQuietTypes",
+            summary = "Ignore quiet data types until they're back",
+            description = "Stops warning about types that have stopped arriving (STALE), for example from a watch"
+                    + " that isn't worn. Each stays ignored only until newer data of it arrives, then it's"
+                    + " tracked as usual. Types that aren't stale are left as they are.")
+    SyncApi.SyncStatus ignoreQuiet(CurrentUser user, @Valid @RequestBody SyncApi.IgnoreQuietTypesRequest request) {
+        return status.ignoreQuiet(user.id(), request);
+    }
+
+    @DeleteMapping("/ignored/{key}")
+    @Operation(operationId = "stopIgnoringType", summary = "Warn about a quiet data type again")
+    SyncApi.SyncStatus stopIgnoring(CurrentUser user, @PathVariable String key) {
+        return status.stopIgnoring(user.id(), key);
+    }
+
     @DeleteMapping("/health-connect")
     @Operation(
             operationId = "disconnectHealthConnect",

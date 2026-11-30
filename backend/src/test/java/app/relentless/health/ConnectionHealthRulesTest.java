@@ -128,6 +128,20 @@ class ConnectionHealthRulesTest {
     }
 
     @Test
+    void aQuietTypeTheUserIgnoredDoesNotNeedAttention() {
+        UserFacts facts = new UserFacts(
+                Map.of(),
+                true,
+                budget(UsageApi.BudgetState.OK),
+                sync(NOW.minus(Duration.ofHours(1)), List.of(type(SyncApi.TypeHealth.STALE, true))));
+
+        ServiceHealth health = ConnectionHealthService.syncHealth(facts, NOW);
+
+        assertThat(health.state()).isEqualTo(ServiceState.OK);
+        assertThat(health.reason()).isNull();
+    }
+
+    @Test
     void neverSyncedIsOff() {
         UserFacts facts = new UserFacts(Map.of(), true, budget(UsageApi.BudgetState.OK), sync(null, List.of()));
 
@@ -178,6 +192,10 @@ class ConnectionHealthRulesTest {
     }
 
     private static SyncApi.TypeStatus type(SyncApi.TypeHealth health) {
+        return type(health, false);
+    }
+
+    private static SyncApi.TypeStatus type(SyncApi.TypeHealth health, boolean ignored) {
         return new SyncApi.TypeStatus(
                 "steps",
                 "Steps",
@@ -197,7 +215,10 @@ class ConnectionHealthRulesTest {
                 1,
                 null,
                 null,
-                null);
+                null,
+                ignored,
+                36,
+                List.of());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

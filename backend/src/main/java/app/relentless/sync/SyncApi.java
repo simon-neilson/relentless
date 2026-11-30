@@ -221,6 +221,11 @@ public final class SyncApi {
      *
      * @param health OFF, OK, WAITING (on if shared, and nothing has arrived yet), NO_DATA, STALE (it
      *     usually arrives and hasn't lately) or ERROR
+     * @param ignored the type is STALE and the user chose to ignore it until newer data arrives, so it
+     *     doesn't warn (FR-DEV-07)
+     * @param quietAfterHours how long without data makes it STALE: the registry's, or learned from its
+     *     rhythm; null when it's never called stale
+     * @param sources the devices and apps that sent it in the last 90 days, newest first
      * @param lastArrivedAt when the newest record of this type ended
      * @param count records synced; days, for daily totals and heart rate
      * @param countLast7Days of those, how many from the last seven days
@@ -245,7 +250,29 @@ public final class SyncApi {
             long countLast7Days,
             @Schema(nullable = true) String lastError,
             @Schema(nullable = true) Instant lastErrorAt,
-            @Schema(nullable = true) String changeToken) {}
+            @Schema(nullable = true) String changeToken,
+            boolean ignored,
+            @Schema(nullable = true) Integer quietAfterHours,
+            List<TypeSource> sources) {}
+
+    /**
+     * A device or app that sent a type (FR-DEV-05, FR-DEV-07), as Health Connect names them.
+     *
+     * @param device the device's model; null when Health Connect doesn't say
+     * @param app the package of the app that wrote it; null when Health Connect doesn't say
+     * @param firstArrivedAt when its first record of the type in the last 90 days started, so a device
+     *     that took over from another can be told from one that sent it all along
+     * @param lastArrivedAt when its newest record of the type ended
+     */
+    public record TypeSource(
+            @Schema(nullable = true) String device,
+            @Schema(nullable = true) String app,
+            Instant firstArrivedAt,
+            Instant lastArrivedAt) {}
+
+    /** @param types the keys of quiet types to ignore until newer data arrives */
+    public record IgnoreQuietTypesRequest(
+            @NotNull @Size(min = 1, max = 50) List<@NotBlank String> types) {}
 
     /** @param enabled null puts the type back to its default */
     public record UpdateSyncTypeRequest(Boolean enabled) {}

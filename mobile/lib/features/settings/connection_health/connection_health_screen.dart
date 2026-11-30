@@ -14,6 +14,8 @@ import '../../../ui/section_label.dart';
 import '../../auth/session.dart';
 import '../../health_connect/health_connect_gateway.dart';
 import '../../health_connect/sync/health_sync_controller.dart';
+import '../../health_connect/sync/quiet_types.dart';
+import '../../health_connect/sync/quiet_types_card.dart';
 import 'connection_health.dart';
 
 /// A row's status, in words with an icon (DESIGN `StatusChip`).
@@ -28,6 +30,15 @@ enum HealthAction {
   syncNow,
   seeWhich,
   signIn,
+
+  /// Ignore the quiet data types until they're back (FR-DEV-07).
+  ignoreQuiet,
+
+  /// Stop warning that Health Connect can't read in the background.
+  dontWarn,
+
+  /// Warn about it again.
+  warnAgain,
 }
 
 /// One row of the screen (DESIGN `HealthRow`).
@@ -39,6 +50,7 @@ class HealthLine {
     required this.meaning,
     this.todo,
     this.action,
+    this.secondAction,
   });
 
   final IconData icon;
@@ -51,6 +63,9 @@ class HealthLine {
   /// What to do, when something's wrong.
   final String? todo;
   final HealthAction? action;
+
+  /// A second, lesser thing to do, beside [action].
+  final HealthAction? secondAction;
 }
 
 /// Settings → Connection health (FR-SET-05): whether the app can do its job
@@ -146,6 +161,28 @@ class _ConnectionHealthScreenState
         await ref.read(healthSyncProvider.notifier).syncNow();
       case HealthAction.signIn:
         await ref.read(sessionProvider.notifier).signOut();
+        return;
+      case HealthAction.ignoreQuiet:
+        final types = quietGroups(
+          ref.read(connectionHealthProvider).report?.syncTypes ?? const [],
+        ).expand((g) => g.types).map((e) => e.$1).toList();
+        if (types.isEmpty) return;
+        await ignoreQuietTypes(
+          context,
+          ref,
+          types,
+          then: () => ref.read(connectionHealthProvider.notifier).check(),
+        );
+        return;
+      case HealthAction.dontWarn:
+        await ref
+            .read(connectionHealthProvider.notifier)
+            .setBackgroundWarningOff(true);
+        return;
+      case HealthAction.warnAgain:
+        await ref
+            .read(connectionHealthProvider.notifier)
+            .setBackgroundWarningOff(false);
         return;
     }
     if (mounted) await ref.read(connectionHealthProvider.notifier).check();
@@ -582,12 +619,14 @@ HealthLine _healthConnect(AppLocalizations l10n, PhoneHealthConnect hc) {
     HealthStatus status,
     String meaning, [
     HealthAction? action,
+    HealthAction? secondAction,
   ]) => HealthLine(
     icon: icon,
     name: name,
     status: status,
     meaning: meaning,
     action: action,
+    secondAction: secondAction,
   );
   return switch (hc.availability) {
     null => line(HealthStatus.unknown, l10n.healthHcUnknown),
@@ -606,10 +645,20 @@ HealthLine _healthConnect(AppLocalizations l10n, PhoneHealthConnect hc) {
       l10n.healthHcNotConnected,
       HealthAction.connect,
     ),
+    // Not reading in the background is a choice the user can make
+    // (FR-SET-05): once they say so, it isn't a warning.
+    HealthConnectAvailability.available
+        when hc.background == false && hc.backgroundWarningOff =>
+      line(
+        HealthStatus.working,
+        l10n.healthHcNoBackgroundOk,
+        HealthAction.warnAgain,
+      ),
     HealthConnectAvailability.available when hc.background == false => line(
       HealthStatus.attention,
       l10n.healthHcNoBackground,
       HealthAction.seeWhich,
+      HealthAction.dontWarn,
     ),
     HealthConnectAvailability.available => line(
       HealthStatus.working,
@@ -640,9 +689,16 @@ HealthLine _backgroundSync(
       meaning: l10n.healthSyncNeedsHc,
     );
   }
+  final syncTypes = report.syncTypes ?? const <TypeAndStatus>[];
+  final quiet = quietGroups(syncTypes);
+  final ignored = [
+    for (final (type, s) in syncTypes)
+      if (isIgnored(s)) type.label(l10n),
+  ];
   return server(ServiceHealthKey.deviceSync, icon, name, (s) {
     final last = s.lastSyncedAt;
     final when = last == null ? '' : healthWhen(l10n, last, now);
+    HealthAction? secondAction;
     final (status, meaning, todo, action) = switch (s.reason) {
       ServiceHealthReason.neverSynced => (
         HealthStatus.attention,
@@ -662,10 +718,16 @@ HealthLine _backgroundSync(
         l10n.healthSyncErrorTodo,
         HealthAction.seeWhich,
       ),
+      ServiceHealthReason.dataStale when quiet.isNotEmpty => (
+        HealthStatus.attention,
+        [for (final group in quiet) group.insight(l10n)].join('\n'),
+        l10n.healthSyncStaleTodo,
+        HealthAction.ignoreQuiet,
+      ),
       ServiceHealthReason.dataStale => (
         HealthStatus.attention,
         l10n.healthSyncStale,
-        l10n.healthSyncStaleTodo,
+        null,
         HealthAction.seeWhich,
       ),
       ServiceHealthReason.databaseDown => (
@@ -674,8 +736,20 @@ HealthLine _backgroundSync(
         null,
         null,
       ),
-      _ => (_status(s.state), l10n.healthSyncOk(when), null, null),
+      _ => (
+        _status(s.state),
+        [
+          l10n.healthSyncOk(when),
+          if (ignored.isNotEmpty)
+            l10n.healthSyncIgnoring(joinNames(l10n, ignored)),
+        ].join(' '),
+        null,
+        null,
+      ),
     };
+    if (action == HealthAction.ignoreQuiet) {
+      secondAction = HealthAction.seeWhich;
+    }
     return HealthLine(
       icon: icon,
       name: name,
@@ -683,6 +757,7 @@ HealthLine _backgroundSync(
       meaning: meaning,
       todo: todo,
       action: action,
+      secondAction: secondAction,
     );
   });
 }
@@ -839,16 +914,19 @@ class _HealthRow extends StatelessWidget {
                   ),
                 ),
                 if (action != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: TokenColors.accentLight,
-                        padding: EdgeInsets.zero,
-                      ),
-                      onPressed: () => onAction(action),
-                      child: Text(_actionLabel(l10n, action)),
-                    ),
+                  Wrap(
+                    spacing: TokenSpace.s20,
+                    children: [
+                      for (final a in [action, ?line.secondAction])
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: TokenColors.accentLight,
+                            padding: EdgeInsets.zero,
+                          ),
+                          onPressed: () => onAction(a),
+                          child: Text(_actionLabel(l10n, a)),
+                        ),
+                    ],
                   ),
               ],
             ),
@@ -867,6 +945,9 @@ class _HealthRow extends StatelessWidget {
         HealthAction.syncNow => l10n.healthActionSyncNow,
         HealthAction.seeWhich => l10n.healthActionSeeWhich,
         HealthAction.signIn => l10n.healthActionSignIn,
+        HealthAction.ignoreQuiet => l10n.healthActionIgnore,
+        HealthAction.dontWarn => l10n.healthActionDontWarn,
+        HealthAction.warnAgain => l10n.healthActionWarnAgain,
       };
 }
 
