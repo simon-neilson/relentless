@@ -366,21 +366,40 @@ class PhotoBubble extends StatelessWidget {
   }
 }
 
-/// A draft the coach proposed from a photo or a back-fill, with Review
-/// (FR-FOOD-04, FR-BACK-03).
+/// A draft the coach proposed from a back-fill, with Review (FR-BACK-03).
+/// Once it's saved the card says so, and Review becomes View.
 class DraftProposedCard extends StatelessWidget {
   const DraftProposedCard({
     super.key,
     required this.summary,
     required this.onReview,
+    this.status,
+    this.title,
   });
 
   final String summary;
   final VoidCallback onReview;
 
+  /// The draft's state now; null while it's being fetched, or if it can't be.
+  final DraftViewStatus? status;
+  final String? title;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final name = title ?? summary;
+    final (icon, text) = switch (status) {
+      DraftViewStatus.committed => (
+        LucideIcons.circleCheck,
+        l10n.logDraftSaved(name),
+      ),
+      DraftViewStatus.discarded => (
+        LucideIcons.circleMinus,
+        l10n.logDraftDiscarded(name),
+      ),
+      _ => (LucideIcons.listChecks, summary),
+    };
+    final open = status == null || status == DraftViewStatus.open;
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(
         TokenSpace.s16,
@@ -390,15 +409,18 @@ class DraftProposedCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const CoachBadge(icon: LucideIcons.listChecks),
+          CoachBadge(icon: icon),
           const SizedBox(width: TokenSpace.s10),
           Expanded(
             child: Text(
-              summary,
+              text,
               style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
-          TextButton(onPressed: onReview, child: Text(l10n.logReviewDraft)),
+          TextButton(
+            onPressed: onReview,
+            child: Text(open ? l10n.logReviewDraft : l10n.logViewDraft),
+          ),
         ],
       ),
     );

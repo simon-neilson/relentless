@@ -273,7 +273,7 @@ class LogChatController extends Notifier<LogChatState> {
 
   /// Sends photos of a meal or a label, with an optional description
   /// (FR-FOOD-04), in a new photo conversation that carries on in this chat
-  /// until its draft is proposed.
+  /// until its items are saved.
   Future<void> sendPhotos(List<Uint8List> photos, {String? text}) async {
     if (photos.isEmpty || state.sending) return;
     final sent = PhotosSent(_nextKey++, photos, text: text);
@@ -450,7 +450,13 @@ class LogChatController extends Notifier<LogChatState> {
             continue;
           }
           items.add(AppliedCard(_nextKey++, applied));
-          if (live) _signals.add(Saved(applied));
+          if (live) {
+            _signals.add(Saved(applied));
+            // A photo's items save straight away, and that's its job done.
+            if (state.side?.task == SideTask.photo) {
+              state = state.copyWith(endSide: true);
+            }
+          }
         case CoachEventType.question || CoachEventType.confirm:
           final question = event.question;
           // From the history, only the pending question is still open; it's

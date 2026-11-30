@@ -79,6 +79,9 @@ class AssistantTools {
 
     static final Set<String> ASSISTANT = Set.of("assistant");
     static final Set<String> READERS = Set.of("assistant", "backfill", "photo");
+    /** Everyday logging saves straight away, from typed or spoken input and from photos (FR-FOOD-01, FR-FOOD-04). */
+    static final Set<String> LOGGERS = Set.of("assistant", "photo");
+
     private static final List<String> SLOTS = List.of("breakfast", "lunch", "dinner", "snack", "drink");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("en-AU"));
     private static final DateTimeFormatter DAY =
@@ -367,7 +370,7 @@ class AssistantTools {
                                 prop("mealTemplateId", nullableString("A meal template to log")),
                                 prop("cacheId", nullableString("A confirmed estimate to log again"))),
                         List.of("phrase", "items", "mealTemplateId", "cacheId")),
-                ASSISTANT,
+                LOGGERS,
                 this::logFood);
     }
 
@@ -456,7 +459,8 @@ class AssistantTools {
         }
         EntriesApi.ChangeResult result = entries.logBound(call.userId(), inputs, meta(call));
         String phrase = Inputs.text(in, "phrase");
-        if (estimated && phrase != null) {
+        // A photo's words only refine what's in the photo, so they aren't a phrase to reuse an estimate for.
+        if (estimated && phrase != null && !"photo".equals(call.task())) {
             // Logging is the person's confirmation: they see the entries, with Undo.
             cache.confirm(call.userId(), phrase, inputs, null);
         }
@@ -874,7 +878,7 @@ class AssistantTools {
                                 "fibreG",
                                 "alcoholStd",
                                 "fromLabel")),
-                ASSISTANT,
+                LOGGERS,
                 call -> {
                     JsonNode in = call.input();
                     LibraryApi.FoodItemView saved = library.saveFoodBound(

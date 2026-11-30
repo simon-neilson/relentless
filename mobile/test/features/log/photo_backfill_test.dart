@@ -22,16 +22,9 @@ void main() {
 
   group('photo logging (FR-FOOD-04)', () {
     testWidgets('photos and a description go to a photo conversation, and '
-        'its draft opens to confirm', (tester) async {
+        'its items save straight away', (tester) async {
       final photos = FakePhotoPicker();
-      late String draftId;
-      final log = await openLog(
-        tester,
-        photos: photos,
-        prepare: (log) => draftId = log.addDraft('Lunch', {
-          '2026-11-29': [('Chicken burger', 650), ('Chips, half', 220)],
-        }),
-      );
+      final log = await openLog(tester, photos: photos);
       log.onPhotos = (_, _) => [
         log.question(
           'single_choice',
@@ -40,11 +33,11 @@ void main() {
         ),
       ];
       log.onAnswer = (_) => [
-        FakeLogBackend.draftProposed(
-          draftId,
-          summary: 'Lunch: 2 items to review',
-        ),
-        FakeLogBackend.text('Here is what I see. Check it before saving.'),
+        log.logged([
+          log.food('Chicken burger', kcal: 650),
+          log.food('Chips, half', kcal: 220),
+        ], summary: 'Logged a chicken burger and half the chips'),
+        FakeLogBackend.text('Logged your lunch, 870 kcal.'),
       ];
 
       await tester.tap(find.byTooltip('Take a photo'));
@@ -75,25 +68,22 @@ void main() {
         hasLength(1),
       );
 
-      // The draft opens over the chat, to confirm and save.
-      expect(find.byType(DraftScreen), findsOneWidget);
+      // Saved, with Undo, and no review step (FR-FOOD-04).
+      expect(find.byType(DraftScreen), findsNothing);
       expect(find.text('Chicken burger'), findsOneWidget);
-      await tester.tap(find.text('Save day').last);
-      await tester.settle();
-      expect(
-        log.backend.sentTo('POST /api/v1/drafts/$draftId/commit'),
-        hasLength(1),
-      );
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Close'));
-      await tester.settle();
-      expect(find.text('Lunch: 2 items to review'), findsOneWidget);
       expect(find.text('LOGGING FROM A PHOTO'), findsNothing);
 
-      // Messages go to the assistant again.
+      // Messages go to the assistant again, once the toast is put away.
+      ScaffoldMessenger.of(tester.element(find.byType(SnackBar)))
+          .hideCurrentSnackBar();
+      await tester.settle();
       await tester.say('and a coffee');
       expect(log.backend.sentTo(assistantMessages), hasLength(1));
+      expect(
+        log.backend.requests.where((r) => r.key.contains('/undo')),
+        isEmpty,
+      );
     });
 
     testWidgets('a photo turn that fails leaves the photo conversation', (
@@ -184,10 +174,17 @@ void main() {
       expect(find.text('FILLING IN PAST DAYS'), findsNothing);
       expect(find.text('Away in Orange: 1 item to review'), findsOneWidget);
 
-      // Review opens it again.
+      // Review opens it again, and once it's saved the card says so.
       await tester.tap(find.text('Review'));
       await tester.settle();
       expect(find.byType(DraftScreen), findsOneWidget);
+      await tester.tap(find.text('Save day').last);
+      await tester.settle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.settle();
+      expect(find.text('Away in Orange: 1 item to review'), findsNothing);
+      expect(find.text('Away in Orange: saved'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'View'), findsOneWidget);
     });
 
     testWidgets('Stop goes back to the assistant', (tester) async {

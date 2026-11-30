@@ -27,7 +27,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
-/** Back-fill and photo logging propose drafts the person reviews (FR-BACK-03 to FR-BACK-05, FR-BACK-07, FR-FOOD-04). */
+/** Back-fills propose drafts the person reviews; photos save straight away (FR-BACK-03 to FR-BACK-05, FR-BACK-07, FR-FOOD-04). */
 @Import(AiTestConfig.class)
 class BackfillAndPhotoIntegrationTest extends IntegrationTest {
 
@@ -103,8 +103,8 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
     void photosAreSentCleanedAndNeverStored() throws Exception {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user, "photo");
-        claude.enqueue("drafting/photo_propose", Map.of("today", today().toString()))
-                .enqueue("drafting/photo_reply");
+        claude.enqueue("assistant/photo_log", Map.of("today", today().toString()))
+                .enqueue("assistant/photo_reply");
 
         MvcTestResult result = mvc.post()
                 .uri("/api/v1/conversations/" + conversation + "/photos")
@@ -134,14 +134,10 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
                 .contains("[[photo:")
                 .doesNotContain(image.get("source").get("data").stringValue().substring(0, 200));
 
-        String draftId = api.body(result)
-                .get("events")
-                .get(0)
-                .get("applied")
-                .get("detail")
-                .get("draftId")
-                .stringValue();
-        api.post("/api/v1/drafts/" + draftId + "/commit", user.accessToken(), null);
+        // A photo saves straight away, like any everyday log, with Undo (FR-FOOD-04).
+        JsonNode applied = api.body(result).get("events").get(0).get("applied");
+        assertThat(applied.get("changesetId").isString()).isTrue();
+        assertThat(applied.path("detail").path("draftId").isString()).isFalse();
         JsonNode saved = entries(user, today());
         assertThat(saved).hasSize(2);
         assertThat(saved.get(0).get("source").stringValue()).isEqualTo("PHOTO");

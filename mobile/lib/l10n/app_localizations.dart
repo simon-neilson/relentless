@@ -5458,6 +5458,24 @@ abstract class AppLocalizations {
   /// **'Review'**
   String get logReviewDraft;
 
+  /// No description provided for @logViewDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get logViewDraft;
+
+  /// No description provided for @logDraftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: saved'**
+  String logDraftSaved(String title);
+
+  /// No description provided for @logDraftDiscarded.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: not saved'**
+  String logDraftDiscarded(String title);
+
   /// No description provided for @logBackfilling.
   ///
   /// In en, this message translates to:
