@@ -1660,11 +1660,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String trainOfflinePending(int count) {
-    return 'Offline · $count to sync';
-  }
-
-  @override
   String trainProgressSemantics(int percent) {
     return '$percent% of last time’s volume';
   }
@@ -5462,6 +5457,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainSetSaved => 'Set saved';
+
+  @override
+  String get syncQueuedWaiting => 'Saved on phone · sends when you\'re online';
+
+  @override
+  String get syncQueuedBehindQuestion =>
+      'Saved on phone · sends after you answer above';
+
+  @override
+  String get syncQueuedSending => 'Sending…';
+
+  @override
+  String get syncQueuedExplain =>
+      'This hasn\'t been sent yet. It\'s saved on this phone and sends by itself when you\'re back online. Then the coach logs it at the time you wrote it.';
+
+  @override
+  String get syncQueuedRemove => 'Remove it';
+
+  @override
+  String syncPillOffline(int count) {
+    return 'Offline · $count on phone';
+  }
+
+  @override
+  String syncPillSyncing(int count) {
+    return 'Syncing $count';
+  }
+
+  @override
+  String get syncPillSynced => 'Synced';
+
+  @override
+  String syncPillSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items saved on this phone, waiting to sync',
+      one: '1 item saved on this phone, waiting to sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSheetTitleOffline => 'You\'re offline';
+
+  @override
+  String get syncSheetTitleSyncing => 'Syncing';
+
+  @override
+  String get syncSheetAllSynced => 'Everything\'s synced';
+
+  @override
+  String get syncSheetExplain =>
+      'Everything here is saved on this phone. It sends by itself when you\'re back online, then the coach works out calories and burns.';
+
+  @override
+  String syncSheetPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSheetWorkout(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gym session changes',
+      one: '1 gym session change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncSheetWorkoutNote =>
+      'Its start, sets and finish, sent in order';
+
+  @override
+  String get syncSheetSyncNow => 'Sync now';
+
+  @override
+  String logSynced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count logs synced',
+      one: '1 log synced',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String todayWaitingToSync(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count logs waiting to sync. Totals update once they\'re in.',
+      one: '1 log waiting to sync. Totals update once it\'s in.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trainSummaryOnPhone =>
+      'Saved on phone. The burn and any records are worked out when you\'re back online.';
+
+  @override
+  String get trainKcalWhenOnline => 'When online';
 
   @override
   String get settingsConnection => 'Connection';

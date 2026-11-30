@@ -12,6 +12,8 @@ import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/sync_pill.dart';
+import '../log/log_queue.dart';
 import '../../ui/energy_ring.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
@@ -134,6 +136,9 @@ class TodayScreen extends ConsumerWidget {
             // While it reloads, the day it had stays up rather than a skeleton.
             AsyncData(:final value) || AsyncLoading(value: final value?) => [
               _EnergyCard(day: value, date: day),
+              if (ref.watch(logQueueProvider).items.length case final waiting
+                  when waiting > 0)
+                _WaitingToSync(count: waiting),
               BudgetCard(day: value, partial: value.partial ?? false),
               _MacrosCard(day: value),
               _MetricTiles(
@@ -159,6 +164,49 @@ class TodayScreen extends ConsumerWidget {
             ],
             _ => [const _Skeleton()],
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Logs kept on the phone aren't in the totals until the coach has read
+/// them, so Today says how many are still to come (NFR-UX-06). Muted, not a
+/// warning: they'll arrive by themselves.
+class _WaitingToSync extends StatelessWidget {
+  const _WaitingToSync({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(TokenRadius.tile),
+        onTap: () => showSyncSheet(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TokenSpace.s4,
+            vertical: TokenSpace.s4,
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                LucideIcons.cloudOff,
+                size: 16,
+                color: TokenColors.textMuted,
+              ),
+              const SizedBox(width: TokenSpace.s8),
+              Expanded(
+                child: Text(
+                  l10n.todayWaitingToSync(count),
+                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

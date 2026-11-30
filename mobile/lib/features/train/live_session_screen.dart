@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/sync_pill.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/screen_background.dart';
 import 'live_session.dart';
@@ -175,8 +176,6 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                     workout: workout,
                     now: ref.read(clockProvider)(),
                     onFinish: workout == null || state.busy ? null : _finish,
-                    pending: state.pending,
-                    offline: state.offline,
                   ),
                   Expanded(child: body),
                 ],
@@ -215,15 +214,11 @@ class _Header extends StatelessWidget {
     required this.workout,
     required this.now,
     required this.onFinish,
-    required this.pending,
-    required this.offline,
   });
 
   final WorkoutView? workout;
   final DateTime now;
   final VoidCallback? onFinish;
-  final int pending;
-  final bool offline;
 
   @override
   Widget build(BuildContext context) {
@@ -258,16 +253,15 @@ class _Header extends StatelessWidget {
                   style: TokenText.title,
                 ),
                 Text(
-                  offline && pending > 0
-                      ? l10n.trainOfflinePending(pending)
-                      : subtitle,
+                  subtitle,
                   style: TokenText.caption.copyWith(
                     fontSize: 12,
-                    color: offline
-                        ? TokenColors.statusWarning
-                        : TokenColors.textMuted,
+                    color: TokenColors.textMuted,
                   ),
                 ),
+                // Sets kept on the phone: a quiet pill, never a warning
+                // (NFR-UX-06).
+                const SyncPill(padding: EdgeInsets.only(top: 4)),
               ],
             ),
           ),

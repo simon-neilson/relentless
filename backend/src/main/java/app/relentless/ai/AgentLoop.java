@@ -167,13 +167,61 @@ public class AgentLoop {
 
     // --- Turns ---
 
+    /**
+     * How a message reached the server (NFR-UX-06): its id made on the phone, so a message queued
+     * offline and sent again after a dropped connection runs once, and when it was written.
+     */
+    public record Sent(UUID clientId, Instant saidAt) {
+
+        /** Typed and sent now, with no id of its own. */
+        public static final Sent NOW = new Sent(null, null);
+
+        /** From multipart form fields; ones that can't be read are ignored. */
+        public static Sent parse(String clientId, String saidAt) {
+            UUID id = null;
+            Instant at = null;
+            try {
+                id = clientId == null || clientId.isBlank() ? null : UUID.fromString(clientId.strip());
+            } catch (IllegalArgumentException e) {
+                throw Problems.badRequest("clientId isn't a UUID.");
+            }
+            try {
+                at = saidAt == null || saidAt.isBlank() ? null : Instant.parse(saidAt.strip());
+            } catch (java.time.format.DateTimeParseException e) {
+                throw Problems.badRequest("saidAt isn't an ISO 8601 time.");
+            }
+            return new Sent(id, at);
+        }
+    }
+
+    /** How long after it was written a message counts as sent late, from a queue. */
+    static final Duration LATE = Duration.ofMinutes(2);
+
+    /** Whether a message with this client id has already been received. */
+    public boolean received(UUID userId, Sent sent) {
+        return sent.clientId() != null && store.hasMessage(userId, sent.clientId());
+    }
+
     /** Runs a turn for something the person typed or said. Events go to {@code sink} as they happen. */
     public void message(UUID userId, UUID requested, String text, JsonNode screen, Consumer<AgentEvent> sink) {
-        exclusive(requested, () -> messageTurn(userId, usable(userId, requested, sink), text, screen, sink));
+        message(userId, requested, text, screen, Sent.NOW, sink);
+    }
+
+    /** As above, for a message with its own id and the time it was written (NFR-UX-06). */
+    public void message(
+            UUID userId, UUID requested, String text, JsonNode screen, Sent sent, Consumer<AgentEvent> sink) {
+        exclusive(requested, () -> {
+            if (received(userId, sent)) {
+                sink.accept(AgentEvent.duplicate());
+                sink.accept(AgentEvent.done("ACTIVE"));
+                return;
+            }
+            messageTurn(userId, usable(userId, requested, sink), text, screen, sent, sink);
+        });
     }
 
     private void messageTurn(
-            UUID userId, Snapshot conversation, String text, JsonNode screen, Consumer<AgentEvent> sink) {
+            UUID userId, Snapshot conversation, String text, JsonNode screen, Sent sent, Consumer<AgentEvent> sink) {
         UUID conversationId = conversation.id();
         Turn turn = context(userId, conversation.task());
         List<ContentBlockParam> content = new ArrayList<>();
@@ -196,6 +244,7 @@ public class AgentLoop {
             if (handled.isPresent()) {
                 // Kept in the history so Claude knows next time, as a note on the person's turn.
                 store.append(
+                        sent.clientId(),
                         userId,
                         conversationId,
                         ConversationMessage.Role.USER,
@@ -220,6 +269,7 @@ public class AgentLoop {
         }
         content.add(ContentBlockParam.ofText(TextBlockParam.builder().text(text).build()));
         store.append(
+                sent.clientId(),
                 userId,
                 conversationId,
                 ConversationMessage.Role.USER,
@@ -227,7 +277,7 @@ public class AgentLoop {
                 text,
                 pendingEvents,
                 null);
-        appendNow(userId, conversationId, turn, screen);
+        appendNow(userId, conversationId, turn, screen, sent);
         run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
@@ -237,7 +287,26 @@ public class AgentLoop {
      */
     public void photos(
             UUID userId, UUID requested, List<UUID> photoIds, String text, JsonNode screen, Consumer<AgentEvent> sink) {
-        exclusive(requested, () -> photosTurn(userId, usable(userId, requested, sink), photoIds, text, screen, sink));
+        photos(userId, requested, photoIds, text, screen, Sent.NOW, sink);
+    }
+
+    /** As above, for photos with their own id and the time they were taken (NFR-UX-06). */
+    public void photos(
+            UUID userId,
+            UUID requested,
+            List<UUID> photoIds,
+            String text,
+            JsonNode screen,
+            Sent sent,
+            Consumer<AgentEvent> sink) {
+        exclusive(requested, () -> {
+            if (received(userId, sent)) {
+                sink.accept(AgentEvent.duplicate());
+                sink.accept(AgentEvent.done("ACTIVE"));
+                return;
+            }
+            photosTurn(userId, usable(userId, requested, sink), photoIds, text, screen, sent, sink);
+        });
     }
 
     private void photosTurn(
@@ -246,6 +315,7 @@ public class AgentLoop {
             List<UUID> photoIds,
             String text,
             JsonNode screen,
+            Sent sent,
             Consumer<AgentEvent> sink) {
         UUID conversationId = conversation.id();
         Turn turn = context(userId, conversation.task());
@@ -265,6 +335,7 @@ public class AgentLoop {
                 .text("<person_said>\n" + PromptAssembler.escape(said) + "\n</person_said>")
                 .build()));
         store.append(
+                sent.clientId(),
                 userId,
                 conversationId,
                 ConversationMessage.Role.USER,
@@ -274,7 +345,7 @@ public class AgentLoop {
                         + (text == null || text.isBlank() ? "" : ": " + text),
                 null,
                 null);
-        appendNow(userId, conversationId, turn, screen);
+        appendNow(userId, conversationId, turn, screen, sent);
         run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
@@ -725,7 +796,15 @@ public class AgentLoop {
     }
 
     private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen) {
-        String now = prompts.now(clock.instant(), turn.zone(), turn.day(), turn.dayStatus(), screen);
+        appendNow(userId, conversationId, turn, screen, Sent.NOW);
+    }
+
+    private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen, Sent sent) {
+        Instant at = clock.instant();
+        String now = prompts.now(at, turn.zone(), turn.day(), turn.dayStatus(), screen);
+        if (sent.saidAt() != null && sent.saidAt().isBefore(at.minus(LATE))) {
+            now += " " + prompts.queued(sent.saidAt(), turn.zone());
+        }
         store.append(
                 userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);
     }

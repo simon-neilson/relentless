@@ -145,6 +145,13 @@ void main() {
     expect(find.text("Checked when you're back online."), findsWidgets);
   });
 
+  testWidgets('says what is waiting on the phone (NFR-UX-06)', (tester) async {
+    await open(tester);
+
+    await show(tester, 'Nothing waiting.');
+    expect(find.text('Saved on phone'), findsOneWidget);
+  });
+
   testWidgets('a paused budget and a missing model say what to do', (
     tester,
   ) async {

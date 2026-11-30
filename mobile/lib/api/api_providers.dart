@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../core/sync/connection.dart';
 import '../features/auth/session.dart';
 import '../features/auth/token_store.dart';
 import 'api_config.dart';
@@ -18,9 +19,23 @@ final dioProvider = Provider<Dio>((ref) {
     tokens: ref.watch(tokenStoreProvider),
     onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
   );
+  withReachability(ref, dio);
   ref.onDispose(dio.close);
   return dio;
 });
+
+/// Has every call through [dio] say whether the server can be reached
+/// ([onlineProvider], NFR-UX-06).
+Dio withReachability(Ref ref, Dio dio) {
+  dio.interceptors.insert(
+    0,
+    ReachabilityInterceptor(
+      onReached: () => ref.read(onlineProvider.notifier).reached(),
+      onUnreachable: () => ref.read(onlineProvider.notifier).unreachable(),
+    ),
+  );
+  return dio;
+}
 
 /// Options for a call made straight through Dio rather than the generated
 /// client. They mark it as needing the access token, as the generated client

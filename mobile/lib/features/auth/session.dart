@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/device_store.dart';
 import '../../core/device_timezone.dart';
+import '../../core/view_cache.dart';
 import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
@@ -164,7 +166,14 @@ class SessionController extends Notifier<SessionStatus> {
     ref.read(googleLinkNeededProvider.notifier).forget();
     // Signing out on purpose forgets the Google account too, so the next
     // sign-in asks which one. A session the server ended doesn't.
-    if (forgetGoogle) await ref.read(googleIdTokensProvider).forget();
+    if (forgetGoogle) {
+      await ref.read(googleIdTokensProvider).forget();
+      // The screens' copies are this account's: the next one starts clean.
+      await ref.read(viewCacheProvider).clear();
+      final store = ref.read(deviceStoreProvider);
+      await store.remove(DeviceKeys.logChat);
+      await store.remove(DeviceKeys.favourites);
+    }
     state = SessionStatus.signedOut;
   }
 }
