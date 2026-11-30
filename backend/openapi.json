@@ -5309,6 +5309,10 @@
             "format": "double",
             "type": "number"
           },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "severity": {
             "format": "double",
             "type": "number"

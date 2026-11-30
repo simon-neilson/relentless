@@ -41,6 +41,7 @@ public final class GoalsApi {
     /**
      * One goal and how it's going on a day (FR-GOAL-04, FR-GOAL-05).
      *
+     * @param sectionId the context section the goal is defined in, where it's edited (Your coach)
      * @param metric the stats metric the goal reads; null for a habit, or a goal the app can't
      *     measure yet
      * @param coveredBy the standard Today card that already shows this goal ({@code budget} or
@@ -54,8 +55,8 @@ public final class GoalsApi {
      * @param periodTo last day of that period
      * @param expected where the goal should be by now: a weekly goal's pace, or a by-date goal's
      *     line from the start to the target
-     * @param start a by-date goal's starting figure
-     * @param startedOn the day it started from
+     * @param start the starting figure of a by-date goal, or of an ongoing one still on its way
+     * @param startedOn the day it started from, when there's a starting figure
      * @param due a by-date goal's due date
      * @param neededPerWeek the change a week a by-date goal still needs, signed
      * @param ticked a habit was ticked on the day; null for a measured goal
@@ -65,6 +66,7 @@ public final class GoalsApi {
      */
     public record GoalProgress(
             UUID id,
+            UUID sectionId,
             String name,
             GoalKind kind,
             @Schema(nullable = true) String metric,

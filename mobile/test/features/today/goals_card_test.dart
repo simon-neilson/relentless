@@ -5,6 +5,7 @@ import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/today/edit_today_screen.dart';
 import 'package:relentless/features/today/goals_card.dart';
 import 'package:relentless/features/today/goals_data.dart';
+import 'package:relentless/features/trends/goals_section.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -32,6 +33,7 @@ void main() {
     Map<String, Object?> more = const {},
   }) => {
     'id': id,
+    'sectionId': 'sec-goals',
     'name': name,
     'kind': kind,
     'metric': metric,
@@ -136,8 +138,9 @@ void main() {
     // Protein shows in the Macros card, and the hidden goal not at all.
     expect(find.byKey(const ValueKey('goal-g4')), findsNothing);
     expect(find.text('Hidden goal'), findsNothing);
-    // 2 of the 3 shown are judged, and 1 of those is on track.
-    expect(find.text('1 of 2 on track'), findsOneWidget);
+    // 1 of the 3 shown is on track.
+    expect(find.text('1 of 3 on track'), findsOneWidget);
+    expect(find.byKey(const ValueKey('editGoals')), findsOneWidget);
     expect(find.text('2 of 4 sessions this week'), findsOneWidget);
     expect(find.text('97.0 cm now · 30% of the way'), findsOneWidget);
     expect(find.byKey(const ValueKey('goalPaceTick')), findsOneWidget);
@@ -166,6 +169,7 @@ void main() {
     expect(find.text('−0.6 cm a week'), findsOneWidget);
     expect(find.text('Last 3'), findsOneWidget);
     expect(find.text('See in Trends'), findsOneWidget);
+    expect(find.text('Edit goal'), findsOneWidget);
   });
 
   testWidgets('standard cards follow the saved layout', (tester) async {
@@ -210,6 +214,21 @@ void main() {
     expect(backend.sentTo('PUT /api/v1/goals/order'), hasLength(1));
   });
 
+  testWidgets('Trends opens with the goals, their periods and hit rate', (
+    tester,
+  ) async {
+    await pumpToday(tester);
+
+    await tester.tap(find.text('Trends'));
+    await tester.settle();
+
+    expect(find.byKey(const ValueKey('trendsGoals')), findsOneWidget);
+    // Stretch: the 3 periods before (2 done, 1 off), and today still to go.
+    expect(find.byKey(const ValueKey('trendsGoal-g1')), findsOneWidget);
+    expect(find.text('2 of 3 days on track'), findsWidgets);
+    expect(find.text('3 of 4 weeks on track'), findsWidgets);
+  });
+
   group('shownTodayCards', () {
     test('keeps the saved order and adds new cards at the end', () {
       expect(
@@ -226,6 +245,14 @@ void main() {
       );
       expect(shownTodayCards(null), defaultTodayCards);
     });
+  });
+
+  test('a hit rate counts judged periods only', () {
+    final habit = GoalProgress.fromJson({
+      'status': 'TO_GO',
+      'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
+    });
+    expect(goalHits(habit), (hits: 2, total: 3));
   });
 
   test('the pace tick sits where the line is today', () {

@@ -10,7 +10,7 @@
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 3
+version: 4
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:
@@ -29,6 +29,7 @@ toolSets:
     - propose_context_edit
     - propose_targets
     - raise_medical_alert
+    - get_goal_progress
 
 tasks:
   - key: briefing

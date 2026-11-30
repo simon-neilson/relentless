@@ -32,8 +32,11 @@ class GoalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final judged = goals.where((g) => _judged(g.status)).toList();
-    final good = judged.where((g) => _good(g.status)).length;
+    final good = goals.where((g) => _good(g.status)).length;
+    final section = goals
+        .map((g) => g.sectionId)
+        .whereType<String>()
+        .firstOrNull;
     return GlassCard(
       child: Column(
         key: const ValueKey('goalsCard'),
@@ -43,12 +46,24 @@ class GoalsCard extends StatelessWidget {
             children: [
               SectionLabel(l10n.goalsTitle),
               const Spacer(),
-              if (judged.isNotEmpty)
+              if (goals.isNotEmpty)
                 Text(
-                  l10n.goalsOnTrack(good, judged.length),
+                  l10n.goalsOnTrack(good, goals.length),
                   style: TokenText.caption.copyWith(
                     color: TokenColors.textMuted,
                   ),
+                ),
+              if (section != null)
+                IconButton(
+                  key: const ValueKey('editGoals'),
+                  tooltip: l10n.goalsEdit,
+                  icon: const Icon(
+                    LucideIcons.pencil,
+                    size: 16,
+                    color: TokenColors.textMuted,
+                  ),
+                  onPressed: () =>
+                      context.push(AppRoutes.coachSection(section)),
                 ),
             ],
           ),
@@ -73,14 +88,6 @@ class GoalsCard extends StatelessWidget {
     );
   }
 }
-
-bool _judged(GoalProgressStatus? status) => switch (status) {
-  GoalProgressStatus.done ||
-  GoalProgressStatus.onTrack ||
-  GoalProgressStatus.behind ||
-  GoalProgressStatus.offTrack => true,
-  _ => false,
-};
 
 bool _good(GoalProgressStatus? status) =>
     status == GoalProgressStatus.done || status == GoalProgressStatus.onTrack;
@@ -586,14 +593,22 @@ class GoalDetail extends StatelessWidget {
               ),
             ),
           ),
-        if (goal.metric case final metric?)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => context.push(AppRoutes.trendsMetric(metric)),
-              child: Text(l10n.goalSeeTrends),
-            ),
-          ),
+        Wrap(
+          spacing: TokenSpace.s8,
+          children: [
+            if (goal.sectionId case final section?)
+              TextButton(
+                key: const ValueKey('editGoal'),
+                onPressed: () => context.push(AppRoutes.coachSection(section)),
+                child: Text(l10n.goalEdit),
+              ),
+            if (goal.metric case final metric?)
+              TextButton(
+                onPressed: () => context.push(AppRoutes.trendsMetric(metric)),
+                child: Text(l10n.goalSeeTrends),
+              ),
+          ],
+        ),
       ],
     );
   }

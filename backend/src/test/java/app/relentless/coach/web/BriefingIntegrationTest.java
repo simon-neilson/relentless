@@ -111,7 +111,7 @@ class BriefingIntegrationTest extends IntegrationTest {
                         .valueStream()
                         .map(tool -> tool.get("name").stringValue()))
                 .startsWith("get_stats", "get_trend", "get_day")
-                .endsWith("raise_medical_alert");
+                .endsWith("raise_medical_alert", "get_goal_progress");
         JsonNode system = request.get("system");
         assertThat(system).hasSize(2);
         assertThat(system.get(0).has("cache_control")).isFalse();
