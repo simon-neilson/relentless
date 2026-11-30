@@ -6,6 +6,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/markdown_text.dart';
+import 'entry_class.dart';
 import 'entry_view.dart';
 
 /// What a message saved, in one line: the food's energy and macros, then
@@ -201,11 +202,14 @@ class _ProcessedCardState extends State<ProcessedCard> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              icon,
-              size: 16,
-              color: faded ? TokenColors.textMuted : TokenColors.accentLight,
-            ),
+            if (widget.status == ProcessedStatus.saved && _live.isNotEmpty)
+              _KindChips(entries: _live)
+            else
+              Icon(
+                icon,
+                size: 16,
+                color: faded ? TokenColors.textMuted : TokenColors.accentLight,
+              ),
             const SizedBox(width: TokenSpace.s8),
             Expanded(
               child: Text(
@@ -341,7 +345,12 @@ class _ProcessedCardState extends State<ProcessedCard> {
                     Semantics(
                       button: true,
                       expanded: _open,
-                      label: [shownText, line].join('. '),
+                      label: [
+                        shownText,
+                        if (widget.status == ProcessedStatus.saved)
+                          ..._kindLabels(l10n, _live),
+                        line,
+                      ].where((part) => part.isNotEmpty).join('. '),
                       hint: _open
                           ? l10n.logProcessedHideHint
                           : l10n.logProcessedShowHint,
@@ -461,6 +470,49 @@ class _PickEntry extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The distinct classes and kinds in [entries], as screen readers hear them.
+List<String> _kindLabels(AppLocalizations l10n, List<Entry> entries) =>
+    {for (final entry in entries) entryKindSemantics(l10n, entry)}.toList();
+
+/// The kinds a message saved, as small chips in front of its summary
+/// (NFR-UX-09): up to three, then "+2".
+class _KindChips extends StatelessWidget {
+  const _KindChips({required this.entries});
+
+  final List<Entry> entries;
+
+  static const _shown = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final seen = <(EntryClass, EntryKindOf)>{};
+    final chips = <Entry>[
+      for (final entry in entries)
+        if (seen.add((entryClassOf(entry), entryKindOf(entry)))) entry,
+    ];
+    final more = chips.length - _shown;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final entry in chips.take(_shown))
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: TokenSpace.s4),
+            child: EntryKindChip(entry: entry, size: 20),
+          ),
+        if (more > 0)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: TokenSpace.s4),
+            child: Text(
+              l10n.entryKindsMore(more),
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
+      ],
     );
   }
 }

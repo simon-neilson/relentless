@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import 'entry_class.dart';
 import 'log_date.dart';
 
 final _number = NumberFormat.decimalPattern('en_AU');
@@ -108,6 +109,7 @@ class EntryRow extends StatelessWidget {
     final time = shownTime(entry.time);
     final amount = entryAmount(l10n, entry);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    final estimated = entryClassOf(entry) == EntryClass.estimated;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(TokenRadius.chip),
@@ -119,7 +121,7 @@ class EntryRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),
           child: Row(
             children: [
-              Icon(_icon(entry.kind), size: 20, color: TokenColors.textMuted),
+              EntryKindChip(entry: entry),
               const SizedBox(width: TokenSpace.s12),
               Expanded(
                 child: Column(
@@ -141,6 +143,9 @@ class EntryRow extends StatelessWidget {
                       children: [
                         if (time != null) Text(time, style: muted),
                         ProvenanceBadge(entry.provenance),
+                        if (estimated &&
+                            entry.provenance != EntryProvenance.reconstructed)
+                          Text(l10n.entryClassEstimated, style: muted),
                       ],
                     ),
                   ],
@@ -152,6 +157,7 @@ class EntryRow extends StatelessWidget {
                   amount,
                   style: TokenText.bodyS.copyWith(
                     fontWeight: FontWeight.w600,
+                    color: estimated ? TokenColors.textMuted : null,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -162,10 +168,4 @@ class EntryRow extends StatelessWidget {
       ),
     );
   }
-
-  static IconData _icon(EntryKind? kind) => switch (kind) {
-    EntryKind.activity => LucideIcons.activity,
-    EntryKind.measurement => LucideIcons.ruler,
-    _ => LucideIcons.utensils,
-  };
 }

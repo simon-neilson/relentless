@@ -73,6 +73,22 @@ Where it's used:
 
 Warnings and errors always come with an icon and words, so colour is never the only signal.
 
+### Entry classes (NFR-UX-09)
+
+Every entry is one of three main classes, or neutral, shown by an `EntryKindChip`: the class's colour plus an icon for the kind. The mapping lives in one place, `mobile/lib/features/log/entry_class.dart` (`EntryClass`, `EntryKindOf`), for every screen to use.
+
+| Token | Value | Class | Kinds and icons |
+|---|---|---|---|
+| `entry.in` | `#FFB38A` (apricot, warm) | Calories in: food and drink | meal `utensils`, snack `apple`, drink `cupSoda`, alcohol `wine` |
+| `entry.out` | `#5CCFE6` (cyan, cool) | Calories out: activity | workout `dumbbell`, cardio `heartPulse`, steps `footprints`, other activity `activity` |
+| `entry.estimated` | `#A3AFCC` (muted), dashed outline | Estimated: back-filled, gap estimates, Reconstructed | keeps its kind's icon |
+| `text.primary` on `surface.pill` | | Other: measurements, notes | weight `scale`, waist `ruler`, other measurement `gauge`, note `stickyNote` |
+
+- The warm and cool are kept clear of the status colours: apricot is paler and pinker than `status.warning` and `status.behind`, and cyan is greener than `accent.light`, so a class never reads as a warning or as the brand.
+- In and out fill the chip with the class colour at 14% and edge it at 50%, as the `BudgetCard` status pill does. Estimated has no fill and a 1.5 px dashed edge (3 on, 3 off) in `entry.estimated`, its icon in the same muted colour. Other is a plain `surface.pill` chip with `border.glass` and a `text.primary` icon.
+- An estimated entry's amount is `text.muted`, so its figures read as softer than logged ones.
+- AI-estimated portions logged by chat (provenance Estimated) stay in their in or out class and keep the Estimated badge; only reconstructed figures take the estimated class.
+
 ### Chart colours
 
 The lines differ in lightness and dash pattern, not just hue:
@@ -179,7 +195,9 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 | `TypeOrTalkBar` | A 54 px pill input with a 44 px gradient mic button that has `glow.action` |
 | `ListeningPanel` | A glass card with the LISTENING label, a gradient waveform, the live transcript and a 56 px stop button |
 | `ConfirmCard` | A gradient check or plus badge, a title, an Undo pill, details and macro chips. Library matches carry an outlined "From your library" chip. |
-| `ProcessedMessage` | A Log message the coach acted on. It keeps the `user.bubble` style on the right, with the person's words (or photo thumbnails), then a row with an `accent.light` tick, the summary in Caption 600 with tabular figures (for food, "430 kcal · P 5 g · C 40 g · F 28 g"), and a chevron. Tapping it opens it in place, widening to 90% of the screen, under a `border.glass` hairline: the coach's explanation beside a small spark, any question and answer, entry rows, and Edit, Delete and Undo pills. Discarded messages show a muted icon and status in place of the summary. A message with nothing left, because everything it saved was deleted or undone, leaves the chat (SPEC §7.4 Log). It is one button for screen readers, announced with its words and summary, and says whether it's open. |
+| `ProcessedMessage` | A Log message the coach acted on. It keeps the `user.bubble` style on the right, with the person's words (or photo thumbnails), then a row with the 20 px `EntryKindChip`s of the kinds it saved (up to three, then a muted "+2"; an `accent.light` tick when it saved nothing with a kind), the summary in Caption 600 with tabular figures (for food, "430 kcal · P 5 g · C 40 g · F 28 g"), and a chevron. Tapping it opens it in place, widening to 90% of the screen, under a `border.glass` hairline: the coach's explanation beside a small spark, any question and answer, entry rows, and Edit, Delete and Undo pills. Discarded messages show a muted icon and status in place of the summary. A message with nothing left, because everything it saved was deleted or undone, leaves the chat (SPEC §7.4 Log). It is one button for screen readers, announced with its words and summary, and says whether it's open. |
+| `EntryKindChip` | A circle in front of an entry (32 px in lists, 20 px inline in a summary line) with its kind's icon at half its size, coloured by class (§1 Entry classes). Screen readers hear the class and kind ("Calories in, snack"), so colour is never the only signal. In a list, an estimated entry's muted line carries its Reconstructed badge, or the word "Estimated" where it has none, and its amount is `text.muted`. |
+| `ClassFilter` | The day view's timeline header: a row of `FilterChip`s that scrolls sideways, All, In, Out, Estimated and Other, each with its count ("In 6"), the class's chip colour as the selected fill's tint; then an icon button that switches between By time (`clock`) and By class (`layers`). Grouped by class, each class is its own `GlassCard` under a `SectionLabel` with its total on the right: "1,840 kcal in", "620 kcal out", "2 estimated · 1,900 kcal", "3 entries". Classes with nothing in them are left out, and chips with a count of 0 are hidden. |
 | `QuickAnswers` | 40 px pill buttons for clarifying questions |
 | `Segmented` | Pill group; the active segment has a gradient fill with `text.onGradient` |
 | `LegendChip` | A toggle chip with a line-style sample, using `aria-pressed` semantics |
