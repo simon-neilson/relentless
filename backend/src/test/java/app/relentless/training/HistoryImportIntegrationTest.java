@@ -6,6 +6,8 @@ import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,6 +147,200 @@ class HistoryImportIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void newExercisesTakeTheFilesDescriptionAndPairsCountAsEntered() {
+        TestUser user = TrainingTestSupport.consentedUser(api);
+        // One of yours that counted one dumbbell twice.
+        TrainingTestSupport.exercise(api, user, "Incline DB press", "DUMBBELL_PAIR", "2");
+        Map<String, Object> body = new HashMap<>();
+        body.put(
+                "exercises",
+                List.of(
+                        Map.of("name", "Incline DB press"),
+                        Map.of("name", "Lateral Raise", "catalogKey", "lateral_raise"),
+                        Map.of("name", "Cable Fly", "catalogKey", "cable_fly"),
+                        Map.of("name", "Cable Lateral Raise", "catalogKey", "cable_lateral_raise"),
+                        Map.of(
+                                "name",
+                                "Dragon Crunch",
+                                "equipment",
+                                "BODYWEIGHT",
+                                "weightRule",
+                                "AS_SHOWN",
+                                "primaryMuscles",
+                                List.of("abs"),
+                                "secondaryMuscles",
+                                List.of("obliques"),
+                                "notes",
+                                "Slow negatives")));
+        Map<String, Object> upper = Map.of(
+                "name",
+                "Upper",
+                "exercises",
+                List.of(
+                        Map.of("exercise", "Incline DB press", "sets", 2, "repMin", 8, "repMax", 12),
+                        Map.of("exercise", "Lateral Raise", "sets", 1, "repMin", 12, "repMax", 15),
+                        Map.of("exercise", "Cable Fly", "sets", 1, "repMin", 12, "repMax", 15),
+                        Map.of("exercise", "Cable Lateral Raise", "sets", 1, "repMin", 12, "repMax", 15),
+                        Map.of("exercise", "Dragon Crunch", "sets", 1, "repMin", 10, "repMax", 15)));
+        body.put(
+                "blocks",
+                List.of(Map.of(
+                        "name",
+                        "2026.2",
+                        "weeks",
+                        1,
+                        "sessions",
+                        List.of(upper),
+                        "workouts",
+                        List.of(workout(
+                                "2026-04-01",
+                                1,
+                                "Upper",
+                                List.of(
+                                        sets("Incline DB press", "50", 10, "50", 8),
+                                        sets("Lateral Raise", "20", 12),
+                                        sets("Cable Fly", "30", 12),
+                                        sets("Cable Lateral Raise", "10", 15),
+                                        sets("Dragon Crunch", "0", 10)))))));
+
+        JsonNode dry = api.body(api.post(URL + "?dryRun=true", user.accessToken(), body));
+        assertThat(dry.get("countedAsEntered").valueStream().map(JsonNode::stringValue))
+                .containsExactly("Incline DB press");
+
+        JsonNode result = api.body(api.post(URL + "?dryRun=false", user.accessToken(), body));
+        assertThat(result.get("sessionsAdded").intValue()).isEqualTo(1);
+        JsonNode library =
+                api.body(api.get("/api/v1/exercises", user.accessToken())).get("exercises");
+        JsonNode crunch = byName(library, "Dragon Crunch");
+        assertThat(crunch.get("equipment").stringValue()).isEqualTo("BODYWEIGHT");
+        assertThat(crunch.get("weightRule").stringValue()).isEqualTo("AS_SHOWN");
+        assertThat(crunch.get("weightStep").decimalValue()).isEqualByComparingTo("2.5");
+        assertThat(crunch.get("reviewed").booleanValue()).isTrue();
+        assertThat(crunch.get("notes").stringValue()).isEqualTo("Slow negatives");
+        assertThat(crunch.get("muscles")
+                        .valueStream()
+                        .map(m ->
+                                m.get("key").stringValue() + ":" + m.get("role").stringValue()))
+                .containsExactlyInAnyOrder("abs:PRIMARY", "obliques:SECONDARY");
+        assertThat(byName(library, "Incline DB press").get("weightRule").stringValue())
+                .isEqualTo("AS_SHOWN");
+        assertThat(byName(library, "Dumbbell Lateral Raise").get("weightRule").stringValue())
+                .isEqualTo("AS_SHOWN");
+
+        assertThat(byName(library, "Cable Fly").get("weightRule").stringValue()).isEqualTo("AS_SHOWN");
+        assertThat(byName(library, "Cable Lateral Raise").get("weightRule").stringValue())
+                .isEqualTo("AS_SHOWN");
+
+        // Volume is the weight of both hands or sides together times the reps, with nothing doubled
+        // or halved: a dumbbell pair, a starter dumbbell pair, a two-handle cable and a one-arm cable.
+        String id = api.body(api.get("/api/v1/workouts", user.accessToken()))
+                .get("workouts")
+                .get(0)
+                .get("id")
+                .stringValue();
+        JsonNode done = workout(user, id);
+        assertThat(done.get("volume").decimalValue())
+                .isEqualByComparingTo(String.valueOf(50 * 10 + 50 * 8 + 20 * 12 + 30 * 12 + 10 * 15));
+        Map<String, String> counted = new HashMap<>();
+        done.get("exercises")
+                .forEach(e -> e.get("sets")
+                        .forEach(set -> counted.merge(
+                                e.get("name").stringValue(),
+                                set.get("loadCounted")
+                                        .decimalValue()
+                                        .stripTrailingZeros()
+                                        .toPlainString(),
+                                (a, b) -> a + "," + b)));
+        assertThat(counted)
+                .containsEntry("Incline DB press", "50,50")
+                .containsEntry("Dumbbell Lateral Raise", "20")
+                .containsEntry("Cable Fly", "30")
+                .containsEntry("Cable Lateral Raise", "10");
+    }
+
+    @Test
+    void aMuscleTrainDoesntKnowIsTurnedAway() {
+        TestUser user = TrainingTestSupport.consentedUser(api);
+        Map<String, Object> body = file(null);
+        body.put(
+                "exercises",
+                List.of(
+                        Map.of("name", "Machine Row", "catalogKey", "machine_row"),
+                        Map.of("name", "Pull-Up", "catalogKey", "pull_up"),
+                        Map.of("name", "Leg Press", "catalogKey", "leg_press"),
+                        Map.of(
+                                "name",
+                                "Dragon Crunch",
+                                "equipment",
+                                "BODYWEIGHT",
+                                "weightRule",
+                                "AS_SHOWN",
+                                "primaryMuscles",
+                                List.of("six_pack"))));
+        assertThat(api.post(URL, user.accessToken(), body)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+    }
+
+    @Test
+    void aDaysSessionStartsWithTheWatchsStrengthWorkout() {
+        TestUser user = TrainingTestSupport.consentedUser(api);
+        ZoneId zone = ZoneId.of("Australia/Sydney");
+        LocalDate day = LocalDate.now(zone).minusDays(3);
+        Instant gym = day.atTime(6, 10).atZone(zone).toInstant();
+        Instant walk = day.atTime(5, 0).atZone(zone).toInstant();
+        assertThat(api.post(
+                        "/api/v1/sync/health-connect",
+                        user.accessToken(),
+                        Map.of(
+                                "exercises",
+                                List.of(
+                                        watchSession("w-walk", "WALKING", walk, walk.plus(Duration.ofMinutes(30))),
+                                        watchSession(
+                                                "w-gym", "STRENGTH_TRAINING", gym, gym.plus(Duration.ofMinutes(70)))))))
+                .hasStatusOk();
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("exercises", List.of(Map.of("name", "Leg Press", "catalogKey", "leg_press")));
+        body.put(
+                "blocks",
+                List.of(Map.of(
+                        "name",
+                        "Legs block",
+                        "weeks",
+                        1,
+                        "sessions",
+                        List.of(Map.of(
+                                "name",
+                                "Legs",
+                                "exercises",
+                                List.of(Map.of("exercise", "Leg Press", "sets", 1, "repMin", 8, "repMax", 12)))),
+                        "workouts",
+                        List.of(
+                                workout(day.toString(), 1, "Legs", List.of(sets("Leg Press", "200", 10))),
+                                workout(day.toString(), 1, "Legs", List.of(sets("Leg Press", "200", 9)))))));
+        assertThat(api.post(URL + "?dryRun=false", user.accessToken(), body)).hasStatusOk();
+
+        JsonNode list =
+                api.body(api.get("/api/v1/workouts", user.accessToken())).get("workouts");
+        JsonNode later = workout(user, list.get(0).get("id").stringValue());
+        JsonNode first = workout(user, list.get(1).get("id").stringValue());
+        assertThat(first.get("startedAt").stringValue()).isEqualTo(gym.toString());
+        assertThat(first.get("endedAt").stringValue())
+                .isEqualTo(gym.plus(Duration.ofHours(1)).toString());
+        // The second that day follows it, not at the file's time.
+        assertThat(later.get("startedAt").stringValue())
+                .isEqualTo(gym.plus(Duration.ofMinutes(75)).toString());
+        // The watch's gym session became the workout; the walk stays an activity of its own.
+        List<String> activities = api.body(
+                        api.get("/api/v1/entries?from=" + day + "&to=" + day.plusDays(1), user.accessToken()))
+                .get("entries")
+                .valueStream()
+                .filter(e -> e.get("activity") != null && !e.get("activity").isNull())
+                .map(e -> e.get("description").stringValue())
+                .toList();
+        assertThat(activities).contains("Walking").doesNotContain("Strength training");
+    }
+
+    @Test
     void aFileThatNamesAnExerciseItDoesntListIsTurnedAway() {
         TestUser user = TrainingTestSupport.consentedUser(api);
         Map<String, Object> body = file(null);
@@ -219,6 +415,33 @@ class HistoryImportIntegrationTest extends IntegrationTest {
             sets.add(Map.of("load", loadsAndReps[i], "reps", loadsAndReps[i + 1]));
         }
         return Map.of("exercise", exercise, "sets", sets);
+    }
+
+    private static Map<String, Object> watchSession(String id, String type, Instant start, Instant end) {
+        return Map.of(
+                "externalId",
+                id,
+                "version",
+                "v1",
+                "startAt",
+                start.toString(),
+                "endAt",
+                end.toString(),
+                "exerciseType",
+                type,
+                "totalKcal",
+                400.0,
+                "dataOrigin",
+                "com.sec.android.app.shealth",
+                "device",
+                "Galaxy Watch7");
+    }
+
+    private static JsonNode byName(JsonNode list, String name) {
+        return list.valueStream()
+                .filter(e -> e.get("name").stringValue().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No " + name));
     }
 
     private JsonNode workout(TestUser user, String id) {

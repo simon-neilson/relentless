@@ -31,7 +31,9 @@ public final class HistoryImportApi {
      *     added from the starter library by key, or else added as your own
      * @param blocks finished blocks, oldest first; a block whose name you already have is left out,
      *     so loading the same file twice adds nothing the second time
-     * @param startTime when each session started, in your timezone; "17:30" if left out
+     * @param startTime when each session started, in your timezone; "17:30" if left out. A day's
+     *     first session starts with the watch's strength workout that day instead, when there is one,
+     *     so the two are one session and its calories count once
      * @param sessionMinutes how long each session lasted; 60 if left out
      * @param lengthen sessions already in Train to give the same length, such as ones logged after
      *     the fact in a few minutes
@@ -44,15 +46,38 @@ public final class HistoryImportApi {
             @Valid HistoryImportLengthen lengthen) {}
 
     /**
+     * An exercise the file uses. A new one is added with the equipment, rule, step and muscles given
+     * here, as reviewed; with no equipment or rule, the coach proposes them for you to review.
+     *
      * @param name what the file calls it, and the name a new exercise gets
      * @param catalogKey the starter exercise it is, if any
      * @param aliases other names for it, such as the spreadsheet's spellings; an exercise you have
      *     by any of them is used
+     * @param weightStep for a new exercise; 2.5 if left out
+     * @param baseLoad for a new exercise whose rule is {@code BASE_PLUS}
+     * @param primaryMuscles for a new exercise: muscle keys, such as {@code mid_chest}
+     * @param secondaryMuscles for a new exercise: muscle keys it also works
+     * @param notes for a new exercise
      */
     public record HistoryImportExercise(
             @NotBlank @Size(max = ExerciseApi.MAX_NAME) String name,
             @Size(max = 60) String catalogKey,
-            @Size(max = 30) List<@NotBlank @Size(max = 200) String> aliases) {}
+            @Size(max = 30) List<@NotBlank @Size(max = 200) String> aliases,
+            Equipment equipment,
+            WeightRule weightRule,
+
+            @DecimalMin(value = "0", inclusive = false) @DecimalMax("100")
+            BigDecimal weightStep,
+
+            @DecimalMin("0") @DecimalMax("9999") BigDecimal baseLoad,
+            @Size(max = ExerciseApi.MAX_MUSCLES) List<@NotBlank @Size(max = 60) String> primaryMuscles,
+            @Size(max = ExerciseApi.MAX_MUSCLES) List<@NotBlank @Size(max = 60) String> secondaryMuscles,
+            @Size(max = ExerciseApi.MAX_NOTES) String notes) {
+
+        boolean described() {
+            return equipment != null && weightRule != null;
+        }
+    }
 
     /**
      * @param sessions the block's session templates, in order
@@ -131,6 +156,9 @@ public final class HistoryImportApi {
      * @param lengthened sessions already in Train given the file's session length
      * @param burnsPending sessions waiting for the coach's burn estimate; ask for it with
      *     estimateSessionBurns until none remain
+     * @param countedAsEntered exercises of yours that counted one side twice and now count the
+     *     weight as entered, since you enter both together ({@code training.pairsEnteredAs}); their
+     *     logged sets are recounted
      */
     public record HistoryImportResult(
             boolean dryRun,
@@ -139,7 +167,8 @@ public final class HistoryImportApi {
             int sessionsAdded,
             int setsAdded,
             int lengthened,
-            int burnsPending) {}
+            int burnsPending,
+            List<String> countedAsEntered) {}
 
     /** @param matched the name of the exercise used, when it's one you have or a starter one */
     public record HistoryImportExerciseResult(

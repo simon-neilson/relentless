@@ -49,6 +49,7 @@ class HistoryImportService {
 
     static final LocalTime DEFAULT_START = LocalTime.of(17, 30);
     static final int DEFAULT_MINUTES = 60;
+    static final BigDecimal DEFAULT_STEP = new BigDecimal("2.5");
 
     /** Between two sessions on the same day. */
     private static final Duration BETWEEN_SESSIONS = Duration.ofMinutes(15);
@@ -62,6 +63,7 @@ class HistoryImportService {
     private final SetEntryRepository sets;
     private final WorkoutService workouts;
     private final Bodyweights bodyweights;
+    private final WatchSessions watch;
     private final SettingsService settings;
     private final UserCalendar calendar;
     private final ConsentService consents;
@@ -78,6 +80,7 @@ class HistoryImportService {
             SetEntryRepository sets,
             WorkoutService workouts,
             Bodyweights bodyweights,
+            WatchSessions watch,
             SettingsService settings,
             UserCalendar calendar,
             ConsentService consents,
@@ -92,6 +95,7 @@ class HistoryImportService {
         this.sets = sets;
         this.workouts = workouts;
         this.bodyweights = bodyweights;
+        this.watch = watch;
         this.settings = settings;
         this.calendar = calendar;
         this.consents = consents;
@@ -114,15 +118,25 @@ class HistoryImportService {
         if (dryRun) {
             return plan.result(true, plan.sessionsAdded() + plan.lengthened());
         }
-        List<String> wanted = plan.exercises().stream()
-                .filter(e -> e.source() == HistoryExerciseSource.NEW)
-                .map(HistoryImportExerciseResult::name)
-                .toList();
-        if (!wanted.isEmpty()) {
+        Map<String, HistoryImportExercise> byName = new HashMap<>();
+        file.exercises().forEach(e -> byName.put(ExerciseService.normal(e.name()), e));
+        List<String> proposed = new ArrayList<>();
+        for (HistoryImportExerciseResult e : plan.exercises()) {
+            if (e.source() != HistoryExerciseSource.NEW) {
+                continue;
+            }
+            HistoryImportExercise given = byName.get(ExerciseService.normal(e.name()));
+            if (given.described()) {
+                exercises.create(userId, described(given, plan.muscles()));
+            } else {
+                proposed.add(e.name());
+            }
+        }
+        if (!proposed.isEmpty()) {
             List<ExerciseApi.ImportSession> groups = new ArrayList<>();
-            for (int i = 0; i < wanted.size(); i += 30) {
+            for (int i = 0; i < proposed.size(); i += 30) {
                 groups.add(new ExerciseApi.ImportSession(
-                        "Training history", wanted.subList(i, Math.min(wanted.size(), i + 30))));
+                        "Training history", proposed.subList(i, Math.min(proposed.size(), i + 30))));
             }
             exercises.importFromGrid(userId, new ExerciseApi.ImportExercisesRequest(groups));
         }
@@ -131,6 +145,34 @@ class HistoryImportService {
             int pending = write(userId, file, plan);
             return plan.result(false, pending);
         });
+    }
+
+    /** A new exercise as the file describes it, added as reviewed. */
+    private static ExerciseApi.CreateExerciseRequest described(HistoryImportExercise e, Map<String, UUID> muscles) {
+        List<ExerciseApi.MuscleAssignment> assigned = new ArrayList<>();
+        Set<UUID> seen = new HashSet<>();
+        for (String key : Optional.ofNullable(e.primaryMuscles()).orElse(List.of())) {
+            UUID id = muscles.get(key);
+            if (seen.add(id)) {
+                assigned.add(new ExerciseApi.MuscleAssignment(id, MuscleRole.PRIMARY));
+            }
+        }
+        for (String key : Optional.ofNullable(e.secondaryMuscles()).orElse(List.of())) {
+            UUID id = muscles.get(key);
+            if (seen.add(id)) {
+                assigned.add(new ExerciseApi.MuscleAssignment(id, MuscleRole.SECONDARY));
+            }
+        }
+        return new ExerciseApi.CreateExerciseRequest(
+                e.name().strip(),
+                e.aliases(),
+                e.equipment(),
+                e.weightRule(),
+                e.baseLoad(),
+                e.weightStep() == null ? DEFAULT_STEP : e.weightStep(),
+                null,
+                e.notes(),
+                assigned);
     }
 
     // --- Checking and planning ---
@@ -242,7 +284,25 @@ class HistoryImportService {
             throw invalid("That's more blocks than Train keeps (" + BlockService.MAX_BLOCKS + ").");
         }
         int lengthened = toLengthen(userId, file).size();
-        return new Plan(resolved, outcomes, sessionsAdded, setsAdded, lengthened);
+        Map<String, UUID> muscleIds = new HashMap<>();
+        ExerciseService.Lookup lookup = exercises.lookup();
+        for (HistoryImportExercise e : file.exercises()) {
+            List<String> keys =
+                    new ArrayList<>(Optional.ofNullable(e.primaryMuscles()).orElse(List.of()));
+            keys.addAll(Optional.ofNullable(e.secondaryMuscles()).orElse(List.of()));
+            for (String key : keys) {
+                Muscle muscle = lookup.byKey(key)
+                        .orElseThrow(() -> invalid(e.name() + " names a muscle Train doesn't know: " + key + "."));
+                muscleIds.put(key, muscle.getId());
+            }
+            if (e.weightRule() == WeightRule.BASE_PLUS && e.described() && e.baseLoad() == null) {
+                throw invalid(e.name() + " adds to a base, so give its base load.");
+            }
+        }
+        List<String> switched = exercises.enterPairsTogether(userId, false).stream()
+                .map(Exercise::getName)
+                .toList();
+        return new Plan(resolved, outcomes, sessionsAdded, setsAdded, lengthened, muscleIds, switched);
     }
 
     private List<WorkoutSession> toLengthen(UUID userId, HistoryImportFile file) {
@@ -319,6 +379,7 @@ class HistoryImportService {
     /** Writes the file and returns how many sessions wait for the coach's burn estimate. */
     private int write(UUID userId, HistoryImportFile file, Plan plan) {
         requireHealthDataConsent(userId);
+        exercises.enterPairsTogether(userId, true);
         Map<String, Exercise> held = held(userId);
         Map<String, Exercise> byFileName = new HashMap<>();
         List<String> starterKeys = new ArrayList<>();
@@ -391,11 +452,15 @@ class HistoryImportService {
 
             Instant blockEnd = null;
             for (HistoryImportWorkout w : input.workouts()) {
-                Instant planned = w.date().atTime(startTime).atZone(zone).toInstant();
-                Instant start = Optional.ofNullable(dayTaken.get(w.date()))
-                        .map(end -> end.plus(BETWEEN_SESSIONS))
-                        .filter(after -> after.isAfter(planned))
-                        .orElse(planned);
+                // A second session that day follows the first; a day's first starts with the watch's
+                // strength workout, if it recorded one, else at the file's time.
+                Instant start = dayTaken.containsKey(w.date())
+                        ? dayTaken.get(w.date()).plus(BETWEEN_SESSIONS)
+                        : watch.strengthStart(
+                                        userId,
+                                        w.date().atStartOfDay(zone).toInstant(),
+                                        w.date().plusDays(1).atStartOfDay(zone).toInstant())
+                                .orElse(w.date().atTime(startTime).atZone(zone).toInstant());
                 Instant end = start.plus(length);
                 dayTaken.put(w.date(), end);
                 blockEnd = blockEnd == null || end.isAfter(blockEnd) ? end : blockEnd;
@@ -526,11 +591,13 @@ class HistoryImportService {
             List<HistoryImportBlockResult> blocks,
             int sessionsAdded,
             int setsAdded,
-            int lengthened) {
+            int lengthened,
+            Map<String, UUID> muscles,
+            List<String> switched) {
 
         HistoryImportResult result(boolean dryRun, int burnsPending) {
             return new HistoryImportResult(
-                    dryRun, exercises, blocks, sessionsAdded, setsAdded, lengthened, burnsPending);
+                    dryRun, exercises, blocks, sessionsAdded, setsAdded, lengthened, burnsPending, switched);
         }
     }
 }

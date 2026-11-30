@@ -42,6 +42,8 @@ public class ExerciseService {
 
     static final int MAX_OWN_MUSCLES = 40;
     private static final BigDecimal DEFAULT_STEP = new BigDecimal("2.5");
+    static final String BOTH_TOGETHER = "bothTogether";
+    static final String BOTH_TOGETHER_NOTE = "Enter both dumbbells or sides together; it counts as entered.";
 
     private final ExerciseRepository exercises;
     private final MuscleRepository muscles;
@@ -337,6 +339,7 @@ public class ExerciseService {
             requireRoom(userId, plan.wanted().size());
             Lookup lookup = lookup();
             int rest = defaultRest(userId);
+            boolean together = bothTogether(userId);
             List<Exercise> created = new ArrayList<>();
             for (ExerciseProposer.Named named : plan.wanted()) {
                 Exercise exercise = new Exercise(UUID.randomUUID(), userId);
@@ -344,6 +347,9 @@ public class ExerciseService {
                 exercise.setDefaultRestSeconds(rest);
                 exercise.setReviewed(false);
                 apply(exercise, byName.get(normal(named.name())), lookup);
+                if (together && countsOneSide(exercise.getWeightRule())) {
+                    exercise.setWeightRule(WeightRule.AS_SHOWN, null);
+                }
                 created.add(exercise);
             }
             exercises.saveAllAndFlush(created);
@@ -416,15 +422,21 @@ public class ExerciseService {
         }
         requireRoom(userId, missing.size());
         int rest = missing.isEmpty() ? 0 : defaultRest(userId);
+        boolean together = !missing.isEmpty() && bothTogether(userId);
         for (ExerciseCatalog.Entry entry : missing) {
             Exercise exercise = new Exercise(UUID.randomUUID(), userId);
             exercise.setName(entry.name());
             exercise.setAliases(cleanAliases(entry.aliases(), entry.name()));
             exercise.setEquipment(entry.equipment());
-            exercise.setWeightRule(entry.weightRule(), null);
             exercise.setWeightStep(entry.weightStep());
             exercise.setDefaultRestSeconds(rest);
-            exercise.setNotes(entry.notes());
+            if (together && countsOneSide(entry.weightRule())) {
+                exercise.setWeightRule(WeightRule.AS_SHOWN, null);
+                exercise.setNotes(BOTH_TOGETHER_NOTE);
+            } else {
+                exercise.setWeightRule(entry.weightRule(), null);
+                exercise.setNotes(entry.notes());
+            }
             exercise.setReviewed(true);
             exercise.setCatalogKey(entry.key());
             exercise.setMuscles(catalogMuscles(userId, entry, lookup));
@@ -556,6 +568,58 @@ public class ExerciseService {
                 e.getArchivedAt(),
                 e.getMergedIntoId(),
                 e.getCatalogKey());
+    }
+
+    // --- Dumbbell pairs and two-sided exercises (FR-TRN-22) ---
+
+    /**
+     * Whether you enter both dumbbells, handles or sides together, so they count as entered ({@code
+     * training.pairsEnteredAs}), rather than one side counted twice.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    boolean bothTogether(UUID userId) {
+        return BOTH_TOGETHER.equals(
+                settings.value(userId, "training.pairsEnteredAs").stringValue());
+    }
+
+    static boolean countsOneSide(WeightRule rule) {
+        return rule == WeightRule.DUMBBELL_PAIR || rule == WeightRule.EACH_SIDE;
+    }
+
+    /**
+     * Your exercises that would count one side twice, which, when you enter both together, switch to
+     * counting the weight as entered, with their logged sets recounted. Sessions' records follow when
+     * they're next worked out.
+     *
+     * @param write false to only say which would switch
+     * @return the exercises switched, or that would be
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    List<Exercise> enterPairsTogether(UUID userId, boolean write) {
+        if (!bothTogether(userId)) {
+            return List.of();
+        }
+        List<Exercise> switching = exercises.findByUserIdOrderByNameAsc(userId).stream()
+                .filter(e -> countsOneSide(e.getWeightRule()))
+                .toList();
+        if (!write) {
+            return switching;
+        }
+        for (Exercise exercise : switching) {
+            String catalogNote = exercise.getCatalogKey() == null
+                    ? null
+                    : catalog.find(exercise.getCatalogKey())
+                            .map(ExerciseCatalog.Entry::notes)
+                            .orElse(null);
+            exercise.setWeightRule(WeightRule.AS_SHOWN, null);
+            String notes = exercise.getNotes();
+            if (notes == null || notes.isBlank() || notes.equals(catalogNote)) {
+                exercise.setNotes(BOTH_TOGETHER_NOTE);
+            }
+            exercises.saveAndFlush(exercise);
+            history.recount(userId, exercise);
+        }
+        return switching;
     }
 
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)

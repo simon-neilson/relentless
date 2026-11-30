@@ -362,6 +362,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 | Fixed base plus added | The added weight | A set base plus it | Hamstring bends, 50 kg base +20 kg, counts 70 kg |
 
   - The steppers move the number you enter, and the counted weight is shown beside it, e.g. "60 kg each leg · counts 120 kg".
+  - **Both together by default.** You enter dumbbell pairs and two-sided or one-arm exercises as the total of both hands or sides, so they count as entered and volume is that total × reps (`training.pairsEnteredAs`, `bothTogether`). Starter exercises and the coach's proposals that would count one side twice are added as "As shown", noted "Enter both dumbbells or sides together". With `eachSide`, they keep the pair and each-side rules above. Loading past training (FR-TRN-26) switches your exercises that count one side twice to "As shown" and recounts their sets.
   - **Bodyweight** comes from that day's weigh-in, or from the latest trend weight if there isn't one (a setting). The bodyweight used is saved with the set.
   - Each set stores both the entered and the counted weight, so history stays correct if a rule or your bodyweight changes later.
   - Changing an exercise's rule asks whether to recalculate past sets.
@@ -465,9 +466,9 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
     - change its date or time, or delete it. This goes through its activity entry, exactly as in the Log's day view (FR-TRN-14), with Undo.
   - The list reads `GET /workouts` with `from` and `to` (§8.5), so it needs no other API.
 - **FR-TRN-26** (Should) **Past training.** Training done before Relentless can be loaded from a file, made from a spreadsheet or another app: finished blocks named as in the file, their sessions on the days they were done, and every set.
-  - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own with the coach's proposal to review.
+  - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own: as the file describes it (equipment, weight rule, step, main and other muscles, notes), or with the coach's proposal to review when it doesn't.
   - A dry run says first what the file adds: blocks, sessions, sets, and where each exercise comes from. Nothing is written until you confirm. A block you already have by name is left out, so loading a file twice adds nothing.
-  - Sessions go in finished, in date order, an hour long by default with their sets spread through it. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
+  - Sessions go in finished, in date order, an hour long by default with their sets spread through it. A day's first session starts when the watch's strength workout that day did, if it recorded one, so they become one session and its calories count once (FR-DEV-06); otherwise at the file's time, and a second session that day follows the first. Volume, comparisons and records are worked out as for any session, including later ones, and the coach estimates their burns (FR-TRN-14).
   - For exercises that count bodyweight, the file gives the load moved and that day's bodyweight.
   - The same file can give sessions already logged over a few days, such as ones entered after the fact in a few minutes, the same length.
   - For now it's under Testing tools in Data & privacy.
@@ -1702,6 +1703,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.dropRepsThreshold` | 2 | Reps below the target range that lower the next suggestion by one step |
 | `training.fatigueRepDrop` | 0 | Reps below today's suggestion that lower the next set by one step (0 is off) |
 | `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
+| `training.pairsEnteredAs` | `bothTogether` | Dumbbell pairs and two-sided exercises: `bothTogether` (enter the total, counted as entered) or `eachSide` (enter one side, counted twice) |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
 | `training.timerSound` | true | Play a sound when rest ends |
