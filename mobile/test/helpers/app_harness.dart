@@ -110,7 +110,8 @@ extension AppHarness on WidgetTester {
   /// Starts the whole app at the splash, against a fake backend.
   ///
   /// By default someone is signed in, has seen the tour, given every consent
-  /// and filled in their profile, and the app lock is off. [profileSetupDone]
+  /// and filled in their profile, and the app lock is off. Settings →
+  /// Advanced tools are off unless [advancedTools]. [profileSetupDone]
   /// is the phone's memory of the Quick profile step, when it differs from
   /// what the server has ([profileComplete]). Notifications are allowed, and
   /// nothing is scheduled yet. The real start-up runs, unless [startup] stands
@@ -124,6 +125,7 @@ extension AppHarness on WidgetTester {
     bool? profileSetupDone,
     bool lockEnabled = false,
     bool healthConnected = false,
+    bool advancedTools = false,
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
     FakeNotificationGateway? notifications,
@@ -148,6 +150,7 @@ extension AppHarness on WidgetTester {
           profileSetupDone: profileSetupDone ?? profileComplete,
         );
     if (lockEnabled) await phone.setBool(DeviceKeys.appLockEnabled, true);
+    if (advancedTools) await phone.setBool(DeviceKeys.advancedTools, true);
     if (healthConnected) {
       await phone.setBool(DeviceKeys.healthConnectConnected, true);
     }

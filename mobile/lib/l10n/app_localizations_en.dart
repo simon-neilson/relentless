@@ -540,7 +540,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInNeedsInvite => 'Create an account with an invite code';
 
   @override
-  String get signInUsePassword => 'Use your old password instead';
+  String get signInUsePassword =>
+      'Made your account before Google sign-in? Use your password';
 
   @override
   String get signInPasswordIntro =>
@@ -627,6 +628,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String consentVersion(int version) {
     return 'Version $version';
   }
+
+  @override
+  String get legalRead => 'Read in full';
+
+  @override
+  String get legalNotLoaded => 'This document couldn\'t be opened. Try again.';
+
+  @override
+  String get legalClose => 'Close';
 
   @override
   String get consentAgree => 'Agree and continue';
@@ -4787,6 +4797,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newLowMarked => '○ latest new low';
 
   @override
+  String get settingsAdvancedTools => 'Show advanced tools';
+
+  @override
+  String get settingsAdvancedToolsBody =>
+      'Calculation settings, what the AI costs, model names and timings, and tools for testing. For checking how Relentless works.';
+
+  @override
   String get settingsAdvanced => 'Advanced';
 
   @override
@@ -6048,6 +6065,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthSignInOutTodo => 'Sign in again.';
+
+  @override
+  String get healthDatabaseOkPlain => 'Where everything you log is kept.';
+
+  @override
+  String get healthDatabaseSlowPlain =>
+      'Where everything you log is kept. It\'s answering slowly, so screens may take longer to load.';
+
+  @override
+  String healthHelperSlowPlain(String role) {
+    return '$role It\'s answering slowly.';
+  }
 
   @override
   String healthDatabaseOk(int ms) {

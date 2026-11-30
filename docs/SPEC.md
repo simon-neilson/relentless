@@ -629,6 +629,9 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Each row has a status in words with an icon: **Working**, **Slow**, **Needs attention**, **Not working**, or **Off**, plus **Offline** when the phone can't reach the server. Offline and Off are neutral, never red, and use the offline queue's words (NFR-UX-06). Each row says what it means for you and, when something is wrong, what to do, with a button where there's one thing to tap.
   - The detailed check needs sign-in (`GET /api/v1/health`). The public `/actuator/health` says only up or down. Neither shows errors, hostnames, keys or versions: the detailed check returns a state, a reason code, a time in ms and, for AI, the model's name. The services behind the server are checked at most every 30 seconds, however often it's asked.
 
+- **FR-SET-06** (Must) **Show advanced tools**, a switch under Settings → Advanced, off by default and remembered on the phone. Off, the owner's tools stay out of the way: Calculations (FR-SET-02), Usage (FR-SET-04), the Health Connect probe, the testing tools, and model names and the database's timing in Connection health. The budget warnings and the pause at 100% still show. Sign-in with an old password (ADR 0003) is offered only once Google sign-in finds no account.
+- **FR-SET-07** (Must) The full Terms of use and Privacy notice are bundled with the app and can be read from the consent screen before agreeing, and again from Data & privacy (FR-ACC-03, §9.4).
+
 ### 4.14 Device health data (Health Connect)
 
 On Android, **Health Connect** is Google's on-device hub for health data. The Galaxy Watch syncs to Samsung Health, and Samsung Health shares with Health Connect, so the app reads Galaxy Watch data from Health Connect on the phone.

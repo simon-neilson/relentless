@@ -962,7 +962,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInUsePassword.
   ///
   /// In en, this message translates to:
-  /// **'Use your old password instead'**
+  /// **'Made your account before Google sign-in? Use your password'**
   String get signInUsePassword;
 
   /// No description provided for @signInPasswordIntro.
@@ -1108,6 +1108,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {version}'**
   String consentVersion(int version);
+
+  /// Opens the full terms or privacy notice from the consent screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in full'**
+  String get legalRead;
+
+  /// No description provided for @legalNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'This document couldn\'t be opened. Try again.'**
+  String get legalNotLoaded;
+
+  /// No description provided for @legalClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get legalClose;
 
   /// No description provided for @consentAgree.
   ///
@@ -7998,6 +8016,18 @@ abstract class AppLocalizations {
   /// **'○ latest new low'**
   String get newLowMarked;
 
+  /// Settings → Advanced switch for the owner's tools (app review, recommendation 6).
+  ///
+  /// In en, this message translates to:
+  /// **'Show advanced tools'**
+  String get settingsAdvancedTools;
+
+  /// No description provided for @settingsAdvancedToolsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation settings, what the AI costs, model names and timings, and tools for testing. For checking how Relentless works.'**
+  String get settingsAdvancedToolsBody;
+
   /// Settings section for engine settings (FR-SET-02).
   ///
   /// In en, this message translates to:
@@ -9988,6 +10018,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in again.'**
   String get healthSignInOutTodo;
+
+  /// Connection health, database working, without advanced tools: no timing.
+  ///
+  /// In en, this message translates to:
+  /// **'Where everything you log is kept.'**
+  String get healthDatabaseOkPlain;
+
+  /// No description provided for @healthDatabaseSlowPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Where everything you log is kept. It\'s answering slowly, so screens may take longer to load.'**
+  String get healthDatabaseSlowPlain;
+
+  /// No description provided for @healthHelperSlowPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} It\'s answering slowly.'**
+  String healthHelperSlowPlain(String role);
 
   /// No description provided for @healthDatabaseOk.
   ///

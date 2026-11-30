@@ -282,7 +282,7 @@
   "signInButton": "Sign in",
   "signInCreateAccount": "New here? Create an account",
   "signInNeedsInvite": "Create an account with an invite code",
-  "signInUsePassword": "Use your old password instead",
+  "signInUsePassword": "Made your account before Google sign-in? Use your password",
   "signInPasswordIntro": "Only for accounts made before Google sign-in. Afterwards you'll link your Google account once.",
   "signInUseGoogle": "Sign in with Google instead",
   "googleNotConfigured": "Google sign-in isn't set up in this build yet.",
@@ -322,6 +322,12 @@
       }
     }
   },
+  "legalRead": "Read in full",
+  "@legalRead": {
+    "description": "Opens the full terms or privacy notice from the consent screen."
+  },
+  "legalNotLoaded": "This document couldn't be opened. Try again.",
+  "legalClose": "Close",
   "consentAgree": "Agree and continue",
   "signOut": "Sign out",
   "lockTitle": "Relentless is locked",
@@ -2847,6 +2853,11 @@
   "@newLowMarked": {
     "description": "Explains the ring around the latest new low on the chart (FR-TRD-04)."
   },
+  "settingsAdvancedTools": "Show advanced tools",
+  "@settingsAdvancedTools": {
+    "description": "Settings → Advanced switch for the owner's tools (app review, recommendation 6)."
+  },
+  "settingsAdvancedToolsBody": "Calculation settings, what the AI costs, model names and timings, and tools for testing. For checking how Relentless works.",
   "settingsAdvanced": "Advanced",
   "@settingsAdvanced": {
     "description": "Settings section for engine settings (FR-SET-02)."
@@ -3446,6 +3457,19 @@
   "healthSignInOk": "You're signed in, so your data loads and saves.",
   "healthSignInOut": "Your sign-in has run out, so nothing can load or save.",
   "healthSignInOutTodo": "Sign in again.",
+  "healthDatabaseOkPlain": "Where everything you log is kept.",
+  "@healthDatabaseOkPlain": {
+    "description": "Connection health, database working, without advanced tools: no timing."
+  },
+  "healthDatabaseSlowPlain": "Where everything you log is kept. It's answering slowly, so screens may take longer to load.",
+  "healthHelperSlowPlain": "{role} It's answering slowly.",
+  "@healthHelperSlowPlain": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "healthDatabaseOk": "Where everything you log is kept. It answered in {ms} ms.",
   "@healthDatabaseOk": {
     "placeholders": {

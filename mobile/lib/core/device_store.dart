@@ -62,7 +62,12 @@ abstract final class DeviceKeys {
   /// id, until the server has them (FR-TRN-15).
   static const trainingFinished = 'training.finished';
 
+  /// Settings → Advanced shows the owner's tools (app review,
+  /// recommendation 6).
+  static const advancedTools = 'settings.advancedTools';
+
   static const all = {
+    advancedTools,
     logQueue,
     logChat,
     favourites,

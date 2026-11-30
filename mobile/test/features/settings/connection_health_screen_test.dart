@@ -74,6 +74,7 @@ void main() {
     WidgetTester tester, {
     Map<String, Object?>? details,
     void Function(FakeBackend backend)? setUpBackend,
+    bool advancedTools = true,
   }) async {
     final backend = FakeBackend();
     backend.handlers['GET /api/v1/health'] = (_) =>
@@ -81,6 +82,7 @@ void main() {
     setUpBackend?.call(backend);
     await tester.pumpApp(
       backend: backend,
+      advancedTools: advancedTools,
       overrides: [healthSyncSourceProvider.overrideWithValue(health)],
     );
     await tester.skipSplash();
@@ -97,6 +99,17 @@ void main() {
   Future<void> show(WidgetTester tester, String text) => tester
       .scrollUntilVisible(find.textContaining(text), 200)
       .then((_) => tester.pumpAndSettle());
+
+  testWidgets('leaves out model names and timings without advanced tools', (
+    tester,
+  ) async {
+    await open(tester, advancedTools: false);
+
+    await show(tester, 'Where everything you log is kept.');
+    expect(find.textContaining('It answered in 12 ms.'), findsNothing);
+    await show(tester, 'Reads what you type, say or photograph');
+    expect(find.textContaining('Claude'), findsNothing);
+  });
 
   testWidgets('times the server, then explains each service in plain English '
       '(FR-SET-05)', (tester) async {

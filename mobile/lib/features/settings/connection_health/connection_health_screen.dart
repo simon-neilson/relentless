@@ -14,6 +14,7 @@ import '../../../ui/section_label.dart';
 import '../../auth/session.dart';
 import '../../health_connect/health_connect_gateway.dart';
 import '../../health_connect/sync/health_sync_controller.dart';
+import '../advanced_tools.dart';
 import 'connection_health.dart';
 
 /// A row's status, in words with an icon (DESIGN `StatusChip`).
@@ -79,7 +80,12 @@ class _ConnectionHealthScreenState
     final report = health.report;
     final sections = report == null
         ? null
-        : healthSections(l10n, report, now: DateTime.now());
+        : healthSections(
+            l10n,
+            report,
+            now: DateTime.now(),
+            advanced: ref.watch(advancedToolsProvider),
+          );
 
     return ScreenBackground(
       child: Scaffold(
@@ -210,11 +216,13 @@ String healthWhen(AppLocalizations l10n, DateTime at, DateTime now) {
         );
 }
 
-/// Every row, by section, in plain English (FR-SET-05).
+/// Every row, by section, in plain English (FR-SET-05). Model names and
+/// timings show only with [advanced] tools on (app review, recommendation 6).
 List<(String, List<HealthLine>)> healthSections(
   AppLocalizations l10n,
   HealthReport report, {
   required DateTime now,
+  bool advanced = true,
 }) {
   final offline = report.server.reach == Reach.offline;
   final missing = report.detailsMissing;
@@ -256,7 +264,7 @@ List<(String, List<HealthLine>)> healthSections(
           ServiceHealthKey.database,
           LucideIcons.database,
           l10n.healthDatabase,
-          (s) => _database(l10n, s),
+          (s) => _database(l10n, s, advanced: advanced),
         ),
         server(
           ServiceHealthKey.encryption,
@@ -295,7 +303,12 @@ List<(String, List<HealthLine>)> healthSections(
             l10n.healthLogAssistantRole,
           ),
         ])
-          server(key, icon, name, (s) => _helper(l10n, s, icon, name, role)),
+          server(
+            key,
+            icon,
+            name,
+            (s) => _helper(l10n, s, icon, name, role, advanced: advanced),
+          ),
         server(
           ServiceHealthKey.aiBudget,
           LucideIcons.wallet,
@@ -400,7 +413,11 @@ HealthStatus _status(ServiceHealthState? state) => switch (state) {
   null => HealthStatus.unknown,
 };
 
-HealthLine _database(AppLocalizations l10n, ServiceHealth s) {
+HealthLine _database(
+  AppLocalizations l10n,
+  ServiceHealth s, {
+  required bool advanced,
+}) {
   final status = _status(s.state);
   final ms = s.latencyMs ?? 0;
   return HealthLine(
@@ -408,7 +425,9 @@ HealthLine _database(AppLocalizations l10n, ServiceHealth s) {
     name: l10n.healthDatabase,
     status: status,
     meaning: switch (status) {
+      HealthStatus.working when !advanced => l10n.healthDatabaseOkPlain,
       HealthStatus.working => l10n.healthDatabaseOk(ms),
+      HealthStatus.slow when !advanced => l10n.healthDatabaseSlowPlain,
       HealthStatus.slow => l10n.healthDatabaseSlow(ms),
       _ => l10n.healthDatabaseDown,
     },
@@ -481,15 +500,22 @@ HealthLine _helper(
   ServiceHealth s,
   IconData icon,
   String name,
-  String role,
-) {
+  String role, {
+  required bool advanced,
+}) {
   final status = _status(s.state);
   final model = s.model ?? '';
   final ms = s.latencyMs ?? 0;
   final resets = s.resetsOn;
   final (meaning, todo, action) = switch ((status, s.reason)) {
+    (HealthStatus.working, _) when !advanced => (role, null, null),
     (HealthStatus.working, _) => (
       l10n.healthHelperOk(role, model, ms),
+      null,
+      null,
+    ),
+    (HealthStatus.slow, _) when !advanced => (
+      l10n.healthHelperSlowPlain(role),
       null,
       null,
     ),

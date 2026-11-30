@@ -9,6 +9,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../coach/coverage.dart';
+import '../settings/advanced_tools.dart';
 
 /// Profile, opened from the avatar (SPEC §7.3): your details, your coach,
 /// settings, data and privacy, and usage. Some are placeholders until their
@@ -22,6 +23,9 @@ class ProfileScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // Shown once it loads; Profile stays usable without it.
     final overall = ref.watch(overallCoverageProvider).value;
+    // Usage and the probe are the owner's tools (app review, recommendation
+    // 6): shown only with Settings → Advanced → Show advanced tools.
+    final advanced = ref.watch(advancedToolsProvider);
     // Each row opens its screen, or says which milestone builds it.
     final rows =
         <(IconData, String, {String? route, String? milestone, int? coverage})>[
@@ -53,20 +57,22 @@ class ProfileScreen extends ConsumerWidget {
             milestone: null,
             coverage: null,
           ),
-          (
-            LucideIcons.chartColumn,
-            l10n.profileUsage,
-            route: AppRoutes.usage,
-            milestone: null,
-            coverage: null,
-          ),
-          (
-            LucideIcons.heartPulse,
-            l10n.profileHealthConnectProbe,
-            route: AppRoutes.healthConnectProbe,
-            milestone: null,
-            coverage: null,
-          ),
+          if (advanced) ...[
+            (
+              LucideIcons.chartColumn,
+              l10n.profileUsage,
+              route: AppRoutes.usage,
+              milestone: null,
+              coverage: null,
+            ),
+            (
+              LucideIcons.heartPulse,
+              l10n.profileHealthConnectProbe,
+              route: AppRoutes.healthConnectProbe,
+              milestone: null,
+              coverage: null,
+            ),
+          ],
         ];
     return ScreenBackground(
       child: Scaffold(
