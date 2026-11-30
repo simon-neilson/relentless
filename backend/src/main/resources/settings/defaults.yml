@@ -324,6 +324,48 @@ settings:
     max: 90
     description: How far back prompts for unlogged days look
 
+  - key: backfill.lookbackDays
+    type: integer
+    default: 90
+    min: 0
+    max: 365
+    description: How far back backfilled estimates look for gaps in food logging (FR-BACK-08)
+
+  - key: backfill.anchorDays
+    type: integer
+    default: 3
+    min: 1
+    max: 14
+    description: Days either side of a gap whose weigh-ins set the weight change
+
+  - key: backfill.fullTrustDays
+    type: integer
+    default: 14
+    min: 1
+    max: 90
+    description: Gap length at which the weight change is fully trusted; shorter gaps lean on your recent average
+
+  - key: backfill.maxDailyBalance
+    type: integer
+    default: 1000
+    min: 100
+    max: 3000
+    description: Largest daily deficit or surplus a backfilled estimate assumes, in kcal
+
+  - key: backfill.partialShare
+    type: decimal
+    default: 0.5
+    min: 0
+    max: 1
+    description: A day with less food logged than this share of its burn counts as part of a gap
+
+  - key: backfill.typicalDays
+    type: integer
+    default: 28
+    min: 7
+    max: 90
+    description: Days before a gap that set your usual activity and macro split
+
   - key: interview.followUpBudget
     type: integer
     default: 3

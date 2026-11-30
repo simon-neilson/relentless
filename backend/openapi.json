@@ -718,6 +718,205 @@
         ],
         "type": "object"
       },
+      "BackfillActivity": {
+        "properties": {
+          "activeKcal": {
+            "type": "number"
+          },
+          "steps": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BackfillDay": {
+        "properties": {
+          "activeKcal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "activity": {
+            "$ref": "#/components/schemas/BackfillActivity",
+            "type": "null"
+          },
+          "activityBasis": {
+            "enum": [
+              "RECORDED",
+              "TYPICAL",
+              "NONE"
+            ],
+            "type": "string"
+          },
+          "activityWorking": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "burn": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "food": {
+            "$ref": "#/components/schemas/BackfillFood",
+            "type": "null"
+          },
+          "loggedKcal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "targetKcal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "working": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BackfillFood": {
+        "properties": {
+          "alcoholStd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "carbsG": {
+            "type": "number"
+          },
+          "fatG": {
+            "type": "number"
+          },
+          "fibreG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kcal": {
+            "type": "number"
+          },
+          "proteinG": {
+            "type": "number"
+          },
+          "sugarG": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BackfillGap": {
+        "properties": {
+          "balance": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "bmr": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "capped": {
+            "type": "boolean"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/BackfillDay"
+            },
+            "type": "array"
+          },
+          "estimatedKcal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "kgPerDay": {
+            "type": "number"
+          },
+          "macroDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "recentBalance": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "trustPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weighIns": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weighInsFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "weighInsTo": {
+            "format": "date",
+            "type": "string"
+          },
+          "weightBalance": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BackfillGapsResponse": {
+        "properties": {
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/BackfillGap"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BackfillRequest": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
       "BestSet": {
         "properties": {
           "e1rm": {
@@ -1595,6 +1794,7 @@
               "PHOTO",
               "IMPORT",
               "BACKFILL",
+              "ESTIMATE",
               "SYNC",
               "COACH",
               "WORKOUT",
@@ -3754,6 +3954,7 @@
               "FORM",
               "IMPORT",
               "BACKFILL",
+              "ESTIMATE",
               "HEALTH_CONNECT",
               "WORKOUT"
             ],
@@ -14385,6 +14586,71 @@
         ]
       }
     },
+    "/api/v1/estimates": {
+      "post": {
+        "description": "Worked out again and saved as one change that can be undone. A gap that's changed or been filled is a 409.",
+        "operationId": "saveBackfill",
+        "parameters": [
+          {
+            "description": "A retry with the same key returns the first result",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackfillRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save a gap's estimate as entries",
+        "tags": [
+          "Estimates"
+        ]
+      }
+    },
+    "/api/v1/estimates/gaps": {
+      "get": {
+        "description": "Nothing is saved. Newest first.",
+        "operationId": "getBackfillGaps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillGapsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Gaps in logging that weigh-ins bound, with the estimate for each day",
+        "tags": [
+          "Estimates"
+        ]
+      }
+    },
     "/api/v1/exercises": {
       "get": {
         "description": "Filtered by name or alias (q), a muscle or group key (muscle) and equipment.",
@@ -17665,6 +17931,10 @@
     {
       "description": "Food, activity and measurements, by day (FR-FOOD-06, FR-ACT-02, FR-MEAS-02)",
       "name": "Entries"
+    },
+    {
+      "description": "Estimates for gaps in logging, from the weight change across them (FR-BACK-08)",
+      "name": "Estimates"
     },
     {
       "description": "Every change, with undo and revert (FR-HIST-01 to FR-HIST-03)",

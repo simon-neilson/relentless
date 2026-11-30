@@ -70,8 +70,8 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **Provenance**: how an entry's numbers were obtained, with a 0–1 confidence.
   - `precise`: weighed, read from a label, measured, or imported from a device.
   - `estimated`: from a description or photo.
-  - `reconstructed`: back-filled from general recall.
-- **Source**: where an entry came from: chat, photo, form, import, or a device through Health Connect. Device entries also record the app and device they came from, where reported (e.g. Samsung Health, Galaxy Watch).
+  - `reconstructed`: back-filled from general recall, or estimated from the weight change across a gap (FR-BACK-08).
+- **Source**: where an entry came from: chat, photo, form, import, back-fill, a backfilled estimate (FR-BACK-08), a gym session, or a device through Health Connect. Device entries also record the app and device they came from, where reported (e.g. Samsung Health, Galaxy Watch).
 - **Day**: a calendar date in the user's timezone, with a status of `open`, `closed` (finished logging), `unlogged` or `reconstructed`.
 - **Context section**: a block of free text holding part of the user's configuration, of a given type (e.g. Goals). It can have a date range and a task scope.
 - **Coverage checklist**: a template listing the topics a context section should cover. It drives the guided interview.
@@ -314,6 +314,17 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **FR-BACK-07** (Must) Unlogged days in the recent past get a "tell me roughly what happened" prompt instead of staying blank. How far back it looks is a setting.
   - Only days after the user started using the app count. That start is the day they first recorded an entry, going by when it was recorded, not the day it's dated, so back-dated entries and imports never move it earlier. The start day itself and every day before it are never prompted for, and until something is logged nothing is.
   - The same goes for the Log's card, the reminder and the coach: the coach is told the start day and never calls earlier days gaps or asks about them.
+- **FR-BACK-08** (Must) **Backfilled estimates** from the weight change across a gap (decided with Simon, 30 Nov 2026).
+  - **What counts as a gap.** A run of past days with no food logged, or with less than `backfill.partialShare` (half) of the day's burn logged, even when the watch recorded steps. It needs a day with food logged on each side, and a weigh-in on each side within `backfill.anchorDays` (3) days. Only days after the user started count (FR-BACK-07), looking back `backfill.lookbackDays` (90).
+  - **The daily balance.** The weight change is the least-squares slope of every weigh-in from `backfill.anchorDays` before the gap to the same after it, so no single reading decides it, at `bmr.kcalPerKg` (7,700) kcal per kg.
+  - **Smoothing, because short gaps are noisy.** Water and glycogen move bodyweight 1 to 2 kg from day to day, which is 7,700 to 15,000 kcal, more than the real deficit over a few days. So the weight's balance is blended with the recent smoothed balance (§5.4): trust = min(1, gap days ÷ `backfill.fullTrustDays` (14)). A 14-day gap uses the weight as it is, a 7-day gap half, and a 1-to-3-day gap mostly the recent average. With no recent average yet, the rest is even (maintenance). The result is capped at ±`backfill.maxDailyBalance` (1,000) kcal a day.
+  - **Each day.** Food = Estimated BMR (on the day before the gap) + that day's activity + the balance, less any food already logged. Only what's missing is estimated.
+  - **Activity.** What was recorded is kept as it is: the watch, a gym session with its coach burn (§5.6), a logged activity, with the larger-value rule already applied (FR-DEV-06). A day with nothing recorded gets the person's average steps and active kcal over the `backfill.typicalDays` (28) days before the gap, saved as its own activity entry.
+  - **Macros.** The person's own split of protein, carbs, fat, sugar, fibre and alcohol over those 28 days, scaled to the day's estimate, so calories follow from the macros as for any food (FR-FOOD-01). With fewer than 3 logged days, a standard 25% protein, 45% carbs and 30% fat.
+  - **The entries.** Each day gets a food entry, "Backfilled estimate", and an activity entry where one was estimated. They're `reconstructed`, with source `estimate`, and carry their working as assumptions: the weight change and weigh-ins, the smoothing, the burn, the food and what was already logged, and the macro split. They're saved together as one change that can be undone, and each can be edited or deleted like any other entry.
+  - **Used like any other entry.** Their kcal and macros count in every total, chart, deficit, target and coach view, as if logged. Charts mark the days as reconstructed (FR-TRD-03). In Estimated BMR they count at `bmr.weightReconstructed` (0.5), since part of each estimate comes from the BMR itself.
+  - **The prompt.** The Log's gap card offers the newest bounded gap: "No food logged from Fri 20 Nov to Thu 26 Nov. Your weight says a deficit of about 540 kcal a day." **Review estimate** opens the days one by one with their working, then **Save**, with Undo on the toast. **Tell me instead** starts the conversational back-fill (FR-BACK-03). Gaps that can't be estimated keep the FR-BACK-07 card.
+  - A saved estimate doesn't change when later weigh-ins arrive. Deleting it (Undo, or deleting the entries) brings the gap back, to estimate again.
 
 ### 4.8 Training
 
@@ -1353,6 +1364,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Conversations (all AI tasks) | `POST /conversations` {task, params}, `POST /conversations/{id}/messages` (SSE reply), `POST /conversations/{id}/answers` (answers to `ask_user`, SSE), `POST /attachments` (photos) |
 | Entries | `GET /days/{date}`, `POST /days/{date}/close`, `GET /entries`, `POST /entries`, `PATCH` / `DELETE /entries/{id}`, `POST /entries/{id}/restore` |
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
+| Backfilled estimates | `GET /estimates/gaps` (gaps and each day's estimate, nothing saved), `POST /estimates` {from, to} (FR-BACK-08) |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
 | Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
@@ -1791,6 +1803,12 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.keepScreenAwake` | true | Keep the screen on during a session |
 | `training.defaultKcalPerMin` | 6 | The stand-in session burn rate, until the coach's estimate arrives and before one has been learned from your watch |
 | `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look, never before the user started (FR-BACK-07) |
+| `backfill.lookbackDays` | 90 | How far back backfilled estimates look for gaps in food logging (FR-BACK-08) |
+| `backfill.anchorDays` | 3 | Days either side of a gap whose weigh-ins set the weight change |
+| `backfill.fullTrustDays` | 14 | Gap length at which the weight change is fully trusted; shorter gaps lean on the recent smoothed balance |
+| `backfill.maxDailyBalance` | 1000 | Largest daily deficit or surplus a backfilled estimate assumes, in kcal |
+| `backfill.partialShare` | 0.5 | A day with less food logged than this share of its burn counts as part of a gap |
+| `backfill.typicalDays` | 28 | Days before a gap that set the usual activity and macro split |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
 | `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |

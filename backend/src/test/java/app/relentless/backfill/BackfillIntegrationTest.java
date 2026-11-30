@@ -1,0 +1,128 @@
+package app.relentless.backfill;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.relentless.support.Consents;
+import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi.TestUser;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import tools.jackson.databind.JsonNode;
+
+/** Backfilled estimates, end to end: found, previewed, saved as ordinary entries, undone (FR-BACK-08). */
+class BackfillIntegrationTest extends IntegrationTest {
+
+    private static final ZoneId SYDNEY = ZoneId.of("Australia/Sydney");
+
+    @Test
+    void aGapBetweenWeighInsIsEstimatedSavedAsReconstructedEntriesAndCanBeUndone() {
+        TestUser user = Consents.consentedUser(api);
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2000));
+        LocalDate today = LocalDate.now(SYDNEY);
+        List<Map<String, Object>> entries = new ArrayList<>();
+        for (int back = 20; back >= 9; back--) {
+            entries.add(food(today.minusDays(back)));
+        }
+        for (int back = 3; back >= 1; back--) {
+            entries.add(food(today.minusDays(back)));
+        }
+        entries.add(weight(today.minusDays(10), 100.0));
+        entries.add(weight(today.minusDays(9), 99.9));
+        entries.add(weight(today.minusDays(3), 99.4));
+        entries.add(weight(today.minusDays(2), 99.3));
+        // The watch recorded a walk on one day of the gap.
+        entries.add(Map.of(
+                "kind",
+                "ACTIVITY",
+                "occurredOn",
+                today.minusDays(6).toString(),
+                "description",
+                "Walk",
+                "activity",
+                Map.of("type", "walk", "activeKcal", 500, "steps", 12000)));
+        assertThat(api.post("/api/v1/entries", user.accessToken(), Map.of("entries", entries)))
+                .hasStatus(HttpStatus.CREATED);
+        startedOn(user, today.minusDays(25));
+
+        JsonNode gaps =
+                api.body(api.get("/api/v1/estimates/gaps", user.accessToken())).get("gaps");
+
+        assertThat(gaps).hasSize(1);
+        JsonNode gap = gaps.get(0);
+        LocalDate from = today.minusDays(8);
+        LocalDate to = today.minusDays(4);
+        assertThat(gap.get("from").stringValue()).isEqualTo(from.toString());
+        assertThat(gap.get("to").stringValue()).isEqualTo(to.toString());
+        assertThat(gap.get("weighIns").intValue()).isEqualTo(4);
+        assertThat(gap.get("balance").intValue()).isNegative();
+        assertThat(gap.get("days")).hasSize(5);
+        JsonNode walkDay = gap.get("days").get(2);
+        assertThat(walkDay.get("activityBasis").stringValue()).isEqualTo("RECORDED");
+        assertThat(walkDay.get("activeKcal").intValue()).isEqualTo(500);
+        assertThat(walkDay.get("food").get("kcal").intValue()).isPositive();
+        assertThat(walkDay.get("working").get(0).stringValue()).startsWith("Weight fell");
+
+        JsonNode saved = api.body(api.post(
+                "/api/v1/estimates", user.accessToken(), Map.of("from", from.toString(), "to", to.toString())));
+
+        assertThat(saved.get("entries")).hasSize(5);
+        JsonNode entry = saved.get("entries").get(0);
+        assertThat(entry.get("source").stringValue()).isEqualTo("ESTIMATE");
+        assertThat(entry.get("provenance").stringValue()).isEqualTo("RECONSTRUCTED");
+        assertThat(entry.get("description").stringValue()).isEqualTo("Backfilled estimate");
+        assertThat(entry.get("assumptions").size()).isGreaterThanOrEqualTo(4);
+        assertThat(api.body(api.get("/api/v1/days/" + from, user.accessToken()))
+                        .get("status")
+                        .stringValue())
+                .isEqualTo("RECONSTRUCTED");
+        assertThat(api.body(api.get("/api/v1/estimates/gaps", user.accessToken()))
+                        .get("gaps"))
+                .isEmpty();
+        assertThat(api.post(
+                        "/api/v1/estimates", user.accessToken(), Map.of("from", from.toString(), "to", to.toString())))
+                .hasStatus(HttpStatus.CONFLICT);
+
+        // Undo puts the gap back.
+        api.post("/api/v1/changesets/" + saved.get("changesetId").stringValue() + "/undo", user.accessToken(), null);
+        assertThat(api.body(api.get("/api/v1/estimates/gaps", user.accessToken()))
+                        .get("gaps"))
+                .hasSize(1);
+    }
+
+    private static Map<String, Object> food(LocalDate day) {
+        return Map.of(
+                "kind",
+                "FOOD",
+                "occurredOn",
+                day.toString(),
+                "description",
+                "Usual day",
+                "food",
+                Map.of("kcal", 1940, "proteinG", 150, "carbsG", 200, "fatG", 60));
+    }
+
+    private static Map<String, Object> weight(LocalDate day, double kg) {
+        return Map.of(
+                "kind",
+                "MEASUREMENT",
+                "occurredOn",
+                day.toString(),
+                "measurement",
+                Map.of("typeKey", "weight", "value", kg));
+    }
+
+    /** Makes the user's entries look as if they were recorded on {@code day}, so it's their first use. */
+    private static void startedOn(TestUser user, LocalDate day) {
+        Timestamp at = Timestamp.from(day.atTime(LocalTime.NOON).atZone(SYDNEY).toInstant());
+        for (String table : List.of("food_entry", "activity_entry", "measurement")) {
+            ownerJdbc().update("update app." + table + " set created_at = ? where user_id = ?", at, user.id());
+        }
+    }
+}

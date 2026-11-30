@@ -6,6 +6,7 @@ enum EntrySource {
   form("FORM"),
   import2("IMPORT"),
   backfill("BACKFILL"),
+  estimate("ESTIMATE"),
   healthConnect("HEALTH_CONNECT"),
   workout("WORKOUT");
 

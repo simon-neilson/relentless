@@ -252,6 +252,7 @@ class _ChangesetCard extends StatelessWidget {
         ChangesetViewOrigin.photo => l10n.historyFromPhoto,
         ChangesetViewOrigin.import2 => l10n.historyFromImport,
         ChangesetViewOrigin.backfill => l10n.historyFromBackfill,
+        ChangesetViewOrigin.estimate => l10n.historyFromEstimate,
         ChangesetViewOrigin.sync2 => l10n.historyFromSync,
         ChangesetViewOrigin.coach => l10n.historyFromCoach,
         ChangesetViewOrigin.workout => l10n.historyFromWorkout,
