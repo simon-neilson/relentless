@@ -166,6 +166,31 @@ public class TargetService {
         return read(userId, List.of(target), sections(userId)).getFirst();
     }
 
+    /**
+     * Adds a confirmed target from a profile data set (temporary testing tool, see {@code
+     * app.relentless.dataset}). A confirmed target the section already has with the same name and
+     * measure is left as it is, so loading the same data set twice adds nothing. For callers already
+     * inside a transaction bound to the user.
+     *
+     * @return whether the target was added
+     */
+    public boolean importConfirmedBound(UUID userId, UUID sectionId, TargetProposal wanted, TargetOrigin origin) {
+        check(wanted);
+        boolean present = targets.findBySectionIdAndUserIdOrderByCreatedAtAscIdAsc(sectionId, userId).stream()
+                .filter(t -> t.getStatus() == TargetStatus.CONFIRMED)
+                .anyMatch(t -> plain(userId, t.getName(), t.isTextEncrypted()).equals(wanted.name())
+                        && t.getMetric().equals(wanted.metric())
+                        && t.getComparator() == wanted.comparator()
+                        && t.getValue().compareTo(wanted.value()) == 0
+                        && Objects.equals(normal(t.getValueHigh()), normal(wanted.valueHigh()))
+                        && t.getCadence() == wanted.cadence());
+        if (present) {
+            return false;
+        }
+        insert(userId, context.refBound(userId, sectionId), wanted, origin, TargetStatus.CONFIRMED, origin);
+        return true;
+    }
+
     /** Edits a target, decides on it, or both, as a new version. */
     @Transactional
     public TargetsApi.Target update(UUID userId, UUID targetId, TargetsApi.UpdateTargetRequest request) {

@@ -91,6 +91,29 @@
   "privacyDeleteWithGoogle": "To confirm, pick your Google account again.",
   "privacyDeleteWithPassword": "Enter your password to confirm.",
   "privacyDeleteConfirm": "Delete account",
+  "testingToolsHeading": "Testing tools",
+  "dataSetSave": "Save my profile data set",
+  "dataSetSaveBody": "Your profile, context sections, checklists, targets and interviews, as a file to keep and load again later. Temporary, for testing.",
+  "dataSetLoad": "Load a profile data set",
+  "dataSetLoadBody": "Loads a saved file into the account you're signed in to.",
+  "dataSetLoadTitle": "Load into this account?",
+  "dataSetLoadWarning": "This loads the file into {email}. Each section in the file replaces this account's section of the same kind, as a new version, so what was there stays in its history.",
+  "@dataSetLoadWarning": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+  "dataSetLoadThisAccount": "the account you're signed in to",
+  "dataSetLoadConfirm": "Choose file",
+  "dataSetLoaded": "Data set loaded. Sections: {sections}, interviews: {interviews}, targets: {targets}.",
+  "@dataSetLoaded": {
+    "placeholders": {
+      "sections": {"type": "int"},
+      "interviews": {"type": "int"},
+      "targets": {"type": "int"}
+    }
+  },
+  "dataSetNotAFile": "That file isn't a Relentless data set.",
   "profileSetupTitle": "About you",
   "profileDetailsIntro": "Your coach uses these for its starting estimates. Leave out anything you'd rather not give: you can add or change it later in Profile.",
   "profileUnits": "Units",

@@ -154,6 +154,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyDeleteConfirm => 'Delete account';
 
   @override
+  String get testingToolsHeading => 'Testing tools';
+
+  @override
+  String get dataSetSave => 'Save my profile data set';
+
+  @override
+  String get dataSetSaveBody =>
+      'Your profile, context sections, checklists, targets and interviews, as a file to keep and load again later. Temporary, for testing.';
+
+  @override
+  String get dataSetLoad => 'Load a profile data set';
+
+  @override
+  String get dataSetLoadBody =>
+      'Loads a saved file into the account you\'re signed in to.';
+
+  @override
+  String get dataSetLoadTitle => 'Load into this account?';
+
+  @override
+  String dataSetLoadWarning(String email) {
+    return 'This loads the file into $email. Each section in the file replaces this account\'s section of the same kind, as a new version, so what was there stays in its history.';
+  }
+
+  @override
+  String get dataSetLoadThisAccount => 'the account you\'re signed in to';
+
+  @override
+  String get dataSetLoadConfirm => 'Choose file';
+
+  @override
+  String dataSetLoaded(int sections, int interviews, int targets) {
+    return 'Data set loaded. Sections: $sections, interviews: $interviews, targets: $targets.';
+  }
+
+  @override
+  String get dataSetNotAFile => 'That file isn\'t a Relentless data set.';
+
+  @override
   String get profileSetupTitle => 'About you';
 
   @override

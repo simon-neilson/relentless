@@ -327,6 +327,43 @@ public class InterviewService {
                 .toList();
     }
 
+    /**
+     * Adds an interview from a profile data set (temporary testing tool, see {@code
+     * app.relentless.dataset}), under an id made from the user's and the original's, so loading the
+     * same data set twice adds it once. An open one arrives paused, and set aside when the section
+     * already has an open interview. For callers already inside a transaction bound to the user.
+     *
+     * @return whether the interview was added
+     */
+    public boolean importBound(
+            UUID userId,
+            UUID sectionId,
+            UUID sourceId,
+            InterviewStatus status,
+            String focusItemKey,
+            InterviewState state) {
+        UUID id = UUID.nameUUIDFromBytes((userId + "/" + sourceId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (interviews.findByIdAndUserId(id, userId).isPresent()) {
+            return false;
+        }
+        SectionRef section = context.refBound(userId, sectionId);
+        Interview interview = new Interview(id, userId, sectionId, focusItemKey);
+        if (status.isOpen()) {
+            boolean taken = !interviews
+                    .findBySectionIdAndUserIdAndStatusIn(sectionId, userId, OPEN)
+                    .isEmpty();
+            interview.setStatus(
+                    taken
+                            ? InterviewStatus.ABANDONED
+                            : status == InterviewStatus.REVIEW ? InterviewStatus.REVIEW : InterviewStatus.PAUSED);
+        } else {
+            interview.setStatus(status);
+        }
+        store(interview, state == null ? InterviewState.empty() : state, section.sensitive());
+        interviews.saveAndFlush(interview);
+        return true;
+    }
+
     public record ExportedInterview(
             UUID id,
             UUID sectionId,

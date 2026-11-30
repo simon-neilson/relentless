@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/auth/sign_in_screen.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/privacy/data_privacy_screen.dart';
+import 'package:relentless/features/privacy/profile_data_set.dart';
 import 'package:relentless/features/privacy/share_file.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 
@@ -180,6 +181,98 @@ void main() {
       (bundle['sections']! as Map).keys,
       containsAll(['profile', 'consents']),
     );
+  });
+
+  group('profile data set (temporary testing tool)', () {
+    testWidgets('is hidden unless testing tools are on', (tester) async {
+      await openDataPrivacy(tester);
+
+      expect(find.text('Testing tools'), findsNothing);
+    });
+
+    testWidgets('saves the file as the API wrote it', (tester) async {
+      final shared = <({String name, String mimeType, Uint8List bytes})>[];
+      await openDataPrivacy(
+        tester,
+        overrides: [
+          testingToolsProvider.overrideWithValue(true),
+          shareFileProvider.overrideWithValue(({
+            required name,
+            required mimeType,
+            required bytes,
+          }) async {
+            shared.add((name: name, mimeType: mimeType, bytes: bytes));
+          }),
+        ],
+      );
+
+      await tester.tapText('Save my profile data set');
+
+      final file = shared.single;
+      expect(file.name, startsWith('relentless-dataset-'));
+      expect(file.mimeType, 'application/json');
+      final set = jsonDecode(utf8.decode(file.bytes)) as Map<String, Object?>;
+      expect(set['kind'], 'relentless-profile-dataset');
+      expect(set['formatVersion'], 1);
+    });
+
+    testWidgets('loads a chosen file into this account once confirmed', (
+      tester,
+    ) async {
+      final file = utf8.encode(
+        jsonEncode({
+          'kind': 'relentless-profile-dataset',
+          'formatVersion': 1,
+          'sections': <Object?>[],
+        }),
+      );
+      final backend = await openDataPrivacy(
+        tester,
+        overrides: [
+          testingToolsProvider.overrideWithValue(true),
+          chooseDataSetFileProvider.overrideWithValue(() async => file),
+        ],
+      );
+
+      await tester.tapText('Load a profile data set');
+      expect(find.text('Load into this account?'), findsOneWidget);
+      await tester.tap(button('Cancel'));
+      await tester.pumpAndSettle();
+      expect(backend.sentTo('POST /api/v1/me/dataset/import'), isEmpty);
+
+      await tester.tapText('Load a profile data set');
+      await tester.tap(button('Choose file'));
+      await tester.pumpAndSettle();
+
+      final sent = backend.sentTo('POST /api/v1/me/dataset/import').single;
+      expect((sent.body! as Map)['kind'], 'relentless-profile-dataset');
+      expect(
+        find.text('Data set loaded. Sections: 2, interviews: 4, targets: 1.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says so when the file is not a data set', (tester) async {
+      final backend = await openDataPrivacy(
+        tester,
+        overrides: [
+          testingToolsProvider.overrideWithValue(true),
+          chooseDataSetFileProvider.overrideWithValue(
+            () async => utf8.encode('not json'),
+          ),
+        ],
+      );
+
+      await tester.tapText('Load a profile data set');
+      await tester.tap(button('Choose file'));
+      await tester.pumpAndSettle();
+
+      expect(backend.sentTo('POST /api/v1/me/dataset/import'), isEmpty);
+      expect(
+        find.text("That file isn't a Relentless data set."),
+        findsOneWidget,
+      );
+    });
   });
 
   group('deleting the account (FR-DATA-03)', () {

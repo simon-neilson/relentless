@@ -346,6 +346,72 @@ abstract class AppLocalizations {
   /// **'Delete account'**
   String get privacyDeleteConfirm;
 
+  /// No description provided for @testingToolsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing tools'**
+  String get testingToolsHeading;
+
+  /// No description provided for @dataSetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save my profile data set'**
+  String get dataSetSave;
+
+  /// No description provided for @dataSetSaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, context sections, checklists, targets and interviews, as a file to keep and load again later. Temporary, for testing.'**
+  String get dataSetSaveBody;
+
+  /// No description provided for @dataSetLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load a profile data set'**
+  String get dataSetLoad;
+
+  /// No description provided for @dataSetLoadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Loads a saved file into the account you\'re signed in to.'**
+  String get dataSetLoadBody;
+
+  /// No description provided for @dataSetLoadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Load into this account?'**
+  String get dataSetLoadTitle;
+
+  /// No description provided for @dataSetLoadWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This loads the file into {email}. Each section in the file replaces this account\'s section of the same kind, as a new version, so what was there stays in its history.'**
+  String dataSetLoadWarning(String email);
+
+  /// No description provided for @dataSetLoadThisAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'the account you\'re signed in to'**
+  String get dataSetLoadThisAccount;
+
+  /// No description provided for @dataSetLoadConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get dataSetLoadConfirm;
+
+  /// No description provided for @dataSetLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Data set loaded. Sections: {sections}, interviews: {interviews}, targets: {targets}.'**
+  String dataSetLoaded(int sections, int interviews, int targets);
+
+  /// No description provided for @dataSetNotAFile.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a Relentless data set.'**
+  String get dataSetNotAFile;
+
   /// No description provided for @profileSetupTitle.
   ///
   /// In en, this message translates to:

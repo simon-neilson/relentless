@@ -78,6 +78,10 @@ While the owner tests phone builds from screenshots, every screen of a build fro
 - **Switch it off:** change `SHOW_BUILD_LABEL:-true` to `SHOW_BUILD_LABEL:-false` in `tool/build_phone_apk.sh`, or set `SHOW_BUILD_LABEL=false` for one build.
 - **Remove it:** delete `lib/core/build_info.dart` and its test, unwrap `BuildLabel(...)` in `lib/app.dart`'s `builder`, drop the four build-label `--dart-define`s and the lines above them in `tool/build_phone_apk.sh`, and delete this section.
 
+### Testing tools (temporary)
+
+Profile → Data & privacy → **Testing tools**: save a profile data set to a file, and load one into the account you're signed in to. Builds from `tool/build_phone_apk.sh` show it (`TESTING_TOOLS`, set `TESTING_TOOLS=false` to leave it out); `flutter run` and the tests don't unless asked. How it works and how to remove it: backend README, "Profile data set (temporary)".
+
 ### The Health Connect probe (M2)
 
 Profile → **Health Connect probe**. Tap **Ask for access and run**, allow the types in Health Connect's screen (and history, if it asks), and the probe lists each type: shared or not, the oldest and newest record, the last week's count, and which app wrote them. **Copy results** puts a plain-text summary on the clipboard: dates, counts and app names, no health values. **Open Health Connect** goes to its settings, where you choose what Samsung Health shares ([SETUP.md](../docs/SETUP.md) §4).

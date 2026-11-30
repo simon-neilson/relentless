@@ -172,6 +172,45 @@ public class CoverageService {
         return one(section, ownItems.findBySectionIdAndUserIdOrderByCreatedAtAscItemKeyAsc(sectionId, userId));
     }
 
+    /**
+     * Adds a checklist item of the user's own from a profile data set (temporary testing tool, see
+     * {@code app.relentless.dataset}), keeping its key so the item's status can follow it. An item
+     * the section already has is left as it is. For callers already inside a transaction bound to the
+     * user.
+     *
+     * @return whether the item was added
+     */
+    public boolean importOwnItemBound(
+            UUID userId,
+            UUID sectionId,
+            String itemKey,
+            String label,
+            String hint,
+            Importance importance,
+            Integer reviewIntervalDays) {
+        ContextSection section = context.load(userId, sectionId);
+        if (items(section, ownItems.findBySectionIdAndUserIdOrderByCreatedAtAscItemKeyAsc(sectionId, userId)).stream()
+                .anyMatch(item -> item.key().equals(itemKey))) {
+            return false;
+        }
+        if (!itemKey.startsWith(CoverageTemplates.OWN_KEY_PREFIX)) {
+            throw problem(HttpStatus.BAD_REQUEST, "A checklist item of your own needs a key of your own.");
+        }
+        if (ownItems.countBySectionId(sectionId) >= MAX_OWN_ITEMS) {
+            throw problem(HttpStatus.CONFLICT, "A section can have at most " + MAX_OWN_ITEMS + " items of your own.");
+        }
+        ownItems.saveAndFlush(new UserChecklistItem(
+                UUID.randomUUID(),
+                userId,
+                sectionId,
+                itemKey,
+                label.strip(),
+                hint == null ? "" : hint.strip(),
+                importance,
+                reviewIntervalDays));
+        return true;
+    }
+
     /** Removes an item the user added, with its status. Default items can only be marked not relevant. */
     @Transactional
     public CoverageApi.SectionCoverage removeItem(UUID userId, UUID sectionId, String itemKey) {

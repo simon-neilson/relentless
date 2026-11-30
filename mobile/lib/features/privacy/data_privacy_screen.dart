@@ -21,7 +21,11 @@ import '../auth/password_field.dart';
 import '../auth/session.dart';
 import '../consent/consent_copy.dart';
 import '../consent/consent_screen.dart';
+import '../coach/context_sections.dart';
+import '../coach/coverage.dart';
 import '../consent/consents_complete.dart';
+import '../profile/profile_setup.dart';
+import 'profile_data_set.dart';
 import 'share_file.dart';
 
 /// Data & privacy, from Profile (SPEC §9.4, §9.6): the consents on record, with
@@ -39,6 +43,8 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
   static final _fileDate = DateFormat('yyyy-MM-dd');
 
   bool _exporting = false;
+  bool _savingDataSet = false;
+  bool _loadingDataSet = false;
 
   /// Runs a change, and says why in a snackbar if it fails.
   Future<void> _attempt(Future<void> Function() change) async {
@@ -144,6 +150,93 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     if (mounted) setState(() => _exporting = false);
   }
 
+  /// Saves the profile data set to a file (temporary testing tool, O3).
+  Future<void> _saveDataSet() async {
+    setState(() => _savingDataSet = true);
+    await _attempt(() async {
+      final bytes = await ref.read(profileDataSetProvider).export();
+      await ref.read(shareFileProvider)(
+        name: 'relentless-dataset-${_fileDate.format(DateTime.now())}.json',
+        mimeType: 'application/json',
+        bytes: bytes,
+      );
+    });
+    if (mounted) setState(() => _savingDataSet = false);
+  }
+
+  /// Loads a saved data set into this account, once the user confirms which
+  /// account that is (temporary testing tool, O3).
+  Future<void> _loadDataSet() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    String? email;
+    try {
+      email = (await ref.read(profileProvider.future)).email;
+    } on Object {
+      email = null;
+    }
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.dataSetLoadTitle),
+        content: Text(
+          l10n.dataSetLoadWarning(email ?? l10n.dataSetLoadThisAccount),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.privacyCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.dataSetLoadConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final file = await ref.read(chooseDataSetFileProvider)();
+    if (file == null || !mounted) return;
+
+    setState(() => _loadingDataSet = true);
+    try {
+      final result = await ref.read(profileDataSetProvider).load(file);
+      ref
+        ..invalidate(profileProvider)
+        ..invalidate(contextSectionsProvider)
+        ..invalidate(contextCoverageProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            [
+              l10n.dataSetLoaded(
+                result.sections,
+                result.interviews,
+                result.targets,
+              ),
+              ...result.notes,
+            ].join('\n'),
+          ),
+        ),
+      );
+    } on FormatException {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.dataSetNotAFile)));
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+    if (mounted) setState(() => _loadingDataSet = false);
+  }
+
+  static Widget? _busy(bool busy) => busy
+      ? const SizedBox.square(
+          dimension: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        )
+      : null;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -230,6 +323,33 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                 ],
               ),
             ),
+            if (ref.watch(testingToolsProvider)) ...[
+              const SizedBox(height: TokenSpace.s24),
+              SectionLabel(l10n.testingToolsHeading),
+              gap,
+              GlassCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(LucideIcons.save),
+                      title: Text(l10n.dataSetSave),
+                      subtitle: Text(l10n.dataSetSaveBody),
+                      trailing: _busy(_savingDataSet),
+                      onTap: _savingDataSet ? null : _saveDataSet,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(LucideIcons.upload),
+                      title: Text(l10n.dataSetLoad),
+                      subtitle: Text(l10n.dataSetLoadBody),
+                      trailing: _busy(_loadingDataSet),
+                      onTap: _loadingDataSet ? null : _loadDataSet,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),

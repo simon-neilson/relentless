@@ -132,6 +132,26 @@ class FakeBackend implements HttpClientAdapter {
         'exportedAt': '2026-11-29T01:00:00Z',
         'sections': {'profile': profile, 'consents': consents},
       }),
+      'POST /api/v1/me/dataset/export': (_) => json(200, {
+        'kind': 'relentless-profile-dataset',
+        'formatVersion': 1,
+        'exportedAt': '2026-11-29T01:00:00Z',
+        'profile': {'preferredName': profile['preferredName']},
+        'sections': <Object?>[],
+      }),
+      'POST /api/v1/me/dataset/import': (request) =>
+          (request.body as Map?)?['kind'] == 'relentless-profile-dataset'
+          ? json(200, {
+              'formatVersion': 1,
+              'migratedFrom': null,
+              'sections': 2,
+              'ownItems': 0,
+              'coverageItems': 3,
+              'targets': 1,
+              'interviews': 4,
+              'notes': <Object?>[],
+            })
+          : problem(400, "That file isn't a Relentless profile data set."),
       'DELETE /api/v1/me': (request) {
         final body = request.body! as Map;
         return switch (googleLinked) {

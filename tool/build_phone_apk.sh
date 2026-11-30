@@ -111,12 +111,16 @@ if [[ -z "${GOOGLE_SERVER_CLIENT_ID:-}" ]]; then
   echo "GOOGLE_SERVER_CLIENT_ID isn't set, so this build can't sign in with Google." >&2
 fi
 
+# TEMPORARY: Testing tools in Data & privacy, to save and load a profile data set (backend/README.md,
+# "Profile data set"). Set TESTING_TOOLS=false to build without them.
+
 flutter build apk --release \
   --target-platform android-arm64 \
   --build-number "$build_number" \
   --dart-define "API_BASE_URL=$api_base_url" \
   --dart-define "GOOGLE_SERVER_CLIENT_ID=${GOOGLE_SERVER_CLIENT_ID:-}" \
   --dart-define "SHOW_BUILD_LABEL=${SHOW_BUILD_LABEL:-true}" \
+  --dart-define "TESTING_TOOLS=${TESTING_TOOLS:-true}" \
   --dart-define "BUILD_VERSION=$version_name+$build_number" \
   --dart-define "BUILD_COMMIT=$build_label_commit" \
   --dart-define "BUILD_TIME=$(date -u '+%Y-%m-%d %H:%MZ')"
