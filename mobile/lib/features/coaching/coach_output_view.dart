@@ -7,6 +7,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../stats/balance_words.dart';
@@ -216,7 +217,7 @@ class ChartEmbed extends ConsumerWidget {
 /// value, the window, and how much data stood behind it.
 Future<void> showStats(BuildContext context, List<StatRef> stats) {
   final l10n = AppLocalizations.of(context);
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     backgroundColor: TokenColors.bgDeep,
     showDragHandle: true,

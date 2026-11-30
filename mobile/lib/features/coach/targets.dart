@@ -9,6 +9,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 
@@ -115,7 +116,7 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
 
   Future<void> _open(Target target) async {
     final l10n = AppLocalizations.of(context);
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (context) => SafeArea(

@@ -11,6 +11,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/segmented.dart';
 import 'body_camera.dart';
 import 'body_photo_result_screen.dart';
@@ -390,17 +391,12 @@ class _Shutter extends StatelessWidget {
 /// How to keep photos comparable (FR-PHOTO-02).
 Future<void> showBodyPhotoGuide(BuildContext context, BodyPose pose) {
   final l10n = AppLocalizations.of(context);
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
     builder: (context) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        TokenLayout.screenPaddingX,
-        TokenLayout.screenPaddingX,
-        TokenLayout.screenPaddingX,
-        TokenLayout.screenPaddingX + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

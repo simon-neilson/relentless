@@ -32,6 +32,7 @@ import '../stats/show_working.dart';
 import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import 'budget_card.dart';
+import 'getting_started_card.dart';
 import 'goals_card.dart';
 import 'goals_data.dart';
 import 'today_data.dart';
@@ -159,6 +160,9 @@ class TodayScreen extends ConsumerWidget {
           children: switch (stats) {
             // While it reloads, the day it had stays up rather than a skeleton.
             AsyncData(:final value) || AsyncLoading(value: final value?) => [
+              // Only for someone new, until they're set up.
+              if (!day.isBefore(today) && ref.watch(gettingStartedProvider))
+                const GettingStartedCard(),
               ?goalsCard(cards),
               for (final key in cards)
                 ...switch (key) {

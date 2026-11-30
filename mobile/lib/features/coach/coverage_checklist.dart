@@ -9,6 +9,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import 'coach_features.dart';
@@ -48,7 +49,7 @@ class CoverageChecklist extends ConsumerWidget {
     WidgetRef ref,
     CoverageItem item,
   ) async {
-    final choice = await showModalBottomSheet<_ItemChoice>(
+    final choice = await showAppSheet<_ItemChoice>(
       context: context,
       isScrollControlled: true,
       builder: (_) => _ItemSheet(item: item),
@@ -237,11 +238,11 @@ class _ItemSheetState extends State<_ItemSheet> {
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
+        padding: const EdgeInsets.fromLTRB(
           TokenLayout.screenPaddingX,
           TokenSpace.s16,
           TokenLayout.screenPaddingX,
-          TokenSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
+          TokenSpace.s16,
         ),
         child: SingleChildScrollView(
           child: Column(

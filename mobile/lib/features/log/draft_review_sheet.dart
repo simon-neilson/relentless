@@ -6,6 +6,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import 'day_data.dart';
 import 'draft_screen.dart';
 
@@ -43,7 +44,7 @@ final draftEntriesProvider = FutureProvider.autoDispose
 Future<void> showDraftReview(BuildContext context, String draftId) async {
   final container = ProviderScope.containerOf(context, listen: false);
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

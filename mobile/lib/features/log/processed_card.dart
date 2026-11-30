@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/markdown_text.dart';
 import 'entry_class.dart';
 import 'entry_view.dart';
@@ -132,7 +133,7 @@ class _ProcessedCardState extends State<ProcessedCard> {
     if (live.length == 1) return onEdit(live.single);
     // A toast from the last save would sit over the list.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    final picked = await showModalBottomSheet<Entry>(
+    final picked = await showAppSheet<Entry>(
       context: context,
       useSafeArea: true,
       builder: (context) => _PickEntry(entries: live),

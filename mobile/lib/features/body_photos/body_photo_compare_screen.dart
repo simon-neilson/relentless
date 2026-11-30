@@ -8,6 +8,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
@@ -89,12 +90,12 @@ class _BodyPhotoCompareScreenState
     final earlier = comparison.earlier!;
     final later = comparison.later!;
     return ListView(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s8,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.paddingOf(context).bottom,
-      ),
+        TokenSpace.s24,
+      ).clearSystemBar(context),
       children: [
         if (_overlay) ...[
           Center(

@@ -11,6 +11,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
@@ -165,7 +166,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             TokenSpace.s4,
             TokenLayout.screenPaddingX,
             TokenSpace.s28,
-          ),
+          ).clearSystemBar(context),
           children: [
             Semantics(
               container: true,
