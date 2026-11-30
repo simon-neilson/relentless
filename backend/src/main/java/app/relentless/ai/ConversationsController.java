@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -98,6 +99,18 @@ class ConversationsController {
         return "assistant".equals(request.task())
                 ? store.dayView(user.id(), id, loop::running)
                 : store.view(user.id(), id);
+    }
+
+    @DeleteMapping("/{id}/failure")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "dismissFailure",
+            summary = "Remove a message that got no reply from the Log chat",
+            description = "For a conversation whose last turn ended without a reply: the person's message and"
+                    + " the note after it stop showing in the chat. The stored history is kept. 409 when the turn"
+                    + " got a reply or is still running.")
+    void dismissFailure(CurrentUser user, @PathVariable UUID id) {
+        loop.dismissFailure(user.id(), id);
     }
 
     @GetMapping("/{id}")

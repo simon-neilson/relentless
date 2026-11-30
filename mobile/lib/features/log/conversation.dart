@@ -95,6 +95,13 @@ class ConversationApi {
     return Turn.fromJson(response.data!);
   }
 
+  /// Removes a message that got no reply from the Log chat, for good: the
+  /// conversation's last turn, and the note after it.
+  Future<void> dismissFailure(String conversationId) => _dio.delete<void>(
+    '$_base/${Uri.encodeComponent(conversationId)}/failure',
+    options: _secured,
+  );
+
   /// Answers a question, skips it, or confirms or cancels a change.
   Future<Turn> answer(
     String conversationId,
@@ -258,6 +265,9 @@ class ConversationMessage {
     required this.fromPerson,
     this.text,
     this.events = const [],
+    this.conversationId,
+    this.task,
+    this.failed = false,
   });
 
   factory ConversationMessage.fromJson(Map<String, Object?> json) =>
@@ -267,11 +277,23 @@ class ConversationMessage {
         events: [
           for (final event in _maps(json['events'])) CoachEvent.fromJson(event),
         ],
+        conversationId: json['conversationId'] as String?,
+        task: json['task'] as String?,
+        failed: json['failed'] == true,
       );
 
   final bool fromPerson;
   final String? text;
   final List<CoachEvent> events;
+
+  /// The conversation it was said in: the day's chat spans several.
+  final String? conversationId;
+
+  /// That conversation's task: `assistant`, `photo` or `backfill`.
+  final String? task;
+
+  /// Said in a turn that got no reply, or the note saying so.
+  final bool failed;
 }
 
 /// What came of a message or an answer.

@@ -4414,6 +4414,24 @@ abstract class AppLocalizations {
   /// **'Delete entry'**
   String get logDeleteEntry;
 
+  /// No description provided for @logNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'This one didn\'t get a reply, so nothing from it was saved.'**
+  String get logNoReply;
+
+  /// No description provided for @logRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get logRemoveFailed;
+
+  /// No description provided for @logClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Clear the failed message} other{Clear {count} failed messages}}'**
+  String logClearFailed(int count);
+
   /// Protein in a processed message's summary line.
   ///
   /// In en, this message translates to:

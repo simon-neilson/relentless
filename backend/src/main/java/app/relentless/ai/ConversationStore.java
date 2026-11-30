@@ -4,6 +4,7 @@ import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.messages.MessageParam;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -176,7 +177,7 @@ class ConversationStore {
             Conversation conversation = find(userId, conversationId);
             List<ConversationsApi.ChatMessage> chat =
                     messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId).stream()
-                            .map(this::chatMessage)
+                            .map(m -> chatMessage(m, conversation.getTask(), false))
                             .flatMap(Optional::stream)
                             .toList();
             Pending pending = pending(conversation);
@@ -208,13 +209,35 @@ class ConversationStore {
             for (Conversation part : day) {
                 List<ConversationMessage> stored =
                         messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, part.getId());
-                stored.stream().map(this::chatMessage).flatMap(Optional::stream).forEach(chat::add);
-                if (!stored.isEmpty()
+                boolean noReply = !stored.isEmpty()
                         && stored.getLast().getRole() == ConversationMessage.Role.SYSTEM
-                        && !running.test(part.getId())) {
+                        && !running.test(part.getId());
+                // The turn that got no reply: what the person said after the last reply.
+                int lastReply = -1;
+                for (int i = 0; i < stored.size(); i++) {
+                    if (stored.get(i).getRole() == ConversationMessage.Role.ASSISTANT) {
+                        lastReply = i;
+                    }
+                }
+                boolean dismissed = noReply && part.getFailureDismissedAt() != null;
+                for (int i = 0; i < stored.size(); i++) {
+                    boolean unanswered = noReply && i > lastReply;
+                    if (unanswered && dismissed) {
+                        continue;
+                    }
+                    chatMessage(stored.get(i), part.getTask(), unanswered).ifPresent(chat::add);
+                }
+                if (noReply && !dismissed) {
                     ConversationMessage last = stored.getLast();
                     chat.add(new ConversationsApi.ChatMessage(
-                            last.getSeq(), "coach", null, List.of(AgentEvent.error(NO_REPLY)), last.getCreatedAt()));
+                            last.getSeq(),
+                            "coach",
+                            null,
+                            List.of(AgentEvent.error(NO_REPLY)),
+                            last.getCreatedAt(),
+                            part.getId(),
+                            part.getTask(),
+                            true));
                 }
             }
             // Stable, so messages saved in the same instant keep their order.
@@ -230,7 +253,29 @@ class ConversationStore {
         });
     }
 
-    private Optional<ConversationsApi.ChatMessage> chatMessage(ConversationMessage m) {
+    /**
+     * Removes a turn that got no reply from the Log chat (SPEC §7.4 Log): the person's message and
+     * the note after it. It stays in the stored history, which is append-only.
+     */
+    void dismissFailure(UUID userId, UUID conversationId, Predicate<UUID> running, Instant now) {
+        bound(userId, () -> {
+            Conversation conversation = find(userId, conversationId);
+            List<ConversationMessage> stored =
+                    messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId);
+            if (stored.isEmpty()
+                    || stored.getLast().getRole() != ConversationMessage.Role.SYSTEM
+                    || running.test(conversationId)) {
+                throw Problems.conflict("That message got a reply, or is still being worked on.");
+            }
+            if (conversation.getFailureDismissedAt() == null) {
+                conversation.setFailureDismissedAt(now);
+                conversations.flush();
+            }
+            return null;
+        });
+    }
+
+    private Optional<ConversationsApi.ChatMessage> chatMessage(ConversationMessage m, String task, boolean failed) {
         if (m.getDisplayText() == null && m.getEvents() == null) {
             return Optional.empty();
         }
@@ -239,7 +284,10 @@ class ConversationStore {
                 m.getRole() == ConversationMessage.Role.USER ? "person" : "coach",
                 m.getDisplayText(),
                 m.getEvents() == null ? List.of() : List.of(json.readValue(m.getEvents(), AgentEvent[].class)),
-                m.getCreatedAt()));
+                m.getCreatedAt(),
+                m.getConversationId(),
+                task,
+                failed && m.getRole() == ConversationMessage.Role.USER));
     }
 
     // --- Internals ---

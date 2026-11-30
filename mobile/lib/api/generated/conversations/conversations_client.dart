@@ -149,6 +149,42 @@ class ConversationsClient {
     );
   }
 
+  /// Remove a message that got no reply from the Log chat
+  ///
+  /// For a conversation whose last turn ended without a reply: the person's message and the note after it stop showing in the chat. The stored history is kept. 409 when the turn got a reply or is still running.
+  Future<void> deleteConversationsByIdFailure({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/conversations/" + Uri.encodeComponent(id) + "/failure",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Send what you typed or said, and get the result
   ///
   /// Server-Sent Events, each named after its AgentEvent type, ending with DONE.

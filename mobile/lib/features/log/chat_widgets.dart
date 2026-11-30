@@ -13,18 +13,25 @@ import 'conversation.dart';
 import 'entry_view.dart';
 
 /// What the person said, on the right in the `user.bubble` style. A message
-/// that didn't get through says so, with Try again.
+/// that didn't get through, or got no reply, says so, with Try again and
+/// Remove.
 class PersonBubble extends StatelessWidget {
   const PersonBubble({
     super.key,
     required this.text,
     this.failed,
+    this.failedMessage,
     this.onRetry,
+    this.onRemove,
   });
 
   final String text;
   final Object? failed;
+
+  /// What to say about [failed], when it isn't an error from the API.
+  final String? failedMessage;
   final VoidCallback? onRetry;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -59,28 +66,49 @@ class PersonBubble extends StatelessWidget {
               ),
               child: Text(text, style: TokenText.body),
             ),
-            if (failed != null)
+            if (failed != null) ...[
+              const SizedBox(height: TokenSpace.s4),
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      LucideIcons.circleAlert,
+                      size: 16,
+                      color: TokenColors.statusError,
+                    ),
+                    const SizedBox(width: TokenSpace.s4),
+                    Flexible(
+                      child: Text(
+                        failedMessage ?? ApiProblem.from(failed).message(l10n),
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.statusError,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    LucideIcons.circleAlert,
-                    size: 16,
-                    color: TokenColors.statusError,
-                  ),
-                  const SizedBox(width: TokenSpace.s4),
-                  Flexible(
-                    child: Text(
-                      ApiProblem.from(failed).message(l10n),
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.statusError,
-                      ),
+                  if (onRemove != null)
+                    TextButton.icon(
+                      onPressed: onRemove,
+                      icon: const Icon(LucideIcons.trash2, size: 16),
+                      label: Text(l10n.logRemoveFailed),
                     ),
-                  ),
                   if (onRetry != null)
-                    TextButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
+                    TextButton.icon(
+                      onPressed: onRetry,
+                      icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                      label: Text(l10n.tryAgain),
+                    ),
                 ],
               ),
+            ],
           ],
         ),
       ),
@@ -317,12 +345,14 @@ class PhotoBubble extends StatelessWidget {
     this.text,
     this.failed,
     this.onRetry,
+    this.onRemove,
   });
 
   final List<Uint8List> photos;
   final String? text;
   final Object? failed;
   final VoidCallback? onRetry;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -360,7 +390,12 @@ class PhotoBubble extends StatelessWidget {
         ),
         if ((text != null && text.isNotEmpty) || failed != null) ...[
           const SizedBox(height: TokenSpace.s8),
-          PersonBubble(text: text ?? '', failed: failed, onRetry: onRetry),
+          PersonBubble(
+            text: text ?? '',
+            failed: failed,
+            onRetry: onRetry,
+            onRemove: onRemove,
+          ),
         ],
       ],
     );

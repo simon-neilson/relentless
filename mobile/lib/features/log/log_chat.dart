@@ -19,15 +19,36 @@ sealed class ChatItem {
 }
 
 /// What the person typed, said or answered. [failed] is why it didn't reach
-/// the coach, if it didn't.
+/// the coach or got no reply, if so: an error, or a [NoReply].
 final class PersonSaid extends ChatItem {
-  const PersonSaid(super.key, this.text, {this.failed, this.answer = false});
+  const PersonSaid(
+    super.key,
+    this.text, {
+    this.failed,
+    this.answer = false,
+    this.conversationId,
+    this.canRetry = true,
+  });
 
   final String text;
   final Object? failed;
 
   /// An answer to the coach's question, in words, rather than a new message.
   final bool answer;
+
+  /// The conversation it went to, so a failed one can be removed for good.
+  final String? conversationId;
+
+  /// Whether it can be sent again: not a photo's words, once the photo's gone.
+  final bool canRetry;
+}
+
+/// Why a message failed: its turn ended with no reply, and nothing from it
+/// was saved. [text] is what the coach said instead, if anything.
+final class NoReply {
+  const NoReply([this.text]);
+
+  final String? text;
 }
 
 final class CoachSaid extends ChatItem {
@@ -262,6 +283,15 @@ class LogChatState {
   /// A message or answer is with the coach.
   final bool sending;
 
+  /// How many messages didn't get through or got no reply.
+  int get failedCount => items
+      .where(
+        (item) =>
+            (item is PersonSaid && item.failed != null) ||
+            (item is PhotosSent && item.failed != null),
+      )
+      .length;
+
   /// The question waiting for an answer, if any.
   QuestionAsked? get openQuestion => items.reversed
       .whereType<QuestionAsked>()
@@ -349,6 +379,22 @@ class LogChatController extends Notifier<LogChatState> {
       final items = <ChatItem>[];
       for (final message in conversation.messages) {
         final text = message.text;
+        if (message.failed) {
+          // What got no reply carries Retry and Remove; the note saying so
+          // is said by its bubble.
+          if (message.fromPerson && text != null && text.isNotEmpty) {
+            items.add(
+              PersonSaid(
+                _nextKey++,
+                text,
+                failed: const NoReply(),
+                conversationId: message.conversationId,
+                canRetry: message.task != 'photo',
+              ),
+            );
+          }
+          continue;
+        }
         if (text != null && text.isNotEmpty) {
           items.add(
             message.fromPerson
@@ -381,7 +427,7 @@ class LogChatController extends Notifier<LogChatState> {
     final id = state.side?.id ?? state.conversationId;
     // The API refuses a second message while a turn is running.
     if (trimmed.isEmpty || id == null || state.sending) return;
-    final said = PersonSaid(_nextKey++, trimmed);
+    final said = PersonSaid(_nextKey++, trimmed, conversationId: id);
     _closeQuestions();
     state = state.copyWith(items: [...state.items, said], sending: true);
     final shown =
@@ -391,8 +437,12 @@ class LogChatController extends Notifier<LogChatState> {
         () => _api.send(id, trimmed, screen: shown),
         () => _api.streamSend(id, trimmed, screen: shown),
       );
+      _markNoReply(said);
     } on Object catch (error) {
-      _replace(said, PersonSaid(said.key, trimmed, failed: error));
+      _replace(
+        said,
+        PersonSaid(said.key, trimmed, failed: error, conversationId: id),
+      );
     } finally {
       state = state.copyWith(sending: false);
     }
@@ -478,15 +528,85 @@ class LogChatController extends Notifier<LogChatState> {
     }
   }
 
-  /// Sends a message that didn't get through again.
+  /// Sends a message that didn't get through, or got no reply, again. The
+  /// failed one goes, here and on the server.
   Future<void> retry(PersonSaid failed) async {
+    if (state.sending) return;
+    removeFailed(failed);
+    await send(failed.text);
+  }
+
+  /// Removes a message that didn't get through or got no reply, for good.
+  void removeFailed(ChatItem failed) {
+    _remove(failed);
+    if (failed case PersonSaid(:final conversationId?)) {
+      unawaited(_dismiss(conversationId));
+    }
+  }
+
+  /// The messages that didn't get through or got no reply.
+  List<ChatItem> get failedItems => [
+    for (final item in state.items)
+      if ((item is PersonSaid && item.failed != null) ||
+          (item is PhotosSent && item.failed != null))
+        item,
+  ];
+
+  /// Removes every message that didn't get through or got no reply.
+  void clearFailed() {
+    final failed = failedItems;
+    if (failed.isEmpty) return;
+    final keys = {for (final item in failed) item.key};
     state = state.copyWith(
       items: [
         for (final item in state.items)
-          if (item.key != failed.key) item,
+          if (!keys.contains(item.key)) item,
       ],
     );
-    await send(failed.text);
+    final conversations = {
+      for (final item in failed)
+        if (item case PersonSaid(:final conversationId?)) conversationId,
+    };
+    for (final id in conversations) {
+      unawaited(_dismiss(id));
+    }
+  }
+
+  /// Tells the server, so a failed message doesn't come back when the chat
+  /// opens again. Best effort: one that never reached the server, or got a
+  /// reply after all, has nothing to remove there.
+  Future<void> _dismiss(String conversationId) async {
+    try {
+      await _api.dismissFailure(conversationId);
+    } on Object {
+      // Nothing to remove there, or it'll show again next time.
+    }
+  }
+
+  /// A turn that ended with nothing but an error: the message is marked as
+  /// having got no reply, with Retry and Remove, instead of a separate note.
+  void _markNoReply(PersonSaid said) {
+    final at = state.items.indexWhere((item) => item.key == said.key);
+    if (at < 0) return;
+    final after = state.items.sublist(at + 1);
+    if (after.isEmpty ||
+        !after.every(
+          (item) => item is Notice && item.kind == NoticeKind.error,
+        )) {
+      return;
+    }
+    final error = (after.last as Notice).text;
+    state = state.copyWith(
+      items: [
+        ...state.items.sublist(0, at),
+        PersonSaid(
+          said.key,
+          said.text,
+          failed: NoReply(error),
+          conversationId: said.conversationId,
+        ),
+      ],
+    );
   }
 
   /// Answers the open question. [shown] is the answer in words, for the

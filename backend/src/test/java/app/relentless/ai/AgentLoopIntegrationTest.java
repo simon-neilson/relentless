@@ -189,6 +189,44 @@ class AgentLoopIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aMessageThatGotNoReplyCanBeRemovedFromTheChat() {
+        TestUser user = Consents.consentedUser(api);
+        api.patch("/api/v1/ai/tasks/assistant", user.accessToken(), Map.of("escalation", "none"));
+        String conversation = start(user);
+        claude.enqueue("haiku_refusal");
+        send(user, conversation, "something declined");
+
+        // The message and the note are marked failed, with the conversation to remove it from.
+        JsonNode failed = messages(user);
+        assertThat(failed.valueStream().map(m -> m.get("failed").booleanValue()))
+                .containsExactly(true, true);
+        assertThat(failed.get(0).get("conversationId").stringValue()).isEqualTo(conversation);
+        assertThat(failed.get(0).get("task").stringValue()).isEqualTo("assistant");
+
+        claude.enqueue("off_topic_reply");
+        send(user, conversation, "who won the footy?");
+        // A turn that got a reply can't be removed this way.
+        String continued = start(user);
+        assertThat(api.delete("/api/v1/conversations/" + continued + "/failure", user.accessToken(), null))
+                .hasStatus(HttpStatus.CONFLICT);
+
+        assertThat(api.delete("/api/v1/conversations/" + conversation + "/failure", user.accessToken(), null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        // Gone from the chat for good, and removing it again is fine.
+        assertThat(chat(user))
+                .containsExactly("person: who won the footy?", "coach: I'm your health coach, so I'll leave that one.");
+        assertThat(api.delete("/api/v1/conversations/" + conversation + "/failure", user.accessToken(), null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(messages(user).valueStream().map(m -> m.get("failed").booleanValue()))
+                .containsExactly(false, false);
+
+        // Someone else's conversation isn't found.
+        TestUser other = Consents.consentedUser(api);
+        assertThat(api.delete("/api/v1/conversations/" + conversation + "/failure", other.accessToken(), null))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void twoInvalidToolInputsEscalate() {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user);
@@ -420,11 +458,7 @@ class AgentLoopIntegrationTest extends IntegrationTest {
 
     /** The Log chat as it opens: each message as "from: text", with any event types after it. */
     private List<String> chat(TestUser user) {
-        MvcTestResult result =
-                api.post("/api/v1/conversations", user.accessToken(), Map.of("task", "assistant", "fresh", false));
-        assertThat(result).hasStatus(HttpStatus.CREATED);
-        return api.body(result)
-                .get("messages")
+        return messages(user)
                 .valueStream()
                 .map(m -> m.get("from").stringValue() + ": "
                         + (m.get("text").isNull() ? "-" : m.get("text").stringValue())
@@ -433,6 +467,14 @@ class AgentLoopIntegrationTest extends IntegrationTest {
                                 .map(e -> " " + e.get("type").stringValue())
                                 .collect(java.util.stream.Collectors.joining()))
                 .toList();
+    }
+
+    /** The Log chat's messages as it opens. */
+    private JsonNode messages(TestUser user) {
+        MvcTestResult result =
+                api.post("/api/v1/conversations", user.accessToken(), Map.of("task", "assistant", "fresh", false));
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        return api.body(result).get("messages");
     }
 
     private JsonNode send(TestUser user, String conversation, String text) {

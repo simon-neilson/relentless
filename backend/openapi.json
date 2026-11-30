@@ -1792,11 +1792,18 @@
             "format": "date-time",
             "type": "string"
           },
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "events": {
             "items": {
               "$ref": "#/components/schemas/AgentEvent"
             },
             "type": "array"
+          },
+          "failed": {
+            "type": "boolean"
           },
           "from": {
             "type": "string"
@@ -1804,6 +1811,9 @@
           "seq": {
             "format": "int32",
             "type": "integer"
+          },
+          "task": {
+            "type": "string"
           },
           "text": {
             "type": [
@@ -11904,6 +11914,32 @@
           }
         },
         "summary": "Answer a question or confirm a change, and get the result",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/failure": {
+      "delete": {
+        "description": "For a conversation whose last turn ended without a reply: the person's message and the note after it stop showing in the chat. The stored history is kept. 409 when the turn got a reply or is still running.",
+        "operationId": "dismissFailure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a message that got no reply from the Log chat",
         "tags": [
           "Conversations"
         ]
