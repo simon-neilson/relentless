@@ -1266,8 +1266,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainFinishTitle => 'Finish this session?';
 
   @override
-  String get trainFinishBody =>
-      'Sets still to do are left out. You can edit the session afterwards.';
+  String trainFinishBody(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: '$left sets still to do are left out.',
+      one: '1 set still to do is left out.',
+    );
+    return '$_temp0 You can edit the session afterwards.';
+  }
+
+  @override
+  String trainFinishAllDone(int done) {
+    return 'All $done sets are done.';
+  }
 
   @override
   String get trainKg => 'kg';

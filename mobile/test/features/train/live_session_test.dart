@@ -219,4 +219,44 @@ void main() {
       await tester.pump(const Duration(seconds: 100));
     },
   );
+
+  testWidgets('finishing says how many sets are left out, if any', (
+    tester,
+  ) async {
+    await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+    expect(find.text('2 of 18 sets'), findsOneWidget);
+
+    await tester.tap(find.text('Finish'));
+    await tester.settle();
+    expect(find.text('Finish this session?'), findsOneWidget);
+    expect(
+      find.text(
+        '16 sets still to do are left out. You can edit the session afterwards.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('with every set done, finishing gives no warning', (
+    tester,
+  ) async {
+    final (backend, _) = await openLiveSession(tester);
+    final allDone = {...pushWeek3(), 'setsDone': 18};
+    backend
+      ..handlers['POST /api/v1/workouts'] = ((_) =>
+          FakeBackend.json(201, allDone))
+      ..handlers['GET /api/v1/workouts/${allDone['id']}'] = ((_) =>
+          FakeBackend.json(200, allDone));
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+    expect(find.text('18 of 18 sets'), findsOneWidget);
+
+    await tester.tap(find.text('Finish'));
+    await tester.settle();
+    expect(find.text('Finish this session?'), findsOneWidget);
+    expect(find.text('All 18 sets are done.'), findsOneWidget);
+    expect(find.textContaining('left out'), findsNothing);
+  });
 }
