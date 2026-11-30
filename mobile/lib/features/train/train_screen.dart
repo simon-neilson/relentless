@@ -200,6 +200,11 @@ class TrainScreen extends ConsumerWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
+              _Link(
+                LucideIcons.calendarDays,
+                l10n.trainSessions,
+                () => context.push(AppRoutes.trainSessions),
+              ),
               if (next.value?.blockId case final blockId?)
                 _Link(
                   LucideIcons.layoutGrid,

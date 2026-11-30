@@ -182,6 +182,8 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 | `SplitCard` | The block builder's first step for a new block: a `radius.tile` glass tile per standard split, with the split's name in 600 weight, its sessions in `accent.light` ("5 sessions · Push, Pull, Legs, Upper, Lower") and a muted line on what it's for. A chevron, or a spinner while it fills in. "Start from scratch" is an outlined button under the cards. Your own blocks come first, under "Copy one of your blocks", in the same tile: the block's name, its sessions in `accent.light`, and a muted line with its weeks and status ("4 weeks · running", "4 weeks · finished 12 Oct"). |
 | `BlockBuilder` header | Close, then the title in Display L at 22 px ("New block" or "Edit block"). Under it, muted Caption lines: "Copied from …" for a copy, and an `accent.light` link: "Choose a different start" on a new block, "Copy as new block" on a saved one. Copying turns the screen into a new block in place, with the copy's name in the name field. |
 | `StartNowSwitch` | On a new block while another is running, a glass row above the save button: "Start it now" in 600 weight with a switch, and a muted line that says what happens: "Ends Push/Pull/Legs today. Its logged sessions stay." when on, "Saved as planned. Push/Pull/Legs carries on." when off. On by default. |
+| `RangeChips` | A row of `FilterChip`s that scrolls sideways, choosing a date range: This week, Last week, This month, Last month, Last 90 days, This year, All and Pick dates. The chosen chip is filled. Pick dates opens the date-range picker, and then shows the range it chose ("2 – 15 Nov"). |
+| `SessionRow` | One gym session in a list, 64 px or more, the whole row a button. A 40 px date block on the left (weekday in `type.label`, the day of the month in Title), then the session's name and week in 600 weight with a muted line under it ("6:10 am · 58 min · 312 kcal"). On the right, the volume in tabular figures with the change against last time under it, `accent.light` when up and `status.warning` when down. A session under way shows an `accent.light` "Under way" in place of the change. Screen readers hear it as one button: name, day, volume and change. |
 | `ExercisePicker` | A bottom sheet: search, then a row of muscle-group chips and a row of equipment chips. Exercises are listed under muscle-group labels (`type.label`), your own and the starter library's together in name order. A starter exercise has a muted plus at the end, meaning picking it adds it to your library. When a search finds nothing, the first row offers "Add “…” as a new exercise". The starter library's credit sits muted at the bottom. |
 
 ---
@@ -197,6 +199,17 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 ## 8. Screens designed with their milestones
 
 After M1, these screens were built in this style alongside their milestones (M3 to M8): Train, Coach, Your coach (the context viewer and editor, plus the guided interview), Onboarding, the Show the working sheet, History with undo and revert, and Settings. The app icon is in §9.
+
+
+### Train → Sessions (FR-TRN-25)
+
+- Opened from the first link in Train's list of links, "Sessions", with a calendar icon.
+- A back button and the title "Sessions", then `RangeChips`, opening on This month.
+- A hero `GlassCard` totals the range: the number of sessions in Display M, then a row of three `StatLine`s: volume (kg), time (h and min) and active kcal.
+- Under it, one `GlassCard` per week, with a `SectionLabel` header ("Week of 23 Nov") and the week's sessions and volume muted on the right. The week's `SessionRow`s sit inside, divided by `border.glass` hairlines.
+- With nothing in the range: "No sessions in this range." muted, with a hint to try a wider range.
+- Tapping a session opens its summary. Reached from the list, the summary's label is the day ("Mon 30 Nov") instead of "Session complete", a back button sits top left, and the bottom buttons are Share and Edit session in place of Done. Edit session opens the session's log entry sheet: date, time and Delete, as in the Log.
+- On the summary, each exercise under By exercise lists its sets as pills ("98.2 × 8", `surface.pill`, `radius.chip`, 36 px tall). Tapping one opens a sheet with the weight and reps steppers from the live session (the weight rule's unit under the weight), and Delete set and Save. Warm-up sets show muted.
 
 ---
 

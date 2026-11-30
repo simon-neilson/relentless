@@ -5137,4 +5137,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String proposalsRemoved(String line) {
     return 'Removed: $line';
   }
+
+  @override
+  String get trainSessions => 'Sessions';
+
+  @override
+  String get trainRangeLabel => 'Date range';
+
+  @override
+  String get trainRangeThisWeek => 'This week';
+
+  @override
+  String get trainRangeLastWeek => 'Last week';
+
+  @override
+  String get trainRangeThisMonth => 'This month';
+
+  @override
+  String get trainRangeLastMonth => 'Last month';
+
+  @override
+  String get trainRangeLast90Days => 'Last 90 days';
+
+  @override
+  String get trainRangeThisYear => 'This year';
+
+  @override
+  String get trainRangeAll => 'All';
+
+  @override
+  String get trainRangePick => 'Pick dates';
+
+  @override
+  String trainSessionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trainTime => 'Time';
+
+  @override
+  String get trainKcalUnit => 'kcal';
+
+  @override
+  String get trainHoursUnit => 'h';
+
+  @override
+  String get trainMinutesUnit => 'min';
+
+  @override
+  String trainWeekOf(String date) {
+    return 'Week of $date';
+  }
+
+  @override
+  String trainWeekTotals(String sessions, String volume) {
+    return '$sessions · $volume kg';
+  }
+
+  @override
+  String get trainSessionsEmpty => 'No sessions in this range.';
+
+  @override
+  String get trainSessionsEmptyHint =>
+      'Try a wider range, such as This year or All.';
+
+  @override
+  String get trainUnderWayShort => 'Under way';
+
+  @override
+  String trainSessionRowSemantics(
+    String session,
+    String day,
+    String volume,
+    String change,
+  ) {
+    return '$session, $day, $volume kg, $change';
+  }
+
+  @override
+  String get trainEditSession => 'Edit session';
+
+  @override
+  String get trainSessionDeleted => 'Session deleted';
+
+  @override
+  String get trainDeleteSession => 'Delete session';
+
+  @override
+  String get trainDeleteSessionTitle => 'Delete this session?';
+
+  @override
+  String get trainDeleteSessionBody =>
+      'This deletes the session and its sets for good.';
+
+  @override
+  String trainSetTitle(int setNo, String exercise) {
+    return 'Set $setNo · $exercise';
+  }
+
+  @override
+  String trainSetLastTime(String set) {
+    return 'Last time: $set';
+  }
+
+  @override
+  String trainEditSetSemantics(int setNo, String exercise, String set) {
+    return 'Set $setNo of $exercise, $set. Edit';
+  }
+
+  @override
+  String get trainSaveSet => 'Save';
+
+  @override
+  String get trainDeleteSet => 'Delete set';
+
+  @override
+  String get trainDeleteSetTitle => 'Delete this set?';
+
+  @override
+  String get trainDeleteSetBody =>
+      'The session\'s volume, records and calories are worked out again without it.';
+
+  @override
+  String get trainSetSaved => 'Set saved';
 }

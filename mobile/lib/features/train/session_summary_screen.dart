@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -15,16 +16,30 @@ import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../log/day_data.dart';
+import '../log/entry_sheet.dart';
+import '../log/log_settings.dart';
+import '../log/undo.dart';
+import 'set_edit_sheet.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
 
 /// The finished session (FR-TRN-13, FR-TRN-14): volume against last time,
 /// duration, sets and calories, each exercise against last time, and the
 /// personal records.
+///
+/// Opened from Sessions ([fromList], FR-TRN-25), it's where a past session is
+/// looked at and fixed: its sets, and through its log entry its date, time or
+/// the session itself. It closes with [SessionDeleted] when the session goes.
 class SessionSummaryScreen extends ConsumerWidget {
-  const SessionSummaryScreen({super.key, required this.workoutId});
+  const SessionSummaryScreen({
+    super.key,
+    required this.workoutId,
+    this.fromList = false,
+  });
 
   final String workoutId;
+  final bool fromList;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +52,7 @@ class SessionSummaryScreen extends ConsumerWidget {
           child: switch (workout) {
             AsyncData(:final value) when value.summary != null => _Summary(
               workout: value,
+              fromList: fromList,
             ),
             AsyncError(:final error) => Padding(
               padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
@@ -58,10 +74,108 @@ class SessionSummaryScreen extends ConsumerWidget {
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.workout});
+/// What closing a session opened from Sessions did: it deleted the session,
+/// through its log entry when [edit] is set, so the list can offer Undo.
+class SessionDeleted {
+  const SessionDeleted(this.edit);
+
+  final EntryEdit? edit;
+}
+
+class _Summary extends ConsumerWidget {
+  const _Summary({required this.workout, required this.fromList});
 
   final WorkoutView workout;
+  final bool fromList;
+
+  /// Fixes a set (FR-TRN-25); the server works the session out again.
+  Future<void> _editSet(
+    BuildContext context,
+    WidgetRef ref,
+    ExerciseView exercise,
+    SetView set,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final changed = await editSet(context, exercise: exercise, set: set);
+    if (changed == null) return;
+    ref.invalidate(workoutProvider(workout.id!));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.trainSetSaved)));
+  }
+
+  /// Opens the session's log entry, as the Log's day view does (FR-TRN-14):
+  /// its date and time move the session, and Delete deletes it until it's
+  /// restored. A session with no entry can only be deleted, for good.
+  Future<void> _editSession(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final entryId = workout.summary?.activityEntryId;
+    if (entryId == null) {
+      await _discard(context, ref);
+      return;
+    }
+    final Entry entry;
+    try {
+      entry = await ref.read(apiProvider).entries.getEntriesById(id: entryId);
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    final edit = await editEntry(context, entry);
+    if (edit == null || !context.mounted) return;
+    ref.read(entriesChangedProvider.notifier).changed();
+    if (edit.deletedId != null) {
+      navigator.pop(SessionDeleted(edit));
+      return;
+    }
+    ref.invalidate(workoutProvider(workout.id!));
+    showUndoToast(
+      context,
+      ref,
+      message: l10n.logEntrySaved,
+      changesetId: edit.result.changesetId,
+      seconds:
+          edit.result.undoSeconds ??
+          (ref.read(logSettingsProvider).value ?? const LogSettings())
+              .undoSeconds,
+    );
+  }
+
+  Future<void> _discard(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.trainDeleteSessionTitle),
+        content: Text(l10n.trainDeleteSessionBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.trainDeleteSession),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(apiProvider).training.deleteWorkoutsById(id: workout.id!);
+      navigator.pop(const SessionDeleted(null));
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
 
   String _shareText(AppLocalizations l10n) {
     final s = workout.summary!;
@@ -81,7 +195,7 @@ class _Summary extends StatelessWidget {
       : l10n.trainWeekSession(workout.weekNo!, workout.name ?? '');
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final s = workout.summary!;
     final start = workout.startedAt!.toLocal();
@@ -94,9 +208,23 @@ class _Summary extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+            padding: EdgeInsets.fromLTRB(16, fromList ? 4 : 20, 16, 16),
             children: [
-              SectionLabel(l10n.trainSessionComplete),
+              if (fromList)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    icon: const Icon(LucideIcons.chevronLeft),
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              SectionLabel(
+                fromList
+                    ? DateFormat('EEE d MMM').format(start)
+                    : l10n.trainSessionComplete,
+              ),
               const SizedBox(height: 2),
               Semantics(
                 header: true,
@@ -219,7 +347,7 @@ class _Summary extends StatelessWidget {
               _Card(
                 label: l10n.trainByExercise,
                 children: [
-                  for (final e in s.byExercise ?? const <ExerciseTotal>[])
+                  for (final e in s.byExercise ?? const <ExerciseTotal>[]) ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Row(
@@ -252,6 +380,16 @@ class _Summary extends StatelessWidget {
                         ],
                       ),
                     ),
+                    _SetPills(
+                      exercises: [
+                        for (final x
+                            in workout.exercises ?? const <ExerciseView>[])
+                          if (x.exerciseId == e.exerciseId) x,
+                      ],
+                      onTap: (exercise, set) =>
+                          _editSet(context, ref, exercise, set),
+                    ),
+                  ],
                 ],
               ),
               if ((s.records ?? const []).isNotEmpty) ...[
@@ -298,7 +436,8 @@ class _Summary extends StatelessWidget {
                   ],
                 ),
               ],
-              if (s.activeKcal != null) ...[
+              // The tile has the figure; "added to today's" is for just now.
+              if (s.activeKcal != null && !fromList) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -353,10 +492,15 @@ class _Summary extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: GradientButton(
-                  label: l10n.trainDone,
-                  onPressed: () => context.go(AppRoutes.train),
-                ),
+                child: fromList
+                    ? GradientButton(
+                        label: l10n.trainEditSession,
+                        onPressed: () => _editSession(context, ref),
+                      )
+                    : GradientButton(
+                        label: l10n.trainDone,
+                        onPressed: () => context.go(AppRoutes.train),
+                      ),
               ),
             ],
           ),
@@ -405,6 +549,69 @@ String? _setOf(RecordView r, WorkoutView workout) {
     }
   }
   return null;
+}
+
+/// An exercise's done sets as pills ("98.2 × 8"), each opening the set to
+/// fix it (FR-TRN-25). Warm-ups show muted.
+class _SetPills extends StatelessWidget {
+  const _SetPills({required this.exercises, required this.onTap});
+
+  final List<ExerciseView> exercises;
+  final void Function(ExerciseView exercise, SetView set) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final pills = [
+      for (final e in exercises)
+        for (final set in e.sets ?? const <SetView>[])
+          if (set.done == true && set.id != null) (e, set),
+    ];
+    if (pills.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (e, set) in pills)
+            Semantics(
+              button: true,
+              excludeSemantics: true,
+              label: l10n.trainEditSetSemantics(
+                set.setNo ?? 0,
+                e.name ?? '',
+                TrainFormat.set(set.loadEntered, set.reps),
+              ),
+              child: Material(
+                color: TokenColors.surfacePill,
+                borderRadius: BorderRadius.circular(TokenRadius.chip),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(TokenRadius.chip),
+                  onTap: () => onTap(e, set),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Text(
+                      TrainFormat.set(set.loadEntered, set.reps),
+                      style: TokenText.caption.copyWith(
+                        fontSize: 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: set.kind?.value == 'WARMUP'
+                            ? TokenColors.textMuted
+                            : TokenColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _TargetBar extends StatelessWidget {

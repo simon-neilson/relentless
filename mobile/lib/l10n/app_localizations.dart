@@ -8662,6 +8662,215 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Removed: {line}'**
   String proposalsRemoved(String line);
+
+  /// No description provided for @trainSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get trainSessions;
+
+  /// No description provided for @trainRangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get trainRangeLabel;
+
+  /// No description provided for @trainRangeThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get trainRangeThisWeek;
+
+  /// No description provided for @trainRangeLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get trainRangeLastWeek;
+
+  /// No description provided for @trainRangeThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get trainRangeThisMonth;
+
+  /// No description provided for @trainRangeLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get trainRangeLastMonth;
+
+  /// No description provided for @trainRangeLast90Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 90 days'**
+  String get trainRangeLast90Days;
+
+  /// No description provided for @trainRangeThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get trainRangeThisYear;
+
+  /// No description provided for @trainRangeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get trainRangeAll;
+
+  /// No description provided for @trainRangePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get trainRangePick;
+
+  /// No description provided for @trainSessionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 session} other{{count} sessions}}'**
+  String trainSessionsCount(int count);
+
+  /// No description provided for @trainTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get trainTime;
+
+  /// No description provided for @trainKcalUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get trainKcalUnit;
+
+  /// No description provided for @trainHoursUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get trainHoursUnit;
+
+  /// No description provided for @trainMinutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get trainMinutesUnit;
+
+  /// No description provided for @trainWeekOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {date}'**
+  String trainWeekOf(String date);
+
+  /// No description provided for @trainWeekTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions} · {volume} kg'**
+  String trainWeekTotals(String sessions, String volume);
+
+  /// No description provided for @trainSessionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions in this range.'**
+  String get trainSessionsEmpty;
+
+  /// No description provided for @trainSessionsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a wider range, such as This year or All.'**
+  String get trainSessionsEmptyHint;
+
+  /// No description provided for @trainUnderWayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Under way'**
+  String get trainUnderWayShort;
+
+  /// No description provided for @trainSessionRowSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{session}, {day}, {volume} kg, {change}'**
+  String trainSessionRowSemantics(
+    String session,
+    String day,
+    String volume,
+    String change,
+  );
+
+  /// No description provided for @trainEditSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit session'**
+  String get trainEditSession;
+
+  /// No description provided for @trainSessionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Session deleted'**
+  String get trainSessionDeleted;
+
+  /// No description provided for @trainDeleteSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session'**
+  String get trainDeleteSession;
+
+  /// No description provided for @trainDeleteSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this session?'**
+  String get trainDeleteSessionTitle;
+
+  /// No description provided for @trainDeleteSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the session and its sets for good.'**
+  String get trainDeleteSessionBody;
+
+  /// No description provided for @trainSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {setNo} · {exercise}'**
+  String trainSetTitle(int setNo, String exercise);
+
+  /// No description provided for @trainSetLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time: {set}'**
+  String trainSetLastTime(String set);
+
+  /// No description provided for @trainEditSetSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {setNo} of {exercise}, {set}. Edit'**
+  String trainEditSetSemantics(int setNo, String exercise, String set);
+
+  /// No description provided for @trainSaveSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get trainSaveSet;
+
+  /// No description provided for @trainDeleteSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete set'**
+  String get trainDeleteSet;
+
+  /// No description provided for @trainDeleteSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this set?'**
+  String get trainDeleteSetTitle;
+
+  /// No description provided for @trainDeleteSetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The session\'s volume, records and calories are worked out again without it.'**
+  String get trainDeleteSetBody;
+
+  /// No description provided for @trainSetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Set saved'**
+  String get trainSetSaved;
 }
 
 class _AppLocalizationsDelegate
