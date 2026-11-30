@@ -142,7 +142,7 @@ public class TargetService {
                 .filter(t -> t.getValidTo() == null
                         || !t.getValidTo().isBefore(date)
                         || t.getCadence() == TargetCadence.BY_DATE)
-                .sorted(Comparator.comparing(
+                .sorted(Comparator.comparingInt(
                                 (DerivedTarget t) -> t.getPriority() == null ? Integer.MAX_VALUE : t.getPriority())
                         .thenComparingInt(t -> sectionOrder.indexOf(t.getSectionId())))
                 .toList();
