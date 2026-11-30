@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/bottom_insets.dart';
 import '../log/log_chat.dart';
 
 /// Words that start a question, so "how's my waist" counts without a "?".
@@ -66,7 +67,7 @@ bool looksLikeQuestion(String text) {
 /// Returns true when the coach should answer it.
 Future<bool> askOrLog(BuildContext context, WidgetRef ref, String text) async {
   if (looksLikeQuestion(text)) return true;
-  final choice = await showModalBottomSheet<bool>(
+  final choice = await showAppSheet<bool>(
     context: context,
     builder: (context) {
       final l10n = AppLocalizations.of(context);
