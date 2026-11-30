@@ -133,7 +133,7 @@ class GoalsIntegrationTest extends IntegrationTest {
         JsonNode layout =
                 api.body(api.get("/api/v1/today/layout", user.accessToken())).get("cards");
         assertThat(layout.findValuesAsString("key"))
-                .containsExactly("energy", "budget", "macros", "metrics", "timeline");
+                .containsExactly("budget", "coach", "energy", "macros", "metrics", "vitals", "session", "timeline");
 
         MvcTestResult saved = api.put(
                 "/api/v1/today/layout",
@@ -144,7 +144,7 @@ class GoalsIntegrationTest extends IntegrationTest {
         assertThat(saved).hasStatusOk();
         layout = api.body(api.get("/api/v1/today/layout", user.accessToken())).get("cards");
         assertThat(layout.findValuesAsString("key"))
-                .containsExactly("timeline", "metrics", "energy", "budget", "macros");
+                .containsExactly("timeline", "metrics", "budget", "coach", "energy", "macros", "vitals", "session");
         assertThat(layout.get(1).get("shown").booleanValue()).isFalse();
     }
 

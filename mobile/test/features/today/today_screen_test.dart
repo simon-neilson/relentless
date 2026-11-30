@@ -10,6 +10,7 @@ import 'package:relentless/features/health_connect/sync/sync_types.dart';
 import 'package:relentless/features/health_connect/sync/health_sync_source.dart';
 import 'package:relentless/features/log/day_data.dart';
 import 'package:relentless/features/today/today_data.dart';
+import 'package:relentless/features/today/today_more_cards.dart';
 import 'package:relentless/features/today/today_screen.dart';
 import 'package:relentless/features/stats/show_working.dart';
 
@@ -19,6 +20,11 @@ import '../../helpers/fake_health_sync.dart';
 
 /// Scrolls the steps tile to the middle of the screen, clear of the bars.
 Future<void> showSteps(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('Steps'),
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
   await Scrollable.ensureVisible(
     tester.element(find.text('Steps')),
     alignment: 0.5,
@@ -38,6 +44,56 @@ void main() {
     await tester.skipSplash();
     return backend;
   }
+
+  testWidgets("leads with what's left, then the coach, sleep and the next "
+      'session (§7.4)', (tester) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    backend.handlers['GET /api/v1/briefings/today'] = (_) =>
+        FakeBackend.json(200, {
+          'date': '2026-06-15',
+          'availability': 'AVAILABLE',
+          'briefing': {
+            'id': 'b1',
+            'status': 'READY',
+            'bodyMd': '## Today\n\n**Good start.** Keep protein high tonight.',
+          },
+        });
+    backend.handlers['GET /api/v1/training/next'] = (_) =>
+        FakeBackend.json(200, {'name': 'Push', 'volumeToBeat': 12340});
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+
+    // Calories left is the first card, then the coach's line.
+    final left = tester.getTopLeft(find.byKey(const ValueKey('budgetCard')));
+    final coach = tester.getTopLeft(find.byType(CoachLineCard));
+    final ring = tester.getTopLeft(find.text('kcal surplus so far'));
+    expect(left.dy, lessThan(coach.dy));
+    expect(coach.dy, lessThan(ring.dy));
+    expect(find.text('Good start.'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byType(NextSessionCard),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Resting heart rate'), findsOneWidget);
+    expect(find.text('Push'), findsOneWidget);
+    expect(find.text('12,340 kg to beat'), findsOneWidget);
+    await tester.settle();
+  });
+
+  test('a briefing line is its first sentence, in plain words', () {
+    expect(
+      firstSentence('## Today\n\n**Good start.** Keep it up.'),
+      'Good start.',
+    );
+    expect(firstSentence('- [Weight](stat:1) is down'), 'Weight is down');
+    expect(hoursAndMinutes(7.25), '7 h 15 m');
+  });
 
   testWidgets('reloads when an entry is logged anywhere in the app', (
     tester,
@@ -111,6 +167,7 @@ void main() {
 
     expect(find.text('190 g of 160 g', findRichText: true), findsOneWidget);
     expect(find.text('114 g'), findsOneWidget);
+    await showSteps(tester);
     expect(find.text('84.4 kg', findRichText: true), findsOneWidget);
     expect(find.text('trend 84.6'), findsOneWidget);
     expect(find.text('11,000'), findsOneWidget);
@@ -120,6 +177,7 @@ void main() {
     );
     expect(find.text('Estimated'), findsOneWidget);
     expect(find.text('−455 kcal'), findsOneWidget);
+    await tester.settle();
   });
 
   testWidgets('tapping the protein bar shows so far, the target and what is '

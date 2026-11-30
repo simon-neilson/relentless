@@ -200,7 +200,13 @@ void main() {
     expect(find.text('Shows your goal: Protein'), findsOneWidget);
 
     final timeline = find.byKey(const ValueKey('editCard-timeline'));
-    await Scrollable.ensureVisible(tester.element(timeline));
+    await tester.scrollUntilVisible(
+      timeline,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await Scrollable.ensureVisible(tester.element(timeline), alignment: 0.5);
+    await tester.pump();
     await tester.tap(
       find.descendant(of: timeline, matching: find.byType(Switch)),
     );
@@ -241,7 +247,15 @@ void main() {
             ],
           ),
         ),
-        ['timeline', 'budget', 'macros', 'metrics'],
+        [
+          'timeline',
+          'budget',
+          'coach',
+          'macros',
+          'metrics',
+          'vitals',
+          'session',
+        ],
       );
       expect(shownTodayCards(null), defaultTodayCards);
     });

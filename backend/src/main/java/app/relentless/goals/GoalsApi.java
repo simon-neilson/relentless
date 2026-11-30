@@ -106,7 +106,8 @@ public final class GoalsApi {
     /**
      * One of Today's standard cards (FR-GOAL-06).
      *
-     * @param key {@code energy}, {@code budget}, {@code macros}, {@code metrics} or {@code timeline};
+     * @param key {@code budget}, {@code coach}, {@code energy}, {@code macros}, {@code metrics}, {@code vitals},
+     *     {@code session} or {@code timeline};
      *     cards added later get their own keys
      */
     public record TodayCard(

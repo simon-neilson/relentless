@@ -11621,6 +11621,114 @@ abstract class AppLocalizations {
   /// **'Timeline'**
   String get todayCardTimeline;
 
+  /// No description provided for @todayCardCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'A line from your coach'**
+  String get todayCardCoach;
+
+  /// No description provided for @todayCardVitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep and resting heart rate'**
+  String get todayCardVitals;
+
+  /// No description provided for @todayCardSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Next gym session'**
+  String get todayCardSession;
+
+  /// No description provided for @coachLineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach'**
+  String get coachLineTitle;
+
+  /// No description provided for @coachLineLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for today\'s briefing…'**
+  String get coachLineLoading;
+
+  /// No description provided for @coachLineOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s briefing is ready to write. Open Coach to read it.'**
+  String get coachLineOpen;
+
+  /// No description provided for @coachLineAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach has a health note for you today. Open Coach to read it.'**
+  String get coachLineAlert;
+
+  /// No description provided for @coachLinePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach is paused. Open Coach to see why.'**
+  String get coachLinePaused;
+
+  /// No description provided for @vitalsSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get vitalsSleep;
+
+  /// No description provided for @vitalsSleepNote.
+  ///
+  /// In en, this message translates to:
+  /// **'last night'**
+  String get vitalsSleepNote;
+
+  /// No description provided for @vitalsResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting heart rate'**
+  String get vitalsResting;
+
+  /// Beats per minute, after a heart rate.
+  ///
+  /// In en, this message translates to:
+  /// **'bpm'**
+  String get bpm;
+
+  /// No description provided for @nextSessionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next session'**
+  String get nextSessionLabel;
+
+  /// No description provided for @nextSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next workout'**
+  String get nextSessionTitle;
+
+  /// No description provided for @nextSessionUnderWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Under way. Tap to carry on.'**
+  String get nextSessionUnderWay;
+
+  /// No description provided for @nextSessionReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready when you are.'**
+  String get nextSessionReady;
+
+  /// No description provided for @nextSessionToBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'{volume} kg to beat'**
+  String nextSessionToBeat(String volume);
+
+  /// No description provided for @nextSessionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned. Your watch workouts count on their own.'**
+  String get nextSessionNone;
+
   /// Edit Today: a standard card that shows a goal.
   ///
   /// In en, this message translates to:

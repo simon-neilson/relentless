@@ -7090,6 +7090,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayCardTimeline => 'Timeline';
 
   @override
+  String get todayCardCoach => 'A line from your coach';
+
+  @override
+  String get todayCardVitals => 'Sleep and resting heart rate';
+
+  @override
+  String get todayCardSession => 'Next gym session';
+
+  @override
+  String get coachLineTitle => 'Your coach';
+
+  @override
+  String get coachLineLoading => 'Checking for today\'s briefing…';
+
+  @override
+  String get coachLineOpen =>
+      'Today\'s briefing is ready to write. Open Coach to read it.';
+
+  @override
+  String get coachLineAlert =>
+      'Your coach has a health note for you today. Open Coach to read it.';
+
+  @override
+  String get coachLinePaused => 'Your coach is paused. Open Coach to see why.';
+
+  @override
+  String get vitalsSleep => 'Sleep';
+
+  @override
+  String get vitalsSleepNote => 'last night';
+
+  @override
+  String get vitalsResting => 'Resting heart rate';
+
+  @override
+  String get bpm => 'bpm';
+
+  @override
+  String get nextSessionLabel => 'Next session';
+
+  @override
+  String get nextSessionTitle => 'Your next workout';
+
+  @override
+  String get nextSessionUnderWay => 'Under way. Tap to carry on.';
+
+  @override
+  String get nextSessionReady => 'Ready when you are.';
+
+  @override
+  String nextSessionToBeat(String volume) {
+    return '$volume kg to beat';
+  }
+
+  @override
+  String get nextSessionNone =>
+      'Nothing planned. Your watch workouts count on their own.';
+
+  @override
   String editTodayCovers(String name) {
     return 'Shows your goal: $name';
   }

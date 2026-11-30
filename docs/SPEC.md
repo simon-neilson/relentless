@@ -1267,13 +1267,16 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
 - **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
 - **Today:**
   - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06)
-  - energy-balance ring
-  - calories left in the day's budget, against the target deficit (FR-TRD-07)
-  - macro bars against targets
-  - timeline of entries, each with a provenance badge
-  - watch metrics (steps, resting heart rate, last night's sleep) with the time of the last sync
+  - then the standard cards, in this default order, each of which Edit Today can move or hide. What's left comes first because it's what people act on:
+    1. calories left in the day's budget, against the target deficit (FR-TRD-07), with the hero glow when it's first
+    2. a line from the coach: the first sentence of today's briefing once it's written, a note when the briefing has a health alert, or a way to Coach, which writes it. Today never starts a briefing itself. Today only.
+    3. energy-balance ring
+    4. macro bars against targets
+    5. weight, waist and steps
+    6. last night's sleep and the day's resting heart rate, each opening its chart
+    7. the next gym session and its volume to beat, or that watch workouts count on their own. Today only.
+    8. timeline of entries, each with a provenance badge
   - the day's history, with undo and revert (FR-HIST-02, FR-HIST-03)
-  - next-session card and coach card
   - day switcher
 - **Log:** a chat with the coach.
   - The composer has camera, gallery, favourites chips and a date chip for back-dating.

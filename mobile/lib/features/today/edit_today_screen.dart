@@ -67,6 +67,9 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
     'macros' => l10n.todayCardMacros,
     'metrics' => l10n.todayCardMetrics,
     'timeline' => l10n.todayCardTimeline,
+    'coach' => l10n.todayCardCoach,
+    'vitals' => l10n.todayCardVitals,
+    'session' => l10n.todayCardSession,
     _ => key,
   };
 

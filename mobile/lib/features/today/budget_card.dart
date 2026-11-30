@@ -27,9 +27,18 @@ Color budgetColour(EnergyBudget budget) => switch (budget.status) {
 /// day's budget in its status colour, with an icon and words, a bar of eaten
 /// against the budget, and the target deficit. Tapping it opens the sum.
 class BudgetCard extends StatefulWidget {
-  const BudgetCard({super.key, required this.day, required this.partial});
+  const BudgetCard({
+    super.key,
+    required this.day,
+    required this.partial,
+    this.hero = false,
+  });
 
   final DayResponse day;
+
+  /// The first card on Today, with the hero glow (app review,
+  /// recommendation 11).
+  final bool hero;
 
   /// The day is still open, so the burn and the budget will still rise.
   final bool partial;
@@ -131,6 +140,7 @@ class _BudgetCardState extends State<BudgetCard> {
     );
 
     return GlassCard(
+      hero: widget.hero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
