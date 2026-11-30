@@ -58,6 +58,13 @@ Release builds are signed with the debug key of the machine that builds them unt
 
 The keep rules for R8 are in `android/app/proguard-rules.pro`; if a plugin starts calling Java by reflection or JNI, add its classes there.
 
+### Build label (temporary)
+
+While the owner tests phone builds from screenshots, every screen of a build from `tool/build_phone_apk.sh` shows a tiny, faint label in the bottom-right corner, over the system navigation area: the version and short commit SHA (with `+dirty` for uncommitted changes) on one line, the build time in UTC under them. It's only big enough to read from a full-resolution screenshot, takes no taps, and screen readers skip it. `flutter run` and the tests don't show it.
+
+- **Switch it off:** change `SHOW_BUILD_LABEL:-true` to `SHOW_BUILD_LABEL:-false` in `tool/build_phone_apk.sh`, or set `SHOW_BUILD_LABEL=false` for one build.
+- **Remove it:** delete `lib/core/build_info.dart` and its test, unwrap `BuildLabel(...)` in `lib/app.dart`'s `builder`, drop the four build-label `--dart-define`s and the lines above them in `tool/build_phone_apk.sh`, and delete this section.
+
 ### The Health Connect probe (M2)
 
 Profile → **Health Connect probe**. Tap **Ask for access and run**, allow the types in Health Connect's screen (and history, if it asks), and the probe lists each type: shared or not, the oldest and newest record, the last week's count, and which app wrote them. **Copy results** puts a plain-text summary on the clipboard: dates, counts and app names, no health values. **Open Health Connect** goes to its settings, where you choose what Samsung Health shares ([SETUP.md](../docs/SETUP.md) §4).

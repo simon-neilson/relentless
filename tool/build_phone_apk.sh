@@ -82,10 +82,21 @@ if ! $minify; then
   export ORG_GRADLE_PROJECT_shrink=false
 fi
 
+# TEMPORARY: a tiny label on every screen with the version, commit and build time, so a
+# screenshot says which build it's from (mobile/README.md, "Build label"). Set
+# SHOW_BUILD_LABEL=false to build without it.
+version_name="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)"
+build_label_commit="$commit"
+[[ -z "$dirty" ]] || build_label_commit="$commit+dirty"
+
 flutter build apk --release \
   --target-platform android-arm64 \
   --build-number "$build_number" \
-  --dart-define "API_BASE_URL=$api_base_url"
+  --dart-define "API_BASE_URL=$api_base_url" \
+  --dart-define "SHOW_BUILD_LABEL=${SHOW_BUILD_LABEL:-true}" \
+  --dart-define "BUILD_VERSION=$version_name+$build_number" \
+  --dart-define "BUILD_COMMIT=$build_label_commit" \
+  --dart-define "BUILD_TIME=$(date -u '+%Y-%m-%d %H:%MZ')"
 
 built="build/app/outputs/flutter-apk/app-release.apk"
 [[ -f "$built" ]] || { echo "The build finished but $built isn't there." >&2; exit 1; }
