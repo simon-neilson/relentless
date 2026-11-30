@@ -128,6 +128,9 @@ class ChatItemTile extends ConsumerWidget {
         text: l10n.logBackfilling,
         color: TokenColors.accentLight,
       ),
+      Notice(kind: NoticeKind.askCoach, :final text) => AskCoachLine(
+        question: text ?? '',
+      ),
       Notice(kind: NoticeKind.handoff) => NoticeLine(
         icon: LucideIcons.sparkles,
         text: l10n.logHandoff,

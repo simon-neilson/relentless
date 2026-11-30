@@ -203,7 +203,8 @@ class InteractionTools {
             public String description() {
                 return "Hand the person's request to the task that handles it: 'ask' for a real question about"
                         + " their data or progress, 'backfill' for filling in a past period from memory. Pass their"
-                        + " request in their own words. Then reply in one line that you're passing it on.";
+                        + " request in their own words. Then reply in one line that you're passing it on; for 'ask',"
+                        + " the app offers a button that asks the coach (FR-NLI-10).";
             }
 
             @Override

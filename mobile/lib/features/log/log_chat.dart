@@ -293,7 +293,15 @@ List<ChatItem> foldProcessed(List<ChatItem> items) {
   return shown;
 }
 
-enum NoticeKind { handoff, error, backfill }
+enum NoticeKind {
+  handoff,
+  error,
+  backfill,
+
+  /// A question for the coach, said in Log; [Notice.text] is the question
+  /// (FR-NLI-10).
+  askCoach,
+}
 
 /// A line from the app rather than the coach, such as an error.
 final class Notice extends ChatItem {
@@ -1334,6 +1342,16 @@ class LogChatController extends Notifier<LogChatState> {
           if (event.handoffTask == 'backfill' && live) {
             // Carried on here once the turn is over.
             _handoff = event.handoffInput ?? '';
+            continue;
+          }
+          if (event.handoffTask == 'ask') {
+            items.add(
+              Notice(
+                _nextKey++,
+                NoticeKind.askCoach,
+                text: event.handoffInput ?? '',
+              ),
+            );
             continue;
           }
           items.add(Notice(_nextKey++, NoticeKind.handoff));

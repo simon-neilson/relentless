@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/log/log_screen.dart';
 import 'package:relentless/features/settings/settings_screen.dart';
 
@@ -644,11 +645,31 @@ void main() {
       ];
       await tester.say('how is my waist trending?');
 
-      expect(find.text('Passing this on…'), findsOneWidget);
+      // Log records, Coach answers (FR-NLI-10).
+      expect(
+        find.textContaining('That sounds like a question for your coach'),
+        findsOneWidget,
+      );
+      expect(find.text('Ask your coach'), findsOneWidget);
       expect(
         find.text("Sorry, that didn't work. Nothing was saved."),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a question said in Log opens Coach with it', (tester) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        FakeLogBackend.handoff('ask', 'how is my waist trending?'),
+      ];
+      await tester.say('how is my waist trending?');
+      await tester.tapText('Ask your coach');
+
+      expect(find.byType(AskScreen), findsOneWidget);
+      expect(log.backend.sentTo('POST /api/v1/coach/questions').single.body, {
+        'question': 'how is my waist trending?',
+        'followUpOf': null,
+      });
     });
 
     testWidgets('the coach can open a screen', (tester) async {

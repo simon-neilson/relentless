@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:relentless/features/coaching/ask_or_log.dart';
+import 'package:relentless/features/log/log_screen.dart';
 import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/coaching/coach_markdown.dart';
 import 'package:relentless/features/trends/body_energy_chart.dart';
@@ -220,6 +222,64 @@ void main() {
         'question': 'How many?',
         'followUpOf': '7c0d1f00-0000-4000-8000-000000000001',
       });
+    });
+  });
+
+  group('Coach answers, Log records (FR-NLI-10)', () {
+    test('questions are told from things to record', () {
+      for (final question in [
+        'Are eggs OK',
+        "how's my waist",
+        'How’s my week going',
+        'Should I eat more on gym days',
+        'protein today?',
+      ]) {
+        expect(looksLikeQuestion(question), isTrue, reason: question);
+      }
+      for (final log in ['2 eggs and toast', 'Ran 5k', 'weighed 82.4']) {
+        expect(looksLikeQuestion(log), isFalse, reason: log);
+      }
+    });
+
+    Future<FakeBackend> typeToCoach(WidgetTester tester, String text) async {
+      final backend = FakeBackend();
+      serveCoach(backend);
+      await openCoach(tester, backend);
+      await tester.scrollUntilVisible(
+        find.byType(TextField),
+        300,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, text);
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      return backend;
+    }
+
+    testWidgets('something to record is offered to Log', (tester) async {
+      final backend = await typeToCoach(tester, '2 eggs and toast');
+
+      expect(find.text('Log this?'), findsOneWidget);
+      await tester.tap(find.text('Log it'));
+      await tester.settle();
+
+      expect(find.byType(LogScreen), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/coach/questions'), isEmpty);
+    });
+
+    testWidgets('and can still be asked', (tester) async {
+      final backend = await typeToCoach(tester, '2 eggs and toast');
+
+      await tester.tap(find.text('Ask your coach about it'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AskScreen), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/coach/questions'), hasLength(1));
     });
   });
 
