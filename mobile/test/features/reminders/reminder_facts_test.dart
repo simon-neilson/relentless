@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart' show Dio;
+import 'package:dio/dio.dart' show BaseOptions, Dio;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/reminders/reminder_facts.dart';
@@ -23,7 +23,11 @@ void main() {
   late FakeBackend backend;
 
   ApiReminderFacts facts({Set<String> synced = const {}}) => ApiReminderFacts(
-    api: RelentlessApi(Dio()..httpClientAdapter = backend),
+    // Signed in: the fake backend, like the API, refuses calls without a token.
+    api: RelentlessApi(
+      Dio(BaseOptions(headers: {'Authorization': 'Bearer access-1'}))
+        ..httpClientAdapter = backend,
+    ),
     synced: _Synced(synced),
   );
 
