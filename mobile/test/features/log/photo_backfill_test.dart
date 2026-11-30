@@ -96,6 +96,29 @@ void main() {
       expect(log.backend.sentTo(assistantMessages), hasLength(1));
     });
 
+    testWidgets('a photo turn that fails leaves the photo conversation', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.onPhotos = (_, _) => [
+        FakeLogBackend.error('Sorry, something went wrong on my side.'),
+      ];
+
+      await tester.tap(find.byTooltip('Take a photo'));
+      await tester.settle();
+      await tester.say('lunch');
+
+      expect(
+        find.text('Sorry, something went wrong on my side.'),
+        findsOneWidget,
+      );
+      expect(find.text('LOGGING FROM A PHOTO'), findsNothing);
+
+      // Messages go to the assistant again.
+      await tester.say('a coffee');
+      expect(log.backend.sentTo(assistantMessages), hasLength(1));
+    });
+
     testWidgets('a photo can be taken out before sending', (tester) async {
       final log = await openLog(tester);
 

@@ -15,8 +15,9 @@ permissions:
   contents: read
 
 # Jobs run where the repo variable CI_RUNS_ON says (a JSON label or list), defaulting to
-# GitHub's ubuntu-latest. While the included Actions minutes are used up it points at the
-# owner's Mac: ["self-hosted","relentless-mac"] (infra/README.md, "CI runners").
+# GitHub's ubuntu-latest. For speed it can point at the owner's Mac:
+# ["self-hosted","relentless-mac"]. Fork pull requests then need approval before they run, and
+# must not be approved while it does (infra/README.md, "CI runners").
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}

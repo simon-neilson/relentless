@@ -15,6 +15,7 @@ import app.relentless.user.AppUserRepository;
 import com.anthropic.core.JsonValue;
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.messages.ContentBlockParam;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
@@ -403,11 +404,7 @@ public class AgentLoop {
                     streamed = any[0];
                 }
             } catch (AnthropicException e) {
-                log.warn(
-                        "Claude call failed for conversation {} on {}: {}",
-                        conversation.id(),
-                        model,
-                        e.getClass().getSimpleName());
+                log.warn("Claude call failed for conversation {} on {}: {}", conversation.id(), model, describe(e));
                 finish(userId, conversation.id(), FAILED, sink);
                 return;
             }
@@ -683,6 +680,21 @@ public class AgentLoop {
                 escalated,
                 reused,
                 response.stopReason().map(Object::toString).orElse(null)));
+    }
+
+    /**
+     * What went wrong with a Claude call, for the logs: the exception, and for an API error its
+     * status, error type and request id, so a failure can be traced in the Claude Console. The API's
+     * message is left out, because it can quote the request (NFR-OBS-01).
+     */
+    static String describe(AnthropicException e) {
+        if (e instanceof AnthropicServiceException api) {
+            return e.getClass().getSimpleName()
+                    + " status=" + api.statusCode()
+                    + " type=" + api.errorType().map(Object::toString).orElse("none")
+                    + " request=" + api.requestId().orElse("none");
+        }
+        return e.getClass().getSimpleName();
     }
 
     private void finish(UUID userId, UUID conversationId, String message, Consumer<AgentEvent> sink) {

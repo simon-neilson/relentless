@@ -118,9 +118,14 @@ GCP_PROJECT_ID=relentless-prod-4f56 infra/retention-sweep.sh --dry-run
 
 ## CI runners
 
-The CI, Deploy and Android APK workflows run where the repo variable `CI_RUNS_ON` says. It holds a JSON label or list of labels; without it, they use GitHub's `ubuntu-latest`.
+The CI workflow runs where the repo variable `CI_RUNS_ON` says. It holds a JSON label or list of labels; without it, CI uses GitHub's `ubuntu-latest`. Deploy, Android APK and the nightly backup always use GitHub's runners, whatever the variable says.
 
-When the private repo's included Actions minutes run out, point it at the self-hosted runners on the owner's Mac (two runners, both labelled `relentless-mac`, in `~/actions-runner/r1` and `r2`):
+The repo is public, so anyone can open a pull request, and a pull request's CI runs that pull request's own version of the workflow. On a self-hosted runner, that means code from a stranger's fork would run on the owner's Mac. Two things keep that from happening:
+
+- **Repo setting:** Settings, Actions, General, "Approval for running fork pull request workflows from contributors" is set to require approval for all external contributors. While `CI_RUNS_ON` points at the Mac, don't approve a fork's run: point it back at GitHub's runners first.
+- **No production rights on the Mac:** jobs that can deploy to Cloud Run or publish the APK never run there, so a compromised runner can't reach production.
+
+For faster CI, point it at the self-hosted runners on the owner's Mac (two runners, both labelled `relentless-mac`, in `~/actions-runner/r1` and `r2`):
 
 ```bash
 gh variable set CI_RUNS_ON --repo simon-neilson/relentless --body '["self-hosted","relentless-mac"]'
@@ -132,7 +137,7 @@ To go back to GitHub's runners:
 gh variable delete CI_RUNS_ON --repo simon-neilson/relentless
 ```
 
-On the Mac, the golden tests are skipped, because they're rendered on Linux. The deploy image is built for `linux/amd64` under emulation, which is slower. The nightly backup always uses GitHub's runners.
+On the Mac, the golden tests are skipped, because they're rendered on Linux.
 
 ### Saving minutes
 

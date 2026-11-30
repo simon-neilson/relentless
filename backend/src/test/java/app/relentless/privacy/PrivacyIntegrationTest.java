@@ -76,6 +76,21 @@ class PrivacyIntegrationTest extends IntegrationTest {
         assertThat(api.get("/api/v1/me", user.accessToken())).hasStatusOk();
     }
 
+    /** A stolen access token mustn't be a way to guess the password (SPEC §9.3). */
+    @Test
+    void wrongDeletionPasswordsCountTowardsTheSignInLimit() {
+        TestUser user = api.registerUser();
+        for (int i = 0; i < 5; i++) {
+            assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("password", "guess " + i)))
+                    .hasStatus(HttpStatus.FORBIDDEN);
+        }
+
+        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("password", TestApi.PASSWORD)))
+                .hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(api.login(user.email(), TestApi.PASSWORD)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(api.get("/api/v1/me", user.accessToken())).hasStatusOk();
+    }
+
     @Test
     void deletionRemovesAllPersonalDataAndEndsEverySession() {
         TestUser user = api.registerUser();

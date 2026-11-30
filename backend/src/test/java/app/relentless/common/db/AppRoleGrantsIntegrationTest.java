@@ -1,0 +1,140 @@
+package app.relentless.common.db;
+
+import static java.util.Map.entry;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.relentless.support.IntegrationTest;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Least privilege for the app role (SPEC §9.3). The database's default privileges give the app
+ * role full DML on every new table, so each table's grants are checked here against what the app
+ * is meant to do with it. Append-only tables, such as revisions, messages and the usage ledger,
+ * must not be changeable.
+ *
+ * <p>A new table fails this test until it's listed below, with only the privileges the app uses.
+ */
+class AppRoleGrantsIntegrationTest extends IntegrationTest {
+
+    private static final String APP_ROLE = "relentless_app";
+    private static final List<String> PRIVILEGES =
+            List.of("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER");
+
+    private static final Set<String> READ_APPEND = Set.of("SELECT", "INSERT");
+    private static final Set<String> NO_DELETE = Set.of("SELECT", "INSERT", "UPDATE");
+    private static final Set<String> FULL = Set.of("SELECT", "INSERT", "UPDATE", "DELETE");
+
+    /** Every table in the app schema, and what the app role may do with it. */
+    private static final Map<String, Set<String>> EXPECTED = Map.ofEntries(
+            entry("app_user", FULL),
+            entry("invite", NO_DELETE),
+            entry("refresh_token", NO_DELETE),
+            entry("consent", NO_DELETE),
+            entry("setting", FULL),
+            entry("audit_event", READ_APPEND),
+            entry("context_section", FULL),
+            entry("context_section_version", READ_APPEND),
+            entry("user_data_key", READ_APPEND),
+            entry("coverage_template", FULL),
+            entry("coverage_state", FULL),
+            entry("day", NO_DELETE),
+            entry("changeset", NO_DELETE),
+            entry("entity_revision", READ_APPEND),
+            entry("measurement_type", NO_DELETE),
+            entry("measurement_type_version", READ_APPEND),
+            entry("food_entry", NO_DELETE),
+            entry("activity_entry", NO_DELETE),
+            entry("measurement", NO_DELETE),
+            entry("override", NO_DELETE),
+            entry("draft", FULL),
+            entry("draft_item", FULL),
+            entry("ai_task_setting", FULL),
+            entry("conversation", NO_DELETE),
+            entry("conversation_message", READ_APPEND),
+            entry("usage_ledger", READ_APPEND),
+            entry("calc_profile", FULL),
+            entry("food_item", FULL),
+            entry("meal_template", FULL),
+            entry("activity_item", FULL),
+            entry("estimate_cache", FULL),
+            entry("muscle_group", FULL),
+            entry("muscle", FULL),
+            entry("exercise", FULL),
+            entry("exercise_muscle", FULL),
+            entry("block", FULL),
+            entry("session_template", FULL),
+            entry("template_exercise", FULL),
+            entry("workout_session", FULL),
+            entry("workout_exercise", FULL),
+            entry("set_entry", FULL),
+            entry("personal_record", FULL),
+            entry("import_job", FULL),
+            entry("external_ref", FULL),
+            entry("sleep_session", FULL),
+            entry("hr_daily", FULL),
+            entry("hr_sample", FULL),
+            entry("health_sync_state", FULL),
+            entry("steps_by_hour", FULL),
+            entry("coach_output", FULL),
+            entry("context_proposal", FULL),
+            entry("derived_target", FULL),
+            entry("derived_target_version", READ_APPEND),
+            entry("interview", FULL),
+            entry("context_upload", FULL),
+            // Flyway's own history: the app has no business with it.
+            entry("flyway_schema_history", Set.of()));
+
+    @Test
+    void theAppRoleHasExactlyTheIntendedPrivilegesOnEveryTable() {
+        Map<String, Set<String>> actual = new TreeMap<>();
+        for (String table : ownerJdbc()
+                .queryForList(
+                        "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace"
+                                + " where n.nspname = 'app' and c.relkind in ('r', 'p')",
+                        String.class)) {
+            Set<String> granted = new TreeSet<>();
+            for (String privilege : PRIVILEGES) {
+                Boolean has = ownerJdbc()
+                        .queryForObject(
+                                "select has_table_privilege(?, ?, ?)",
+                                Boolean.class,
+                                APP_ROLE,
+                                "app." + table,
+                                privilege);
+                if (Boolean.TRUE.equals(has)) {
+                    granted.add(privilege);
+                }
+            }
+            actual.put(table, granted);
+        }
+
+        Map<String, Set<String>> expected = new TreeMap<>();
+        EXPECTED.forEach((table, privileges) -> expected.put(table, new TreeSet<>(privileges)));
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    void everyTableButInvitesAndFlywaysHistoryHasRowLevelSecurity() {
+        Map<String, Boolean> rowSecurity = new LinkedHashMap<>();
+        ownerJdbc()
+                .query(
+                        "select c.relname, c.relrowsecurity from pg_class c"
+                                + " join pg_namespace n on n.oid = c.relnamespace"
+                                + " where n.nspname = 'app' and c.relkind in ('r', 'p') order by c.relname",
+                        rs -> {
+                            rowSecurity.put(rs.getString(1), rs.getBoolean(2));
+                        });
+
+        assertThat(rowSecurity).isNotEmpty();
+        rowSecurity.forEach((table, enabled) -> {
+            boolean exempt = table.equals("invite") || table.equals("flyway_schema_history");
+            assertThat(enabled).as(table).isEqualTo(!exempt);
+        });
+    }
+}
