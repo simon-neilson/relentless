@@ -7239,6 +7239,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalsEdit => 'Edit your goals';
 
   @override
+  String get trainQuickWorkout => 'Quick workout';
+
+  @override
+  String get trainQuickWorkoutBody =>
+      'No plan needed. Start now and add exercises as you go.';
+
+  @override
+  String get trainQuickWorkoutStart => 'Start a workout';
+
+  @override
+  String get trainQuickWorkoutName => 'Workout';
+
+  @override
+  String get trainWatchCounts =>
+      'Workouts your watch records, such as runs, walks and classes, count on their own once your phone syncs. Start one here when you want to log sets.';
+
+  @override
+  String get trainAddToSession => 'Add an exercise';
+
+  @override
+  String get trainAddToSessionShort => 'Exercise';
+
+  @override
+  String get trainFirstExerciseTitle => 'What are you doing first?';
+
+  @override
+  String get trainFirstExerciseBody =>
+      'Pick an exercise from your library. Add more as you go. Each one only goes in this workout.';
+
+  @override
   String get close => 'Close';
 
   @override
