@@ -114,6 +114,20 @@ class FakeBodyPhotos {
           ],
         });
       },
+      'POST $root/analysis': (request) {
+        final body = request.body! as Json;
+        final photoId = body['photoId']! as String;
+        final comparedWith = body['comparedWith'] as String?;
+        analysed.add((photoId: photoId, comparedWith: comparedWith));
+        return FakeBackend.json(200, {
+          'status': analysisStatus,
+          'photoId': photoId,
+          'comparedWith': comparedWith,
+          'analysis': analysisStatus == 'READY'
+              ? analysis(single: comparedWith == null)
+              : null,
+        });
+      },
       'GET $root/compare': (request) {
         final query = request.options.queryParameters;
         final a = photos.firstWhere((p) => p['id'] == query['a']);
@@ -191,6 +205,113 @@ class FakeBodyPhotos {
 
   /// When set, processing refuses the photo with this reason, as a 422.
   String? refusal;
+
+  /// Fat and muscle analyses asked for (FR-PHOTO-12).
+  final analysed = <({String photoId, String? comparedWith})>[];
+
+  /// READY, OFF, NO_AI_CONSENT, PAUSED or FAILED.
+  String analysisStatus = 'READY';
+
+  /// A made-up fat and muscle analysis: recomposition over four weeks, or
+  /// one photo on its own.
+  Json analysis({bool single = false}) => {
+    'pose': 'FRONT',
+    'earlierOn': single ? null : '2026-11-01',
+    'laterOn': '2026-11-29',
+    'daysApart': single ? null : 28,
+    'regions': [
+      _region(
+        'shoulders',
+        'SAME',
+        'MORE',
+        'CLEAR',
+        0.7,
+        'The delts look rounder.',
+      ),
+      _region(
+        'chest',
+        'LESS',
+        'SAME',
+        'SOME',
+        0.6,
+        'The lower chest is flatter.',
+      ),
+      _region(
+        'arms',
+        'SAME',
+        'MORE',
+        'CLEAR',
+        0.65,
+        'The upper arms are fuller.',
+      ),
+      {
+        'region': 'back',
+        'visible': false,
+        'fat': 'UNKNOWN',
+        'muscle': 'UNKNOWN',
+        'definition': 'UNKNOWN',
+        'confidence': 0,
+        'note': '',
+      },
+      _region(
+        'waist',
+        'LESS',
+        'SAME',
+        'SOME',
+        0.85,
+        'The waist and flanks have narrowed.',
+      ),
+      _region(
+        'hips',
+        'LESS',
+        'SAME',
+        'SOME',
+        0.6,
+        'The hips are a little narrower.',
+      ),
+      _region('legs', 'SAME', 'SAME', 'SOME', 0.45, 'Little change.'),
+    ],
+    'earlierBodyFat': single
+        ? null
+        : {'low': 21, 'high': 25, 'confidence': 0.6},
+    'laterBodyFat': {'low': 18, 'high': 22, 'confidence': 0.6},
+    'verdict': single ? 'NO_CLEAR_CHANGE' : 'RECOMPOSITION',
+    'confidence': single ? 0 : 0.72,
+    'summary':
+        'The waist has narrowed while the shoulders and arms look fuller, '
+        'with weight down a little.',
+    'composition': single
+        ? null
+        : {
+            'earlierWeightKg': 84.0,
+            'laterWeightKg': 82.6,
+            'weightChangeKg': -1.4,
+            'fatChangeKg': -2.8,
+            'leanChangeKg': 1.4,
+            'plusMinusKg': 1.7,
+          },
+    'qualityCap': 0.9,
+    'limits': ['LIGHTING'],
+    'analysedAt': '2026-11-29T02:00:00Z',
+    'reused': false,
+  };
+
+  static Json _region(
+    String region,
+    String fat,
+    String muscle,
+    String definition,
+    double confidence,
+    String note,
+  ) => {
+    'region': region,
+    'visible': true,
+    'fat': fat,
+    'muscle': muscle,
+    'definition': definition,
+    'confidence': confidence,
+    'note': note,
+  };
 
   /// A saved photo of [pose] on [day], 2026-11-29.
   Json photo(String id, String pose, String day, {String? note}) => {

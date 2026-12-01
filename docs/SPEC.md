@@ -892,12 +892,13 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - A body photo is dated (`occurredOn`, optional time) and can be back-dated. It shows in the day view and the Log as a card with a thumbnail, the pose and its headline changes.
   - It can be edited (date, time, pose, note), deleted with Undo, restored, and is part of changesets, undo and revert (FR-HIST-01 to FR-HIST-03). The history keeps its details, never its image.
   - A deleted photo's image is erased for good 30 days after it was deleted (`bodyPhotos.purgeAfterDays`), and **Delete for good** erases it at once, after a confirm. After that, it can't be restored.
-  - **Body photos** (from Trends) shows them by pose as a timeline. Any two of the same pose open side by side, or overlaid with a slider, with the change in each figure.
+  - **Body photos** (from Trends) shows them by pose as a timeline. Any two of the same pose open side by side, or overlaid with a slider, with the fat and muscle comparison (FR-PHOTO-12) and the change in each figure.
 - **FR-PHOTO-08** (Must) The coach uses them as the reality check.
   - `get_body_photos(window)` gives the coach the photos' dates, poses, figures with their ±, the changes between them and any circumference estimates. It's citable (FR-COACH-06).
   - With each photo, it gives the nearest measurement of each type (weight, waist and so on) logged within `bodyPhotos.calibrationDays` of its day, with how many days away it is. On the same distance, a logged or imported reading wins over a Health Connect one (Simon: the sheet wins on weight and waist). Backfilled estimates aren't measurements and are left out.
   - `view_body_photos(ids)` shows it at most two processed images of the same pose, usually the latest and an earlier one, to see change the figures can't (definition, where fat is lost). Only processed images, never originals, and only while `bodyPhotos.coachCanSee` is on.
-  - The weekly review compares the latest photos with earlier ones when there are new ones. You can ask in chat at any time ("has my waist really changed since March?").
+  - `analyse_body_photos(ids)` gives it the fat and muscle comparison of two photos (FR-PHOTO-12), or of one photo on its own, from the kept result when there is one. A new analysis sends the processed images to Claude, so it runs only while `bodyPhotos.coachCanSee` is on; kept ones can always be read.
+  - The weekly review compares the latest photos with earlier ones when there are new ones, using the fat and muscle comparison. You can ask in chat at any time ("has my waist really changed since March?").
   - When the photo trend and the logs disagree beyond the photos' uncertainty, for example a steady logged deficit while the waist and hips hold steady over four weeks, or the scale rising while every photo figure falls, the coach treats the photos as reality and says which numbers it doubts and why (missed logging, under-estimated portions, water weight). When the photos aren't clear enough to judge, it says so rather than guessing.
 - **FR-PHOTO-09** (Must) Who and what can see them.
   - Only you, in the app. Opening a processed image is a sensitive read and goes in the audit log (§9.3).
@@ -912,6 +913,17 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - A refused photo is not kept, and shows its reason and what to do.
   - A list follows each photo through: waiting, adding, added (thumbnail, pose, date, any advice, and Remove) or not added (the reason). Remove deletes the photo the usual way, with Undo, and it can be restored until it's purged (FR-PHOTO-07). A photo's pose and date can be corrected afterwards from the photo itself.
   - Taking photos with the camera is unchanged: the pose is chosen there, and the result screen still asks before saving.
+- **FR-PHOTO-12** (Must) Fat and muscle, compared over time (Simon, 1 Dec 2026). The figures say how wide the body is; this says what it's made of, and how that's changing. Comparing two photos is the centrepiece.
+  - **What it says.** For two photos of the same pose, Claude (the `body_photo_analysis` task) looks at both processed images, with their figures, the measured changes, and the weight and waist logged nearest each photo, and gives:
+    - **each region:** shoulders, chest, arms, back, abs and waist, hips and glutes, legs. For each: fat (less, same, more), muscle size (less, same, more) and definition now (low, some, clear, sharp), with a confidence and one sentence on what it sees. A region the pose can't show is marked not visible (the back on a front photo, for example);
+    - **a body-fat range for each photo**, such as 18–22 %, never a single figure;
+    - **a verdict:** fat loss, muscle gain, recomposition (fat down and muscle up), fat gain, muscle loss, or no clear change, with a confidence and a short summary of why.
+  - **Fat and lean in kg** (worked out by the server, not Claude). When each photo has a weight logged within `bodyPhotos.calibrationDays` of its day, the server turns the body-fat ranges into fat mass and lean mass at each photo, and gives the change in each with a ±. The weight change has to agree: fat change plus lean change is the weight change. The sheet's weight wins over Health Connect, as in FR-PHOTO-08. Without a weight at both photos, it gives only the body-fat ranges and the regions.
+  - **Confidence follows the photos** (best effort, FR-PHOTO-03). Claude gives a confidence from 0 to 1 for each judgement. The server then caps every one at the weaker photo's quality: its pose confidence, less 0.15 when the head or feet were out of frame, and never above 0.9. A half-turned or cut-off photo can't produce a high-confidence verdict, and the screen says what held it back.
+  - **A single photo.** The first photo of a pose has nothing to compare with, so it gets the body-fat range and the definition of each region only.
+  - **Where it shows.** On the compare screen, for any two photos of the same pose, above the measured changes. On each photo, against the photo of the same pose before it. To the coach, through `get_body_photos` (each photo's analysis against the one before it, once it exists) and `analyse_body_photos(ids)` (FR-PHOTO-08).
+  - **Run once, then kept.** It runs when a comparison is first opened, not when a photo is added, so adding 20 photos from the gallery costs nothing until they're compared. The result is kept, encrypted like the figures, and reused while the two photos, their poses and dates, and the nearby weight and waist stay the same. One comparison is one call (about A$0.10 at the defaults). Erasing either photo, or withdrawing the consent, erases its analyses.
+  - **Same limits as the check.** Only the processed images go to Claude, never the originals. It needs the AI-processing consent, and is skipped when that's withdrawn, the task is off, or AI is paused; the screen says which. It says nothing about attractiveness, and nothing about the face, skin or anything the processed image doesn't show.
 - **FR-PHOTO-10** (Later) Zero-knowledge (§15 Q1). Body photos are the natural first candidate: the engine does no arithmetic on the image itself, so the image could be encrypted with a key only you hold, with the app opening it for you and attaching it to the coach's request when you allow it. The figures would still need the server, or would move to the phone.
 
 ---
@@ -1172,6 +1184,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | `session_review` | Gym session review | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Coach persona, Reports |
 | `session_burn` | A gym session's total burn, from its sets (FR-TRN-14, §5.6) | Opus 5.5 / medium | Profile, Health & medical, Training, Logging style |
 | `body_photo_check` | Looks at a processed body photo (grey, no background, nothing above the neck) for loose clothing, stance, pose, camera angle and light before it's saved (FR-PHOTO-03). Never the original. | Sonnet 5.5 / low | None |
+| `body_photo_analysis` | Compares two processed body photos of the same pose for fat and muscle by region, a body-fat range for each and a verdict, with the figures and nearby weight and waist (FR-PHOTO-12). Never the originals. | Opus 5.5 / medium | None |
 | `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
 | `ask` | Questions | Opus 5.5 / medium | All |
 
@@ -1227,6 +1240,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
 - `get_body_photos(window)`: body photos' dates, poses, figures with ±, changes and circumference estimates (FR-PHOTO-08)
 - `view_body_photos(ids)`: at most two processed body photos of the same pose, as images (FR-PHOTO-08)
+- `analyse_body_photos(ids)`: the fat and muscle comparison of two photos of the same pose, or of one on its own (FR-PHOTO-12)
 
 **Write.** Every write is validated and limited to the current user and conversation.
 
@@ -1604,7 +1618,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
-| Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b` |
+| Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 
 ### 8.6 Scheduled work

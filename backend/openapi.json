@@ -1278,6 +1278,141 @@
         },
         "type": "object"
       },
+      "BodyPhotoAnalysis": {
+        "properties": {
+          "analysedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "composition": {
+            "$ref": "#/components/schemas/BodyPhotoComposition",
+            "type": "null"
+          },
+          "confidence": {
+            "format": "double",
+            "type": "number"
+          },
+          "daysApart": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "earlierBodyFat": {
+            "$ref": "#/components/schemas/BodyPhotoBodyFat",
+            "type": "null"
+          },
+          "earlierOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "laterBodyFat": {
+            "$ref": "#/components/schemas/BodyPhotoBodyFat",
+            "type": "null"
+          },
+          "laterOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "limits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pose": {
+            "enum": [
+              "FRONT",
+              "SIDE",
+              "BACK"
+            ],
+            "type": "string"
+          },
+          "qualityCap": {
+            "format": "double",
+            "type": "number"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/BodyPhotoRegion"
+            },
+            "type": "array"
+          },
+          "reused": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoAnalysisRequest": {
+        "properties": {
+          "comparedWith": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "photoId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "photoId"
+        ],
+        "type": "object"
+      },
+      "BodyPhotoAnalysisResult": {
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/BodyPhotoAnalysis",
+            "type": "null"
+          },
+          "comparedWith": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "photoId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoBodyFat": {
+        "properties": {
+          "confidence": {
+            "format": "double",
+            "type": "number"
+          },
+          "high": {
+            "format": "double",
+            "type": "number"
+          },
+          "low": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "BodyPhotoChange": {
         "properties": {
           "level": {
@@ -1352,6 +1487,35 @@
           },
           "later": {
             "$ref": "#/components/schemas/BodyPhotoView"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoComposition": {
+        "properties": {
+          "earlierWeightKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "fatChangeKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "laterWeightKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "leanChangeKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "plusMinusKg": {
+            "format": "double",
+            "type": "number"
+          },
+          "weightChangeKg": {
+            "format": "double",
+            "type": "number"
           }
         },
         "type": "object"
@@ -1561,6 +1725,33 @@
           },
           "code": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BodyPhotoRegion": {
+        "properties": {
+          "confidence": {
+            "format": "double",
+            "type": "number"
+          },
+          "definition": {
+            "type": "string"
+          },
+          "fat": {
+            "type": "string"
+          },
+          "muscle": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -12428,6 +12619,38 @@
           }
         },
         "summary": "Add a photo from the gallery: find its pose, process it and save it (FR-PHOTO-11)",
+        "tags": [
+          "Body photos"
+        ]
+      }
+    },
+    "/api/v1/body-photos/analysis": {
+      "post": {
+        "description": "The kept analysis when nothing it read has changed, at no cost; otherwise Claude reads the processed images now. When it can't, status says why and analysis is null.",
+        "operationId": "analyseBodyPhotos",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyPhotoAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyPhotoAnalysisResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Fat and muscle, compared between two photos of the same pose, or read from one (FR-PHOTO-12)",
         "tags": [
           "Body photos"
         ]

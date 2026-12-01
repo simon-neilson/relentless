@@ -13,6 +13,7 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import 'body_photo_analysis.dart';
 import 'body_photo_widgets.dart';
 import 'body_photos_data.dart';
 import 'secure_window.dart';
@@ -133,6 +134,9 @@ class _BodyPhotoCompareScreenState
               ],
             ],
           ),
+        const SizedBox(height: TokenLayout.cardGap),
+        // Fat and muscle first: what the change is made of (FR-PHOTO-12).
+        BodyPhotoAnalysisCard(photoId: later.id!, comparedWith: earlier.id),
         const SizedBox(height: TokenLayout.cardGap),
         GlassCard(
           child: Column(

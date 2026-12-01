@@ -9,7 +9,7 @@
 # section is empty), tasks (keys from the `tasks` list) and optionally sensitive: true, which
 # stores the section's text with field-level encryption (SPEC §9.2).
 
-version: 5
+version: 6
 
 # The AI tasks of SPEC §6.2.
 tasks:
@@ -24,6 +24,7 @@ tasks:
   - session_review
   - session_burn
   - body_photo_check
+  - body_photo_analysis
   - weekly_review
   - ask
 

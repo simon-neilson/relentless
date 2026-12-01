@@ -7206,6 +7206,212 @@ class AppLocalizationsEn extends AppLocalizations {
       'A real change: bigger than the uncertainty';
 
   @override
+  String get bodyPhotoAnalysisTitle => 'Fat and muscle';
+
+  @override
+  String get bodyPhotoAnalysisReading =>
+      'Reading fat and muscle from both photos. This takes about half a minute.';
+
+  @override
+  String get bodyPhotoAnalysisReadingOne =>
+      'Reading fat and muscle from this photo. This takes about half a minute.';
+
+  @override
+  String get bodyPhotoAnalysisOff =>
+      'Fat and muscle analysis is turned off in AI settings.';
+
+  @override
+  String get bodyPhotoAnalysisNoConsent =>
+      'Fat and muscle analysis needs your consent to AI processing.';
+
+  @override
+  String get bodyPhotoAnalysisPaused =>
+      'AI is paused for this month\'s budget, so fat and muscle can\'t be read now.';
+
+  @override
+  String get bodyPhotoAnalysisFailed =>
+      'Fat and muscle couldn\'t be read this time.';
+
+  @override
+  String get bodyPhotoAnalysisRetry => 'Try again';
+
+  @override
+  String get bodyPhotoVerdictFatLoss => 'Fat loss';
+
+  @override
+  String get bodyPhotoVerdictMuscleGain => 'Muscle gain';
+
+  @override
+  String get bodyPhotoVerdictRecomposition =>
+      'Recomposition: less fat, more muscle';
+
+  @override
+  String get bodyPhotoVerdictFatGain => 'Fat gain';
+
+  @override
+  String get bodyPhotoVerdictMuscleLoss => 'Muscle loss';
+
+  @override
+  String get bodyPhotoVerdictFatAndMuscleLoss => 'Less fat and less muscle';
+
+  @override
+  String get bodyPhotoVerdictFatAndMuscleGain => 'More fat and more muscle';
+
+  @override
+  String get bodyPhotoVerdictNoClearChange => 'No clear change';
+
+  @override
+  String get bodyPhotoVerdictSingle => 'This photo';
+
+  @override
+  String bodyPhotoConfidenceHigh(int percent) {
+    return 'Confident, $percent %';
+  }
+
+  @override
+  String bodyPhotoConfidenceMedium(int percent) {
+    return 'Fairly sure, $percent %';
+  }
+
+  @override
+  String bodyPhotoConfidenceLow(int percent) {
+    return 'Unsure, $percent %';
+  }
+
+  @override
+  String get bodyPhotoBodyFat => 'Body fat';
+
+  @override
+  String bodyPhotoBodyFatRange(String low, String high) {
+    return '$low–$high %';
+  }
+
+  @override
+  String bodyPhotoBodyFatChange(String earlier, String later) {
+    return '$earlier → $later';
+  }
+
+  @override
+  String get bodyPhotoFatKg => 'Fat';
+
+  @override
+  String get bodyPhotoLeanKg => 'Lean';
+
+  @override
+  String get bodyPhotoWeightKg => 'Weight';
+
+  @override
+  String bodyPhotoKgChange(String kg) {
+    return '$kg kg';
+  }
+
+  @override
+  String bodyPhotoKgPlusMinus(String kg) {
+    return '± $kg kg, from the body-fat ranges and your weight near each photo';
+  }
+
+  @override
+  String bodyPhotoDaysApart(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days apart',
+      one: '1 day apart',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyPhotoRegionShoulders => 'Shoulders';
+
+  @override
+  String get bodyPhotoRegionChest => 'Chest';
+
+  @override
+  String get bodyPhotoRegionArms => 'Arms';
+
+  @override
+  String get bodyPhotoRegionBack => 'Back';
+
+  @override
+  String get bodyPhotoRegionWaist => 'Abs and waist';
+
+  @override
+  String get bodyPhotoRegionHips => 'Hips and glutes';
+
+  @override
+  String get bodyPhotoRegionLegs => 'Legs';
+
+  @override
+  String get bodyPhotoRegionFat => 'Fat';
+
+  @override
+  String get bodyPhotoRegionMuscle => 'Muscle';
+
+  @override
+  String get bodyPhotoLess => 'Less';
+
+  @override
+  String get bodyPhotoSame => 'Same';
+
+  @override
+  String get bodyPhotoMore => 'More';
+
+  @override
+  String get bodyPhotoUnknown => 'Can\'t tell';
+
+  @override
+  String get bodyPhotoDefinitionLow => 'Little definition';
+
+  @override
+  String get bodyPhotoDefinitionSome => 'Some definition';
+
+  @override
+  String get bodyPhotoDefinitionClear => 'Clear definition';
+
+  @override
+  String get bodyPhotoDefinitionSharp => 'Sharp definition';
+
+  @override
+  String bodyPhotoNotVisible(String regions) {
+    return 'Not in view in this pose: $regions';
+  }
+
+  @override
+  String bodyPhotoLimits(String limits) {
+    return 'Less certain because of $limits.';
+  }
+
+  @override
+  String get bodyPhotoLimitPose => 'a half-turned pose';
+
+  @override
+  String get bodyPhotoLimitPartlyInFrame => 'the head or feet out of frame';
+
+  @override
+  String get bodyPhotoLimitClothing => 'clothing';
+
+  @override
+  String get bodyPhotoLimitLighting => 'lighting';
+
+  @override
+  String get bodyPhotoLimitStance => 'stance';
+
+  @override
+  String get bodyPhotoLimitCameraAngle => 'the camera angle';
+
+  @override
+  String get bodyPhotoLimitPumpOrFlex => 'a flexed or pumped look';
+
+  @override
+  String get bodyPhotoLimitOther => 'something else in the photo';
+
+  @override
+  String bodyPhotoAnalysedBy(String day) {
+    return 'Read by Claude from the processed images on $day. A best estimate, not a scan.';
+  }
+
+  @override
   String get bodyPhotoLevelNeck => 'Neck';
 
   @override

@@ -41,9 +41,11 @@ import org.springframework.web.multipart.MultipartFile;
 class BodyPhotoController {
 
     private final BodyPhotoService service;
+    private final BodyPhotoAnalysisService analyses;
 
-    BodyPhotoController(BodyPhotoService service) {
+    BodyPhotoController(BodyPhotoService service, BodyPhotoAnalysisService analyses) {
         this.service = service;
+        this.analyses = analyses;
     }
 
     @GetMapping("/consent")
@@ -162,6 +164,17 @@ class BodyPhotoController {
     @Operation(operationId = "compareBodyPhotos", summary = "Two photos of the same pose and the change between them")
     BodyPhotosApi.BodyPhotoComparison compare(CurrentUser user, @RequestParam UUID a, @RequestParam UUID b) {
         return service.compare(user.id(), a, b);
+    }
+
+    @PostMapping("/analysis")
+    @Operation(
+            operationId = "analyseBodyPhotos",
+            summary = "Fat and muscle, compared between two photos of the same pose, or read from one (FR-PHOTO-12)",
+            description = "The kept analysis when nothing it read has changed, at no cost; otherwise Claude reads the"
+                    + " processed images now. When it can't, status says why and analysis is null.")
+    BodyPhotosApi.BodyPhotoAnalysisResult analyse(
+            CurrentUser user, @Valid @RequestBody BodyPhotosApi.BodyPhotoAnalysisRequest request) {
+        return analyses.analyse(user.id(), request.photoId(), request.comparedWith(), true);
     }
 
     @GetMapping("/{id}")

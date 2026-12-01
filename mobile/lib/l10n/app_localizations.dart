@@ -11673,6 +11673,348 @@ abstract class AppLocalizations {
   /// **'A real change: bigger than the uncertainty'**
   String get bodyPhotoRealChange;
 
+  /// No description provided for @bodyPhotoAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat and muscle'**
+  String get bodyPhotoAnalysisTitle;
+
+  /// No description provided for @bodyPhotoAnalysisReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading fat and muscle from both photos. This takes about half a minute.'**
+  String get bodyPhotoAnalysisReading;
+
+  /// No description provided for @bodyPhotoAnalysisReadingOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading fat and muscle from this photo. This takes about half a minute.'**
+  String get bodyPhotoAnalysisReadingOne;
+
+  /// No description provided for @bodyPhotoAnalysisOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat and muscle analysis is turned off in AI settings.'**
+  String get bodyPhotoAnalysisOff;
+
+  /// No description provided for @bodyPhotoAnalysisNoConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat and muscle analysis needs your consent to AI processing.'**
+  String get bodyPhotoAnalysisNoConsent;
+
+  /// No description provided for @bodyPhotoAnalysisPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is paused for this month\'s budget, so fat and muscle can\'t be read now.'**
+  String get bodyPhotoAnalysisPaused;
+
+  /// No description provided for @bodyPhotoAnalysisFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat and muscle couldn\'t be read this time.'**
+  String get bodyPhotoAnalysisFailed;
+
+  /// No description provided for @bodyPhotoAnalysisRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get bodyPhotoAnalysisRetry;
+
+  /// No description provided for @bodyPhotoVerdictFatLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat loss'**
+  String get bodyPhotoVerdictFatLoss;
+
+  /// No description provided for @bodyPhotoVerdictMuscleGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle gain'**
+  String get bodyPhotoVerdictMuscleGain;
+
+  /// No description provided for @bodyPhotoVerdictRecomposition.
+  ///
+  /// In en, this message translates to:
+  /// **'Recomposition: less fat, more muscle'**
+  String get bodyPhotoVerdictRecomposition;
+
+  /// No description provided for @bodyPhotoVerdictFatGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat gain'**
+  String get bodyPhotoVerdictFatGain;
+
+  /// No description provided for @bodyPhotoVerdictMuscleLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle loss'**
+  String get bodyPhotoVerdictMuscleLoss;
+
+  /// No description provided for @bodyPhotoVerdictFatAndMuscleLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Less fat and less muscle'**
+  String get bodyPhotoVerdictFatAndMuscleLoss;
+
+  /// No description provided for @bodyPhotoVerdictFatAndMuscleGain.
+  ///
+  /// In en, this message translates to:
+  /// **'More fat and more muscle'**
+  String get bodyPhotoVerdictFatAndMuscleGain;
+
+  /// No description provided for @bodyPhotoVerdictNoClearChange.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear change'**
+  String get bodyPhotoVerdictNoClearChange;
+
+  /// No description provided for @bodyPhotoVerdictSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo'**
+  String get bodyPhotoVerdictSingle;
+
+  /// No description provided for @bodyPhotoConfidenceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Confident, {percent} %'**
+  String bodyPhotoConfidenceHigh(int percent);
+
+  /// No description provided for @bodyPhotoConfidenceMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Fairly sure, {percent} %'**
+  String bodyPhotoConfidenceMedium(int percent);
+
+  /// No description provided for @bodyPhotoConfidenceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure, {percent} %'**
+  String bodyPhotoConfidenceLow(int percent);
+
+  /// No description provided for @bodyPhotoBodyFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get bodyPhotoBodyFat;
+
+  /// No description provided for @bodyPhotoBodyFatRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high} %'**
+  String bodyPhotoBodyFatRange(String low, String high);
+
+  /// No description provided for @bodyPhotoBodyFatChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{earlier} → {later}'**
+  String bodyPhotoBodyFatChange(String earlier, String later);
+
+  /// No description provided for @bodyPhotoFatKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get bodyPhotoFatKg;
+
+  /// No description provided for @bodyPhotoLeanKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Lean'**
+  String get bodyPhotoLeanKg;
+
+  /// No description provided for @bodyPhotoWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get bodyPhotoWeightKg;
+
+  /// No description provided for @bodyPhotoKgChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{kg} kg'**
+  String bodyPhotoKgChange(String kg);
+
+  /// No description provided for @bodyPhotoKgPlusMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'± {kg} kg, from the body-fat ranges and your weight near each photo'**
+  String bodyPhotoKgPlusMinus(String kg);
+
+  /// No description provided for @bodyPhotoDaysApart.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day apart} other{{days} days apart}}'**
+  String bodyPhotoDaysApart(int days);
+
+  /// No description provided for @bodyPhotoRegionShoulders.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders'**
+  String get bodyPhotoRegionShoulders;
+
+  /// No description provided for @bodyPhotoRegionChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get bodyPhotoRegionChest;
+
+  /// No description provided for @bodyPhotoRegionArms.
+  ///
+  /// In en, this message translates to:
+  /// **'Arms'**
+  String get bodyPhotoRegionArms;
+
+  /// No description provided for @bodyPhotoRegionBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get bodyPhotoRegionBack;
+
+  /// No description provided for @bodyPhotoRegionWaist.
+  ///
+  /// In en, this message translates to:
+  /// **'Abs and waist'**
+  String get bodyPhotoRegionWaist;
+
+  /// No description provided for @bodyPhotoRegionHips.
+  ///
+  /// In en, this message translates to:
+  /// **'Hips and glutes'**
+  String get bodyPhotoRegionHips;
+
+  /// No description provided for @bodyPhotoRegionLegs.
+  ///
+  /// In en, this message translates to:
+  /// **'Legs'**
+  String get bodyPhotoRegionLegs;
+
+  /// No description provided for @bodyPhotoRegionFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get bodyPhotoRegionFat;
+
+  /// No description provided for @bodyPhotoRegionMuscle.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle'**
+  String get bodyPhotoRegionMuscle;
+
+  /// No description provided for @bodyPhotoLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get bodyPhotoLess;
+
+  /// No description provided for @bodyPhotoSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same'**
+  String get bodyPhotoSame;
+
+  /// No description provided for @bodyPhotoMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get bodyPhotoMore;
+
+  /// No description provided for @bodyPhotoUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t tell'**
+  String get bodyPhotoUnknown;
+
+  /// No description provided for @bodyPhotoDefinitionLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Little definition'**
+  String get bodyPhotoDefinitionLow;
+
+  /// No description provided for @bodyPhotoDefinitionSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Some definition'**
+  String get bodyPhotoDefinitionSome;
+
+  /// No description provided for @bodyPhotoDefinitionClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear definition'**
+  String get bodyPhotoDefinitionClear;
+
+  /// No description provided for @bodyPhotoDefinitionSharp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp definition'**
+  String get bodyPhotoDefinitionSharp;
+
+  /// No description provided for @bodyPhotoNotVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in view in this pose: {regions}'**
+  String bodyPhotoNotVisible(String regions);
+
+  /// No description provided for @bodyPhotoLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Less certain because of {limits}.'**
+  String bodyPhotoLimits(String limits);
+
+  /// No description provided for @bodyPhotoLimitPose.
+  ///
+  /// In en, this message translates to:
+  /// **'a half-turned pose'**
+  String get bodyPhotoLimitPose;
+
+  /// No description provided for @bodyPhotoLimitPartlyInFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'the head or feet out of frame'**
+  String get bodyPhotoLimitPartlyInFrame;
+
+  /// No description provided for @bodyPhotoLimitClothing.
+  ///
+  /// In en, this message translates to:
+  /// **'clothing'**
+  String get bodyPhotoLimitClothing;
+
+  /// No description provided for @bodyPhotoLimitLighting.
+  ///
+  /// In en, this message translates to:
+  /// **'lighting'**
+  String get bodyPhotoLimitLighting;
+
+  /// No description provided for @bodyPhotoLimitStance.
+  ///
+  /// In en, this message translates to:
+  /// **'stance'**
+  String get bodyPhotoLimitStance;
+
+  /// No description provided for @bodyPhotoLimitCameraAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'the camera angle'**
+  String get bodyPhotoLimitCameraAngle;
+
+  /// No description provided for @bodyPhotoLimitPumpOrFlex.
+  ///
+  /// In en, this message translates to:
+  /// **'a flexed or pumped look'**
+  String get bodyPhotoLimitPumpOrFlex;
+
+  /// No description provided for @bodyPhotoLimitOther.
+  ///
+  /// In en, this message translates to:
+  /// **'something else in the photo'**
+  String get bodyPhotoLimitOther;
+
+  /// No description provided for @bodyPhotoAnalysedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read by Claude from the processed images on {day}. A best estimate, not a scan.'**
+  String bodyPhotoAnalysedBy(String day);
+
   /// No description provided for @bodyPhotoLevelNeck.
   ///
   /// In en, this message translates to:

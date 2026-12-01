@@ -164,4 +164,98 @@ public final class BodyPhotosApi {
 
     /** Two photos of the same pose and the change between them. */
     public record BodyPhotoComparison(BodyPhotoView earlier, BodyPhotoView later, List<BodyPhotoChange> changes) {}
+
+    /**
+     * Asks for the fat and muscle analysis of a photo (FR-PHOTO-12): against an earlier photo of the
+     * same pose, or on its own.
+     *
+     * @param comparedWith the other photo of the same pose; either order works, the earlier is taken as
+     *     the start. Null to read the photo on its own
+     */
+    public record BodyPhotoAnalysisRequest(
+            @NotNull UUID photoId, @Schema(nullable = true) UUID comparedWith) {}
+
+    /**
+     * The fat and muscle analysis, or why there isn't one.
+     *
+     * @param status READY; OFF (the task is turned off in AI settings); NO_AI_CONSENT; PAUSED (AI is
+     *     paused for the month's budget); FAILED (trying again may work)
+     * @param photoId the later photo
+     * @param comparedWith the earlier photo; null when the photo was read on its own
+     */
+    public record BodyPhotoAnalysisResult(
+            String status,
+            UUID photoId,
+            @Schema(nullable = true) UUID comparedWith,
+            @Schema(nullable = true) BodyPhotoAnalysis analysis) {}
+
+    /**
+     * Claude's reading of fat and muscle from two processed photos of the same pose, or of one on its
+     * own (FR-PHOTO-12), with every confidence capped by the photos' quality.
+     *
+     * @param earlierOn null when there's no earlier photo
+     * @param regions shoulders, chest, arms, back, waist, hips and legs, in that order
+     * @param earlierBodyFat null when there's no earlier photo
+     * @param verdict FAT_LOSS, MUSCLE_GAIN, RECOMPOSITION, FAT_GAIN, MUSCLE_LOSS, FAT_AND_MUSCLE_LOSS,
+     *     FAT_AND_MUSCLE_GAIN or NO_CLEAR_CHANGE (always, for one photo)
+     * @param confidence the verdict's confidence, 0 to 1, after the cap
+     * @param composition fat and lean change in kg, when there's a weight near both photos
+     * @param qualityCap the most confidence the photos allow, 0 to 1
+     * @param limits what made it less certain: POSE, PARTLY_IN_FRAME (from the photos), CLOTHING,
+     *     LIGHTING, STANCE, CAMERA_ANGLE, PUMP_OR_FLEX or OTHER (from Claude)
+     * @param reused kept from an earlier request, at no cost
+     */
+    public record BodyPhotoAnalysis(
+            BodyPose pose,
+            @Schema(nullable = true) LocalDate earlierOn,
+            LocalDate laterOn,
+            @Schema(nullable = true) Integer daysApart,
+            List<BodyPhotoRegion> regions,
+            @Schema(nullable = true) BodyPhotoBodyFat earlierBodyFat,
+            @Schema(nullable = true) BodyPhotoBodyFat laterBodyFat,
+            String verdict,
+            double confidence,
+            String summary,
+            @Schema(nullable = true) BodyPhotoComposition composition,
+            double qualityCap,
+            List<String> limits,
+            Instant analysedAt,
+            boolean reused) {}
+
+    /**
+     * One region's reading.
+     *
+     * @param region shoulders, chest, arms, back, waist (abs, belly and flanks), hips (hips and glutes)
+     *     or legs
+     * @param visible the pose shows it well enough to judge
+     * @param fat LESS, SAME, MORE or UNKNOWN, later against earlier
+     * @param muscle LESS, SAME, MORE or UNKNOWN muscle size, later against earlier
+     * @param definition in the later photo: LOW, SOME, CLEAR, SHARP or UNKNOWN
+     * @param confidence 0 to 1, after the cap
+     */
+    public record BodyPhotoRegion(
+            String region,
+            boolean visible,
+            String fat,
+            String muscle,
+            String definition,
+            double confidence,
+            String note) {}
+
+    /** A body-fat range, in percent. */
+    public record BodyPhotoBodyFat(double low, double high, double confidence) {}
+
+    /**
+     * Fat and lean mass change, worked out by the server from the body-fat ranges and the weights
+     * logged nearest each photo. Fat change plus lean change is the weight change.
+     *
+     * @param plusMinusKg the uncertainty of the fat and lean changes, from the ranges' widths
+     */
+    public record BodyPhotoComposition(
+            double earlierWeightKg,
+            double laterWeightKg,
+            double weightChangeKg,
+            double fatChangeKg,
+            double leanChangeKg,
+            double plusMinusKg) {}
 }
