@@ -1528,20 +1528,16 @@
   "trainOverTime": "Over time",
   "trainE1rm": "Est. 1RM",
   "trainVolume": "Volume",
-  "trainRecordsLabel": "Records",
   "trainHeaviest": "Heaviest",
   "trainBestE1rm": "Best est. 1RM",
   "trainBestVolume": "Most volume in a session",
-  "trainStalled": "No new best for",
   "trainHistory": "History",
   "trainByGroup": "By group",
   "trainByMuscle": "By muscle",
   "trainBodyMap": "Body map",
   "trainBodyMapEmpty": "Body map: no training in these weeks",
   "trainWeeklyAverage": "Weekly average",
-  "trainSessionsDone": "Sessions done",
   "trainBlockVolumeLabel": "Block volume",
-  "trainSessionsAcrossWeeks": "Each session across the weeks",
   "trainStalls": "Stalls",
   "trainWeekShort": "Wk {week}",
   "@trainWeekShort": {
@@ -1600,22 +1596,6 @@
       }
     }
   },
-  "trainMostRepsAt": "Most reps at {load} kg",
-  "@trainMostRepsAt": {
-    "placeholders": {
-      "load": {
-        "type": "String"
-      }
-    }
-  },
-  "trainWeeksCount": "{count} weeks",
-  "@trainWeeksCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "trainBodyMapSemantics": "Body map. Most work: {muscles}",
   "@trainBodyMapSemantics": {
     "placeholders": {
@@ -1643,14 +1623,6 @@
       }
     }
   },
-  "trainAgainstBlock": "Against {block}",
-  "@trainAgainstBlock": {
-    "placeholders": {
-      "block": {
-        "type": "String"
-      }
-    }
-  },
   "trainNoStalls": "Nothing has gone {weeks} weeks without a new best.",
   "@trainNoStalls": {
     "placeholders": {
@@ -1659,6 +1631,197 @@
       }
     }
   },
+  "trainThisBlock": "This block",
+  "trainBlockWeekOf": "Week {week} of {weeks}",
+  "@trainBlockWeekOf": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "trainOfSessions": "of {planned} sessions",
+  "@trainOfSessions": {
+    "placeholders": {
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "trainBlockPercentDone": "{percent}% done",
+  "@trainBlockPercentDone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "trainWeekSessions": "Wk {week} · {done}/{planned}",
+  "@trainWeekSessions": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "trainBlockProgressSemantics": "{done} of {planned} sessions done, week {week} of {weeks}",
+  "@trainBlockProgressSemantics": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      },
+      "week": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "trainPerSession": "Per session",
+  "trainBlockSoFar": "So far {percent}% of {block}'s {volume} kg",
+  "@trainBlockSoFar": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "block": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainAgainstBlockShort": "against {block}",
+  "@trainAgainstBlockShort": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSessionsByWeek": "Sessions by week",
+  "trainSessionsByWeekNote": "Volume in kg. ▲ ▼ compare with the same session the week before; week 1 with the last block.",
+  "trainWeekTotal": "Total",
+  "trainWeekNotDone": "week {week} not done",
+  "@trainWeekNotDone": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "trainWeekVolume": "week {week} {volume} kg {change}",
+  "@trainWeekVolume": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "volume": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "trainWeekToDo": "to do",
+  "trainWeekMissed": "missed",
+  "trainOpenBlockGrid": "Open the block grid",
+  "trainStallsNote": "No new best est. 1RM or volume for {weeks} weeks or more. Longest first.",
+  "@trainStallsNote": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "trainStallWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@trainStallWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainStallBest": "Best",
+  "trainStallLatest": "Latest",
+  "trainStallSetDetail": "Est. 1RM {e1rm} kg · {date}",
+  "@trainStallSetDetail": {
+    "placeholders": {
+      "e1rm": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "trainStallTarget": "Target to beat your best: ",
+  "trainStallTargetSet": "{load} kg × {reps}",
+  "@trainStallTargetSet": {
+    "placeholders": {
+      "load": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "trainSeeHistory": "See history",
+  "trainAskCoach": "Ask the coach",
+  "trainStallQuestion": "My {exercise} hasn't had a new best for {weeks} weeks. My best is {best} and my latest is {latest}. What should I try?",
+  "@trainStallQuestion": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      },
+      "best": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "trainImproving": "New best in the latest week",
+  "trainStalledFor": "{count, plural, =1{No new best for 1 week} other{No new best for {count} weeks}}",
+  "@trainStalledFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainMostRepsLabel": "Most reps at a weight",
+  "trainShowBy": "Show by",
+  "trainPeriod": "Period",
+  "trainWeeksShort": "{count, plural, =1{1 wk} other{{count} wks}}",
+  "@trainWeeksShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainWeeklyAverageNote": "Sets and kg in an average week, busiest first.",
   "trainRecentlyUsed": "In your blocks",
   "trainMerge": "Merge into another",
   "trainMergeTitle": "Merge these exercises?",

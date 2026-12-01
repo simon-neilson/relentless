@@ -683,6 +683,21 @@ extension FakeReports on FakeBackend {
               'exerciseId': 'ex-bench',
               'name': 'Unilateral Bench Machine',
               'weeks': 3,
+              'best': {
+                'occurredOn': '2026-11-15',
+                'loadEntered': 108.2,
+                'loadCounted': 108.2,
+                'reps': 5,
+                'e1rm': 126.23,
+              },
+              'latest': {
+                'occurredOn': '2026-11-22',
+                'loadEntered': 98.2,
+                'loadCounted': 98.2,
+                'reps': 7,
+                'e1rm': 121.11,
+              },
+              'target': {'loadEntered': 98.2, 'reps': 9},
             },
           ],
         });

@@ -2302,9 +2302,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainVolume => 'Volume';
 
   @override
-  String get trainRecordsLabel => 'Records';
-
-  @override
   String get trainHeaviest => 'Heaviest';
 
   @override
@@ -2312,9 +2309,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainBestVolume => 'Most volume in a session';
-
-  @override
-  String get trainStalled => 'No new best for';
 
   @override
   String get trainHistory => 'History';
@@ -2335,13 +2329,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainWeeklyAverage => 'Weekly average';
 
   @override
-  String get trainSessionsDone => 'Sessions done';
-
-  @override
   String get trainBlockVolumeLabel => 'Block volume';
-
-  @override
-  String get trainSessionsAcrossWeeks => 'Each session across the weeks';
 
   @override
   String get trainStalls => 'Stalls';
@@ -2377,16 +2365,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String trainMostRepsAt(String load) {
-    return 'Most reps at $load kg';
-  }
-
-  @override
-  String trainWeeksCount(int count) {
-    return '$count weeks';
-  }
-
-  @override
   String trainBodyMapSemantics(String muscles) {
     return 'Body map. Most work: $muscles';
   }
@@ -2402,14 +2380,173 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String trainAgainstBlock(String block) {
-    return 'Against $block';
-  }
-
-  @override
   String trainNoStalls(int weeks) {
     return 'Nothing has gone $weeks weeks without a new best.';
   }
+
+  @override
+  String get trainThisBlock => 'This block';
+
+  @override
+  String trainBlockWeekOf(int week, int weeks) {
+    return 'Week $week of $weeks';
+  }
+
+  @override
+  String trainOfSessions(int planned) {
+    return 'of $planned sessions';
+  }
+
+  @override
+  String trainBlockPercentDone(int percent) {
+    return '$percent% done';
+  }
+
+  @override
+  String trainWeekSessions(int week, int done, int planned) {
+    return 'Wk $week · $done/$planned';
+  }
+
+  @override
+  String trainBlockProgressSemantics(
+    int done,
+    int planned,
+    int week,
+    int weeks,
+  ) {
+    return '$done of $planned sessions done, week $week of $weeks';
+  }
+
+  @override
+  String get trainPerSession => 'Per session';
+
+  @override
+  String trainBlockSoFar(int percent, String block, String volume) {
+    return 'So far $percent% of $block\'s $volume kg';
+  }
+
+  @override
+  String trainAgainstBlockShort(String block) {
+    return 'against $block';
+  }
+
+  @override
+  String get trainSessionsByWeek => 'Sessions by week';
+
+  @override
+  String get trainSessionsByWeekNote =>
+      'Volume in kg. ▲ ▼ compare with the same session the week before; week 1 with the last block.';
+
+  @override
+  String get trainWeekTotal => 'Total';
+
+  @override
+  String trainWeekNotDone(int week) {
+    return 'week $week not done';
+  }
+
+  @override
+  String trainWeekVolume(int week, String volume, String change) {
+    return 'week $week $volume kg $change';
+  }
+
+  @override
+  String get trainWeekToDo => 'to do';
+
+  @override
+  String get trainWeekMissed => 'missed';
+
+  @override
+  String get trainOpenBlockGrid => 'Open the block grid';
+
+  @override
+  String trainStallsNote(int weeks) {
+    return 'No new best est. 1RM or volume for $weeks weeks or more. Longest first.';
+  }
+
+  @override
+  String trainStallWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trainStallBest => 'Best';
+
+  @override
+  String get trainStallLatest => 'Latest';
+
+  @override
+  String trainStallSetDetail(String e1rm, String date) {
+    return 'Est. 1RM $e1rm kg · $date';
+  }
+
+  @override
+  String get trainStallTarget => 'Target to beat your best: ';
+
+  @override
+  String trainStallTargetSet(String load, int reps) {
+    return '$load kg × $reps';
+  }
+
+  @override
+  String get trainSeeHistory => 'See history';
+
+  @override
+  String get trainAskCoach => 'Ask the coach';
+
+  @override
+  String trainStallQuestion(
+    String exercise,
+    int weeks,
+    String best,
+    String latest,
+  ) {
+    return 'My $exercise hasn\'t had a new best for $weeks weeks. My best is $best and my latest is $latest. What should I try?';
+  }
+
+  @override
+  String get trainImproving => 'New best in the latest week';
+
+  @override
+  String trainStalledFor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No new best for $count weeks',
+      one: 'No new best for 1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trainMostRepsLabel => 'Most reps at a weight';
+
+  @override
+  String get trainShowBy => 'Show by';
+
+  @override
+  String get trainPeriod => 'Period';
+
+  @override
+  String trainWeeksShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wks',
+      one: '1 wk',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trainWeeklyAverageNote =>
+      'Sets and kg in an average week, busiest first.';
 
   @override
   String get trainRecentlyUsed => 'In your blocks';

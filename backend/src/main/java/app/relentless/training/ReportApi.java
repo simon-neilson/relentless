@@ -166,7 +166,8 @@ public final class ReportApi {
     /**
      * Sessions and blocks (FR-TRN-19).
      *
-     * @param stalls exercises that haven't improved for at least {@code stallWeeks} weeks
+     * @param stalls exercises that haven't improved for at least {@code stallWeeks} weeks, the
+     *     longest first
      */
     public record SessionReport(
             UUID blockId,
@@ -194,5 +195,24 @@ public final class ReportApi {
             @Schema(nullable = true) BigDecimal volume,
             @Schema(nullable = true) Double percentChange) {}
 
-    public record Stall(UUID exerciseId, String name, int weeks) {}
+    /**
+     * An exercise that hasn't improved, with what it would take to move it on.
+     *
+     * @param weeks weeks in a row, up to the latest, with no new best
+     * @param best the set with the best estimated one-rep max, ever
+     * @param latest the latest session's best set
+     * @param target a set that would beat {@code best}: more reps at the latest load, or failing
+     *     that one more rep at the best's load. Null when neither stays within {@code
+     *     training.e1rmMaxReps}
+     */
+    public record Stall(
+            UUID exerciseId,
+            String name,
+            int weeks,
+            @Schema(nullable = true) BestSet best,
+            @Schema(nullable = true) BestSet latest,
+            @Schema(nullable = true) StallTarget target) {}
+
+    /** A set to aim for: the load as you'd enter it, and the reps. */
+    public record StallTarget(BigDecimal loadEntered, int reps) {}
 }

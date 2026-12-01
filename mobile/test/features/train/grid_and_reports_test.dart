@@ -79,8 +79,12 @@ void main() {
 
       expect(find.text('108.2 kg'), findsOneWidget);
       expect(find.text('126.23 kg'), findsOneWidget);
-      expect(find.text('Most reps at 98.2 kg'), findsOneWidget);
-      expect(find.text('1 weeks'), findsOneWidget);
+      // Most reps at a weight, and in the history.
+      expect(find.text('98.2 × 7'), findsNWidgets(2));
+      expect(find.text('No new best for 1 week'), findsOneWidget);
+      // History, newest first, with the change on the session before.
+      expect(find.text('Push · Wk 2'), findsOneWidget);
+      expect(find.text('▼ 9.2%'), findsOneWidget);
 
       await tester.tap(find.text('Muscles'));
       await tester.settle();
@@ -97,11 +101,36 @@ void main() {
 
       await tester.tap(find.text('Sessions'));
       await tester.settle();
-      expect(find.text('4 / 20'), findsOneWidget);
-      expect(find.text('Against Block 3'), findsOneWidget);
-      expect(find.text('5,235 (+11.9%) · 5,202 (−0.6%) · –'), findsOneWidget);
+      // The block: sessions against the plan, week by week.
+      expect(find.text('Block 4'), findsOneWidget);
+      expect(find.text('Week 2 of 3'), findsOneWidget);
+      expect(find.text('of 20 sessions'), findsOneWidget);
+      expect(find.text('20% done'), findsOneWidget);
+      // Under way, so it's measured against the whole last block.
+      expect(find.text("So far 108% of Block 3's 31,000 kg"), findsOneWidget);
+      // Each session's weeks as columns: the volume, then its change.
+      expect(find.text('Wk 1'), findsOneWidget);
+      expect(find.text('5,235'), findsWidgets);
+      expect(find.text('▲ 11.9%'), findsOneWidget);
+      expect(find.text('▼ 0.6%'), findsOneWidget);
+      expect(find.text('to do'), findsNothing);
       expect(find.text('Legs'), findsNothing);
+      // A stall: its weeks, best and latest, and the set that beats the best.
+      await tester.ensureVisible(find.text('See history'));
+      await tester.settle();
       expect(find.text('3 weeks'), findsOneWidget);
+      expect(find.text('108.2 kg × 5'), findsOneWidget);
+      expect(find.text('98.2 kg × 7'), findsOneWidget);
+      expect(
+        find.text('Target to beat your best: 98.2 kg × 9'),
+        findsOneWidget,
+      );
+      expect(find.text('Ask the coach'), findsOneWidget);
+
+      // See history opens the exercise on the Exercise tab.
+      await tester.tap(find.text('See history'));
+      await tester.settle();
+      expect(find.text('126.23 kg'), findsOneWidget);
     },
   );
 

@@ -564,7 +564,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - volume for each session type across weeks
   - block against block
   - sessions done against the plan
-  - stalls (§5.6)
+  - stalls (§5.6), longest first, each with its best and latest set, the set that would beat the best, and a way to ask the coach what to try
 - **FR-TRN-20** (Should) A plate calculator for barbell exercises, and suggested warm-up sets.
 - **FR-TRN-21** (Must) When a block ends, the coach applies your Training context (e.g. a deload week) and can draft the next block for you to approve.
 

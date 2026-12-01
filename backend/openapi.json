@@ -9709,14 +9709,38 @@
       },
       "Stall": {
         "properties": {
+          "best": {
+            "$ref": "#/components/schemas/BestSet",
+            "type": "null"
+          },
           "exerciseId": {
             "format": "uuid",
             "type": "string"
           },
+          "latest": {
+            "$ref": "#/components/schemas/BestSet",
+            "type": "null"
+          },
           "name": {
             "type": "string"
           },
+          "target": {
+            "$ref": "#/components/schemas/StallTarget",
+            "type": "null"
+          },
           "weeks": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StallTarget": {
+        "properties": {
+          "loadEntered": {
+            "type": "number"
+          },
+          "reps": {
             "format": "int32",
             "type": "integer"
           }
