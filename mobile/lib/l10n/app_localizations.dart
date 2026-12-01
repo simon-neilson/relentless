@@ -7547,6 +7547,24 @@ abstract class AppLocalizations {
   /// **'Resting burn'**
   String get estimatedBmrShort;
 
+  /// Active burn from steps outside workouts, on Today's energy card (§5.4): one of the four categories a day's burn is shared out between.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps burn'**
+  String get burnSteps;
+
+  /// Active burn from gym sessions and other workouts, on Today's energy card (§5.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get burnWorkouts;
+
+  /// Active burn from other activities, and what the devices measured beyond the rest, on Today's energy card (§5.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get burnOther;
+
   /// The unit for energy.
   ///
   /// In en, this message translates to:

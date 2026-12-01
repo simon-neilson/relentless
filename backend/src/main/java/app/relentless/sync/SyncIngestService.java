@@ -438,6 +438,43 @@ public class SyncIngestService {
 
     // --- Exercise ---
 
+    /**
+     * The session with the largest active kcal any device measured for the workout (FR-DEV-06,
+     * FR-TRN-14): this record's, or another app's or device's already attached to it, such as a ring
+     * as well as a watch. Whatever the device, the largest measured burn counts.
+     */
+    private DeviceExercise largest(Batch batch, UUID workoutId, ExternalRef self, DeviceExercise exercise) {
+        Double best = exercise.activeKcal();
+        for (ExternalRef other :
+                refs.findByUserIdAndEntityIdInAndLink(batch.userId, List.of(workoutId), RefLink.ATTACHED)) {
+            java.math.BigDecimal measured = other.getActiveKcal();
+            if (other.getExternalId().equals(self.getExternalId()) || measured == null) {
+                continue;
+            }
+            double kcal = measured.doubleValue();
+            if (best == null || kcal > best) {
+                best = kcal;
+            }
+        }
+        if (Objects.equals(best, exercise.activeKcal())) {
+            return exercise;
+        }
+        return new DeviceExercise(
+                exercise.externalId(),
+                exercise.startAt(),
+                exercise.endAt(),
+                exercise.exerciseType(),
+                exercise.title(),
+                exercise.totalKcal(),
+                best,
+                exercise.activeKcalMethod(),
+                exercise.distanceM(),
+                exercise.minHeartRate(),
+                exercise.avgHeartRate(),
+                exercise.maxHeartRate(),
+                exercise.provenance());
+    }
+
     private void exercise(Batch batch, ExerciseRecord record) {
         DataType type = batch.enabled("exercise", StoredAs.EXERCISE);
         if (type == null) {
@@ -478,7 +515,7 @@ public class SyncIngestService {
         ExternalRef ref = existing.orElseGet(() -> new ExternalRef(batch.userId, type.key(), record.externalId()));
         ref.setActiveKcal(exercise.activeKcal());
         if (existing.isPresent() && ref.getLink() == RefLink.ATTACHED) {
-            workouts.attach(batch.userId, ref.getEntityId(), exercise);
+            workouts.attach(batch.userId, ref.getEntityId(), largest(batch, ref.getEntityId(), ref, exercise));
             pointExercise(ref, WORKOUT, ref.getEntityId(), RefLink.ATTACHED, record);
             batch.updated++;
             return;
@@ -493,7 +530,10 @@ public class SyncIngestService {
             if (existing.isPresent()) {
                 batch.delete(EntryKind.ACTIVITY, ref.getEntityId());
             }
-            workouts.attach(batch.userId, workout.get().id(), exercise);
+            workouts.attach(
+                    batch.userId,
+                    workout.get().id(),
+                    largest(batch, workout.get().id(), ref, exercise));
             pointExercise(ref, WORKOUT, workout.get().id(), RefLink.ATTACHED, record);
             batch.attached++;
         } else if (existing.isPresent()) {

@@ -2,6 +2,7 @@
 
 import '../../calculations/models/target_view.dart';
 import 'bmr_view.dart';
+import 'day_response_active_parts.dart';
 import 'day_response_intake.dart';
 import 'day_response_status.dart';
 import 'measure_view.dart';
@@ -9,6 +10,7 @@ import 'measure_view.dart';
 class DayResponse {
   const DayResponse({
     this.activeKcal,
+    this.activeParts,
     this.activeSource,
     this.balance,
     this.balanceSmoothed,
@@ -29,6 +31,13 @@ class DayResponse {
   factory DayResponse.fromJson(Map<String, Object?> json) => DayResponse(
     activeKcal: json.containsKey("activeKcal")
         ? json["activeKcal"] as num?
+        : null,
+    activeParts: json.containsKey("activeParts")
+        ? json["activeParts"] == null
+              ? null
+              : DayResponseActiveParts.fromJson(
+                  json["activeParts"] as Map<String, Object?>,
+                )
         : null,
     activeSource: json.containsKey("activeSource")
         ? json["activeSource"] as String
@@ -76,6 +85,8 @@ class DayResponse {
 
   final num? activeKcal;
 
+  final DayResponseActiveParts? activeParts;
+
   final String? activeSource;
 
   final num? balance;
@@ -106,6 +117,7 @@ class DayResponse {
 
   static const _knownKeys = <String>{
     "activeKcal",
+    "activeParts",
     "activeSource",
     "balance",
     "balanceSmoothed",
@@ -128,6 +140,7 @@ class DayResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activeKcal != null) "activeKcal": this.activeKcal,
+    if (this.activeParts != null) "activeParts": this.activeParts?.toJson(),
     if (this.activeSource != null) "activeSource": this.activeSource,
     if (this.balance != null) "balance": this.balance,
     if (this.balanceSmoothed != null) "balanceSmoothed": this.balanceSmoothed,

@@ -18,7 +18,9 @@ class EngineParamsTest {
         assertThat(params.trendMethod()).isEqualTo("ewma");
         assertThat(params.bmrWindowDays()).isEqualTo(21);
         assertThat(params.bmrStartKcal()).isNull();
-        assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.HIGHEST);
+        assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.ADDED);
+        assertThat(params.kcalPerStepPerKg()).isEqualTo(0.00038);
+        assertThat(params.kcalPerKmPerKg()).isEqualTo(0.5);
     }
 
     @Test

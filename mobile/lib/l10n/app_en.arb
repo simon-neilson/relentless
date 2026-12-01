@@ -2349,6 +2349,18 @@
   "@estimatedBmrShort": {
     "description": "Short label for Estimated BMR (SPEC §5.3)."
   },
+  "burnSteps": "Steps burn",
+  "@burnSteps": {
+    "description": "Active burn from steps outside workouts, on Today's energy card (§5.4): one of the four categories a day's burn is shared out between."
+  },
+  "burnWorkouts": "Workouts",
+  "@burnWorkouts": {
+    "description": "Active burn from gym sessions and other workouts, on Today's energy card (§5.4)."
+  },
+  "burnOther": "Other",
+  "@burnOther": {
+    "description": "Active burn from other activities, and what the devices measured beyond the rest, on Today's energy card (§5.4)."
+  },
   "kcal": "kcal",
   "@kcal": {
     "description": "The unit for energy."

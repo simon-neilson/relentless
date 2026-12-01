@@ -24,14 +24,17 @@ class BurnFingerprintTest {
     }
 
     @Test
-    void theSignatureIgnoresOrderAndExercisesWithNoSets() {
+    void theSignatureIsTheExercisesDoneWhateverTheirOrderOrNumberOfSets() {
         assertThat(BurnFingerprint.signature(List.of(
                         new BurnFingerprint.Done(BENCH, 4),
                         new BurnFingerprint.Done(ROW, 3),
                         new BurnFingerprint.Done(UUID.randomUUID(), 0))))
                 .isEqualTo(SETS);
+        // More or fewer sets of the same exercises is a similar session: the volume scales it.
         assertThat(BurnFingerprint.signature(
-                        List.of(new BurnFingerprint.Done(BENCH, 3), new BurnFingerprint.Done(ROW, 3))))
+                        List.of(new BurnFingerprint.Done(BENCH, 3), new BurnFingerprint.Done(ROW, 5))))
+                .isEqualTo(SETS);
+        assertThat(BurnFingerprint.signature(List.of(new BurnFingerprint.Done(BENCH, 4))))
                 .isNotEqualTo(SETS);
     }
 
@@ -40,13 +43,13 @@ class BurnFingerprintTest {
         BurnFingerprint earlier = of("ctx", "100.0", "5000");
 
         assertThat(of("ctx", "101.5", "5500").matches(earlier)).isTrue();
-        assertThat(of("ctx", "100.0", "4000").matches(earlier)).isTrue();
-        assertThat(of("ctx", "100.0", "6250").matches(earlier)).isTrue();
+        assertThat(of("ctx", "100.0", "3350").matches(earlier)).isTrue();
+        assertThat(of("ctx", "100.0", "7500").matches(earlier)).isTrue();
         assertThat(of("other ctx", "100.0", "5000").matches(earlier)).isFalse();
         assertThat(of("ctx", "102.5", "5000").matches(earlier)).isFalse();
         assertThat(of("ctx", null, "5000").matches(earlier)).isFalse();
-        assertThat(of("ctx", "100.0", "3999").matches(earlier)).isFalse();
-        assertThat(of("ctx", "100.0", "6251").matches(earlier)).isFalse();
+        assertThat(of("ctx", "100.0", "3349").matches(earlier)).isFalse();
+        assertThat(of("ctx", "100.0", "7501").matches(earlier)).isFalse();
         assertThat(of("ctx", "100.0", "0").matches(of("ctx", "100.0", "0"))).isFalse();
         assertThat(of("ctx", null, "5000").matches(of("ctx", null, "5100"))).isTrue();
     }

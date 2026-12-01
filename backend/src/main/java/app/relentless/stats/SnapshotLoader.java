@@ -93,7 +93,12 @@ public class SnapshotLoader {
                         ? record.status()
                         : DayRules.effectiveStatus(
                                 record.date(), null, record.entryCount() > 0, now, zone, params.dayCutoffHour());
-                inputs.put(record.date(), toInput(record, status, stepsKcal(record, weighIns, params)));
+                inputs.put(
+                        record.date(),
+                        toInput(
+                                record,
+                                status,
+                                stepsBurn(record, weighIns, params, zone).kcal()));
             }
         }
         Map<String, List<MeasurementReading>> cache = Snapshot.cache();
@@ -125,7 +130,7 @@ public class SnapshotLoader {
                 record.deviceActiveKcal(),
                 record.loggedActiveKcal(),
                 stepsKcal,
-                record.loggedBeyondWatchKcal(),
+                record.movement().deviceWorkoutsKcal(),
                 record.activeOverridden());
     }
 
@@ -139,20 +144,26 @@ public class SnapshotLoader {
     }
 
     /**
-     * The day's steps as active kcal (§5.4): the device's steps (or steps set by hand) × {@code activity.kcalPerStepPerKg} × the latest
-     * weigh-in on or before the day, or the first after it. Null without steps or any weigh-in.
+     * The day's steps as active kcal (§5.4, {@link StepsBurn}): the device's steps (or steps set by
+     * hand) less those taken during sessions, by the distance they covered where it's known, plus
+     * floors climbed, at the latest weigh-in on or before the day, or the first after it. No kcal
+     * without steps or any weigh-in.
      */
-    static Double stepsKcal(DayRecord record, NavigableMap<LocalDate, Double> weighIns, EngineParams params) {
-        if (record.burnSteps() == null || record.burnSteps() <= 0) {
-            return null;
+    static StepsBurn stepsBurn(
+            DayRecord record, NavigableMap<LocalDate, Double> weighIns, EngineParams params, ZoneId zone) {
+        if (record == null || record.burnSteps() == null || record.burnSteps() <= 0) {
+            return StepsBurn.NONE;
         }
         Map.Entry<LocalDate, Double> weight = weighIns.floorEntry(record.date());
         if (weight == null) {
             weight = weighIns.ceilingEntry(record.date());
         }
-        if (weight == null) {
-            return null;
-        }
-        return Math.round(record.burnSteps() * params.kcalPerStepPerKg() * weight.getValue() * 10) / 10.0;
+        return StepsBurn.of(
+                record.date(),
+                zone,
+                record.burnSteps(),
+                record.movement(),
+                weight == null ? null : weight.getValue(),
+                params);
     }
 }

@@ -18,13 +18,14 @@ import java.time.LocalDate;
  * @param activityMix the active kcal by provenance
  * @param steps effective steps, or null
  * @param workouts workouts and gym sessions on the day
- * @param watchKcalInLogged the watch's own kcal for the day's logged gym sessions (the device total
- *     already holds these), or 0
+ * @param watchKcalInLogged the devices' own kcal for the day's logged gym sessions, or 0
  * @param activeOverridden an override sets the day's active kcal: both figures are that override
  * @param burnSteps the steps that become active kcal: the device's, or the steps set by hand; never
  *     a logged activity's, whose kcal already count. Null when none
  * @param gymSessions gym sessions on the day: logged in Train, or an activity of a gym type such as
  *     the watch's strength workout (gym.days, FR-TRN-29)
+ * @param movement distance, floors, steps by hour and session times for the steps burn, and the
+ *     workouts a device recorded on its own (§5.4)
  */
 public record DayRecord(
         LocalDate date,
@@ -40,11 +41,47 @@ public record DayRecord(
         double watchKcalInLogged,
         boolean activeOverridden,
         Double burnSteps,
-        int gymSessions) {
+        int gymSessions,
+        Movement movement) {
 
     public DayRecord {
         intakeMix = intakeMix == null ? ProvenanceMix.NONE : intakeMix;
         activityMix = activityMix == null ? ProvenanceMix.NONE : activityMix;
+        movement = movement == null ? Movement.NONE : movement;
+    }
+
+    /** A day with nothing more known about its movement than its steps. */
+    public DayRecord(
+            LocalDate date,
+            DayStatus status,
+            int entryCount,
+            NutritionTotals nutrition,
+            ProvenanceMix intakeMix,
+            Double loggedActiveKcal,
+            Double deviceActiveKcal,
+            ProvenanceMix activityMix,
+            Double steps,
+            int workouts,
+            double watchKcalInLogged,
+            boolean activeOverridden,
+            Double burnSteps,
+            int gymSessions) {
+        this(
+                date,
+                status,
+                entryCount,
+                nutrition,
+                intakeMix,
+                loggedActiveKcal,
+                deviceActiveKcal,
+                activityMix,
+                steps,
+                workouts,
+                watchKcalInLogged,
+                activeOverridden,
+                burnSteps,
+                gymSessions,
+                Movement.NONE);
     }
 
     /** A day with no gym session. */
@@ -106,10 +143,5 @@ public record DayRecord(
                 false,
                 steps,
                 0);
-    }
-
-    /** The logged activities' kcal less the watch's share already in the device total, or null. */
-    public Double loggedBeyondWatchKcal() {
-        return loggedActiveKcal == null ? null : Math.max(0, loggedActiveKcal - watchKcalInLogged);
     }
 }

@@ -132,7 +132,7 @@ class StatsIntegrationTest extends IntegrationTest {
         assertThat(day.get("status").stringValue()).isEqualTo("CLOSED");
         assertThat(day.get("intake").get("kcal").doubleValue()).isEqualTo(2371);
         assertThat(day.get("activeKcal").doubleValue()).isEqualTo(989);
-        assertThat(day.get("activeSource").stringValue()).isEqualTo("highest");
+        assertThat(day.get("activeSource").stringValue()).isEqualTo("added");
         double bmr = day.get("estimatedBmr").get("value").doubleValue();
         assertThat(day.get("out").doubleValue()).isCloseTo(bmr + 989, within(0.02));
         assertThat(day.get("balance").doubleValue()).isCloseTo(2371 - bmr - 989, within(0.02));

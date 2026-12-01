@@ -158,7 +158,7 @@ class OverridesIntegrationTest extends IntegrationTest {
                                 "activity",
                                 Map.of("type", "golf", "activeKcal", 900)))));
 
-        // Highest, the default: the larger of the device's and what was logged, not both.
+        // Added, the default, shows the larger of the device's and what was logged here, not both.
         assertThat(day(user).get("activeKcal").get("value").intValue()).isEqualTo(900);
 
         api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "device"));

@@ -48,7 +48,8 @@ class FakeStats {
       'alcoholStd': 0,
     },
     'activeKcal': 1155,
-    'activeSource': 'combined',
+    'activeSource': 'added',
+    'activeParts': {'stepsKcal': 420, 'workoutsKcal': 610, 'otherKcal': 125},
     'estimatedBmr': {
       'value': 1851,
       'lowConfidence': false,

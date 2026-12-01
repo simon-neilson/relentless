@@ -59,7 +59,8 @@ public class Explainer {
             "bmr.bandHigh",
             "trend.method",
             "activity.activeKcalSource",
-            "activity.kcalPerStepPerKg");
+            "activity.kcalPerStepPerKg",
+            "activity.kcalPerKmPerKg");
 
     private final RowLevelSecurity rowLevelSecurity;
     private final SnapshotLoader loader;
@@ -323,7 +324,8 @@ public class Explainer {
     private Explanation balance(Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {
         DayResult result = snapshot.timeline().on(day);
         EngineParams p = snapshot.params();
-        List<String> keys = List.of("activity.activeKcalSource", "activity.kcalPerStepPerKg", "bmr.method");
+        List<String> keys = List.of(
+                "activity.activeKcalSource", "activity.kcalPerKmPerKg", "activity.kcalPerStepPerKg", "bmr.method");
         if (result == null || result.balance() == null) {
             return empty(
                     snapshot,
@@ -368,18 +370,27 @@ public class Explainer {
                 + Fmt.date(day) + " you ate " + Fmt.kcal(result.intakeKcal()) + " kcal and used "
                 + Fmt.kcal(out) + ", a " + (balance <= 0 ? "deficit" : "surplus") + " of "
                 + Fmt.kcal(Math.abs(balance)) + " kcal.";
-        List<ExplainApi.BreakdownPart> parts = List.of(
-                new ExplainApi.BreakdownPart("Eaten", null, r(result.intakeKcal()), "kcal", 0, null),
-                new ExplainApi.BreakdownPart(
-                        "− " + restingLabel,
-                        soFar ? Fmt.percent(share) + " of " + Fmt.kcal(bmr) + " kcal for the whole day" : null,
-                        r(restingSoFar),
-                        "kcal",
-                        0,
-                        null),
-                new ExplainApi.BreakdownPart("− Active burn", null, r(active), "kcal", 0, null),
-                new ExplainApi.BreakdownPart(
-                        "= " + balanceWord + (soFar ? " so far" : ""), null, r(Math.abs(balance)), "kcal", 0, null));
+        // The day's burn in its four categories (Simon, 1 Dec 2026): resting burn (BMR), and the active
+        // burn's steps, workouts and other activities.
+        List<ExplainApi.BreakdownPart> parts = new ArrayList<>();
+        parts.add(new ExplainApi.BreakdownPart("Eaten", null, r(result.intakeKcal()), "kcal", 0, null));
+        parts.add(new ExplainApi.BreakdownPart(
+                "− " + restingLabel,
+                (soFar ? Fmt.percent(share) + " of " + Fmt.kcal(bmr) + " kcal for the whole day" : "Your BMR")
+                        + ", burnt whatever you do",
+                r(restingSoFar),
+                "kcal",
+                0,
+                null));
+        parts.add(new ExplainApi.BreakdownPart("− Active burn", null, r(active), "kcal", 0, null));
+        EnergyParts.Categories c = EnergyParts.categories(input, snapshot.loggedWorkoutsKcal(day), p);
+        if (c != null) {
+            parts.add(new ExplainApi.BreakdownPart("Steps", null, r(c.steps()), "kcal", 1, null));
+            parts.add(new ExplainApi.BreakdownPart("Workouts", null, r(c.workouts()), "kcal", 1, null));
+            parts.add(new ExplainApi.BreakdownPart("Other activities", null, r(c.other()), "kcal", 1, null));
+        }
+        parts.add(new ExplainApi.BreakdownPart(
+                "= " + balanceWord + (soFar ? " so far" : ""), null, r(Math.abs(balance)), "kcal", 0, null));
         return new Explanation(
                 "energy.balance",
                 "Energy balance",
@@ -422,7 +433,8 @@ public class Explainer {
      */
     private Explanation active(Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {
         EngineParams p = snapshot.params();
-        List<String> keys = List.of("activity.activeKcalSource", "activity.kcalPerStepPerKg");
+        List<String> keys =
+                List.of("activity.activeKcalSource", "activity.kcalPerKmPerKg", "activity.kcalPerStepPerKg");
         DayInput input = snapshot.inputs().get(day);
         if (input == null) {
             return empty(
@@ -435,10 +447,10 @@ public class Explainer {
                     keys,
                     "Nothing active recorded on " + Fmt.date(day) + ": no steps, watch data or logged activity.");
         }
-        DayRecord record = snapshot.records().get(day);
         EnergyParts.Active breakdown = EnergyParts.active(
                 input,
-                record == null ? null : record.burnSteps(),
+                snapshot.stepsBurn(day),
+                snapshot.loggedWorkoutsKcal(day),
                 p,
                 snapshot.entries().items(snapshot.userId(), day).activities());
         Double total = input.activeKcal(p);
@@ -453,9 +465,10 @@ public class Explainer {
                 activeFormula(p),
                 activeWorked(input, p, total),
                 List.of(
-                        new Step("device", "Watch and phone", r(input.deviceActiveKcal()), "kcal"),
+                        new Step("device", "Devices, all day", r(input.deviceActiveKcal()), "kcal"),
                         new Step("steps", "Steps", r(input.stepsKcal()), "kcal"),
-                        new Step("logged", "Workouts and logged activity", r(input.loggedActiveKcal()), "kcal"),
+                        new Step("logged", "Gym sessions and logged activity", r(input.loggedActiveKcal()), "kcal"),
+                        new Step("workouts", "Workouts your devices recorded", r(input.deviceWorkoutsKcal()), "kcal"),
                         new Step("active", "Active burn", r(total), "kcal")),
                 new WindowView("range:" + day + ".." + day, day, day, 1),
                 1,
@@ -472,7 +485,7 @@ public class Explainer {
     private static String activeFormula(EngineParams p) {
         return switch (p.activeKcalSource()) {
             case HIGHEST -> "active = max(device, steps, logged)";
-            case COMBINED -> "active = max(device, steps) + logged beyond the watch's own";
+            case ADDED -> "active = max(steps + logged + device workouts, device)";
             case DEVICE -> "active = max(device, steps)";
             case LOGGED -> "active = max(logged, steps)";
             case DEVICE_WHEN_AVAILABLE -> "active = max(device, or logged without it, steps)";
@@ -489,12 +502,8 @@ public class Explainer {
         String result = " = " + Fmt.kcal(total);
         return switch (p.activeKcalSource()) {
             case HIGHEST -> "max(" + device + ", " + steps + ", " + logged + ")" + result;
-            case COMBINED ->
-                "max(" + device + ", " + steps + ") + "
-                        + Fmt.kcal(
-                                input.deviceActiveKcal() != null
-                                        ? input.loggedBeyondWatchKcal()
-                                        : input.loggedActiveKcal())
+            case ADDED ->
+                "max(" + steps + " + " + logged + " + " + Fmt.kcal(input.deviceWorkoutsKcal()) + ", " + device + ")"
                         + result;
             case DEVICE -> "max(" + device + ", " + steps + ")" + result;
             case LOGGED -> "max(" + logged + ", " + steps + ")" + result;
@@ -555,7 +564,7 @@ public class Explainer {
                 EnergyParts.food(food));
     }
 
-    /** How the combined active burn was made up, for the balance's working (§5.4). */
+    /** How the active burn was made up, for the balance's working (§5.4). */
     static java.util.Optional<String> activeNote(DayInput input, EngineParams p) {
         if (input == null || input.activeOverridden()) {
             return java.util.Optional.empty();
@@ -563,26 +572,26 @@ public class Explainer {
         if (p.activeKcalSource() == app.relentless.engine.ActiveKcalSource.HIGHEST) {
             return highestNote(input);
         }
-        if (p.activeKcalSource() != app.relentless.engine.ActiveKcalSource.COMBINED) {
+        if (p.activeKcalSource() != app.relentless.engine.ActiveKcalSource.ADDED) {
             return stepsFloorNote(input, p);
         }
         List<String> parts = new ArrayList<>();
-        Double device = input.deviceActiveKcal();
-        Double steps = input.stepsKcal();
-        if (device != null && steps != null) {
-            parts.add("the larger of your device's " + Fmt.kcal(device) + " kcal and your steps' " + Fmt.kcal(steps)
-                    + " kcal");
-        } else if (device != null) {
-            parts.add("your device's " + Fmt.kcal(device) + " kcal");
-        } else if (steps != null) {
-            parts.add("your steps' " + Fmt.kcal(steps) + " kcal");
+        if (input.stepsKcal() != null) {
+            parts.add("your steps' " + Fmt.kcal(input.stepsKcal()) + " kcal");
         }
-        Double logged = device != null ? input.loggedBeyondWatchKcal() : input.loggedActiveKcal();
-        if (logged != null && logged > 0) {
-            parts.add(Fmt.kcal(logged) + " kcal from logged activities"
-                    + (device != null && input.loggedBeyondWatchKcal() < input.loggedActiveKcal()
-                            ? " (a gym session counts only what it adds to the watch's own figure, already in the device's)"
-                            : ""));
+        if (input.loggedActiveKcal() != null && input.loggedActiveKcal() > 0) {
+            parts.add(Fmt.kcal(input.loggedActiveKcal()) + " kcal from gym sessions and logged activity");
+        }
+        if (input.deviceWorkoutsKcal() != null && input.deviceWorkoutsKcal() > 0) {
+            parts.add(Fmt.kcal(input.deviceWorkoutsKcal()) + " kcal from workouts your devices recorded");
+        }
+        Double device = input.deviceActiveKcal();
+        Double added = input.addedKcal();
+        if (device != null && (added == null || device > added)) {
+            return java.util.Optional.of("Active burn is your devices' all-day " + Fmt.kcal(device)
+                    + " kcal, which is more than "
+                    + (parts.isEmpty() ? "anything else recorded" : String.join(" plus ", parts))
+                    + ", so it's the floor.");
         }
         if (parts.isEmpty()) {
             return java.util.Optional.empty();

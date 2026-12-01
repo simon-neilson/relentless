@@ -56,8 +56,14 @@ public class WorkoutSession extends AbstractEntity {
     /** The overlapping watch session's active kcal; null if none. */
     private Integer watchKcal;
 
-    /** The coach's estimate from the sets (the {@code session_burn} task); null until made. */
+    /**
+     * The coach's estimate of the session's active kcal (the {@code session_burn} task): its total
+     * less the resting burn over its minutes. Null until made.
+     */
     private Integer coachKcal;
+
+    /** The coach's estimate of the session's total burn, resting included; null until made. */
+    private Integer coachTotalKcal;
 
     /** How the coach arrived at it, in a sentence. */
     private String coachKcalBasis;
@@ -160,6 +166,10 @@ public class WorkoutSession extends AbstractEntity {
         return coachKcal;
     }
 
+    public Integer getCoachTotalKcal() {
+        return coachTotalKcal;
+    }
+
     public String getCoachKcalBasis() {
         return coachKcalBasis;
     }
@@ -237,8 +247,9 @@ public class WorkoutSession extends AbstractEntity {
      * @param made what it was made from
      * @param from the session it was scaled from; null when the coach made it
      */
-    void setCoachKcal(int coachKcal, String basis, BurnFingerprint made, UUID from) {
+    void setCoachKcal(int coachKcal, int coachTotalKcal, String basis, BurnFingerprint made, UUID from) {
         this.coachKcal = coachKcal;
+        this.coachTotalKcal = coachTotalKcal;
         this.coachKcalBasis = basis;
         this.coachKcalSignature = made.signature();
         this.coachKcalContext = made.context();

@@ -12,10 +12,11 @@ import java.time.LocalDate;
  * @param intakeMix the intake's kcal by provenance
  * @param deviceActiveKcal active kcal from the device, or null
  * @param loggedActiveKcal active kcal from logged activities, or null
- * @param stepsKcal the day's steps as active kcal ({@code activity.kcalPerStepPerKg} × steps ×
- *     bodyweight), or null without steps or a weight
- * @param loggedBeyondWatchKcal the logged activities' kcal less the watch's own figure for each gym
- *     session, which the device total already holds; null when nothing was logged
+ * @param stepsKcal the day's steps as active kcal, leaving out the steps taken during a gym session
+ *     or a device's workout, which count there (§5.4); null without steps or a weight
+ * @param deviceWorkoutsKcal the active kcal of workouts a device recorded on its own, not logged in
+ *     the app (a run, a ride, a class); their steps are already left out of {@code stepsKcal}. Null
+ *     when there were none
  * @param activeOverridden an override sets the day's active kcal, so it's {@code deviceActiveKcal}
  *     and {@code loggedActiveKcal} whatever the source
  */
@@ -27,7 +28,7 @@ public record DayInput(
         Double deviceActiveKcal,
         Double loggedActiveKcal,
         Double stepsKcal,
-        Double loggedBeyondWatchKcal,
+        Double deviceWorkoutsKcal,
         boolean activeOverridden) {
 
     public DayInput {
@@ -36,7 +37,7 @@ public record DayInput(
         }
     }
 
-    /** A day with no steps, and no gym session the watch also measured. */
+    /** A day with no steps, and no workout a device recorded on its own. */
     public DayInput(
             LocalDate date,
             DayStatus status,
@@ -44,7 +45,7 @@ public record DayInput(
             ProvenanceMix intakeMix,
             Double deviceActiveKcal,
             Double loggedActiveKcal) {
-        this(date, status, intakeKcal, intakeMix, deviceActiveKcal, loggedActiveKcal, null, loggedActiveKcal, false);
+        this(date, status, intakeKcal, intakeMix, deviceActiveKcal, loggedActiveKcal, null, null, false);
     }
 
     public static DayInput unlogged(LocalDate date) {
@@ -54,18 +55,19 @@ public record DayInput(
     /**
      * The active kcal the energy model uses, or null when the chosen source has none.
      *
-     * <p>{@code combined} counts each kind of burn once (FR-DEV-06, §5.4). The device's active
-     * calories and the steps both measure moving about, so the larger wins rather than both counting.
-     * Logged activities go on top: a gym session, though, only by what the coach's estimate adds to
-     * the watch's own figure for it, since the device's total already holds the watch's. With no
-     * device figure that day, nothing holds the watch's, so logged activities count in full.
+     * <p>{@code added}, the default, adds the day's burns up, each counted once (§5.4): the steps
+     * taken outside any session, plus the logged activities (a gym session at the larger of the
+     * coach's estimate and what any device measured for it), plus workouts a device recorded on its
+     * own. The devices' all-day active calories are a floor: they hold everything the devices saw,
+     * so the day never shows less than that, but they're never added on top, since they already
+     * include the same steps and workouts.
      *
-     * <p>{@code highest}, the default, adds nothing up: it's the highest of the device's, the
-     * steps' and the logged figure.
+     * <p>{@code highest} adds nothing up: it's the highest of the device's, the steps' and the
+     * logged figure.
      *
      * <p>Whatever the source, the steps are a floor: a day with steps never shows less active burn
-     * than they're worth, so the burn and the steps always agree. {@code device}, {@code logged} and
-     * {@code deviceWhenAvailable} take the larger of their own figure and the steps'.
+     * than they're worth. {@code device}, {@code logged} and {@code deviceWhenAvailable} take the
+     * larger of their own figure and the steps'.
      */
     public Double activeKcal(EngineParams params) {
         if (activeOverridden) {
@@ -76,16 +78,23 @@ public record DayInput(
             // The highest single figure, never added up: the device's, the steps', or what was logged.
             return larger(larger(deviceActiveKcal, stepsKcal), loggedActiveKcal);
         }
-        if (params.activeKcalSource() != ActiveKcalSource.COMBINED) {
+        if (params.activeKcalSource() != ActiveKcalSource.ADDED) {
             // The chosen figure, with the steps as a floor so the burn never sits below them.
             return larger(params.activeKcalSource().pick(deviceActiveKcal, loggedActiveKcal), stepsKcal);
         }
-        Double moving = larger(deviceActiveKcal, stepsKcal);
-        Double logged = deviceActiveKcal != null ? loggedBeyondWatchKcal : loggedActiveKcal;
-        if (moving == null && logged == null) {
+        return larger(addedKcal(), deviceActiveKcal);
+    }
+
+    /** Steps outside sessions + logged activities + workouts a device recorded on its own; null if none. */
+    public Double addedKcal() {
+        if (stepsKcal == null && loggedActiveKcal == null && deviceWorkoutsKcal == null) {
             return null;
         }
-        return (moving == null ? 0 : moving) + (logged == null ? 0 : Math.max(0, logged));
+        return nz(stepsKcal) + nz(loggedActiveKcal) + nz(deviceWorkoutsKcal);
+    }
+
+    private static double nz(Double value) {
+        return value == null ? 0 : Math.max(0, value);
     }
 
     private static Double larger(Double a, Double b) {

@@ -210,6 +210,11 @@ void main() {
       findsOneWidget,
     );
 
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('proteinBar'))),
+      alignment: 0.5,
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('proteinBar')));
     await tester.settle();
 
@@ -290,6 +295,23 @@ void main() {
     );
     // The sources take the place of the bare numbers.
     expect(find.text('Your numbers'.toUpperCase()), findsNothing);
+  });
+
+  testWidgets('the energy card shows active burn in its categories', (
+    tester,
+  ) async {
+    await pumpToday(tester);
+
+    // With resting burn, the four a day's burn is shared out between.
+    expect(find.text('Resting burn'), findsOneWidget);
+    expect(find.text('Steps burn'), findsOneWidget);
+    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.text('Other'), findsOneWidget);
+    expect(find.text('610 kcal', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Workouts'));
+    await tester.settle();
+    expect(find.text("WHAT IT'S MADE OF"), findsOneWidget);
   });
 
   testWidgets('Eaten opens its breakdown too', (tester) async {

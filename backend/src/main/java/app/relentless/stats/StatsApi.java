@@ -135,6 +135,9 @@ public final class StatsApi {
      * @param partial the day is still open, so its figures will change
      * @param activeSource the {@code activity.activeKcalSource} setting used
      * @param balance intake − (Estimated BMR + active); negative is a deficit
+     * @param activeParts the active burn in its categories, which with the resting burn are the four
+     *     a day's burn is shared out between; null when the setting isn't {@code added} or the burn
+     *     was set by hand
      */
     public record DayResponse(
             LocalDate date,
@@ -151,7 +154,17 @@ public final class StatsApi {
             MeasureView waist,
             @Schema(nullable = true) Double steps,
             List<TargetView> targets,
-            String paramsHash) {}
+            String paramsHash,
+            @Schema(nullable = true) ActiveParts activeParts) {}
+
+    /**
+     * A day's active burn in its three categories (§5.4, FR-DEV-06), adding up to the active burn.
+     *
+     * @param stepsKcal steps outside workouts
+     * @param workoutsKcal gym sessions, other logged workouts and the devices' own workouts
+     * @param otherKcal other logged activity, and what the devices measured beyond the rest
+     */
+    public record ActiveParts(double stepsKcal, double workoutsKcal, double otherKcal) {}
 
     /**
      * One day of the body and energy chart (FR-TRD-05).

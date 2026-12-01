@@ -62,6 +62,7 @@ class SettingsCatalogTest {
                         "sync.measurementMergeMinutes",
                         "activity.activeKcalSource",
                         "activity.kcalPerStepPerKg",
+                        "activity.kcalPerKmPerKg",
                         "ai.skipExactRepeats",
                         "voice.autoSend",
                         "voice.pauseMs");

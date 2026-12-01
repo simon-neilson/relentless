@@ -107,15 +107,15 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                         D1);
 
         JsonNode day = get("/api/v1/stats/days/" + D1);
-        // Highest, the default: the larger of the device's 500 (no weigh-in, so the steps have no
-        // kcal) and the logged walk's 200, never both.
+        // Added, the default: the logged walk's 200 (no weigh-in, so the steps have no kcal), with the
+        // device's all-day 500 as a floor, which it's above.
         assertThat(day.get("activeKcal").doubleValue()).isEqualTo(500);
         assertThat(day.get("steps").doubleValue()).isEqualTo(8000);
 
-        // Combined: the logged walk goes on top.
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "combined"));
+        // Highest: the larger of the device's 500 and the walk's 200, never both.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "highest"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
-                .isEqualTo(700);
+                .isEqualTo(500);
 
         api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "deviceWhenAvailable"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
@@ -124,6 +124,32 @@ class EntryTablesIntegrationTest extends IntegrationTest {
         api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "logged"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
                 .isEqualTo(200);
+    }
+
+    @Test
+    void stepsBurnByTheDistanceAndFloorsTheDeviceGives() {
+        log(food(D1, "Lunch", 1500, 50, "PRECISE"), measurement(D1, "weight", 90.0));
+        // A device day: 10,000 steps over 8 km, 10 floors climbed, and a low all-day active figure.
+        ownerJdbc()
+                .update(
+                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
+                                + " distance_km, active_kcal, source, provenance, confidence, assumptions)"
+                                + " values (?, ?, ?, 'device_day', 'Health Connect sync', 10000, 8, 120,"
+                                + " 'HEALTH_CONNECT', 'PRECISE', 1, ?)",
+                        UUID.randomUUID(),
+                        user.id(),
+                        D1,
+                        new String[] {"Total calories 2900 kcal", "Floors climbed 10"});
+
+        // 8 km × 0.5 kcal per km per kg × 90 kg = 360, plus 10 floors × 0.027 × 90 = 24.3.
+        JsonNode day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("activeKcal").doubleValue()).isCloseTo(384.3, within(0.5));
+        // Reported on its own as the steps category, for the day and for reports.
+        assertThat(day.get("activeParts").get("stepsKcal").doubleValue()).isCloseTo(384.3, within(0.5));
+        assertThat(day.get("activeParts").get("workoutsKcal").doubleValue()).isZero();
+        assertThat(day.get("activeParts").get("otherKcal").doubleValue()).isZero();
+        JsonNode steps = get("/api/v1/stats?metric=energy.steps&window=range:" + D1 + ".." + D1 + "&aggregation=sum");
+        assertThat(steps.get("value").doubleValue()).isCloseTo(384.3, within(0.5));
     }
 
     @Test
@@ -151,14 +177,19 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                 activity(D1, "walk", 200, null));
         insertActivity(D1, "device_day", 6000, 500, "HEALTH_CONNECT");
 
-        // Highest, the default: the watch's 500 beats the logged walk's 200.
+        // Added, the default: no steps worth kcal (no weigh-in), no workouts, and other activities of
+        // 500: the walk's 200 and the 300 more the devices saw all day.
         JsonNode active = get("/api/v1/stats/explain?figure=energy.active&date=" + D1);
         assertThat(active.get("value").doubleValue()).isEqualTo(500);
         assertThat(active.get("parts").findValuesAsString("label"))
-                .containsExactly("Workouts and logged activity", "walk", "Watch and phone");
-        assertThat(active.get("parts").get(0).get("counted").booleanValue()).isFalse();
-        assertThat(active.get("parts").get(2).get("counted").booleanValue()).isTrue();
-        assertThat(active.get("summary").stringValue()).contains("500 kcal");
+                .containsExactly("Steps", "Workouts", "Other activities", "walk", "More your devices saw");
+        assertThat(active.get("parts").get(2).get("value").doubleValue()).isEqualTo(500);
+        assertThat(active.get("parts").get(4).get("value").doubleValue()).isEqualTo(300);
+        assertThat(active.get("summary").stringValue()).contains("= 500 kcal");
+        JsonNode parts = get("/api/v1/stats/days/" + D1).get("activeParts");
+        assertThat(parts.get("otherKcal").doubleValue()).isEqualTo(500);
+        JsonNode other = get("/api/v1/stats?metric=energy.other&window=range:" + D1 + ".." + D1 + "&aggregation=sum");
+        assertThat(other.get("value").doubleValue()).isEqualTo(500);
 
         JsonNode eaten = get("/api/v1/stats/explain?figure=energy.intake&date=" + D1);
         assertThat(eaten.get("value").doubleValue()).isEqualTo(1300);
@@ -168,9 +199,18 @@ class EntryTablesIntegrationTest extends IntegrationTest {
 
         // A closed day: the whole resting burn, and the arithmetic adds up.
         JsonNode balance = get("/api/v1/stats/explain?figure=energy.balance&date=" + D1);
+        // The day's burn in its four categories: resting burn, then steps, workouts and other activities.
         assertThat(balance.get("parts").findValuesAsString("label"))
-                .containsExactly("Eaten", "− Resting burn", "− Active burn", "= Deficit");
-        assertThat(balance.get("parts").get(3).get("value").doubleValue()).isEqualTo(1200);
+                .containsExactly(
+                        "Eaten",
+                        "− Resting burn",
+                        "− Active burn",
+                        "Steps",
+                        "Workouts",
+                        "Other activities",
+                        "= Deficit");
+        assertThat(balance.get("parts").get(5).get("value").doubleValue()).isEqualTo(500);
+        assertThat(balance.get("parts").get(6).get("value").doubleValue()).isEqualTo(1200);
     }
 
     private void insertActivity(LocalDate date, String type, int steps, int kcal, String source) {

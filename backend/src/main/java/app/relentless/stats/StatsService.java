@@ -256,7 +256,12 @@ public class StatsService {
                 measure(snapshot, WAIST, date),
                 record == null ? null : record.steps(),
                 targets(snapshot, date),
-                EngineSettings.hash(snapshot.params()));
+                EngineSettings.hash(snapshot.params()),
+                activeParts(snapshot.categories(date)));
+    }
+
+    private static StatsApi.ActiveParts activeParts(EnergyParts.Categories c) {
+        return c == null ? null : new StatsApi.ActiveParts(round(c.steps()), round(c.workouts()), round(c.other()));
     }
 
     /** The body and energy chart from a snapshot, for the preview (FR-ENG-02). */

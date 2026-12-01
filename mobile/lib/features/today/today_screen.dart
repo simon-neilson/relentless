@@ -509,6 +509,32 @@ class _EnergyCard extends ConsumerWidget {
               ),
             ],
           ),
+          // Active burn in its categories: with resting burn, the four a
+          // day's burn is shared out between (§5.4).
+          if (day.activeParts case final parts?) ...[
+            const SizedBox(height: TokenSpace.s12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (label, kcal) in [
+                  (l10n.burnSteps, parts.stepsKcal),
+                  (l10n.burnWorkouts, parts.workoutsKcal),
+                  (l10n.burnOther, parts.otherKcal),
+                ])
+                  Expanded(
+                    child: StatLine(
+                      label: label,
+                      value: StatsFormat.whole(kcal),
+                      unit: l10n.kcal,
+                      onTap: () => showWorking(
+                        context,
+                        workingFor('energy.active', on: date),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           if (day.balanceSmoothed != null) ...[
             const SizedBox(height: TokenSpace.s12),
             Semantics(

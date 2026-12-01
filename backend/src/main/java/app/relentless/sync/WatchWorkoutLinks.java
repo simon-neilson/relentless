@@ -7,6 +7,7 @@ import app.relentless.logging.EntryService;
 import app.relentless.training.WatchSessions;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,22 +42,27 @@ class WatchWorkoutLinks implements WatchSessions {
     public Optional<Integer> claim(UUID userId, UUID workoutId, Instant start, Instant end) {
         List<ExternalRef> sessions =
                 refs.findByUserIdAndRecordTypeAndRecordStartAtBeforeAndRecordEndAtAfter(userId, EXERCISE, end, start);
-        Optional<ExternalRef> attached = sessions.stream()
-                .filter(ref ->
-                        ref.getLink() == RefLink.ATTACHED && ref.getEntityId().equals(workoutId))
-                .findFirst();
-        if (attached.isPresent()) {
-            return kcal(attached.get());
+        // Every device that recorded the session counts, whatever it is (watch, ring, strap, phone):
+        // the largest burn any of them measured wins (FR-DEV-06, FR-TRN-14).
+        List<ExternalRef> joined = new ArrayList<>();
+        for (ExternalRef ref : sessions) {
+            if (ref.getLink() == RefLink.ATTACHED && ref.getEntityId().equals(workoutId)) {
+                joined.add(ref);
+            } else if (ref.getLink() == RefLink.OWN
+                    && SyncIngestService.ACTIVITY_ENTRY.equals(ref.getEntityType())
+                    && OverlapRules.sameSession(start, end, ref.getRecordStartAt(), ref.getRecordEndAt())) {
+                take(userId, workoutId, ref);
+                joined.add(ref);
+            }
         }
-        Optional<ExternalRef> own = sessions.stream()
-                .filter(ref -> ref.getLink() == RefLink.OWN
-                        && SyncIngestService.ACTIVITY_ENTRY.equals(ref.getEntityType())
-                        && OverlapRules.sameSession(start, end, ref.getRecordStartAt(), ref.getRecordEndAt()))
-                .findFirst();
-        if (own.isEmpty()) {
-            return Optional.empty();
-        }
-        ExternalRef ref = own.get();
+        return joined.stream()
+                .map(WatchWorkoutLinks::kcal)
+                .flatMap(Optional::stream)
+                .max(Integer::compare);
+    }
+
+    /** The workout takes a device session over: its own entry goes, and its record points at the workout. */
+    private void take(UUID userId, UUID workoutId, ExternalRef ref) {
         if (exists(userId, ref.getEntityId())) {
             entries.deleteBound(
                     userId,
@@ -73,7 +79,6 @@ class WatchWorkoutLinks implements WatchSessions {
                 ref.getDataOrigin(),
                 ref.getDevice());
         refs.save(ref);
-        return kcal(ref);
     }
 
     @Override

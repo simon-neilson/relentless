@@ -50,6 +50,7 @@ public class EntryTables implements DailyEntries {
 
     static final String DEVICE = "HEALTH_CONNECT";
     static final String WORKOUT = "WORKOUT";
+    static final String DEVICE_DAY = "device_day";
 
     private final EntityManager entityManager;
     private final DayService days;
@@ -111,9 +112,7 @@ public class EntryTables implements DailyEntries {
         activityQuery.setParameter("device", DEVICE);
         activityQuery.setParameter("workout", WORKOUT);
         // An empty list would be invalid SQL; no type is called this.
-        activityQuery.setParameter(
-                "workoutTypes",
-                properties.workoutActivityTypes().isEmpty() ? List.of("-") : properties.workoutActivityTypes());
+        activityQuery.setParameter("workoutTypes", workoutTypes());
         activityQuery.setParameter(
                 "gymTypes", properties.gymActivityTypes().isEmpty() ? List.of("-") : properties.gymActivityTypes());
         for (Object[] row : rows(activityQuery, userId, from, to)) {
@@ -132,7 +131,7 @@ public class EntryTables implements DailyEntries {
         }
 
         // The watch's own kcal for each logged gym session: the device's day total already holds it,
-        // so the combined source counts only what the session's own figure adds (FR-DEV-06).
+        // kept on the record for reference (FR-DEV-06).
         Map<LocalDate, Double> watchInLogged = new TreeMap<>();
         Query watchQuery = entityManager.createNativeQuery("""
                 select e.id, e.occurred_on, w.watch_kcal
@@ -151,6 +150,8 @@ public class EntryTables implements DailyEntries {
                 }
             }
         }
+
+        Map<LocalDate, MovementParts> movement = movement(userId, from, to);
 
         Map<LocalDate, OverridesApi.EffectiveDay> effective = new TreeMap<>();
         for (OverridesApi.EffectiveDay day : overrides.effectiveBound(userId, from, to)) {
@@ -207,9 +208,181 @@ public class EntryTables implements DailyEntries {
                     watchInLogged.getOrDefault(date, 0.0),
                     kcalOverridden,
                     burnSteps,
-                    a == null ? 0 : a.gymSessions()));
+                    a == null ? 0 : a.gymSessions(),
+                    movement.getOrDefault(date, new MovementParts()).build()));
         }
         return records;
+    }
+
+    /**
+     * What each day's steps burn is worked out from beyond the steps (§5.4): the devices' distance
+     * and floors, the steps hour by hour, and when gym sessions and device workouts ran, so the
+     * steps taken then count with the session rather than as steps. Also the active kcal of
+     * workouts a device recorded on its own. Entries deleted or excluded by an override are left
+     * out.
+     */
+    private Map<LocalDate, MovementParts> movement(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, MovementParts> days = new TreeMap<>();
+        Set<UUID> excluded = overrides.excludedEntryIds(userId);
+
+        Query totals = entityManager.createNativeQuery("""
+                select id, occurred_on, distance_km, array_to_string(assumptions, '|')
+                from {h-schema}activity_entry
+                where user_id = :user and deleted_at is null and source = :device and type = :day
+                      and occurred_on between :from and :to
+                """);
+        totals.setParameter("device", DEVICE);
+        totals.setParameter("day", DEVICE_DAY);
+        for (Object[] row : rows(totals, userId, from, to)) {
+            if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
+            day.distanceKm = sum(day.distanceKm, number(row[2]));
+            Double floors = floors(row[3] == null ? null : row[3].toString());
+            day.floors = sum(day.floors, floors);
+        }
+
+        // Workouts a device recorded on its own: their burn is the device's, kept on its record.
+        Query workouts = entityManager.createNativeQuery("""
+                select e.id, e.occurred_on, r.record_start_at, r.record_end_at, r.active_kcal
+                from {h-schema}activity_entry e
+                join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
+                     and r.link = 'own' and r.entity_type = 'activity_entry'
+                where e.user_id = :user and e.deleted_at is null and e.source = :device and e.type <> :day
+                      and e.occurred_on between :from and :to
+                """);
+        workouts.setParameter("device", DEVICE);
+        workouts.setParameter("day", DEVICE_DAY);
+        for (Object[] row : rows(workouts, userId, from, to)) {
+            if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
+            day.sessions.add(new Movement.Window(instant(row[2]), instant(row[3])));
+            day.deviceWorkoutsKcal = sum(day.deviceWorkoutsKcal, number(row[4]));
+        }
+
+        // Gym sessions logged in Train: their times, and those of any device session joined to them.
+        Query gym = entityManager.createNativeQuery("""
+                select e.id, e.occurred_on, w.started_at, w.ended_at
+                from {h-schema}workout_session w
+                join {h-schema}activity_entry e on e.id = w.activity_entry_id and e.user_id = w.user_id
+                where w.user_id = :user and e.deleted_at is null and w.ended_at is not null
+                      and e.occurred_on between :from and :to
+                union all
+                select e.id, e.occurred_on, r.record_start_at, r.record_end_at
+                from {h-schema}external_ref r
+                join {h-schema}workout_session w on w.id = r.entity_id and w.user_id = r.user_id
+                join {h-schema}activity_entry e on e.id = w.activity_entry_id and e.user_id = w.user_id
+                where r.user_id = :user and r.link = 'attached' and r.entity_type = 'workout_session'
+                      and e.deleted_at is null and e.occurred_on between :from and :to
+                """);
+        for (Object[] row : rows(gym, userId, from, to)) {
+            if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            days.computeIfAbsent(date(row[1]), d -> new MovementParts())
+                    .sessions
+                    .add(new Movement.Window(instant(row[2]), instant(row[3])));
+        }
+
+        // Logged workouts: gym sessions from Train and activities of a workout type. The rest of the
+        // logged activity is other activity.
+        Query logged = entityManager.createNativeQuery("""
+                select id, occurred_on, active_kcal
+                from {h-schema}activity_entry
+                where user_id = :user and deleted_at is null and source <> :device and active_kcal is not null
+                      and (source = :workout or type in (:workoutTypes))
+                      and occurred_on between :from and :to
+                """);
+        logged.setParameter("device", DEVICE);
+        logged.setParameter("workout", WORKOUT);
+        logged.setParameter("workoutTypes", workoutTypes());
+        for (Object[] row : rows(logged, userId, from, to)) {
+            if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
+            day.loggedWorkoutsKcal = sum(day.loggedWorkoutsKcal, number(row[2]));
+        }
+
+        Query hours = entityManager.createNativeQuery("""
+                select date, cast(hours as text)
+                from {h-schema}steps_by_hour
+                where user_id = :user and date between :from and :to
+                """);
+        for (Object[] row : rows(hours, userId, from, to)) {
+            days.computeIfAbsent(date(row[0]), d -> new MovementParts()).stepsByHour = hours(row[1].toString());
+        }
+        return days;
+    }
+
+    /** The workout activity types; an empty list would be invalid SQL, and no type is called "-". */
+    private List<String> workoutTypes() {
+        return properties.workoutActivityTypes().isEmpty() ? List.of("-") : properties.workoutActivityTypes();
+    }
+
+    private static final String FLOORS = "Floors climbed ";
+
+    /** Floors climbed, from a device day's notes ("Floors climbed 12"), or null. */
+    static Double floors(String notes) {
+        if (notes == null) {
+            return null;
+        }
+        int at = notes.indexOf(FLOORS);
+        if (at < 0) {
+            return null;
+        }
+        int start = at + FLOORS.length();
+        int end = start;
+        while (end < notes.length() && (Character.isDigit(notes.charAt(end)) || notes.charAt(end) == '.')) {
+            end++;
+        }
+        try {
+            return end == start ? null : Double.valueOf(notes.substring(start, end));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** "[0, 0, 812, ...]" as 24 hourly counts, or null if it isn't that. */
+    static List<Integer> hours(String json) {
+        String inner = json.strip();
+        if (inner.length() < 2) {
+            return null;
+        }
+        String[] parts = inner.substring(1, inner.length() - 1).split(",");
+        if (parts.length != 24) {
+            return null;
+        }
+        List<Integer> out = new ArrayList<>(24);
+        for (String part : parts) {
+            String value = part.strip();
+            out.add(value.isEmpty() || value.equals("null") ? 0 : (int) Math.round(Double.parseDouble(value)));
+        }
+        return out;
+    }
+
+    private static Double sum(Double a, Double b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null ? a : a + b;
+    }
+
+    /** A day's movement, gathered. */
+    private static final class MovementParts {
+        Double distanceKm;
+        Double floors;
+        List<Integer> stepsByHour;
+        final List<Movement.Window> sessions = new ArrayList<>();
+        Double deviceWorkoutsKcal;
+        Double loggedWorkoutsKcal;
+
+        Movement build() {
+            return new Movement(distanceKm, floors, stepsByHour, sessions, deviceWorkoutsKcal, loggedWorkoutsKcal);
+        }
     }
 
     @Override
@@ -312,13 +485,17 @@ public class EntryTables implements DailyEntries {
 
         Set<UUID> excluded = overrides.excludedEntryIds(userId);
         List<DayItems.ActivityItem> activities = new ArrayList<>();
-        // A gym session's entry carries the larger of the watch's and the coach's figure; both are
-        // on the session (FR-TRN-14).
+        // A gym session's entry carries the larger of the devices' and the coach's figure; both are
+        // on the session (FR-TRN-14). A device's own workout keeps its burn on its record.
         for (Object[] row : rows("""
                 select e.id, e.description, e.source, e.type, e.occurred_at, e.active_kcal, e.steps,
-                       e.duration_min, w.watch_kcal, w.coach_kcal, w.kcal_source
+                       e.duration_min, coalesce(w.watch_kcal, r.active_kcal), w.coach_kcal, w.kcal_source,
+                       w.coach_total_kcal
                 from {h-schema}activity_entry e
                 left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
+                left join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
+                     and r.link = 'own' and r.entity_type = 'activity_entry'
+                     and e.source = 'HEALTH_CONNECT' and e.type <> 'device_day'
                 where e.user_id = :user and e.deleted_at is null and e.occurred_on between :from and :to
                 order by e.occurred_at nulls last, e.created_at
                 """, userId, date, date)) {
@@ -335,7 +512,11 @@ public class EntryTables implements DailyEntries {
                     number(row[7]),
                     number(row[8]),
                     number(row[9]),
-                    row[10] == null ? null : row[10].toString()));
+                    row[10] == null ? null : row[10].toString(),
+                    number(row[11]),
+                    !DEVICE.equals(row[2].toString())
+                            && (WORKOUT.equals(row[2].toString())
+                                    || properties.workoutActivityTypes().contains(row[3].toString()))));
         }
         return new DayItems(food, activities);
     }

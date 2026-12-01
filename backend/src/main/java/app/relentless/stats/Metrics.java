@@ -60,6 +60,9 @@ public class Metrics {
             "alcohol.stdDrinks",
             "alcohol.days",
             "activity.activeKcal",
+            "energy.steps",
+            "energy.workouts",
+            "energy.other",
             "activity.steps",
             "workouts.count",
             "gym.days",
@@ -136,6 +139,13 @@ public class Metrics {
                         from,
                         to,
                         (r, input) -> input == null ? null : input.activeKcal(params));
+            // Active burn's categories (§5.4): with the resting burn, the four a day's burn is shared
+            // out between. Only under activity.activeKcalSource = added.
+            case "energy.steps" -> category(metric, "Steps burn", snapshot, from, to, EnergyParts.Categories::steps);
+            case "energy.workouts" ->
+                category(metric, "Workouts burn", snapshot, from, to, EnergyParts.Categories::workouts);
+            case "energy.other" ->
+                category(metric, "Other activities burn", snapshot, from, to, EnergyParts.Categories::other);
             case "activity.steps" ->
                 fromRecords(metric, "Steps", "steps", true, snapshot, from, to, (r, input) -> r.steps());
             case "workouts.count" ->
@@ -258,6 +268,20 @@ public class Metrics {
             }
         }
         return new MetricSeries(metric, label, unit, additive, true, values, weights);
+    }
+
+    /** One of active burn's categories, day by day, from the same figures as the day's breakdown. */
+    private MetricSeries category(
+            String metric,
+            String label,
+            Snapshot snapshot,
+            LocalDate from,
+            LocalDate to,
+            java.util.function.ToDoubleFunction<EnergyParts.Categories> part) {
+        return fromRecords(metric, label, "kcal", true, snapshot, from, to, (r, input) -> {
+            EnergyParts.Categories c = snapshot.categories(r.date());
+            return c == null ? null : part.applyAsDouble(c);
+        });
     }
 
     /** Engine results: coverage follows the intake data the model rests on. */
