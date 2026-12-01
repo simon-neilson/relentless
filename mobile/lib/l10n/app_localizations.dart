@@ -2423,6 +2423,30 @@ abstract class AppLocalizations {
   /// **'All sets done'**
   String get trainAllSetsDone;
 
+  /// No description provided for @trainDoAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Do again'**
+  String get trainDoAgain;
+
+  /// No description provided for @trainGoToExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}'**
+  String trainGoToExercise(String name);
+
+  /// No description provided for @trainSaveSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Save set {number}'**
+  String trainSaveSetN(int number);
+
+  /// No description provided for @trainSetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Set saved'**
+  String get trainSetSaved;
+
   /// No description provided for @trainBackToSession.
   ///
   /// In en, this message translates to:
@@ -2626,6 +2650,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next session'**
   String get trainNextSession;
+
+  /// No description provided for @trainChooseSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another session'**
+  String get trainChooseSession;
+
+  /// No description provided for @trainChooseSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which session?'**
+  String get trainChooseSessionTitle;
 
   /// No description provided for @trainNextUp.
   ///
@@ -10018,12 +10054,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The session\'s volume, records and calories are worked out again without it.'**
   String get trainDeleteSetBody;
-
-  /// No description provided for @trainSetSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Set saved'**
-  String get trainSetSaved;
 
   /// No description provided for @syncQueuedWaiting.
   ///

@@ -10,6 +10,13 @@ import '../../helpers/app_harness.dart';
 import '../../helpers/fake_rest_alerts.dart';
 
 void main() {
+  var now = DateTime.utc(2026, 11, 30, 9);
+  final learned = <int>[];
+  setUp(() {
+    now = DateTime.utc(2026, 11, 30, 9);
+    learned.clear();
+  });
+
   Future<(ProviderContainer, FakeRestAlerts)> timer({
     bool? vibrate,
     String? pattern,
@@ -22,7 +29,7 @@ void main() {
       overrides: [
         deviceStoreProvider.overrideWithValue(store),
         restAlertsProvider.overrideWithValue(alerts),
-        clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 30, 9)),
+        clockProvider.overrideWithValue(() => now),
       ],
     );
     addTearDown(container.dispose);
@@ -33,6 +40,7 @@ void main() {
           exerciseName: 'Row',
           notificationTitle: 'Rest done',
           notificationBody: 'Set 2',
+          onLengthChanged: learned.add,
         );
     return (container, alerts);
   }
@@ -52,5 +60,26 @@ void main() {
   test('an unknown saved pattern falls back to the default', () async {
     final (_, alerts) = await timer(pattern: 'gone');
     expect(alerts.scheduledBuzz.single, RestBuzz.twin);
+  });
+
+  test(
+    'skipping early saves the rest actually taken, to 15 s (FR-TRN-27)',
+    () async {
+      final (container, _) = await timer();
+      now = now.add(const Duration(seconds: 52));
+      container.read(restTimerProvider.notifier).skip();
+      expect(learned, [45]);
+      expect(container.read(restTimerProvider), isNull);
+    },
+  );
+
+  test('skipping near the end, or at once, keeps the length set', () async {
+    final (container, _) = await timer();
+    now = now.add(const Duration(seconds: 70));
+    container.read(restTimerProvider.notifier).skip();
+    final (again, _) = await timer();
+    now = now.add(const Duration(seconds: 5));
+    again.read(restTimerProvider.notifier).skip();
+    expect(learned, isEmpty);
   });
 }

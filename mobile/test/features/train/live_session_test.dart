@@ -201,6 +201,113 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a finished set can be corrected without restarting the rest (FR-TRN-08)',
+    (tester) async {
+      final (backend, alerts) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      // Set 1 was logged as 98.2 × 8: open it, take a rep off and save.
+      await tester.tap(find.text('98.2 × 8'));
+      await tester.pump();
+      expect(find.text('Save set 1'), findsOneWidget);
+      expect(find.text('Do again'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Decrease reps'));
+      await tester.pump();
+      await tester.tap(find.text('Save set 1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final patch = backend.sentTo('PATCH /api/v1/sets/set-1').single;
+      expect((patch.body! as Map)['loadEntered'], 98.2);
+      expect((patch.body! as Map)['reps'], 7);
+      // Changed in place: not logged again, no rest timer, still 2 sets done,
+      // and back to the set you were up to.
+      expect(backend.sentTo('POST /api/v1/workouts/$workoutId/sets'), isEmpty);
+      expect(alerts.scheduled, isEmpty);
+      expect(find.text('2 of 18 sets'), findsOneWidget);
+      expect(find.text('98.2 × 7'), findsWidgets);
+      expect(find.text('Complete set 3'), findsOneWidget);
+      expect(find.text('Set saved'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Do again adds a set like the one open, ready to log (FR-TRN-12)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      backend.handlers['PATCH /api/v1/workouts/$workoutId/exercises/entry-0'] =
+          (_) => FakeBackend.json(200, const <String, Object?>{});
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      await tester.tap(find.text('88.2 × 7'));
+      await tester.pump();
+      await tester.tap(find.text('Do again'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Complete set 5'), findsOneWidget);
+      expect(find.text('88.2'), findsOneWidget);
+      expect(find.text('2 of 19 sets'), findsOneWidget);
+      expect(
+        (backend
+                .sentTo('PATCH /api/v1/workouts/$workoutId/exercises/entry-0')
+                .single
+                .body!
+            as Map)['plannedSets'],
+        5,
+      );
+    },
+  );
+
+  testWidgets(
+    'Previous and Next step through every set, across exercises (FR-TRN-08)',
+    (tester) async {
+      await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      // On set 3: Previous opens set 2, which is done, to correct.
+      await tester.tap(find.byKey(const ValueKey('trainPreviousSet')));
+      await tester.pump();
+      expect(find.text('Save set 2'), findsOneWidget);
+      // On from set 4 goes to the next exercise.
+      await tester.tap(find.byKey(const ValueKey('trainNextSet')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('trainNextSet')));
+      await tester.pump();
+      expect(find.text('Complete set 4'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('trainNextSet')));
+      await tester.pump();
+      expect(find.text('Up next · Incline smith press'), findsNothing);
+      expect(find.text('Complete set 1'), findsOneWidget);
+      // And back again lands on the last set of the exercise before.
+      await tester.tap(find.byKey(const ValueKey('trainPreviousSet')));
+      await tester.pump();
+      expect(find.text('Complete set 4'), findsOneWidget);
+      expect(find.text('Up next · Incline smith press'), findsOneWidget);
+    },
+  );
+
+  testWidgets('any session of the block can be started (FR-TRN-07)', (
+    tester,
+  ) async {
+    final (backend, _) = await openLiveSession(tester);
+    backend.serveReports();
+    await tester.tap(find.byKey(const ValueKey('trainChooseSession')));
+    await tester.settle();
+    expect(find.text('Which session?'), findsOneWidget);
+    expect(find.text('Push'), findsWidgets);
+
+    await tester.tap(find.text('Pull'));
+    await tester.settle();
+    final start = backend.sentTo('POST /api/v1/workouts').single.body! as Map;
+    expect(start['sessionTemplateId'], 'pull');
+    expect(start['weekNo'], 3);
+  });
+
   testWidgets('targets have their own colour until done (FR-TRN-09)', (
     tester,
   ) async {

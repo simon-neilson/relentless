@@ -443,7 +443,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 #### Logging a session
 
 - **FR-TRN-07** (Must) Starting.
-  - The app suggests the next session in the block and shows the volume to beat.
+  - The app suggests the next session in the block and shows the volume to beat. **Choose another session** lists every session of the block, so any of them can be started instead, or the last one repeated (Simon, 1 Dec 2026).
   - The start date and time are recorded automatically, and the end time when you finish. Both can be edited, and sessions can be back-dated.
 - **FR-TRN-08** (Must) **One overview screen** is the main screen while training. It isn't zoomed in on a single set.
   - The current exercise shows all its sets together: completed, current and remaining. Each sits beside **last week's** same set (e.g. "98.2 × 7"), and completed sets show the volume difference.
@@ -451,7 +451,9 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
     - Weight moves by the step learned from your sets, or the exercise's step until one is learned (FR-TRN-27), and reps by 1. Press and hold to repeat quickly.
     - Below them, the rest after this set, with − and + to change it by 15 s (FR-TRN-27).
     - Tapping a number opens a number pad.
-  - Previous-set and next-set buttons move between sets, and you can tap any set to edit it.
+  - Previous-set and next-set buttons step through every set, done or not, crossing into the exercise before (its last set) or after. You can tap any set to edit it.
+  - **After a set** the screen moves to the next set left in the exercise after the one just done, then to the next exercise with a set left, counting on from this one and round to the start. Exercises linked as a superset take turns (A1, B1, A2, B2). With an exercise done and nothing open, the dock offers "Next: <exercise>" (Simon, 1 Dec 2026).
+  - **Correcting a set already logged.** Opening a done set shows **Save set n** in the dock instead of Complete set. Saving changes its weight, reps, kind and rest in place: its time stays, no rest timer starts (one running carries on), and the screen goes back to the set you were up to. **Do again** on a done set adds a set at the end of the exercise with its weight, reps and kind, opened ready to log.
   - A strip of exercise chips, each showing sets done (e.g. "Bench 2/4"), jumps between exercises.
   - The next exercise is previewed with last week's sets.
   - Completed sets fill with the brand gradient.
@@ -464,7 +466,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   The method is in §5.6.
 - **FR-TRN-10** (Must) Rest timer.
   - Ticking a set (reps recorded) starts the rest timer automatically, for that set's rest (FR-TRN-27).
-  - The countdown stays visible as a floating pill on every screen, with −15 s, +15 s and skip. Changing it changes the rest saved with the set; skipping early doesn't.
+  - The countdown stays visible as a floating pill on every screen, with −15 s, +15 s and skip. Changing it changes the rest saved with the set. Skipping with more than 30 s still to go saves the rest actually taken, to the nearest 15 s; skipping near the end, or in the first 15 s, keeps the length set (Simon, 1 Dec 2026).
   - **When it finishes:** a gradient pulse across the screen, a strong vibration and an optional sound.
   - With the phone locked or the app in the background, a notification shows the next set instead, with the same vibration.
   - Settings turn the vibration on or off for this phone and choose its pattern from a few presets (double, long, triple, heartbeat, build-up). Tapping a preset plays it.
@@ -497,7 +499,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-TRN-27** (Must) **Defaults learned from each exercise's history.** The steppers, the number of sets and the rest come from what you've actually done on that exercise, in any block and in imported history, not from fixed numbers. You only type numbers by hand the first few times you do an exercise.
   - **Weight step.** The − and + buttons, and suggested weights (FR-TRN-09), use the smallest jump between two different working-set weights that you've made at least `training.learnStepMinSeen` (2) times on the exercise, e.g. 7 kg on a machine whose stack moves by 7. A weight used only once (a typo) is ignored, and bigger jumps such as a deload never beat a small one you keep making. Until a step is learned, the exercise's own step is used. The number pad works any time.
   - **Number of sets.** An exercise starts with as many sets as it had the last time you did it, warm-ups and drop sets included, up to 12. The template's number is used only for an exercise you've never done. Adding or removing sets today carries into next time; the template doesn't change.
-  - **Rest per set.** Every set has its own rest: the rest after it. It's shown on the current set with − and + (15 s), and the rest timer runs for it. It starts as the rest after that same set the last time one was recorded for the exercise, else the rest after the nearest set before it, else the exercise's rest in the template. Changing the timer while it runs (−15 s, +15 s, +30 s) changes the set's rest; skipping early keeps the length you set. Imported sessions have no rests, so they leave the rest to the exercise.
+  - **Rest per set.** Every set has its own rest: the rest after it. It's shown on the current set with − and + (15 s), and the rest timer runs for it. It starts as the rest after that same set the last time one was recorded for the exercise, else the rest after the nearest set before it, else the exercise's rest in the template. A rest recorded while the session planned a different rest doesn't count: changing the rest in the block, or the exercise's own, takes effect from the next session (Simon, 1 Dec 2026). Changing the timer while it runs (−15 s, +15 s, +30 s) changes the set's rest, and so does skipping it early (FR-TRN-10). Imported sessions have no rests, so they leave the rest to the exercise.
   - The method is in §5.6.
 - **FR-TRN-28** (Must) **A quick workout, with no plan.** Not everyone trains from a block, so Train offers one in a single tap (app review, recommendation 14):
   - A **Quick workout** card under the next session (or the "No block yet" card) has **Start a workout**. It starts an empty session named "Workout", which needs a connection, and opens the live session.
@@ -1102,7 +1104,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 - **Learned defaults** (FR-TRN-27), from every finished session before this one that did the exercise, in any block, oldest first:
   1. **Step.** List the working sets' entered loads in order, across sessions. Drop any load used fewer than `training.learnStepMinSeen` (2) times. Each change between consecutive loads is a jump. The step is the smallest jump made at least `training.learnStepMinSeen` times; with none, there is no learned step and the exercise's step is used.
   2. **Sets.** The number of sets in the latest occurrence, all kinds, up to 12. With none, the template's.
-  3. **Rest after set n.** The newest occurrence that recorded a rest after set n; else the same for the highest set number below n; else the session's planned rest for the exercise. A done set shows the rest recorded with it.
+  3. **Rest after set n.** The newest occurrence that recorded a rest after set n; else the same for the highest set number below n; else the session's planned rest for the exercise. The learned rest is used only if the occurrence planned the same rest for the exercise as this session does; otherwise the plan has changed since, and the planned rest wins. A done set shows the rest recorded with it.
 - **Stalls.** For each exercise, count the consecutive weeks without improvement in best estimated one-rep max or in volume. How many weeks counts as a stall is set in the Training context.
 - **Program cursor.** The next session is the template after the last completed one in the active block. A block is complete when every week's sessions are done, or when you end it.
 - **Session calories** (FR-TRN-14): the larger of the largest active kcal any overlapping device session measured and the coach's estimate of the active part.

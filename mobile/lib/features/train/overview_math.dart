@@ -62,9 +62,15 @@ abstract final class OverviewMath {
 
     exercise['volume'] =
         (exercise['volume'] as num? ?? 0) - oldVolume + newVolume;
-    if (counts && !wasCounting) {
-      exercise['setsDone'] = (exercise['setsDone'] as int? ?? 0) + 1;
-      copy['setsDone'] = (copy['setsDone'] as int? ?? 0) + 1;
+    // A set corrected into or out of a warm-up changes the sets counted.
+    final change = counts && !wasCounting
+        ? 1
+        : !counts && wasCounting
+        ? -1
+        : 0;
+    if (change != 0) {
+      exercise['setsDone'] = (exercise['setsDone'] as int? ?? 0) + change;
+      copy['setsDone'] = (copy['setsDone'] as int? ?? 0) + change;
     }
     exercise['pace'] = _pace([exercise]);
     copy['volume'] = (copy['volume'] as num? ?? 0) - oldVolume + newVolume;

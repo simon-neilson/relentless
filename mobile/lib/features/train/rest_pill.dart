@@ -57,7 +57,7 @@ class RestPill extends ConsumerWidget {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () {
-                            timer.dismiss();
+                            timer.skip();
                             Navigator.of(context).pop();
                           },
                           child: Text(l10n.trainRestSkip),

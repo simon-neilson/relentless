@@ -17,7 +17,9 @@ import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/section_label.dart';
 import '../../ui/term_help.dart';
+import '../../ui/bottom_insets.dart';
 import '../shell/tab_page.dart';
+import 'block_grid_screen.dart';
 import 'live_session.dart';
 import 'rest_timer.dart';
 import 'train_format.dart';
@@ -59,7 +61,8 @@ class TrainScreen extends ConsumerWidget {
   Future<void> _start(
     BuildContext context,
     WidgetRef ref,
-    NextSession next,
+    String sessionTemplateId,
+    int? weekNo,
   ) async {
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
@@ -67,7 +70,7 @@ class TrainScreen extends ConsumerWidget {
     try {
       final id = await ref
           .read(liveSessionProvider.notifier)
-          .start(next.sessionTemplateId!, weekNo: next.weekNo);
+          .start(sessionTemplateId, weekNo: weekNo);
       ref.invalidate(nextSessionProvider);
       unawaited(router.push(AppRoutes.trainSession(id)));
     } on Object catch (error) {
@@ -164,7 +167,31 @@ class TrainScreen extends ConsumerWidget {
                   ],
                   GradientButton(
                     label: l10n.trainStart(value.name ?? ''),
-                    onPressed: () => _start(context, ref, value),
+                    onPressed: () => _start(
+                      context,
+                      ref,
+                      value.sessionTemplateId!,
+                      value.weekNo,
+                    ),
+                  ),
+                  // Any session of the block, or the last one again, not
+                  // only the next (FR-TRN-07).
+                  Center(
+                    child: TextButton(
+                      key: const ValueKey('trainChooseSession'),
+                      onPressed: () async {
+                        final picked = await showAppSheet<String>(
+                          context: context,
+                          backgroundColor: TokenColors.bgBase,
+                          builder: (_) =>
+                              _SessionPicker(nextId: value.sessionTemplateId!),
+                        );
+                        if (picked != null && context.mounted) {
+                          await _start(context, ref, picked, value.weekNo);
+                        }
+                      },
+                      child: Text(l10n.trainChooseSession),
+                    ),
                   ),
                 ],
               ),
@@ -298,6 +325,63 @@ class TrainScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The active block's sessions, to start any of them (FR-TRN-07). Returns
+/// the session template picked.
+class _SessionPicker extends ConsumerWidget {
+  const _SessionPicker({required this.nextId});
+
+  final String nextId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final grid = ref.watch(blockGridProvider);
+    return Padding(
+      padding: const EdgeInsets.all(TokenSpace.s20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.trainChooseSessionTitle, style: TokenText.title),
+          const SizedBox(height: TokenSpace.s8),
+          switch (grid) {
+            AsyncData(:final value) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final s in value.sessions ?? const <BlockGridSession>[])
+                  if (s.sessionTemplateId != null)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(s.name ?? ''),
+                      subtitle: s.sessionTemplateId == nextId
+                          ? Text(
+                              l10n.trainNextSession,
+                              style: TokenText.caption.copyWith(
+                                color: TokenColors.accentLight,
+                              ),
+                            )
+                          : null,
+                      trailing: const Icon(LucideIcons.play, size: 18),
+                      onTap: () =>
+                          Navigator.of(context).pop(s.sessionTemplateId),
+                    ),
+              ],
+            ),
+            AsyncError(:final error) => Text(
+              ApiProblem.from(error).message(l10n),
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+            _ => const Padding(
+              padding: EdgeInsets.all(TokenSpace.s16),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          },
+        ],
+      ),
     );
   }
 }

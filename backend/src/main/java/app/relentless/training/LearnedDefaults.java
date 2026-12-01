@@ -32,14 +32,32 @@ class LearnedDefaults {
      * @param restBySet for each set number, the rest after that set the most recent time one was
      *     recorded
      */
-    record Learned(BigDecimal step, Integer sets, Map<Integer, Integer> restBySet) {
+    record Learned(BigDecimal step, Integer sets, Map<Integer, Rest> restBySet) {
 
         static final Learned NONE = new Learned(null, null, Map.of());
 
         /** The rest after set {@code setNo}: learned for that set, else for the nearest set before it. */
         Integer restAfter(int setNo) {
-            Integer found = null;
-            for (Map.Entry<Integer, Integer> e : restBySet.entrySet()) {
+            Rest found = recorded(setNo);
+            return found == null ? null : found.seconds();
+        }
+
+        /**
+         * The rest after set {@code setNo} while the session plans {@code planned}: the learned one,
+         * unless it was recorded under a different planned rest. Then the block or exercise has been
+         * changed since, and the change wins.
+         */
+        Integer restAfter(int setNo, int planned) {
+            Rest found = recorded(setNo);
+            if (found == null || (found.planned() != null && found.planned() != planned)) {
+                return null;
+            }
+            return found.seconds();
+        }
+
+        private Rest recorded(int setNo) {
+            Rest found = null;
+            for (Map.Entry<Integer, Rest> e : restBySet.entrySet()) {
                 if (e.getKey() <= setNo) {
                     found = e.getValue();
                 }
@@ -48,12 +66,22 @@ class LearnedDefaults {
         }
     }
 
+    /**
+     * A rest recorded after a set.
+     *
+     * @param seconds the rest taken
+     * @param planned the session's planned rest for the exercise when it was recorded; null if unknown
+     */
+    record Rest(int seconds, Integer planned) {}
+
     private final TrainingHistory history;
     private final SetEntryRepository sets;
+    private final WorkoutExerciseRepository workoutExercises;
 
-    LearnedDefaults(TrainingHistory history, SetEntryRepository sets) {
+    LearnedDefaults(TrainingHistory history, SetEntryRepository sets, WorkoutExerciseRepository workoutExercises) {
         this.history = history;
         this.sets = sets;
+        this.workoutExercises = workoutExercises;
     }
 
     /** Learns each exercise's defaults from the finished sessions before {@code before}. */
@@ -71,6 +99,15 @@ class LearnedDefaults {
         Map<UUID, List<SetEntry>> byExercise = sets.findByUserIdAndExerciseIdIn(userId, exerciseIds).stream()
                 .filter(s -> age.containsKey(s.getSessionId()))
                 .collect(Collectors.groupingBy(SetEntry::getExerciseId));
+        // The rest each session planned, to tell whether a learned rest still applies.
+        Map<UUID, Integer> planned = workoutExercises
+                .findAllById(byExercise.values().stream()
+                        .flatMap(List::stream)
+                        .filter(s -> s.getRestSecondsActual() != null && s.getWorkoutExerciseId() != null)
+                        .map(SetEntry::getWorkoutExerciseId)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(WorkoutExercise::getId, WorkoutExercise::getRestSeconds));
         for (Map.Entry<UUID, List<SetEntry>> e : byExercise.entrySet()) {
             Map<UUID, List<SetEntry>> bySession = e.getValue().stream()
                     .sorted(Comparator.comparing(SetEntry::getSetNo))
@@ -80,7 +117,7 @@ class LearnedDefaults {
                             .reversed())
                     .map(Map.Entry::getValue)
                     .toList();
-            result.put(e.getKey(), from(oldestFirst, minSeen));
+            result.put(e.getKey(), from(oldestFirst, minSeen, planned));
         }
         return result;
     }
@@ -95,11 +132,17 @@ class LearnedDefaults {
      *       one you keep making.
      *   <li>Sets: the number of sets in the latest occurrence, warm-ups and drop sets included, up to
      *       12.
-     *   <li>Rest: for each set number, the newest occurrence that recorded a rest after that set.
-     *       Imported sessions record none, so they leave the rest to the exercise.
+     *   <li>Rest: for each set number, the newest occurrence that recorded a rest after that set,
+     *       with the rest that session planned. Imported sessions record none, so they leave the rest
+     *       to the exercise.
      * </ul>
      */
     static Learned from(List<List<SetEntry>> oldestFirst, int minSeen) {
+        return from(oldestFirst, minSeen, Map.of());
+    }
+
+    /** As {@link #from(List, int)}, with each session's planned rest by workout exercise id. */
+    static Learned from(List<List<SetEntry>> oldestFirst, int minSeen, Map<UUID, Integer> planned) {
         if (oldestFirst.isEmpty()) {
             return Learned.NONE;
         }
@@ -112,7 +155,7 @@ class LearnedDefaults {
             }
         }
         return new Learned(
-                step(loads, minSeen), Math.min(12, oldestFirst.getLast().size()), rests(oldestFirst));
+                step(loads, minSeen), Math.min(12, oldestFirst.getLast().size()), rests(oldestFirst, planned));
     }
 
     /**
@@ -142,12 +185,16 @@ class LearnedDefaults {
                 .orElse(null);
     }
 
-    private static Map<Integer, Integer> rests(List<List<SetEntry>> oldestFirst) {
-        Map<Integer, Integer> rests = new TreeMap<>();
+    private static Map<Integer, Rest> rests(List<List<SetEntry>> oldestFirst, Map<UUID, Integer> planned) {
+        Map<Integer, Rest> rests = new TreeMap<>();
         for (List<SetEntry> occurrence : oldestFirst.reversed()) {
             for (SetEntry s : occurrence) {
                 if (s.getRestSecondsActual() != null) {
-                    rests.putIfAbsent(s.getSetNo(), s.getRestSecondsActual());
+                    rests.putIfAbsent(
+                            s.getSetNo(),
+                            new Rest(
+                                    s.getRestSecondsActual(),
+                                    s.getWorkoutExerciseId() == null ? null : planned.get(s.getWorkoutExerciseId())));
                 }
             }
         }
