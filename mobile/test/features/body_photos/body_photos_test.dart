@@ -36,10 +36,10 @@ void main() {
         ),
       ],
     );
-    await tester.tap(find.byTooltip('More'));
+    // Body photos are with Trends (app review, recommendation 15).
+    await tester.tap(find.text('Trends').last);
     await tester.settle();
-    await tester.tap(find.text('Body photos'));
-    await tester.settle();
+    await tester.tapText('Body photos');
     return photos;
   }
 

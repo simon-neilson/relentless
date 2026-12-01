@@ -7476,4 +7476,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workingHow => 'How it\'s worked out';
+
+  @override
+  String get logShortcutMeasurements => 'Measurements';
+
+  @override
+  String get trendsBodyPhotosBody =>
+      'See how your shape is changing, side by side';
 }

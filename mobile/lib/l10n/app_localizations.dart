@@ -12238,6 +12238,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How it\'s worked out'**
   String get workingHow;
+
+  /// No description provided for @logShortcutMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get logShortcutMeasurements;
+
+  /// No description provided for @trendsBodyPhotosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See how your shape is changing, side by side'**
+  String get trendsBodyPhotosBody;
 }
 
 class _AppLocalizationsDelegate

@@ -16,6 +16,7 @@ import '../../ui/legend_chip.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../health_connect/sync/health_sync_controller.dart';
+import '../log/log_features.dart';
 import '../shell/tab_page.dart';
 import '../stats/show_working.dart';
 import '../stats/balance_words.dart';
@@ -91,7 +92,31 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
             ],
             _ => [_Loading(label: l10n.trendsLoading)],
           },
+          if (LogFeatures.bodyPhotos) const _BodyPhotosCard(),
         ],
+      ),
+    );
+  }
+}
+
+/// Body photos are progress, so they're here with the charts (FR-PHOTO-01;
+/// app review, recommendation 15).
+class _BodyPhotosCard extends StatelessWidget {
+  const _BodyPhotosCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        key: const ValueKey('trendsBodyPhotos'),
+        minTileHeight: 64,
+        leading: const Icon(LucideIcons.personStanding),
+        title: Text(l10n.bodyPhotosTitle),
+        subtitle: Text(l10n.trendsBodyPhotosBody),
+        trailing: const Icon(LucideIcons.chevronRight),
+        onTap: () => context.push(AppRoutes.bodyPhotos),
       ),
     );
   }

@@ -9,15 +9,13 @@ import '../../helpers/fake_log_backend.dart';
 import 'log_test_helpers.dart';
 
 void main() {
-  /// Opens [item] from the Log tab's menu.
+  /// Opens [item] from its shortcut on the Log tab.
   Future<FakeLogBackend> openFromMenu(
     WidgetTester tester,
     String item, {
     void Function(FakeLogBackend log)? prepare,
   }) async {
     final log = await openLog(tester, prepare: prepare);
-    await tester.tap(find.byTooltip('More'));
-    await tester.settle();
     await tester.tap(find.text(item));
     await tester.settle();
     return log;
@@ -226,7 +224,7 @@ void main() {
     ) async {
       final log = await openFromMenu(
         tester,
-        'Measurement types',
+        'Measurements',
         prepare: withTypes,
       );
       expect(find.byType(MeasurementTypesScreen), findsOneWidget);
@@ -254,7 +252,7 @@ void main() {
     testWidgets('editing a definition starts a new version', (tester) async {
       final log = await openFromMenu(
         tester,
-        'Measurement types',
+        'Measurements',
         prepare: withTypes,
       );
 
@@ -292,7 +290,7 @@ void main() {
     testWidgets('a type of your own can be added (FR-MEAS-01)', (tester) async {
       final log = await openFromMenu(
         tester,
-        'Measurement types',
+        'Measurements',
         prepare: withTypes,
       );
       final sheet = find
@@ -357,7 +355,7 @@ void main() {
     testWidgets('a type can be archived, then brought back', (tester) async {
       final log = await openFromMenu(
         tester,
-        'Measurement types',
+        'Measurements',
         prepare: withTypes,
       );
       await tester.tap(find.widgetWithText(TextButton, 'Archive'));
