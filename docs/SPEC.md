@@ -1057,7 +1057,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 - **Metrics:**
   - `intake.kcal|protein|carbs|fat|sugar|fibre`, `alcohol.stdDrinks`, `alcohol.days`
-  - `activity.activeKcal`, `activity.steps`, `workouts.count`, `gym.days` (1 on a day with any gym session, FR-TRN-29)
+  - `activity.activeKcal`, `activity.steps`, `workouts.count`, `gym.days` (1 on a day with any gym session, FR-TRN-29; counted the moment a session is logged, even on a day still open)
   - `measurement.<key>`, `weight.trend`
   - `bmr.estimate`, `bmr.raw`, `energy.out`, `energy.balance`, `energy.balanceSmoothed`
   - `training.volume[.<sessionTemplate>|.<exercise>]`, `training.e1rm.<exercise>`
