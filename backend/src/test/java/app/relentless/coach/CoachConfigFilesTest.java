@@ -31,6 +31,18 @@ class CoachConfigFilesTest {
     }
 
     @Test
+    void onlyReportsAreSentBackToFixTheirCitations() {
+        CoachTasks tasks = new CoachTasks();
+
+        // A correction is a second full call, and the app sees the first answer replaced.
+        assertThat(tasks.get(CoachTask.ASK).maxCorrections()).isZero();
+        assertThat(tasks.get(CoachTask.POST_LOG_FEEDBACK).maxCorrections()).isZero();
+        assertThat(tasks.get(CoachTask.BRIEFING).maxCorrections()).isEqualTo(1);
+        assertThat(tasks.get(CoachTask.WEEKLY_REVIEW).maxCorrections()).isEqualTo(1);
+        assertThat(tasks.get(CoachTask.SESSION_REVIEW).maxCorrections()).isEqualTo(1);
+    }
+
+    @Test
     void sharedToolListsAreExpanded() {
         CoachTasks tasks = new CoachTasks();
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +28,9 @@ class _Turn {
   final Stream<CoachRun> run;
   final String? followUpOf;
   String? answerId;
+
+  /// The answer is written, or the run stopped.
+  bool finished = false;
 }
 
 class _AskScreenState extends ConsumerState<AskScreen> {
@@ -50,6 +55,13 @@ class _AskScreenState extends ConsumerState<AskScreen> {
     final run = follow(streams.ask(question, followUpOf: followUpOf))
         .map((state) {
           if (state.output?.id case final id?) turn.answerId = id;
+          if (!state.running && !turn.finished) {
+            turn.finished = true;
+            // Lets the follow-up box send again.
+            scheduleMicrotask(() {
+              if (mounted) setState(() {});
+            });
+          }
           return state;
         })
         .asBroadcastStream();
@@ -64,10 +76,14 @@ class _AskScreenState extends ConsumerState<AskScreen> {
     });
   }
 
+  /// The last answer is still being written. A follow-up waits for it, so it
+  /// carries on that answer rather than starting a question of its own.
+  bool get _answering => _turns.lastOrNull?.finished == false;
+
   void _sendFollowUp() {
     final question = _followUp.text.trim();
     final last = _turns.lastOrNull;
-    if (question.isEmpty || last == null) return;
+    if (question.isEmpty || last == null || _answering) return;
     _followUp.clear();
     setState(() => _ask(question, followUpOf: last.answerId));
   }
@@ -130,7 +146,7 @@ class _AskScreenState extends ConsumerState<AskScreen> {
                     suffixIcon: IconButton(
                       tooltip: l10n.coachAskSend,
                       icon: const Icon(LucideIcons.send),
-                      onPressed: _sendFollowUp,
+                      onPressed: _answering ? null : _sendFollowUp,
                     ),
                   ),
                 ),

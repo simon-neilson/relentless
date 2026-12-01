@@ -49,7 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
  * and runs any tools Claude asked for. History is append-only (§6.5): every assistant turn goes back
  * exactly as it came, thinking blocks included. A refusal goes to Anthropic's server-side fallback
  * (§6.6); a finished answer is checked once more, and sent back to be fixed if the check finds a
- * problem.
+ * problem and the task allows it ({@link CoachTaskSettings#maxCorrections()}).
  *
  * <p>It runs apart from the AI core's conversational {@code ai.AgentLoop}: coaching is a one-off
  * report with a citation check and a correction round, not a conversation with pausing tools. It
@@ -62,9 +62,6 @@ public class CoachAgent {
 
     /** Lets a refused request be retried on another model on Anthropic's side (SPEC §6.6). */
     static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";
-
-    /** How many times a finished answer is sent back to be fixed. */
-    static final int MAX_CORRECTIONS = 1;
 
     private static final Logger log = LoggerFactory.getLogger(CoachAgent.class);
 
@@ -93,7 +90,7 @@ public class CoachAgent {
         TokenUsage total = TokenUsage.NONE;
         int corrections = 0;
 
-        for (int round = 0; round < settings.maxToolRounds() + MAX_CORRECTIONS + 1; round++) {
+        for (int round = 0; round < settings.maxToolRounds() + settings.maxCorrections() + 1; round++) {
             Duration left = Duration.between(clock.instant(), deadline);
             if (left.isNegative() || left.isZero()) {
                 throw new CoachAiException(CoachAiException.Failure.TIMEOUT, "The coach ran out of time");
@@ -136,8 +133,12 @@ public class CoachAgent {
             String text = text(message);
             List<String> problems =
                     request.check() == null ? List.of() : request.check().apply(text, refs);
-            if (!problems.isEmpty() && corrections < MAX_CORRECTIONS) {
+            if (!problems.isEmpty() && corrections < settings.maxCorrections()) {
                 corrections++;
+                log.info(
+                        "Coach answer for {} sent back to fix {} citation problems",
+                        settings.task().key(),
+                        problems.size());
                 listener.onReset();
                 listener.onPhase(AgentListener.Phase.REVISING);
                 messages.add(BetaMessageParam.ofUser(correction(problems)));

@@ -39,8 +39,9 @@ import org.springframework.stereotype.Service;
  * <p>A job runs in two steps. {@link #start} checks consent and the budget and records the output as
  * being written, quickly, so the caller can refuse at once. {@link #run} then assembles the prompt,
  * runs the coach, checks what it wrote and stores it. Every figure must cite a tool result
- * (FR-COACH-06): the coach is sent back once to fix any that don't, and what's still uncited is kept
- * for the app to mark. A required chart is added if the coach left it out (FR-COACH-04), and a
+ * (FR-COACH-06): for a report, the coach is sent back once to fix any that don't; answers and
+ * reactions to logs aren't, so they're written by one call and never replaced. What's still uncited
+ * is kept for the app to mark. A required chart is added if the coach left it out (FR-COACH-04), and a
  * warning sign in what the user wrote always gets an alert (FR-COACH-08).
  */
 @Service

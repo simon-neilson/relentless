@@ -130,6 +130,27 @@ class CoachAgentTest {
     }
 
     @Test
+    void aTaskWithNoCorrectionsKeepsItsFirstAnswer() {
+        claude.answer(message("end_turn", "[{\"type\":\"text\",\"text\":\"Only draft\"}]"));
+        List<String> resets = new ArrayList<>();
+
+        AgentResult result = agent().run(
+                        request(List.of(), (text, refs) -> List.of("uncited: " + text), tasks.get(CoachTask.ASK)),
+                        new AgentListener() {
+                            @Override
+                            public void onReset() {
+                                resets.add("reset");
+                            }
+                        });
+
+        assertThat(result.text()).isEqualTo("Only draft");
+        assertThat(result.corrections()).isZero();
+        assertThat(result.unresolved()).containsExactly("uncited: Only draft");
+        assertThat(claude.sent).hasSize(1);
+        assertThat(resets).isEmpty();
+    }
+
+    @Test
     void aRefusalFails() {
         claude.answer(message("refusal", "[]"));
 
