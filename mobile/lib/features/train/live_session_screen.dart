@@ -19,6 +19,7 @@ import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/sync_pill.dart';
 import '../../ui/screen_background.dart';
+import 'beat_last_time.dart';
 import 'exercise_picker.dart';
 import 'live_session.dart';
 import 'rest_alerts.dart';
@@ -1127,6 +1128,14 @@ class _CurrentSet extends ConsumerWidget {
               ),
             ],
           ),
+          if (BeatLastTime.forSet(
+                exercise: exercise,
+                set: set,
+                counted: counted,
+                kind: state.draftKind,
+              )
+              case final beat?)
+            _BeatLastTimeHint(beat: beat),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -1172,6 +1181,54 @@ class _CurrentSet extends ConsumerWidget {
       }
     }
     return null;
+  }
+}
+
+/// On the last set to do, the reps at this weight that take the exercise
+/// past last time's volume (FR-TRN-30). It follows the weight steppers.
+class _BeatLastTimeHint extends StatelessWidget {
+  const _BeatLastTimeHint({required this.beat});
+
+  final BeatLastTime beat;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = switch (beat) {
+      BeatWith(:final reps, :final previous) => l10n.trainBeatLastTimeReps(
+        reps,
+        TrainFormat.volume(previous),
+      ),
+      BeatAlready(:final previous) => l10n.trainBeatLastTimeDone(
+        TrainFormat.volume(previous),
+      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(
+          children: [
+            const Icon(
+              LucideIcons.trophy,
+              size: 14,
+              color: TokenColors.accentLight,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                text,
+                style: TokenText.caption.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: TokenColors.accentLight,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

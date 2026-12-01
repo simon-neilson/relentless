@@ -476,6 +476,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - It also shows the **pace**: today against last time for the same sets completed so far, e.g. "+15.3% ahead of last Push for the same sets". Each exercise shows the same comparison.
   - Passing it triggers a celebration: a vibration and an animation.
   - Each exercise card shows its own volume against last time.
+  - On an exercise's last set, the reps needed to beat last time (FR-TRN-30).
 - **FR-TRN-12** (Must) Changing things mid-session. You can:
   - add or remove sets
   - swap an exercise for another (the template stays as it is)
@@ -501,6 +502,11 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - **Number of sets.** An exercise starts with as many sets as it had the last time you did it, warm-ups and drop sets included, up to 12. The template's number is used only for an exercise you've never done. Adding or removing sets today carries into next time; the template doesn't change.
   - **Rest per set.** Every set has its own rest: the rest after it. It's shown on the current set with − and + (15 s), and the rest timer runs for it. It starts as the rest after that same set the last time one was recorded for the exercise, else the rest after the nearest set before it, else the exercise's rest in the template. A rest recorded while the session planned a different rest doesn't count: changing the rest in the block, or the exercise's own, takes effect from the next session (Simon, 1 Dec 2026). Changing the timer while it runs (−15 s, +15 s, +30 s) changes the set's rest, and so does skipping it early (FR-TRN-10). Imported sessions have no rests, so they leave the rest to the exercise.
   - The method is in §5.6.
+- **FR-TRN-30** (Must) **Reps to beat last time.** On the last set of an exercise, the current set shows how many reps at the weight on the steppers beat last time, e.g. "5 reps beat last time (2,163 kg)" (Simon, 1 Dec 2026).
+  - **Last time** is the exercise's volume the last time it was done, in any session (the figure after the "/" on its card, FR-TRN-11). **Beating it** means today's volume on the exercise ends above it, so the figure is the fewest whole reps r with today's volume so far + counted load × r > last time's volume, worked out to 0.01 kg. Volume rather than reps alone, so it stays fair when today's weights differ from last time's.
+  - **The last set** is the current set when every other set of the exercise is done, so after an added set the figure moves to the new last set. It isn't shown on a warm-up (which doesn't count), on a set already logged, for an exercise never done before, or when the counted load isn't known (a bodyweight rule with no bodyweight).
+  - It follows the weight steppers: a step up needs fewer reps. When today's earlier sets have already passed last time, it says "Last time beaten (2,163 kg). Every rep adds".
+  - It works on the phone from the session overview, so it works offline too (FR-TRN-15).
 - **FR-TRN-28** (Must) **A quick workout, with no plan.** Not everyone trains from a block, so Train offers one in a single tap (app review, recommendation 14):
   - A **Quick workout** card under the next session (or the "No block yet" card) has **Start a workout**. It starts an empty session named "Workout", which needs a connection, and opens the live session.
   - An empty session asks "What are you doing first?" with **Add an exercise**, which opens the exercise library. Every live session also has a **+ Exercise** chip after its exercise chips, so an unplanned exercise can be added to any session (FR-TRN-12). An added exercise goes in this session only; the server fills its sets and suggestions from the exercise's history (FR-TRN-27).

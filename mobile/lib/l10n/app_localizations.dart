@@ -2705,6 +2705,18 @@ abstract class AppLocalizations {
   /// **'Now'**
   String get trainNow;
 
+  /// On the last set of an exercise: the fewest reps at this weight that take the exercise past last time's volume (FR-TRN-30).
+  ///
+  /// In en, this message translates to:
+  /// **'{reps, plural, =1{1 rep beats last time} other{{reps} reps beat last time}} ({volume} kg)'**
+  String trainBeatLastTimeReps(int reps, String volume);
+
+  /// On the last set of an exercise, when today's sets have already passed last time's volume (FR-TRN-30).
+  ///
+  /// In en, this message translates to:
+  /// **'Last time beaten ({volume} kg). Every rep adds'**
+  String trainBeatLastTimeDone(String volume);
+
   /// No description provided for @trainNowSuggested.
   ///
   /// In en, this message translates to:
