@@ -510,6 +510,12 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
     - fix a set's weight or reps, or delete it. The session's volume, its comparison with last time and its records are worked out again, and so are its calories (FR-TRN-14).
     - change its date or time, or delete it. This goes through its activity entry, exactly as in the Log's day view (FR-TRN-14), with Undo.
   - The list reads `GET /workouts` with `from` and `to` (§8.5), so it needs no other API.
+- **FR-TRN-29** (Must) **Gym attendance.** Trends shows how often you get to the gym: days at the gym each week, on a card under the body and energy chart's figures (Simon, 1 Dec 2026).
+  - **A gym day** is a day with a gym session logged in Train, or an activity of a gym type, such as the watch's strength or weightlifting workout or "gym" logged in chat (`relentless.stats.gym-activity-types`). However many there are, the day counts once, so a session logged in Train and the watch's workout for it, or two sessions in one day, are one visit. Its stats metric is `gym.days` (§5.5).
+  - **It follows Trends' period.** 7D shows this week as a strip of its days, with the days you went filled and today outlined. 30D, 90D, 1Y, All and a custom range show a bar for each week, over the whole weeks the period touches; All starts at the week of your first gym day. Weeks start on your week-start day (Profile). The week under way is an outlined bar: its count so far.
+  - Above the chart: the average days a week over the full weeks shown, and this week's days so far.
+  - **Goal.** An active goal counted each week on `gym.days` or `workouts.count`, such as "train 5 days a week", is drawn as a labelled target line. Weeks that reached it are filled in `status.good`, and under the chart is the hit rate over the full weeks ("Dashed line: goal of 5, hit 9 of 13 weeks"). The coach's target key for days at the gym is `gym_days` (FR-CTX-06).
+  - Tapping the card opens the Gym days chart (FR-TRD-02), with its average per week.
 - **FR-TRN-26** (Should) **Past training.** Training done before Relentless can be loaded from a file, made from a spreadsheet or another app: finished blocks named as in the file, their sessions on the days they were done, and every set.
   - Each exercise in the file is matched to your library by name or alias, added from the starter library (FR-TRN-23), or else added as your own: as the file describes it (equipment, weight rule, step, main and other muscles, notes), or with the coach's proposal to review when it doesn't.
   - A dry run says first what the file adds: blocks, sessions, sets, and where each exercise comes from. Nothing is written until you confirm. A block you already have by name is left out, so loading a file twice adds nothing.
@@ -1021,7 +1027,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 - **Metrics:**
   - `intake.kcal|protein|carbs|fat|sugar|fibre`, `alcohol.stdDrinks`, `alcohol.days`
-  - `activity.activeKcal`, `activity.steps`, `workouts.count`
+  - `activity.activeKcal`, `activity.steps`, `workouts.count`, `gym.days` (1 on a day with any gym session, FR-TRN-29)
   - `measurement.<key>`, `weight.trend`
   - `bmr.estimate`, `bmr.raw`, `energy.out`, `energy.balance`, `energy.balanceSmoothed`
   - `training.volume[.<sessionTemplate>|.<exercise>]`, `training.e1rm.<exercise>`
@@ -1326,6 +1332,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
 - **Trends:**
   - your goals first (FR-GOAL-08), then the body and energy chart (FR-TRD-05), with Show the working on every figure
+  - gym attendance: days at the gym each week, against a goal like "train 5 days a week" (FR-TRN-29)
   - metric and range pickers
   - charts shaded for missing data, with reconstructed days marked
   - target lines

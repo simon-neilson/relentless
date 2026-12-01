@@ -45,7 +45,7 @@ tools:
     description: >-
       One figure from the calculation engine: a metric aggregated over a window. Metrics include
       intake.kcal, intake.protein, intake.carbs, intake.fat, intake.sugar, intake.fibre,
-      alcohol.stdDrinks, alcohol.days, activity.activeKcal, activity.steps, workouts.count,
+      alcohol.stdDrinks, alcohol.days, activity.activeKcal, activity.steps, workouts.count, gym.days,
       measurement.<key> (such as measurement.waist), weight.trend, bmr.estimate, energy.out,
       energy.balance, energy.balanceSmoothed, training.volume, training.volume.<sessionTemplate>,
       training.e1rm.<exercise>, heart.min, heart.avg, heart.max, sleep.duration. Returns the value

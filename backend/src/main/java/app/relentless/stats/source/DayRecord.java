@@ -23,6 +23,8 @@ import java.time.LocalDate;
  * @param activeOverridden an override sets the day's active kcal: both figures are that override
  * @param burnSteps the steps that become active kcal: the device's, or the steps set by hand; never
  *     a logged activity's, whose kcal already count. Null when none
+ * @param gymSessions gym sessions on the day: logged in Train, or an activity of a gym type such as
+ *     the watch's strength workout (gym.days, FR-TRN-29)
  */
 public record DayRecord(
         LocalDate date,
@@ -37,14 +39,47 @@ public record DayRecord(
         int workouts,
         double watchKcalInLogged,
         boolean activeOverridden,
-        Double burnSteps) {
+        Double burnSteps,
+        int gymSessions) {
 
     public DayRecord {
         intakeMix = intakeMix == null ? ProvenanceMix.NONE : intakeMix;
         activityMix = activityMix == null ? ProvenanceMix.NONE : activityMix;
     }
 
-    /** A day with no gym session the watch also measured, and no override of its active kcal. */
+    /** A day with no gym session. */
+    public DayRecord(
+            LocalDate date,
+            DayStatus status,
+            int entryCount,
+            NutritionTotals nutrition,
+            ProvenanceMix intakeMix,
+            Double loggedActiveKcal,
+            Double deviceActiveKcal,
+            ProvenanceMix activityMix,
+            Double steps,
+            int workouts,
+            double watchKcalInLogged,
+            boolean activeOverridden,
+            Double burnSteps) {
+        this(
+                date,
+                status,
+                entryCount,
+                nutrition,
+                intakeMix,
+                loggedActiveKcal,
+                deviceActiveKcal,
+                activityMix,
+                steps,
+                workouts,
+                watchKcalInLogged,
+                activeOverridden,
+                burnSteps,
+                0);
+    }
+
+    /** A day with no gym session, and no override of its active kcal. */
     public DayRecord(
             LocalDate date,
             DayStatus status,
@@ -69,7 +104,8 @@ public record DayRecord(
                 workouts,
                 0,
                 false,
-                steps);
+                steps,
+                0);
     }
 
     /** The logged activities' kcal less the watch's share already in the device total, or null. */

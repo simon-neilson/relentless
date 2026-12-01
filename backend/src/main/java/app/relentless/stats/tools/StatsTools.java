@@ -40,7 +40,7 @@ public class StatsTools {
                 properties,
                 "metric",
                 "The metric, such as intake.kcal, intake.protein, alcohol.days,"
-                        + " activity.steps, workouts.count, weight.trend, measurement.waist, bmr.estimate,"
+                        + " activity.steps, workouts.count, gym.days, weight.trend, measurement.waist, bmr.estimate,"
                         + " energy.balance or energy.balanceSmoothed");
         string(properties, "window", "The period: " + WINDOW);
         ObjectNode aggregation = string(properties, "aggregation", "How the daily values become one figure");

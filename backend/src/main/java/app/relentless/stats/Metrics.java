@@ -62,6 +62,7 @@ public class Metrics {
             "activity.activeKcal",
             "activity.steps",
             "workouts.count",
+            "gym.days",
             "weight.trend",
             "bmr.estimate",
             "bmr.raw",
@@ -150,6 +151,15 @@ public class Metrics {
                                         || (input != null && input.status().isComplete())
                                 ? (double) r.workouts()
                                 : null);
+            // Gym attendance (FR-TRN-29): 1 on a day with a gym session, however many, so a session
+            // logged in Train and the watch's workout for it count once.
+            case "gym.days" ->
+                fromRecords(metric, "Gym days", "days", true, snapshot, from, to, (r, input) -> {
+                    if (r.gymSessions() > 0) {
+                        return 1.0;
+                    }
+                    return input != null && input.status().isComplete() ? Double.valueOf(0) : null;
+                });
             case "bmr.estimate" ->
                 engine(
                         metric,

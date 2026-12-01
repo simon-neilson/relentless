@@ -4581,5 +4581,87 @@
   "workingYourNumbers": "Your numbers",
   "workingHow": "How it's worked out",
   "logShortcutMeasurements": "Measurements",
-  "trendsBodyPhotosBody": "See how your shape is changing, side by side"
+  "trendsBodyPhotosBody": "See how your shape is changing, side by side",
+  "gymAttendance": "Gym attendance",
+  "@gymAttendance": {
+    "description": "Gym attendance on Trends (FR-TRN-29)."
+  },
+  "gymDaysAWeek": "days a week",
+  "@gymDaysAWeek": {
+    "description": "Gym attendance on Trends (FR-TRN-29)."
+  },
+  "gymAverageFullWeeks": "Average, full weeks",
+  "@gymAverageFullWeeks": {
+    "description": "Gym attendance on Trends (FR-TRN-29)."
+  },
+  "gymThisWeekSoFar": "This week so far",
+  "@gymThisWeekSoFar": {
+    "description": "Gym attendance on Trends (FR-TRN-29)."
+  },
+  "gymDays": "{count, plural, =1{day} other{days}}",
+  "@gymDays": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "gymOfGoal": "{count} of {goal}",
+  "@gymOfGoal": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "count": {"type": "int"},
+      "goal": {"type": "int"}
+    }
+  },
+  "gymGoalLine": "Goal {goal}",
+  "@gymGoalLine": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "goal": {"type": "int"}
+    }
+  },
+  "gymGoalHit": "Dashed line: goal of {goal}, hit {count} of {total} weeks",
+  "@gymGoalHit": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "goal": {"type": "int"},
+      "count": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "gymOneADay": "Train sessions and watch gym workouts, once a day",
+  "@gymOneADay": {
+    "description": "Gym attendance on Trends (FR-TRN-29)."
+  },
+  "gymAverageA11y": "Average {average} days a week",
+  "@gymAverageA11y": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "average": {"type": "String"}
+    }
+  },
+  "gymThisWeekA11y": "{count, plural, =1{1 day} other{{count} days}} this week so far",
+  "@gymThisWeekA11y": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "gymThisWeekGoalA11y": "{count} of {goal} days this week so far",
+  "@gymThisWeekGoalA11y": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "count": {"type": "int"},
+      "goal": {"type": "int"}
+    }
+  },
+  "gymGoalHitA11y": "Goal of {goal} reached {count} of {total} weeks",
+  "@gymGoalHitA11y": {
+    "description": "Gym attendance on Trends (FR-TRN-29).",
+    "placeholders": {
+      "goal": {"type": "int"},
+      "count": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  }
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
-import 'package:material_ui/material_ui.dart' show Scrollable;
+import 'package:material_ui/material_ui.dart' show Offset, Scrollable, ValueKey;
 import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
@@ -57,6 +57,82 @@ void main() {
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/trends.png'),
+    );
+  });
+
+  // Gym attendance (FR-TRN-29) against a made-up "Train 5 days a week" goal.
+  Future<void> gymAttendance(WidgetTester tester, String period) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    backend.handlers['GET /api/v1/goals'] = (_) => FakeBackend.json(200, {
+      'date': '2026-06-15',
+      'goals': [
+        {
+          'id': 'g1',
+          'sectionId': 'sec-goals',
+          'name': 'Train 5 days a week',
+          'kind': 'MEASURED',
+          'metric': 'gym.days',
+          'comparator': 'AT_LEAST',
+          'target': 5,
+          'unit': 'days',
+          'cadence': 'WEEKLY',
+          'showOnToday': true,
+          'value': 1,
+          'status': 'ON_TRACK',
+          'severity': 0.0,
+          'progress': 0.2,
+          'periodFrom': '2026-06-15',
+          'periodTo': '2026-06-21',
+          'history': [
+            'DONE',
+            'BEHIND',
+            'DONE',
+            'DONE',
+            'BEHIND',
+            'DONE',
+            'DONE',
+          ],
+          'summary': 'Train 5 days a week',
+        },
+      ],
+    });
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.settle();
+    await tester.tap(find.text(period));
+    await tester.settle();
+    final card = find.byKey(const ValueKey('trendsGymAttendance'));
+    await tester.scrollUntilVisible(
+      card,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
+    await tester.settle();
+  }
+
+  testWidgets('trends, gym attendance by week', skip: skipGoldens, (
+    tester,
+  ) async {
+    await gymAttendance(tester, '90D');
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/gym_attendance_weeks.png'),
+    );
+  });
+
+  testWidgets('trends, gym attendance this week', skip: skipGoldens, (
+    tester,
+  ) async {
+    await gymAttendance(tester, '7D');
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/gym_attendance_week.png'),
     );
   });
 

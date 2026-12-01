@@ -101,9 +101,15 @@ relentless:
       jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
 
   # The calculation engine's reading of logged activity (SPEC §5.5). Activity entries of these
-  # types, and any entry from a logged gym session, count towards workouts.count.
+  # types, and any entry from a logged gym session, count towards workouts.count. A watch's
+  # workouts come in as Health Connect's type in snake case, such as strength_training.
   stats:
-    workout-activity-types: [gym, workout, strength, weights, run, cycle, swim, hiit, class, sport, rowing]
+    workout-activity-types: [gym, workout, strength, weights, run, cycle, swim, hiit, class, sport, rowing,
+                             strength_training, weightlifting]
+    # Gym attendance (gym.days, FR-TRN-29): a day with a logged gym session, or an activity of one
+    # of these types, is a gym day. Two on one day count once.
+    gym-activity-types: [gym, weights, strength, strength_training, weightlifting, traditional_strength_training,
+                         functional_strength_training]
 
   # Temporary testing tool (feedback item O3): save your profile data set to a file and load it
   # into another account, at /api/v1/me/dataset. Set false, or DATASET_TOOL_ENABLED=false, to turn

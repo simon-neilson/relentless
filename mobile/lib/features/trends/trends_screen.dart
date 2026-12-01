@@ -23,6 +23,7 @@ import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import 'body_energy_chart.dart';
 import 'goals_section.dart';
+import 'gym_attendance.dart';
 import 'trends_data.dart';
 
 /// Trends (SPEC §7.4, FR-TRD-02 to FR-TRD-05): the body and energy chart first,
@@ -73,6 +74,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
                     setState(() => on ? _lines.add(line) : _lines.remove(line)),
               ),
               _Headlines(chart: value),
+              if (GymAttendanceCard.of(ref) != null) const GymAttendanceCard(),
               const _MoreCharts(),
             ],
             AsyncError(:final error) => [
