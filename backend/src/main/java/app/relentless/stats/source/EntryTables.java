@@ -289,6 +289,57 @@ public class EntryTables implements DailyEntries {
         return units.isEmpty() ? Optional.empty() : Optional.of(units.getFirst().toString());
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public DayItems items(UUID userId, LocalDate date) {
+        List<DayItems.FoodItem> food = new ArrayList<>();
+        for (Object[] row : rows("""
+                select description, meal_slot, occurred_at, kcal, protein_g, carbs_g, fat_g, alcohol_std
+                from {h-schema}food_entry
+                where user_id = :user and deleted_at is null and occurred_on between :from and :to
+                order by occurred_at nulls last, created_at
+                """, userId, date, date)) {
+            food.add(new DayItems.FoodItem(
+                    row[0].toString(),
+                    row[1].toString(),
+                    instant(row[2]),
+                    number(row[3]),
+                    number(row[4]),
+                    number(row[5]),
+                    number(row[6]),
+                    number(row[7])));
+        }
+
+        Set<UUID> excluded = overrides.excludedEntryIds(userId);
+        List<DayItems.ActivityItem> activities = new ArrayList<>();
+        // A gym session's entry carries the larger of the watch's and the coach's figure; both are
+        // on the session (FR-TRN-14).
+        for (Object[] row : rows("""
+                select e.id, e.description, e.source, e.type, e.occurred_at, e.active_kcal, e.steps,
+                       e.duration_min, w.watch_kcal, w.coach_kcal, w.kcal_source
+                from {h-schema}activity_entry e
+                left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
+                where e.user_id = :user and e.deleted_at is null and e.occurred_on between :from and :to
+                order by e.occurred_at nulls last, e.created_at
+                """, userId, date, date)) {
+            if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            activities.add(new DayItems.ActivityItem(
+                    row[1].toString(),
+                    row[2].toString(),
+                    row[3].toString(),
+                    instant(row[4]),
+                    number(row[5]),
+                    row[6] == null ? null : count(row[6]),
+                    number(row[7]),
+                    number(row[8]),
+                    number(row[9]),
+                    row[10] == null ? null : row[10].toString()));
+        }
+        return new DayItems(food, activities);
+    }
+
     private List<Object[]> rows(String sql, UUID userId, LocalDate from, LocalDate to) {
         return rows(entityManager.createNativeQuery(sql), userId, from, to);
     }

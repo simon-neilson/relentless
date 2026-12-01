@@ -227,6 +227,34 @@ class FakeStats {
       'Leaning on your starting estimate: only 24% of the window has logged days, under the 70% needed to trust the observed value fully.',
     ],
     'paramsHash': '5f1c0e9a7d2b4c61',
+    // Active burn's sources and which counted (FR-TRD-08).
+    if (figure == 'energy.active')
+      'parts': [
+        {
+          'label': 'Steps',
+          'detail': '8,000 steps × 0.0005 kcal per step per kg × 80.0 kg',
+          'value': 320,
+          'unit': 'kcal',
+          'level': 0,
+          'counted': false,
+        },
+        {
+          'label': 'Workouts and logged activity',
+          'detail': null,
+          'value': 400,
+          'unit': 'kcal',
+          'level': 0,
+          'counted': true,
+        },
+        {
+          'label': 'Push',
+          'detail': "Coach's estimate 300, watch 250: the larger counts",
+          'value': 300,
+          'unit': 'kcal',
+          'level': 1,
+          'counted': true,
+        },
+      ],
   };
 
   /// Made-up gym days (FR-TRN-29) for a window: Monday, Tuesday, Thursday

@@ -1678,6 +1678,43 @@
         },
         "type": "object"
       },
+      "BreakdownPart": {
+        "properties": {
+          "counted": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "level": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "BudgetStatus": {
         "properties": {
           "limitAud": {
@@ -4772,6 +4809,12 @@
           },
           "paramsHash": {
             "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownPart"
+            },
+            "type": "array"
           },
           "provenanceMix": {
             "$ref": "#/components/schemas/Mix"
@@ -17718,7 +17761,7 @@
     },
     "/api/v1/stats/explain": {
       "get": {
-        "description": "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).",
+        "description": "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).",
         "operationId": "explainStat",
         "parameters": [
           {

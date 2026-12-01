@@ -470,16 +470,25 @@ class _EnergyCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Each figure opens what it's made of (FR-TRD-08).
                     StatLine(
                       label: l10n.eaten,
                       value: StatsFormat.whole(intake),
                       unit: l10n.kcal,
+                      onTap: () => showWorking(
+                        context,
+                        workingFor('energy.intake', on: date),
+                      ),
                     ),
                     const SizedBox(height: TokenSpace.s10),
                     StatLine(
                       label: l10n.activeBurn,
                       value: StatsFormat.whole(day.activeKcal),
                       unit: l10n.kcal,
+                      onTap: () => showWorking(
+                        context,
+                        workingFor('energy.active', on: date),
+                      ),
                     ),
                     const SizedBox(height: TokenSpace.s10),
                     StatLine(

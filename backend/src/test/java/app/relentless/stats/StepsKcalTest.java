@@ -69,7 +69,7 @@ class StepsKcalTest {
         return new DayRecord(date, DayStatus.CLOSED, 1, null, null, null, null, null, steps, 0);
     }
 
-    private static EngineParams params() {
+    static EngineParams params() {
         SettingsCatalog catalog = new SettingsCatalog();
         Map<String, Object> values = new LinkedHashMap<>();
         for (String key : EngineParams.KEYS) {

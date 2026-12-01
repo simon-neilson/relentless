@@ -611,6 +611,11 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - The status is green when you're on track or better: eaten no more than the budget. Over the budget, it runs from orange to red as the overshoot eats into the target deficit, and is fully red once the deficit has gone. Each status has an icon and words too: On track, Behind target, Over budget.
   - It also shows the budget, what's been eaten, and the deficit you're on course for if you eat nothing more. Tapping it opens the sum.
   - On an open day the budget counts the whole day's Estimated BMR and the active burn so far, so it rises as you move.
+- **FR-TRD-08** (Must) What Today's energy figures are made of. Each figure on Today's energy card opens Show the working (FR-TRD-06), and its plain sentence is followed by **What it's made of** in place of Your numbers:
+  - **Active burn:** each source on its own line with its kcal: the steps (steps × `activity.kcalPerStepPerKg` × bodyweight), the workouts and other logged activity (each gym session with the coach's estimate and the watch's figure, the larger counting, §5.6), and the watch and phone's own figure, with the watch's workouts in its day total. Each source is marked counted or not counted under `activity.activeKcalSource` (§5.4), the steps being a floor under every source, and the sentence says which won and why. An override shows as set by hand.
+  - **Eaten:** meal by meal, each with its kcal and macros, then each entry in it with its own.
+  - **Resting burn:** how it's estimated (FR-TRD-06), and on an open day what's been burnt so far, what's still to come and the whole day.
+  - **Deficit (the ring):** the sum, eaten − resting burn − active burn = the deficit or surplus. On an open day it uses the resting burn so far, as the ring does, so the sheet and the ring agree.
 
 ### 4.11 Reminders
 

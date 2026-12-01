@@ -394,6 +394,7 @@ export 'proposals/proposals_client.dart';
 export 'settings/models/settings_response.dart';
 export 'settings/settings_client.dart';
 export 'stats/models/bmr_view.dart';
+export 'stats/models/breakdown_part.dart';
 export 'stats/models/day_response.dart';
 export 'stats/models/day_response_intake.dart';
 export 'stats/models/day_response_status.dart';

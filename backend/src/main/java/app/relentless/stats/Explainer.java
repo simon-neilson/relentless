@@ -15,6 +15,9 @@ import app.relentless.stats.ExplainApi.Step;
 import app.relentless.stats.StatsApi.Mix;
 import app.relentless.stats.StatsApi.WindowView;
 import app.relentless.stats.source.DailyValue;
+import app.relentless.stats.source.DayItems;
+import app.relentless.stats.source.DayRecord;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,8 +36,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class Explainer {
 
     /** The figures with their own working; any other metric is explained as an aggregate. */
-    public static final List<String> FIGURES =
-            List.of("bmr.estimate", "energy.balance", "energy.balanceSmoothed", "weight.trend", "aggregate");
+    public static final List<String> FIGURES = List.of(
+            "bmr.estimate",
+            "energy.balance",
+            "energy.balanceSmoothed",
+            "energy.active",
+            "energy.intake",
+            "weight.trend",
+            "aggregate");
 
     private static final List<String> BMR_SETTINGS = List.of(
             "bmr.method",
@@ -57,18 +66,21 @@ public class Explainer {
     private final EngineSettings engineSettings;
     private final StatsService stats;
     private final Metrics metrics;
+    private final Clock clock;
 
     Explainer(
             RowLevelSecurity rowLevelSecurity,
             SnapshotLoader loader,
             EngineSettings engineSettings,
             StatsService stats,
-            Metrics metrics) {
+            Metrics metrics,
+            Clock clock) {
         this.rowLevelSecurity = rowLevelSecurity;
         this.loader = loader;
         this.engineSettings = engineSettings;
         this.stats = stats;
         this.metrics = metrics;
+        this.clock = clock;
     }
 
     /**
@@ -95,6 +107,8 @@ public class Explainer {
             case "bmr.estimate", "bmr.raw" -> bmr(snapshot, day, descriptions);
             case "energy.balance" -> balance(snapshot, day, descriptions);
             case "energy.balanceSmoothed" -> smoothed(snapshot, day, descriptions);
+            case "energy.active" -> active(snapshot, day, descriptions);
+            case "energy.intake" -> intake(snapshot, day);
             default -> {
                 if (Metrics.isTrend(figure)) {
                     yield trend(snapshot, figure, day, descriptions);
@@ -214,6 +228,22 @@ public class Explainer {
         }
 
         String summary = bmrSummary(b, prior, p, day);
+        List<ExplainApi.BreakdownPart> parts = new ArrayList<>();
+        double share = share(snapshot, result, day);
+        if (share < 1 && b.estimate() != null) {
+            // Today's card shows the resting burn so far (FR-TRD-08): it builds up evenly through the day.
+            parts.add(new ExplainApi.BreakdownPart(
+                    "Burnt so far",
+                    Fmt.percent(share) + " of the day has gone",
+                    r(b.estimate() * share),
+                    "kcal",
+                    0,
+                    null));
+            parts.add(new ExplainApi.BreakdownPart(
+                    "Still to come today", null, r(b.estimate() * (1 - share)), "kcal", 0, null));
+            parts.add(new ExplainApi.BreakdownPart(
+                    "Whole day", "Your resting burn for a full day", r(b.estimate()), "kcal", 0, null));
+        }
         return new Explanation(
                 "bmr.estimate",
                 "Resting burn",
@@ -231,7 +261,19 @@ public class Explainer {
                 settings(p, descriptions, BMR_SETTINGS),
                 summary,
                 notes,
-                EngineSettings.hash(p));
+                EngineSettings.hash(p),
+                parts);
+    }
+
+    /**
+     * How much of the resting burn has been burnt on the day, as Today shows it: the share of the day
+     * gone while it's still open, otherwise all of it (FR-TRD-08).
+     */
+    private double share(Snapshot snapshot, DayResult result, LocalDate day) {
+        if (result == null || !result.partial()) {
+            return 1;
+        }
+        return EnergyParts.dayShare(day, snapshot.zone(), clock.instant());
     }
 
     private static String bmrSummary(BmrPoint b, Prior prior, EngineParams p, LocalDate day) {
@@ -295,32 +337,63 @@ public class Explainer {
         }
         DayInput input = snapshot.inputs().get(day);
         Double active = result.activeKcal() != null ? result.activeKcal() : Double.valueOf(0);
-        String worked = Fmt.kcal(result.intakeKcal()) + " − ("
-                + Fmt.kcal(result.bmr().estimate()) + " + " + Fmt.kcal(active) + ") = " + Fmt.kcal(result.balance());
+        // On a day still open, Today counts only the resting burn burnt so far (FR-TRD-08), so the
+        // working matches the ring.
+        double share = share(snapshot, result, day);
+        Double bmr = result.bmr().estimate();
+        Double restingSoFar = null;
+        Double out = result.out();
+        if (bmr != null) {
+            double resting = share < 1 ? bmr * share : bmr;
+            restingSoFar = resting;
+            out = resting + active;
+        }
+        Double balance = result.intakeKcal() == null || out == null ? result.balance() : result.intakeKcal() - out;
+        boolean soFar = share < 1;
+        String restingLabel = soFar ? "Resting burn so far" : "Resting burn";
+        String balanceWord = balance <= 0 ? "Deficit" : "Surplus";
+        String worked = Fmt.kcal(result.intakeKcal()) + " − (" + Fmt.kcal(restingSoFar) + " + " + Fmt.kcal(active)
+                + ") = " + Fmt.kcal(balance);
         List<String> notes = new ArrayList<>();
         if (result.partial()) {
-            notes.add("The day is still open, so this is the balance so far.");
+            notes.add(
+                    soFar
+                            ? "The day is still open, so this is the balance so far: " + Fmt.percent(share)
+                                    + " of the day's resting burn of " + Fmt.kcal(bmr) + " kcal has been burnt."
+                            : "The day is still open, so this is the balance so far.");
         }
         activeNote(input, p).ifPresent(notes::add);
-        String summary =
-                "Energy balance is what you ate minus what you used: your resting burn plus active calories. Negative is a deficit. On "
-                        + Fmt.date(day) + " you ate " + Fmt.kcal(result.intakeKcal()) + " kcal and used "
-                        + Fmt.kcal(result.out()) + ", a " + (result.balance() <= 0 ? "deficit" : "surplus") + " of "
-                        + Fmt.kcal(Math.abs(result.balance())) + " kcal.";
+        String summary = "Energy balance is what you ate minus what you used: your resting burn plus active calories. "
+                + (soFar ? "So far on " : "On ")
+                + Fmt.date(day) + " you ate " + Fmt.kcal(result.intakeKcal()) + " kcal and used "
+                + Fmt.kcal(out) + ", a " + (balance <= 0 ? "deficit" : "surplus") + " of "
+                + Fmt.kcal(Math.abs(balance)) + " kcal.";
+        List<ExplainApi.BreakdownPart> parts = List.of(
+                new ExplainApi.BreakdownPart("Eaten", null, r(result.intakeKcal()), "kcal", 0, null),
+                new ExplainApi.BreakdownPart(
+                        "− " + restingLabel,
+                        soFar ? Fmt.percent(share) + " of " + Fmt.kcal(bmr) + " kcal for the whole day" : null,
+                        r(restingSoFar),
+                        "kcal",
+                        0,
+                        null),
+                new ExplainApi.BreakdownPart("− Active burn", null, r(active), "kcal", 0, null),
+                new ExplainApi.BreakdownPart(
+                        "= " + balanceWord + (soFar ? " so far" : ""), null, r(Math.abs(balance)), "kcal", 0, null));
         return new Explanation(
                 "energy.balance",
                 "Energy balance",
                 day,
-                r(result.balance()),
+                r(balance),
                 "kcal",
                 "balance = intake − (B + active)",
                 worked,
                 List.of(
                         new Step("intake", "Eaten", r(result.intakeKcal()), "kcal"),
-                        new Step("B", "Resting burn", r(result.bmr().estimate()), "kcal"),
+                        new Step("B", restingLabel, r(restingSoFar), "kcal"),
                         new Step(
                                 "active", "Active burn (" + p.activeKcalSource().setting() + ")", r(active), "kcal"),
-                        new Step("balance", "Balance", r(result.balance()), "kcal")),
+                        new Step("balance", "Balance", r(balance), "kcal")),
                 new WindowView("range:" + day + ".." + day, day, day, 1),
                 input == null ? 0 : StatsApi.round(input.weight(p), 3),
                 Mix.of(input == null ? ProvenanceMix.NONE : input.dayMix()),
@@ -328,7 +401,7 @@ public class Explainer {
                 List.of(new InputDay(
                         day,
                         result.status(),
-                        r(result.balance()),
+                        r(balance),
                         r(result.intakeKcal()),
                         r(result.activeKcal()),
                         result.weighIn(),
@@ -339,7 +412,147 @@ public class Explainer {
                 settings(p, descriptions, keys),
                 summary,
                 notes,
-                EngineSettings.hash(p));
+                EngineSettings.hash(p),
+                parts);
+    }
+
+    /**
+     * Active burn, source by source (FR-TRD-08): the steps, the workouts and other logged activity,
+     * and the watch, with which counted under {@code activity.activeKcalSource}.
+     */
+    private Explanation active(Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {
+        EngineParams p = snapshot.params();
+        List<String> keys = List.of("activity.activeKcalSource", "activity.kcalPerStepPerKg");
+        DayInput input = snapshot.inputs().get(day);
+        if (input == null) {
+            return empty(
+                    snapshot,
+                    "energy.active",
+                    "Active burn",
+                    day,
+                    "kcal",
+                    descriptions,
+                    keys,
+                    "Nothing active recorded on " + Fmt.date(day) + ": no steps, watch data or logged activity.");
+        }
+        DayRecord record = snapshot.records().get(day);
+        EnergyParts.Active breakdown = EnergyParts.active(
+                input,
+                record == null ? null : record.burnSteps(),
+                p,
+                snapshot.entries().items(snapshot.userId(), day).activities());
+        Double total = input.activeKcal(p);
+        List<String> notes = new ArrayList<>();
+        activeNote(input, p).ifPresent(notes::add);
+        return new Explanation(
+                "energy.active",
+                "Active burn",
+                day,
+                r(total),
+                "kcal",
+                activeFormula(p),
+                activeWorked(input, p, total),
+                List.of(
+                        new Step("device", "Watch and phone", r(input.deviceActiveKcal()), "kcal"),
+                        new Step("steps", "Steps", r(input.stepsKcal()), "kcal"),
+                        new Step("logged", "Workouts and logged activity", r(input.loggedActiveKcal()), "kcal"),
+                        new Step("active", "Active burn", r(total), "kcal")),
+                new WindowView("range:" + day + ".." + day, day, day, 1),
+                1,
+                Mix.of(ProvenanceMix.NONE),
+                1,
+                List.of(),
+                settings(p, descriptions, keys),
+                breakdown.summary(),
+                notes,
+                EngineSettings.hash(p),
+                breakdown.parts());
+    }
+
+    private static String activeFormula(EngineParams p) {
+        return switch (p.activeKcalSource()) {
+            case HIGHEST -> "active = max(device, steps, logged)";
+            case COMBINED -> "active = max(device, steps) + logged beyond the watch's own";
+            case DEVICE -> "active = max(device, steps)";
+            case LOGGED -> "active = max(logged, steps)";
+            case DEVICE_WHEN_AVAILABLE -> "active = max(device, or logged without it, steps)";
+        };
+    }
+
+    private static String activeWorked(DayInput input, EngineParams p, Double total) {
+        if (input.activeOverridden()) {
+            return "active = " + Fmt.kcal(total) + " (set by hand)";
+        }
+        String device = Fmt.kcal(input.deviceActiveKcal());
+        String steps = Fmt.kcal(input.stepsKcal());
+        String logged = Fmt.kcal(input.loggedActiveKcal());
+        String result = " = " + Fmt.kcal(total);
+        return switch (p.activeKcalSource()) {
+            case HIGHEST -> "max(" + device + ", " + steps + ", " + logged + ")" + result;
+            case COMBINED ->
+                "max(" + device + ", " + steps + ") + "
+                        + Fmt.kcal(
+                                input.deviceActiveKcal() != null
+                                        ? input.loggedBeyondWatchKcal()
+                                        : input.loggedActiveKcal())
+                        + result;
+            case DEVICE -> "max(" + device + ", " + steps + ")" + result;
+            case LOGGED -> "max(" + logged + ", " + steps + ")" + result;
+            case DEVICE_WHEN_AVAILABLE ->
+                "max(" + (input.deviceActiveKcal() != null ? device : logged) + ", " + steps + ")" + result;
+        };
+    }
+
+    /** What was eaten, meal by meal, with macros (FR-TRD-08). */
+    private Explanation intake(Snapshot snapshot, LocalDate day) {
+        DayInput input = snapshot.inputs().get(day);
+        DayRecord record = snapshot.records().get(day);
+        List<DayItems.FoodItem> food =
+                snapshot.entries().items(snapshot.userId(), day).food();
+        app.relentless.stats.source.NutritionTotals n = record == null ? null : record.nutrition();
+        Double kcal = n == null ? null : n.kcal();
+        String summary;
+        if (n == null) {
+            summary = "Nothing eaten logged on " + Fmt.date(day) + " yet.";
+        } else {
+            String macros = EnergyParts.macros(n.proteinG(), n.carbsG(), n.fatG(), null);
+            summary = "You've logged " + Fmt.kcal(kcal) + " kcal"
+                    + (food.isEmpty() ? "" : " in " + food.size() + (food.size() == 1 ? " entry" : " entries"))
+                    + (macros == null ? "." : ": " + macros.toLowerCase(java.util.Locale.ROOT) + ".");
+        }
+        List<Step> steps = n == null
+                ? List.of()
+                : List.of(
+                        new Step("kcal", "Energy", r(n.kcal()), "kcal"),
+                        new Step("protein", "Protein", r(n.proteinG()), "g"),
+                        new Step("carbs", "Carbs", r(n.carbsG()), "g"),
+                        new Step("fat", "Fat", r(n.fatG()), "g"),
+                        new Step("sugar", "Sugar", r(n.sugarG()), "g"),
+                        new Step("fibre", "Fibre", r(n.fibreG()), "g"),
+                        new Step("alcohol", "Alcohol", r(n.alcoholStd()), "std drinks"));
+        EngineParams p = snapshot.params();
+        return new Explanation(
+                "energy.intake",
+                "Eaten",
+                day,
+                r(kcal),
+                "kcal",
+                "eaten = Σ kcal of the day's food and drink",
+                food.isEmpty()
+                        ? ""
+                        : food.stream().map(f -> Fmt.kcal(f.kcal())).collect(java.util.stream.Collectors.joining(" + "))
+                                + " = " + Fmt.kcal(kcal),
+                steps,
+                new WindowView("range:" + day + ".." + day, day, day, 1),
+                input == null ? 0 : StatsApi.round(input.weight(p), 3),
+                Mix.of(input == null ? ProvenanceMix.NONE : input.intakeMix().shares()),
+                1,
+                List.of(),
+                List.of(),
+                summary,
+                List.of(),
+                EngineSettings.hash(p),
+                EnergyParts.food(food));
     }
 
     /** How the combined active burn was made up, for the balance's working (§5.4). */

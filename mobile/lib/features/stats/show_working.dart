@@ -152,7 +152,14 @@ class WorkingPanel extends ConsumerWidget {
       // wants it.
       const SizedBox(height: TokenSpace.s14),
       Text(e.summary ?? '', style: TokenText.body),
-      if ((e.steps ?? const []).isNotEmpty) ...[
+      // Today's energy figures show what they're made of (FR-TRD-08): the
+      // sources or meals, and which counted. Their numbers stay a layer down.
+      if ((e.parts ?? const []).isNotEmpty) ...[
+        const SizedBox(height: TokenSpace.s20),
+        SectionLabel(l10n.workingBreakdown),
+        const SizedBox(height: TokenSpace.s4),
+        for (final part in e.parts!) _PartRow(part: part, l10n: l10n),
+      ] else if ((e.steps ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
         SectionLabel(l10n.workingYourNumbers),
         const SizedBox(height: TokenSpace.s4),
@@ -428,6 +435,97 @@ class _Row extends StatelessWidget {
           const SizedBox(width: TokenSpace.s8),
           Text(trailing, style: TokenText.bodyS),
         ],
+      ),
+    );
+  }
+}
+
+/// One line of a figure's breakdown (FR-TRD-08): a group such as Steps or a
+/// meal, with a tick when it counts, or an entry within it, indented.
+class _PartRow extends StatelessWidget {
+  const _PartRow({required this.part, required this.l10n});
+
+  final BreakdownPart part;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = (part.level ?? 0) > 0;
+    final counted = part.counted;
+    final value = part.value == null
+        ? ''
+        : '${StatsFormat.whole(part.value)}${part.unit == null ? '' : ' ${part.unit}'}';
+    final muted = counted == false;
+    final detail = part.detail;
+    return Semantics(
+      label: [
+        part.label ?? '',
+        if (value.isNotEmpty) value,
+        if (detail != null && detail.isNotEmpty) detail,
+        if (counted != null)
+          counted ? l10n.workingCounted : l10n.workingNotCounted,
+      ].join('. '),
+      excludeSemantics: true,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: entry ? TokenSpace.s24 : 0,
+          top: entry ? TokenSpace.s4 : TokenSpace.s10,
+          bottom: TokenSpace.s4,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!entry && counted != null) ...[
+              Icon(
+                counted ? LucideIcons.circleCheck : LucideIcons.circleDashed,
+                size: 16,
+                color: counted
+                    ? TokenColors.accentLight
+                    : TokenColors.textMuted,
+              ),
+              const SizedBox(width: TokenSpace.s8),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    part.label ?? '',
+                    style: (entry ? TokenText.caption : TokenText.bodyS)
+                        .copyWith(
+                          color: muted || entry
+                              ? TokenColors.textMuted
+                              : TokenColors.textPrimary,
+                        ),
+                  ),
+                  if (detail != null && detail.isNotEmpty)
+                    Text(
+                      detail,
+                      style: TokenText.caption.copyWith(
+                        color: TokenColors.textMuted,
+                      ),
+                    ),
+                  if (!entry && counted == false)
+                    Text(
+                      l10n.workingPartNotCounted,
+                      style: TokenText.caption.copyWith(
+                        color: TokenColors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: TokenSpace.s8),
+            Text(
+              value,
+              style: (entry ? TokenText.caption : TokenText.bodyS).copyWith(
+                color: muted || entry
+                    ? TokenColors.textMuted
+                    : TokenColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

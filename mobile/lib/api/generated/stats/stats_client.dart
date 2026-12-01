@@ -105,7 +105,7 @@ class StatsClient {
 
   /// Show the working for a calculated figure
   ///
-  /// figure is bmr.estimate, energy.balance, energy.balanceSmoothed, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).
+  /// figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).
   Future<models.Explanation> getStatsExplain({
     Map<String, Object?> extra = const {
       "openapi.servers": [

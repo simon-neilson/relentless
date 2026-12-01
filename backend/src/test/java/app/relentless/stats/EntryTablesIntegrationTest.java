@@ -143,6 +143,36 @@ class EntryTablesIntegrationTest extends IntegrationTest {
         assertThat(day.get("steps").doubleValue()).isEqualTo(5000);
     }
 
+    @Test
+    void theEnergyBreakdownsListEachEntry() {
+        log(
+                food(D1, "Porridge", 400, 15, "PRECISE"),
+                food(D1, "Chicken and rice", 900, 60, "ESTIMATED"),
+                activity(D1, "walk", 200, null));
+        insertActivity(D1, "device_day", 6000, 500, "HEALTH_CONNECT");
+
+        // Highest, the default: the watch's 500 beats the logged walk's 200.
+        JsonNode active = get("/api/v1/stats/explain?figure=energy.active&date=" + D1);
+        assertThat(active.get("value").doubleValue()).isEqualTo(500);
+        assertThat(active.get("parts").findValuesAsString("label"))
+                .containsExactly("Workouts and logged activity", "walk", "Watch and phone");
+        assertThat(active.get("parts").get(0).get("counted").booleanValue()).isFalse();
+        assertThat(active.get("parts").get(2).get("counted").booleanValue()).isTrue();
+        assertThat(active.get("summary").stringValue()).contains("500 kcal");
+
+        JsonNode eaten = get("/api/v1/stats/explain?figure=energy.intake&date=" + D1);
+        assertThat(eaten.get("value").doubleValue()).isEqualTo(1300);
+        assertThat(eaten.get("parts").get(0).get("value").doubleValue()).isEqualTo(1300);
+        assertThat(eaten.get("parts").findValuesAsString("label")).contains("Porridge", "Chicken and rice");
+        assertThat(eaten.get("summary").stringValue()).contains("1,300 kcal in 2 entries");
+
+        // A closed day: the whole resting burn, and the arithmetic adds up.
+        JsonNode balance = get("/api/v1/stats/explain?figure=energy.balance&date=" + D1);
+        assertThat(balance.get("parts").findValuesAsString("label"))
+                .containsExactly("Eaten", "− Resting burn", "− Active burn", "= Deficit");
+        assertThat(balance.get("parts").get(3).get("value").doubleValue()).isEqualTo(1200);
+    }
+
     private void insertActivity(LocalDate date, String type, int steps, int kcal, String source) {
         ownerJdbc()
                 .update(

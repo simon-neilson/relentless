@@ -18,6 +18,8 @@ public final class ExplainApi {
      * @param settings the settings applied, with their descriptions
      * @param summary a plain-English explanation
      * @param notes caveats, such as leaning on the starting estimate because data was sparse
+     * @param parts what the figure is made of, for the figures on Today's energy card (FR-TRD-08);
+     *     empty for the rest
      */
     public record Explanation(
             String figure,
@@ -36,7 +38,69 @@ public final class ExplainApi {
             List<SettingUsed> settings,
             String summary,
             List<String> notes,
-            String paramsHash) {}
+            String paramsHash,
+            List<BreakdownPart> parts) {
+
+        public Explanation {
+            parts = parts == null ? List.of() : List.copyOf(parts);
+        }
+
+        /** A figure with no breakdown of its parts. */
+        public Explanation(
+                String figure,
+                String label,
+                LocalDate date,
+                Double value,
+                String unit,
+                String formula,
+                String worked,
+                List<Step> steps,
+                StatsApi.WindowView window,
+                double coverage,
+                StatsApi.Mix provenanceMix,
+                int daysUsed,
+                List<InputDay> inputs,
+                List<SettingUsed> settings,
+                String summary,
+                List<String> notes,
+                String paramsHash) {
+            this(
+                    figure,
+                    label,
+                    date,
+                    value,
+                    unit,
+                    formula,
+                    worked,
+                    steps,
+                    window,
+                    coverage,
+                    provenanceMix,
+                    daysUsed,
+                    inputs,
+                    settings,
+                    summary,
+                    notes,
+                    paramsHash,
+                    List.of());
+        }
+    }
+
+    /**
+     * One line of a figure's breakdown (FR-TRD-08): a group, such as Steps or a meal, at level 0, or
+     * one entry in the group above it at level 1.
+     *
+     * @param detail how the value came about, such as "8,432 steps × 0.0005 × 106.0 kg", or macros
+     * @param counted whether it counts towards the figure; null where that doesn't apply (every
+     *     entry eaten counts)
+     */
+    public record BreakdownPart(
+            String label,
+            @Schema(nullable = true) String detail,
+            @Schema(nullable = true) Double value,
+            @Schema(nullable = true) String unit,
+            int level,
+            @Schema(nullable = true) Boolean counted) {}
 
     /** One quantity in a formula, such as Ī or λ. */
     public record Step(
