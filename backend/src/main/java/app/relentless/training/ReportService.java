@@ -236,6 +236,13 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportApi.ExerciseReport exercise(UUID userId, UUID exerciseId, LocalDate from, LocalDate to) {
+        return exerciseDetail(userId, exerciseId, from, to).report();
+    }
+
+    /** An exercise's report, with its latest session's best set for stalls. */
+    private record ExerciseDetail(ReportApi.ExerciseReport report, ReportApi.BestSet latest, int maxReps) {}
+
+    private ExerciseDetail exerciseDetail(UUID userId, UUID exerciseId, LocalDate from, LocalDate to) {
         rowLevelSecurity.bindUser(userId);
         Exercise exercise = exercises.load(userId, exerciseId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
@@ -261,7 +268,9 @@ public class ReportService {
         BigDecimal bestVolume = null;
         DayOfWeek weekStart = calendar.weekStart(userId);
         TreeMap<LocalDate, Stalls.Week> weekly = new TreeMap<>();
+        ReportApi.BestSet latest = null;
         for (WorkoutSession s : done) {
+            latest = null;
             List<SetEntry> mine = bySession.get(s.getId()).stream()
                     .sorted(Comparator.comparing(SetEntry::getSetNo))
                     .toList();
@@ -284,12 +293,16 @@ public class ReportService {
                 if (e.getReps() < 1) {
                     continue;
                 }
-                candidates.add(new ReportApi.BestSet(
+                ReportApi.BestSet candidate = new ReportApi.BestSet(
                         s.getOccurredOn(),
                         e.getLoadEntered(),
                         e.getLoadCounted(),
                         e.getReps(),
-                        TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps)));
+                        TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps));
+                candidates.add(candidate);
+                if (latest == null || BEST_SET.compare(candidate, latest) > 0) {
+                    latest = candidate;
+                }
                 ReportApi.RepsAtLoad best = repsAtLoad.get(e.getLoadCounted());
                 if (best == null || e.getReps() > best.reps()) {
                     repsAtLoad.put(
@@ -305,13 +318,9 @@ public class ReportService {
                             was == null ? e1rm : max(was.bestE1rm(), e1rm),
                             was == null ? volume : max(was.volume(), volume)));
         }
-        List<ReportApi.BestSet> bestSets = candidates.stream()
-                .sorted(Comparator.comparing((ReportApi.BestSet b) -> b.e1rm() == null ? BigDecimal.ZERO : b.e1rm())
-                        .thenComparing(ReportApi.BestSet::loadCounted)
-                        .reversed())
-                .limit(5)
-                .toList();
-        return new ReportApi.ExerciseReport(
+        List<ReportApi.BestSet> bestSets =
+                candidates.stream().sorted(BEST_SET.reversed()).limit(5).toList();
+        ReportApi.ExerciseReport report = new ReportApi.ExerciseReport(
                 exercise.getId(),
                 exercise.getName(),
                 exercise.getWeightRule(),
@@ -323,6 +332,31 @@ public class ReportService {
                         bestVolume,
                         repsAtLoad.values().stream().limit(8).toList()),
                 Stalls.weeksWithoutImprovement(List.copyOf(weekly.values())));
+        return new ExerciseDetail(report, latest, maxReps);
+    }
+
+    /** Best estimated one-rep max first, then the heavier load. */
+    private static final Comparator<ReportApi.BestSet> BEST_SET = Comparator.comparing(
+                    (ReportApi.BestSet b) -> b.e1rm() == null ? BigDecimal.ZERO : b.e1rm())
+            .thenComparing(ReportApi.BestSet::loadCounted);
+
+    /**
+     * A set that beats {@code best}'s estimated one-rep max: the fewest reps at the latest load, or
+     * one more rep at the best's own load. Null when neither stays within {@code maxReps}.
+     */
+    static ReportApi.StallTarget stallTarget(ReportApi.BestSet best, ReportApi.BestSet latest, int maxReps) {
+        if (best == null || best.e1rm() == null) {
+            return null;
+        }
+        if (latest != null && latest.loadCounted().signum() > 0) {
+            for (int reps = Math.max(1, latest.reps() + 1); reps <= maxReps; reps++) {
+                BigDecimal e1rm = TrainingMaths.e1rm(latest.loadCounted(), reps, maxReps);
+                if (e1rm != null && e1rm.compareTo(best.e1rm()) > 0) {
+                    return new ReportApi.StallTarget(latest.loadEntered(), reps);
+                }
+            }
+        }
+        return best.reps() + 1 <= maxReps ? new ReportApi.StallTarget(best.loadEntered(), best.reps() + 1) : null;
     }
 
     // --- By muscle and group (FR-TRN-18) ---
@@ -473,13 +507,25 @@ public class ReportService {
         for (ReportApi.GridSession s : grid.sessions()) {
             for (ReportApi.GridExercise e : s.exercises()) {
                 if (seen.add(e.exerciseId())) {
-                    int weeks = exercise(userId, e.exerciseId(), null, null).stallWeeks();
+                    ExerciseDetail detail = exerciseDetail(userId, e.exerciseId(), null, null);
+                    int weeks = detail.report().stallWeeks();
                     if (weeks >= stallWeeks) {
-                        stalls.add(new ReportApi.Stall(e.exerciseId(), e.name(), weeks));
+                        ReportApi.BestSet best = detail.report().bestSets().isEmpty()
+                                ? null
+                                : detail.report().bestSets().getFirst();
+                        stalls.add(new ReportApi.Stall(
+                                e.exerciseId(),
+                                e.name(),
+                                weeks,
+                                best,
+                                detail.latest(),
+                                stallTarget(best, detail.latest(), detail.maxReps())));
                     }
                 }
             }
         }
+        // The longest first: they need attention most.
+        stalls.sort(Comparator.comparingInt(ReportApi.Stall::weeks).reversed());
         String previousName = grid.previousBlockId() == null
                 ? null
                 : blocks.all(userId).stream()

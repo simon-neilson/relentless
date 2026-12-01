@@ -176,6 +176,20 @@ class ReportsIntegrationTest extends IntegrationTest {
 
         JsonNode sessions = api.body(api.get("/api/v1/training/reports/sessions?stallWeeks=2", f.user.accessToken()));
         assertThat(strings(sessions.get("stalls"), "name")).contains("Unilateral Bench Machine");
+        JsonNode stall = null;
+        for (JsonNode s : sessions.get("stalls")) {
+            if (s.get("name").stringValue().equals("Unilateral Bench Machine")) {
+                stall = s;
+            }
+        }
+        // The best is week 1's 108.2 × 5; the latest is week 3's 98.2 × 7, so nine reps at 98.2
+        // would beat it.
+        assertThat(stall.get("best").get("loadEntered").decimalValue()).isEqualByComparingTo("108.2");
+        assertThat(stall.get("best").get("reps").intValue()).isEqualTo(5);
+        assertThat(stall.get("latest").get("loadEntered").decimalValue()).isEqualByComparingTo("98.2");
+        assertThat(stall.get("latest").get("reps").intValue()).isEqualTo(7);
+        assertThat(stall.get("target").get("loadEntered").decimalValue()).isEqualByComparingTo("98.2");
+        assertThat(stall.get("target").get("reps").intValue()).isEqualTo(9);
     }
 
     @Test
