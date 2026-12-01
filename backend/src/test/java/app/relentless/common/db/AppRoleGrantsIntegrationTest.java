@@ -74,6 +74,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("exercise", FULL),
             entry("exercise_muscle", FULL),
             entry("block", FULL),
+            entry("block_interview", FULL),
             entry("session_template", FULL),
             entry("template_exercise", FULL),
             entry("workout_session", FULL),
