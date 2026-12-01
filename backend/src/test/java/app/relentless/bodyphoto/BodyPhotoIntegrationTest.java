@@ -6,11 +6,13 @@ import app.relentless.ai.AiTestConfig;
 import app.relentless.ai.RecordedClaude;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
@@ -324,9 +326,10 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
         JsonNode body = api.body(added);
         assertThat(body.get("photo").get("pose").asString()).isEqualTo("FRONT");
         assertThat(body.get("problems").findValuesAsString("code")).contains("POSE");
-        JsonNode list = api.body(api.get(
-                "/api/v1/body-photos?from=" + LocalDate.now().minusDays(1) + "&to=" + LocalDate.now(),
-                user.accessToken()));
+        // Dated today where the user is, which can be tomorrow in UTC.
+        LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        JsonNode list = api.body(
+                api.get("/api/v1/body-photos?from=" + today.minusDays(1) + "&to=" + today, user.accessToken()));
         assertThat(list.get("photos")).hasSize(1);
     }
 

@@ -38,7 +38,12 @@ COPY --from=build /workspace/extracted/application/ ./
 # The same JVM flags at training and at run time, so the cache is accepted. SerialGC suits
 # Cloud Run's single vCPU, and makes the choice of collector independent of the build machine.
 # ONNX Runtime (body photos) loads a native library, so JNI is enabled for it explicitly.
-ENV JAVA_OPTS="-XX:+UseSerialGC -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError --enable-native-access=ALL-UNNAMED"
+# The heap gets half the memory, not more: the AOT cache, the JVM's own memory and the pose model's
+# native memory need about 350 MB besides, and with 75 % a batch of body photos pushed the 1 GiB
+# instance over its limit (1 Dec 2026). Live data is about 100 MB. Fewer malloc arenas keep native
+# memory from spreading across threads.
+ENV JAVA_OPTS="-XX:+UseSerialGC -XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError --enable-native-access=ALL-UNNAMED"
+ENV MALLOC_ARENA_MAX=2
 
 # Training run: start the app without a database (aot-training profile), stop as soon as the
 # context is ready, and write the AOT cache.

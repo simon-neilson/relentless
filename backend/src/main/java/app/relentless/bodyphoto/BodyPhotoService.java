@@ -29,6 +29,7 @@ import app.relentless.privacy.AuditService;
 import app.relentless.settings.SettingsService;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
+import jakarta.annotation.PreDestroy;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -53,6 +54,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
@@ -109,8 +113,15 @@ public class BodyPhotoService {
     private final Clock clock;
     private final TransactionTemplate transactions;
 
-    /** One photo at a time: the model and a full-size photo take real memory on a small server. */
+    /**
+     * One photo at a time: the model and a full-size photo take real memory on a small server. A
+     * photo waits up to 60 seconds for the one before it.
+     */
     private final Semaphore processing = new Semaphore(1);
+
+    /** The one thread photos are processed on (see {@link #run}). */
+    private final ExecutorService processor = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().name("body-photo-processing").daemon(true).factory());
 
     /**
      * Processed photos waiting for Save, encrypted. Never the original. In the database, not memory,
@@ -218,15 +229,7 @@ public class BodyPhotoService {
             Arrays.fill(bytes, (byte) 0);
             throw e;
         }
-        BodyPhotoProcessor.Result result;
-        try {
-            int[] size = new int[2];
-            int[] argb = decode(bytes, size);
-            Arrays.fill(bytes, (byte) 0);
-            result = run(argb, size[0], size[1], chosen, person.heightMm(), person.torsoShare());
-        } finally {
-            Arrays.fill(bytes, (byte) 0);
-        }
+        BodyPhotoProcessor.Result result = run(bytes, chosen, person.heightMm(), person.torsoShare());
         // A photo that clearly shows the other pose is measured as that one.
         BodyPose pose = result.figures().pose();
         UUID token = UUID.randomUUID();
@@ -311,15 +314,7 @@ public class BodyPhotoService {
             Arrays.fill(bytes, (byte) 0);
             return done.get();
         }
-        BodyPhotoProcessor.Result result;
-        try {
-            int[] size = new int[2];
-            int[] argb = decode(bytes, size);
-            Arrays.fill(bytes, (byte) 0);
-            result = run(argb, size[0], size[1], null, heightMm, torsoShare);
-        } finally {
-            Arrays.fill(bytes, (byte) 0);
-        }
+        BodyPhotoProcessor.Result result = run(bytes, null, heightMm, torsoShare);
         BodyPose pose = result.figures().pose();
         record Saved(UUID changesetId, BodyPhotoView view, BodyFigures earlier, int undoSeconds) {}
         Saved saved = bound(userId, () -> {
@@ -406,26 +401,71 @@ public class BodyPhotoService {
                         + " than last time. Keep it at the same height, about your waist."));
     }
 
-    private BodyPhotoProcessor.Result run(
-            int[] argb, int width, int height, BodyPose pose, Double heightMm, Double ownTorsoShare) {
+    /**
+     * Decodes and processes a photo on the one processing thread, one photo at a time, and zeroes the
+     * original. The pose model and the codecs allocate outside the Java heap, and the C library keeps a
+     * separate pool for each thread that has used it, so processing on one thread keeps one pool,
+     * and what it freed is handed back after each photo (1 Dec 2026: a batch of gallery photos
+     * pushed the 1 GiB server over its limit).
+     */
+    private BodyPhotoProcessor.Result run(byte[] bytes, BodyPose pose, Double heightMm, Double ownTorsoShare) {
         try {
             if (!processing.tryAcquire(60, TimeUnit.SECONDS)) {
+                Arrays.fill(bytes, (byte) 0);
                 throw Problems.of(
                         HttpStatus.SERVICE_UNAVAILABLE, "Busy processing another photo. Try again in a moment.");
             }
         } catch (InterruptedException e) {
+            Arrays.fill(bytes, (byte) 0);
             Thread.currentThread().interrupt();
             throw Problems.of(HttpStatus.SERVICE_UNAVAILABLE, "Interrupted. Try again.");
         }
-        try (PoseLandmarker landmarker = models.open()) {
-            return new BodyPhotoProcessor(landmarker).process(argb, width, height, pose, heightMm, ownTorsoShare);
+        try {
+            return processor
+                    .submit(() -> processNow(bytes, pose, heightMm, ownTorsoShare))
+                    .get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw Problems.of(HttpStatus.SERVICE_UNAVAILABLE, "Interrupted. Try again.");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException cause) {
+                throw cause;
+            }
+            if (e.getCause() instanceof Error cause) {
+                throw cause;
+            }
+            throw new IllegalStateException("Processing a body photo failed", e.getCause());
+        } finally {
+            Arrays.fill(bytes, (byte) 0);
+            processing.release();
+        }
+    }
+
+    private BodyPhotoProcessor.Result processNow(byte[] bytes, BodyPose pose, Double heightMm, Double ownTorsoShare) {
+        int[] argb = null;
+        try {
+            int[] size = new int[2];
+            argb = decode(bytes, size);
+            Arrays.fill(bytes, (byte) 0);
+            try (PoseLandmarker landmarker = models.open()) {
+                return new BodyPhotoProcessor(landmarker)
+                        .process(argb, size[0], size[1], pose, heightMm, ownTorsoShare);
+            }
         } catch (BodyPhotoProcessor.Unusable e) {
             ErrorProblem problem = new ErrorProblem(e.reason(), e.getMessage());
             throw problem.exception();
         } finally {
-            Arrays.fill(argb, 0);
-            processing.release();
+            Arrays.fill(bytes, (byte) 0);
+            if (argb != null) {
+                Arrays.fill(argb, 0);
+            }
+            NativeHeap.trim();
         }
+    }
+
+    @PreDestroy
+    void stopProcessing() {
+        processor.shutdownNow();
     }
 
     /** A refusal the app can explain: {@code reason} says what to fix. */
