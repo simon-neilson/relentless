@@ -124,8 +124,6 @@ class WorkingPanel extends ConsumerWidget {
     AppLocalizations l10n,
     Explanation e,
   ) {
-    final dates = DateFormat('d MMM yyyy', 'en_AU');
-    final window = e.window;
     return [
       Semantics(
         header: true,
@@ -149,8 +147,50 @@ class WorkingPanel extends ConsumerWidget {
         const SizedBox(height: TokenSpace.s10),
         _Note(note),
       ],
+      // In layers (app review, recommendation 16): one plain sentence, then
+      // the numbers that went in, then how it's worked out for anyone who
+      // wants it.
       const SizedBox(height: TokenSpace.s14),
       Text(e.summary ?? '', style: TokenText.body),
+      if ((e.steps ?? const []).isNotEmpty) ...[
+        const SizedBox(height: TokenSpace.s20),
+        SectionLabel(l10n.workingYourNumbers),
+        const SizedBox(height: TokenSpace.s4),
+        for (final step in e.steps!)
+          _Row(
+            leading: '',
+            title: step.label ?? '',
+            trailing: step.value == null
+                ? StatsFormat.missing
+                : '${StatsFormat.twoDp(step.value)}${step.unit == null ? '' : ' ${step.unit}'}',
+          ),
+      ],
+      const SizedBox(height: TokenSpace.s12),
+      Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: const ValueKey('workingHow'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: EdgeInsets.zero,
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(l10n.workingHow, style: TokenText.bodyS),
+          trailing: const Icon(
+            LucideIcons.chevronDown,
+            size: 18,
+            color: TokenColors.textMuted,
+          ),
+          children: _details(l10n, e),
+        ),
+      ),
+    ];
+  }
+
+  /// How the figure is worked out: the formula with the user's numbers, the
+  /// window, the data behind it, and the settings applied (FR-TRD-06).
+  List<Widget> _details(AppLocalizations l10n, Explanation e) {
+    final dates = DateFormat('d MMM yyyy', 'en_AU');
+    final window = e.window;
+    return [
       if ((e.formula ?? '').isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
         SectionLabel(l10n.workingFormula),

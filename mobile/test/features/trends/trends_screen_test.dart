@@ -31,15 +31,22 @@ void main() {
     expect(find.text('Leaning on your starting estimate'), findsOneWidget);
   });
 
-  testWidgets('every line can be toggled', (tester) async {
+  testWidgets('the chart starts with weight, and every line can be toggled', (
+    tester,
+  ) async {
     await openTrends(tester);
+    BodyEnergyChart chart() =>
+        tester.widget<BodyEnergyChart>(find.byType(BodyEnergyChart));
+    // Weight and its goal first (app review, recommendation 16).
+    expect(chart().lines, {ChartLine.weight});
 
     await tester.tap(find.bySemanticsLabel('Waist'));
     await tester.pump();
+    expect(chart().lines, {ChartLine.weight, ChartLine.waist});
 
-    final chart = tester.widget<BodyEnergyChart>(find.byType(BodyEnergyChart));
-    expect(chart.lines, isNot(contains(ChartLine.waist)));
-    expect(chart.lines, contains(ChartLine.weight));
+    await tester.tap(find.bySemanticsLabel('Waist'));
+    await tester.pump();
+    expect(chart().lines, {ChartLine.weight});
   });
 
   testWidgets('choosing a period asks for that window', (tester) async {

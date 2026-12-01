@@ -174,12 +174,20 @@ class BodyEnergyPainter extends CustomPainter {
     double x(int i) =>
         n == 1 ? plot.center.dx : plot.left + plot.width * i / (n - 1);
 
-    // --- Left axis: kg and cm.
+    // --- Left axis: kg and cm, with a weight goal when weight is shown.
+    final weightTargets = [
+      if (lines.contains(ChartLine.weight))
+        for (final t in chart.targets ?? const <TargetView>[])
+          if ((t.metric == 'weight.trend' || t.metric == 'weight') &&
+              t.value != null)
+            t,
+    ];
     final left = <num>[
       for (final d in days) ...[
         if (lines.contains(ChartLine.weight)) ...[?d.weight, ?d.weightTrend],
         if (lines.contains(ChartLine.waist)) ...[?d.waist, ?d.waistTrend],
       ],
+      for (final t in weightTargets) t.value!,
     ];
     final (leftMin, leftMax, leftStep) = _niceRange(left, minStep: 1);
     double yLeft(num v) =>
@@ -252,22 +260,28 @@ class BodyEnergyPainter extends CustomPainter {
         );
       }
     }
-    for (var v = rightMin; v <= rightMax + 1e-9; v += rightStep) {
-      _text(
-        canvas,
-        _fmtKcal(v),
-        Offset(plot.right + 4, yRight(v)),
-        align: _Align.left,
-      );
-    }
+    // The kcal axis only when a kcal line is shown, so weight on its own
+    // reads cleanly (app review, recommendation 16).
+    final kcalShown =
+        lines.contains(ChartLine.deficit) || lines.contains(ChartLine.bmr);
     final reference = Paint()
       ..color = TokenColors.chartReference
       ..strokeWidth = 1;
-    canvas.drawLine(
-      Offset(plot.left, yRight(0)),
-      Offset(plot.right, yRight(0)),
-      reference,
-    );
+    if (kcalShown) {
+      for (var v = rightMin; v <= rightMax + 1e-9; v += rightStep) {
+        _text(
+          canvas,
+          _fmtKcal(v),
+          Offset(plot.right + 4, yRight(v)),
+          align: _Align.left,
+        );
+      }
+      canvas.drawLine(
+        Offset(plot.left, yRight(0)),
+        Offset(plot.right, yRight(0)),
+        reference,
+      );
+    }
     if (lines.contains(ChartLine.bmr) && chart.startBmr != null) {
       _dashedLine(canvas, plot, yRight(chart.startBmr!), reference, (3, 5));
       _text(
@@ -275,6 +289,16 @@ class BodyEnergyPainter extends CustomPainter {
         '${labels.startBmr} ${StatsFormat.whole(chart.startBmr)}',
         Offset(plot.right - 2, yRight(chart.startBmr!) - 7),
         align: _Align.right,
+        size: 9.5,
+      );
+    }
+    for (final t in weightTargets) {
+      _dashedLine(canvas, plot, yLeft(t.value!), reference, (3, 5));
+      _text(
+        canvas,
+        '${t.name ?? ''} ${StatsFormat.oneDp(t.value)}',
+        Offset(plot.left + 2, yLeft(t.value!) - 7),
+        align: _Align.left,
         size: 9.5,
       );
     }
@@ -380,13 +404,15 @@ class BodyEnergyPainter extends CustomPainter {
       align: _Align.left,
       size: 9.5,
     );
-    _text(
-      canvas,
-      labels.rightUnit,
-      Offset(size.width - 2, 6),
-      align: _Align.right,
-      size: 9.5,
-    );
+    if (kcalShown) {
+      _text(
+        canvas,
+        labels.rightUnit,
+        Offset(size.width - 2, 6),
+        align: _Align.right,
+        size: 9.5,
+      );
+    }
   }
 
   static Offset? _pt(double x, num? v, double Function(num) y) =>

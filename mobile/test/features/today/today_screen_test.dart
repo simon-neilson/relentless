@@ -265,6 +265,11 @@ void main() {
       find.textContaining('Leaning on your starting estimate'),
       findsOneWidget,
     );
+    // The formula is a layer down (app review, recommendation 16).
+    expect(find.text('Your numbers'.toUpperCase()), findsOneWidget);
+    expect(find.textContaining('B_raw = 0.34 × 1,030'), findsNothing);
+    await tester.tap(find.text("How it's worked out"));
+    await tester.settle();
     expect(find.textContaining('B_raw = 0.34 × 1,030'), findsOneWidget);
   });
 

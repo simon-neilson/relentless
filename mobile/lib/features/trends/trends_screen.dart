@@ -34,7 +34,9 @@ class TrendsScreen extends ConsumerStatefulWidget {
 }
 
 class _TrendsScreenState extends ConsumerState<TrendsScreen> {
-  final _lines = {...ChartLine.values};
+  // Weight and its goal first; the other lines are a tap away on the legend
+  // (FR-TRD-05; app review, recommendation 16).
+  final _lines = {ChartLine.weight};
 
   @override
   Widget build(BuildContext context) {
