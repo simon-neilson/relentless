@@ -1128,9 +1128,13 @@ public class WorkoutService {
         return known == null || known.sets() == null ? planned : Math.max(1, Math.min(12, known.sets()));
     }
 
-    /** The rest after a set: what you used after that set last time, else the exercise's (FR-TRN-27). */
+    /**
+     * The rest after a set: what you used after that set last time, else the planned rest
+     * (FR-TRN-27). A rest learned while the plan said something else gives way: changing the rest in
+     * the block or on the exercise takes effect next session.
+     */
     static int restAfter(LearnedDefaults.Learned known, int setNo, int planned) {
-        Integer rest = known == null ? null : known.restAfter(setNo);
+        Integer rest = known == null ? null : known.restAfter(setNo, planned);
         return rest == null ? planned : rest;
     }
 

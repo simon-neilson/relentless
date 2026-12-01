@@ -190,6 +190,33 @@ extension FakeTraining on FakeBackend {
       );
       return FakeBackend.json(200, view);
     };
+    // Correcting a set already logged (FR-TRN-08).
+    for (final id in ['set-1', 'set-2']) {
+      handlers['PATCH /api/v1/sets/$id'] = (request) {
+        final body = request.body! as Map;
+        final exercises = (view['exercises']! as List)
+            .cast<Map<String, Object?>>();
+        for (final e in exercises) {
+          for (final s in (e['sets']! as List).cast<Map<String, Object?>>()) {
+            if (s['id'] != id) continue;
+            view = OverviewMath.logSet(
+              view,
+              entryId: e['id'] as String,
+              setNo: s['setNo'] as int,
+              setId: id,
+              entered: body['loadEntered'] as num,
+              reps: body['reps'] as int,
+              kind: body['kind'] as String,
+              rest:
+                  body['restSecondsActual'] as int? ?? s['restSeconds'] as int?,
+              at: DateTime.parse(s['completedAt'] as String),
+            );
+            return FakeBackend.json(200, view);
+          }
+        }
+        return FakeBackend.json(404, const {});
+      };
+    }
     return view;
   }
 

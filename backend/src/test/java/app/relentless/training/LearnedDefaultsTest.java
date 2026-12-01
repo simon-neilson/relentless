@@ -90,6 +90,27 @@ class LearnedDefaultsTest {
         assertThat(WorkoutService.plannedSets(4, LearnedDefaults.Learned.NONE)).isEqualTo(4);
     }
 
+    @Test
+    void aChangedPlannedRestBeatsTheRestLearnedUnderTheOldOne() {
+        // Last time planned 150 s after every set; you shortened set 2's rest to 120 s.
+        SetEntry first = set(1, SetKind.WORKING, "40", 150);
+        SetEntry second = set(2, SetKind.WORKING, "40", 120);
+        LearnedDefaults.Learned learned = LearnedDefaults.from(
+                List.of(List.of(first, second)),
+                2,
+                java.util.Map.of(first.getWorkoutExerciseId(), 150, second.getWorkoutExerciseId(), 150));
+        // The plan is still 150: what you used last time.
+        assertThat(WorkoutService.restAfter(learned, 1, 150)).isEqualTo(150);
+        assertThat(WorkoutService.restAfter(learned, 2, 150)).isEqualTo(120);
+        assertThat(WorkoutService.restAfter(learned, 3, 150)).isEqualTo(120);
+        // The block now says 90: the change wins over rests learned under 150.
+        assertThat(WorkoutService.restAfter(learned, 1, 90)).isEqualTo(90);
+        assertThat(WorkoutService.restAfter(learned, 2, 90)).isEqualTo(90);
+        // With the plan unknown, the learned rest still counts.
+        LearnedDefaults.Learned unknown = LearnedDefaults.from(List.of(List.of(first, second)), 2);
+        assertThat(WorkoutService.restAfter(unknown, 2, 90)).isEqualTo(120);
+    }
+
     private static List<BigDecimal> loads(String... values) {
         List<BigDecimal> out = new ArrayList<>();
         for (String v : values) {

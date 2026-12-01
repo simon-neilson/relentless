@@ -733,6 +733,24 @@
   "trainActive": "Active",
   "trainAddSet": "Add set",
   "trainAllSetsDone": "All sets done",
+  "trainDoAgain": "Do again",
+  "trainGoToExercise": "Next: {name}",
+  "@trainGoToExercise": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSaveSetN": "Save set {number}",
+  "@trainSaveSetN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "trainSetSaved": "Set saved",
   "trainBackToSession": "Back to the session",
   "trainBeatLastVolume": "Past last time’s volume",
   "trainBeatLastWeek": "You beat last week’s volume",
@@ -809,6 +827,8 @@
     }
   },
   "trainNextSession": "Next session",
+  "trainChooseSession": "Choose another session",
+  "trainChooseSessionTitle": "Which session?",
   "trainNextUp": "Next up",
   "trainNoBlock": "No block yet",
   "trainNoBlockBody": "Build a block of sessions to train from, or import your gym log.",

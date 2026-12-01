@@ -132,7 +132,26 @@ class RestTimerController extends Notifier<RestState?> {
     _tick();
   }
 
-  /// Skips the rest, or puts away the Go screen.
+  /// Skipping with more than this left saves the rest actually taken.
+  static const skipLearnsAfter = Duration(seconds: 30);
+
+  /// Skips the rest (FR-TRN-27). Skipped with more than [skipLearnsAfter]
+  /// still to go, the set's rest becomes the time actually rested, to the
+  /// nearest 15 s, so next time starts from it. Skipped near the end, or
+  /// within the first 15 s, it keeps the length set.
+  void skip() {
+    final current = state;
+    if (current != null && !current.done) {
+      final left = current.endsAt.difference(_now());
+      final rested = current.total - left;
+      if (left > skipLearnsAfter && rested >= const Duration(seconds: 15)) {
+        _onLengthChanged?.call((rested.inSeconds / 15).round() * 15);
+      }
+    }
+    dismiss();
+  }
+
+  /// Puts away the timer or the Go screen.
   void dismiss() {
     _ticker?.cancel();
     _onLengthChanged = null;

@@ -26,6 +26,7 @@ import 'rest_alerts.dart';
 import 'rest_done_view.dart';
 import 'rest_pill.dart';
 import 'rest_timer.dart';
+import 'set_flow.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
@@ -101,6 +102,16 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     }
   }
 
+  /// Saves a correction to a set already logged: no rest timer.
+  void _save() {
+    final l10n = AppLocalizations.of(context);
+    if (ref.read(liveSessionProvider.notifier).saveSet()) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.trainSetSaved)));
+    }
+  }
+
   Future<void> _finish() async {
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
@@ -161,12 +172,16 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           )
         : _Overview(state: state, celebrate: _celebrate);
 
-    final current = state.exercise;
+    final controller = ref.read(liveSessionProvider.notifier);
     final setNo = state.currentSetNo;
-    final lastWeek = current?.sets
-        ?.where((s) => s.setNo == setNo)
-        .firstOrNull
-        ?.last;
+    final lastWeek = state.currentSet?.last;
+    // With this exercise done, the dock offers the next set left.
+    final nextLeft = setNo == null && workout != null
+        ? controller.nextLeft
+        : null;
+    final nextName = nextLeft == null
+        ? null
+        : workout!.exercises![nextLeft.exercise].name ?? '';
 
     return ScreenBackground(
       child: Scaffold(
@@ -194,10 +209,23 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                 top: false,
                 child: _Dock(
                   label: setNo == null
-                      ? l10n.trainAllSetsDone
+                      ? nextName == null
+                            ? l10n.trainAllSetsDone
+                            : l10n.trainGoToExercise(nextName)
+                      : state.editingDone
+                      ? l10n.trainSaveSetN(setNo)
                       : l10n.trainCompleteSet(setNo),
-                  onComplete: setNo == null || state.draftLoad == null
+                  icon: setNo == null && nextLeft != null
+                      ? LucideIcons.arrowRight
+                      : LucideIcons.check,
+                  onComplete: setNo == null
+                      ? nextLeft == null
+                            ? null
+                            : () => controller.goTo(nextLeft)
+                      : state.draftLoad == null
                       ? null
+                      : state.editingDone
+                      ? _save
                       : _complete,
                 ),
               ),
@@ -694,6 +722,8 @@ class _ExerciseCard extends ConsumerWidget {
     final rule = WeightRule.parse(exercise.weightRule?.value);
     final current = state.currentSetNo;
     final sets = exercise.sets ?? const <SetView>[];
+    final previous = controller.stepTarget(-1);
+    final next = controller.stepTarget(1);
     final muted = TokenText.caption.copyWith(
       fontSize: 12,
       color: TokenColors.textMuted,
@@ -817,11 +847,12 @@ class _ExerciseCard extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _PillButton(
+                key: const ValueKey('trainPreviousSet'),
                 icon: LucideIcons.chevronLeft,
-                label: current == null || current <= 1
-                    ? l10n.trainPrevious
-                    : l10n.trainSetN(current - 1),
-                onTap: () => controller.moveSet(-1),
+                label: _stepLabel(l10n, previous, l10n.trainPrevious),
+                onTap: previous == null
+                    ? null
+                    : () => controller.goTo(previous),
               ),
               TextButton.icon(
                 icon: const Icon(LucideIcons.plus, size: 14),
@@ -829,12 +860,11 @@ class _ExerciseCard extends ConsumerWidget {
                 onPressed: sets.length >= 12 ? null : controller.addSet,
               ),
               _PillButton(
+                key: const ValueKey('trainNextSet'),
                 trailing: true,
                 icon: LucideIcons.chevronRight,
-                label: current == null || current >= sets.length
-                    ? l10n.trainNext
-                    : l10n.trainSetN(current + 1),
-                onTap: () => controller.moveSet(1),
+                label: _stepLabel(l10n, next, l10n.trainNext),
+                onTap: next == null ? null : () => controller.goTo(next),
               ),
             ],
           ),
@@ -842,6 +872,12 @@ class _ExerciseCard extends ConsumerWidget {
       ),
     );
   }
+
+  /// "Set 3" within the exercise; "Previous" or "Next" into another one.
+  String _stepLabel(AppLocalizations l10n, SetPlace? to, String other) =>
+      to != null && to.exercise == state.exerciseIndex
+      ? l10n.trainSetN(to.setNo)
+      : other;
 
   static final _columnStyle = TokenText.label.copyWith(
     fontSize: 10.5,
@@ -1119,6 +1155,20 @@ class _CurrentSet extends ConsumerWidget {
             ],
           ),
           _RestAfter(seconds: state.draftRest ?? exercise.restSeconds ?? 90),
+          // A set already logged: Save set in the dock puts changes right,
+          // and Do again adds another like it (FR-TRN-12).
+          if (set.done == true)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: const ValueKey('trainDoAgain'),
+                icon: const Icon(LucideIcons.repeat, size: 14),
+                label: Text(l10n.trainDoAgain),
+                onPressed: (exercise.sets?.length ?? 0) >= 12
+                    ? null
+                    : controller.repeatSet,
+              ),
+            ),
         ],
       ),
     );
@@ -1237,6 +1287,7 @@ class _RestAfter extends ConsumerWidget {
 
 class _PillButton extends StatelessWidget {
   const _PillButton({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
@@ -1245,7 +1296,7 @@ class _PillButton extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool trailing;
 
   @override
@@ -1261,18 +1312,21 @@ class _PillButton extends StatelessWidget {
         ),
       ),
     ];
-    return Material(
-      color: const Color(0x0FFFFFFF),
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Container(
-          height: TokenLayout.minTouchTarget,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: trailing ? children.reversed.toList() : children,
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Material(
+        color: const Color(0x0FFFFFFF),
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Container(
+            height: TokenLayout.minTouchTarget,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: trailing ? children.reversed.toList() : children,
+            ),
           ),
         ),
       ),
@@ -1350,10 +1404,15 @@ const voiceSets = false;
 /// The rest timer and Complete set (and later voice logging), within thumb
 /// reach.
 class _Dock extends StatelessWidget {
-  const _Dock({required this.label, required this.onComplete});
+  const _Dock({
+    required this.label,
+    required this.onComplete,
+    this.icon = LucideIcons.check,
+  });
 
   final String label;
   final VoidCallback? onComplete;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1383,11 +1442,7 @@ class _Dock extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          LucideIcons.check,
-                          size: 18,
-                          color: TokenColors.textOnGradient,
-                        ),
+                        Icon(icon, size: 18, color: TokenColors.textOnGradient),
                         const SizedBox(width: 8),
                         Text(
                           label,

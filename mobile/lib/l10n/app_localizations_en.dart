@@ -1393,6 +1393,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainAllSetsDone => 'All sets done';
 
   @override
+  String get trainDoAgain => 'Do again';
+
+  @override
+  String trainGoToExercise(String name) {
+    return 'Next: $name';
+  }
+
+  @override
+  String trainSaveSetN(int number) {
+    return 'Save set $number';
+  }
+
+  @override
+  String get trainSetSaved => 'Set saved';
+
+  @override
   String get trainBackToSession => 'Back to the session';
 
   @override
@@ -1512,6 +1528,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainNextSession => 'Next session';
+
+  @override
+  String get trainChooseSession => 'Choose another session';
+
+  @override
+  String get trainChooseSessionTitle => 'Which session?';
 
   @override
   String get trainNextUp => 'Next up';
@@ -6090,9 +6112,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trainDeleteSetBody =>
       'The session\'s volume, records and calories are worked out again without it.';
-
-  @override
-  String get trainSetSaved => 'Set saved';
 
   @override
   String get syncQueuedWaiting => 'Saved on phone · sends when you\'re online';
