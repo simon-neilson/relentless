@@ -420,7 +420,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Pick exercises from the library with search and filters (muscle group, equipment, in your blocks). The picker lists your exercises and the starter library together, grouped by primary muscle group.
   - When a search finds nothing, the picker offers to add that exercise there and then, starting with the name you typed.
   - Drag to reorder, swipe to remove, duplicate a session.
-  - Start a new block from a standard split (FR-TRN-23), from a copy of one of your blocks (FR-TRN-24), or from scratch.
+  - Start a new block with the coach (FR-TRN-31), from a standard split (FR-TRN-23), from a copy of one of your blocks (FR-TRN-24), or from scratch.
   - A block can also be described in chat or uploaded (FR-BACK-06).
   - Your Training context's rules apply, e.g. deload weeks.
   - A block is named after its split. One from a template takes the template's name, e.g. "Push/Pull/Legs". One built from scratch is named after its sessions ("Push/Pull") until you name it yourself.
@@ -439,6 +439,63 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - The builder shows what it was copied from ("Copied from Push/Pull/Legs + Upper/Lower").
   - **When it starts.** With no block running, a saved new block starts straight away, as now. With one running, a new block (a copy or not) asks "Start it now". On, which is the default, saving starts the new block today and ends the running one, whose logged sessions stay in its history. Off, it's saved as planned and the running block carries on.
   - The Train tab's "Copy it for the next block", offered when a block is done, stays as it is: it copies and starts the next block in one step.
+
+#### Building a block with the coach
+
+Building a block by hand means choosing every exercise, set, rep range and rest. Most of that follows from things the app already knows: your goals, your Training context, how often you actually train and what you've been lifting. So the coach can build the block for you from a short interview, and you only change what you want to (Simon, 1 Dec 2026, D31).
+
+- **FR-TRN-31** (Must) **Ways in.** "Build it with the coach" is the first card on a new block's first step, above your blocks to copy and the splits (FR-TRN-06), with "A few quick questions, then a block to review". It's also offered:
+  - on Train's "No block yet" card
+  - when a block is done (FR-TRN-21), beside "Copy it for the next block", as "Build the next one with the coach", which starts the interview from the block just finished
+  - by asking in chat ("build me a new block"), which opens the interview
+- **FR-TRN-32** (Must) **What the coach already knows.** Before it asks anything, the server gathers a brief, so the coach only asks what the data doesn't answer:
+  - your active goals with their progress (§4.18), and your Training, Goals & phases, Health & medical, Events and Profile context
+  - how often you train: days at the gym a week over the last 8 full weeks (`gym.days`, FR-TRN-29), and a goal such as "train 5 days a week"
+  - how long your sessions usually take: the median length of your last 10 finished sessions
+  - your blocks, newest first, with their split, sessions, weeks and how many planned sessions you did
+  - each exercise you've done in the last 12 weeks: how often, its last working sets, whether it's stalled (§5.6) and its learned set count (FR-TRN-27)
+  - your weekly sets by muscle group over the last 4 weeks (D21)
+  - your exercise library and the starter library (FR-TRN-02), and the split templates (FR-TRN-23)
+
+  Every figure in the brief comes from the engine (P2). The coach interprets it; it never works a figure out itself.
+- **FR-TRN-33** (Must) **Few questions, each with a default.**
+  1. The interview opens with **"Here's what I'll go with"**: one card of at most 6 lines, each a choice the coach has already made and where it came from. For example "What it's for: keep muscle while losing fat (your goals)", "Days: 5 a week (your goal; you've averaged 4.6)", "Session length: about 60 min (your usual)", "Weeks: 4, then a deload week (Training context)", "Keep: your main lifts", "Work around: left shoulder, no overhead pressing (Health & medical)". Tapping a line changes it, with the input best suited to it (FR-INT-02).
+  2. It then asks only what's still open, one question at a time, at most `training.blockInterview.maxQuestions` (4). Every question comes with a default already picked, so **Next** accepts it. Typical open questions are what to keep and what to change from the last block, or which muscle groups to bring up.
+  3. It **never asks** sets, reps or rest, per exercise or per session. They're defaults (FR-TRN-34), changed afterwards in the review or the builder.
+  4. **Build it now** is always there: it drafts straight away with the defaults for anything not yet answered. **Back** changes the last answer, **Pause** keeps the interview to carry on later, and an optional question says it's optional. Skip uses the default.
+  5. A person with no history and no Training context gets the same few questions, with defaults from their goals and a beginner-friendly plan (fewer days, fewer exercises, more machines).
+- **FR-TRN-34** (Must) **Defaults the coach doesn't ask about.**
+  - Each exercise in a session has a role, and the role sets its sets, rep range and rest. The roles are configuration (`training/block-defaults.json`), and your Training context overrides them (P1).
+
+  | Role | Sets | Reps | Rest |
+  |---|---|---|---|
+  | Main lift: a heavy compound, first in the session | 3 | 5–8 | 3 min |
+  | Secondary: another compound | 3 | 8–12 | 2 min |
+  | Isolation: one joint, such as curls or raises | 3 | 10–15 | 90 s |
+  | Other: core, mobility, or anything not loaded with weights | 2 | the exercise's own | the exercise's own |
+
+  - What the block is for shifts them: strength lowers the reps (main lifts 3–6) and lengthens rest; general fitness or endurance raises the reps and shortens rest. Those shifts are part of the same configuration.
+  - The number of sets you actually do next time still comes from your history (FR-TRN-27), and suggested weights from your sets (FR-TRN-09), so the block sets no loads. An exercise you've never done starts with no suggested weight, as now.
+  - **Exercises** come only from your library or the starter library. The coach prefers exercises you've done and progressed on, and ones your Training context prefers. It leaves out what your context avoids or your Health & medical context rules out, and it swaps a stalled exercise for a close alternative only when you said to change things. It keeps a session to what fits the session length.
+  - **Session length** is worked out by the server, not the coach: every set takes `training.setSeconds` (40 s) plus its rest. A session that runs more than 10% over the length you chose goes back to the coach to trim before you see it.
+  - Deloads, progression rules and anything else in your Training context apply as they do everywhere (FR-TRN-06).
+- **FR-TRN-35** (Must) **Review before anything is saved.** The draft opens as a review screen:
+  - the block's name (after its split, FR-TRN-06), its weeks, and its sessions in order, each with its exercises (sets × reps, rest) and its estimated length
+  - **Why this block**: at most three short lines tying it to your goals and answers, such as "Two chest and two shoulder days, since arms, shoulders and chest are your priority"
+  - weekly sets per muscle group, against the last 4 weeks, so you can see what moves
+  - **Use this block** opens it in the block builder, filled in and unsaved, exactly like a split (FR-TRN-23): everything can be changed, and nothing is saved until you save it. The builder shows "Built with the coach", as it shows what a copy came from. Saving follows FR-TRN-24's start rules: with a block running, "Start it now" is on by default.
+  - **Keep refining** (FR-TRN-36) and **Start over** sit below it. Start over goes back to "Here's what I'll go with" with your answers kept.
+- **FR-TRN-36** (Should) **Keep refining, if you want to.** It's optional: the first draft is meant to be usable as it is.
+  - You type or say what to change ("shorter sessions", "swap leg press for hack squat", "more arms", "only 4 days") or tap a suggestion chip under the draft. The chips come from the draft: Fewer days, Shorter sessions, More of your priority muscle group, Swap an exercise, Easier first week.
+  - Each change returns the whole block again, with **What changed** at the top in one or two lines. The coach may ask one question back when a request is unclear.
+  - Every version is kept while the interview is open, so **Undo** goes back one.
+  - Swapping a single exercise is quicker in the builder, which says so on the Swap chip.
+- **FR-TRN-37** (Must) **Not only weights.** The interview talks about sessions and what they're for, not barbells. A person whose sessions include things that aren't lifting (mobility, cardio, eye exercises, study) gets those from their library and context, under the Other role, and the coach never adds weights where the library says an exercise has none. How the training model records activities that aren't sets of reps is being reviewed separately; the interview uses whatever the model holds.
+- **FR-TRN-38** (Must) **Safe and valid.**
+  - A draft is checked against the builder's own rules before you see it: 1–7 sessions, 1–12 weeks, 1–6 sets, reps 1–100, rest 0–15 min, and every exercise found in your library or the starter library. One that fails goes back to the coach once with the reason, then the interview says what went wrong and offers Start over.
+  - The safety rules (§6.7) apply: anything your Health & medical context restricts is respected, and the coach doesn't programme around a new injury or pain you mention; it suggests getting it checked and leaves that exercise out.
+  - The interview needs a connection, and says so when there isn't one. It keeps its place across closing the app: **Pause** or leaving resumes from the same question, and one interview is open at a time. Its turns are kept as conversations are (D26).
+  - Every request goes through the AI budget (FR-SET-04) and shows on the usage screen under its tasks (FR-AI-05).
 
 #### Logging a session
 
@@ -566,7 +623,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - sessions done against the plan
   - stalls (§5.6), longest first, each with its best and latest set, the set that would beat the best, and a way to ask the coach what to try
 - **FR-TRN-20** (Should) A plate calculator for barbell exercises, and suggested warm-up sets.
-- **FR-TRN-21** (Must) When a block ends, the coach applies your Training context (e.g. a deload week) and can draft the next block for you to approve.
+- **FR-TRN-21** (Must) When a block ends, the coach applies your Training context (e.g. a deload week) and can draft the next block for you to approve, by the interview in FR-TRN-31 to FR-TRN-36 started from the block just finished.
 
 ### 4.9 Coaching outputs
 
@@ -1187,6 +1244,8 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | `body_photo_analysis` | Compares two processed body photos of the same pose for fat and muscle by region, a body-fat range for each and a verdict, with the figures and nearby weight and waist (FR-PHOTO-12). Never the originals. | Opus 5.5 / medium | None |
 | `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
 | `ask` | Questions | Opus 5.5 / medium | All |
+| `block_interview` | The block interview's assumptions and questions (FR-TRN-33) | Sonnet 5.5 / medium → Opus 5.5 | Training, Goals & phases, Health & medical, Events, Profile |
+| `block_draft` | Drafts the block, and each refinement of it (FR-TRN-34 to FR-TRN-36) | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Events, Profile |
 
 - **FR-AI-01** (Must) For each task, these are settings (FR-SET-03), with the defaults above, and can be changed in the app without a release:
   - the model
@@ -1380,7 +1439,8 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
     - the floating rest-timer pill
   - the session summary, personal records and the coach's review
   - Sessions: your sessions filtered by date (this week, this month and so on), each opening its summary to fix sets, move it or delete it (FR-TRN-25)
-  - the block builder: start from a split, a copy of one of your blocks or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
+  - building a block with the coach: "Here's what I'll go with", a few questions, then the draft to review, refine or use (FR-TRN-31 to FR-TRN-36)
+  - the block builder: start with the coach, from a split, a copy of one of your blocks or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
   - the exercise library: add, edit, merge, archive, with muscles and equipment
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
 - **Trends:**
@@ -1908,7 +1968,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D16 | All typed and spoken input goes through Claude's intent handling; speech is recognised on the phone | Natural interaction, and audio stays on the phone |
 | D17 | The app is called **Relentless**. Technical identifiers use `relentless`: the GitHub repo, the Google Cloud project (`relentless-prod-…`), the Neon project and database, the Claude Console workspace and key, and the Android app ID. | Your choice of name; consistent identifiers everywhere |
 | D18 | Design direction A, Midnight Glass, defined as tokens in `docs/design/tokens.json` that generate the Flutter theme | Your choice; one source of truth for colour, type, shape and motion |
-| D19 | Training is built around blocks of session templates × weeks, with 1–6 sets per exercise. The exercise library comes from a starter library of gym-standard exercises plus your own log, and a new block starts from a standard split (changed 30 Nov 2026, at the owner's request) | Matches how you train and your spreadsheet, and makes a first block quick for anyone |
+| D19 | Training is built around blocks of session templates × weeks, with 1–6 sets per exercise. The exercise library comes from a starter library of gym-standard exercises plus your own log, and a new block starts from the coach's interview (D31), a standard split or a copy (changed 30 Nov and 1 Dec 2026, at the owner's request) | Matches how you train and your spreadsheet, and makes a first block quick for anyone |
 | D20 | In a session, beating last time's volume is the headline motivator; the rest timer starts automatically; next-set weights are suggested by a tunable double-progression method | Your request; the patterns proven by leading gym loggers |
 | D21 | Volume counts towards muscles: primary fully, secondary at half (a setting) | Gives reports by muscle and group without double counting |
 | D22 | First launch shows a skippable, self-paced welcome tour before sign-up, once per phone, built from the app's own components with sample data | Your request; shows what the app does before asking for an invite code and consent, and real components keep it accurate as the app changes |
@@ -1920,6 +1980,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D28 | Body progress photos are the one exception to D25. With their own consent, the original is processed on our server in memory and discarded; only a processed image (body only, no head or background, greyscale, fine detail softened, normalised to a standard frame) and its figures are stored, encrypted. The coach treats them as the reality check against logs, scale and tape (§4.17) | Photos show what the body is actually doing. Processing on the server keeps the phone simple; storing only the processed image keeps what's held to what the goals need. Your call, 30 November 2026 |
 | D29 | Body photo figures are relative first (fractions of your height in the same photo, compared photo to photo with ±), and tape measurements taken near a photo calibrate them into centimetres | Comparing like with like is where photos are accurate; tape gives the centimetres meaning. Your call, 30 November 2026 |
 | D30 | Goals drive Today, Trends and the coach's reports. Every goal is measured or a habit, and the coach turns vague goals into one of the two, with the user's agreement (§4.18) | A goal the app can't measure can't be shown or coached against; goals the user sets make the app personal. Your call, 30 November 2026 |
+| D31 | The coach can build a block from a short interview: it states what it already knows from goals, context and history, asks at most a few questions, each with a default, and never asks sets, reps or rest. The draft is reviewed, optionally refined, and opened in the builder, where nothing is saved until you save it. It's the first way in to a new block. The questions run on Sonnet 5.5 and the drafting on Opus 5.5, both settings (§6.2) | Building every session by hand is slow, and most of it follows from what the app knows. Your call, 1 December 2026 |
 
 ---
 
@@ -2043,6 +2104,8 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.pairsEnteredAs` | `bothTogether` | Dumbbell pairs and two-sided exercises: `bothTogether` (enter the total, counted as entered) or `eachSide` (enter one side, counted twice) |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
+| `training.blockInterview.maxQuestions` | 4 | Most questions the block interview asks after "Here's what I'll go with" (FR-TRN-33) |
+| `training.setSeconds` | 40 | Time a set takes, for a drafted session's estimated length (FR-TRN-34) |
 | `training.timerSound` | true | Play a sound when rest ends |
 | `training.keepScreenAwake` | true | Keep the screen on during a session |
 | `training.defaultKcalPerMin` | 6 | The stand-in session burn rate, until the coach's estimate arrives and before one has been learned from your watch |
