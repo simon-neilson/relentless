@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/train/live_session_screen.dart';
+import 'package:relentless/features/train/rest_pill.dart';
 import 'package:relentless/features/train/rest_alerts.dart';
 import 'package:relentless/features/train/rest_buzz.dart';
 import 'package:relentless/theme/tokens.g.dart';
@@ -131,11 +132,9 @@ void main() {
       // Set 4 is the last: 2,163.2 − 1,872.2 = 291 kg to pass last time, so
       // 5 reps at 68.2 (FR-TRN-30).
       expect(find.text('5 reps beat last time (2,163 kg)'), findsOneWidget);
-      // The rest counts down from the 2:00 used after set 3 last time, with
-      // the lock-screen notification booked for the end. Set 4's own rest is
-      // 1:45.
-      expect(find.text('2:00'), findsOneWidget);
-      expect(find.text('1:45'), findsOneWidget);
+      // The rest counts down from set 3's 2:00, with the lock-screen
+      // notification booked for the end. Set 4's rest follows set 3's.
+      expect(find.text('2:00'), findsNWidgets(2));
       expect(alerts.scheduled.single.$2, 'Relentless · Rest done');
       expect(
         alerts.scheduled.single.$3,
@@ -168,7 +167,7 @@ void main() {
       await tester.tap(find.text('Start Push'));
       await tester.settle();
 
-      // Set 3 starts at the rest used after it last time, and moves by 15 s.
+      // Set 3 starts at the rest of the set before it, and moves by 15 s.
       expect(find.text('Rest after this set'), findsOneWidget);
       expect(find.text('2:00'), findsOneWidget);
       await tester.tap(find.byTooltip('More rest'));
@@ -182,18 +181,17 @@ void main() {
           backend.sentTo('POST /api/v1/workouts/$workoutId/sets').single.body!
               as Map;
       expect(sent['restSecondsActual'], 135);
-      // The timer runs for it; set 4 shows its own.
-      expect(find.text('2:15'), findsOneWidget);
-      expect(find.text('1:45'), findsOneWidget);
+      // The timer runs for it, and set 4 follows it.
+      expect(find.text('2:15'), findsNWidgets(2));
 
       // +15 s twice on the timer makes set 3's rest 2:45, sent as it changes.
       final setId = sent['id']! as String;
       final patches = <Object?>[];
       backend.handlers['PATCH /api/v1/sets/$setId'] = (request) {
         patches.add((request.body! as Map)['restSecondsActual']);
-        return FakeBackend.json(200, pushWeek3());
+        return FakeBackend.json(200, const <String, Object?>{});
       };
-      await tester.tap(find.text('2:15'));
+      await tester.tap(find.byType(RestPill));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       await tester.tap(find.text('+15 s'));
       await tester.tap(find.text('+15 s'));
@@ -203,6 +201,8 @@ void main() {
       expect(patches.length, lessThanOrEqualTo(2));
       await tester.tap(find.text('Skip'));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      // Set 4, open now, follows set 3's new rest.
+      expect(find.text('2:45'), findsOneWidget);
     },
   );
 
@@ -311,6 +311,28 @@ void main() {
     final start = backend.sentTo('POST /api/v1/workouts').single.body! as Map;
     expect(start['sessionTemplateId'], 'pull');
     expect(start['weekNo'], 3);
+  });
+
+  testWidgets('completing a set says how it went against last time', (
+    tester,
+  ) async {
+    await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    // Last time set 3 was 78.2 × 6: one more rep today.
+    await tester.tap(find.bySemanticsLabel('Increase reps'));
+    await tester.pump();
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Set 3 · 78.2 × 7 vs 78.2 × 6 last time'), findsOneWidget);
+    expect(find.text('+78 kg · +16.7%'), findsOneWidget);
+    // It goes after a few seconds.
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('+78 kg · +16.7%'), findsNothing);
+    await tester.pump(const Duration(seconds: 200));
   });
 
   testWidgets('targets have their own colour until done (FR-TRN-09)', (
@@ -473,6 +495,77 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('with every set done, the dock finishes the session', (
+    tester,
+  ) async {
+    final (backend, _) = await openLiveSession(tester);
+    final view = pushWeek3();
+    for (final e in (view['exercises']! as List).cast<Map<String, Object?>>()) {
+      for (final r in (e['sets']! as List).cast<Map<String, Object?>>()) {
+        r
+          ..['done'] = true
+          ..['id'] = 'set-${e['id']}-${r['setNo']}'
+          ..['kind'] = 'WORKING'
+          ..['loadEntered'] = 50
+          ..['loadCounted'] = 50
+          ..['reps'] = 8;
+      }
+    }
+    backend
+      ..handlers['POST /api/v1/workouts'] = ((_) => FakeBackend.json(201, view))
+      ..handlers['GET /api/v1/workouts/$workoutId'] = ((_) =>
+          FakeBackend.json(200, view));
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    // No greyed-out "All sets done": the dock's Finish, beside the header's.
+    expect(find.text('All sets done'), findsNothing);
+    expect(find.text('Finish'), findsNWidgets(2));
+    await tester.tap(find.text('Finish').last);
+    await tester.settle();
+    expect(find.text('Finish this session?'), findsOneWidget);
+  });
+
+  testWidgets('no rest after the last set of the last exercise', (
+    tester,
+  ) async {
+    final (backend, alerts) = await openLiveSession(tester);
+    final view = pushWeek3();
+    final exercises = (view['exercises']! as List).cast<Map<String, Object?>>();
+    // Everything done but the last exercise's last set.
+    for (final e in exercises) {
+      final sets = (e['sets']! as List).cast<Map<String, Object?>>();
+      for (final r in sets) {
+        if (identical(e, exercises.last) && identical(r, sets.last)) continue;
+        r
+          ..['done'] = true
+          ..['id'] = 'set-${e['id']}-${r['setNo']}'
+          ..['kind'] = 'WORKING'
+          ..['loadEntered'] = 50
+          ..['loadCounted'] = 50
+          ..['reps'] = 8;
+      }
+    }
+    final lastSet = ((exercises.last['sets']! as List).last as Map)['setNo'];
+    backend
+      ..handlers['POST /api/v1/workouts'] = ((_) => FakeBackend.json(201, view))
+      ..handlers['GET /api/v1/workouts/$workoutId'] = ((_) =>
+          FakeBackend.json(200, view))
+      ..handlers['POST /api/v1/workouts/$workoutId/sets'] = ((_) =>
+          FakeBackend.json(200, const <String, Object?>{}));
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    // The dock goes to the set left, then logs it.
+    await tester.tap(find.textContaining('Next: '));
+    await tester.pump();
+    await tester.tap(find.text('Complete set $lastSet'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(alerts.scheduled, isEmpty);
+    expect(find.text('Finish'), findsNWidgets(2));
   });
 
   testWidgets('with every set done, finishing gives no warning', (

@@ -2987,6 +2987,24 @@ abstract class AppLocalizations {
   /// **'Beat it: last week {set}'**
   String trainBeatIt(String set);
 
+  /// No description provided for @trainChipDoneSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise}, all {done} sets done, {change} on last time'**
+  String trainChipDoneSemantics(String exercise, int done, String change);
+
+  /// No description provided for @trainSetFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {number} · {today} vs {last} last time'**
+  String trainSetFeedback(int number, String today, String last);
+
+  /// No description provided for @trainSetFeedbackFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {number} · {today} · nothing to compare yet'**
+  String trainSetFeedbackFirst(int number, String today);
+
   /// No description provided for @trainChipSemantics.
   ///
   /// In en, this message translates to:

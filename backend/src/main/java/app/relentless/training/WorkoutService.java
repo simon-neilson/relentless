@@ -973,12 +973,15 @@ public class WorkoutService {
             int working = 0;
             Progression.Done earlier = null;
             Progression.Suggestion earlierSuggested = null;
+            // Set 1 rests for the planned rest; each later set as long as the set before it.
+            int rest = we.getRestSeconds();
             for (int n = 1; n <= slots; n++) {
                 final int setNo = n;
                 SetEntry s = mine.stream()
                         .filter(e -> e.getSetNo() == setNo)
                         .findFirst()
                         .orElse(null);
+                rest = restAfter(s == null ? null : s.getRestSecondsActual(), rest);
                 boolean warm = s != null && !s.getKind().counts();
                 SetEntry counterpart = warm || working >= lastWorking.size() ? null : lastWorking.get(working);
                 SetEntry basis = counterpart != null
@@ -1031,9 +1034,7 @@ public class WorkoutService {
                         s == null ? null : s.getRpe(),
                         s == null ? "" : s.getNotes(),
                         s == null ? null : s.getCompletedAt(),
-                        s != null && s.getRestSecondsActual() != null
-                                ? s.getRestSecondsActual()
-                                : restAfter(known, n, we.getRestSeconds()),
+                        rest,
                         counterpart == null ? null : lastSet(working, counterpart),
                         change,
                         suggestion == null
@@ -1129,13 +1130,11 @@ public class WorkoutService {
     }
 
     /**
-     * The rest after a set: what you used after that set last time, else the planned rest
-     * (FR-TRN-27). A rest learned while the plan said something else gives way: changing the rest in
-     * the block or on the exercise takes effect next session.
+     * The rest after a set (FR-TRN-27): the rest recorded with it, else the rest after the set before
+     * it ({@code before}), which for set 1 is the session's planned rest from the block.
      */
-    static int restAfter(LearnedDefaults.Learned known, int setNo, int planned) {
-        Integer rest = known == null ? null : known.restAfter(setNo, planned);
-        return rest == null ? planned : rest;
+    static int restAfter(Integer recorded, int before) {
+        return recorded != null ? recorded : before;
     }
 
     private WorkoutApi.Summary summary(
