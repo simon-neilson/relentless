@@ -48,7 +48,7 @@ public record Snapshot(
     /** How a day's steps became active kcal (§5.4), for its breakdown. */
     public StepsBurn stepsBurn(LocalDate date) {
         return SnapshotLoader.stepsBurn(
-                records.get(date), SnapshotLoader.weighIns(measurements(SnapshotLoader.WEIGHT)), params, zone);
+                records.get(date), SnapshotLoader.weighIns(measurements(SnapshotLoader.WEIGHT)), params);
     }
 
     /** The day's logged workouts' kcal (gym sessions and activities of a workout type), or null. */

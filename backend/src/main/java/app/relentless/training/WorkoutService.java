@@ -884,13 +884,16 @@ public class WorkoutService {
         sessions.saveAndFlush(session);
     }
 
-    /** A watch session synced after the workout finished: the larger of it and the coach's counts. */
-    void attachWatch(UUID userId, UUID workoutId, Double activeKcal) {
+    /**
+     * A watch session synced after the workout finished, with the largest full burn any device
+     * measured for it: the larger of that and the coach's counts.
+     */
+    void attachWatch(UUID userId, UUID workoutId, Double kcal) {
         WorkoutSession session = load(userId, workoutId);
-        if (!session.isFinished() || activeKcal == null) {
+        if (!session.isFinished() || kcal == null) {
             return;
         }
-        session.setWatchKcal((int) Math.round(activeKcal));
+        session.setWatchKcal((int) Math.round(kcal));
         applyCalories(userId, session);
     }
 

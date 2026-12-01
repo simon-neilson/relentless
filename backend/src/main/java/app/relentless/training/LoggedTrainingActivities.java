@@ -115,11 +115,11 @@ class LoggedTrainingActivities implements TrainingActivities {
 
     private static String note(KcalSource source, String basis) {
         return switch (source) {
-            case WATCH -> "Active calories from the watch";
+            case WATCH -> "The session's whole burn, as your devices measured it";
             case COACH ->
                 basis == null || basis.isBlank()
-                        ? "Active calories estimated by your coach from the session's sets"
-                        : "Active calories estimated by your coach from the session's sets: " + basis.strip();
+                        ? "The session's whole burn, estimated by your coach from its sets"
+                        : "The session's whole burn, estimated by your coach from its sets: " + basis.strip();
             case LEARNED -> "Active calories estimated from the session's length, at the rate your watch has shown";
             case DEFAULT -> "Active calories estimated from the session's length";
         };

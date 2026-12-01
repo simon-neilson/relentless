@@ -49,22 +49,24 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         // Until the coach has estimated it, the session's length stands in.
         assertThat(done.get("summary").get("kcalSource").stringValue()).isEqualTo("DEFAULT");
 
-        // The coach gives the session's total; less the resting burn over its minutes, 410 is active.
+        // The coach gives the session's total, 480, and all of it counts: nothing is taken off for
+        // the resting burn over its minutes.
         claude.enqueue("training/session_burn", Map.of("kcal", "480"));
         JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
 
         assertThat(burns.get("estimated").intValue()).isEqualTo(1);
         assertThat(burns.get("remaining").intValue()).isZero();
         JsonNode summary = workout(f, id).get("summary");
-        assertThat(summary.get("activeKcal").intValue()).isEqualTo(410);
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(480);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("COACH");
         JsonNode entry = api.body(
                 api.get("/api/v1/entries/" + summary.get("activityEntryId").stringValue(), f.user.accessToken()));
-        assertThat(entry.get("activity").get("activeKcal").intValue()).isEqualTo(410);
+        assertThat(entry.get("activity").get("activeKcal").intValue()).isEqualTo(480);
         assertThat(entry.get("provenance").stringValue()).isEqualTo("ESTIMATED");
         assertThat(entry.toString())
-                .contains("estimated by your coach from the session's sets")
-                .contains("480 kcal in total")
+                .contains("estimated by your coach from its sets")
+                .contains("480 kcal in total over about 55 min.")
+                .doesNotContain("resting")
                 .contains("18 working sets");
 
         // The coach was shown what was done, under the session_burn task.
@@ -82,6 +84,15 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         JsonNode again = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
         assertThat(again.get("estimated").intValue()).isZero();
         assertThat(claude.requests()).hasSize(1);
+
+        // Asked for again with the sets as they were (as when how burns count changed), the session
+        // keeps its own estimate without calling the coach.
+        ownerJdbc().update("update app.workout_session set kcal_stale = true where id = ?::uuid", id);
+        JsonNode kept = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+        assertThat(kept.get("estimated").intValue()).isEqualTo(1);
+        assertThat(kept.get("remaining").intValue()).isZero();
+        assertThat(claude.requests()).hasSize(1);
+        assertThat(workout(f, id).get("summary").get("activeKcal").intValue()).isEqualTo(480);
     }
 
     @Test
@@ -89,16 +100,19 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         TrainingFixture f = TrainingFixture.library(api);
         String push = pushTemplate(f.createBlock("Block 1"));
         Instant start = now.minus(Duration.ofHours(2));
-        watchSession(f, start, 512.0);
+        // The watch measured 600 in total over the session, 512 of it active: the whole 600 counts.
+        watchSession(f, start, 512.0, 600.0);
         JsonNode done = new SessionLog(f).session(push, 1, start, LiveSessionIntegrationTest.PUSH_WEEK_1);
         String id = done.get("id").stringValue();
         assertThat(done.get("summary").get("kcalSource").stringValue()).isEqualTo("WATCH");
 
-        // The coach's figure (670 total, less 70 resting) is higher than the watch's, so it counts.
+        assertThat(done.get("summary").get("activeKcal").intValue()).isEqualTo(600);
+
+        // The coach's total, 670, is higher than the watch's, so it counts.
         claude.enqueue("training/session_burn", Map.of("kcal", "670"));
         api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of());
         JsonNode summary = workout(f, id).get("summary");
-        assertThat(summary.get("activeKcal").intValue()).isEqualTo(600);
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(670);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("COACH");
 
         // A set changes, so the coach is asked again; now the watch's figure is the larger.
@@ -115,7 +129,7 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
         assertThat(burns.get("estimated").intValue()).isEqualTo(1);
         summary = workout(f, id).get("summary");
-        assertThat(summary.get("activeKcal").intValue()).isEqualTo(512);
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(600);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
     }
 
@@ -128,7 +142,7 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         JsonNode week2 = log.session(push, 2, now.minus(Duration.ofDays(1)), LiveSessionIntegrationTest.PUSH_WEEK_2);
 
         // Both wait for an estimate: the coach is asked once, for the older, and the newer reuses it.
-        // The coach gives the session's total, 470 kcal; less 70 resting, 400 counts as active.
+        // The coach gives the session's total, 470 kcal, and all of it counts.
         claude.enqueue("training/session_burn", Map.of("kcal", "470"));
         JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
 
@@ -139,12 +153,12 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         BigDecimal ratio = week2.get("volume")
                 .decimalValue()
                 .divide(week1.get("volume").decimalValue(), 6, RoundingMode.HALF_EVEN);
-        int scaled = BigDecimal.valueOf(400)
+        int scaled = BigDecimal.valueOf(470)
                 .multiply(ratio)
                 .setScale(0, RoundingMode.HALF_EVEN)
                 .intValueExact();
         JsonNode summary = workout(f, week2.get("id").stringValue()).get("summary");
-        assertThat(summary.get("activeKcal").intValue()).isEqualTo(scaled).isNotEqualTo(400);
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(scaled).isNotEqualTo(470);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("COACH");
         JsonNode entry = api.body(
                 api.get("/api/v1/entries/" + summary.get("activityEntryId").stringValue(), f.user.accessToken()));
@@ -247,7 +261,7 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         return api.body(api.get("/api/v1/workouts/" + id, f.user.accessToken()));
     }
 
-    private void watchSession(TrainingFixture f, Instant start, double activeKcal) {
+    private void watchSession(TrainingFixture f, Instant start, double activeKcal, double totalKcal) {
         assertThat(api.post(
                         "/api/v1/sync/health-connect",
                         f.user.accessToken(),
@@ -265,7 +279,9 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
                                         "exerciseType",
                                         "STRENGTH_TRAINING",
                                         "activeKcal",
-                                        activeKcal)))))
+                                        activeKcal,
+                                        "totalKcal",
+                                        totalKcal)))))
                 .hasStatusOk();
     }
 

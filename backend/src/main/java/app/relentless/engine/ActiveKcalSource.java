@@ -4,10 +4,11 @@ package app.relentless.engine;
  * Which active calories the energy model uses ({@code activity.activeKcalSource}, FR-DEV-06). Keep
  * it consistent: Estimated BMR absorbs the bias of whichever source it's fed.
  *
- * <p>{@link #ADDED}, the default, adds the day's burns up, each counted once: the steps taken
- * outside any session, plus gym sessions and other logged activity, plus workouts the devices
- * recorded on their own. The devices' all-day active calories are a floor under the sum. {@link
- * #HIGHEST} takes the highest single figure and adds nothing up. See {@link DayInput#activeKcal}.
+ * <p>{@link #ADDED}, the default, adds the day's burns up: all the day's steps, plus gym sessions
+ * and other logged activity, plus workouts the devices recorded on their own, each workout at its
+ * whole burn. Steps during a workout, and the resting burn over its minutes, count twice on
+ * purpose. The devices' all-day active calories are a floor under the sum. {@link #HIGHEST} takes
+ * the highest single figure and adds nothing up. See {@link DayInput#activeKcal}.
  */
 public enum ActiveKcalSource {
     DEVICE("device"),

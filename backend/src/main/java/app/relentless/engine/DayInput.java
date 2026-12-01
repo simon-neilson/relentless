@@ -12,11 +12,10 @@ import java.time.LocalDate;
  * @param intakeMix the intake's kcal by provenance
  * @param deviceActiveKcal active kcal from the device, or null
  * @param loggedActiveKcal active kcal from logged activities, or null
- * @param stepsKcal the day's steps as active kcal, leaving out the steps taken during a gym session
- *     or a device's workout, which count there (§5.4); null without steps or a weight
- * @param deviceWorkoutsKcal the active kcal of workouts a device recorded on its own, not logged in
- *     the app (a run, a ride, a class); their steps are already left out of {@code stepsKcal}. Null
- *     when there were none
+ * @param stepsKcal all the day's steps as active kcal, whenever they were taken (§5.4); null without
+ *     steps or a weight
+ * @param deviceWorkoutsKcal the burn of workouts a device recorded on its own, not logged in the app
+ *     (a run, a ride, a class), at their full figure; null when there were none
  * @param activeOverridden an override sets the day's active kcal, so it's {@code deviceActiveKcal}
  *     and {@code loggedActiveKcal} whatever the source
  */
@@ -55,12 +54,12 @@ public record DayInput(
     /**
      * The active kcal the energy model uses, or null when the chosen source has none.
      *
-     * <p>{@code added}, the default, adds the day's burns up, each counted once (§5.4): the steps
-     * taken outside any session, plus the logged activities (a gym session at the larger of the
-     * coach's estimate and what any device measured for it), plus workouts a device recorded on its
-     * own. The devices' all-day active calories are a floor: they hold everything the devices saw,
-     * so the day never shows less than that, but they're never added on top, since they already
-     * include the same steps and workouts.
+     * <p>{@code added}, the default, adds the day's burns up (§5.4): all the day's steps, plus the
+     * logged activities (a gym session at its full burn, the larger of the coach's total and what
+     * any device measured for it), plus workouts a device recorded on its own, at theirs. Steps
+     * taken during a workout, and the resting burn over a workout's minutes, are counted in both
+     * places: that overlap is accepted (1 Dec 2026). The devices' all-day active calories are a
+     * floor: the day never shows less than that, but they're never added on top.
      *
      * <p>{@code highest} adds nothing up: it's the highest of the device's, the steps' and the
      * logged figure.
@@ -85,7 +84,7 @@ public record DayInput(
         return larger(addedKcal(), deviceActiveKcal);
     }
 
-    /** Steps outside sessions + logged activities + workouts a device recorded on its own; null if none. */
+    /** Steps + logged activities + workouts a device recorded on its own; null if none. */
     public Double addedKcal() {
         if (stepsKcal == null && loggedActiveKcal == null && deviceWorkoutsKcal == null) {
             return null;

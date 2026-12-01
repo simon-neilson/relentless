@@ -58,6 +58,9 @@ public class ExternalRef extends AbstractEntity {
     /** A watch exercise session's active kcal; null for other records. */
     private @Nullable BigDecimal activeKcal;
 
+    /** A watch exercise session's total kcal, resting included; null if the device gave none. */
+    private @Nullable BigDecimal totalKcal;
+
     protected ExternalRef() {}
 
     ExternalRef(UUID userId, String recordType, String externalId) {
@@ -141,5 +144,21 @@ public class ExternalRef extends AbstractEntity {
 
     void setActiveKcal(@Nullable Double kcal) {
         this.activeKcal = kcal == null ? null : BigDecimal.valueOf(kcal);
+    }
+
+    public @Nullable BigDecimal getTotalKcal() {
+        return totalKcal;
+    }
+
+    void setTotalKcal(@Nullable Double kcal) {
+        this.totalKcal = kcal == null ? null : BigDecimal.valueOf(kcal);
+    }
+
+    /**
+     * A watch exercise session's full burn, as a workout counts it (SPEC §5.4): its total, else its
+     * active kcal; null with neither.
+     */
+    public @Nullable BigDecimal getFullKcal() {
+        return totalKcal != null ? totalKcal : activeKcal;
     }
 }

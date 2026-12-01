@@ -439,15 +439,15 @@ public class SyncIngestService {
     // --- Exercise ---
 
     /**
-     * The session with the largest active kcal any device measured for the workout (FR-DEV-06,
+     * The session with the largest full burn any device measured for the workout (FR-DEV-06,
      * FR-TRN-14): this record's, or another app's or device's already attached to it, such as a ring
      * as well as a watch. Whatever the device, the largest measured burn counts.
      */
     private DeviceExercise largest(Batch batch, UUID workoutId, ExternalRef self, DeviceExercise exercise) {
-        Double best = exercise.activeKcal();
+        Double best = exercise.fullKcal();
         for (ExternalRef other :
                 refs.findByUserIdAndEntityIdInAndLink(batch.userId, List.of(workoutId), RefLink.ATTACHED)) {
-            java.math.BigDecimal measured = other.getActiveKcal();
+            java.math.BigDecimal measured = other.getFullKcal();
             if (other.getExternalId().equals(self.getExternalId()) || measured == null) {
                 continue;
             }
@@ -456,7 +456,7 @@ public class SyncIngestService {
                 best = kcal;
             }
         }
-        if (Objects.equals(best, exercise.activeKcal())) {
+        if (Objects.equals(best, exercise.fullKcal())) {
             return exercise;
         }
         return new DeviceExercise(
@@ -465,8 +465,8 @@ public class SyncIngestService {
                 exercise.endAt(),
                 exercise.exerciseType(),
                 exercise.title(),
-                exercise.totalKcal(),
                 best,
+                exercise.activeKcal(),
                 exercise.activeKcalMethod(),
                 exercise.distanceM(),
                 exercise.minHeartRate(),
@@ -514,6 +514,7 @@ public class SyncIngestService {
 
         ExternalRef ref = existing.orElseGet(() -> new ExternalRef(batch.userId, type.key(), record.externalId()));
         ref.setActiveKcal(exercise.activeKcal());
+        ref.setTotalKcal(exercise.totalKcal());
         if (existing.isPresent() && ref.getLink() == RefLink.ATTACHED) {
             workouts.attach(batch.userId, ref.getEntityId(), largest(batch, ref.getEntityId(), ref, exercise));
             pointExercise(ref, WORKOUT, ref.getEntityId(), RefLink.ATTACHED, record);

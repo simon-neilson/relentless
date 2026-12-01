@@ -216,10 +216,8 @@ public class EntryTables implements DailyEntries {
 
     /**
      * What each day's steps burn is worked out from beyond the steps (§5.4): the devices' distance
-     * and floors, the steps hour by hour, and when gym sessions and device workouts ran, so the
-     * steps taken then count with the session rather than as steps. Also the active kcal of
-     * workouts a device recorded on its own. Entries deleted or excluded by an override are left
-     * out.
+     * and floors. Also the burn of workouts a device recorded on its own, and of logged workouts.
+     * Entries deleted or excluded by an override are left out.
      */
     private Map<LocalDate, MovementParts> movement(UUID userId, LocalDate from, LocalDate to) {
         Map<LocalDate, MovementParts> days = new TreeMap<>();
@@ -243,9 +241,10 @@ public class EntryTables implements DailyEntries {
             day.floors = sum(day.floors, floors);
         }
 
-        // Workouts a device recorded on its own: their burn is the device's, kept on its record.
+        // Workouts a device recorded on its own: their full burn as the device measured it, kept on
+        // its record (the total where the device gave one, else its active kcal).
         Query workouts = entityManager.createNativeQuery("""
-                select e.id, e.occurred_on, r.record_start_at, r.record_end_at, r.active_kcal
+                select e.id, e.occurred_on, coalesce(r.total_kcal, r.active_kcal)
                 from {h-schema}activity_entry e
                 join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
@@ -259,32 +258,7 @@ public class EntryTables implements DailyEntries {
                 continue;
             }
             MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
-            day.sessions.add(new Movement.Window(instant(row[2]), instant(row[3])));
-            day.deviceWorkoutsKcal = sum(day.deviceWorkoutsKcal, number(row[4]));
-        }
-
-        // Gym sessions logged in Train: their times, and those of any device session joined to them.
-        Query gym = entityManager.createNativeQuery("""
-                select e.id, e.occurred_on, w.started_at, w.ended_at
-                from {h-schema}workout_session w
-                join {h-schema}activity_entry e on e.id = w.activity_entry_id and e.user_id = w.user_id
-                where w.user_id = :user and e.deleted_at is null and w.ended_at is not null
-                      and e.occurred_on between :from and :to
-                union all
-                select e.id, e.occurred_on, r.record_start_at, r.record_end_at
-                from {h-schema}external_ref r
-                join {h-schema}workout_session w on w.id = r.entity_id and w.user_id = r.user_id
-                join {h-schema}activity_entry e on e.id = w.activity_entry_id and e.user_id = w.user_id
-                where r.user_id = :user and r.link = 'attached' and r.entity_type = 'workout_session'
-                      and e.deleted_at is null and e.occurred_on between :from and :to
-                """);
-        for (Object[] row : rows(gym, userId, from, to)) {
-            if (excluded.contains(uuid(row[0]))) {
-                continue;
-            }
-            days.computeIfAbsent(date(row[1]), d -> new MovementParts())
-                    .sessions
-                    .add(new Movement.Window(instant(row[2]), instant(row[3])));
+            day.deviceWorkoutsKcal = sum(day.deviceWorkoutsKcal, number(row[2]));
         }
 
         // Logged workouts: gym sessions from Train and activities of a workout type. The rest of the
@@ -307,14 +281,6 @@ public class EntryTables implements DailyEntries {
             day.loggedWorkoutsKcal = sum(day.loggedWorkoutsKcal, number(row[2]));
         }
 
-        Query hours = entityManager.createNativeQuery("""
-                select date, cast(hours as text)
-                from {h-schema}steps_by_hour
-                where user_id = :user and date between :from and :to
-                """);
-        for (Object[] row : rows(hours, userId, from, to)) {
-            days.computeIfAbsent(date(row[0]), d -> new MovementParts()).stepsByHour = hours(row[1].toString());
-        }
         return days;
     }
 
@@ -346,24 +312,6 @@ public class EntryTables implements DailyEntries {
         }
     }
 
-    /** "[0, 0, 812, ...]" as 24 hourly counts, or null if it isn't that. */
-    static List<Integer> hours(String json) {
-        String inner = json.strip();
-        if (inner.length() < 2) {
-            return null;
-        }
-        String[] parts = inner.substring(1, inner.length() - 1).split(",");
-        if (parts.length != 24) {
-            return null;
-        }
-        List<Integer> out = new ArrayList<>(24);
-        for (String part : parts) {
-            String value = part.strip();
-            out.add(value.isEmpty() || value.equals("null") ? 0 : (int) Math.round(Double.parseDouble(value)));
-        }
-        return out;
-    }
-
     private static Double sum(Double a, Double b) {
         if (a == null) {
             return b;
@@ -375,13 +323,11 @@ public class EntryTables implements DailyEntries {
     private static final class MovementParts {
         Double distanceKm;
         Double floors;
-        List<Integer> stepsByHour;
-        final List<Movement.Window> sessions = new ArrayList<>();
         Double deviceWorkoutsKcal;
         Double loggedWorkoutsKcal;
 
         Movement build() {
-            return new Movement(distanceKm, floors, stepsByHour, sessions, deviceWorkoutsKcal, loggedWorkoutsKcal);
+            return new Movement(distanceKm, floors, deviceWorkoutsKcal, loggedWorkoutsKcal);
         }
     }
 
@@ -489,7 +435,7 @@ public class EntryTables implements DailyEntries {
         // on the session (FR-TRN-14). A device's own workout keeps its burn on its record.
         for (Object[] row : rows("""
                 select e.id, e.description, e.source, e.type, e.occurred_at, e.active_kcal, e.steps,
-                       e.duration_min, coalesce(w.watch_kcal, r.active_kcal), w.coach_kcal, w.kcal_source,
+                       e.duration_min, coalesce(w.watch_kcal, r.total_kcal, r.active_kcal), w.coach_kcal, w.kcal_source,
                        w.coach_total_kcal
                 from {h-schema}activity_entry e
                 left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id

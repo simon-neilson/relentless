@@ -98,7 +98,7 @@ public class SnapshotLoader {
                         toInput(
                                 record,
                                 status,
-                                stepsBurn(record, weighIns, params, zone).kcal()));
+                                stepsBurn(record, weighIns, params).kcal()));
             }
         }
         Map<String, List<MeasurementReading>> cache = Snapshot.cache();
@@ -144,13 +144,11 @@ public class SnapshotLoader {
     }
 
     /**
-     * The day's steps as active kcal (§5.4, {@link StepsBurn}): the device's steps (or steps set by
-     * hand) less those taken during sessions, by the distance they covered where it's known, plus
-     * floors climbed, at the latest weigh-in on or before the day, or the first after it. No kcal
-     * without steps or any weigh-in.
+     * The day's steps as active kcal (§5.4, {@link StepsBurn}): all the device's steps (or steps set
+     * by hand), by the distance they covered where it's known, plus floors climbed, at the latest
+     * weigh-in on or before the day, or the first after it. No kcal without steps or any weigh-in.
      */
-    static StepsBurn stepsBurn(
-            DayRecord record, NavigableMap<LocalDate, Double> weighIns, EngineParams params, ZoneId zone) {
+    static StepsBurn stepsBurn(DayRecord record, NavigableMap<LocalDate, Double> weighIns, EngineParams params) {
         if (record == null || record.burnSteps() == null || record.burnSteps() <= 0) {
             return StepsBurn.NONE;
         }
@@ -158,12 +156,6 @@ public class SnapshotLoader {
         if (weight == null) {
             weight = weighIns.ceilingEntry(record.date());
         }
-        return StepsBurn.of(
-                record.date(),
-                zone,
-                record.burnSteps(),
-                record.movement(),
-                weight == null ? null : weight.getValue(),
-                params);
+        return StepsBurn.of(record.burnSteps(), record.movement(), weight == null ? null : weight.getValue(), params);
     }
 }

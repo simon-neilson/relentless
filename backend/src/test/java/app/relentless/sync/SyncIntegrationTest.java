@@ -357,11 +357,11 @@ class SyncIntegrationTest extends IntegrationTest {
 
         assertThat(result.get("attached").intValue()).isEqualTo(1);
         assertThat(result.get("created").intValue()).isEqualTo(1);
-        // 400 total over an hour, less an hour's basal (100 of 2,400 a day), on the workout and its entry.
+        // The session's whole 400 total, resting included, on the workout and its entry (SPEC §5.4).
         JsonNode summary = workoutSummary(user, workout);
-        assertThat(summary.get("activeKcal").intValue()).isEqualTo(300);
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(400);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
-        assertThat(gymEntry(user).get("activity").get("activeKcal").intValue()).isEqualTo(300);
+        assertThat(gymEntry(user).get("activity").get("activeKcal").intValue()).isEqualTo(400);
         assertThat(gymEntry(user).get("provenance").stringValue()).isEqualTo("PRECISE");
         assertThat(entries(user).stream().filter(e -> !"measurement".equals(kindOf(e)) && !isWorkout(e)))
                 .singleElement()
@@ -401,7 +401,7 @@ class SyncIntegrationTest extends IntegrationTest {
         // The workout took it over: its calories, and no second activity.
         JsonNode summary = workoutSummary(user, workout);
         assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
-        assertThat(summary.get("activeKcal").intValue()).isEqualTo(300);
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(400);
         assertThat(entries(user).stream().filter(e -> !"measurement".equals(kindOf(e))))
                 .singleElement()
                 .satisfies(e -> assertThat(isWorkout(e)).isTrue());
@@ -415,8 +415,8 @@ class SyncIntegrationTest extends IntegrationTest {
                         .get("updated")
                         .intValue())
                 .isEqualTo(1);
-        assertThat(workoutSummary(user, workout).get("activeKcal").intValue()).isEqualTo(400);
-        assertThat(gymEntry(user).get("activity").get("activeKcal").intValue()).isEqualTo(400);
+        assertThat(workoutSummary(user, workout).get("activeKcal").intValue()).isEqualTo(500);
+        assertThat(gymEntry(user).get("activity").get("activeKcal").intValue()).isEqualTo(500);
     }
 
     @Test

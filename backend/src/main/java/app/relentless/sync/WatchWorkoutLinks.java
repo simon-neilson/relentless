@@ -118,7 +118,7 @@ class WatchWorkoutLinks implements WatchSessions {
     }
 
     private static Optional<Integer> kcal(ExternalRef ref) {
-        return Optional.ofNullable(ref.getActiveKcal())
+        return Optional.ofNullable(ref.getFullKcal())
                 .map(kcal -> kcal.setScale(0, RoundingMode.HALF_UP).intValueExact());
     }
 }

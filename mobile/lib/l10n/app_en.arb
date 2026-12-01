@@ -2392,7 +2392,7 @@
   },
   "burnSteps": "Steps burn",
   "@burnSteps": {
-    "description": "Active burn from steps outside workouts, on Today's energy card (§5.4): one of the four categories a day's burn is shared out between."
+    "description": "Active burn from all the day's steps, on Today's energy card (§5.4): one of the four categories a day's burn is shared out between."
   },
   "burnWorkouts": "Workouts",
   "@burnWorkouts": {
