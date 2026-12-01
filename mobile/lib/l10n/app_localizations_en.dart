@@ -1730,6 +1730,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String trainChipDoneSemantics(String exercise, int done, String change) {
+    return '$exercise, all $done sets done, $change on last time';
+  }
+
+  @override
+  String trainSetFeedback(int number, String today, String last) {
+    return 'Set $number · $today vs $last last time';
+  }
+
+  @override
+  String trainSetFeedbackFirst(int number, String today) {
+    return 'Set $number · $today · nothing to compare yet';
+  }
+
+  @override
   String trainChipSemantics(String exercise, int done, int planned) {
     return '$exercise, $done of $planned sets done';
   }

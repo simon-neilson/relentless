@@ -476,6 +476,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - It also shows the **pace**: today against last time for the same sets completed so far, e.g. "+15.3% ahead of last Push for the same sets". Each exercise shows the same comparison.
   - Passing it triggers a celebration: a vibration and an animation.
   - Each exercise card shows its own volume against last time.
+  - **After each set**, a banner shows for a few seconds how it went against the same set last time, by volume: "Set 3 · 78.2 × 7 vs 78.2 × 6 last time · +78 kg · +16.7%", in the accent colour when level or ahead and the warning colour when behind. A set with no last time says so; warm-ups show nothing. Once every set of an exercise is done, its chip in the strip adds its volume against last time, e.g. "Bench 4/4 +6.2%" (Simon, 1 Dec 2026).
   - On an exercise's last set, the reps needed to beat last time (FR-TRN-30).
 - **FR-TRN-12** (Must) Changing things mid-session. You can:
   - add or remove sets

@@ -26,6 +26,7 @@ import 'rest_alerts.dart';
 import 'rest_done_view.dart';
 import 'rest_pill.dart';
 import 'rest_timer.dart';
+import 'set_feedback.dart';
 import 'set_flow.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
@@ -47,6 +48,11 @@ class LiveSessionScreen extends ConsumerStatefulWidget {
 class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   Timer? _clock;
   bool _celebrate = false;
+
+  /// How the set just logged compares with last time, shown for a few
+  /// seconds.
+  SetFeedback? _feedback;
+  Timer? _feedbackTimer;
   late final RestAlerts _alerts = ref.read(restAlertsProvider);
 
   @override
@@ -63,6 +69,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   @override
   void dispose() {
     _clock?.cancel();
+    _feedbackTimer?.cancel();
     unawaited(_alerts.keepAwake(false));
     super.dispose();
   }
@@ -71,8 +78,27 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(liveSessionProvider.notifier);
     final before = ref.read(liveSessionProvider).workout?.beatPrevious ?? false;
+    final entryId = ref.read(liveSessionProvider).exercise?.id;
+    final setNo = ref.read(liveSessionProvider).currentSetNo;
     final cue = controller.completeSet();
     if (cue == null) return;
+    // How it went against the same set last time.
+    final logged = ref
+        .read(liveSessionProvider)
+        .workout
+        ?.exercises
+        ?.where((e) => e.id == entryId)
+        .firstOrNull;
+    final feedback = logged == null || setNo == null
+        ? null
+        : SetFeedback.of(logged, setNo);
+    _feedbackTimer?.cancel();
+    setState(() => _feedback = feedback);
+    if (feedback != null) {
+      _feedbackTimer = Timer(const Duration(seconds: 6), () {
+        if (mounted) setState(() => _feedback = null);
+      });
+    }
     unawaited(ref.read(restAlertsProvider).tick());
     final after = ref.read(liveSessionProvider).workout?.beatPrevious ?? false;
     if (!before && after) {
@@ -199,6 +225,13 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                     workout: workout,
                     now: ref.read(clockProvider)(),
                     onFinish: workout == null || state.busy ? null : _finish,
+                  ),
+                  AnimatedSize(
+                    duration: TokenMotion.slow,
+                    curve: TokenMotion.ease,
+                    child: _feedback == null
+                        ? const SizedBox(width: double.infinity)
+                        : _SetFeedbackBanner(feedback: _feedback!),
                   ),
                   Expanded(child: body),
                 ],
@@ -520,6 +553,80 @@ class _VolumeCard extends StatelessWidget {
   }
 }
 
+/// "Set 3 · 80 × 8 vs 78.2 × 6 last time  +172 kg · +36.7%", for a few
+/// seconds after a set is logged.
+class _SetFeedbackBanner extends StatelessWidget {
+  const _SetFeedbackBanner({required this.feedback});
+
+  final SetFeedback feedback;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final f = feedback;
+    final today = TrainFormat.set(f.load, f.reps);
+    final colour = f.up ? TokenColors.accentLight : TokenColors.statusWarning;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: TokenColors.surfaceGlass,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: f.hasLast ? colour : TokenColors.borderGlass,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                !f.hasLast
+                    ? LucideIcons.check
+                    : f.up
+                    ? LucideIcons.trendingUp
+                    : LucideIcons.trendingDown,
+                size: 16,
+                color: f.hasLast ? colour : TokenColors.textMuted,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  f.hasLast
+                      ? l10n.trainSetFeedback(
+                          f.setNo,
+                          today,
+                          TrainFormat.set(f.lastLoad, f.lastReps),
+                        )
+                      : l10n.trainSetFeedbackFirst(f.setNo, today),
+                  style: TokenText.bodyS.copyWith(fontSize: 13),
+                ),
+              ),
+              if (f.change != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  [
+                    '${TrainFormat.volumeChange(f.change!)} ${l10n.trainKg}',
+                    if (f.percent != null) TrainFormat.percent(f.percent),
+                  ].join(' · '),
+                  style: TokenText.caption.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: colour,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Badge extends StatelessWidget {
   const _Badge(this.text);
 
@@ -566,14 +673,22 @@ class _ExerciseChips extends ConsumerWidget {
           if (i == exercises.length) return const _AddExerciseChip();
           final e = exercises[i];
           final active = i == selected;
+          // A finished exercise shows how it went against last time.
+          final change = SetFeedback.exercisePercent(e);
           return Semantics(
             selected: active,
             button: true,
-            label: l10n.trainChipSemantics(
-              e.name ?? '',
-              e.setsDone ?? 0,
-              e.plannedSets ?? 0,
-            ),
+            label: change == null
+                ? l10n.trainChipSemantics(
+                    e.name ?? '',
+                    e.setsDone ?? 0,
+                    e.plannedSets ?? 0,
+                  )
+                : l10n.trainChipDoneSemantics(
+                    e.name ?? '',
+                    e.setsDone ?? 0,
+                    TrainFormat.percent(change),
+                  ),
             excludeSemantics: true,
             child: InkWell(
               borderRadius: BorderRadius.circular(22),
@@ -620,6 +735,19 @@ class _ExerciseChips extends ConsumerWidget {
                             : TokenColors.textMuted,
                       ),
                     ),
+                    if (change != null) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        TrainFormat.percent(change),
+                        style: TokenText.caption.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: change >= 0
+                              ? TokenColors.accentLight
+                              : TokenColors.statusWarning,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -970,6 +970,45 @@
       }
     }
   },
+  "trainChipDoneSemantics": "{exercise}, all {done} sets done, {change} on last time",
+  "@trainChipDoneSemantics": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetFeedback": "Set {number} · {today} vs {last} last time",
+  "@trainSetFeedback": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "today": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetFeedbackFirst": "Set {number} · {today} · nothing to compare yet",
+  "@trainSetFeedbackFirst": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "today": {
+        "type": "String"
+      }
+    }
+  },
   "trainChipSemantics": "{exercise}, {done} of {planned} sets done",
   "@trainChipSemantics": {
     "placeholders": {

@@ -313,6 +313,28 @@ void main() {
     expect(start['weekNo'], 3);
   });
 
+  testWidgets('completing a set says how it went against last time', (
+    tester,
+  ) async {
+    await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    // Last time set 3 was 78.2 × 6: one more rep today.
+    await tester.tap(find.bySemanticsLabel('Increase reps'));
+    await tester.pump();
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Set 3 · 78.2 × 7 vs 78.2 × 6 last time'), findsOneWidget);
+    expect(find.text('+78 kg · +16.7%'), findsOneWidget);
+    // It goes after a few seconds.
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('+78 kg · +16.7%'), findsNothing);
+    await tester.pump(const Duration(seconds: 200));
+  });
+
   testWidgets('targets have their own colour until done (FR-TRN-09)', (
     tester,
   ) async {
