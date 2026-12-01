@@ -7478,6 +7478,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workingHow => 'How it\'s worked out';
 
   @override
+  String get workingBreakdown => 'What it\'s made of';
+
+  @override
+  String get workingPartNotCounted => 'Not counted';
+
+  @override
   String get logShortcutMeasurements => 'Measurements';
 
   @override

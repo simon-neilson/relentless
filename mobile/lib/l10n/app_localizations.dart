@@ -12239,6 +12239,18 @@ abstract class AppLocalizations {
   /// **'How it\'s worked out'**
   String get workingHow;
 
+  /// No description provided for @workingBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'What it\'s made of'**
+  String get workingBreakdown;
+
+  /// No description provided for @workingPartNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted'**
+  String get workingPartNotCounted;
+
   /// No description provided for @logShortcutMeasurements.
   ///
   /// In en, this message translates to:

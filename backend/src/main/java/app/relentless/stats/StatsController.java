@@ -58,8 +58,10 @@ class StatsController {
     @Operation(
             operationId = "explainStat",
             summary = "Show the working for a calculated figure",
-            description = "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, weight.trend,"
-                    + " measurement.<key>.trend, or aggregate (with metric, window and aggregation).")
+            description =
+                    "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake,"
+                            + " weight.trend,"
+                            + " measurement.<key>.trend, or aggregate (with metric, window and aggregation).")
     ExplainApi.Explanation explain(
             CurrentUser user,
             @RequestParam String figure,

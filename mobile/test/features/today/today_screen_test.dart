@@ -273,6 +273,40 @@ void main() {
     expect(find.textContaining('B_raw = 0.34 × 1,030'), findsOneWidget);
   });
 
+  testWidgets('Active burn shows what it is made of', (tester) async {
+    await pumpToday(tester);
+
+    await tester.tap(find.text('Active burn'));
+    await tester.settle();
+
+    expect(find.byType(WorkingPanel), findsOneWidget);
+    expect(find.text("WHAT IT'S MADE OF"), findsOneWidget);
+    expect(find.text('Steps'), findsWidgets);
+    expect(find.text('Not counted'), findsOneWidget);
+    expect(find.text('Push'), findsOneWidget);
+    expect(
+      find.text("Coach's estimate 300, watch 250: the larger counts"),
+      findsOneWidget,
+    );
+    // The sources take the place of the bare numbers.
+    expect(find.text('Your numbers'.toUpperCase()), findsNothing);
+  });
+
+  testWidgets('Eaten opens its breakdown too', (tester) async {
+    final backend = await pumpToday(tester);
+
+    await tester.tap(find.text('Eaten'));
+    await tester.settle();
+
+    expect(find.byType(WorkingPanel), findsOneWidget);
+    expect(
+      backend
+          .sentTo('GET /api/v1/stats/explain')
+          .any((r) => r.options.queryParameters['figure'] == 'energy.intake'),
+      isTrue,
+    );
+  });
+
   testWidgets('the arrows change day, but not past today', (tester) async {
     await pumpToday(tester);
     await tester.pumpApp(

@@ -25,4 +25,9 @@ public interface DailyEntries {
 
     /** The unit of a measurement type, such as {@code kg}, or empty when there's no such type. */
     Optional<String> measurementUnit(UUID userId, String typeKey);
+
+    /** The day's food and activity entries one by one, for the energy breakdowns (FR-TRD-08). */
+    default DayItems items(UUID userId, LocalDate date) {
+        return DayItems.NONE;
+    }
 }
