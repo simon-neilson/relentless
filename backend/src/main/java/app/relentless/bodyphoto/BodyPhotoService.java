@@ -563,8 +563,9 @@ public class BodyPhotoService {
     public BodyPhotosApi.BodyPhotosResponse list(UUID userId, LocalDate from, LocalDate to, boolean includeDeleted) {
         rowLevelSecurity.bindUser(userId);
         LocalDate last = to == null ? from : to;
-        if (last.isBefore(from) || from.plusDays(3660).isBefore(last)) {
-            throw Problems.badRequest("A range runs forwards, for at most ten years.");
+        // No cap on the span: the photos screen asks for every photo a person has, and there are few.
+        if (last.isBefore(from)) {
+            throw Problems.badRequest("The range ends before it starts: " + from + " to " + last + ".");
         }
         List<BodyPhotoView> views = viewsBound(userId, from, last, includeDeleted);
         if (!views.isEmpty()) {

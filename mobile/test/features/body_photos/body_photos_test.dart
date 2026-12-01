@@ -372,6 +372,27 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('a gallery photo keeps an old date, and a date after today (a '
+        'camera clock set wrong) is left for the server to fill', () {
+      img.ExifData exif(String value) =>
+          img.ExifData()
+            ..exifIfd['DateTimeOriginal'] = img.IfdValueAscii(value);
+      final now = DateTime(2026, 12, 1, 21);
+
+      expect(
+        BodyPhotoCleaner.takenOnOf(exif('2025:12:20 08:00:00'), now: now),
+        DateTime(2025, 12, 20),
+      );
+      expect(
+        BodyPhotoCleaner.takenOnOf(exif('2026:12:02 08:00:00'), now: now),
+        DateTime(2026, 12, 2),
+      );
+      expect(
+        BodyPhotoCleaner.takenOnOf(exif('2027:03:01 08:00:00'), now: now),
+        isNull,
+      );
+    });
   });
 }
 

@@ -34,14 +34,14 @@ final bodyPhotoConsentProvider =
       retry: (_, _) => null,
     );
 
-/// Every body photo, oldest first, from the earliest a person could have.
+/// Every body photo, oldest first, from the earliest date the server takes.
 final bodyPhotosProvider = FutureProvider.autoDispose<List<BodyPhotoView>>((
   ref,
 ) async {
   final response = await ref
       .watch(apiProvider)
       .bodyPhotos
-      .getBodyPhotos(from: '2000-01-01', to: '2100-12-31');
+      .getBodyPhotos(from: '1900-01-01', to: '2100-12-31');
   return response.photos ?? const <BodyPhotoView>[];
 }, retry: (_, _) => null);
 
@@ -167,7 +167,7 @@ abstract final class BodyPhotoCleaner {
   static GalleryPhoto cleanWithDate(Uint8List bytes) {
     final decoded = img.decodeImage(bytes);
     if (decoded == null) throw const FormatException('Not an image.');
-    final takenOn = _takenOn(decoded.exif);
+    final takenOn = takenOnOf(decoded.exif);
     var image = img.bakeOrientation(decoded);
     final long = image.width > image.height ? image.width : image.height;
     if (long > maxEdge) {
@@ -180,7 +180,18 @@ abstract final class BodyPhotoCleaner {
     return (jpeg: img.encodeJpg(image, quality: quality), takenOn: takenOn);
   }
 
-  /// "2026:03:14 07:30:00" as a day, or null.
+  /// "2026:03:14 07:30:00" as a day, or null. A date after today (a camera
+  /// with its clock wrong) is ignored too, since the server refuses it.
+  @visibleForTesting
+  static DateTime? takenOnOf(img.ExifData exif, {DateTime? now}) {
+    final day = _takenOn(exif);
+    final today = now ?? DateTime.now();
+    if (day == null) return null;
+    return day.isAfter(DateTime(today.year, today.month, today.day + 1))
+        ? null
+        : day;
+  }
+
   static DateTime? _takenOn(img.ExifData exif) {
     final value =
         exif.exifIfd['DateTimeOriginal']?.toString() ??

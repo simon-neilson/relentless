@@ -101,6 +101,10 @@ class FakeBodyPhotos {
         final query = request.options.queryParameters;
         final from = query['from'] as String;
         final to = query['to'] as String;
+        // As the server: any span, as long as it runs forwards.
+        if (to.compareTo(from) < 0) {
+          return FakeBackend.problem(400, 'The range ends before it starts.');
+        }
         return FakeBackend.json(200, {
           'photos': [
             for (final photo in photos)

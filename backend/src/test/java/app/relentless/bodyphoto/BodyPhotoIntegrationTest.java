@@ -98,6 +98,12 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
         // Listed by day, with its image.
         JsonNode list = api.body(api.get("/api/v1/body-photos?from=" + day + "&to=" + day, user.accessToken()));
         assertThat(list.get("photos")).hasSize(1);
+        // The photos screen asks for everything, a span of two centuries.
+        JsonNode everything =
+                api.body(api.get("/api/v1/body-photos?from=1900-01-01&to=2100-12-31", user.accessToken()));
+        assertThat(everything.get("photos")).hasSize(1);
+        assertThat(api.get("/api/v1/body-photos?from=" + day + "&to=" + day.minusDays(1), user.accessToken()))
+                .hasStatus(400);
         MvcTestResult png = api.get("/api/v1/body-photos/" + id + "/image", user.accessToken());
         assertThat(png).hasStatusOk().hasContentType("image/png");
         assertThat(png.getResponse().getHeader("Cache-Control")).contains("no-store");
