@@ -1,6 +1,6 @@
 # ADR 0006: The coach builds a block from a short interview
 
-- Status: proposed (the owner asked for the feature on 1 December 2026; D31 waits for his yes)
+- Status: accepted (the owner asked for the feature and said yes to D31 and the design on 1 December 2026)
 - Date: 1 December 2026
 - Spec: FR-TRN-31 to FR-TRN-38, FR-TRN-21, §6.2, D19, D31
 
