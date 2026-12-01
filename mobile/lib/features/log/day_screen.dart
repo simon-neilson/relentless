@@ -54,7 +54,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
   }
 
   int _pageOf(DateTime day) =>
-      _daysBack - _today.difference(_clamp(day)).inDays;
+      _daysBack - calendarDaysBetween(_clamp(day), _today);
 
   DateTime _dayOf(int page) =>
       DateUtils.addDaysToDate(_today, page - _daysBack);
