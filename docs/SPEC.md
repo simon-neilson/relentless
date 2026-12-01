@@ -587,8 +587,9 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-TRD-03** (Must) Every chart shows how much of the period has data and marks reconstructed days.
 - **FR-TRD-04** (Should) New lows and highs are highlighted, and lines show targets from derived targets.
 - **FR-TRD-05** (Must) The body and energy chart is the main Trends view, modelled on your current sheet chart. Every line can be toggled, and you can pinch to zoom the period.
-  - **Left axis:** weight and waist, each as daily points plus a trend line.
+  - **Left axis:** weight and waist, each as daily points plus a trend line, and a weight goal line.
   - **Right axis:** the daily calorie deficit (faint) and the smoothed deficit; Estimated BMR (smoothed) and the starting BMR line; target lines from derived targets, such as the target deficit.
+  - **Starts simple.** It opens with weight only, and the weight goal as a dashed line when there is one (a derived target on `weight.trend`). Waist, balance and resting burn are a tap away on the legend, and the kcal axis shows only when one of them is on (app review, recommendation 16).
 - **FR-TRD-06** (Must) Show the working. Tapping any calculated figure (Estimated BMR, the smoothed deficit, trend weight, a weekly average) opens a panel with:
   - the formula, filled in with the actual numbers
   - the window used, and how much data was behind it
@@ -597,6 +598,8 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - a plain-English explanation
 
   For Estimated BMR, the panel also shows when the estimate is leaning on the starting estimate because data was sparse (§5.3).
+
+  The panel is in layers, so it never jumps from a number straight to a formula (app review, recommendation 16): first the figure and one plain sentence on what it is, then **Your numbers** (the values that went in), then **How it's worked out**, folded until tapped, with the formula, the window, the days and sources, and the settings.
 - **FR-TRD-07** (Must) Calories left. Today shows how many calories are left in the day's budget, and the target deficit (§5.4).
   - The target deficit is a confirmed derived target (FR-CTX-06), such as "a deficit of at least 500 kcal a day" (`deficit_kcal`). With no target deficit, a daily calorie limit (`energy_kcal` at most) is the budget. With neither, Today asks you to set a target with your coach.
   - The status is green when you're on track or better: eaten no more than the budget. Over the budget, it runs from orange to red as the overshoot eats into the target deficit, and is fully red once the deficit has gone. Each status has an icon and words too: On track, Behind target, Over budget.

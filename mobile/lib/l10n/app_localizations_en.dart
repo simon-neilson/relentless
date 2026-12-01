@@ -7472,6 +7472,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Est. 1RM is the most you could probably lift once, worked out from a set of several reps. It lets you compare a heavy set of 3 with a lighter set of 10, so you can see strength going up without testing a true maximum.';
 
   @override
+  String get workingYourNumbers => 'Your numbers';
+
+  @override
+  String get workingHow => 'How it\'s worked out';
+
+  @override
   String get logShortcutMeasurements => 'Measurements';
 
   @override

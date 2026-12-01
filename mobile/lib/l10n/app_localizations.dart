@@ -12227,6 +12227,18 @@ abstract class AppLocalizations {
   /// **'Est. 1RM is the most you could probably lift once, worked out from a set of several reps. It lets you compare a heavy set of 3 with a lighter set of 10, so you can see strength going up without testing a true maximum.'**
   String get termE1rmMeaning;
 
+  /// No description provided for @workingYourNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your numbers'**
+  String get workingYourNumbers;
+
+  /// No description provided for @workingHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How it\'s worked out'**
+  String get workingHow;
+
   /// No description provided for @logShortcutMeasurements.
   ///
   /// In en, this message translates to:
