@@ -14,11 +14,29 @@ import java.util.List;
  *     steps
  * @param deviceWorkoutsKcal the active kcal of workouts a device recorded on its own, not logged in
  *     the app (a run, a ride, a class), or null when there were none
+ * @param loggedWorkoutsKcal the active kcal of the day's logged workouts: gym sessions from Train, and
+ *     logged activities of a workout type ({@code relentless.stats.workout-activity-types}); null when
+ *     there were none. The rest of the logged activity is other activity
  */
 public record Movement(
-        Double distanceKm, Double floors, List<Integer> stepsByHour, List<Window> sessions, Double deviceWorkoutsKcal) {
+        Double distanceKm,
+        Double floors,
+        List<Integer> stepsByHour,
+        List<Window> sessions,
+        Double deviceWorkoutsKcal,
+        Double loggedWorkoutsKcal) {
 
-    public static final Movement NONE = new Movement(null, null, null, List.of(), null);
+    public static final Movement NONE = new Movement(null, null, null, List.of(), null, null);
+
+    /** Movement with no logged workouts. */
+    public Movement(
+            Double distanceKm,
+            Double floors,
+            List<Integer> stepsByHour,
+            List<Window> sessions,
+            Double deviceWorkoutsKcal) {
+        this(distanceKm, floors, stepsByHour, sessions, deviceWorkoutsKcal, null);
+    }
 
     public Movement {
         sessions = sessions == null ? List.of() : List.copyOf(sessions);

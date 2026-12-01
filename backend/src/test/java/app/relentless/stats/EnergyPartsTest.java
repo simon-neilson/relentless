@@ -36,7 +36,11 @@ class EnergyPartsTest {
         // Steps 243 + workouts 450 (the gym's 300 and the watch's run, 150) + other 100 (the walk) =
         // 793, more than the watch's all-day 450, which already holds the same steps and run.
         EnergyParts.Active active = EnergyParts.active(
-                input(450.0, 243.2, 400.0, 150.0), STEPS, params("added"), List.of(WATCH_DAY, WATCH_RUN, GYM, WALK));
+                input(450.0, 243.2, 400.0, 150.0),
+                STEPS,
+                300.0,
+                params("added"),
+                List.of(WATCH_DAY, WATCH_RUN, GYM, WALK));
 
         assertThat(active.parts())
                 .extracting(BreakdownPart::label)
@@ -57,7 +61,7 @@ class EnergyPartsTest {
     void whatTheDevicesSawBeyondTheRestGoesInOtherActivities() {
         // The watch saw 900 all day, 257 more than the 643 added up: that goes in Other activities.
         EnergyParts.Active active = EnergyParts.active(
-                input(900.0, 243.2, 400.0, null), STEPS, params("added"), List.of(WATCH_DAY, GYM, WALK));
+                input(900.0, 243.2, 400.0, null), STEPS, 300.0, params("added"), List.of(WATCH_DAY, GYM, WALK));
 
         assertThat(active.parts())
                 .extracting(BreakdownPart::label)
@@ -65,8 +69,7 @@ class EnergyPartsTest {
         assertThat(part(active, "Other activities").value()).isEqualTo(356.8);
         assertThat(part(active, "More your devices saw").value()).isEqualTo(256.8);
         assertThat(active.summary()).contains("= 900 kcal").contains("include 257 kcal");
-        EnergyParts.Categories c =
-                EnergyParts.categories(input(900.0, 243.2, 400.0, null), List.of(WATCH_DAY, GYM, WALK));
+        EnergyParts.Categories c = EnergyParts.categories(input(900.0, 243.2, 400.0, null), 300.0, params("added"));
         assertThat(c.total()).isEqualTo(900.0);
     }
 
@@ -93,7 +96,11 @@ class EnergyPartsTest {
     void highestCountsTheLargestSourceOnly() {
         // Watch 450, steps 243, logged 400 (gym 300 + walk 100): the watch's 450 counts.
         EnergyParts.Active active = EnergyParts.active(
-                input(450.0, 243.2, 400.0, 150.0), STEPS, params("highest"), List.of(WATCH_DAY, WATCH_RUN, GYM, WALK));
+                input(450.0, 243.2, 400.0, 150.0),
+                STEPS,
+                null,
+                params("highest"),
+                List.of(WATCH_DAY, WATCH_RUN, GYM, WALK));
 
         assertThat(active.parts())
                 .extracting(BreakdownPart::label)
@@ -114,7 +121,7 @@ class EnergyPartsTest {
         // Logged 200 is less than the steps' 243, so the steps count.
         ActivityItem small = activity("Push", "WORKOUT", "gym", 200.0, null, 60.0, null, 200.0);
         EnergyParts.Active active =
-                EnergyParts.active(input(null, 243.2, 200.0, null), STEPS, params("logged"), List.of(small));
+                EnergyParts.active(input(null, 243.2, 200.0, null), STEPS, null, params("logged"), List.of(small));
 
         assertThat(part(active, "Steps").counted()).isTrue();
         assertThat(part(active, "Workouts and logged activity").counted()).isFalse();
@@ -127,7 +134,7 @@ class EnergyPartsTest {
         DayInput overridden =
                 new DayInput(DAY, DayStatus.OPEN, null, ProvenanceMix.NONE, 700.0, 700.0, 320.0, null, true);
 
-        EnergyParts.Active active = EnergyParts.active(overridden, STEPS, params("highest"), List.of(GYM));
+        EnergyParts.Active active = EnergyParts.active(overridden, STEPS, null, params("highest"), List.of(GYM));
 
         assertThat(active.parts()).singleElement().satisfies(p -> {
             assertThat(p.label()).isEqualTo("Set by hand");

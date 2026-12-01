@@ -447,10 +447,11 @@ public class SyncIngestService {
         Double best = exercise.activeKcal();
         for (ExternalRef other :
                 refs.findByUserIdAndEntityIdInAndLink(batch.userId, List.of(workoutId), RefLink.ATTACHED)) {
-            if (other.getExternalId().equals(self.getExternalId()) || other.getActiveKcal() == null) {
+            java.math.BigDecimal measured = other.getActiveKcal();
+            if (other.getExternalId().equals(self.getExternalId()) || measured == null) {
                 continue;
             }
-            double kcal = other.getActiveKcal().doubleValue();
+            double kcal = measured.doubleValue();
             if (best == null || kcal > best) {
                 best = kcal;
             }

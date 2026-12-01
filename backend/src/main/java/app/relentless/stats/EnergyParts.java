@@ -39,7 +39,8 @@ final class EnergyParts {
      * @param stepsBurn how the steps became kcal
      * @param items the day's activity entries
      */
-    static Active active(DayInput input, StepsBurn stepsBurn, EngineParams p, List<ActivityItem> items) {
+    static Active active(
+            DayInput input, StepsBurn stepsBurn, Double loggedWorkouts, EngineParams p, List<ActivityItem> items) {
         Double total = input.activeKcal(p);
         if (input.activeOverridden()) {
             return new Active(
@@ -52,8 +53,9 @@ final class EnergyParts {
                             true)),
                     "You set the day's active burn by hand: " + Fmt.kcal(total) + " kcal.");
         }
-        if (p.activeKcalSource() == ActiveKcalSource.ADDED) {
-            return added(input, stepsBurn, p, items, total);
+        Categories categories = categories(input, loggedWorkouts, p);
+        if (categories != null) {
+            return added(input, stepsBurn, p, items, total, categories);
         }
         Double device = input.deviceActiveKcal();
         Double steps = input.stepsKcal();
@@ -159,25 +161,32 @@ final class EnergyParts {
      *     rest: movement they saw that nothing else records
      * @param topUp that last part, or 0
      */
-    record Categories(double steps, double workouts, double other, double topUp) {
+    public record Categories(double steps, double workouts, double other, double topUp) {
 
-        double total() {
+        public double total() {
             return steps + workouts + other;
         }
     }
 
-    /** The day's active burn in its three categories, under {@code added}; they add up to the figure. */
-    static Categories categories(DayInput input, List<ActivityItem> items) {
-        double steps = nz(input.stepsKcal());
-        double sessions = 0;
-        for (ActivityItem item : items) {
-            if (!item.device() && gym(item) && item.kcal() != null) {
-                sessions += item.kcal();
-            }
+    /**
+     * The day's active burn in its three categories, under {@code added}: they add up to the figure.
+     * Null when the categories don't apply: another source is chosen, the burn was set by hand, or
+     * there's nothing to share out.
+     *
+     * @param loggedWorkouts the logged workouts' kcal (gym sessions and activities of a workout
+     *     type), or null
+     */
+    static Categories categories(DayInput input, Double loggedWorkouts, EngineParams p) {
+        if (input == null
+                || input.activeOverridden()
+                || p.activeKcalSource() != ActiveKcalSource.ADDED
+                || input.activeKcal(p) == null) {
+            return null;
         }
+        double steps = nz(input.stepsKcal());
         double logged = nz(input.loggedActiveKcal());
-        // The engine's logged figure holds the sessions; what's left is other activity.
-        sessions = Math.min(sessions, logged);
+        // The engine's logged figure holds the workouts; what's left is other activity.
+        double sessions = Math.min(nz(loggedWorkouts), logged);
         double workouts = sessions + nz(input.deviceWorkoutsKcal());
         double other = logged - sessions;
         double device = nz(input.deviceActiveKcal());
@@ -191,8 +200,7 @@ final class EnergyParts {
 
     /** Under {@code added}: Steps, Workouts and Other activities, which add up to the active burn. */
     private static Active added(
-            DayInput input, StepsBurn stepsBurn, EngineParams p, List<ActivityItem> items, Double total) {
-        Categories c = categories(input, items);
+            DayInput input, StepsBurn stepsBurn, EngineParams p, List<ActivityItem> items, Double total, Categories c) {
         List<ActivityItem> sessions = new ArrayList<>();
         List<ActivityItem> deviceWorkouts = new ArrayList<>();
         List<ActivityItem> others = new ArrayList<>();
@@ -202,7 +210,7 @@ final class EnergyParts {
                 if (!DEVICE_DAY.equals(item.type())) {
                     deviceWorkouts.add(item);
                 }
-            } else if (gym(item)) {
+            } else if (item.workout() || gym(item)) {
                 sessions.add(item);
             } else {
                 others.add(item);
@@ -315,7 +323,7 @@ final class EnergyParts {
 
     /** A gym session: its entry came from a finished session, or the session carries burn figures. */
     private static boolean gym(ActivityItem item) {
-        return "WORKOUT".equals(item.source()) || item.watchKcal() != null || item.coachKcal() != null;
+        return item.workout() || item.watchKcal() != null || item.coachKcal() != null;
     }
 
     static String sessionDetail(ActivityItem item) {

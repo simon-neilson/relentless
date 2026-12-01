@@ -383,12 +383,8 @@ public class Explainer {
                 0,
                 null));
         parts.add(new ExplainApi.BreakdownPart("− Active burn", null, r(active), "kcal", 0, null));
-        if (input != null
-                && !input.activeOverridden()
-                && p.activeKcalSource() == app.relentless.engine.ActiveKcalSource.ADDED
-                && result.activeKcal() != null) {
-            EnergyParts.Categories c = EnergyParts.categories(
-                    input, snapshot.entries().items(snapshot.userId(), day).activities());
+        EnergyParts.Categories c = EnergyParts.categories(input, snapshot.loggedWorkoutsKcal(day), p);
+        if (c != null) {
             parts.add(new ExplainApi.BreakdownPart("Steps", null, r(c.steps()), "kcal", 1, null));
             parts.add(new ExplainApi.BreakdownPart("Workouts", null, r(c.workouts()), "kcal", 1, null));
             parts.add(new ExplainApi.BreakdownPart("Other activities", null, r(c.other()), "kcal", 1, null));
@@ -454,6 +450,7 @@ public class Explainer {
         EnergyParts.Active breakdown = EnergyParts.active(
                 input,
                 snapshot.stepsBurn(day),
+                snapshot.loggedWorkoutsKcal(day),
                 p,
                 snapshot.entries().items(snapshot.userId(), day).activities());
         Double total = input.activeKcal(p);

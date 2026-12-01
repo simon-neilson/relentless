@@ -144,6 +144,12 @@ class EntryTablesIntegrationTest extends IntegrationTest {
         // 8 km × 0.5 kcal per km per kg × 90 kg = 360, plus 10 floors × 0.027 × 90 = 24.3.
         JsonNode day = get("/api/v1/stats/days/" + D1);
         assertThat(day.get("activeKcal").doubleValue()).isCloseTo(384.3, within(0.5));
+        // Reported on its own as the steps category, for the day and for reports.
+        assertThat(day.get("activeParts").get("stepsKcal").doubleValue()).isCloseTo(384.3, within(0.5));
+        assertThat(day.get("activeParts").get("workoutsKcal").doubleValue()).isZero();
+        assertThat(day.get("activeParts").get("otherKcal").doubleValue()).isZero();
+        JsonNode steps = get("/api/v1/stats?metric=energy.steps&window=range:" + D1 + ".." + D1 + "&aggregation=sum");
+        assertThat(steps.get("value").doubleValue()).isCloseTo(384.3, within(0.5));
     }
 
     @Test
@@ -180,6 +186,10 @@ class EntryTablesIntegrationTest extends IntegrationTest {
         assertThat(active.get("parts").get(2).get("value").doubleValue()).isEqualTo(500);
         assertThat(active.get("parts").get(4).get("value").doubleValue()).isEqualTo(300);
         assertThat(active.get("summary").stringValue()).contains("= 500 kcal");
+        JsonNode parts = get("/api/v1/stats/days/" + D1).get("activeParts");
+        assertThat(parts.get("otherKcal").doubleValue()).isEqualTo(500);
+        JsonNode other = get("/api/v1/stats?metric=energy.other&window=range:" + D1 + ".." + D1 + "&aggregation=sum");
+        assertThat(other.get("value").doubleValue()).isEqualTo(500);
 
         JsonNode eaten = get("/api/v1/stats/explain?figure=energy.intake&date=" + D1);
         assertThat(eaten.get("value").doubleValue()).isEqualTo(1300);

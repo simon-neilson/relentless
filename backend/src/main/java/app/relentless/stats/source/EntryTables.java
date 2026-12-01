@@ -112,9 +112,7 @@ public class EntryTables implements DailyEntries {
         activityQuery.setParameter("device", DEVICE);
         activityQuery.setParameter("workout", WORKOUT);
         // An empty list would be invalid SQL; no type is called this.
-        activityQuery.setParameter(
-                "workoutTypes",
-                properties.workoutActivityTypes().isEmpty() ? List.of("-") : properties.workoutActivityTypes());
+        activityQuery.setParameter("workoutTypes", workoutTypes());
         activityQuery.setParameter(
                 "gymTypes", properties.gymActivityTypes().isEmpty() ? List.of("-") : properties.gymActivityTypes());
         for (Object[] row : rows(activityQuery, userId, from, to)) {
@@ -289,6 +287,26 @@ public class EntryTables implements DailyEntries {
                     .add(new Movement.Window(instant(row[2]), instant(row[3])));
         }
 
+        // Logged workouts: gym sessions from Train and activities of a workout type. The rest of the
+        // logged activity is other activity.
+        Query logged = entityManager.createNativeQuery("""
+                select id, occurred_on, active_kcal
+                from {h-schema}activity_entry
+                where user_id = :user and deleted_at is null and source <> :device and active_kcal is not null
+                      and (source = :workout or type in (:workoutTypes))
+                      and occurred_on between :from and :to
+                """);
+        logged.setParameter("device", DEVICE);
+        logged.setParameter("workout", WORKOUT);
+        logged.setParameter("workoutTypes", workoutTypes());
+        for (Object[] row : rows(logged, userId, from, to)) {
+            if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
+            day.loggedWorkoutsKcal = sum(day.loggedWorkoutsKcal, number(row[2]));
+        }
+
         Query hours = entityManager.createNativeQuery("""
                 select date, cast(hours as text)
                 from {h-schema}steps_by_hour
@@ -300,16 +318,32 @@ public class EntryTables implements DailyEntries {
         return days;
     }
 
-    private static final java.util.regex.Pattern FLOORS =
-            java.util.regex.Pattern.compile("Floors climbed ([0-9]+(?:\\.[0-9]+)?)");
+    /** The workout activity types; an empty list would be invalid SQL, and no type is called "-". */
+    private List<String> workoutTypes() {
+        return properties.workoutActivityTypes().isEmpty() ? List.of("-") : properties.workoutActivityTypes();
+    }
+
+    private static final String FLOORS = "Floors climbed ";
 
     /** Floors climbed, from a device day's notes ("Floors climbed 12"), or null. */
     static Double floors(String notes) {
         if (notes == null) {
             return null;
         }
-        java.util.regex.Matcher m = FLOORS.matcher(notes);
-        return m.find() ? Double.valueOf(m.group(1)) : null;
+        int at = notes.indexOf(FLOORS);
+        if (at < 0) {
+            return null;
+        }
+        int start = at + FLOORS.length();
+        int end = start;
+        while (end < notes.length() && (Character.isDigit(notes.charAt(end)) || notes.charAt(end) == '.')) {
+            end++;
+        }
+        try {
+            return end == start ? null : Double.valueOf(notes.substring(start, end));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** "[0, 0, 812, ...]" as 24 hourly counts, or null if it isn't that. */
@@ -344,9 +378,10 @@ public class EntryTables implements DailyEntries {
         List<Integer> stepsByHour;
         final List<Movement.Window> sessions = new ArrayList<>();
         Double deviceWorkoutsKcal;
+        Double loggedWorkoutsKcal;
 
         Movement build() {
-            return new Movement(distanceKm, floors, stepsByHour, sessions, deviceWorkoutsKcal);
+            return new Movement(distanceKm, floors, stepsByHour, sessions, deviceWorkoutsKcal, loggedWorkoutsKcal);
         }
     }
 
@@ -478,7 +513,10 @@ public class EntryTables implements DailyEntries {
                     number(row[8]),
                     number(row[9]),
                     row[10] == null ? null : row[10].toString(),
-                    number(row[11])));
+                    number(row[11]),
+                    !DEVICE.equals(row[2].toString())
+                            && (WORKOUT.equals(row[2].toString())
+                                    || properties.workoutActivityTypes().contains(row[3].toString()))));
         }
         return new DayItems(food, activities);
     }

@@ -4551,6 +4551,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get estimatedBmrShort => 'Resting burn';
 
   @override
+  String get burnSteps => 'Steps burn';
+
+  @override
+  String get burnWorkouts => 'Workouts';
+
+  @override
+  String get burnOther => 'Other';
+
+  @override
   String get kcal => 'kcal';
 
   @override

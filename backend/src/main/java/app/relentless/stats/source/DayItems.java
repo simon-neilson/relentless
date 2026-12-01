@@ -46,6 +46,8 @@ public record DayItems(List<FoodItem> food, List<ActivityItem> activities) {
      * @param coachKcal for a gym session: the coach's estimate of its active kcal, or null
      * @param coachTotalKcal for a gym session: the coach's estimate of its total burn, resting
      *     included, or null
+     * @param workout a logged workout: a gym session from Train, or a logged activity of a workout
+     *     type. A device's own workouts are device items
      * @param kcalSource for a gym session: which figure it carries ({@code WATCH}, {@code COACH},
      *     {@code LEARNED} or {@code DEFAULT}), or null
      */
@@ -60,7 +62,36 @@ public record DayItems(List<FoodItem> food, List<ActivityItem> activities) {
             Double watchKcal,
             Double coachKcal,
             String kcalSource,
-            Double coachTotalKcal) {
+            Double coachTotalKcal,
+            boolean workout) {
+
+        /** An activity counted as a workout when it's a gym session from Train. */
+        public ActivityItem(
+                String description,
+                String source,
+                String type,
+                Instant at,
+                Double kcal,
+                Integer steps,
+                Double durationMin,
+                Double watchKcal,
+                Double coachKcal,
+                String kcalSource,
+                Double coachTotalKcal) {
+            this(
+                    description,
+                    source,
+                    type,
+                    at,
+                    kcal,
+                    steps,
+                    durationMin,
+                    watchKcal,
+                    coachKcal,
+                    kcalSource,
+                    coachTotalKcal,
+                    EntryTables.WORKOUT.equals(source));
+        }
 
         /** An activity with no total from the coach. */
         public ActivityItem(

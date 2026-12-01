@@ -11,6 +11,23 @@
         },
         "type": "object"
       },
+      "ActiveParts": {
+        "properties": {
+          "otherKcal": {
+            "format": "double",
+            "type": "number"
+          },
+          "stepsKcal": {
+            "format": "double",
+            "type": "number"
+          },
+          "workoutsKcal": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "ActivitiesResponse": {
         "properties": {
           "activities": {
@@ -3258,6 +3275,10 @@
               "number",
               "null"
             ]
+          },
+          "activeParts": {
+            "$ref": "#/components/schemas/ActiveParts",
+            "type": "null"
           },
           "activeSource": {
             "type": "string"

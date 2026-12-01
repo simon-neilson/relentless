@@ -51,6 +51,20 @@ public record Snapshot(
                 records.get(date), SnapshotLoader.weighIns(measurements(SnapshotLoader.WEIGHT)), params, zone);
     }
 
+    /** The day's logged workouts' kcal (gym sessions and activities of a workout type), or null. */
+    public Double loggedWorkoutsKcal(LocalDate date) {
+        DayRecord record = records.get(date);
+        return record == null ? null : record.movement().loggedWorkoutsKcal();
+    }
+
+    /**
+     * The day's active burn in its categories, steps, workouts and other activities (with resting
+     * burn, the four a day's burn is shared out between); null when they don't apply.
+     */
+    public EnergyParts.Categories categories(LocalDate date) {
+        return EnergyParts.categories(inputs.get(date), loggedWorkoutsKcal(date), params);
+    }
+
     /** The status in effect on a date; unlogged when there's no record, open from today on. */
     public DayStatus status(LocalDate date) {
         DayInput input = inputs.get(date);
