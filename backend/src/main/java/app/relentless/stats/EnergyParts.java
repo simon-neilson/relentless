@@ -52,10 +52,12 @@ final class EnergyParts {
                             true)),
                     "You set the day's active burn by hand: " + Fmt.kcal(total) + " kcal.");
         }
+        if (p.activeKcalSource() == ActiveKcalSource.ADDED) {
+            return added(input, stepsBurn, p, items, total);
+        }
         Double device = input.deviceActiveKcal();
         Double steps = input.stepsKcal();
         Double logged = input.loggedActiveKcal();
-        Double deviceWorkouts = input.deviceWorkoutsKcal();
         boolean deviceDay = items.stream().anyMatch(ActivityItem::device) || device != null;
 
         // Which counted: the sources' own rule (DayInput.activeKcal), group by group.
@@ -63,15 +65,7 @@ final class EnergyParts {
         boolean deviceCounts;
         boolean stepsCount;
         boolean loggedCounts;
-        boolean deviceWorkoutsCount = false;
         switch (source) {
-            case ADDED -> {
-                Double added = input.addedKcal();
-                deviceCounts = device != null && (added == null || device > added);
-                stepsCount = !deviceCounts && steps != null;
-                loggedCounts = !deviceCounts && logged != null;
-                deviceWorkoutsCount = !deviceCounts && deviceWorkouts != null;
-            }
             case HIGHEST -> {
                 Double best = ActiveKcalSource.larger(ActiveKcalSource.larger(device, steps), logged);
                 deviceCounts = best != null && device != null && device.equals(best);
@@ -113,13 +107,7 @@ final class EnergyParts {
         }
 
         if (logged != null || !sessions.isEmpty() || !others.isEmpty()) {
-            parts.add(new BreakdownPart(
-                    sessions.isEmpty() ? "Logged activity" : "Gym sessions and logged activity",
-                    null,
-                    r(logged),
-                    KCAL,
-                    0,
-                    loggedCounts));
+            parts.add(new BreakdownPart("Workouts and logged activity", null, r(logged), KCAL, 0, loggedCounts));
             for (ActivityItem item : sessions) {
                 parts.add(new BreakdownPart(
                         item.description(), sessionDetail(item), r(item.kcal()), KCAL, 1, loggedCounts));
@@ -138,37 +126,7 @@ final class EnergyParts {
             }
         }
 
-        if (source == ActiveKcalSource.ADDED) {
-            if (!watchWorkouts.isEmpty() || deviceWorkouts != null) {
-                parts.add(new BreakdownPart(
-                        "Workouts your devices recorded",
-                        "Their own burn; their steps are left out of Steps",
-                        r(deviceWorkouts),
-                        KCAL,
-                        0,
-                        deviceWorkoutsCount));
-                for (ActivityItem item : watchWorkouts) {
-                    parts.add(new BreakdownPart(
-                            item.description(),
-                            minutes(item.durationMin()).isEmpty()
-                                    ? null
-                                    : minutes(item.durationMin()).strip(),
-                            r(item.watchKcal()),
-                            KCAL,
-                            1,
-                            deviceWorkoutsCount));
-                }
-            }
-            if (device != null) {
-                parts.add(new BreakdownPart(
-                        "Devices, all day",
-                        "Active calories from Health Connect. A floor, never added on top: it already holds the same steps and workouts",
-                        r(device),
-                        KCAL,
-                        0,
-                        deviceCounts));
-            }
-        } else if (device != null || !watchWorkouts.isEmpty()) {
+        if (device != null || !watchWorkouts.isEmpty()) {
             parts.add(new BreakdownPart(
                     "Watch and phone",
                     "Active calories from Health Connect, all day",
@@ -188,6 +146,140 @@ final class EnergyParts {
         }
 
         return new Active(parts, activeSummary(input, source, total));
+    }
+
+    /**
+     * Active burn's three categories (Simon, 1 Dec 2026): with resting burn (BMR) they're the four a
+     * day's burn is shared out between.
+     *
+     * @param steps the steps outside workouts
+     * @param workouts gym sessions (each at the larger of the coach's and the devices' figure) and
+     *     workouts a device recorded on its own
+     * @param other other logged activity, plus whatever the devices' all-day figure goes past the
+     *     rest: movement they saw that nothing else records
+     * @param topUp that last part, or 0
+     */
+    record Categories(double steps, double workouts, double other, double topUp) {
+
+        double total() {
+            return steps + workouts + other;
+        }
+    }
+
+    /** The day's active burn in its three categories, under {@code added}; they add up to the figure. */
+    static Categories categories(DayInput input, List<ActivityItem> items) {
+        double steps = nz(input.stepsKcal());
+        double sessions = 0;
+        for (ActivityItem item : items) {
+            if (!item.device() && gym(item) && item.kcal() != null) {
+                sessions += item.kcal();
+            }
+        }
+        double logged = nz(input.loggedActiveKcal());
+        // The engine's logged figure holds the sessions; what's left is other activity.
+        sessions = Math.min(sessions, logged);
+        double workouts = sessions + nz(input.deviceWorkoutsKcal());
+        double other = logged - sessions;
+        double device = nz(input.deviceActiveKcal());
+        double topUp = Math.max(0, device - (steps + workouts + other));
+        return new Categories(steps, workouts, other + topUp, topUp);
+    }
+
+    private static double nz(Double value) {
+        return value == null ? 0 : Math.max(0, value);
+    }
+
+    /** Under {@code added}: Steps, Workouts and Other activities, which add up to the active burn. */
+    private static Active added(
+            DayInput input, StepsBurn stepsBurn, EngineParams p, List<ActivityItem> items, Double total) {
+        Categories c = categories(input, items);
+        List<ActivityItem> sessions = new ArrayList<>();
+        List<ActivityItem> deviceWorkouts = new ArrayList<>();
+        List<ActivityItem> others = new ArrayList<>();
+        boolean deviceDay = items.stream().anyMatch(ActivityItem::device) || input.deviceActiveKcal() != null;
+        for (ActivityItem item : items) {
+            if (item.device()) {
+                if (!DEVICE_DAY.equals(item.type())) {
+                    deviceWorkouts.add(item);
+                }
+            } else if (gym(item)) {
+                sessions.add(item);
+            } else {
+                others.add(item);
+            }
+        }
+
+        List<BreakdownPart> parts = new ArrayList<>();
+        parts.add(new BreakdownPart(
+                "Steps",
+                input.stepsKcal() == null ? "No steps counted yet" : stepsDetail(stepsBurn, p),
+                r(c.steps()),
+                KCAL,
+                0,
+                true));
+
+        parts.add(new BreakdownPart(
+                "Workouts",
+                sessions.isEmpty() && deviceWorkouts.isEmpty() ? "None yet" : null,
+                r(c.workouts()),
+                KCAL,
+                0,
+                true));
+        for (ActivityItem item : sessions) {
+            parts.add(new BreakdownPart(item.description(), sessionDetail(item), r(item.kcal()), KCAL, 1, true));
+        }
+        for (ActivityItem item : deviceWorkouts) {
+            String length = minutes(item.durationMin());
+            parts.add(new BreakdownPart(
+                    item.description(),
+                    (length + "recorded by your device; its steps are left out of Steps").strip(),
+                    r(item.watchKcal()),
+                    KCAL,
+                    1,
+                    true));
+        }
+
+        parts.add(new BreakdownPart(
+                "Other activities",
+                others.isEmpty() && c.topUp() <= 0 ? "None yet" : null,
+                r(c.other()),
+                KCAL,
+                0,
+                true));
+        for (ActivityItem item : others) {
+            boolean steppedAside = deviceDay && "ESTIMATE".equals(item.source());
+            parts.add(new BreakdownPart(
+                    item.description(),
+                    steppedAside ? "Backfilled estimate, left out: your watch has data for the day" : otherDetail(item),
+                    r(item.kcal()),
+                    KCAL,
+                    1,
+                    !steppedAside));
+        }
+        if (c.topUp() > 0) {
+            parts.add(new BreakdownPart(
+                    "More your devices saw",
+                    "Your devices measured " + Fmt.kcal(input.deviceActiveKcal())
+                            + " kcal active all day, more than steps, workouts and logged activity add up to."
+                            + " The difference is movement nothing else records, such as housework",
+                    r(c.topUp()),
+                    KCAL,
+                    1,
+                    true));
+        }
+
+        String summary = total == null
+                ? "Nothing active recorded yet: no steps, device data or logged activity."
+                : "Steps " + Fmt.kcal(c.steps()) + " + workouts " + Fmt.kcal(c.workouts()) + " + other activities "
+                        + Fmt.kcal(c.other()) + " = " + Fmt.kcal(total) + " kcal."
+                        + (c.topUp() > 0
+                                ? " Other activities include " + Fmt.kcal(c.topUp())
+                                        + " kcal your devices measured beyond the rest."
+                                : input.deviceActiveKcal() != null
+                                        ? " Your devices' all-day figure, " + Fmt.kcal(input.deviceActiveKcal())
+                                                + " kcal, already holds the same steps and workouts, so it isn't added on top."
+                                        : "");
+        return new Active(parts, summary);
     }
 
     /**
@@ -274,29 +366,6 @@ final class EnergyParts {
         Double logged = input.loggedActiveKcal();
         if (total == null) {
             return "Nothing active recorded yet: no steps, device data or logged activity.";
-        }
-        if (source == ActiveKcalSource.ADDED) {
-            List<String> named = new ArrayList<>();
-            if (steps != null) {
-                named.add("steps " + Fmt.kcal(steps));
-            }
-            if (logged != null) {
-                named.add("gym and logged activity " + Fmt.kcal(logged));
-            }
-            if (input.deviceWorkoutsKcal() != null) {
-                named.add("device workouts " + Fmt.kcal(input.deviceWorkoutsKcal()));
-            }
-            Double added = input.addedKcal();
-            String sum = named.isEmpty() ? "" : String.join(" + ", named) + " = " + Fmt.kcal(added) + " kcal. ";
-            if (device != null && (added == null || device > added)) {
-                return sum + "Your devices' all-day figure, " + Fmt.kcal(device)
-                        + " kcal, is higher, so it counts: they saw movement nothing else here records.";
-            }
-            if (device != null) {
-                return sum + "Your devices' all-day figure, " + Fmt.kcal(device)
-                        + " kcal, is lower, so the added figure counts.";
-            }
-            return sum.strip();
         }
         List<String> named = new ArrayList<>();
         if (steps != null) {

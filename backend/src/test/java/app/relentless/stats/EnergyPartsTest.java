@@ -32,43 +32,42 @@ class EnergyPartsTest {
     private static final ActivityItem WALK = activity("Walk", "FORM", "walk", 100.0, null, 40.0, null, null);
 
     @Test
-    void addedCountsStepsSessionsAndDeviceWorkoutsOnceEach() {
-        // Steps 243 + gym and walk 400 + the watch's run 150 = 793, more than the watch's all-day 450.
+    void addedSharesActiveBurnIntoStepsWorkoutsAndOtherActivities() {
+        // Steps 243 + workouts 450 (the gym's 300 and the watch's run, 150) + other 100 (the walk) =
+        // 793, more than the watch's all-day 450, which already holds the same steps and run.
         EnergyParts.Active active = EnergyParts.active(
                 input(450.0, 243.2, 400.0, 150.0), STEPS, params("added"), List.of(WATCH_DAY, WATCH_RUN, GYM, WALK));
 
         assertThat(active.parts())
                 .extracting(BreakdownPart::label)
-                .containsExactly(
-                        "Steps",
-                        "Gym sessions and logged activity",
-                        "Push",
-                        "Walk",
-                        "Workouts your devices recorded",
-                        "Running",
-                        "Devices, all day");
-        assertThat(part(active, "Steps").counted()).isTrue();
+                .containsExactly("Steps", "Workouts", "Push", "Running", "Other activities", "Walk");
+        assertThat(part(active, "Steps").value()).isEqualTo(243.2);
         assertThat(part(active, "Steps").detail())
                 .isEqualTo("8,000 steps · 8,000 × 0.00038 kcal per step per kg × 80.0 kg");
-        assertThat(part(active, "Gym sessions and logged activity").counted()).isTrue();
-        assertThat(part(active, "Workouts your devices recorded").counted()).isTrue();
+        assertThat(part(active, "Workouts").value()).isEqualTo(450.0);
         assertThat(part(active, "Running").value()).isEqualTo(150.0);
-        assertThat(part(active, "Devices, all day").counted()).isFalse();
+        assertThat(part(active, "Other activities").value()).isEqualTo(100.0);
+        assertThat(active.parts()).allSatisfy(p -> assertThat(p.counted()).isTrue());
         assertThat(active.summary())
-                .contains("steps 243 + gym and logged activity 400 + device workouts 150 = 793 kcal")
-                .contains("is lower");
+                .startsWith("Steps 243 + workouts 450 + other activities 100 = 793 kcal.")
+                .contains("isn't added on top");
     }
 
     @Test
-    void underAddedTheDevicesAllDayFigureIsAFloor() {
-        // The watch saw 900 all day, more than the 643 added up: it counts, and nothing is added to it.
+    void whatTheDevicesSawBeyondTheRestGoesInOtherActivities() {
+        // The watch saw 900 all day, 257 more than the 643 added up: that goes in Other activities.
         EnergyParts.Active active = EnergyParts.active(
                 input(900.0, 243.2, 400.0, null), STEPS, params("added"), List.of(WATCH_DAY, GYM, WALK));
 
-        assertThat(part(active, "Devices, all day").counted()).isTrue();
-        assertThat(part(active, "Steps").counted()).isFalse();
-        assertThat(part(active, "Gym sessions and logged activity").counted()).isFalse();
-        assertThat(active.summary()).contains("= 643 kcal").contains("900 kcal, is higher");
+        assertThat(active.parts())
+                .extracting(BreakdownPart::label)
+                .containsExactly("Steps", "Workouts", "Push", "Other activities", "Walk", "More your devices saw");
+        assertThat(part(active, "Other activities").value()).isEqualTo(356.8);
+        assertThat(part(active, "More your devices saw").value()).isEqualTo(256.8);
+        assertThat(active.summary()).contains("= 900 kcal").contains("include 257 kcal");
+        EnergyParts.Categories c =
+                EnergyParts.categories(input(900.0, 243.2, 400.0, null), List.of(WATCH_DAY, GYM, WALK));
+        assertThat(c.total()).isEqualTo(900.0);
     }
 
     @Test
@@ -98,11 +97,10 @@ class EnergyPartsTest {
 
         assertThat(active.parts())
                 .extracting(BreakdownPart::label)
-                .containsExactly(
-                        "Steps", "Gym sessions and logged activity", "Push", "Walk", "Watch and phone", "Running");
+                .containsExactly("Steps", "Workouts and logged activity", "Push", "Walk", "Watch and phone", "Running");
         assertThat(part(active, "Steps").counted()).isFalse();
         assertThat(part(active, "Steps").value()).isEqualTo(243.2);
-        assertThat(part(active, "Gym sessions and logged activity").counted()).isFalse();
+        assertThat(part(active, "Workouts and logged activity").counted()).isFalse();
         assertThat(part(active, "Watch and phone").counted()).isTrue();
         assertThat(part(active, "Push").detail())
                 .isEqualTo("Coach: 300 from your sets. Your devices measured 250. The larger counts");
@@ -119,7 +117,7 @@ class EnergyPartsTest {
                 EnergyParts.active(input(null, 243.2, 200.0, null), STEPS, params("logged"), List.of(small));
 
         assertThat(part(active, "Steps").counted()).isTrue();
-        assertThat(part(active, "Gym sessions and logged activity").counted()).isFalse();
+        assertThat(part(active, "Workouts and logged activity").counted()).isFalse();
         assertThat(part(active, "Push").counted()).isFalse();
         assertThat(active.summary()).contains("Logged").contains("243 kcal");
     }

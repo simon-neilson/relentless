@@ -370,18 +370,31 @@ public class Explainer {
                 + Fmt.date(day) + " you ate " + Fmt.kcal(result.intakeKcal()) + " kcal and used "
                 + Fmt.kcal(out) + ", a " + (balance <= 0 ? "deficit" : "surplus") + " of "
                 + Fmt.kcal(Math.abs(balance)) + " kcal.";
-        List<ExplainApi.BreakdownPart> parts = List.of(
-                new ExplainApi.BreakdownPart("Eaten", null, r(result.intakeKcal()), "kcal", 0, null),
-                new ExplainApi.BreakdownPart(
-                        "− " + restingLabel,
-                        soFar ? Fmt.percent(share) + " of " + Fmt.kcal(bmr) + " kcal for the whole day" : null,
-                        r(restingSoFar),
-                        "kcal",
-                        0,
-                        null),
-                new ExplainApi.BreakdownPart("− Active burn", null, r(active), "kcal", 0, null),
-                new ExplainApi.BreakdownPart(
-                        "= " + balanceWord + (soFar ? " so far" : ""), null, r(Math.abs(balance)), "kcal", 0, null));
+        // The day's burn in its four categories (Simon, 1 Dec 2026): resting burn (BMR), and the active
+        // burn's steps, workouts and other activities.
+        List<ExplainApi.BreakdownPart> parts = new ArrayList<>();
+        parts.add(new ExplainApi.BreakdownPart("Eaten", null, r(result.intakeKcal()), "kcal", 0, null));
+        parts.add(new ExplainApi.BreakdownPart(
+                "− " + restingLabel,
+                (soFar ? Fmt.percent(share) + " of " + Fmt.kcal(bmr) + " kcal for the whole day" : "Your BMR")
+                        + ", burnt whatever you do",
+                r(restingSoFar),
+                "kcal",
+                0,
+                null));
+        parts.add(new ExplainApi.BreakdownPart("− Active burn", null, r(active), "kcal", 0, null));
+        if (input != null
+                && !input.activeOverridden()
+                && p.activeKcalSource() == app.relentless.engine.ActiveKcalSource.ADDED
+                && result.activeKcal() != null) {
+            EnergyParts.Categories c = EnergyParts.categories(
+                    input, snapshot.entries().items(snapshot.userId(), day).activities());
+            parts.add(new ExplainApi.BreakdownPart("Steps", null, r(c.steps()), "kcal", 1, null));
+            parts.add(new ExplainApi.BreakdownPart("Workouts", null, r(c.workouts()), "kcal", 1, null));
+            parts.add(new ExplainApi.BreakdownPart("Other activities", null, r(c.other()), "kcal", 1, null));
+        }
+        parts.add(new ExplainApi.BreakdownPart(
+                "= " + balanceWord + (soFar ? " so far" : ""), null, r(Math.abs(balance)), "kcal", 0, null));
         return new Explanation(
                 "energy.balance",
                 "Energy balance",

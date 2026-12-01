@@ -171,14 +171,15 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                 activity(D1, "walk", 200, null));
         insertActivity(D1, "device_day", 6000, 500, "HEALTH_CONNECT");
 
-        // Added, the default: the logged walk's 200 is below the devices' all-day 500, the floor.
+        // Added, the default: no steps worth kcal (no weigh-in), no workouts, and other activities of
+        // 500: the walk's 200 and the 300 more the devices saw all day.
         JsonNode active = get("/api/v1/stats/explain?figure=energy.active&date=" + D1);
         assertThat(active.get("value").doubleValue()).isEqualTo(500);
         assertThat(active.get("parts").findValuesAsString("label"))
-                .containsExactly("Logged activity", "walk", "Devices, all day");
-        assertThat(active.get("parts").get(0).get("counted").booleanValue()).isFalse();
-        assertThat(active.get("parts").get(2).get("counted").booleanValue()).isTrue();
-        assertThat(active.get("summary").stringValue()).contains("500 kcal, is higher");
+                .containsExactly("Steps", "Workouts", "Other activities", "walk", "More your devices saw");
+        assertThat(active.get("parts").get(2).get("value").doubleValue()).isEqualTo(500);
+        assertThat(active.get("parts").get(4).get("value").doubleValue()).isEqualTo(300);
+        assertThat(active.get("summary").stringValue()).contains("= 500 kcal");
 
         JsonNode eaten = get("/api/v1/stats/explain?figure=energy.intake&date=" + D1);
         assertThat(eaten.get("value").doubleValue()).isEqualTo(1300);
@@ -188,9 +189,18 @@ class EntryTablesIntegrationTest extends IntegrationTest {
 
         // A closed day: the whole resting burn, and the arithmetic adds up.
         JsonNode balance = get("/api/v1/stats/explain?figure=energy.balance&date=" + D1);
+        // The day's burn in its four categories: resting burn, then steps, workouts and other activities.
         assertThat(balance.get("parts").findValuesAsString("label"))
-                .containsExactly("Eaten", "− Resting burn", "− Active burn", "= Deficit");
-        assertThat(balance.get("parts").get(3).get("value").doubleValue()).isEqualTo(1200);
+                .containsExactly(
+                        "Eaten",
+                        "− Resting burn",
+                        "− Active burn",
+                        "Steps",
+                        "Workouts",
+                        "Other activities",
+                        "= Deficit");
+        assertThat(balance.get("parts").get(5).get("value").doubleValue()).isEqualTo(500);
+        assertThat(balance.get("parts").get(6).get("value").doubleValue()).isEqualTo(1200);
     }
 
     private void insertActivity(LocalDate date, String type, int steps, int kcal, String source) {
