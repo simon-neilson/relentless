@@ -181,6 +181,9 @@ class _AskCard extends ConsumerStatefulWidget {
 class _AskCardState extends ConsumerState<_AskCard> {
   final _question = TextEditingController();
 
+  /// A send is on its way, so a second tap or Enter doesn't ask twice.
+  bool _sending = false;
+
   @override
   void dispose() {
     _question.dispose();
@@ -189,12 +192,17 @@ class _AskCardState extends ConsumerState<_AskCard> {
 
   Future<void> _send() async {
     final question = _question.text.trim();
-    if (question.isEmpty) return;
-    // Coach answers; something to record goes to Log (FR-NLI-10).
-    final ask = await askOrLog(context, ref, question);
-    if (!mounted) return;
-    _question.clear();
-    if (ask) unawaited(context.push(AppRoutes.coachAsk(question)));
+    if (question.isEmpty || _sending) return;
+    _sending = true;
+    try {
+      // Coach answers; something to record goes to Log (FR-NLI-10).
+      final ask = await askOrLog(context, ref, question);
+      if (!mounted) return;
+      _question.clear();
+      if (ask) unawaited(context.push(AppRoutes.coachAsk(question)));
+    } finally {
+      _sending = false;
+    }
   }
 
   @override

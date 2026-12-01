@@ -5,11 +5,13 @@ import static app.relentless.coach.support.CoachTesting.events;
 import static app.relentless.coach.support.CoachTesting.last;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.coach.support.CoachTesting.Event;
 import app.relentless.coach.support.RecordedClaudeGateway;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import com.anthropic.core.ObjectMappers;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +59,22 @@ class QuestionsIntegrationTest extends IntegrationTest {
         String stored = ownerJdbc()
                 .queryForObject("select question from app.coach_output where user_id = ?", String.class, user.id());
         assertThat(stored).startsWith("v1.").doesNotContain("eggs");
+    }
+
+    @Test
+    void anAnswerWithEverydayAdviceIsWrittenOnceAndNotReplaced() {
+        claude.play("ask-advice");
+
+        List<Event> stream = events(api, json, ask("How should I spread my protein?", null));
+
+        // One call: the answer isn't sent back over the uncited "30 g", so nothing replaces it.
+        assertThat(claude.requests()).hasSize(1);
+        assertThat(stream).extracting(Event::name).doesNotContain("reset");
+        JsonNode answer = last(stream).data();
+        assertThat(answer.get("bodyMd").stringValue()).startsWith("Spread it out");
+        assertThat(answer.get("uncitedFigures"))
+                .singleElement()
+                .satisfies(figure -> assertThat(figure.stringValue()).contains("30 g"));
     }
 
     @Test

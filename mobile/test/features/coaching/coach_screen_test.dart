@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coaching/ask_or_log.dart';
@@ -222,6 +224,74 @@ void main() {
       await tester.tap(find.byTooltip('Send').last);
       await tester.pumpAndSettle();
 
+      expect(find.text('Two or three a day.'), findsOneWidget);
+      final followUp = backend.sentTo('POST /api/v1/coach/questions').last;
+      expect(followUp.options.data, {
+        'question': 'How many?',
+        'followUpOf': '7c0d1f00-0000-4000-8000-000000000001',
+      });
+    });
+  });
+
+  group('one question, one call', () {
+    testWidgets('a follow-up waits for the answer it follows', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(backend, today: todayBriefing(briefing: coachOutput()));
+      final reply = Completer<void>();
+      var asked = 0;
+      backend.slowHandlers['POST /api/v1/coach/questions'] = (_) async {
+        asked++;
+        if (asked == 1) await reply.future;
+        return sse([
+          (
+            'done',
+            coachOutput(
+              id: '7c0d1f00-0000-4000-8000-00000000000$asked',
+              task: 'ask',
+              question: 'Are eggs OK?',
+              body: asked == 1
+                  ? 'Yes, eggs suit your plan.'
+                  : 'Two or three a day.',
+            ),
+          ),
+        ]);
+      };
+
+      await openCoach(tester, backend);
+      await tester.scrollUntilVisible(
+        find.byType(TextField),
+        300,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Are eggs OK?');
+      // A double tap asks once.
+      await tester.tap(find.byTooltip('Send'));
+      await tester.tap(find.byTooltip('Send'), warnIfMissed: false);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(AskScreen), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/coach/questions'), hasLength(1));
+
+      // While the answer is still being written, a follow-up isn't sent.
+      await tester.enterText(find.byType(TextField).last, 'How many?');
+      await tester.tap(find.byTooltip('Send').last, warnIfMissed: false);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(backend.sentTo('POST /api/v1/coach/questions'), hasLength(1));
+
+      reply.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Yes, eggs suit your plan.'), findsOneWidget);
+
+      // Once it's written, the follow-up carries on from it.
+      await tester.tap(find.byTooltip('Send').last);
+      await tester.pumpAndSettle();
       expect(find.text('Two or three a day.'), findsOneWidget);
       final followUp = backend.sentTo('POST /api/v1/coach/questions').last;
       expect(followUp.options.data, {

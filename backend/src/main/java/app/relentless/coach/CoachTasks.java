@@ -30,6 +30,7 @@ public final class CoachTasks {
             Long maxOutputTokens,
             Integer timeoutSeconds,
             Integer maxToolRounds,
+            Integer maxCorrections,
             List<String> tools,
             String toolSet,
             CoachTaskSettings.RequiredChart requiredChart) {}
@@ -90,6 +91,9 @@ public final class CoachTasks {
         if (entry.maxToolRounds() == null || entry.maxToolRounds() < 1 || entry.maxToolRounds() > 50) {
             throw new IllegalStateException(where + " needs maxToolRounds between 1 and 50");
         }
+        if (entry.maxCorrections() == null || entry.maxCorrections() < 0 || entry.maxCorrections() > 2) {
+            throw new IllegalStateException(where + " needs maxCorrections between 0 and 2");
+        }
         if (entry.tools() != null && entry.toolSet() != null) {
             throw new IllegalStateException(where + " gives both tools and a toolSet");
         }
@@ -114,6 +118,7 @@ public final class CoachTasks {
                 entry.maxOutputTokens(),
                 Duration.ofSeconds(entry.timeoutSeconds()),
                 entry.maxToolRounds(),
+                entry.maxCorrections(),
                 tools,
                 chart);
     }

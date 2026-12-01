@@ -2,7 +2,14 @@
 #
 # Each task has: key, model, effort (low, medium, high, xhigh or max), contextScope (the task key
 # in context/section-templates.yml whose sections it receives, FR-CTX-05), maxOutputTokens,
-# timeoutSeconds, maxToolRounds and tools or toolSet (in the fixed order they're sent, SPEC §6.3).
+# timeoutSeconds, maxToolRounds, maxCorrections and tools or toolSet (in the fixed order they're
+# sent, SPEC §6.3).
+#
+# maxCorrections (0 to 2) is how many times a finished answer that fails the citation check
+# (FR-COACH-06) is sent back to be written again. Each correction is another full call, and the app
+# sees the first answer replaced by the second. Reports keep one, since every figure in them should
+# be checked. Answers to questions and reactions to logs keep none: everyday advice ("about 30 g of
+# protein a meal") trips the check, and what's still uncited is listed under the answer instead.
 # Optional: requiredChart, a chart the output always embeds (FR-COACH-04).
 #
 # The coaching tasks run on Opus 5.5, per §6.2, with no escalation model: a refusal goes to
@@ -10,7 +17,7 @@
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 4
+version: 5
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:
@@ -39,6 +46,7 @@ tasks:
     maxOutputTokens: 32000
     timeoutSeconds: 240
     maxToolRounds: 16
+    maxCorrections: 1
     toolSet: coach
 
   - key: weekly_review
@@ -48,6 +56,7 @@ tasks:
     maxOutputTokens: 32000
     timeoutSeconds: 300
     maxToolRounds: 20
+    maxCorrections: 1
     toolSet: coach
     requiredChart:
       kind: body-energy
@@ -60,6 +69,7 @@ tasks:
     maxOutputTokens: 16000
     timeoutSeconds: 180
     maxToolRounds: 12
+    maxCorrections: 1
     toolSet: coach
 
   - key: ask
@@ -69,6 +79,7 @@ tasks:
     maxOutputTokens: 16000
     timeoutSeconds: 180
     maxToolRounds: 12
+    maxCorrections: 0
     toolSet: coach
 
   # FR-COACH-02. Not in §6.2's table: it borrows the ask task's context scope, so it hears the
@@ -80,4 +91,5 @@ tasks:
     maxOutputTokens: 4000
     timeoutSeconds: 60
     maxToolRounds: 4
+    maxCorrections: 0
     toolSet: coach
