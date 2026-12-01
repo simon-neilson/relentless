@@ -145,8 +145,16 @@ class DeviceBodyPhotoGallery implements BodyPhotoGallery {
     final files = await _picker.pickMultiImage(limit: limit);
     return [
       for (final file in files.take(limit))
-        () async =>
-            compute(BodyPhotoCleaner.cleanWithDate, await file.readAsBytes()),
+        () async {
+          final photo = await compute(
+            BodyPhotoCleaner.cleanWithDate,
+            await file.readAsBytes(),
+          );
+          // No date inside the photo: the file's name often has one.
+          return photo.takenOn != null
+              ? photo
+              : (jpeg: photo.jpeg, takenOn: dayFromFileName(file.name));
+        },
     ];
   }
 }
@@ -207,6 +215,30 @@ abstract final class BodyPhotoCleaner {
     }
     return DateTime(year, month, day);
   }
+}
+
+/// The day in a photo's file name, as cameras and phones write it:
+/// IMG_20251220_081500.jpg, PXL_20251220_081500123.jpg, Screenshot_2025-12-20,
+/// signal-2025-12-20-081500. Null when there isn't a real day in it, or it's
+/// after tomorrow.
+DateTime? dayFromFileName(String name, {DateTime? now}) {
+  final match = RegExp(r'(?<!\d)((?:19|20)\d\d)[-_.]?(\d\d)[-_.]?(\d\d)')
+      .firstMatch(name);
+  if (match == null) return null;
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  if (year < 1990 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  final date = DateTime(year, month, day);
+  // DateTime rolls 31 February into March: that isn't a real day.
+  if (date.month != month) return null;
+  final today = now ?? DateTime.now();
+  if (date.isAfter(DateTime(today.year, today.month, today.day + 1))) {
+    return null;
+  }
+  return date;
 }
 
 /// The API's date, 2026-11-29.

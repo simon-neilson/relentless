@@ -1,7 +1,6 @@
 package app.relentless.bodyphoto;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.relentless.bodyphoto.BodyPhotoProcessor.Vec;
 import java.util.Arrays;
@@ -34,55 +33,95 @@ class PhotoChecksPoseTest {
 
     @Test
     void aBodyFacingTheCameraWithItsLeftOnTheRightIsAFrontPhoto() {
-        assertThat(PhotoChecks.findPose(body(90, 70, true), face(4), UP)).isEqualTo(BodyPose.FRONT);
+        assertThat(PhotoChecks.findPose(body(90, 70, true), face(4), UP).pose()).isEqualTo(BodyPose.FRONT);
     }
 
     @Test
     void aBodyWithItsLeftOnTheLeftIsABackPhoto() {
-        assertThat(PhotoChecks.findPose(body(90, 70, false), face(0), UP)).isEqualTo(BodyPose.BACK);
+        assertThat(PhotoChecks.findPose(body(90, 70, false), face(0), UP).pose())
+                .isEqualTo(BodyPose.BACK);
     }
 
     @Test
     void noFaceAtAllIsABackPhotoWhicheverWayTheModelLabelledTheShoulders() {
-        assertThat(PhotoChecks.findPose(body(90, 70, true), face(-4), UP)).isEqualTo(BodyPose.BACK);
+        assertThat(PhotoChecks.findPose(body(90, 70, true), face(-4), UP).pose())
+                .isEqualTo(BodyPose.BACK);
     }
 
     @Test
     void narrowShouldersAndHipsAreASidePhoto() {
-        assertThat(PhotoChecks.findPose(body(15, 10, true), face(4), UP)).isEqualTo(BodyPose.SIDE);
+        assertThat(PhotoChecks.findPose(body(15, 10, true), face(4), UP).pose()).isEqualTo(BodyPose.SIDE);
     }
 
     @Test
     void aTiltedPhoneStillFindsTheFront() {
         // Up leans right: the across direction turns with it.
         Vec up = new Vec(0.2, -1).unit();
-        assertThat(PhotoChecks.findPose(body(90, 70, true), face(4), up)).isEqualTo(BodyPose.FRONT);
+        assertThat(PhotoChecks.findPose(body(90, 70, true), face(4), up).pose()).isEqualTo(BodyPose.FRONT);
     }
 
     @Test
-    void halfTurnedIsRefusedRatherThanGuessed() {
-        assertThatThrownBy(() -> PhotoChecks.findPose(body(45, 35, true), face(4), UP))
-                .isInstanceOfSatisfying(
-                        BodyPhotoProcessor.Unusable.class,
-                        e -> assertThat(e.reason()).isEqualTo("UNCLEAR_POSE"));
+    void aClearPoseIsFullyTrusted() {
+        assertThat(PhotoChecks.findPose(body(90, 70, true), face(4), UP).confidence())
+                .isEqualTo(1.0);
+        assertThat(PhotoChecks.findPose(body(15, 10, true), face(4), UP).confidence())
+                .isEqualTo(1.0);
     }
 
     @Test
-    void shouldersAndHipsThatDisagreeAreRefused() {
+    void halfTurnedGetsTheLikelierPoseWithLessConfidence() {
+        // Spans of about 0.26 of the torso: between side on and facing.
+        PhotoChecks.PoseFinding found = PhotoChecks.findPose(body(46, 36, true), face(4), UP);
+
+        assertThat(found.pose()).isEqualTo(BodyPose.FRONT);
+        assertThat(found.confidence()).isGreaterThan(0.4).isLessThan(PhotoChecks.CLEAR);
+    }
+
+    @Test
+    void shouldersAndHipsThatDisagreeAreAGuessAtHalfConfidence() {
         double[][] p = body(90, 70, true);
         p[BodyPhotoProcessor.LEFT_HIP][0] = 430;
         p[BodyPhotoProcessor.RIGHT_HIP][0] = 570;
-        assertThatThrownBy(() -> PhotoChecks.findPose(p, face(4), UP))
-                .isInstanceOfSatisfying(
-                        BodyPhotoProcessor.Unusable.class,
-                        e -> assertThat(e.reason()).isEqualTo("UNCLEAR_POSE"));
+
+        PhotoChecks.PoseFinding found = PhotoChecks.findPose(p, face(4), UP);
+
+        assertThat(found.pose()).isEqualTo(BodyPose.FRONT);
+        assertThat(found.confidence()).isEqualTo(0.5);
     }
 
     @Test
-    void aClearFaceWithTheShouldersOfABackPhotoIsRefused() {
-        assertThatThrownBy(() -> PhotoChecks.findPose(body(90, 70, false), face(4), UP))
-                .isInstanceOfSatisfying(
-                        BodyPhotoProcessor.Unusable.class,
-                        e -> assertThat(e.reason()).isEqualTo("UNCLEAR_POSE"));
+    void aClearFaceWithTheShouldersOfABackPhotoIsAGuessAtHalfConfidence() {
+        PhotoChecks.PoseFinding found = PhotoChecks.findPose(body(90, 70, false), face(4), UP);
+
+        assertThat(found.pose()).isEqualTo(BodyPose.FRONT);
+        assertThat(found.confidence()).isEqualTo(0.5);
+    }
+
+    @Test
+    void aChosenPoseStandsWithItsConfidence() {
+        PhotoChecks.PoseFinding found = PhotoChecks.pose(body(46, 36, true), face(4), UP, BodyPose.BACK);
+
+        assertThat(found.pose()).isEqualTo(BodyPose.BACK);
+        assertThat(found.chosenInstead()).isNull();
+        assertThat(found.confidence()).isLessThan(PhotoChecks.CLEAR);
+    }
+
+    @Test
+    void aSidePhotoChosenAsFrontIsMeasuredAsSide() {
+        PhotoChecks.PoseFinding found = PhotoChecks.pose(body(15, 10, true), face(4), UP, BodyPose.FRONT);
+
+        assertThat(found.pose()).isEqualTo(BodyPose.SIDE);
+        assertThat(found.chosenInstead()).isEqualTo(BodyPose.FRONT);
+        assertThat(found.confidence()).isEqualTo(1.0);
+    }
+
+    @Test
+    void aSlightlyTurnedSidePhotoChosenAsFrontStaysFrontWithLowConfidence() {
+        // Spans of about 0.23 of the torso: more side than front, but not clearly enough to overrule.
+        PhotoChecks.PoseFinding found = PhotoChecks.pose(body(42, 33, true), face(4), UP, BodyPose.FRONT);
+
+        assertThat(found.pose()).isEqualTo(BodyPose.FRONT);
+        assertThat(found.chosenInstead()).isNull();
+        assertThat(found.confidence()).isCloseTo(0.34, org.assertj.core.api.Assertions.within(0.01));
     }
 }

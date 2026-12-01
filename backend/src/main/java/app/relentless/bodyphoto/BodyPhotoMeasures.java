@@ -34,6 +34,12 @@ final class BodyPhotoMeasures {
      */
     static final double SHAPE_UNCERTAINTY = 0.06;
 
+    /**
+     * How much a tape measurement may drift from the photo's day, as a share of it per day apart: a
+     * waist moves with meals and water, so a tape measurement days away calibrates less well.
+     */
+    static final double TAPE_DRIFT_PER_DAY = 0.005;
+
     /** How many recent tape-and-photo pairs a site's factor averages. */
     static final int CALIBRATION_PAIRS = 5;
 
@@ -96,6 +102,7 @@ final class BodyPhotoMeasures {
             double ratio = here.get()[0];
             double ratioPm = here.get()[1];
             List<Double> factors = new ArrayList<>();
+            List<Long> apart = new ArrayList<>();
             for (Pair other : all) {
                 if (other.on().isAfter(pair.on())) {
                     continue;
@@ -104,9 +111,16 @@ final class BodyPhotoMeasures {
                 Optional<Tape> tape = nearest(tapes, site, other.on(), calibrationDays);
                 if (e.isPresent() && tape.isPresent() && e.get()[0] > 0) {
                     factors.add(tape.get().cm() / e.get()[0]);
+                    apart.add(Math.abs(
+                            ChronoUnit.DAYS.between(other.on(), tape.get().on())));
                 }
             }
-            List<Double> recent = factors.subList(Math.max(0, factors.size() - CALIBRATION_PAIRS), factors.size());
+            int keep = Math.max(0, factors.size() - CALIBRATION_PAIRS);
+            List<Double> recent = factors.subList(keep, factors.size());
+            double meanApart = apart.subList(keep, apart.size()).stream()
+                    .mapToLong(Long::longValue)
+                    .average()
+                    .orElse(0);
             double cm;
             double pm;
             if (!recent.isEmpty()) {
@@ -116,7 +130,8 @@ final class BodyPhotoMeasures {
                         .orElseThrow();
                 double spread = recent.size() > 1 ? sd(recent) / Math.sqrt(recent.size()) : k * SHAPE_UNCERTAINTY / 2;
                 cm = k * ratio;
-                pm = Math.hypot(k * ratioPm, ratio * spread);
+                // Tape measurements days from their photos calibrate less well (Simon, 1 Dec 2026).
+                pm = Math.hypot(Math.hypot(k * ratioPm, ratio * spread), cm * TAPE_DRIFT_PER_DAY * meanApart);
             } else if (heightCm != null) {
                 cm = heightCm * ratio;
                 pm = Math.hypot(heightCm * ratioPm, cm * SHAPE_UNCERTAINTY);

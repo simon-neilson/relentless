@@ -17,11 +17,20 @@ final class PhotoChecks {
 
     /**
      * Shoulder and hip spans against the torso's length: about 0.5 facing the camera, under 0.1 side
-     * on. Below the first a front or back photo is refused, above the second a side photo is.
+     * on. A front or back photo is fully trusted from this up, and not at all at {@link #SIDE_AT_MOST}.
      */
-    static final double FACING_AT_LEAST = 0.25;
+    static final double FACING_AT_LEAST = 0.3;
 
-    static final double SIDE_AT_MOST = 0.3;
+    /** A side photo is fully trusted up to this, and not at all at {@link #FACING_AT_LEAST}. */
+    static final double SIDE_AT_MOST = 0.2;
+
+    /** Halfway: where a pose that's found, not chosen, turns from side to facing, at half confidence. */
+    static final double SIDE_OR_FACING = 0.25;
+
+    /** A chosen pose this unlikely gives way to the other, when the other is at least {@link #CLEAR}. */
+    static final double UNLIKELY = 0.25;
+
+    static final double CLEAR = 0.75;
 
     /** Another figure this share of the body's size or more is a second person. */
     static final double SECOND_PERSON_SHARE = 0.25;
@@ -54,25 +63,53 @@ final class PhotoChecks {
         return torso <= 0 ? 0 : (shoulders + hips) / 2 / torso;
     }
 
-    /** Refuses a front or back photo that's side on, and a side photo that faces the camera. */
-    static void checkPose(double[][] p, Vec up, BodyPose pose) {
-        double facing = facing(p, up);
-        if (pose.facing() && facing < FACING_AT_LEAST) {
-            throw new BodyPhotoProcessor.Unusable(
-                    "WRONG_POSE", "This looks like a side photo. Choose Side, or face the camera.");
-        }
-        if (!pose.facing() && facing > SIDE_AT_MOST) {
-            throw new BodyPhotoProcessor.Unusable(
-                    "WRONG_POSE", "This looks like a front or back photo. Choose that pose, or turn side on.");
-        }
+    /**
+     * The pose a photo is measured as, and how sure we are of it, 0 to 1 (FR-PHOTO-03, FR-PHOTO-11).
+     * Poses are best effort: a half-turned body is measured anyway, and the lower confidence widens
+     * its figures' uncertainty rather than refusing the photo.
+     *
+     * @param chosenInstead the pose the person chose, when the body clearly shows the other one and
+     *     this was measured as that
+     */
+    record PoseFinding(
+            BodyPose pose,
+            double confidence,
+            @org.jspecify.annotations.Nullable BodyPose chosenInstead) {}
+
+    /** How much a body of this facing ratio looks like a front or back photo, 0 to 1. */
+    static double facingConfidence(double facing) {
+        return clamp((facing - SIDE_AT_MOST) / (FACING_AT_LEAST - SIDE_AT_MOST));
     }
 
-    /** Finding the pose (FR-PHOTO-11): side on below this facing ratio, facing the camera above the next. */
-    static final double SIDE_BELOW = 0.2;
+    /** How much a body of this facing ratio looks like a side photo, 0 to 1. */
+    static double sideConfidence(double facing) {
+        return clamp((FACING_AT_LEAST - facing) / (FACING_AT_LEAST - SIDE_AT_MOST));
+    }
 
-    static final double FACING_ABOVE = 0.3;
+    /**
+     * The pose to measure as. The chosen pose stands, with its confidence, unless the body clearly
+     * shows the other kind (side against front or back): then it's measured as what it shows.
+     *
+     * @param chosen the pose the person chose, or null to find it
+     */
+    static PoseFinding pose(double[][] p, float[] visibility, Vec up, BodyPose chosen) {
+        PoseFinding found = findPose(p, visibility, up);
+        if (chosen == null) {
+            return found;
+        }
+        if (chosen.facing() == found.pose().facing()) {
+            // Front and back measure alike; the person knows which they took.
+            return new PoseFinding(chosen, found.confidence(), null);
+        }
+        double facing = facing(p, up);
+        double asChosen = chosen.facing() ? facingConfidence(facing) : sideConfidence(facing);
+        if (asChosen < UNLIKELY && found.confidence() >= CLEAR) {
+            return new PoseFinding(found.pose(), found.confidence(), chosen);
+        }
+        return new PoseFinding(chosen, asChosen, null);
+    }
 
-    /** How sure the model is it sees the face, 0 to 1: below this it's the back of the head. */
+    /** Finding the pose (FR-PHOTO-11): how sure the model is it sees the face, 0 to 1, below which it's the back of the head. */
     static final double NO_FACE = 0.2;
 
     /** A front photo needs at least this much face. */
@@ -85,39 +122,41 @@ final class PhotoChecks {
      * Which way the body faces (FR-PHOTO-11), for a photo added without a pose. Side on from how
      * narrow the shoulders and hips are; front or back from which side of the picture the person's
      * left shoulder and hip fall on (the right of a front photo, the left of a back one), and whether
-     * the face shows. Refuses a photo that's half turned, or whose signs disagree, rather than guess.
+     * the face shows. A half-turned body, or one whose signs disagree, gets the likelier pose at half
+     * the confidence or less.
      *
      * @param visibility each landmark's visibility, as a logit
      */
-    static BodyPose findPose(double[][] p, float[] visibility, Vec up) {
+    static PoseFinding findPose(double[][] p, float[] visibility, Vec up) {
         double facing = facing(p, up);
-        if (facing < SIDE_BELOW) {
-            return BodyPose.SIDE;
+        if (facing < SIDE_OR_FACING) {
+            return new PoseFinding(BodyPose.SIDE, sideConfidence(facing), null);
         }
-        if (facing > FACING_ABOVE) {
-            double face = (BodyPhotoProcessor.sigmoid(visibility[BodyPhotoProcessor.NOSE])
-                            + BodyPhotoProcessor.sigmoid(visibility[LEFT_EYE])
-                            + BodyPhotoProcessor.sigmoid(visibility[RIGHT_EYE]))
-                    / 3;
-            if (face < NO_FACE) {
-                return BodyPose.BACK;
-            }
-            Vec across = up.perpendicular();
-            double shoulders = span(p, BodyPhotoProcessor.LEFT_SHOULDER, BodyPhotoProcessor.RIGHT_SHOULDER)
-                    .dot(across);
-            double hips = span(p, BodyPhotoProcessor.LEFT_HIP, BodyPhotoProcessor.RIGHT_HIP)
-                    .dot(across);
-            if (shoulders > 0 && hips > 0 && face >= SOME_FACE) {
-                return BodyPose.FRONT;
-            }
-            if (shoulders < 0 && hips < 0 && face < CLEAR_FACE) {
-                return BodyPose.BACK;
-            }
+        double confidence = facingConfidence(facing);
+        double face = (BodyPhotoProcessor.sigmoid(visibility[BodyPhotoProcessor.NOSE])
+                        + BodyPhotoProcessor.sigmoid(visibility[LEFT_EYE])
+                        + BodyPhotoProcessor.sigmoid(visibility[RIGHT_EYE]))
+                / 3;
+        if (face < NO_FACE) {
+            return new PoseFinding(BodyPose.BACK, confidence, null);
         }
-        throw new BodyPhotoProcessor.Unusable(
-                "UNCLEAR_POSE",
-                "We couldn't tell which way you're facing. Add this one on its own and choose the pose,"
-                        + " or use a photo square on to the camera or fully side on.");
+        Vec across = up.perpendicular();
+        double shoulders = span(p, BodyPhotoProcessor.LEFT_SHOULDER, BodyPhotoProcessor.RIGHT_SHOULDER)
+                .dot(across);
+        double hips = span(p, BodyPhotoProcessor.LEFT_HIP, BodyPhotoProcessor.RIGHT_HIP)
+                .dot(across);
+        if (shoulders > 0 && hips > 0 && face >= SOME_FACE) {
+            return new PoseFinding(BodyPose.FRONT, confidence, null);
+        }
+        if (shoulders < 0 && hips < 0 && face < CLEAR_FACE) {
+            return new PoseFinding(BodyPose.BACK, confidence, null);
+        }
+        // The signs disagree: the face decides, and it's a guess.
+        return new PoseFinding(face >= SOME_FACE ? BodyPose.FRONT : BodyPose.BACK, confidence / 2, null);
+    }
+
+    private static double clamp(double value) {
+        return Math.max(0, Math.min(1, value));
     }
 
     /** MediaPipe's eye landmarks. */

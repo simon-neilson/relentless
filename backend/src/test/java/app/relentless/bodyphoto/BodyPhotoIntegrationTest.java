@@ -314,17 +314,20 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void aHalfTurnedPhotoIsRefusedAndNothingIsKept() throws Exception {
+    void aHalfTurnedPhotoIsAddedWithLessConfidence() throws Exception {
         TestUser user = agreedUser();
 
-        MvcTestResult refused = add(user, 0.42, null, null);
+        MvcTestResult added = add(user, 0.45, null, null);
 
-        assertThat(refused).hasStatus(422);
-        assertThat(api.body(refused).get("reason").asString()).isEqualTo("UNCLEAR_POSE");
+        // Best effort (Simon, 1 Dec 2026): saved, with advice on why it's less certain.
+        assertThat(added).hasStatus(201);
+        JsonNode body = api.body(added);
+        assertThat(body.get("photo").get("pose").asString()).isEqualTo("FRONT");
+        assertThat(body.get("problems").findValuesAsString("code")).contains("POSE");
         JsonNode list = api.body(api.get(
                 "/api/v1/body-photos?from=" + LocalDate.now().minusDays(1) + "&to=" + LocalDate.now(),
                 user.accessToken()));
-        assertThat(list.get("photos")).isEmpty();
+        assertThat(list.get("photos")).hasSize(1);
     }
 
     @Test

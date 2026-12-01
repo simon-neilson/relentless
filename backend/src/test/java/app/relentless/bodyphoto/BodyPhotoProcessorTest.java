@@ -108,20 +108,70 @@ class BodyPhotoProcessorTest {
     }
 
     @Test
-    void refusesABodyWithItsFeetOutOfFrame() {
-        BufferedImage cut = SyntheticBody.draw(1200, 1300, 600, 150, 1300, 0.085);
+    void feetOutOfFrameAreMeasuredAgainstTheTorsoWithAWiderPlusMinus() {
+        BodyFigures whole =
+                process(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085)).figures();
+        BodyPhotoProcessor.Result cut = process(SyntheticBody.draw(1200, 1300, 600, 150, 1300, 0.085));
 
-        assertThatThrownBy(() -> process(cut))
-                .isInstanceOfSatisfying(
-                        BodyPhotoProcessor.Unusable.class,
-                        e -> assertThat(e.reason()).isEqualTo("NOT_WHOLE_BODY"));
+        BodyFigures f = cut.figures();
+        assertThat(f.heightEstimated()).isTrue();
+        assertThat(f.torsoShare()).isNull();
+        assertThat(whole.heightEstimated()).isNull();
+        assertThat(whole.torsoShare()).isCloseTo(0.32, within(0.02));
+        BodyFigures.Level waist = f.levels().get("waist");
+        assertThat(waist.ratio()).isNotNull();
+        assertThat(waist.plusMinus())
+                .isGreaterThanOrEqualTo(BodyPhotoProcessor.TYPICAL_TORSO_SPREAD * waist.ratio() * 0.99);
+        assertThat(cut.advice()).extracting(BodyPhotoProcessor.Advice::code).containsExactly("PARTLY_IN_FRAME");
+        assertThat(cut.advice().getFirst().text()).contains("feet are out of frame");
     }
 
     @Test
-    void refusesABodyTooFarAway() {
-        BufferedImage small = SyntheticBody.draw(1200, 1600, 600, 600, 500, 0.085);
+    void theirOwnTorsoShareNarrowsThePlusMinus() {
+        BufferedImage cut = SyntheticBody.draw(1200, 1300, 600, 150, 1300, 0.085);
 
-        assertThatThrownBy(() -> process(small))
+        double typical = processor
+                .process(SyntheticBody.pixels(cut), 1200, 1300, BodyPose.FRONT, 1750.0, null)
+                .figures()
+                .levels()
+                .get("waist")
+                .plusMinus();
+        double own = processor
+                .process(SyntheticBody.pixels(cut), 1200, 1300, BodyPose.FRONT, 1750.0, 0.32)
+                .figures()
+                .levels()
+                .get("waist")
+                .plusMinus();
+
+        assertThat(own).isLessThan(typical);
+    }
+
+    @Test
+    void aHeadOutOfFrameIsMeasuredToo() {
+        BodyPhotoProcessor.Result cut = process(SyntheticBody.draw(1200, 1600, 600, -60, 1300, 0.085));
+
+        assertThat(cut.figures().heightEstimated()).isTrue();
+        assertThat(cut.figures().levels().get("waist").ratio()).isNotNull();
+        assertThat(cut.advice()).extracting(BodyPhotoProcessor.Advice::code).contains("PARTLY_IN_FRAME");
+    }
+
+    @Test
+    void aBodyFarAwayIsMeasuredAsTheSameShape() {
+        BodyFigures near =
+                process(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085)).figures();
+        BodyPhotoProcessor.Result far = process(SyntheticBody.draw(1200, 1600, 600, 600, 500, 0.085));
+
+        double a = near.levels().get("waist").ratio();
+        double b = far.figures().levels().get("waist").ratio();
+        assertThat(Math.abs(b / a - 1)).isLessThan(0.05);
+        assertThat(far.advice()).isEmpty();
+    }
+
+    @Test
+    void refusesABodyTooSmallToMeasure() {
+        BufferedImage tiny = SyntheticBody.draw(1200, 1600, 600, 600, 250, 0.085);
+
+        assertThatThrownBy(() -> process(tiny))
                 .isInstanceOfSatisfying(
                         BodyPhotoProcessor.Unusable.class,
                         e -> assertThat(e.reason()).isEqualTo("TOO_FAR"));
@@ -132,32 +182,60 @@ class BodyPhotoProcessorTest {
     }
 
     @Test
-    void aSidePhotoChosenAsFrontIsRefused() {
+    void aSidePhotoChosenAsFrontIsSavedAsSide() {
         FakeLandmarker.turn = 0.15;
         try {
-            assertThatThrownBy(() -> process(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085)))
-                    .isInstanceOfSatisfying(
-                            BodyPhotoProcessor.Unusable.class,
-                            e -> assertThat(e.reason()).isEqualTo("WRONG_POSE"));
+            BodyPhotoProcessor.Result result = process(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085));
+
+            assertThat(result.figures().pose()).isEqualTo(BodyPose.SIDE);
+            assertThat(result.figures().poseConfidence()).isEqualTo(1.0);
+            assertThat(result.advice())
+                    .extracting(BodyPhotoProcessor.Advice::code)
+                    .containsExactly("POSE");
+            assertThat(result.advice().getFirst().text()).contains("saved as side");
             BufferedImage side = SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085);
             assertThat(processor
                             .process(SyntheticBody.pixels(side), 1200, 1600, BodyPose.SIDE, 1750.0)
-                            .figures()
-                            .pose())
-                    .isEqualTo(BodyPose.SIDE);
+                            .advice())
+                    .isEmpty();
         } finally {
             FakeLandmarker.turn = 1;
         }
     }
 
     @Test
-    void aFrontPhotoChosenAsSideIsRefused() {
+    void aHalfTurnedBodyIsMeasuredWithAWiderPlusMinus() {
+        BodyFigures square =
+                process(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085)).figures();
+        FakeLandmarker.turn = 0.4;
+        try {
+            BodyPhotoProcessor.Result turned = process(SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085));
+
+            assertThat(turned.figures().pose()).isEqualTo(BodyPose.FRONT);
+            assertThat(turned.figures().poseConfidence()).isLessThan(PhotoChecks.CLEAR);
+            BodyFigures.Level hips = turned.figures().levels().get("hips");
+            assertThat(hips.ratio()).isNotNull();
+            // At least the pose's share of the figure, which a square-on photo doesn't have.
+            assertThat(hips.plusMinus())
+                    .isGreaterThan(hips.ratio() * BodyPhotoProcessor.POSE_SPREAD * (1 - PhotoChecks.CLEAR))
+                    .isGreaterThan(square.levels().get("hips").plusMinus());
+            assertThat(turned.advice())
+                    .extracting(BodyPhotoProcessor.Advice::code)
+                    .containsExactly("POSE");
+        } finally {
+            FakeLandmarker.turn = 1;
+        }
+    }
+
+    @Test
+    void aFrontPhotoChosenAsSideIsSavedAsFront() {
         BufferedImage front = SyntheticBody.draw(1200, 1600, 600, 150, 1300, 0.085);
 
-        assertThatThrownBy(() -> processor.process(SyntheticBody.pixels(front), 1200, 1600, BodyPose.SIDE, 1750.0))
-                .isInstanceOfSatisfying(
-                        BodyPhotoProcessor.Unusable.class,
-                        e -> assertThat(e.reason()).isEqualTo("WRONG_POSE"));
+        assertThat(processor
+                        .process(SyntheticBody.pixels(front), 1200, 1600, BodyPose.SIDE, 1750.0)
+                        .figures()
+                        .pose())
+                .isEqualTo(BodyPose.FRONT);
     }
 
     @Test
