@@ -10,6 +10,7 @@ import app.relentless.common.web.Problems;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
 import app.relentless.logging.DayService;
+import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
 import app.relentless.user.AppUserRepository;
 import com.anthropic.core.JsonValue;
@@ -31,8 +32,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -75,6 +78,10 @@ public class AgentLoop {
 
     static final String FAILED =
             "Sorry, something went wrong on my side. Anything I hadn't saved wasn't saved;" + " try again in a moment.";
+
+    /** The tasks whose turns see the log day's entries so far (FR-FOOD-10). */
+    static final Set<String> DAY_LOG_TASKS = Set.of("assistant");
+
     /**
      * Heads the summary that seeds a conversation continuing an earlier one, so nothing in it is
      * done again: a weight logged after a failed turn mustn't log that turn's latte too.
@@ -277,7 +284,7 @@ public class AgentLoop {
                 text,
                 pendingEvents,
                 null);
-        appendNow(userId, conversationId, turn, screen, sent);
+        appendNow(userId, conversationId, turn, screen, sent, DAY_LOG_TASKS.contains(conversation.task()));
         run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
@@ -796,14 +803,35 @@ public class AgentLoop {
     }
 
     private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen) {
-        appendNow(userId, conversationId, turn, screen, Sent.NOW);
+        appendNow(userId, conversationId, turn, screen, Sent.NOW, false);
     }
 
     private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen, Sent sent) {
+        appendNow(userId, conversationId, turn, screen, sent, false);
+    }
+
+    /**
+     * Appends the mid-conversation note. With {@code withLog}, it also lists the log day's entries
+     * so far, so the assistant can tell a new entry from more of one already there (FR-FOOD-10)
+     * without a call to read the day first.
+     */
+    private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen, Sent sent, boolean withLog) {
         Instant at = clock.instant();
         String now = prompts.now(at, turn.zone(), turn.day(), turn.dayStatus(), screen);
         if (sent.saidAt() != null && sent.saidAt().isBefore(at.minus(LATE))) {
             now += " " + prompts.queued(sent.saidAt(), turn.zone());
+        }
+        if (withLog) {
+            now += prompts.dayLog(
+                    turn.day(),
+                    bound(
+                            userId,
+                            () -> entries.entriesBound(
+                                    userId,
+                                    turn.day(),
+                                    turn.day(),
+                                    EnumSet.of(EntryKind.FOOD, EntryKind.ACTIVITY),
+                                    false)));
         }
         store.append(
                 userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);

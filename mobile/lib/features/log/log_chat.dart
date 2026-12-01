@@ -212,6 +212,36 @@ final class ProcessedEntry extends ChatItem {
   ];
 }
 
+/// What a message changed in entries logged before it (FR-FOOD-10), such as
+/// "Updated potato chips 80 g → 100 g (+108 kcal)", and those entries' ids.
+/// An entry logged by the same message and then changed counts as logged,
+/// so its card shows its macros instead.
+({List<String> lines, Set<String> ids}) updateSummaries(
+  List<ChatItem> outcomes,
+) {
+  final logged = <String>{
+    for (final outcome in outcomes)
+      if (outcome case AppliedCard(:final applied, undone: false)
+          when applied.kind == 'entries_logged')
+        for (final entry in applied.entries) ?entry.id,
+  };
+  final lines = <String>[];
+  final ids = <String>{};
+  for (final outcome in outcomes) {
+    if (outcome case AppliedCard(:final applied, undone: false)
+        when applied.kind == 'entries_changed') {
+      final earlier = [
+        for (final entry in applied.entries)
+          if (entry.id != null && !logged.contains(entry.id)) entry.id!,
+      ];
+      if (earlier.isEmpty) continue;
+      lines.add(applied.summary);
+      ids.addAll(earlier);
+    }
+  }
+  return (lines: lines, ids: ids);
+}
+
 /// The coach's applied kinds that save entries from what the person said.
 const _foldedKinds = {'entries_logged', 'entries_changed'};
 

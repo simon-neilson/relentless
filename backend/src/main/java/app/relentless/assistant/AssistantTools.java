@@ -938,7 +938,8 @@ class AssistantTools {
                         "valueUnit"));
         return new Tool(
                 "update_entries",
-                "Correct entries (\"actually only 300 g\"). Only the fields you give change. When a food's amount"
+                "Correct entries (\"actually only 300 g\"), or add more of the same to one (\"20 g more\": give"
+                        + " the new total). Only the fields you give change. When a food's amount"
                         + " or what it is changes, leave its nutrition null: the app rescales it, or the nutritionist"
                         + " estimates it again. Give nutrition only when the person states it or it's on a label.",
                 object(properties(prop("changes", array("One change per entry", change))), List.of("changes")),
@@ -962,13 +963,20 @@ class AssistantTools {
                             rememberCorrection(call, given, estimate);
                         }
                         UUID id = required(Inputs.id(c, "id"));
+                        String description = Inputs.text(c, "description");
+                        if (description == null && Inputs.number(c, "quantity") != null) {
+                            description = withNewAmount(
+                                    entries.getBound(call.userId(), id),
+                                    Inputs.number(c, "quantity"),
+                                    Inputs.text(c, "unit"));
+                        }
                         patches.put(
                                 id,
                                 new EntriesApi.EntryPatch(
                                         Inputs.date(c, "date"),
                                         Inputs.time(c, "time"),
                                         null,
-                                        Inputs.text(c, "description"),
+                                        description,
                                         null,
                                         null,
                                         null,
@@ -1001,7 +1009,11 @@ class AssistantTools {
                                                         Inputs.text(c, "valueUnit"),
                                                         null)));
                     }
-                    return logged(call, entries.updateBound(call.userId(), patches, meta(call)), "entries_changed");
+                    List<EntriesApi.Entry> before = patches.keySet().stream()
+                            .map(id -> entries.getBound(call.userId(), id))
+                            .toList();
+                    EntriesApi.ChangeResult result = entries.updateBound(call.userId(), patches, meta(call));
+                    return logged(call, result, "entries_changed", "Updated " + changes(before, result.entries()));
                 },
                 this::prepareCorrections);
     }
@@ -1468,6 +1480,15 @@ class AssistantTools {
 
     /** What Claude sees after a write, and the APPLIED event the app shows with Undo. */
     private ToolResult logged(ToolCall call, EntriesApi.ChangeResult result, String kind) {
+        String verb = switch (kind) {
+            case "entries_changed" -> "Changed ";
+            case "entries_deleted" -> "Removed ";
+            default -> "Logged ";
+        };
+        return logged(call, result, kind, verb + summary(call, result.entries()));
+    }
+
+    private ToolResult logged(ToolCall call, EntriesApi.ChangeResult result, String kind, String summary) {
         ObjectNode out = json.createObjectNode();
         out.put(
                 "changesetId",
@@ -1482,12 +1503,6 @@ class AssistantTools {
                     "dayTotals",
                     json.valueToTree(days.get(call.userId(), dates.getFirst()).totals()));
         }
-        String verb = switch (kind) {
-            case "entries_changed" -> "Changed ";
-            case "entries_deleted" -> "Removed ";
-            default -> "Logged ";
-        };
-        String summary = verb + summary(call, result.entries());
         return ToolResult.ok(
                 out,
                 AgentEvent.applied(new AgentEvent.Applied(
@@ -1507,6 +1522,107 @@ class AssistantTools {
                 out,
                 AgentEvent.applied(new AgentEvent.Applied(
                         kind, summary, result.changeset().id(), json.valueToTree(result.changes()))));
+    }
+
+    /**
+     * What a correction changed, for the processed card and the toast (FR-FOOD-10): "potato chips
+     * 80 g → 100 g (+108 kcal)", "latte 120 → 90 kcal" or "beer moved to Mon 30 Nov".
+     */
+    static String changes(List<EntriesApi.Entry> before, List<EntriesApi.Entry> after) {
+        Map<UUID, EntriesApi.Entry> was = new LinkedHashMap<>();
+        before.forEach(e -> was.put(e.id(), e));
+        List<String> parts = new ArrayList<>();
+        for (EntriesApi.Entry now : after) {
+            EntriesApi.Entry then = was.get(now.id());
+            parts.add(then == null ? now.description() : change(then, now));
+        }
+        return parts.size() <= 3
+                ? String.join(", ", parts)
+                : String.join(", ", parts.subList(0, 3)) + " and " + (parts.size() - 3) + " more";
+    }
+
+    private static String change(EntriesApi.Entry then, EntriesApi.Entry now) {
+        if (now.food() != null && then.food() != null) {
+            String from = amount(then.food().quantity(), then.food().unit());
+            String to = amount(now.food().quantity(), now.food().unit());
+            BigDecimal kcalThen = then.food().kcal();
+            BigDecimal kcalNow = now.food().kcal();
+            boolean kcalChanged = kcalThen != null && kcalNow != null && kcalThen.compareTo(kcalNow) != 0;
+            if (!from.equals(to) && !to.isEmpty()) {
+                String text = withoutAmounts(now.description(), from, to)
+                        + (from.isEmpty() ? " → " : " " + from + " → ")
+                        + to;
+                if (kcalChanged) {
+                    BigDecimal delta = kcalNow.subtract(kcalThen).setScale(0, java.math.RoundingMode.HALF_EVEN);
+                    text += " (" + (delta.signum() >= 0 ? "+" : "−")
+                            + delta.abs().toPlainString() + " kcal)";
+                }
+                return text;
+            }
+            if (kcalChanged) {
+                return now.description() + " " + kcalThen.setScale(0, java.math.RoundingMode.HALF_EVEN) + " → "
+                        + kcalNow.setScale(0, java.math.RoundingMode.HALF_EVEN) + " kcal";
+            }
+        }
+        if (!now.occurredOn().equals(then.occurredOn())) {
+            return now.description() + " moved to " + DAY.format(now.occurredOn());
+        }
+        if (now.time() != null && !now.time().equals(then.time())) {
+            return now.description() + " to " + TIME.format(now.time()).toLowerCase(Locale.ROOT);
+        }
+        return now.description();
+    }
+
+    /** "80 g", "2", or empty with no quantity. */
+    private static String amount(BigDecimal quantity, String unit) {
+        if (quantity == null) {
+            return "";
+        }
+        String number = quantity.stripTrailingZeros().toPlainString();
+        return unit == null || unit.isBlank() ? number : number + " " + unit.strip();
+    }
+
+    /**
+     * The description with its amount brought up to date ("80 g potato chips" → "100 g potato
+     * chips"), when the amount changed and the description says the old one; otherwise null, so it
+     * stays as it is.
+     */
+    static String withNewAmount(EntriesApi.Entry entry, BigDecimal quantity, String unit) {
+        if (entry.food() == null || entry.food().quantity() == null) {
+            return null;
+        }
+        String from = amount(entry.food().quantity(), entry.food().unit());
+        String to = amount(quantity, unit != null ? unit : entry.food().unit());
+        java.util.regex.Matcher m = amountPattern(from).matcher(entry.description());
+        if (from.equals(to) || !m.find()) {
+            return null;
+        }
+        return entry.description().substring(0, m.start())
+                + to
+                + entry.description().substring(m.end());
+    }
+
+    /** An amount like "80 g" in a description, with or without the space, not inside another number. */
+    private static java.util.regex.Pattern amountPattern(String amount) {
+        return java.util.regex.Pattern.compile(
+                "(?<![\\d.])" + java.util.regex.Pattern.quote(amount).replace(" ", "\\E\\s*\\Q") + "(?![a-z\\d])",
+                java.util.regex.Pattern.CASE_INSENSITIVE);
+    }
+
+    /** "80 g potato chips" → "potato chips", so the amounts aren't said twice. */
+    static String withoutAmounts(String description, String... amounts) {
+        String text = description;
+        for (String a : amounts) {
+            if (a.isEmpty()) {
+                continue;
+            }
+            text = amountPattern(a).matcher(text).replaceAll(" ");
+        }
+        text = text.replaceAll("\\s+", " ")
+                .replaceAll("^[\\s,·–-]*(?:of\\s+)?", "")
+                .replaceAll("[\\s,·–-]+$", "")
+                .strip();
+        return text.isEmpty() ? description : text;
     }
 
     /** "Flat white, Banana at 9:10 am", with the day when it isn't the current one. */

@@ -1,5 +1,8 @@
 package app.relentless.ai;
 
+import app.relentless.logging.EntriesApi;
+import app.relentless.logging.EntryKind;
+import app.relentless.logging.EntrySource;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
 import com.anthropic.models.messages.CacheControlEphemeral;
@@ -7,15 +10,18 @@ import com.anthropic.models.messages.TextBlockParam;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.ObjectProvider;
@@ -112,6 +118,70 @@ public class PromptAssembler {
         }
         return text.toString();
     }
+
+    /** At most this many entries go in the day's log note, the latest ones. */
+    static final int DAY_LOG_LIMIT = 40;
+
+    /**
+     * The log day's entries so far, for the assistant to decide whether a message adds a new entry
+     * or changes one already there ("20 g more chips", FR-FOOD-10). One short line each: food, and
+     * activity the person logged themselves; device data and measurements are left out. Empty when
+     * there's nothing to show. It goes in the mid-conversation note, after the cache point.
+     */
+    public String dayLog(LocalDate day, List<EntriesApi.Entry> entries) {
+        List<EntriesApi.Entry> shown = entries.stream()
+                .filter(e -> !e.deleted() && !e.excluded())
+                .filter(e -> e.kind() == EntryKind.FOOD
+                        || (e.kind() == EntryKind.ACTIVITY && DAY_LOG_SOURCES.contains(e.source())))
+                .toList();
+        if (shown.isEmpty()) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder("\n<day_log date=\"").append(day).append("\">\n");
+        if (shown.size() > DAY_LOG_LIMIT) {
+            text.append("(").append(shown.size() - DAY_LOG_LIMIT).append(" earlier entries left out)\n");
+            shown = shown.subList(shown.size() - DAY_LOG_LIMIT, shown.size());
+        }
+        for (EntriesApi.Entry e : shown) {
+            text.append(e.time() == null ? "--:--" : e.time().toString());
+            if (e.food() != null) {
+                if (e.food().mealSlot() != null) {
+                    text.append(' ').append(e.food().mealSlot().name().toLowerCase(Locale.ROOT));
+                }
+                text.append(" | ").append(escape(e.description()));
+                if (e.food().quantity() != null) {
+                    text.append(" | ")
+                            .append(e.food().quantity().stripTrailingZeros().toPlainString());
+                    if (e.food().unit() != null) {
+                        text.append(' ').append(escape(e.food().unit()));
+                    }
+                }
+                if (e.food().kcal() != null) {
+                    text.append(" | ")
+                            .append(e.food().kcal().setScale(0, RoundingMode.HALF_EVEN))
+                            .append(" kcal");
+                }
+            } else {
+                text.append(" activity | ").append(escape(e.description()));
+                if (e.activity() != null && e.activity().durationMin() != null) {
+                    text.append(" | ")
+                            .append(e.activity()
+                                    .durationMin()
+                                    .stripTrailingZeros()
+                                    .toPlainString())
+                            .append(" min");
+                }
+                if (e.activity() != null && e.activity().steps() != null) {
+                    text.append(" | ").append(e.activity().steps()).append(" steps");
+                }
+            }
+            text.append(" | id ").append(e.id()).append('\n');
+        }
+        return text.append("</day_log>").toString();
+    }
+
+    private static final Set<EntrySource> DAY_LOG_SOURCES =
+            EnumSet.of(EntrySource.CHAT, EntrySource.PHOTO, EntrySource.FORM);
 
     /**
      * The note for a message that was queued on the phone while offline and reached the server
