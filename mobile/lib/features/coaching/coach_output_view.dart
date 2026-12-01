@@ -17,8 +17,8 @@ import '../trends/trends_data.dart';
 import 'coach_markdown.dart';
 
 /// A finished output: any prompt to seek care first (FR-COACH-08), then the
-/// text with a tappable reference after every figure (FR-COACH-06) and its
-/// charts.
+/// text and its charts, then a button listing where its figures come from
+/// (FR-COACH-06).
 class CoachOutputView extends StatelessWidget {
   const CoachOutputView({super.key, required this.output});
 
@@ -38,14 +38,6 @@ class CoachOutputView extends StatelessWidget {
         ],
         CoachMarkdown(
           output.bodyMd ?? '',
-          statNumber: (id) {
-            final index = stats.indexWhere((stat) => stat.id == id);
-            return index < 0 ? 0 : index + 1;
-          },
-          onStat: (ids) => showStats(context, [
-            for (final stat in stats)
-              if (ids.contains(stat.id)) stat,
-          ]),
           chartBuilder: (chart) => ChartEmbed(chart: chart),
         ),
         if ((output.proposals ?? const []).isNotEmpty) ...[
@@ -56,6 +48,18 @@ class CoachOutputView extends StatelessWidget {
               onPressed: () => context.push(AppRoutes.coachProposals),
               icon: const Icon(LucideIcons.filePen),
               label: Text(AppLocalizations.of(context).proposalsReviewOne),
+            ),
+          ),
+        ],
+        if (stats.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s8),
+          // Where the figures come from, kept out of the text (FR-COACH-06).
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showStats(context, stats),
+              icon: const Icon(LucideIcons.listChecks, size: 18),
+              label: Text(l10n.coachSources(stats.length)),
             ),
           ),
         ],

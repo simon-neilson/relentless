@@ -575,7 +575,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
 - **FR-COACH-03** (Must) A session review after each gym session.
 - **FR-COACH-04** (Must) A weekly review. It reports goal by goal first (FR-GOAL-09), then always includes the body and energy chart (FR-TRD-05), with commentary on waist and weight against the smoothed deficit and Estimated BMR. The day the week starts is a setting.
 - **FR-COACH-05** (Must) Ask your coach. Questions are answered from the user's own data and context. Something to record goes to Log instead (FR-NLI-10).
-- **FR-COACH-06** (Must) Every number in coaching output comes from an engine tool call. Outputs carry references to the stats used, which you can tap in the UI.
+- **FR-COACH-06** (Must) Every number in coaching output comes from an engine tool call. Outputs carry references to the stats used. The app keeps them out of the text, which stays easy to read, and lists them under it, where you can open each one.
 - **FR-COACH-07** (Must) Time awareness. The coach knows the current local time and what's still likely to come today, such as dinner, as described in context.
 - **FR-COACH-08** (Must) Qualified medical opinion.
   - The coach may give medical opinion where it's relevant, properly qualified:

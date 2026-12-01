@@ -61,16 +61,22 @@ void main() {
       expect(find.text('Open in Trends'), findsOneWidget);
     });
 
-    testWidgets('a figure opens the stat behind it (FR-COACH-06)', (
-      tester,
-    ) async {
+    testWidgets("the figures' sources open from under the text "
+        '(FR-COACH-06)', (tester) async {
       final backend = FakeBackend();
       serveCoach(backend, today: todayBriefing(briefing: coachOutput()));
 
       await openCoach(tester, backend);
       expect(backend.sentTo('POST /api/v1/briefings/today'), isEmpty);
-      // The reference after the figure shows its number: the first stat cited.
-      await tester.tap(find.text('1'));
+      // The markers are kept out of the text the user reads.
+      expect(find.textContaining('{{'), findsNothing);
+      expect(find.textContaining('0.6 kg this week'), findsOneWidget);
+      expect(find.text('Protein floor is 160 g.'), findsOneWidget);
+      await tester.ensureVisible(find.text('Where the figure comes from'));
+      // Clear of the mic button and the tab bar.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Where the figure comes from'));
       await tester.pumpAndSettle();
 
       expect(find.text('weight.trend · delta · last 7 days'), findsOneWidget);
