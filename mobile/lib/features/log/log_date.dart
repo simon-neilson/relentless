@@ -9,6 +9,17 @@ import '../today/today_data.dart' show currentDayProvider;
 /// Today, on the phone's calendar, by [clockProvider]'s clock.
 DateTime todayBy(DateTime Function() clock) => DateUtils.dateOnly(clock());
 
+/// Whole calendar days from [from] to [to], ignoring the time of day.
+///
+/// Counted on UTC dates, so a daylight-saving change in between doesn't make
+/// a day 23 hours long and lose it: local midnights either side of one are
+/// a day minus an hour apart, which `Duration.inDays` rounds down.
+int calendarDaysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
 /// A day as the API writes it: `2026-11-29`.
 String isoDate(DateTime day) => DateFormat('yyyy-MM-dd').format(day);
 
@@ -17,7 +28,7 @@ DateTime parseIsoDate(String text) => DateTime.parse(text);
 
 /// "Today", "Yesterday", or a short date like "Thu 27 Nov".
 String dayLabel(AppLocalizations l10n, DateTime day, DateTime today) {
-  final difference = today.difference(DateUtils.dateOnly(day)).inDays;
+  final difference = calendarDaysBetween(day, today);
   return switch (difference) {
     0 => l10n.logToday,
     1 => l10n.logYesterday,

@@ -30,7 +30,7 @@ List<DateTime> newestGap(List<DateTime> newestFirst) {
   if (newestFirst.isEmpty) return const [];
   final run = [newestFirst.first];
   for (final day in newestFirst.skip(1)) {
-    if (run.last.difference(day).inDays != 1) break;
+    if (calendarDaysBetween(day, run.last) != 1) break;
     run.add(day);
   }
   return run.reversed.toList();
