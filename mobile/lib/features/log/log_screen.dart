@@ -389,6 +389,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       child: Column(
         children: [
           const _Header(),
+          if (LogFeatures.library) const LogShortcuts(),
           if (LogFeatures.gaps && chat.side == null) _gapPrompt(),
           Expanded(child: _body(l10n, chat)),
           if (chat.side case final side?)
@@ -650,8 +651,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// The Log tab's other screens: drafts to review, importing a file, the
-/// library and measurement types.
+/// The Log tab's other screens: drafts to review and importing a file.
 class LogMenu extends StatelessWidget {
   const LogMenu({super.key, this.failed = 0, this.onClearFailed});
 
@@ -673,20 +673,8 @@ class LogMenu extends StatelessWidget {
         (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
       if (LogFeatures.imports)
         (LucideIcons.fileUp, l10n.importsTitle, AppRoutes.logImports),
-      if (LogFeatures.bodyPhotos)
-        (
-          LucideIcons.personStanding,
-          l10n.bodyPhotosTitle,
-          AppRoutes.bodyPhotos,
-        ),
-      if (LogFeatures.library) ...[
-        (LucideIcons.bookOpen, l10n.libraryTitle, AppRoutes.logLibrary),
-        (
-          LucideIcons.ruler,
-          l10n.measurementTitle,
-          AppRoutes.logMeasurementTypes,
-        ),
-      ],
+      // The library and measurements are on the Log tab itself, and body
+      // photos are with Trends (app review, recommendation 15).
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return PopupMenuButton<String>(
@@ -707,6 +695,52 @@ class LogMenu extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Your library and what you measure, one tap from Log rather than in its
+/// menu (app review, recommendation 15).
+class LogShortcuts extends StatelessWidget {
+  const LogShortcuts({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget chip(IconData icon, String label, String route, Key key) =>
+        ActionChip(
+          key: key,
+          avatar: Icon(icon, size: 16),
+          label: Text(label),
+          onPressed: () => context.push(route),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        0,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s4,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(
+          spacing: TokenSpace.s8,
+          children: [
+            chip(
+              LucideIcons.bookOpen,
+              l10n.libraryTitle,
+              AppRoutes.logLibrary,
+              const ValueKey('logLibrary'),
+            ),
+            chip(
+              LucideIcons.ruler,
+              l10n.logShortcutMeasurements,
+              AppRoutes.logMeasurementTypes,
+              const ValueKey('logMeasurements'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
