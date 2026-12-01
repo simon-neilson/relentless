@@ -160,7 +160,7 @@ public final class StatsApi {
     /**
      * A day's active burn in its three categories (§5.4, FR-DEV-06), adding up to the active burn.
      *
-     * @param stepsKcal steps outside workouts
+     * @param stepsKcal all the day's steps, workouts or not
      * @param workoutsKcal gym sessions, other logged workouts and the devices' own workouts
      * @param otherKcal other logged activity, and what the devices measured beyond the rest
      */

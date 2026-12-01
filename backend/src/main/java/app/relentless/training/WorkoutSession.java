@@ -53,12 +53,15 @@ public class WorkoutSession extends AbstractEntity {
 
     private UUID activityEntryId;
 
-    /** The overlapping watch session's active kcal; null if none. */
+    /**
+     * The largest full burn any device measured for the session (its total, else its active kcal);
+     * null if none.
+     */
     private Integer watchKcal;
 
     /**
-     * The coach's estimate of the session's active kcal (the {@code session_burn} task): its total
-     * less the resting burn over its minutes. Null until made.
+     * The coach's estimate of the session's burn that counts (the {@code session_burn} task): its
+     * whole burn, resting included, since 1 Dec 2026. Null until made.
      */
     private Integer coachKcal;
 

@@ -48,11 +48,11 @@ import tools.jackson.databind.json.JsonMapper;
  * The coach's estimate of a finished gym session's burn (FR-TRN-14, SPEC §5.6), as the
  * person's original coach did it: from what was actually done (exercises, sets, reps, loads and
  * set times), their bodyweight, and their context sections, which say how to estimate activity
- * burn and give caveats such as medication (FR-ACT-01). The coach gives the session's total burn
- * and the resting part of it; the rest is the session's active kcal, which go into the day's active
- * burn, since the resting burn is already counted hour by hour. The larger of that and what any
- * device measured counts, so a session logged afterwards, with a duration of a few minutes, still
- * gets a realistic burn.
+ * burn and give caveats such as medication (FR-ACT-01). The coach gives the session's whole burn,
+ * resting metabolism included, and that whole figure goes into the day's active burn: nothing is
+ * taken off for the resting burn over its minutes, which the day counts too (1 Dec 2026, the
+ * overlap is accepted). The larger of that and what any device measured counts, so a session logged
+ * afterwards, with a duration of a few minutes, still gets a realistic burn.
  *
  * <p>It runs under the {@code session_burn} task's settings (FR-AI-01), through the AI core's
  * gateway, after the AI-processing consent and the budget check (FR-SET-04), with each call in the
@@ -64,7 +64,8 @@ import tools.jackson.databind.json.JsonMapper;
  * estimated, whatever the number of sets, read with the same context and a bodyweight within 2 kg,
  * takes that burn scaled up or down by volume, if its volume is within 0.67 to 1.5 times the
  * earlier one's.
- * Only the coach's own estimates are reused, never scaled ones, so figures don't drift.
+ * Only the coach's own estimates are reused, never scaled ones, so figures don't drift. A session
+ * asked for again whose sets haven't changed since its own estimate keeps it.
  */
 @Component
 public class SessionBurns {
@@ -93,17 +94,16 @@ public class SessionBurns {
             You're the person's health coach. Estimate the total energy, in kcal, they burned during \
             one gym session, so it can go into their daily energy balance. Total means everything \
             burned from the first set to the last: the working sets, the warm-ups, the rests between \
-            sets, moving between stations, and their resting metabolism over that time. Then say how \
-            much of that total is their resting (basal) burn over the same minutes: the app already \
-            counts the resting burn for every hour of the day, so it adds only the rest.
+            sets, moving between stations, and their resting metabolism over that time. The whole \
+            figure goes into their day's burn.
 
             Work from what was actually done: each exercise, its sets, reps and loads, the muscles \
             and how much of the body each movement uses (a squat or deadlift costs far more than a \
             curl), the rest between sets and how long the session took. Take their bodyweight and \
-            build into account. For the resting part, use the basal metabolic rate in their context \
-            if it gives one, otherwise estimate it from their bodyweight. Their context sections are \
-            their own rules: where they say how to estimate activity burn, or give caveats such as \
-            medication or a condition, follow them.
+            build into account. For their resting metabolism, use the basal metabolic rate in their \
+            context if it gives one, otherwise estimate it from their bodyweight. Their context \
+            sections are their own rules: where they say how to estimate activity burn, or give \
+            caveats such as medication or a condition, follow them.
 
             The logged start and end times can be wrong. A session is sometimes entered afterwards \
             or moved to another day, so it can look as if it took only a few minutes. When the \
@@ -257,7 +257,7 @@ public class SessionBurns {
             return false;
         }
         BurnFingerprint made = prepared.get().fingerprint();
-        if (inTransaction(userId, () -> reuse(userId, sessionId, made))) {
+        if (inTransaction(userId, () -> keep(userId, sessionId, made) || reuse(userId, sessionId, made))) {
             return true;
         }
         MessageCreateParams structured = MessageCreateParams.builder()
@@ -313,24 +313,39 @@ public class SessionBurns {
             log.warn("Session burn wasn't the JSON asked for");
             return false;
         }
-        if (answer == null
-                || answer.totalKcal() <= 0
-                || answer.totalKcal() > MAX_KCAL
-                || answer.restingKcal() < 0
-                || answer.restingKcal() > answer.totalKcal()) {
+        if (answer == null || answer.totalKcal() <= 0 || answer.totalKcal() > MAX_KCAL) {
             log.warn("Session burn was out of range");
             return false;
         }
-        int active = answer.totalKcal() - answer.restingKcal();
         workouts.saveCoachBurn(
                 userId,
                 sessionId,
-                active,
                 answer.totalKcal(),
-                basis(totalLine(answer.totalKcal(), answer.restingKcal(), answer.minutesAssumed()) + " "
+                answer.totalKcal(),
+                basis(totalLine(answer.totalKcal(), answer.minutesAssumed()) + " "
                         + (answer.basis() == null ? "" : answer.basis().strip())),
                 made,
                 null);
+        return true;
+    }
+
+    /**
+     * Keeps the session's own estimate when what it was made from hasn't changed (the same exercises,
+     * volume, context and bodyweight): it was asked for again only because how burns count changed,
+     * or an edit left the session as it was. False otherwise.
+     */
+    private boolean keep(UUID userId, UUID sessionId, BurnFingerprint made) {
+        Optional<WorkoutSession> found = sessions.findByIdAndUserId(sessionId, userId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        WorkoutSession session = found.get();
+        Integer total = session.getCoachTotalKcal();
+        if (total == null || !made.sameAs(session.coachKcalFingerprint())) {
+            return false;
+        }
+        workouts.saveCoachBurn(
+                userId, sessionId, total, total, session.getCoachKcalBasis(), made, session.getCoachKcalFrom());
         return true;
     }
 
@@ -348,13 +363,12 @@ public class SessionBurns {
             if (was == null || !made.matches(was)) {
                 continue;
             }
-            int kcal = made.scale(earlier.getCoachKcal(), was);
             int total = made.scale(earlier.getCoachTotalKcal(), was);
-            String basis = total + " kcal in total, " + kcal + " of it active. Scaled from your coach's estimate for "
+            String basis = total + " kcal in total. Scaled from your coach's estimate for "
                     + earlier.getName() + " on " + DAY.format(earlier.getOccurredOn()) + " ("
                     + earlier.getCoachTotalKcal() + " kcal in total at " + kg(was.volume())
                     + " kg) by this session's volume of " + kg(made.volume()) + " kg.";
-            workouts.saveCoachBurn(userId, sessionId, kcal, total, basis(basis), made, earlier.getId());
+            workouts.saveCoachBurn(userId, sessionId, total, total, basis(basis), made, earlier.getId());
             // Counted as a call saved, for the usage screen's cache figures (FR-AI-05).
             ledger.recordReuse(userId, TASK);
             return true;
@@ -468,10 +482,9 @@ public class SessionBurns {
                 new Prepared(out.toString(), new BurnFingerprint(signature, contextHash, kgBodyweight, view.volume())));
     }
 
-    /** "480 kcal in total over about 55 min, less 75 resting (already in your resting burn): 405 active." */
-    static String totalLine(int total, int resting, int minutes) {
-        return total + " kcal in total" + (minutes > 0 ? " over about " + minutes + " min" : "") + ", less " + resting
-                + " resting (already in your resting burn): " + (total - resting) + " active.";
+    /** "480 kcal in total over about 55 min." */
+    static String totalLine(int total, int minutes) {
+        return total + " kcal in total" + (minutes > 0 ? " over about " + minutes + " min" : "") + ".";
     }
 
     private static String basis(String basis) {
@@ -515,10 +528,6 @@ public class SessionBurns {
             @JsonPropertyDescription(
                     "Total kcal burned during the session, from the first set to the last, including the resting metabolism over that time, as a whole number")
             int totalKcal,
-
-            @JsonPropertyDescription(
-                    "How much of the total is their resting (basal) burn over the minutes assumed, as a whole number")
-            int restingKcal,
 
             @JsonPropertyDescription("The minutes of training the estimate assumes")
             int minutesAssumed,

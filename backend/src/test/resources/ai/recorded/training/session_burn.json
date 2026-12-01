@@ -4,7 +4,7 @@
   "role": "assistant",
   "model": "claude-opus-5-5",
   "content": [
-    {"type": "text", "text": "{\"totalKcal\": {{kcal}}, \"restingKcal\": 70, \"minutesAssumed\": 55, \"basis\": \"18 working sets over about 55 minutes of training, at a moderate pace.\"}"}
+    {"type": "text", "text": "{\"totalKcal\": {{kcal}}, \"minutesAssumed\": 55, \"basis\": \"18 working sets over about 55 minutes of training, at a moderate pace.\"}"}
   ],
   "stop_reason": "end_turn",
   "stop_sequence": null,

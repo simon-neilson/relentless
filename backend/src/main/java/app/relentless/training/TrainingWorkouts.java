@@ -35,7 +35,7 @@ class TrainingWorkouts implements WorkoutSessions {
 
     @Override
     public void attach(UUID userId, UUID workoutId, DeviceExercise exercise) {
-        workouts.attachWatch(userId, workoutId, exercise.activeKcal());
+        workouts.attachWatch(userId, workoutId, exercise.fullKcal());
     }
 
     @Override

@@ -14,13 +14,4 @@ class DeviceDayNotesTest {
         assertThat(EntryTables.floors("Total calories 2900 kcal")).isNull();
         assertThat(EntryTables.floors(null)).isNull();
     }
-
-    @Test
-    void stepsByHourAreReadFromTheirJson() {
-        assertThat(EntryTables.hours("[0, 0, 0, 0, 0, 0, 0, 120, 812, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5]"))
-                .hasSize(24)
-                .element(8)
-                .isEqualTo(812);
-        assertThat(EntryTables.hours("[1, 2]")).isNull();
-    }
 }

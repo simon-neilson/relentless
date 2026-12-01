@@ -23,7 +23,7 @@ class EnergyPartsTest {
     private static final LocalDate DAY = LocalDate.of(2026, 3, 10);
 
     // 8,000 steps at 80 kg, with no distance: 8,000 × 0.00038 × 80 = 243.2 kcal.
-    private static final StepsBurn STEPS = new StepsBurn(243.2, 8000, 0, null, null, 80);
+    private static final StepsBurn STEPS = new StepsBurn(243.2, 8000, null, null, 80);
     private static final ActivityItem WATCH_DAY =
             activity("Phone and watch", "HEALTH_CONNECT", "device_day", 450.0, 8000, null, null, null);
     private static final ActivityItem WATCH_RUN =
@@ -33,8 +33,8 @@ class EnergyPartsTest {
 
     @Test
     void addedSharesActiveBurnIntoStepsWorkoutsAndOtherActivities() {
-        // Steps 243 + workouts 450 (the gym's 300 and the watch's run, 150) + other 100 (the walk) =
-        // 793, more than the watch's all-day 450, which already holds the same steps and run.
+        // Steps 243 (all of them, the run's too) + workouts 450 (the gym's 300 and the watch's run,
+        // 150, each whole) + other 100 (the walk) = 793, more than the watch's all-day 450.
         EnergyParts.Active active = EnergyParts.active(
                 input(450.0, 243.2, 400.0, 150.0),
                 STEPS,
@@ -74,22 +74,20 @@ class EnergyPartsTest {
     }
 
     @Test
-    void aSessionShowsTheCoachsTotalAndWhatItAdds() {
+    void aSessionShowsTheCoachsWholeBurnWithNothingTakenOff() {
         ActivityItem push =
-                new ActivityItem("Push", "WORKOUT", "gym", null, 405.0, null, 60.0, 280.0, 405.0, "COACH", 480.0);
+                new ActivityItem("Push", "WORKOUT", "gym", null, 480.0, null, 60.0, 280.0, 480.0, "COACH", 480.0);
 
         assertThat(EnergyParts.sessionDetail(push))
-                .isEqualTo("Coach: 480 in total, 405 active (75 is resting burn, already counted). "
-                        + "Your devices measured 280. The larger counts");
+                .isEqualTo("Coach: 480 from your sets. Your devices measured 280. The larger counts");
     }
 
     @Test
-    void theStepsDetailShowsTheDistanceFloorsAndStepsLeftOut() {
-        StepsBurn walked = new StepsBurn(345.9, 10_000, 1_000, 7.2, 10.0, 90);
+    void theStepsDetailShowsAllTheStepsWithTheDistanceAndFloors() {
+        StepsBurn walked = new StepsBurn(384.3, 10_000, 8.0, 10.0, 90);
 
         assertThat(EnergyParts.stepsDetail(walked, params("added")))
-                .isEqualTo("10,000 steps, less 1,000 during workouts, which count there"
-                        + " · 7.2 km × 0.5 kcal per km per kg × 90.0 kg · 10 floors climbed, 24 kcal");
+                .isEqualTo("10,000 steps · 8.0 km × 0.5 kcal per km per kg × 90.0 kg · 10 floors climbed, 24 kcal");
     }
 
     @Test

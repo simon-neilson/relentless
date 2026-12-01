@@ -154,9 +154,10 @@ final class EnergyParts {
      * Active burn's three categories (Simon, 1 Dec 2026): with resting burn (BMR) they're the four a
      * day's burn is shared out between.
      *
-     * @param steps the steps outside workouts
-     * @param workouts gym sessions (each at the larger of the coach's and the devices' figure) and
-     *     workouts a device recorded on its own
+     * @param steps all the day's steps, workouts or not (1 Dec 2026: the overlap is accepted)
+     * @param workouts gym sessions, each at its full burn (the larger of the coach's total and what
+     *     any device measured), and workouts a device recorded on its own, at theirs. Nothing is taken
+     *     off for the resting burn over their minutes, which is counted for the whole day too
      * @param other other logged activity, plus whatever the devices' all-day figure goes past the
      *     rest: movement they saw that nothing else records
      * @param topUp that last part, or 0
@@ -240,7 +241,7 @@ final class EnergyParts {
             String length = minutes(item.durationMin());
             parts.add(new BreakdownPart(
                     item.description(),
-                    (length + "recorded by your device; its steps are left out of Steps").strip(),
+                    (length + "recorded by your device").strip(),
                     r(item.watchKcal()),
                     KCAL,
                     1,
@@ -290,24 +291,18 @@ final class EnergyParts {
         return new Active(parts, summary);
     }
 
-    /**
-     * "9,000 steps, less 1,200 during sessions · 5.2 km × 0.5 kcal per km per kg × 90 kg · 12 floors
-     * climbed, 29 kcal".
-     */
+    /** "9,000 steps · 5.2 km × 0.5 kcal per km per kg × 90 kg · 12 floors climbed, 29 kcal". */
     static String stepsDetail(StepsBurn b, EngineParams p) {
         if (b == null || b.kcal() == null) {
             return "Your steps worked as calories";
         }
         List<String> parts = new ArrayList<>();
-        parts.add(Fmt.number(b.steps(), 0) + " steps"
-                + (b.sessionSteps() > 0
-                        ? ", less " + Fmt.number(b.sessionSteps(), 0) + " during workouts, which count there"
-                        : ""));
+        parts.add(Fmt.number(b.steps(), 0) + " steps");
         if (b.km() != null) {
             parts.add(Fmt.number(b.km(), 1) + " km × " + plain(p.kcalPerKmPerKg()) + " kcal per km per kg × "
                     + Fmt.number(b.kg(), 1) + " kg");
         } else {
-            parts.add(Fmt.number(b.counted(), 0) + " × " + plain(p.kcalPerStepPerKg()) + " kcal per step per kg × "
+            parts.add(Fmt.number(b.steps(), 0) + " × " + plain(p.kcalPerStepPerKg()) + " kcal per step per kg × "
                     + Fmt.number(b.kg(), 1) + " kg");
         }
         if (b.floors() != null) {
@@ -329,13 +324,7 @@ final class EnergyParts {
     static String sessionDetail(ActivityItem item) {
         Double watch = item.watchKcal();
         Double coach = item.coachKcal();
-        Double total = item.coachTotalKcal();
-        String coachText = coach == null
-                ? null
-                : total != null && total > coach
-                        ? "Coach: " + Fmt.kcal(total) + " in total, " + Fmt.kcal(coach) + " active ("
-                                + Fmt.kcal(total - coach) + " is resting burn, already counted)"
-                        : "Coach: " + Fmt.kcal(coach) + " from your sets";
+        String coachText = coach == null ? null : "Coach: " + Fmt.kcal(coach) + " from your sets";
         if (watch != null && coach != null) {
             return coachText + ". Your devices measured " + Fmt.kcal(watch) + ". The larger counts";
         }

@@ -444,7 +444,7 @@ settings:
     type: choice
     default: added
     choices: [added, highest, device, logged, deviceWhenAvailable]
-    description: How active burn is worked out; added counts your steps outside workouts, plus gym sessions and other activity, plus workouts your devices recorded, each once, and never shows less than your devices' all-day figure; highest takes only the largest of the device, your steps and logged sessions; with any choice, your steps are a floor
+    description: How active burn is worked out; added counts all your steps, plus gym sessions and other activity, plus workouts your devices recorded, each at its whole burn, and never shows less than your devices' all-day figure; highest takes only the largest of the device, your steps and logged sessions; with any choice, your steps are a floor
 
   - key: activity.kcalPerStepPerKg
     type: decimal

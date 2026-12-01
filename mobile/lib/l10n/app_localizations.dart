@@ -7613,7 +7613,7 @@ abstract class AppLocalizations {
   /// **'Resting burn'**
   String get estimatedBmrShort;
 
-  /// Active burn from steps outside workouts, on Today's energy card (§5.4): one of the four categories a day's burn is shared out between.
+  /// Active burn from all the day's steps, on Today's energy card (§5.4): one of the four categories a day's burn is shared out between.
   ///
   /// In en, this message translates to:
   /// **'Steps burn'**

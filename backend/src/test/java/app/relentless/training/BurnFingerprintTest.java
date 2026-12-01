@@ -61,4 +61,18 @@ class BurnFingerprintTest {
         assertThat(of("ctx", "100.0", "4500").scale(420, of("ctx", "100.0", "5000")))
                 .isEqualTo(378);
     }
+
+    @Test
+    void theSameSessionIsOneMadeFromExactlyTheSameThings() {
+        BurnFingerprint made = of("ctx", "90.0", "5000");
+
+        // The same figures at another scale are the same; any change in what it was made from isn't.
+        assertThat(made.sameAs(of("ctx", "90", "5000.00"))).isTrue();
+        assertThat(made.sameAs(of("ctx", "90.0", "5001"))).isFalse();
+        assertThat(made.sameAs(of("ctx", "91.0", "5000"))).isFalse();
+        assertThat(made.sameAs(of("other", "90.0", "5000"))).isFalse();
+        assertThat(made.sameAs(of("ctx", null, "5000"))).isFalse();
+        assertThat(of("ctx", null, "5000").sameAs(of("ctx", null, "5000"))).isTrue();
+        assertThat(made.sameAs(null)).isFalse();
+    }
 }

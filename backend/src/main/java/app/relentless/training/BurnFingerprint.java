@@ -71,6 +71,19 @@ record BurnFingerprint(String signature, String context, BigDecimal bodyweight, 
         return ratio != null && ratio.compareTo(MIN_RATIO) >= 0 && ratio.compareTo(MAX_RATIO) <= 0;
     }
 
+    /** Whether this is what {@code earlier} was made from: the same exercises, context, bodyweight and volume. */
+    boolean sameAs(BurnFingerprint earlier) {
+        return earlier != null
+                && signature.equals(earlier.signature())
+                && context.equals(earlier.context())
+                && same(bodyweight, earlier.bodyweight())
+                && same(volume, earlier.volume());
+    }
+
+    private static boolean same(BigDecimal a, BigDecimal b) {
+        return a == null ? b == null : b != null && a.compareTo(b) == 0;
+    }
+
     /** This session's volume over the earlier one's; null if either has none. */
     BigDecimal ratio(BurnFingerprint earlier) {
         if (volume == null
