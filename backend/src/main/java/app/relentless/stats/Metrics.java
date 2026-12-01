@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -162,14 +163,25 @@ public class Metrics {
                                 ? (double) r.workouts()
                                 : null);
             // Gym attendance (FR-TRN-29): 1 on a day with a gym session, however many, so a session
-            // logged in Train and the watch's workout for it count once.
+            // logged in Train and the watch's workout for it count once. A day with a session is
+            // settled even while it's open, since it can't count more than once, so today's session
+            // shows on the attendance chart straight away rather than after the day closes.
             case "gym.days" ->
-                fromRecords(metric, "Gym days", "days", true, snapshot, from, to, (r, input) -> {
-                    if (r.gymSessions() > 0) {
-                        return 1.0;
-                    }
-                    return input != null && input.status().isComplete() ? Double.valueOf(0) : null;
-                });
+                fromRecords(
+                        metric,
+                        "Gym days",
+                        "days",
+                        true,
+                        snapshot,
+                        from,
+                        to,
+                        (r, input) -> {
+                            if (r.gymSessions() > 0) {
+                                return 1.0;
+                            }
+                            return input != null && input.status().isComplete() ? Double.valueOf(0) : null;
+                        },
+                        (r, value) -> value > 0);
             case "bmr.estimate" ->
                 engine(
                         metric,
@@ -250,6 +262,23 @@ public class Metrics {
             LocalDate from,
             LocalDate to,
             RecordReader reader) {
+        return fromRecords(metric, label, unit, additive, snapshot, from, to, reader, (r, value) -> false);
+    }
+
+    /**
+     * As above, with {@code settled} saying when an open day's value is already final, so it counts
+     * as complete rather than partial.
+     */
+    private MetricSeries fromRecords(
+            String metric,
+            String label,
+            String unit,
+            boolean additive,
+            Snapshot snapshot,
+            LocalDate from,
+            LocalDate to,
+            RecordReader reader,
+            BiPredicate<DayRecord, Double> settled) {
         List<DailyValue> values = new ArrayList<>();
         Map<LocalDate, Double> weights = new LinkedHashMap<>();
         for (DayRecord record : snapshot.records().subMap(from, true, to, true).values()) {
@@ -261,7 +290,7 @@ public class Metrics {
             DayStatus status = input == null ? DayStatus.OPEN : input.status();
             ProvenanceMix mix =
                     record.activityMix().isEmpty() ? ProvenanceMix.of(Provenance.PRECISE, 1) : record.activityMix();
-            boolean partial = status == DayStatus.OPEN;
+            boolean partial = status == DayStatus.OPEN && !settled.test(record, value);
             values.add(new DailyValue(record.date(), value, mix, status == DayStatus.RECONSTRUCTED, partial));
             if (!partial) {
                 weights.put(record.date(), mix.weight(snapshot.params()));
