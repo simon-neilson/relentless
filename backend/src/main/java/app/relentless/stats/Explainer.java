@@ -341,8 +341,13 @@ public class Explainer {
         // working matches the ring.
         double share = share(snapshot, result, day);
         Double bmr = result.bmr().estimate();
-        Double restingSoFar = share < 1 && bmr != null ? bmr * share : bmr;
-        Double out = restingSoFar == null ? result.out() : restingSoFar + active;
+        Double restingSoFar = null;
+        Double out = result.out();
+        if (bmr != null) {
+            double resting = share < 1 ? bmr * share : bmr;
+            restingSoFar = resting;
+            out = resting + active;
+        }
         Double balance = result.intakeKcal() == null || out == null ? result.balance() : result.intakeKcal() - out;
         boolean soFar = share < 1;
         String restingLabel = soFar ? "Resting burn so far" : "Resting burn";
