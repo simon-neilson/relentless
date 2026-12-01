@@ -202,6 +202,32 @@ class GapEstimatorTest {
     }
 
     @Test
+    void theSplitComesFromTheLastLoggedDaysNotJustTheCalendarWindow() {
+        // Made-up figures. A month of usual days, then a sparse month with only three
+        // high-protein days logged, then the gap.
+        everyDayLogged().noFood(LocalDate.of(2026, 10, 20), nov(26));
+        Nutrition highProtein = new Nutrition(250, 100, 60, 20, 0, 0);
+        for (int day : new int[] {15, 17, 19}) {
+            days.put(nov(day), new DayFacts(1940.0, highProtein, 400.0, 8000.0, 2000.0, -300.0));
+        }
+        weigh(nov(19), 100.0).weigh(nov(27), 99.2);
+
+        Gap gap = gaps().stream()
+                .filter(g -> g.from().equals(nov(20)))
+                .findFirst()
+                .orElseThrow();
+
+        // Every logged day, up to 28: the three high-protein days and the 19 usual ones from first use.
+        assertThat(gap.split().daysUsed()).isEqualTo(22);
+        DayEstimate day = gap.days().getFirst();
+        double protein = day.food().proteinG().doubleValue();
+        double carbs = day.food().carbsG().doubleValue();
+        double expected = (3 * 250 + 19 * 150) / (double) (3 * 100 + 19 * 200);
+        assertThat(protein / carbs).isCloseTo(expected, within(0.01));
+        assertThat(String.join(" ", day.foodWorking())).contains("your last 22 logged days");
+    }
+
+    @Test
     void newestGapComesFirstAndEveryWorkingLineFitsAnEntry() {
         everyDayLogged()
                 .noFood(nov(5), nov(8))

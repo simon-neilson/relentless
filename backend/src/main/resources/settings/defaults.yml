@@ -370,7 +370,7 @@ settings:
     default: 28
     min: 7
     max: 90
-    description: Days before a gap that set your usual activity and macro split
+    description: Days before a gap that set your usual activity, and logged days before it that set your macro split
 
   - key: backfill.historyMaxAnchorDays
     type: integer

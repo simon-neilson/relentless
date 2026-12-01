@@ -29,8 +29,8 @@ import java.util.Optional;
  *   <li>Each day's food is Estimated BMR + that day's activity + the balance, less anything already
  *       logged. Recorded activity is used as it is; a day with none gets the typical activity of the
  *       {@code typicalDays} before the gap.
- *   <li>Macros follow the person's own split over those days, scaled so calories follow from the
- *       macros exactly as for any food (FR-FOOD-01).
+ *   <li>Macros follow the person's own split over their last {@code typicalDays} logged days before
+ *       the gap, scaled so calories follow from the macros exactly as for any food (FR-FOOD-01).
  * </ol>
  */
 public final class GapEstimator {
@@ -43,6 +43,9 @@ public final class GapEstimator {
 
     /** Logged days needed before the person's own macro split is used. */
     static final int MIN_SPLIT_DAYS = 3;
+
+    /** How far back the macro split looks for logged days. */
+    static final int SPLIT_LOOKBACK_DAYS = 365;
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 
@@ -278,7 +281,7 @@ public final class GapEstimator {
         LocalDate typicalFrom = from.minusDays(p.typicalDays());
         Double typicalActive = mean(in, typicalFrom, before, DayFacts::activeKcal);
         Double typicalSteps = mean(in, typicalFrom, before, DayFacts::steps);
-        MacroSplit split = split(in, typicalFrom, before);
+        MacroSplit split = split(in, before, p.typicalDays());
 
         Gap shell = new Gap(
                 from,
@@ -448,8 +451,13 @@ public final class GapEstimator {
                 used.size(), used.getFirst().date(), used.getLast().date(), sxy / sxx));
     }
 
-    /** The person's own split over the days before a gap, or the default with too few logged days. */
-    static MacroSplit split(Inputs in, LocalDate from, LocalDate to) {
+    /**
+     * The person's own split over their last {@code typicalDays} logged days before a gap, or the
+     * default with too few. It counts logged days, not calendar days, looking back up to
+     * {@link #SPLIT_LOOKBACK_DAYS}: a gap after a sparse stretch would otherwise learn the split from
+     * a handful of untypical days.
+     */
+    static MacroSplit split(Inputs in, LocalDate before, int typicalDays) {
         double protein = 0;
         double carbs = 0;
         double fat = 0;
@@ -457,7 +465,12 @@ public final class GapEstimator {
         double fibre = 0;
         double alcohol = 0;
         int days = 0;
-        for (DayFacts f : in.days().subMap(from, true, to, true).values()) {
+        LocalDate earliest = before.minusDays(SPLIT_LOOKBACK_DAYS - 1L);
+        for (DayFacts f :
+                in.days().subMap(earliest, true, before, true).descendingMap().values()) {
+            if (days >= typicalDays) {
+                break;
+            }
             if (f.foodKcal() == null || f.nutrition() == null) {
                 continue;
             }
@@ -537,7 +550,7 @@ public final class GapEstimator {
             return "Macros: a standard split of 25% protein, 45% carbs and 30% fat, with too few logged days to use"
                     + " yours.";
         }
-        String line = "Macros: your split over " + s.daysUsed() + " logged days before the gap: "
+        String line = "Macros: your split over your last " + s.daysUsed() + " logged days before the gap: "
                 + pct(4 * s.proteinPerKcal()) + " protein, " + pct(4 * s.carbsPerKcal()) + " carbs, "
                 + pct(9 * s.fatPerKcal()) + " fat";
         double alcohol = 7 * p.gramsPerDrink() * s.alcoholStdPerKcal();
