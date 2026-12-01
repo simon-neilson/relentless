@@ -1538,6 +1538,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainNow => 'Now';
 
   @override
+  String trainBeatLastTimeReps(int reps, String volume) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps reps beat last time',
+      one: '1 rep beats last time',
+    );
+    return '$_temp0 ($volume kg)';
+  }
+
+  @override
+  String trainBeatLastTimeDone(String volume) {
+    return 'Last time beaten ($volume kg). Every rep adds';
+  }
+
+  @override
   String trainNowSuggested(String set) {
     return 'Now · target $set';
   }

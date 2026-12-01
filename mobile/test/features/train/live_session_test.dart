@@ -82,6 +82,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Complete set 3'), findsOneWidget);
+      // Set 4 is still to do, so set 3 isn't the last (FR-TRN-30).
+      expect(find.textContaining('beat last time'), findsNothing);
 
       // Every stepper button is at least 44 × 44 (DESIGN.md §3).
       final plus = find.bySemanticsLabel('Increase weight by 10 kg');
@@ -126,6 +128,9 @@ void main() {
       expect(find.text('3 of 18 sets'), findsOneWidget);
       expect(find.text('Complete set 4'), findsOneWidget);
       expect(find.text('Now · target 68.2 × 7'), findsOneWidget);
+      // Set 4 is the last: 2,163.2 − 1,872.2 = 291 kg to pass last time, so
+      // 5 reps at 68.2 (FR-TRN-30).
+      expect(find.text('5 reps beat last time (2,163 kg)'), findsOneWidget);
       // The rest counts down from the 2:00 used after set 3 last time, with
       // the lock-screen notification booked for the end. Set 4's own rest is
       // 1:45.

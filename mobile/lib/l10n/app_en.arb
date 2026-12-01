@@ -826,6 +826,27 @@
     }
   },
   "trainNow": "Now",
+  "trainBeatLastTimeReps": "{reps, plural, =1{1 rep beats last time} other{{reps} reps beat last time}} ({volume} kg)",
+  "@trainBeatLastTimeReps": {
+    "description": "On the last set of an exercise: the fewest reps at this weight that take the exercise past last time's volume (FR-TRN-30).",
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "trainBeatLastTimeDone": "Last time beaten ({volume} kg). Every rep adds",
+  "@trainBeatLastTimeDone": {
+    "description": "On the last set of an exercise, when today's sets have already passed last time's volume (FR-TRN-30).",
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
   "trainNowSuggested": "Now · target {set}",
   "@trainNowSuggested": {
     "placeholders": {
