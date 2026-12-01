@@ -373,6 +373,27 @@ void main() {
       );
     });
 
+    test('a gallery photo without a date inside takes it from its file '
+        'name', () {
+      final now = DateTime(2026, 12, 1, 21);
+
+      expect(
+        dayFromFileName('IMG_20251220_081500.jpg', now: now),
+        DateTime(2025, 12, 20),
+      );
+      expect(
+        dayFromFileName('PXL_20251220081500123.jpg', now: now),
+        DateTime(2025, 12, 20),
+      );
+      expect(
+        dayFromFileName('Screenshot_2025-12-20-08-15-00.png', now: now),
+        DateTime(2025, 12, 20),
+      );
+      expect(dayFromFileName('photo.jpg', now: now), isNull);
+      expect(dayFromFileName('IMG_20250231_0815.jpg', now: now), isNull);
+      expect(dayFromFileName('IMG_20270101_0815.jpg', now: now), isNull);
+    });
+
     test('a gallery photo keeps an old date, and a date after today (a '
         'camera clock set wrong) is left for the server to fill', () {
       img.ExifData exif(String value) =>

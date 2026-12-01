@@ -76,10 +76,13 @@ class BodyPhotoController {
             operationId = "processBodyPhoto",
             summary = "Process a body photo, ready to save",
             description = "A JPEG or PNG under 10 MB. It's processed in memory and discarded: only the processed"
-                    + " image is held, for 15 minutes, until it's saved with its token (FR-PHOTO-03). A photo that"
-                    + " can't be measured or compared is refused with 422 and a `reason`: NO_BODY, NOT_WHOLE_BODY,"
-                    + " TOO_FAR, WRONG_POSE, MORE_THAN_ONE_PERSON, BLURRED, TOO_DARK or TOO_BRIGHT. Claude's"
-                    + " check of the processed image, when it runs, comes back as `problems`: advice only.")
+                    + " image is held, for 15 minutes, until it's saved with its token (FR-PHOTO-03). Poses and"
+                    + " framing are best effort: a half-turned body, or one with its head or feet out of frame, is"
+                    + " measured with a wider ±, and a body that clearly shows the other pose is measured as that"
+                    + " one, the response's `pose`. Only a photo below the minimum is refused, with 422 and a"
+                    + " `reason`: NO_BODY, NOT_WHOLE_BODY (shoulders or hips out of frame), TOO_FAR,"
+                    + " MORE_THAN_ONE_PERSON, BLURRED, TOO_DARK or TOO_BRIGHT. What made it less certain, and"
+                    + " Claude's check of the processed image when it runs, come back as `problems`: advice only.")
     BodyPhotosApi.BodyPhotoPreview process(
             CurrentUser user, @RequestPart("photo") MultipartFile photo, @RequestPart("pose") String pose) {
         BodyPose chosen;
@@ -105,11 +108,10 @@ class BodyPhotoController {
     @Operation(
             operationId = "addBodyPhoto",
             summary = "Add a photo from the gallery: find its pose, process it and save it (FR-PHOTO-11)",
-            description = "A JPEG or PNG under 10 MB, sent one at a time. The pose is found from the body, and a"
-                    + " photo that passes every check is saved with no preview. It's refused with 422 and a"
-                    + " `reason` as for processing, or UNCLEAR_POSE when it can't tell which way the body faces."
-                    + " `occurredOn` is the day it was taken, 2026-03-14, or today when left out. Claude's advice"
-                    + " comes back as `problems`.")
+            description = "A JPEG or PNG under 10 MB, sent one at a time. The pose is found from the body, best"
+                    + " effort, and a photo that passes the minimum is saved with no preview. It's refused with 422"
+                    + " and a `reason` as for processing. `occurredOn` is the day it was taken, 2026-03-14, or"
+                    + " today when left out. Advice, including Claude's, comes back as `problems`.")
     BodyPhotosApi.BodyPhotoAdded add(
             CurrentUser user,
             @Parameter(description = "A retry with the same key returns the first result")

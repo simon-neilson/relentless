@@ -72,6 +72,27 @@ class BodyPhotoMeasuresTest {
         assertThat(BodyPhotoMeasures.toCm(new BigDecimal("40"), "kg")).isEmpty();
     }
 
+    @Test
+    void aTapeMeasurementFurtherFromItsPhotosCalibratesLessSurely() {
+        BodyPhotoMeasures.Pair pair = new BodyPhotoMeasures.Pair(
+                DAY, figures(BodyPose.FRONT, 0.18, 0.001), figures(BodyPose.SIDE, 0.12, 0.001));
+
+        BodyPhotosApi.BodyPhotoCircumference sameDay = BodyPhotoMeasures.circumferences(
+                        pair, List.of(pair), List.of(new BodyPhotoMeasures.Tape("waist", DAY, 95.0)), 180.0, 3)
+                .getFirst();
+        BodyPhotosApi.BodyPhotoCircumference threeDays = BodyPhotoMeasures.circumferences(
+                        pair,
+                        List.of(pair),
+                        List.of(new BodyPhotoMeasures.Tape("waist", DAY.minusDays(3), 95.0)),
+                        180.0,
+                        3)
+                .getFirst();
+
+        assertThat(threeDays.cm()).isEqualTo(sameDay.cm());
+        assertThat(threeDays.plusMinus()).isGreaterThan(sameDay.plusMinus());
+        assertThat(threeDays.plusMinus()).isGreaterThanOrEqualTo(95.0 * BodyPhotoMeasures.TAPE_DRIFT_PER_DAY * 3 - 0.1);
+    }
+
     private static BodyFigures figures(BodyPose pose, double waist, double pm) {
         Map<String, BodyFigures.Level> levels = new LinkedHashMap<>();
         levels.put("waist", BodyFigures.Level.of(waist, pm));
@@ -82,7 +103,10 @@ class BodyPhotoMeasuresTest {
                 levels,
                 new BodyFigures.Frame(900, 1600, 720, 960, 1, 0, 0, 0, 1, 0),
                 0.99,
-                1.6);
+                1.6,
+                1.0,
+                0.3,
+                null);
     }
 
     @Test
@@ -97,6 +121,16 @@ class BodyPhotoMeasuresTest {
     }
 
     private static BodyFigures withLegs(BodyFigures f, double legs) {
-        return new BodyFigures(f.version(), f.pose(), f.heightPx(), f.levels(), f.frame(), f.presence(), legs);
+        return new BodyFigures(
+                f.version(),
+                f.pose(),
+                f.heightPx(),
+                f.levels(),
+                f.frame(),
+                f.presence(),
+                legs,
+                f.poseConfidence(),
+                f.torsoShare(),
+                f.heightEstimated());
     }
 }

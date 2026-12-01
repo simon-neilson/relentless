@@ -128,7 +128,16 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
               onPressed: () => Navigator.of(context).pop(false),
             ),
             title: Text(
-              l10n.bodyPhotoResultTitle(poseLabel(l10n, widget.pose)),
+              l10n.bodyPhotoResultTitle(
+                poseLabel(
+                  l10n,
+                  // A photo that clearly shows the other pose is measured
+                  // as that one.
+                  widget.preview.pose == null
+                      ? widget.pose
+                      : BodyPose.of(widget.preview.pose!.value),
+                ),
+              ),
             ),
           ),
           body: ListView(

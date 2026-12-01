@@ -10,13 +10,20 @@ import java.util.Map;
  *     different methods shouldn't be compared without saying so
  * @param pose the pose it was measured as
  * @param heightPx the body's height in the original photo, in pixels, from the soles to the top of
- *     the head
+ *     the head; worked out from the torso when {@code heightEstimated}
  * @param levels each level's figure, by name ({@link Level#NAMES})
  * @param frame where the processed image sits in the original frame
  * @param presence how sure the model was that there's one body, 0 to 1
  * @param legs hips-to-ankles over shoulders-to-hips, along the body: it changes with the camera's
  *     height, so two photos taken from different heights show it; null in figures from before it was
  *     kept
+ * @param poseConfidence how sure we are of the pose, 0 to 1: a half-turned body is measured anyway,
+ *     with a wider ± (FR-PHOTO-03); null in figures from before it was kept, which were refused below
+ *     full confidence's threshold
+ * @param torsoShare shoulders to hips over the height, from a photo with the whole body in frame: the
+ *     person's own ruler for photos with the head or feet out of frame; null otherwise
+ * @param heightEstimated the head or feet were out of frame, so {@code heightPx} was worked out from
+ *     the torso; null when the whole body was in frame
  */
 public record BodyFigures(
         int version,
@@ -25,7 +32,10 @@ public record BodyFigures(
         Map<String, Level> levels,
         Frame frame,
         double presence,
-        @org.jspecify.annotations.Nullable Double legs) {
+        @org.jspecify.annotations.Nullable Double legs,
+        @org.jspecify.annotations.Nullable Double poseConfidence,
+        @org.jspecify.annotations.Nullable Double torsoShare,
+        @org.jspecify.annotations.Nullable Boolean heightEstimated) {
 
     /** The current measuring method. */
     public static final int VERSION = 1;

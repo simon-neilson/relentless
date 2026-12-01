@@ -22,6 +22,7 @@ import app.relentless.history.ChangesetService;
 import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
+import app.relentless.logging.EntrySource;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
@@ -31,6 +32,7 @@ import app.relentless.user.AppUserRepository;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -195,13 +197,16 @@ public class BodyPhotoService {
      * Processes a photo in memory and holds the result for Save. The original is discarded before
      * this returns, whether it worked or not.
      */
-    public BodyPhotoPreview process(UUID userId, byte[] bytes, BodyPose pose) {
-        Double heightMm;
+    public BodyPhotoPreview process(UUID userId, byte[] bytes, BodyPose chosen) {
+        record Person(Double heightMm, Double torsoShare) {}
+        Person person;
         try {
-            heightMm = bound(userId, () -> {
+            person = bound(userId, () -> {
                 requireConsents(userId);
                 AppUser user = users.findById(userId).orElseThrow();
-                return user.getHeightCm() == null ? null : user.getHeightCm().doubleValue() * 10;
+                return new Person(
+                        user.getHeightCm() == null ? null : user.getHeightCm().doubleValue() * 10,
+                        ownTorsoShare(userId));
             });
         } catch (RuntimeException e) {
             Arrays.fill(bytes, (byte) 0);
@@ -212,10 +217,12 @@ public class BodyPhotoService {
             int[] size = new int[2];
             int[] argb = decode(bytes, size);
             Arrays.fill(bytes, (byte) 0);
-            result = run(argb, size[0], size[1], pose, heightMm);
+            result = run(argb, size[0], size[1], chosen, person.heightMm(), person.torsoShare());
         } finally {
             Arrays.fill(bytes, (byte) 0);
         }
+        // A photo that clearly shows the other pose is measured as that one.
+        BodyPose pose = result.figures().pose();
         UUID token = UUID.randomUUID();
         bound(userId, () -> {
             Instant now = now();
@@ -232,7 +239,7 @@ public class BodyPhotoService {
                 userId,
                 () -> latestBefore(userId, pose, null, null).map(p -> new Previous(p.getId(), figures(userId, p))));
         BodyFigures earlier = previous.map(Previous::figures).orElse(null);
-        List<BodyPhotoProblem> problems = new ArrayList<>();
+        List<BodyPhotoProblem> problems = advice(result);
         cameraHeight(earlier, result.figures()).ifPresent(problems::add);
         Optional<List<BodyPhotoProblem>> checked = check.check(userId, result.png(), pose);
         checked.ifPresent(problems::addAll);
@@ -251,14 +258,15 @@ public class BodyPhotoService {
     /**
      * Adds a photo from the gallery in one step (FR-PHOTO-11): finds its pose, processes it as {@link
      * #process} does and saves it straight away, with no preview to confirm. The original is discarded
-     * before this returns. A photo whose pose can't be told is refused like any unusable photo.
+     * before this returns. The pose is best effort: a half-turned body gets the likelier pose, with a wider ±.
      *
      * @param occurredOn the day it was taken; today when null
      */
     public BodyPhotosApi.BodyPhotoAdded add(UUID userId, byte[] bytes, LocalDate occurredOn, String idempotencyKey) {
         Optional<BodyPhotosApi.BodyPhotoAdded> done;
         Double heightMm;
-        record Ready(Optional<BodyPhotosApi.BodyPhotoAdded> done, Double heightMm) {}
+        Double torsoShare;
+        record Ready(Optional<BodyPhotosApi.BodyPhotoAdded> done, Double heightMm, Double torsoShare) {}
         try {
             Ready ready = bound(userId, () -> {
                 requireConsents(userId);
@@ -274,6 +282,7 @@ public class BodyPhotoService {
                                         false,
                                         List.of(),
                                         undoSeconds(userId))),
+                                null,
                                 null);
                     }
                 }
@@ -282,10 +291,12 @@ public class BodyPhotoService {
                 AppUser user = users.findById(userId).orElseThrow();
                 return new Ready(
                         Optional.empty(),
-                        user.getHeightCm() == null ? null : user.getHeightCm().doubleValue() * 10);
+                        user.getHeightCm() == null ? null : user.getHeightCm().doubleValue() * 10,
+                        ownTorsoShare(userId));
             });
             done = ready.done();
             heightMm = ready.heightMm();
+            torsoShare = ready.torsoShare();
         } catch (RuntimeException e) {
             Arrays.fill(bytes, (byte) 0);
             throw e;
@@ -299,7 +310,7 @@ public class BodyPhotoService {
             int[] size = new int[2];
             int[] argb = decode(bytes, size);
             Arrays.fill(bytes, (byte) 0);
-            result = run(argb, size[0], size[1], null, heightMm);
+            result = run(argb, size[0], size[1], null, heightMm, torsoShare);
         } finally {
             Arrays.fill(bytes, (byte) 0);
         }
@@ -323,13 +334,46 @@ public class BodyPhotoService {
             changesets.record(changeset, ENTITY, id, null, json.valueToTree(photo.state()));
             return new Saved(changeset.getId(), view(userId, photo), earlier, undoSeconds(userId));
         });
-        List<BodyPhotoProblem> problems = new ArrayList<>();
+        List<BodyPhotoProblem> problems = advice(result);
         cameraHeight(saved.earlier(), result.figures()).ifPresent(problems::add);
         Optional<List<BodyPhotoProblem>> checked = check.check(userId, result.png(), pose);
         checked.ifPresent(problems::addAll);
         log.info("Body photo added from the gallery, pose {}", label(pose));
         return new BodyPhotosApi.BodyPhotoAdded(
                 saved.changesetId(), saved.view(), checked.isPresent(), List.copyOf(problems), saved.undoSeconds());
+    }
+
+    /** How many of the person's latest whole-body photos give their own torso share. */
+    static final int OWN_TORSO_PHOTOS = 5;
+
+    /**
+     * The person's own shoulders-to-hips share of their height: the median over their latest
+     * whole-body photos, the ruler for a photo with the head or feet out of frame. Null when they
+     * have none yet.
+     */
+    private Double ownTorsoShare(UUID userId) {
+        List<BodyPhoto> live = photos.findLive(userId);
+        List<Double> shares = new ArrayList<>();
+        for (int i = live.size() - 1; i >= 0 && shares.size() < OWN_TORSO_PHOTOS; i--) {
+            BodyFigures f = figures(userId, live.get(i));
+            if (f != null && f.torsoShare() != null && f.torsoShare() > 0) {
+                shares.add(f.torsoShare());
+            }
+        }
+        if (shares.isEmpty()) {
+            return null;
+        }
+        shares.sort(Double::compare);
+        return shares.get(shares.size() / 2);
+    }
+
+    /** What processing found that makes the photo less certain, as advice beside it. */
+    private static List<BodyPhotoProblem> advice(BodyPhotoProcessor.Result result) {
+        List<BodyPhotoProblem> out = new ArrayList<>();
+        for (BodyPhotoProcessor.Advice a : result.advice()) {
+            out.add(new BodyPhotoProblem(a.code(), a.text()));
+        }
+        return out;
     }
 
     /**
@@ -355,7 +399,8 @@ public class BodyPhotoService {
                         + " than last time. Keep it at the same height, about your waist."));
     }
 
-    private BodyPhotoProcessor.Result run(int[] argb, int width, int height, BodyPose pose, Double heightMm) {
+    private BodyPhotoProcessor.Result run(
+            int[] argb, int width, int height, BodyPose pose, Double heightMm, Double ownTorsoShare) {
         try {
             if (!processing.tryAcquire(60, TimeUnit.SECONDS)) {
                 throw Problems.of(
@@ -366,7 +411,7 @@ public class BodyPhotoService {
             throw Problems.of(HttpStatus.SERVICE_UNAVAILABLE, "Interrupted. Try again.");
         }
         try (PoseLandmarker landmarker = models.open()) {
-            return new BodyPhotoProcessor(landmarker).process(argb, width, height, pose, heightMm);
+            return new BodyPhotoProcessor(landmarker).process(argb, width, height, pose, heightMm, ownTorsoShare);
         } catch (BodyPhotoProcessor.Unusable e) {
             ErrorProblem problem = new ErrorProblem(e.reason(), e.getMessage());
             throw problem.exception();
@@ -629,6 +674,69 @@ public class BodyPhotoService {
         return photos.findInRange(userId, from, to, includeDeleted).stream()
                 .map(p -> view(context, p))
                 .toList();
+    }
+
+    /**
+     * A measurement logged near a photo's day, for the coach to read beside it.
+     *
+     * @param daysAway how many days from the photo's day; the further, the less it says about the photo
+     */
+    public record NearbyMeasurement(
+            String type, BigDecimal value, String unit, LocalDate on, long daysAway, EntrySource source) {}
+
+    /**
+     * For each photo, the nearest measurement of each type (weight, waist and so on) logged within
+     * {@code bodyPhotos.calibrationDays} of its day.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Map<UUID, List<NearbyMeasurement>> nearbyBound(UUID userId, List<BodyPhotoView> views) {
+        Map<UUID, List<NearbyMeasurement>> out = new HashMap<>();
+        if (views.isEmpty()) {
+            return out;
+        }
+        int days = settings.value(userId, "bodyPhotos.calibrationDays").asInt(3);
+        LocalDate first = views.stream()
+                .map(BodyPhotoView::occurredOn)
+                .min(LocalDate::compareTo)
+                .orElseThrow();
+        LocalDate last = views.stream()
+                .map(BodyPhotoView::occurredOn)
+                .max(LocalDate::compareTo)
+                .orElseThrow();
+        List<NearbyMeasurement> readings = new ArrayList<>();
+        LocalDate from = first.minusDays(days);
+        LocalDate to = last.plusDays(days);
+        for (LocalDate start = from; !start.isAfter(to); start = start.plusDays(366)) {
+            LocalDate end = start.plusDays(365).isAfter(to) ? to : start.plusDays(365);
+            for (EntriesApi.Entry e : entries.entriesBound(userId, start, end, Set.of(EntryKind.MEASUREMENT), false)) {
+                EntriesApi.MeasurementView m = e.measurement();
+                // An estimate worked out across a gap isn't a measurement.
+                if (m != null && m.value() != null && e.source() != EntrySource.ESTIMATE) {
+                    readings.add(
+                            new NearbyMeasurement(m.typeKey(), m.value(), m.unit(), e.occurredOn(), 0, e.source()));
+                }
+            }
+        }
+        for (BodyPhotoView v : views) {
+            Map<String, NearbyMeasurement> nearest = new java.util.TreeMap<>();
+            for (NearbyMeasurement r : readings) {
+                long away = Math.abs(ChronoUnit.DAYS.between(v.occurredOn(), r.on()));
+                NearbyMeasurement held = nearest.get(r.type());
+                // Nearest first; on the same day apart, what was logged or imported wins over a device
+                // reading (Simon: the sheet wins over Health Connect on weight and waist).
+                boolean better = held == null
+                        || away < held.daysAway()
+                        || (away == held.daysAway()
+                                && held.source() == EntrySource.HEALTH_CONNECT
+                                && r.source() != EntrySource.HEALTH_CONNECT);
+                if (away <= days && better) {
+                    nearest.put(
+                            r.type(), new NearbyMeasurement(r.type(), r.value(), r.unit(), r.on(), away, r.source()));
+                }
+            }
+            out.put(v.id(), List.copyOf(nearest.values()));
+        }
+        return out;
     }
 
     /** Whether the coach may see processed images ({@code bodyPhotos.coachCanSee}). */

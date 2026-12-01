@@ -57,7 +57,10 @@ class BodyPhotoCoachTools {
                         + " measured. changes compares each photo with the one of the same pose before it, in"
                         + " percent with ±; real means bigger than the uncertainty. circumferences, on days with"
                         + " a front and a side photo, estimate cm, calibrated against the person's tape"
-                        + " measurements where they exist. Photos are the reality check: when a real change, or"
+                        + " measurements where they exist. A ± is wider when the pose was half turned or the head or"
+                        + " feet were out of frame. nearby lists the measurements (weight, waist and so on) logged"
+                        + " closest to each photo's day, within a few days, with daysAway: the further away, the less"
+                        + " they say about that photo. Photos are the reality check: when a real change, or"
                         + " no change, across several photos contradicts logged intake, burn or weight, trust the"
                         + " photos and say which logged numbers look wrong and why. When the changes aren't real"
                         + " (within ±), say the photos can't tell yet.";
@@ -86,10 +89,15 @@ class BodyPhotoCoachTools {
                 if (to.isBefore(from)) {
                     return ToolResult.error(json.createObjectNode().put("error", "from must be before to."));
                 }
-                List<BodyPhotosApi.BodyPhotoView> views = tx.execute(status -> {
+                record Found(
+                        List<BodyPhotosApi.BodyPhotoView> views,
+                        Map<UUID, List<BodyPhotoService.NearbyMeasurement>> nearby) {}
+                Found found = tx.execute(status -> {
                     rls.bindUser(call.userId());
-                    return service.viewsBound(call.userId(), from, to, false);
+                    List<BodyPhotosApi.BodyPhotoView> v = service.viewsBound(call.userId(), from, to, false);
+                    return new Found(v, service.nearbyBound(call.userId(), v));
                 });
+                List<BodyPhotosApi.BodyPhotoView> views = found.views();
                 ObjectNode out = json.createObjectNode();
                 out.put("from", from.toString());
                 out.put("to", to.toString());
@@ -100,6 +108,7 @@ class BodyPhotoCoachTools {
                     node.remove("deleted");
                     node.remove("purged");
                     node.remove("createdAt");
+                    node.set("nearby", json.valueToTree(found.nearby().getOrDefault(v.id(), List.of())));
                     list.add(node);
                 }
                 if (views.isEmpty()) {

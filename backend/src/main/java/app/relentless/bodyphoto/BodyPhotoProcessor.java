@@ -73,22 +73,14 @@ final class BodyPhotoProcessor {
     /** Elbow, wrist and index finger, each side: an arm or hand beside a level makes its width unreliable. */
     private static final int[][] FOREARMS = {{13, 15, 19}, {14, 16, 20}};
 
-    /** The landmarks that must be in frame for a photo to be measured. */
-    private static final int[] REQUIRED = {
-        NOSE,
-        LEFT_SHOULDER,
-        RIGHT_SHOULDER,
-        LEFT_HIP,
-        RIGHT_HIP,
-        LEFT_KNEE,
-        RIGHT_KNEE,
-        LEFT_ANKLE,
-        RIGHT_ANKLE,
-        LEFT_HEEL,
-        RIGHT_HEEL,
-        LEFT_FOOT,
-        RIGHT_FOOT
-    };
+    /** The landmarks that must be in frame for a photo to be measured at all: the torso. */
+    private static final int[] TORSO = {LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP};
+
+    /** The head's landmarks: with them in frame, the top of the head can be found. */
+    private static final int[] HEAD = {NOSE, MOUTH_LEFT, MOUTH_RIGHT};
+
+    /** The feet's landmarks: with them in frame, the soles can be found. */
+    private static final int[] FEET = {LEFT_ANKLE, RIGHT_ANKLE, LEFT_HEEL, RIGHT_HEEL, LEFT_FOOT, RIGHT_FOOT};
 
     private static final int REFINEMENTS = 3;
     private static final double CROP_MARGIN = 1.4;
@@ -98,8 +90,34 @@ final class BodyPhotoProcessor {
     /** How far an edge found by the model may be out, in the model's own mask pixels. */
     private static final double MASK_EDGE_PX = 0.35;
 
-    /** A body smaller than this share of the photo's height is too far away to measure well. */
-    private static final double MIN_BODY_SHARE = 0.45;
+    /**
+     * The least shoulders-to-hips length, in the photo's pixels, that can be measured: a whole body of
+     * about 300 px. Below it the edges can't be placed well enough to compare. Distance alone is never
+     * refused: the processed image is always cut to the body and scaled to the standard frame.
+     */
+    static final double MIN_TORSO_PX = 90;
+
+    /**
+     * Shoulders-to-hips (between the landmarks' midpoints) as a share of the height, head top to
+     * soles, for a typical adult. Used as the ruler when the head or feet are out of frame and the
+     * person has no whole-body photo to give their own.
+     */
+    static final double TYPICAL_TORSO_SHARE = 0.30;
+
+    /** How far a typical torso share may be out for one person, as a share of it. */
+    static final double TYPICAL_TORSO_SPREAD = 0.06;
+
+    /** How far the person's own torso share, from their whole-body photos, may be out. */
+    static final double OWN_TORSO_SPREAD = 0.02;
+
+    /** Hips to ankles over shoulders to hips, typically: places the ankles when they're out of frame. */
+    static final double TYPICAL_LEGS = 1.55;
+
+    /**
+     * How much a level's figure may be out, as a share of it, for a pose with no confidence at all:
+     * a half-turned body shows less of its width. Scaled down as the pose's confidence rises.
+     */
+    static final double POSE_SPREAD = 0.15;
 
     private final PoseLandmarker landmarker;
 
@@ -121,17 +139,32 @@ final class BodyPhotoProcessor {
         }
     }
 
-    /** The processed image, a PNG of grey and alpha, and its figures. */
-    record Result(byte[] png, BodyFigures figures) {}
+    /**
+     * The processed image, a PNG of grey and alpha, and its figures.
+     *
+     * @param advice what makes this photo's figures less certain, with what to do next time; empty
+     *     when nothing does
+     */
+    record Result(byte[] png, BodyFigures figures, List<Advice> advice) {}
+
+    /** Something that makes a photo less certain, but didn't stop it being measured. */
+    record Advice(String code, String text) {}
+
+    Result process(int[] argb, int width, int height, BodyPose chosen, Double heightMm) {
+        return process(argb, width, height, chosen, heightMm, null);
+    }
 
     /**
      * @param argb the photo's pixels, in rows; cleared before this returns, so no copy of the original
      *     outlives the call
      * @param chosen the pose the person chose, or null to find it from the body (FR-PHOTO-11)
      * @param heightMm the person's height, for the blur's size only; null if unknown
-     * @throws Unusable when there's no whole body to measure, or the pose can't be told
+     * @param ownTorsoShare the person's own shoulders-to-hips share of their height, from their
+     *     whole-body photos; null to use a typical one when the head or feet are out of frame
+     * @throws Unusable when there's no body, more than one, too little of the torso to measure, or it's
+     *     too blurred, dark or bright to place its edges
      */
-    Result process(int[] argb, int width, int height, BodyPose chosen, Double heightMm) {
+    Result process(int[] argb, int width, int height, BodyPose chosen, Double heightMm, Double ownTorsoShare) {
         try {
             float[] grey = grey(argb);
             Located body = locate(argb, width, height);
@@ -139,41 +172,87 @@ final class BodyPhotoProcessor {
             PhotoChecks.checkOnePerson(body.wholePhoto(), PoseLandmarker.SIZE);
             Mask model = new Mask(body.detection().mask(), body.roiX(), body.roiY(), body.roiSize());
             double[][] p = body.points();
-            checkWhole(p, width, height);
+            checkTorso(p, width, height);
+            boolean headIn = inFrame(p, HEAD, width, height);
+            boolean feetIn = inFrame(p, FEET, width, height);
 
-            Vec ankles = mid(p, LEFT_ANKLE, RIGHT_ANKLE);
             Vec shoulders = mid(p, LEFT_SHOULDER, RIGHT_SHOULDER);
             Vec hips = mid(p, LEFT_HIP, RIGHT_HIP);
             Vec knees = mid(p, LEFT_KNEE, RIGHT_KNEE);
-            Vec mouth = mid(p, MOUTH_LEFT, MOUTH_RIGHT);
-            Vec up = shoulders.minus(ankles).unit();
-            BodyPose pose;
-            if (chosen == null) {
-                pose = PhotoChecks.findPose(p, body.detection().visibility(), up);
-            } else {
-                pose = chosen;
-                PhotoChecks.checkPose(p, up, pose);
+            Vec up = feetIn
+                    ? shoulders.minus(mid(p, LEFT_ANKLE, RIGHT_ANKLE)).unit()
+                    : shoulders.minus(hips).unit();
+            double torsoPx = shoulders.minus(hips).dot(up);
+            if (torsoPx < MIN_TORSO_PX) {
+                throw new Unusable(
+                        "TOO_FAR",
+                        "You're too far away to measure, even zoomed in. Come closer, or use a closer photo.");
             }
+            Vec ankles = feetIn ? mid(p, LEFT_ANKLE, RIGHT_ANKLE) : hips.minus(up.times(torsoPx * TYPICAL_LEGS));
+            // Mouth to shoulders is about a third of the torso.
+            Vec mouth = headIn ? mid(p, MOUTH_LEFT, MOUTH_RIGHT) : shoulders.plus(up.times(torsoPx / 3));
+
+            List<Advice> advice = new ArrayList<>();
+            PhotoChecks.PoseFinding finding =
+                    PhotoChecks.pose(p, body.detection().visibility(), up, chosen);
+            BodyPose pose = finding.pose();
+            if (finding.chosenInstead() != null) {
+                advice.add(new Advice(
+                        "POSE",
+                        "This looks like a " + label(pose) + " photo rather than " + label(finding.chosenInstead())
+                                + ", so it's saved as " + label(pose) + "."));
+            } else if (finding.confidence() < PhotoChecks.CLEAR) {
+                advice.add(
+                        new Advice(
+                                "POSE",
+                                pose.facing()
+                                        ? "You're half turned, so this photo's figures are less certain. Next time, face the camera square on."
+                                        : "You're not fully side on, so this photo's figures are less certain. Next time, turn fully side on."));
+            }
+
             double[] box = model.extent(0.5);
             if (box.length > 0) {
                 PhotoChecks.checkLight(grey, width, height, model, box);
             }
             Outline mask = RefinedOutline.of(model, grey, width, height);
 
-            double top = headTop(mask, pt(p, NOSE), up, height);
-            double sole = sole(mask, p, up, height);
-            double heightPx = top - sole;
-            if (heightPx < MIN_BODY_SHARE * height) {
-                throw new Unusable(
-                        "TOO_FAR", "You're too far away. Come a little closer, with your feet still in frame.");
+            double top = headIn ? headTop(mask, pt(p, NOSE), up, height) : Double.NaN;
+            double sole = feetIn ? sole(mask, p, up, height) : Double.NaN;
+            boolean whole = !Double.isNaN(top) && !Double.isNaN(sole);
+            double heightPx;
+            double rulerSpread;
+            if (whole) {
+                heightPx = top - sole;
+                rulerSpread = 0;
+            } else {
+                // Head or feet out of frame: the torso is the ruler (Simon, 1 Dec 2026).
+                boolean own = ownTorsoShare != null && ownTorsoShare > 0;
+                heightPx = torsoPx / (own ? ownTorsoShare : TYPICAL_TORSO_SHARE);
+                rulerSpread = own ? OWN_TORSO_SPREAD : TYPICAL_TORSO_SPREAD;
+                advice.add(new Advice(
+                        "PARTLY_IN_FRAME",
+                        "Your " + (headIn ? "feet are" : feetIn ? "head is" : "head and feet are")
+                                + " out of frame, so your height was worked out from your torso and the figures are"
+                                + " less certain. Next time, fit your whole body in."));
             }
 
             PhotoChecks.checkSharp(PhotoChecks.edgeWidth(grey, width, height, mask, shoulders, knees, up, heightPx));
-            double torso = shoulders.minus(hips).dot(up);
-            Double legs = torso > 0 ? round(hips.minus(ankles).dot(up) / torso, 4) : null;
+            Double legs = feetIn && torsoPx > 0 ? round(hips.minus(ankles).dot(up) / torsoPx, 4) : null;
 
-            Map<String, BodyFigures.Level> levels =
+            Map<String, BodyFigures.Level> measured =
                     measure(mask, p, pose, shoulders, hips, mouth, heightPx, body.roiSize());
+            if (!headIn) {
+                measured.put("neck", BodyFigures.Level.excluded("OUT_OF_FRAME"));
+            }
+            if (!inFrame(p, new int[] {LEFT_KNEE, RIGHT_KNEE}, width, height)) {
+                measured.put("thigh", BodyFigures.Level.excluded("OUT_OF_FRAME"));
+            }
+            if (pose.facing() && !inFrame(p, new int[] {LEFT_ELBOW, RIGHT_ELBOW}, width, height)) {
+                measured.put("upperArm", BodyFigures.Level.excluded("OUT_OF_FRAME"));
+            }
+            double poseSpread = POSE_SPREAD * (1 - finding.confidence());
+            Map<String, BodyFigures.Level> levels = new LinkedHashMap<>();
+            measured.forEach((name, level) -> levels.put(name, widen(level, poseSpread, rulerSpread)));
 
             Transform transform = Transform.fit(ankles, shoulders, hips);
             double scaleMm = (heightMm == null ? DEFAULT_HEIGHT_MM : heightMm) / (heightPx * transform.scale());
@@ -203,10 +282,34 @@ final class BodyPhotoProcessor {
                             levels,
                             frame,
                             round(body.detection().presence(), 4),
-                            legs));
+                            legs,
+                            round(finding.confidence(), 3),
+                            whole ? round(torsoPx / heightPx, 4) : null,
+                            whole ? null : Boolean.TRUE),
+                    List.copyOf(advice));
         } finally {
             Arrays.fill(argb, 0);
         }
+    }
+
+    /** A level's figure with the pose's and the ruler's uncertainty added, each a share of the figure. */
+    static BodyFigures.Level widen(BodyFigures.Level level, double poseSpread, double rulerSpread) {
+        if (level.ratio() == null || (poseSpread == 0 && rulerSpread == 0)) {
+            return level;
+        }
+        double r = level.ratio();
+        double pm = Math.sqrt(level.plusMinus() * level.plusMinus()
+                + r * poseSpread * r * poseSpread
+                + r * rulerSpread * r * rulerSpread);
+        return BodyFigures.Level.of(r, round(pm, 5));
+    }
+
+    private static String label(BodyPose pose) {
+        return switch (pose) {
+            case FRONT -> "front";
+            case SIDE -> "side";
+            case BACK -> "back";
+        };
     }
 
     // --- Finding the body ---
@@ -305,16 +408,24 @@ final class BodyPhotoProcessor {
         return ((int) Math.round(r) << 16) | ((int) Math.round(g) << 8) | (int) Math.round(b);
     }
 
-    private static void checkWhole(double[][] p, int width, int height) {
-        for (int i : REQUIRED) {
+    /** Refuses a photo without both shoulders and both hips in frame: there's nothing to measure against. */
+    private static void checkTorso(double[][] p, int width, int height) {
+        if (!inFrame(p, TORSO, width, height)) {
+            throw new Unusable(
+                    "NOT_WHOLE_BODY",
+                    "Your shoulders and hips need to be in the photo. Step back so they're inside the outline.");
+        }
+    }
+
+    private static boolean inFrame(double[][] p, int[] landmarks, int width, int height) {
+        for (int i : landmarks) {
             double x = p[i][0];
             double y = p[i][1];
             if (x < 1 || y < 1 || x > width - 2 || y > height - 2) {
-                throw new Unusable(
-                        "NOT_WHOLE_BODY",
-                        "Part of your body is out of frame. Step back so you're inside the outline, feet included.");
+                return false;
             }
         }
+        return true;
     }
 
     // --- The outline ---
@@ -426,15 +537,14 @@ final class BodyPhotoProcessor {
         return limit;
     }
 
+    /** The top of the head along {@code up}; NaN when it's out of frame. */
     private static double headTop(Outline mask, Vec nose, Vec up, int height) {
         double reach = edge(mask, nose, up, height);
         Vec top = nose.plus(up.times(reach));
-        if (top.y() < 2) {
-            throw new Unusable("NOT_WHOLE_BODY", "The top of your head is out of frame. Step back a little.");
-        }
-        return top.dot(up);
+        return top.y() < 2 ? Double.NaN : top.dot(up);
     }
 
+    /** The soles along {@code up}; NaN when they're out of frame. */
     private static double sole(Outline mask, double[][] p, Vec up, int height) {
         double lowest = Double.MAX_VALUE;
         Vec down = up.times(-1);
@@ -443,8 +553,7 @@ final class BodyPhotoProcessor {
             double reach = edge(mask, from, down, 200);
             Vec sole = from.plus(down.times(reach));
             if (sole.y() > height - 2) {
-                throw new Unusable(
-                        "NOT_WHOLE_BODY", "Your feet are out of frame. Step back so they're inside the outline.");
+                return Double.NaN;
             }
             lowest = Math.min(lowest, sole.dot(up));
         }

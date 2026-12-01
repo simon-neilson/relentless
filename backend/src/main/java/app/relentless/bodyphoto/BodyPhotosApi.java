@@ -101,8 +101,8 @@ public final class BodyPhotosApi {
      * Something that makes a photo harder to compare, found before it's saved. Advice, not a refusal:
      * the photo can still be saved.
      *
-     * @param code CAMERA_HEIGHT (from the measurements), or from Claude's check: LOOSE_CLOTHING,
-     *     STANCE, WRONG_POSE, CAMERA_ANGLE, LIGHTING or OTHER
+     * @param code CAMERA_HEIGHT, POSE or PARTLY_IN_FRAME (from the measurements), or from Claude's
+     *     check: LOOSE_CLOTHING, STANCE, WRONG_POSE, CAMERA_ANGLE, LIGHTING or OTHER
      * @param advice one sentence on what to do differently when retaking it
      */
     public record BodyPhotoProblem(String code, String advice) {}
