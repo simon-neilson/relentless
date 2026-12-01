@@ -209,6 +209,72 @@ class UsageIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theHistoryKeepsEarlierMonthsWhenTheBudgetStartsAgain() {
+        TestUser user = api.registerUser();
+        record(user, "ask", new TokenUsage(1_000, 1_000, 0, 0));
+        record(user, "briefing", new TokenUsage(1_000, 1_000, 0, 0));
+        record(user, "session_burn", new TokenUsage(2_000, 1_000, 0, 0));
+        // The briefing and the burn call were last month, and a burn was reused then too.
+        Instant lastMonth = thisMonth()
+                .minusMonths(1)
+                .atDay(15)
+                .atStartOfDay(ZoneId.of("Australia/Sydney"))
+                .toInstant();
+        ownerJdbc()
+                .update(
+                        "update app.usage_ledger set at = ? where user_id = ? and task <> 'ask'",
+                        java.sql.Timestamp.from(lastMonth),
+                        user.id());
+        ownerJdbc()
+                .update(
+                        "insert into app.estimate_reuse (id, user_id, task, at) values (gen_random_uuid(), ?, ?, ?)",
+                        user.id(),
+                        "session_burn",
+                        java.sql.Timestamp.from(lastMonth));
+
+        JsonNode usage = api.body(api.get(USAGE, user.accessToken()));
+
+        assertThat(usage.get("tasks").findValuesAsString("task")).containsExactly("ask");
+        JsonNode months = usage.get("months");
+        assertThat(months.findValuesAsString("month"))
+                .containsExactly(
+                        thisMonth().toString(), thisMonth().minusMonths(1).toString());
+        assertThat(months.get(0).get("calls").longValue()).isEqualTo(1);
+        assertThat(months.get(0).get("savedAud").decimalValue()).isZero();
+        JsonNode before = months.get(1);
+        assertThat(before.get("calls").longValue()).isEqualTo(2);
+        assertThat(before.get("costAud").decimalValue()).isPositive();
+        assertThat(before.get("savedAud").decimalValue()).isPositive();
+
+        JsonNode all = api.body(api.get(USAGE + "?allTime=true", user.accessToken()));
+
+        assertThat(all.path("month").isNull() || all.path("month").isMissingNode())
+                .isTrue();
+        assertThat(all.get("tasks").findValuesAsString("task"))
+                .containsExactlyInAnyOrder("ask", "briefing", "session_burn");
+        assertThat(all.get("totalCostAud").decimalValue())
+                .isCloseTo(
+                        months.get(0)
+                                .get("costAud")
+                                .decimalValue()
+                                .add(before.get("costAud").decimalValue()),
+                        within(new java.math.BigDecimal("0.01")));
+        assertThat(all.get("cache").findValuesAsString("task")).containsExactly("session_burn");
+        assertThat(all.get("cache").get(0).get("hits").longValue()).isEqualTo(1);
+    }
+
+    @Test
+    void aNewMonthStillListsTheCurrentMonthInTheHistory() {
+        TestUser user = api.registerUser();
+
+        JsonNode months = api.body(api.get(USAGE, user.accessToken())).get("months");
+
+        assertThat(months.findValuesAsString("month"))
+                .containsExactly(thisMonth().toString());
+        assertThat(months.get(0).get("calls").longValue()).isZero();
+    }
+
+    @Test
     void oneUserNeverSeesAnothersUsage() {
         TestUser spender = api.registerUser();
         TestUser other = api.registerUser();

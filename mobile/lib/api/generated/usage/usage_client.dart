@@ -9,9 +9,9 @@ class UsageClient {
 
   final Dio _transport;
 
-  /// A month of AI use, by task
+  /// A month of AI use, or all of it, by task
   ///
-  /// Calls, average latency, estimated cost, escalations and reused estimates for each task, plus where this month's budget stands.
+  /// Calls, average latency, estimated cost, escalations and reused estimates for each task, where this month's budget stands, and the month-by-month history.
   Future<models.UsageResponse> getUsage({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -29,6 +29,9 @@ class UsageClient {
 
     /// The month as yyyy-MM, in your timezone; this month if left out
     String? month,
+
+    /// Every call kept, rather than one month
+    bool? allTime,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -40,7 +43,10 @@ class UsageClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/usage",
       options: _options,
-      queryParameters: <String, Object?>{if (month != null) "month": month},
+      queryParameters: <String, Object?>{
+        if (month != null) "month": month,
+        if (allTime != null) "allTime": allTime,
+      },
       cancelToken: cancelToken,
     );
     return models.UsageResponse.fromJson(response.data as Map<String, Object?>);

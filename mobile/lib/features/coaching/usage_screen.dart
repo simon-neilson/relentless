@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
@@ -13,13 +14,27 @@ import '../../ui/section_label.dart';
 import '../coach/context_sections.dart' show taskLabel;
 import 'coach_data.dart';
 
-/// A month of AI use: the yyyy-MM month, or null for this one.
+/// Asks for every call kept rather than one month.
+const usageAllTime = 'all';
+
+/// AI use for a period: a yyyy-MM month, [usageAllTime], or null for this month.
 final usageProvider = FutureProvider.autoDispose.family<UsageResponse, String?>(
-  (ref, month) => ref.watch(apiProvider).usage.getUsage(month: month),
+  (ref, period) => ref
+      .watch(apiProvider)
+      .usage
+      .getUsage(
+        month: period == usageAllTime ? null : period,
+        allTime: period == usageAllTime ? true : null,
+      ),
   retry: (_, _) => null,
 );
 
+enum _Period { thisMonth, lastMonth, allTime }
+
 /// What the AI costs, by task (FR-AI-05), and the monthly budget (FR-SET-04).
+///
+/// The budget starts again each month, but the use it counted is kept: the
+/// history lists every month, so a new month never looks like a wipe.
 class UsageScreen extends ConsumerStatefulWidget {
   const UsageScreen({super.key});
 
@@ -28,19 +43,34 @@ class UsageScreen extends ConsumerStatefulWidget {
 }
 
 class _UsageScreenState extends ConsumerState<UsageScreen> {
-  bool _lastMonth = false;
+  /// A yyyy-MM month, [usageAllTime], or null for this month.
+  String? _period;
 
-  String? get _month {
-    if (!_lastMonth) return null;
+  static String _monthKey(DateTime month) =>
+      '${month.year}-${month.month.toString().padLeft(2, '0')}';
+
+  String get _lastMonth {
     final now = DateTime.now();
-    final last = DateTime(now.year, now.month - 1);
-    return '${last.year}-${last.month.toString().padLeft(2, '0')}';
+    return _monthKey(DateTime(now.year, now.month - 1));
   }
+
+  String get _thisMonth => _monthKey(DateTime.now());
+
+  Set<_Period> get _segment => switch (_period) {
+    null => {_Period.thisMonth},
+    usageAllTime => {_Period.allTime},
+    final month when month == _thisMonth => {_Period.thisMonth},
+    final month when month == _lastMonth => {_Period.lastMonth},
+    _ => {},
+  };
+
+  void _show(String? period) =>
+      setState(() => _period = period == _thisMonth ? null : period);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final usage = ref.watch(usageProvider(_month));
+    final usage = ref.watch(usageProvider(_period));
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -56,26 +86,51 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
               AsyncData(:final value) => [
                 _BudgetCard(usage: value, onChanged: _refresh),
                 const SizedBox(height: TokenLayout.cardGap),
-                SegmentedButton<bool>(
+                _HistoryCard(
+                  months: value.months ?? const [],
+                  selected: _period ?? _thisMonth,
+                  onSelected: _show,
+                ),
+                const SizedBox(height: TokenLayout.cardGap),
+                SegmentedButton<_Period>(
+                  emptySelectionAllowed: true,
+                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(
-                      value: false,
+                      value: _Period.thisMonth,
                       label: Text(l10n.usageThisMonth),
                     ),
                     ButtonSegment(
-                      value: true,
+                      value: _Period.lastMonth,
                       label: Text(l10n.usageLastMonth),
                     ),
+                    ButtonSegment(
+                      value: _Period.allTime,
+                      label: Text(l10n.usageAllTime),
+                    ),
                   ],
-                  selected: {_lastMonth},
-                  onSelectionChanged: (choice) =>
-                      setState(() => _lastMonth = choice.first),
+                  selected: _segment,
+                  onSelectionChanged: (choice) {
+                    if (choice.isEmpty) return;
+                    _show(switch (choice.first) {
+                      _Period.thisMonth => null,
+                      _Period.lastMonth => _lastMonth,
+                      _Period.allTime => usageAllTime,
+                    });
+                  },
                 ),
                 const SizedBox(height: TokenLayout.cardGap),
-                _TasksCard(usage: value),
+                _TasksCard(
+                  usage: value,
+                  period: _periodLabel(l10n, _period),
+                  thisMonth: _period == null,
+                ),
                 if (value.cache?.isNotEmpty ?? false) ...[
                   const SizedBox(height: TokenLayout.cardGap),
-                  _SavingsCard(savings: value.cache!),
+                  _SavingsCard(
+                    savings: value.cache!,
+                    period: _periodLabel(l10n, _period),
+                  ),
                 ],
               ],
               AsyncError(:final error) => [
@@ -94,6 +149,19 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
     ref.invalidate(usageProvider);
     ref.invalidate(todayBriefingProvider);
   }
+}
+
+/// The period's name: "November 2026", "All time", or "This month".
+String _periodLabel(AppLocalizations l10n, String? period) => switch (period) {
+  null => l10n.usageThisMonth,
+  usageAllTime => l10n.usageAllTime,
+  final month => _monthName(month),
+};
+
+/// A yyyy-MM month as "November 2026".
+String _monthName(String month) {
+  final parsed = DateTime.tryParse('$month-01');
+  return parsed == null ? month : DateFormat.yMMMM().format(parsed);
 }
 
 class _BudgetCard extends ConsumerWidget {
@@ -228,9 +296,19 @@ class _BudgetDialogState extends State<_BudgetDialog> {
 }
 
 class _TasksCard extends StatelessWidget {
-  const _TasksCard({required this.usage});
+  const _TasksCard({
+    required this.usage,
+    required this.period,
+    required this.thisMonth,
+  });
 
   final UsageResponse usage;
+
+  /// The period shown, such as "November 2026".
+  final String period;
+
+  /// Whether the period is the current month.
+  final bool thisMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -240,11 +318,11 @@ class _TasksCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionLabel(l10n.usageByTask),
+          SectionLabel(l10n.usageByTaskIn(period)),
           const SizedBox(height: TokenSpace.s8),
           if (tasks.isEmpty)
             Text(
-              l10n.usageNone,
+              thisMonth ? l10n.usageNone : l10n.usageNoneThen,
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             )
           else ...[
@@ -306,11 +384,14 @@ class _TasksCard extends StatelessWidget {
   };
 }
 
-/// What reusing earlier estimates saved this month (FR-AI-05, FR-FOOD-09).
+/// What reusing earlier estimates saved over the period (FR-AI-05, FR-FOOD-09).
 class _SavingsCard extends StatelessWidget {
-  const _SavingsCard({required this.savings});
+  const _SavingsCard({required this.savings, required this.period});
 
   final List<CacheSaving> savings;
+
+  /// The period shown, such as "November 2026".
+  final String period;
 
   @override
   Widget build(BuildContext context) {
@@ -319,7 +400,7 @@ class _SavingsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionLabel(l10n.usageSavedTitle),
+          SectionLabel(l10n.usageSavedTitleIn(period)),
           const SizedBox(height: TokenSpace.s8),
           for (final saving in savings)
             Padding(
@@ -362,6 +443,124 @@ class _SavingsCard extends StatelessWidget {
             style: TokenText.caption.copyWith(color: TokenColors.textMuted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Every month with AI use, newest first, and all of it together (FR-AI-05).
+/// Tapping a month shows it below.
+class _HistoryCard extends StatelessWidget {
+  const _HistoryCard({
+    required this.months,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<UsageMonth> months;
+
+  /// The period shown below: a yyyy-MM month or [usageAllTime].
+  final String selected;
+
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    num cost = 0;
+    num saved = 0;
+    var calls = 0;
+    for (final month in months) {
+      cost += month.costAud ?? 0;
+      saved += month.savedAud ?? 0;
+      calls += month.calls ?? 0;
+    }
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionLabel(l10n.usageHistoryTitle),
+          const SizedBox(height: TokenSpace.s4),
+          for (final month in months)
+            _HistoryRow(
+              label: _monthName(month.month ?? ''),
+              costAud: month.costAud,
+              line: l10n.usageHistoryLine(
+                month.calls ?? 0,
+                _aud(month.savedAud),
+              ),
+              selected: month.month == selected,
+              onTap: () => onSelected(month.month ?? ''),
+            ),
+          const Divider(),
+          _HistoryRow(
+            label: l10n.usageAllTime,
+            costAud: cost,
+            line: l10n.usageHistoryLine(calls, _aud(saved)),
+            selected: selected == usageAllTime,
+            onTap: () => onSelected(usageAllTime),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            l10n.usageHistoryNote,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({
+    required this.label,
+    required this.costAud,
+    required this.line,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final num? costAud;
+  final String line;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = selected ? TokenColors.accentBlue : null;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(TokenRadius.chip),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TokenText.body.copyWith(color: colour),
+                    ),
+                  ),
+                  Text(
+                    'A\$${_aud(costAud)}',
+                    style: TokenText.body.copyWith(color: colour),
+                  ),
+                ],
+              ),
+              Text(
+                line,
+                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -568,5 +568,6 @@ export 'uploads/models/uploads_response.dart';
 export 'uploads/uploads_client.dart';
 export 'usage/models/cache_saving.dart';
 export 'usage/models/task_spend.dart';
+export 'usage/models/usage_month.dart';
 export 'usage/models/usage_response.dart';
 export 'usage/usage_client.dart';

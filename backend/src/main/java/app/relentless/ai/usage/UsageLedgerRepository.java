@@ -33,4 +33,26 @@ interface UsageLedgerRepository extends JpaRepository<UsageLedgerEntry, UUID> {
     List<Object[]> perCall(@Param("userId") UUID userId, @Param("task") String task);
 
     List<UsageLedgerEntry> findByUserIdOrderByAtAsc(UUID userId);
+
+    /** Per calendar month in a timezone, and per task: calls, cost, estimates reused. */
+    @Query(nativeQuery = true, value = """
+            select to_char(e.at at time zone :zone, 'YYYY-MM') as month, e.task as task,
+                   count(*) as calls, sum(e.est_cost_aud) as costAud, sum(e.estimates_reused) as reused
+            from usage_ledger e
+            where e.user_id = :userId
+            group by 1, 2
+            """)
+    List<MonthTask> byMonthAndTask(@Param("userId") UUID userId, @Param("zone") String zone);
+
+    interface MonthTask {
+        String getMonth();
+
+        String getTask();
+
+        Number getCalls();
+
+        BigDecimal getCostAud();
+
+        Number getReused();
+    }
 }

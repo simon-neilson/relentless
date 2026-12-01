@@ -12,8 +12,10 @@ void main() {
     String state = 'OK',
     List<Map<String, Object?>>? tasks,
     List<Map<String, Object?>> cache = const [],
+    List<Map<String, Object?>> months = const [],
   }) => {
     'month': '2026-11',
+    'months': months,
     'totalCostAud': 3.4,
     'budget': {
       'limitAud': 80,
@@ -137,7 +139,7 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
-      find.text('SAVED BY REUSING ESTIMATES'),
+      find.text('SAVED BY REUSING ESTIMATES · THIS MONTH'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
@@ -159,6 +161,44 @@ void main() {
   ) async {
     await openUsage(tester, usage());
 
-    expect(find.text('SAVED BY REUSING ESTIMATES'), findsNothing);
+    expect(find.textContaining('SAVED BY REUSING ESTIMATES'), findsNothing);
+  });
+
+  testWidgets('earlier months stay in the history when the budget starts again '
+      '(FR-AI-05)', (tester) async {
+    final backend = await openUsage(
+      tester,
+      usage(
+        tasks: [],
+        months: [
+          {'month': '2026-12', 'calls': 0, 'costAud': 0, 'savedAud': 0},
+          {'month': '2026-11', 'calls': 161, 'costAud': 12.3, 'savedAud': 2.7},
+        ],
+      ),
+    );
+
+    expect(find.text('BY MONTH'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('A\$12.30'), findsWidgets);
+    expect(find.text('161 calls · A\$2.70 saved'), findsWidgets);
+    expect(find.text('All time'), findsWidgets);
+
+    await tester.tap(find.text('November 2026'));
+    await tester.pumpAndSettle();
+    expect(backend.sentTo('GET /api/v1/usage').last.options.queryParameters, {
+      'month': '2026-11',
+    });
+
+    await tester.tap(
+      find.descendant(
+        of: find.byWidgetPredicate((widget) => widget is SegmentedButton),
+        matching: find.text('All time'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(backend.sentTo('GET /api/v1/usage').last.options.queryParameters, {
+      'allTime': true,
+    });
   });
 }

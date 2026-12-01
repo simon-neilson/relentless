@@ -9612,11 +9612,17 @@ abstract class AppLocalizations {
   /// **'Last month'**
   String get usageLastMonth;
 
-  /// No description provided for @usageByTask.
+  /// No description provided for @usageAllTime.
   ///
   /// In en, this message translates to:
-  /// **'By task'**
-  String get usageByTask;
+  /// **'All time'**
+  String get usageAllTime;
+
+  /// No description provided for @usageByTaskIn.
+  ///
+  /// In en, this message translates to:
+  /// **'By task · {period}'**
+  String usageByTaskIn(String period);
 
   /// No description provided for @usageNone.
   ///
@@ -9624,11 +9630,35 @@ abstract class AppLocalizations {
   /// **'No AI use this month yet.'**
   String get usageNone;
 
-  /// No description provided for @usageSavedTitle.
+  /// No description provided for @usageNoneThen.
   ///
   /// In en, this message translates to:
-  /// **'Saved by reusing estimates'**
-  String get usageSavedTitle;
+  /// **'No AI use in this period.'**
+  String get usageNoneThen;
+
+  /// No description provided for @usageHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get usageHistoryTitle;
+
+  /// No description provided for @usageHistoryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{calls, plural, =1{1 call} other{{calls} calls}} · A\${saved} saved'**
+  String usageHistoryLine(int calls, String saved);
+
+  /// No description provided for @usageHistoryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The budget starts again each month. Your AI use is kept for 24 months, so earlier months stay here.'**
+  String get usageHistoryNote;
+
+  /// No description provided for @usageSavedTitleIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved by reusing estimates · {period}'**
+  String usageSavedTitleIn(String period);
 
   /// No description provided for @usageSavedFood.
   ///
