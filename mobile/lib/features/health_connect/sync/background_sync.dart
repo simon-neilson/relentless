@@ -39,6 +39,9 @@ void healthSyncDispatcher() {
       tokens: TokenStore(const FlutterSecureStorage()),
       onSessionEnded: () {},
     );
+    final reread =
+        (store.getInt(DeviceKeys.dailyTotalsVersion) ?? 0) <
+        HealthSync.dailyTotalsVersion;
     try {
       final run = await HealthSync(
         source: PluginHealthSyncSource(
@@ -46,7 +49,14 @@ void healthSyncDispatcher() {
           HealthConnectGateway(Health()),
         ),
         backend: ApiSyncBackend(RelentlessApi(dio)),
+        rereadDailyTotals: reread,
       ).run();
+      if (reread && run.outcome == SyncOutcome.done) {
+        await store.setInt(
+          DeviceKeys.dailyTotalsVersion,
+          HealthSync.dailyTotalsVersion,
+        );
+      }
       // A failed upload is tried again by WorkManager's back-off.
       return run.outcome != SyncOutcome.failed;
     } finally {

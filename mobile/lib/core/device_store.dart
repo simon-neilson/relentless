@@ -79,8 +79,14 @@ abstract final class DeviceKeys {
   /// recommendation 6).
   static const advancedTools = 'settings.advancedTools';
 
+  /// The version of the daily totals (steps, calories, distance, floors) this
+  /// phone last sent for its whole history. Below
+  /// [HealthSync.dailyTotalsVersion], the next full sync reads them all again.
+  static const dailyTotalsVersion = 'healthConnect.dailyTotalsVersion';
+
   static const all = {
     advancedTools,
+    dailyTotalsVersion,
     setupStep,
     gettingStarted,
     gettingStartedLogged,

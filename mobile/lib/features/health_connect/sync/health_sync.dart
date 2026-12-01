@@ -177,7 +177,19 @@ class HealthSync {
     this.stepTimeout = const Duration(seconds: 90),
     this.sendTimeout = const Duration(minutes: 3),
     this.onProgress,
+    this.rereadDailyTotals = false,
   }) : _clock = clock ?? DateTime.now;
+
+  /// Raised when the daily totals already sent were worked out wrongly, so
+  /// each phone reads its whole history of them once more ([rereadDailyTotals]).
+  /// 2: apps' steps were added up, since every app looked the same (1 Dec
+  /// 2026).
+  static const dailyTotalsVersion = 2;
+
+  /// Reads the daily totals' whole history in this run, whatever their changes
+  /// tokens say, so every day already sent is worked out again. Only [run]
+  /// does; [refreshToday] reads today only.
+  final bool rereadDailyTotals;
 
   final HealthSyncSource source;
   final SyncBackend backend;
@@ -427,7 +439,9 @@ class HealthSync {
       try {
         final token = typeStatus.changeToken;
         final String next;
-        if (token == null || token.isEmpty) {
+        if (token == null ||
+            token.isEmpty ||
+            (rereadDailyTotals && type.kind == SyncKind.dailyTotal)) {
           next = await _readHistory(type, historyFrom, now, collected);
         } else {
           next = await _readChanges(

@@ -727,6 +727,7 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
   - **Steps:** the device total replaces any steps logged in chat for that day, unless you override it (FR-HIST-04).
     - Health Connect can hold steps from more than one app. On the probe phone, both Samsung Health and Health Connect's own phone step counter wrote steps.
     - Never add up the apps' records. For each daily total (steps, total and active calories, distance, floors), each app's records are totalled on their own, and **each day the app with the largest total wins**. Its hours become the day's. Health Connect's app priority is not used (decided 30 Nov 2026).
+    - An app is the package that wrote the record (Health Connect's data origin). Each phone reads its whole history of daily totals once more when the way they're worked out is corrected, so days already sent are put right (1 Dec 2026: every app had looked like the same one, so two apps counting the same steps were added up).
   - **The same thing from more than one app: the larger wins, whatever the source** (decided 30 Nov 2026). No app or device is preferred, and nothing is added up.
     - Daily totals: as above, the app with the largest total for the day.
     - Readings (weight, body fat, blood pressure, heart rate, resting heart rate, HRV, oxygen saturation and so on): readings of one type from different apps within 30 minutes of each other are the same reading, and the larger value wins. Readings from the same app are all kept.
