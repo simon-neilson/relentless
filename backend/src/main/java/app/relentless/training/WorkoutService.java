@@ -907,12 +907,12 @@ public class WorkoutService {
      */
     @Transactional
     public void saveCoachBurn(
-            UUID userId, UUID workoutId, int kcal, String basis, BurnFingerprint made, UUID scaledFrom) {
+            UUID userId, UUID workoutId, int kcal, int totalKcal, String basis, BurnFingerprint made, UUID scaledFrom) {
         rowLevelSecurity.bindUser(userId);
         sessions.findByIdAndUserId(workoutId, userId)
                 .filter(WorkoutSession::isFinished)
                 .ifPresent(session -> {
-                    session.setCoachKcal(kcal, basis, made, scaledFrom);
+                    session.setCoachKcal(kcal, totalKcal, basis, made, scaledFrom);
                     applyCalories(userId, session);
                 });
     }

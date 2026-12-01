@@ -45,6 +45,12 @@ public record Snapshot(
         return window.resolve(today, weekStart, earliest);
     }
 
+    /** How a day's steps became active kcal (§5.4), for its breakdown. */
+    public StepsBurn stepsBurn(LocalDate date) {
+        return SnapshotLoader.stepsBurn(
+                records.get(date), SnapshotLoader.weighIns(measurements(SnapshotLoader.WEIGHT)), params, zone);
+    }
+
     /** The status in effect on a date; unlogged when there's no record, open from today on. */
     public DayStatus status(LocalDate date) {
         DayInput input = inputs.get(date);

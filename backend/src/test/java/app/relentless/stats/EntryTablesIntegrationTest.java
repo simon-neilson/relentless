@@ -107,15 +107,15 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                         D1);
 
         JsonNode day = get("/api/v1/stats/days/" + D1);
-        // Highest, the default: the larger of the device's 500 (no weigh-in, so the steps have no
-        // kcal) and the logged walk's 200, never both.
+        // Added, the default: the logged walk's 200 (no weigh-in, so the steps have no kcal), with the
+        // device's all-day 500 as a floor, which it's above.
         assertThat(day.get("activeKcal").doubleValue()).isEqualTo(500);
         assertThat(day.get("steps").doubleValue()).isEqualTo(8000);
 
-        // Combined: the logged walk goes on top.
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "combined"));
+        // Highest: the larger of the device's 500 and the walk's 200, never both.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "highest"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
-                .isEqualTo(700);
+                .isEqualTo(500);
 
         api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "deviceWhenAvailable"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
@@ -124,6 +124,26 @@ class EntryTablesIntegrationTest extends IntegrationTest {
         api.patch("/api/v1/settings", user.accessToken(), Map.of("activity.activeKcalSource", "logged"));
         assertThat(get("/api/v1/stats/days/" + D1).get("activeKcal").doubleValue())
                 .isEqualTo(200);
+    }
+
+    @Test
+    void stepsBurnByTheDistanceAndFloorsTheDeviceGives() {
+        log(food(D1, "Lunch", 1500, 50, "PRECISE"), measurement(D1, "weight", 90.0));
+        // A device day: 10,000 steps over 8 km, 10 floors climbed, and a low all-day active figure.
+        ownerJdbc()
+                .update(
+                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
+                                + " distance_km, active_kcal, source, provenance, confidence, assumptions)"
+                                + " values (?, ?, ?, 'device_day', 'Health Connect sync', 10000, 8, 120,"
+                                + " 'HEALTH_CONNECT', 'PRECISE', 1, ?)",
+                        UUID.randomUUID(),
+                        user.id(),
+                        D1,
+                        new String[] {"Total calories 2900 kcal", "Floors climbed 10"});
+
+        // 8 km × 0.5 kcal per km per kg × 90 kg = 360, plus 10 floors × 0.027 × 90 = 24.3.
+        JsonNode day = get("/api/v1/stats/days/" + D1);
+        assertThat(day.get("activeKcal").doubleValue()).isCloseTo(384.3, within(0.5));
     }
 
     @Test
@@ -151,14 +171,14 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                 activity(D1, "walk", 200, null));
         insertActivity(D1, "device_day", 6000, 500, "HEALTH_CONNECT");
 
-        // Highest, the default: the watch's 500 beats the logged walk's 200.
+        // Added, the default: the logged walk's 200 is below the devices' all-day 500, the floor.
         JsonNode active = get("/api/v1/stats/explain?figure=energy.active&date=" + D1);
         assertThat(active.get("value").doubleValue()).isEqualTo(500);
         assertThat(active.get("parts").findValuesAsString("label"))
-                .containsExactly("Workouts and logged activity", "walk", "Watch and phone");
+                .containsExactly("Logged activity", "walk", "Devices, all day");
         assertThat(active.get("parts").get(0).get("counted").booleanValue()).isFalse();
         assertThat(active.get("parts").get(2).get("counted").booleanValue()).isTrue();
-        assertThat(active.get("summary").stringValue()).contains("500 kcal");
+        assertThat(active.get("summary").stringValue()).contains("500 kcal, is higher");
 
         JsonNode eaten = get("/api/v1/stats/explain?figure=energy.intake&date=" + D1);
         assertThat(eaten.get("value").doubleValue()).isEqualTo(1300);

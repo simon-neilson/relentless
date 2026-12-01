@@ -86,34 +86,37 @@ class EnergyModelTest {
     }
 
     @Test
-    void combinedCountsStepsWorkoutsAndTheDeviceOnceEach() {
-        // Made-up figures. A phone-only day: the device has no active kcal, only 10,000 steps
-        // (400 kcal at 80 kg), and a gym session the coach put at 300 kcal.
+    void addedCountsStepsSessionsAndDeviceWorkoutsOnceEachWithTheDeviceAsAFloor() {
+        // Made-up figures. A phone-only day: steps outside the gym worth 360 kcal, and a gym session
+        // the coach put at 405 active: 765, added.
         DayInput phoneOnly =
-                new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 300.0, 400.0, 300.0, false);
-        // A watch day: the device's 650 kcal beat the steps' 400, and hold the watch's 250 kcal for
-        // the gym session the coach put at 320, so the session adds 70.
+                new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 405.0, 360.0, null, false);
+        // A watch day: steps 300, the session 320, and a run the watch recorded on its own at 250:
+        // 870, more than the watch's all-day 650, which already holds the same steps and run.
         DayInput watch =
-                new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 650.0, 320.0, 400.0, 70.0, false);
-        // The device's figure is low (it shares total calories close to basal), so the steps win.
-        DayInput lowDevice =
-                new DayInput(day(2), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 40.0, null, 400.0, null, false);
+                new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 650.0, 320.0, 300.0, 250.0, false);
+        // A quiet day the watch saw more of than the steps: its all-day figure is the floor.
+        DayInput fidgety =
+                new DayInput(day(2), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 500.0, null, 400.0, null, false);
         // An override is the figure, whatever else there is.
         DayInput overridden =
-                new DayInput(day(3), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 500.0, 500.0, 400.0, 500.0, true);
+                new DayInput(day(3), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 500.0, 500.0, 400.0, null, true);
         EngineInputs inputs =
-                new EngineInputs(List.of(phoneOnly, watch, lowDevice, overridden), List.of(), BodyProfile.UNKNOWN);
+                new EngineInputs(List.of(phoneOnly, watch, fidgety, overridden), List.of(), BodyProfile.UNKNOWN);
 
-        Timeline combined = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "combined")), day(3));
-        assertThat(combined.on(day(0)).activeKcal()).isEqualTo(700);
-        assertThat(combined.on(day(1)).activeKcal()).isEqualTo(720);
-        assertThat(combined.on(day(2)).activeKcal()).isEqualTo(400);
-        assertThat(combined.on(day(3)).activeKcal()).isEqualTo(500);
+        Timeline added = model.run(inputs, params, day(3));
+        assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.ADDED);
+        assertThat(added.on(day(0)).activeKcal()).isEqualTo(765);
+        assertThat(added.on(day(1)).activeKcal()).isEqualTo(870);
+        assertThat(added.on(day(2)).activeKcal()).isEqualTo(500);
+        assertThat(added.on(day(3)).activeKcal()).isEqualTo(500);
+        // The old name for adding up still reads.
+        assertThat(ActiveKcalSource.fromSetting("combined")).isEqualTo(ActiveKcalSource.ADDED);
     }
 
     @Test
     void highestTakesTheLargestFigureWithoutAddingThemUp() {
-        // Made-up figures: the same days as combined, and the default.
+        // Made-up figures.
         DayInput phoneOnly =
                 new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 300.0, 400.0, 300.0, false);
         DayInput watch =
@@ -123,9 +126,8 @@ class EnergyModelTest {
                 new DayInput(day(2), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 300.0, 700.0, 400.0, 500.0, false);
         EngineInputs inputs = new EngineInputs(List.of(phoneOnly, watch, bigSession), List.of(), BodyProfile.UNKNOWN);
 
-        Timeline highest = model.run(inputs, params, day(2));
+        Timeline highest = model.run(inputs, params.with(Map.of("activity.activeKcalSource", "highest")), day(2));
 
-        assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.HIGHEST);
         assertThat(highest.on(day(0)).activeKcal()).isEqualTo(400);
         assertThat(highest.on(day(1)).activeKcal()).isEqualTo(650);
         assertThat(highest.on(day(2)).activeKcal()).isEqualTo(700);
@@ -143,7 +145,7 @@ class EnergyModelTest {
                 new DayInput(day(2), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 150.0, 600.0, 400.0, 600.0, false);
         EngineInputs inputs = new EngineInputs(List.of(stepsOnly, lowDevice, bigLog), List.of(), BodyProfile.UNKNOWN);
 
-        for (String source : List.of("highest", "combined", "device", "logged", "deviceWhenAvailable")) {
+        for (String source : List.of("added", "highest", "device", "logged", "deviceWhenAvailable")) {
             Timeline timeline = model.run(inputs, params.with(Map.of("activity.activeKcalSource", source)), day(2));
             assertThat(timeline.on(day(0)).activeKcal()).as(source).isEqualTo(400);
             assertThat(timeline.on(day(1)).activeKcal()).as(source).isGreaterThanOrEqualTo(400);

@@ -7,8 +7,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -16,7 +16,9 @@ import java.util.stream.Collectors;
  * What a coach burn estimate was made from (FR-TRN-14, SPEC §5.6), so a later session that matches
  * can reuse it, scaled by volume, instead of asking the coach again (D14).
  *
- * @param signature each exercise done and its number of sets that count, in a stable order
+ * @param signature each exercise done with at least one set that counts, in a stable order. The
+ *     number of sets isn't part of it: a session with more or fewer sets of the same exercises is
+ *     similar, and the volume scales the burn up or down
  * @param context a SHA-256 of the context sections the coach read
  * @param bodyweight the bodyweight that day, in kg; null if unknown
  * @param volume the session's volume in kg
@@ -27,23 +29,21 @@ record BurnFingerprint(String signature, String context, BigDecimal bodyweight, 
     static final BigDecimal BODYWEIGHT_TOLERANCE_KG = new BigDecimal("2.0");
 
     /** Volume ratios a reused estimate is scaled across; outside them, the coach is asked. */
-    static final BigDecimal MIN_RATIO = new BigDecimal("0.8");
+    static final BigDecimal MIN_RATIO = new BigDecimal("0.67");
 
-    static final BigDecimal MAX_RATIO = new BigDecimal("1.25");
+    static final BigDecimal MAX_RATIO = new BigDecimal("1.5");
 
     /** One exercise in a session: its library id and its sets that count. */
     record Done(UUID exerciseId, int sets) {}
 
     static String signature(List<Done> done) {
-        Map<UUID, Integer> sets = new TreeMap<>();
+        Set<UUID> exercises = new TreeSet<>();
         for (Done d : done) {
             if (d.sets() > 0) {
-                sets.merge(d.exerciseId(), d.sets(), Integer::sum);
+                exercises.add(d.exerciseId());
             }
         }
-        return sets.entrySet().stream()
-                .map(e -> e.getKey() + ":" + e.getValue())
-                .collect(Collectors.joining(","));
+        return exercises.stream().map(UUID::toString).collect(Collectors.joining(","));
     }
 
     static String hash(String text) {
