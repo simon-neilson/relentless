@@ -37,6 +37,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -132,6 +133,15 @@ public class EntryService {
     /** {@link #log} for callers already in a transaction bound to the user. */
     @Transactional(propagation = Propagation.MANDATORY)
     public ChangeResult logBound(UUID userId, List<EntryInput> inputs, ChangeMeta meta) {
+        return logBound(userId, inputs, meta, saved -> {});
+    }
+
+    /**
+     * {@link #logBound(UUID, List, ChangeMeta)}, telling {@code onSaved} how many entries are stored
+     * so far, for a long save the app follows (NFR-UX-11).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ChangeResult logBound(UUID userId, List<EntryInput> inputs, ChangeMeta meta, IntConsumer onSaved) {
         requireHealthDataConsent(userId);
         Optional<ChangeResult> replay = replay(userId, meta);
         if (replay.isPresent()) {
@@ -146,6 +156,7 @@ public class EntryService {
         List<Stored> saved = new ArrayList<>();
         for (int i = 0; i < inputs.size(); i++) {
             saved.add(create(context, inputs.get(i), meta, i + 1));
+            onSaved.accept(i + 1);
         }
         for (Stored stored : saved) {
             changesets.record(changeset, stored.type(), stored.id(), null, stored.state());

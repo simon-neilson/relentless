@@ -1,7 +1,9 @@
 package app.relentless.drafts;
 
 import app.relentless.common.web.CurrentUser;
+import app.relentless.progress.ProgressTracker;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 class DraftsController {
 
     private final DraftService drafts;
+    private final ProgressTracker tracker;
 
-    DraftsController(DraftService drafts) {
+    DraftsController(DraftService drafts, ProgressTracker tracker) {
         this.drafts = drafts;
+        this.tracker = tracker;
     }
 
     @GetMapping
@@ -61,11 +66,17 @@ class DraftsController {
             operationId = "commitDraft",
             summary = "Save a draft's days",
             description = "Saves the included items on the days given (all when left out) as one change, which can be"
-                    + " undone as a batch.")
+                    + " undone as a batch. Pass ?progress= with a token of your own to follow a long save at"
+                    + " GET /progress/{token}.")
     DraftService.CommitResult commit(
             CurrentUser user,
             @PathVariable UUID id,
-            @Valid @RequestBody(required = false) DraftsApi.CommitRequest request) {
-        return drafts.commit(user.id(), id, request == null ? null : request.dates());
+            @Valid @RequestBody(required = false) DraftsApi.CommitRequest request,
+            @Parameter(description = "A token of your own, to follow the save at GET /progress/{token}")
+                    @RequestParam(name = "progress", required = false)
+                    UUID progress) {
+        try (var followed = tracker.follow(user.id(), progress, DraftService.COMMIT_STEPS)) {
+            return drafts.commit(user.id(), id, request == null ? null : request.dates(), followed);
+        }
     }
 }

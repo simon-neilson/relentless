@@ -1,6 +1,8 @@
 package app.relentless.imports;
 
 import app.relentless.common.web.Problems;
+import app.relentless.progress.ProgressReporter;
+import app.relentless.progress.ProgressStage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -83,12 +85,17 @@ final class FileParser {
     }
 
     static Parsed parse(ImportKind kind, byte[] content) {
+        return parse(kind, content, ProgressReporter.NONE);
+    }
+
+    /** Parses the file, saying which sheet it's reading (NFR-UX-11). */
+    static Parsed parse(ImportKind kind, byte[] content, ProgressReporter progress) {
         return switch (kind) {
             case CSV -> {
                 List<List<String>> grid = csv(decode(content));
                 yield new Parsed(kind, List.of(table("Data", grid)), List.of());
             }
-            case XLSX -> xlsx(content);
+            case XLSX -> xlsx(content, progress);
             case TEXT -> text(strictUtf8(content));
         };
     }
@@ -165,11 +172,13 @@ final class FileParser {
 
     // --- XLSX ---
 
-    private static Parsed xlsx(byte[] content) {
+    private static Parsed xlsx(byte[] content, ProgressReporter progress) {
         List<ParsedSheet> sheets = new ArrayList<>();
         int total = 0;
         try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(content))) {
+            progress.stage(ProgressStage.READING_FILE, workbook.getNumberOfSheets());
             for (Sheet sheet : workbook) {
+                progress.advance(sheets.size(), sheet.getSheetName());
                 List<List<String>> grid = new ArrayList<>();
                 for (Row row : sheet) {
                     List<String> cells = new ArrayList<>();
@@ -187,6 +196,7 @@ final class FileParser {
                 }
                 sheets.add(table(sheet.getSheetName(), grid));
             }
+            progress.advance(sheets.size());
         } catch (IOException | RuntimeException e) {
             if (e instanceof org.springframework.web.ErrorResponseException problem) {
                 throw problem;

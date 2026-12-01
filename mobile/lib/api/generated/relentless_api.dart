@@ -28,6 +28,7 @@ import 'exports.dart'
         OverridesClient,
         PrivacyClient,
         ProfileDataSetClient,
+        ProgressClient,
         ProposalsClient,
         SettingsClient,
         StatsClient,
@@ -91,6 +92,7 @@ final class RelentlessApi {
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.ProfileDataSetClient profileDataSet =
       clients.ProfileDataSetClient(_client);
+  late final clients.ProgressClient progress = clients.ProgressClient(_client);
   late final clients.ProposalsClient proposals = clients.ProposalsClient(
     _client,
   );

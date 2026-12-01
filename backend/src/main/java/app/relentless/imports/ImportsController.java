@@ -3,9 +3,11 @@ package app.relentless.imports;
 import app.relentless.common.web.CurrentUser;
 import app.relentless.common.web.Problems;
 import app.relentless.imports.ImportsApi.ImportView;
+import app.relentless.progress.ProgressTracker;
 import app.relentless.training.ExerciseApi;
 import app.relentless.training.ExerciseService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.io.IOException;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,11 +33,13 @@ class ImportsController {
     private final ImportService imports;
     private final ImportRunner runner;
     private final ExerciseService exercises;
+    private final ProgressTracker tracker;
 
-    ImportsController(ImportService imports, ImportRunner runner, ExerciseService exercises) {
+    ImportsController(ImportService imports, ImportRunner runner, ExerciseService exercises, ProgressTracker tracker) {
         this.imports = imports;
         this.runner = runner;
         this.exercises = exercises;
+        this.tracker = tracker;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -43,8 +48,14 @@ class ImportsController {
             summary = "Upload a CSV, XLSX or text file to import",
             description = "Up to 10 MB. The file is parsed in memory and only its rows are kept. The old Diet sheet"
                     + " is recognised from its headers. Uploading the same file again returns the same import,"
-                    + " with the same 200, so a client needs only one success status.")
-    ImportView upload(CurrentUser user, @RequestPart("file") MultipartFile file) {
+                    + " with the same 200, so a client needs only one success status. Pass ?progress= with a"
+                    + " token of your own to follow it at GET /progress/{token}.")
+    ImportView upload(
+            CurrentUser user,
+            @RequestPart("file") MultipartFile file,
+            @Parameter(description = "A token of your own, to follow the upload at GET /progress/{token}")
+                    @RequestParam(name = "progress", required = false)
+                    UUID progress) {
         if (file.getSize() > ImportService.MAX_BYTES) {
             throw Problems.of(HttpStatus.CONTENT_TOO_LARGE, "A file can be at most 10 MB.");
         }
@@ -54,7 +65,9 @@ class ImportsController {
         } catch (IOException e) {
             throw Problems.badRequest("The file couldn't be read.");
         }
-        return imports.upload(user.id(), file.getOriginalFilename(), content);
+        try (var followed = tracker.follow(user.id(), progress, ImportService.UPLOAD_STEPS)) {
+            return imports.upload(user.id(), file.getOriginalFilename(), content, followed);
+        }
     }
 
     @GetMapping
@@ -96,11 +109,18 @@ class ImportsController {
     @Operation(
             operationId = "runImport",
             summary = "Run the import into a draft",
-            description = "Daily totals are ready at once. Itemising runs in the background: poll the import until"
-                    + " it's READY, then review its draft day by day. Days already saved or waiting in a draft"
-                    + " are left out.")
-    ImportView run(CurrentUser user, @PathVariable UUID id) {
-        return runner.run(user.id(), id);
+            description = "Daily totals are ready at once: pass ?progress= with a token of your own to follow them at"
+                    + " GET /progress/{token}. Itemising runs in the background: poll the import until it's READY,"
+                    + " then review its draft day by day. Days already saved or waiting in a draft are left out.")
+    ImportView run(
+            CurrentUser user,
+            @PathVariable UUID id,
+            @Parameter(description = "A token of your own, to follow a daily-totals run at GET /progress/{token}")
+                    @RequestParam(name = "progress", required = false)
+                    UUID progress) {
+        try (var followed = tracker.follow(user.id(), progress, ImportService.RUN_STEPS)) {
+            return runner.run(user.id(), id, followed);
+        }
     }
 
     @PostMapping("/{id}/gym-grid")

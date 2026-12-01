@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -8,9 +9,12 @@ import 'package:relentless/features/log/import_file.dart';
 import 'package:relentless/features/log/import_mapping_sheet.dart';
 import 'package:relentless/features/log/import_screen.dart';
 import 'package:relentless/features/log/imports_screen.dart';
+import 'package:relentless/features/log/request_progress.dart';
 import 'package:relentless/ui/gradient_button.dart';
+import 'package:relentless/ui/task_progress.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_import_backend.dart';
 import '../../helpers/fake_log_backend.dart';
 import 'log_test_helpers.dart';
@@ -152,11 +156,11 @@ void main() {
 
       // tapOnImport settles for 1.2 s after the tap, within the first poll.
       await tapOnImport(tester, r'Run it, about A$0.42');
-      expect(find.text('0 of 30 days'), findsOneWidget);
+      expect(find.text('Step 1 of 2 · 0 of 30 days'), findsOneWidget);
 
       await tester.pump(ImportScreen.pollEvery);
       await tester.pump();
-      expect(find.text('15 of 30 days'), findsOneWidget);
+      expect(find.text('Step 1 of 2 · 15 of 30 days'), findsOneWidget);
 
       await tester.pump(ImportScreen.pollEvery);
       await tester.pump();
@@ -352,6 +356,92 @@ void main() {
       await tester.tap(find.text('Put it back'));
       await tester.settle();
       expect(find.text('Import put back'), findsOneWidget);
+    });
+
+    testWidgets('loading a sheet shows a bar and each step in plain words '
+        '(NFR-UX-11)', (tester) async {
+      final reply = Completer<void>();
+      await openImports(
+        tester,
+        chosen: file('Workout.xlsx'),
+        upload: FakeImportBackend.dietSheet(),
+        prepare: (imports) {
+          final upload = imports.backend.handlers['POST /api/v1/imports']!;
+          imports.backend.slowHandlers['POST /api/v1/imports'] =
+              (request) async {
+                await reply.future;
+                return upload(request);
+              };
+          imports.backend.prefixHandlers['GET /api/v1/progress/'] = (_) =>
+              FakeBackend.json(200, {
+                'stage': 'READING_FILE',
+                'step': 1,
+                'steps': 3,
+                'done': 1,
+                'total': 3,
+                'detail': 'Diet',
+                'finished': false,
+              });
+        },
+      );
+
+      await tester.tap(find.text('Choose a file'));
+      await tester.pump();
+      expect(find.text('Sending the file'), findsOneWidget);
+      expect(find.textContaining('Keep the app open'), findsOneWidget);
+
+      await tester.pump(RequestFollower.pollEvery);
+      await tester.pump();
+      expect(find.text('Reading the sheets'), findsOneWidget);
+      expect(find.text('Step 2 of 4 · Sheet 2 of 3: Diet'), findsOneWidget);
+      final sent = imports.backend.sentTo('POST /api/v1/imports').single;
+      expect(sent.options.queryParameters['progress'], isA<String>());
+
+      reply.complete();
+      await tester.settle();
+      expect(find.byType(ImportScreen), findsOneWidget);
+      expect(imports.uploads.single.name, 'Workout.xlsx');
+    });
+
+    testWidgets('running daily totals shows a bar and each step in plain '
+        'words (NFR-UX-11)', (tester) async {
+      await openImports(
+        tester,
+        chosen: file('Diet.xlsx'),
+        upload: FakeImportBackend.dietSheet(),
+      );
+      await upload(tester);
+      await tapOnImport(tester, 'Daily totals, notes kept');
+
+      final reply = Completer<void>();
+      final run = imports.backend.handlers[_run(imports)]!;
+      imports.backend.slowHandlers[_run(imports)] = (request) async {
+        await reply.future;
+        return run(request);
+      };
+      imports.backend.prefixHandlers['GET /api/v1/progress/'] = (_) =>
+          FakeBackend.json(200, {
+            'stage': 'BUILDING_DRAFT',
+            'step': 3,
+            'steps': 5,
+            'done': 1200,
+            'total': 1640,
+            'detail': null,
+            'finished': false,
+          });
+
+      // tapOnImport settles for 1.2 s after the tap, past the first poll.
+      await tapOnImport(tester, 'Run the import');
+      expect(find.text('Building the draft'), findsOneWidget);
+      expect(find.text('Step 3 of 5 · Day 1,200 of 1,640'), findsOneWidget);
+
+      reply.complete();
+      await tester.settle();
+      expect(find.byType(TaskProgress), findsNothing);
+      expect(
+        find.text("The draft is ready. Check each day before it's saved."),
+        findsOneWidget,
+      );
     });
 
     testWidgets('earlier imports are listed, and open where they left off', (

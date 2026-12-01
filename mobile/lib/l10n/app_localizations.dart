@@ -6953,12 +6953,6 @@ abstract class AppLocalizations {
   /// **'Run it, about {cost}'**
   String importRunCosting(String cost);
 
-  /// No description provided for @importItemising.
-  ///
-  /// In en, this message translates to:
-  /// **'Itemising'**
-  String get importItemising;
-
   /// No description provided for @importQueued.
   ///
   /// In en, this message translates to:
@@ -6994,6 +6988,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review the draft'**
   String get importReview;
+
+  /// No description provided for @taskStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {steps}'**
+  String taskStep(int step, int steps);
+
+  /// No description provided for @taskElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String taskElapsed(int seconds);
+
+  /// No description provided for @taskPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String taskPercent(int percent);
+
+  /// No description provided for @progressKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'A big file can take a minute. Keep the app open until it\'s done.'**
+  String get progressKeepOpen;
+
+  /// No description provided for @progressStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get progressStarting;
+
+  /// No description provided for @progressSendingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the file'**
+  String get progressSendingFile;
+
+  /// No description provided for @progressSentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{sent} of {total}'**
+  String progressSentOf(String sent, String total);
+
+  /// No description provided for @progressReadingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the sheets'**
+  String get progressReadingFile;
+
+  /// No description provided for @progressFindingDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the days to bring in'**
+  String get progressFindingDays;
+
+  /// No description provided for @progressSavingImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping the rows'**
+  String get progressSavingImport;
+
+  /// No description provided for @progressReadingRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the rows'**
+  String get progressReadingRows;
+
+  /// No description provided for @progressCheckingLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking what\'s already logged'**
+  String get progressCheckingLogged;
+
+  /// No description provided for @progressBuildingDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Building the draft'**
+  String get progressBuildingDraft;
+
+  /// No description provided for @progressFittingEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Fitting around what\'s already logged'**
+  String get progressFittingEntries;
+
+  /// No description provided for @progressSavingDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the draft'**
+  String get progressSavingDraft;
+
+  /// No description provided for @progressSavingEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving your days'**
+  String get progressSavingEntries;
+
+  /// No description provided for @progressFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing up'**
+  String get progressFinishing;
+
+  /// No description provided for @progressItemising.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude is reading each day\'s notes'**
+  String get progressItemising;
+
+  /// No description provided for @progressSheetOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet {sheet} of {sheets}'**
+  String progressSheetOf(int sheet, int sheets);
+
+  /// No description provided for @progressSheetNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet {sheet} of {sheets}: {name}'**
+  String progressSheetNamed(int sheet, int sheets, String name);
+
+  /// No description provided for @progressDayOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {days}'**
+  String progressDayOf(int day, int days);
+
+  /// No description provided for @progressPartOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {part} of {parts}'**
+  String progressPartOf(int part, int parts);
+
+  /// No description provided for @progressEntriesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} of {entries} entries'**
+  String progressEntriesOf(int saved, int entries);
 
   /// No description provided for @importPreviewSection.
   ///

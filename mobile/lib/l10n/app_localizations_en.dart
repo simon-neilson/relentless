@@ -4165,9 +4165,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importItemising => 'Itemising';
-
-  @override
   String get importQueued => 'Starting…';
 
   @override
@@ -4189,6 +4186,110 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importReview => 'Review the draft';
+
+  @override
+  String taskStep(int step, int steps) {
+    return 'Step $step of $steps';
+  }
+
+  @override
+  String taskElapsed(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String taskPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get progressKeepOpen =>
+      'A big file can take a minute. Keep the app open until it\'s done.';
+
+  @override
+  String get progressStarting => 'Starting…';
+
+  @override
+  String get progressSendingFile => 'Sending the file';
+
+  @override
+  String progressSentOf(String sent, String total) {
+    return '$sent of $total';
+  }
+
+  @override
+  String get progressReadingFile => 'Reading the sheets';
+
+  @override
+  String get progressFindingDays => 'Finding the days to bring in';
+
+  @override
+  String get progressSavingImport => 'Keeping the rows';
+
+  @override
+  String get progressReadingRows => 'Reading the rows';
+
+  @override
+  String get progressCheckingLogged => 'Checking what\'s already logged';
+
+  @override
+  String get progressBuildingDraft => 'Building the draft';
+
+  @override
+  String get progressFittingEntries => 'Fitting around what\'s already logged';
+
+  @override
+  String get progressSavingDraft => 'Saving the draft';
+
+  @override
+  String get progressSavingEntries => 'Saving your days';
+
+  @override
+  String get progressFinishing => 'Finishing up';
+
+  @override
+  String get progressItemising => 'Claude is reading each day\'s notes';
+
+  @override
+  String progressSheetOf(int sheet, int sheets) {
+    return 'Sheet $sheet of $sheets';
+  }
+
+  @override
+  String progressSheetNamed(int sheet, int sheets, String name) {
+    return 'Sheet $sheet of $sheets: $name';
+  }
+
+  @override
+  String progressDayOf(int day, int days) {
+    final intl.NumberFormat dayNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String dayString = dayNumberFormat.format(day);
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Day $dayString of $daysString';
+  }
+
+  @override
+  String progressPartOf(int part, int parts) {
+    return 'Part $part of $parts';
+  }
+
+  @override
+  String progressEntriesOf(int saved, int entries) {
+    final intl.NumberFormat savedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String savedString = savedNumberFormat.format(saved);
+    final intl.NumberFormat entriesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String entriesString = entriesNumberFormat.format(entries);
+
+    return '$savedString of $entriesString entries';
+  }
 
   @override
   String get importPreviewSection => 'The first rows';

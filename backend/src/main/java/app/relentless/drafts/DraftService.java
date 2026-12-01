@@ -17,6 +17,8 @@ import app.relentless.logging.EntriesApi.EntryInput;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
 import app.relentless.logging.OverrideService;
+import app.relentless.progress.ProgressReporter;
+import app.relentless.progress.ProgressStage;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -295,8 +297,18 @@ public class DraftService {
      * Saves the included items on the given days (all days when null) as one changeset. A day can
      * be committed once; when every day is done the draft is committed.
      */
+    /** The steps saving a draft reports, in order (NFR-UX-11). */
+    public static final List<ProgressStage> COMMIT_STEPS =
+            List.of(ProgressStage.SAVING_ENTRIES, ProgressStage.FINISHING);
+
     @Transactional
     public CommitResult commit(UUID userId, UUID draftId, List<LocalDate> dates) {
+        return commit(userId, draftId, dates, ProgressReporter.NONE);
+    }
+
+    /** {@link #commit}, saying how far it has got ({@link #COMMIT_STEPS}). */
+    @Transactional
+    public CommitResult commit(UUID userId, UUID draftId, List<LocalDate> dates, ProgressReporter progress) {
         rowLevelSecurity.bindUser(userId);
         Draft draft = loadOpen(userId, draftId);
         List<DraftItem> all = items.findByUserIdAndDraftIdOrderByOccurredOnAscPositionAsc(userId, draftId);
@@ -307,6 +319,7 @@ public class DraftService {
                 .filter(i -> i.getStatus() == DraftItemStatus.INCLUDED && wanted.contains(i.getOccurredOn()))
                 .toList();
         EntriesApi.ChangeResult result = null;
+        progress.stage(ProgressStage.SAVING_ENTRIES, toSave.size());
         if (!toSave.isEmpty()) {
             List<EntryInput> inputs = toSave.stream()
                     .map(i -> json.readValue(i.getEntry(), EntryInput.class))
@@ -321,7 +334,9 @@ public class DraftService {
                     userId,
                     inputs,
                     new ChangeMeta(
-                            draft.getOrigin().changeOrigin(), description, key, draft.getConversationId(), null, null));
+                            draft.getOrigin().changeOrigin(), description, key, draft.getConversationId(), null, null),
+                    progress::advance);
+            progress.stage(ProgressStage.FINISHING, 0);
             for (int i = 0; i < toSave.size(); i++) {
                 toSave.get(i).committed(result.entries().get(i).id());
             }

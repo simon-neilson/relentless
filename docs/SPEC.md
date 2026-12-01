@@ -312,6 +312,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - The user uploads a file: CSV, XLSX, or text such as diary notes or a chat export.
   - Claude proposes a mapping of columns or passages to entry types and dates, and the user confirms it.
   - The import produces a draft, reviewed day by day before saving.
+  - Loading the file, running it and saving the draft each show their progress and step in plain words (NFR-UX-11).
   - Re-running an import doesn't create duplicates.
   - **Reference case:** the importer must be able to read your old Diet sheet export and gym-block grid. That means the daily rows with notes, macros and Workout/Alcohol marks, and the week-by-session grid.
   - You choose how those days come in:
@@ -1391,6 +1392,11 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - **Must-have** and **Nice to have** for a section checklist's core and useful items, and "Your coach knows {n}% of what it needs" on Profile.
   - **What your coach knows about you** for the user's context, in proposals and anywhere else it's named.
   - Lifting terms a newcomer may not know (block, volume, est. 1RM) keep their names, since lifters use them, but each explains itself when tapped: a small info mark beside the word opens a sheet that says what it means. Train shows "What's a block?" before the first block, and Volume to beat, est. 1RM and best volume explain themselves.
+- **NFR-UX-11** A request that can take more than a few seconds shows how far it has got, in plain words, with a bar (decided 30 Nov 2026, when importing a whole workbook gave no sign of life). It covers loading a file to import, running an import into a draft and saving a draft's days.
+  - The server reports real progress. The app names the request with a token of its own, sends it as `?progress=`, and polls `GET /api/v1/progress/{token}` about every second while it waits. The answer says the step it's on (step n of m), what that step is, and its count where it has one: the sheet it's reading, the day it's building, the entries saved so far.
+  - The steps are: loading a file (sending it, which the phone counts in bytes, then reading the sheets, finding the days to bring in, keeping the rows); running daily totals (reading the rows, checking what's already logged, building the draft day by day, fitting around what's already logged, saving the draft part by part); saving a draft (saving the entries one by one, then finishing up). Itemising by Claude already runs in the background (FR-BACK-06); its days read and then the draft being built show the same way.
+  - The progress is held in the server's memory for 15 minutes, only for the user who started it. A poll that finds nothing, before the request starts or on another server instance, leaves the bar where it was; the elapsed time still moves on, so a step that can't be counted doesn't look stuck.
+  - The screens say to keep the app open while a file loads, a run builds or days save. Leaving the import screen doesn't stop a background itemising run.
 
 ---
 
