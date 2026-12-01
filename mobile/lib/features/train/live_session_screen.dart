@@ -179,6 +179,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final nextLeft = setNo == null && workout != null
         ? controller.nextLeft
         : null;
+    // Every set done: the dock finishes the session.
+    final allDone =
+        setNo == null && nextLeft == null && (workout?.setsDone ?? 0) > 0;
     final nextName = nextLeft == null
         ? null
         : workout!.exercises![nextLeft.exercise].name ?? '';
@@ -209,19 +212,25 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                 top: false,
                 child: _Dock(
                   label: setNo == null
-                      ? nextName == null
-                            ? l10n.trainAllSetsDone
-                            : l10n.trainGoToExercise(nextName)
+                      ? nextName != null
+                            ? l10n.trainGoToExercise(nextName)
+                            : allDone
+                            ? l10n.trainFinish
+                            : l10n.trainAllSetsDone
                       : state.editingDone
                       ? l10n.trainSaveSetN(setNo)
                       : l10n.trainCompleteSet(setNo),
                   icon: setNo == null && nextLeft != null
                       ? LucideIcons.arrowRight
+                      : setNo == null && allDone
+                      ? LucideIcons.flag
                       : LucideIcons.check,
                   onComplete: setNo == null
-                      ? nextLeft == null
-                            ? null
-                            : () => controller.goTo(nextLeft)
+                      ? nextLeft != null
+                            ? () => controller.goTo(nextLeft)
+                            : allDone && !state.busy
+                            ? _finish
+                            : null
                       : state.draftLoad == null
                       ? null
                       : state.editingDone

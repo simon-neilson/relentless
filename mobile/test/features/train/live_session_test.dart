@@ -475,6 +475,77 @@ void main() {
     );
   });
 
+  testWidgets('with every set done, the dock finishes the session', (
+    tester,
+  ) async {
+    final (backend, _) = await openLiveSession(tester);
+    final view = pushWeek3();
+    for (final e in (view['exercises']! as List).cast<Map<String, Object?>>()) {
+      for (final r in (e['sets']! as List).cast<Map<String, Object?>>()) {
+        r
+          ..['done'] = true
+          ..['id'] = 'set-${e['id']}-${r['setNo']}'
+          ..['kind'] = 'WORKING'
+          ..['loadEntered'] = 50
+          ..['loadCounted'] = 50
+          ..['reps'] = 8;
+      }
+    }
+    backend
+      ..handlers['POST /api/v1/workouts'] = ((_) => FakeBackend.json(201, view))
+      ..handlers['GET /api/v1/workouts/$workoutId'] = ((_) =>
+          FakeBackend.json(200, view));
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    // No greyed-out "All sets done": the dock's Finish, beside the header's.
+    expect(find.text('All sets done'), findsNothing);
+    expect(find.text('Finish'), findsNWidgets(2));
+    await tester.tap(find.text('Finish').last);
+    await tester.settle();
+    expect(find.text('Finish this session?'), findsOneWidget);
+  });
+
+  testWidgets('no rest after the last set of the last exercise', (
+    tester,
+  ) async {
+    final (backend, alerts) = await openLiveSession(tester);
+    final view = pushWeek3();
+    final exercises = (view['exercises']! as List).cast<Map<String, Object?>>();
+    // Everything done but the last exercise's last set.
+    for (final e in exercises) {
+      final sets = (e['sets']! as List).cast<Map<String, Object?>>();
+      for (final r in sets) {
+        if (identical(e, exercises.last) && identical(r, sets.last)) continue;
+        r
+          ..['done'] = true
+          ..['id'] = 'set-${e['id']}-${r['setNo']}'
+          ..['kind'] = 'WORKING'
+          ..['loadEntered'] = 50
+          ..['loadCounted'] = 50
+          ..['reps'] = 8;
+      }
+    }
+    final lastSet = ((exercises.last['sets']! as List).last as Map)['setNo'];
+    backend
+      ..handlers['POST /api/v1/workouts'] = ((_) => FakeBackend.json(201, view))
+      ..handlers['GET /api/v1/workouts/$workoutId'] = ((_) =>
+          FakeBackend.json(200, view))
+      ..handlers['POST /api/v1/workouts/$workoutId/sets'] = ((_) =>
+          FakeBackend.json(200, const <String, Object?>{}));
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    // The dock goes to the set left, then logs it.
+    await tester.tap(find.textContaining('Next: '));
+    await tester.pump();
+    await tester.tap(find.text('Complete set $lastSet'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(alerts.scheduled, isEmpty);
+    expect(find.text('Finish'), findsNWidgets(2));
+  });
+
   testWidgets('with every set done, finishing gives no warning', (
     tester,
   ) async {

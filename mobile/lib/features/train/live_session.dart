@@ -524,6 +524,11 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     _cache();
     unawaited(sync());
 
+    // No rest after the last set of the last exercise, or when nothing's
+    // left: the session is done.
+    final lastOfSession =
+        e.id == state.workout?.exercises?.lastOrNull?.id &&
+        setNo >= (e.sets?.length ?? 0);
     final nextExercise = next.exercise;
     final nextSet = next.currentSetNo;
     final nextRow = nextExercise?.sets
@@ -533,7 +538,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       seconds: rest,
       setId: setId,
       exerciseName: nextExercise?.name ?? e.name ?? '',
-      nextLabel: nextRow == null || nextSet == null
+      nextLabel: lastOfSession || nextRow == null || nextSet == null
           ? null
           : '$nextSet · ${_label(nextRow.suggestion?.load)} kg × '
                 '${nextRow.suggestion?.reps ?? '–'}',
