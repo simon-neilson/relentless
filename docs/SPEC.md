@@ -256,10 +256,17 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - An optional setting, `ai.skipExactRepeats` (off by default), logs an exact repeat of a phrase you've already confirmed without calling Claude.
   - The usage screen shows how many estimates were reused and roughly how much that saved.
 - **FR-FOOD-06** (Must) Corrections.
-  - Corrections in chat ("actually only 300 g", "remove the beer") update the right entries.
+  - Corrections in chat ("actually only 300 g", "remove the beer") update the right entries, and so does more of something already logged ("20 g more chips", FR-FOOD-10).
   - A new amount of the same food rescales the entry's own numbers, with no AI call. A food that's now a different food ("it was skim milk") is scaled from a kept estimate for it, or estimated again by the nutritionist, which is told what the entry was.
   - Entries can also be edited or deleted directly.
   - Every save can be undone for a few seconds (a setting).
+- **FR-FOOD-10** (Must) A new entry, or more of one already logged (Simon, 1 Dec 2026). Before logging, the assistant decides how each item in a message applies to the day's log:
+  - **New entry**: it isn't logged yet, or it's a separate serving or occasion ("another latte", a second beer at dinner).
+  - **Update**: it's more of something already logged, or a change to it. "20 g more potato chips" adds to today's potato chips entry: 80 g becomes 100 g, and the entry's own numbers are rescaled, with no AI estimate (FR-FOOD-06). The description's amount follows ("80 g potato chips" becomes "100 g potato chips").
+  - **Ask**: more than one entry could be the one meant, or it can't tell more-of-the-same from a new serving and the answer matters. It asks with quick choices, one per candidate entry with its time and amount, and one to log it as new (FR-FOOD-03).
+  - **Don't log**: the message isn't something to record, or it can't tell what was meant. Nothing is saved, and it says in one line what it needs. It never guesses a log.
+  - **What it sees.** Each typed or spoken turn carries the log day's food, and the activity the person logged themselves, as one short line each with its id (time, meal, description, amount, kcal). Device data and measurements are left out, and at most the latest 40 entries are listed. The list goes in the per-turn note after the cache point (§6.3), so the cached prompt is untouched and no extra call is needed to read the day. Other days are read with `get_entries`.
+  - **Undo and the card.** An update is one changeset like any correction, so Undo puts the entry back. The processed message says what changed rather than the macros: "Updated potato chips 80 g → 100 g (+108 kcal)", as does the toast. A message that both logs and updates shows the update, then the new entries' macros.
 - **FR-FOOD-07** (Must) Each entry records a meal slot (breakfast, lunch, dinner, snack or drink; inferred and editable) and an optional time.
 - **FR-FOOD-08** (Later) Barcode scanning.
   - A scan looks the product up in a free open service, such as Open Food Facts. We don't build or host a food database.
@@ -1207,7 +1214,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 **Write.** Every write is validated and limited to the current user and conversation.
 
 - `log_food(items[])`: each item's food, amount and meal; the nutritionist or a kept estimate supplies the numbers (FR-FOOD-01, FR-FOOD-09). `log_activity(items[])`, `log_measurements(items[])`, `log_sets(session, sets[])`
-- `update_entries(ids, changes)`
+- `update_entries(ids, changes)`: corrections, and more of an entry already logged, given as the new total (FR-FOOD-10)
 - `delete_entries(ids)`: a soft delete with undo
 - `propose_draft(entries[])`: sends back-fills and imports to the review screen
 - `save_food_to_library(item)`

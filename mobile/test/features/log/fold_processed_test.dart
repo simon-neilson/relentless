@@ -186,4 +186,53 @@ void main() {
 
     expect(shown.single, isA<ProcessedEntry>());
   });
+
+  group('an update to an entry logged earlier (FR-FOOD-10)', () {
+    AppliedCard changed(int key, List<Entry> entries, String summary) =>
+        AppliedCard(
+          key,
+          CoachApplied(
+            kind: 'entries_changed',
+            summary: summary,
+            changesetId: 'c$key',
+            entries: entries,
+          ),
+        );
+
+    test('says what changed', () {
+      final updated = updateSummaries([
+        changed(1, [
+          food('chips', 538),
+        ], 'Updated potato chips 80 g → 100 g (+108 kcal)'),
+      ]);
+
+      expect(updated.lines, ['Updated potato chips 80 g → 100 g (+108 kcal)']);
+      expect(updated.ids, {'chips'});
+    });
+
+    test('an entry logged and changed by the same message is just logged', () {
+      final updated = updateSummaries([
+        card(1, [food('latte', 150)]),
+        changed(2, [food('latte', 180)], 'Updated latte 150 → 180 kcal'),
+      ]);
+
+      expect(updated.lines, isEmpty);
+    });
+
+    test('an undone update says nothing', () {
+      final updated = updateSummaries([
+        AppliedCard(
+          1,
+          CoachApplied(
+            kind: 'entries_changed',
+            summary: 'Updated chips',
+            entries: [food('chips', 538)],
+          ),
+          undone: true,
+        ),
+      ]);
+
+      expect(updated.lines, isEmpty);
+    });
+  });
 }

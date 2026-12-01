@@ -255,12 +255,20 @@ class _ProcessedTile extends ConsumerWidget {
         : ProcessedStatus.saved;
     String draftName(DraftProposed draft) =>
         draftViews[draft.draftId]?.title ?? draft.summary;
+    final updated = updateSummaries(item.outcomes);
     final summary = switch (status) {
       ProcessedStatus.draft =>
         openDrafts.map((draft) => draft.summary).join(' · '),
       ProcessedStatus.discarded => l10n.logDraftDiscarded(
         draftName(drafts.first),
       ),
+      _ when updated.lines.isNotEmpty => [
+        ...updated.lines,
+        macroSummary(l10n, [
+          for (final entry in live)
+            if (!updated.ids.contains(entry.id)) entry,
+        ]),
+      ].where((part) => part.isNotEmpty).join(' · '),
       _ => macroSummary(l10n, live),
     };
     final said = item.said;
