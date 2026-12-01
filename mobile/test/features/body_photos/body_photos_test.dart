@@ -332,8 +332,32 @@ void main() {
             .queryParameters,
         {'a': 'p1', 'b': 'p2'},
       );
+      // Fat and muscle first (FR-PHOTO-12), for the later photo against
+      // the earlier one.
+      expect(
+        photos.backend.sentTo('POST /api/v1/body-photos/analysis').single.body,
+        {'photoId': 'p2', 'comparedWith': 'p1'},
+      );
+      expect(find.text('Fat and muscle'.toUpperCase()), findsOneWidget);
+      expect(find.text('Recomposition: less fat, more muscle'), findsOneWidget);
+      expect(find.text('Fairly sure, 72 %'), findsOneWidget);
+      expect(find.text('28 days apart'), findsOneWidget);
+      expect(find.text('21–25 % → 18–22 %'), findsOneWidget);
+      expect(find.text('−2.8 kg'), findsOneWidget);
+      expect(find.text('+1.4 kg'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Abs and waist'), 200);
+      expect(find.text('The waist and flanks have narrowed.'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Waist'), 200);
       expect(find.text('Waist'), findsOneWidget);
       expect(find.textContaining('3.1 ± 1.2 %'), findsOneWidget);
+      expect(
+        find.textContaining('Not in view in this pose: Back'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Less certain because of lighting'),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Back'));
       await tester.settle();
 
@@ -352,6 +376,38 @@ void main() {
       );
       expect(find.text('Photo deleted.'), findsOneWidget);
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+    });
+
+    testWidgets('a photo on its own gets a body-fat range, and says why '
+        'when fat and muscle can\'t be read', (tester) async {
+      final photos = await openBodyPhotos(
+        tester,
+        prepare: (photos) => photos
+          ..consented = true
+          ..photos.add(photos.photo('p1', 'FRONT', '2026-11-01')),
+      );
+      await tester.tap(find.text('Sun 1 Nov 2026'));
+      await tester.settle();
+
+      expect(
+        photos.backend.sentTo('POST /api/v1/body-photos/analysis').single.body,
+        {'photoId': 'p1'},
+      );
+      expect(find.text('This photo'), findsOneWidget);
+      expect(find.text('18–22 %'), findsOneWidget);
+      // Nothing to compare with: no fat or muscle change, no kilograms.
+      expect(find.text('Recomposition: less fat, more muscle'), findsNothing);
+      expect(find.textContaining('kg'), findsNothing);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.settle();
+      photos.analysisStatus = 'OFF';
+      await tester.tap(find.text('Sun 1 Nov 2026'));
+      await tester.settle();
+      expect(
+        find.text('Fat and muscle analysis is turned off in AI settings.'),
+        findsOneWidget,
+      );
     });
 
     test('cleaning a gallery photo reads the day it was taken, then drops '

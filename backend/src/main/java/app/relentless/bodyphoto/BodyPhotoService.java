@@ -118,9 +118,13 @@ public class BodyPhotoService {
      */
     private final BodyPhotoPendingRepository pending;
 
+    /** Fat and muscle analyses (FR-PHOTO-12): erased with the images they read. */
+    private final KeptBodyPhotoAnalysisRepository analyses;
+
     BodyPhotoService(
             BodyPhotoRepository photos,
             BodyPhotoPendingRepository pending,
+            KeptBodyPhotoAnalysisRepository analyses,
             PoseModels models,
             BodyPhotoCheck check,
             FieldCipher cipher,
@@ -136,6 +140,7 @@ public class BodyPhotoService {
             PlatformTransactionManager transactionManager) {
         this.photos = photos;
         this.pending = pending;
+        this.analyses = analyses;
         this.models = models;
         this.check = check;
         this.cipher = cipher;
@@ -181,6 +186,7 @@ public class BodyPhotoService {
             }
         }
         pending.deleteAllForUser(userId);
+        analyses.deleteAllForUser(userId);
         audit.record(userId, AuditActor.USER, AuditAction.BODY_PHOTOS_ERASED, ENTITY, null);
         log.info("Body photo consent withdrawn; {} photos erased", erased);
         return consentView(userId);
@@ -598,6 +604,7 @@ public class BodyPhotoService {
         if (!photo.isPurged()) {
             photo.purge(now());
             photos.flush();
+            analyses.deleteForPhoto(userId, id);
             audit.record(userId, AuditActor.USER, AuditAction.BODY_PHOTO_ERASED, ENTITY, id);
         }
         return view(userId, photo);
@@ -751,6 +758,28 @@ public class BodyPhotoService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public BodyPose poseBound(UUID userId, UUID id) {
         return load(userId, id).getPose();
+    }
+
+    // --- For the fat and muscle analysis (FR-PHOTO-12), bound to the user ---
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    BodyPhoto loadBound(UUID userId, UUID id) {
+        return load(userId, id);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    BodyFigures figuresBound(UUID userId, BodyPhoto photo) {
+        return figures(userId, photo);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    BodyPhotoView viewBound(UUID userId, BodyPhoto photo) {
+        return view(userId, photo);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    void requireConsentsBound(UUID userId) {
+        requireConsents(userId);
     }
 
     // --- Views ---

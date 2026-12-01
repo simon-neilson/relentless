@@ -18,12 +18,14 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../log/undo.dart';
+import 'body_photo_analysis.dart';
 import 'body_photo_widgets.dart';
 import 'body_photos_data.dart';
 import 'secure_window.dart';
 
-/// One body photo (FR-PHOTO-07): its image, figures, the change since the
-/// photo of the pose before it and circumferences for its day. It can be
+/// One body photo (FR-PHOTO-07): its image, fat and muscle against the photo
+/// of the pose before it (FR-PHOTO-12), figures, the measured change since
+/// that photo and circumferences for its day. It can be
 /// edited, deleted with Undo, restored and deleted for good.
 class BodyPhotoScreen extends ConsumerWidget {
   const BodyPhotoScreen({super.key, required this.id});
@@ -264,6 +266,15 @@ class BodyPhotoScreen extends ConsumerWidget {
         if ((photo.note ?? '').isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s8),
           Text(photo.note!, style: TokenText.body),
+        ],
+        // Fat and muscle against the photo of the pose before it, or this
+        // photo on its own when it's the first (FR-PHOTO-12).
+        if (!(photo.deleted ?? false) && !(photo.purged ?? false)) ...[
+          const SizedBox(height: TokenLayout.cardGap),
+          BodyPhotoAnalysisCard(
+            photoId: photo.id!,
+            comparedWith: photo.comparedWith,
+          ),
         ],
         if (changes.isNotEmpty) ...[
           const SizedBox(height: TokenLayout.cardGap),

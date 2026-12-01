@@ -6,6 +6,12 @@ import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData;
 
 import 'models/body_photo_added.dart' as models show BodyPhotoAdded;
+import 'models/body_photo_analysis_request.dart'
+    as models
+    show BodyPhotoAnalysisRequest;
+import 'models/body_photo_analysis_result.dart'
+    as models
+    show BodyPhotoAnalysisResult;
 import 'models/body_photo_change_result.dart'
     as models
     show BodyPhotoChangeResult;
@@ -158,6 +164,49 @@ class BodyPhotosClient {
       cancelToken: cancelToken,
     );
     return models.BodyPhotoAdded.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Fat and muscle, compared between two photos of the same pose, or read from one (FR-PHOTO-12)
+  ///
+  /// The kept analysis when nothing it read has changed, at no cost; otherwise Claude reads the processed images now. When it can't, status says why and analysis is null.
+  Future<models.BodyPhotoAnalysisResult> postBodyPhotosAnalysis({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.BodyPhotoAnalysisRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/body-photos/analysis",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.BodyPhotoAnalysisResult.fromJson(
       response.data as Map<String, Object?>,
     );
   }
