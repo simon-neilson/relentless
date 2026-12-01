@@ -580,7 +580,7 @@ public class BlockInterviewService {
         for (Item item : state.items()) {
             String what = item.kind() == ItemKind.ASSUMPTION ? item.label() : item.prompt();
             out.append("- ")
-                    .append(item.key().isEmpty() ? "" : item.key() + ": ")
+                    .append(item.key().isEmpty() ? "" : BlockInterviewBrief.esc(item.key()) + ": ")
                     .append(BlockInterviewBrief.esc(what))
                     .append(" → ")
                     .append(BlockInterviewAgent.data("answer", answerText(item, item.effective())))
