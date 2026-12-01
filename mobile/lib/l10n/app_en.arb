@@ -4577,5 +4577,7 @@
   "termBlock": "What's a block?",
   "termBlockMeaning": "A block is a run of weeks that follows one plan, such as four weeks of the same sessions with the weights going up a little each week. When it ends, you start the next one, often by copying it.",
   "termVolumeMeaning": "Volume is everything you lifted in a session added up: weight times reps, for every set. Beating it means you did a bit more work than last time.",
-  "termE1rmMeaning": "Est. 1RM is the most you could probably lift once, worked out from a set of several reps. It lets you compare a heavy set of 3 with a lighter set of 10, so you can see strength going up without testing a true maximum."
+  "termE1rmMeaning": "Est. 1RM is the most you could probably lift once, worked out from a set of several reps. It lets you compare a heavy set of 3 with a lighter set of 10, so you can see strength going up without testing a true maximum.",
+  "logShortcutMeasurements": "Measurements",
+  "trendsBodyPhotosBody": "See how your shape is changing, side by side"
 }

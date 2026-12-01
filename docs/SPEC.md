@@ -847,7 +847,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - A body photo is dated (`occurredOn`, optional time) and can be back-dated. It shows in the day view and the Log as a card with a thumbnail, the pose and its headline changes.
   - It can be edited (date, time, pose, note), deleted with Undo, restored, and is part of changesets, undo and revert (FR-HIST-01 to FR-HIST-03). The history keeps its details, never its image.
   - A deleted photo's image is erased for good 30 days after it was deleted (`bodyPhotos.purgeAfterDays`), and **Delete for good** erases it at once, after a confirm. After that, it can't be restored.
-  - **Body photos** (from the Log's ⋮ menu and Trends) shows them by pose as a timeline. Any two of the same pose open side by side, or overlaid with a slider, with the change in each figure.
+  - **Body photos** (from Trends) shows them by pose as a timeline. Any two of the same pose open side by side, or overlaid with a slider, with the change in each figure.
 - **FR-PHOTO-08** (Must) The coach uses them as the reality check.
   - `get_body_photos(window)` gives the coach the photos' dates, poses, figures with their ±, the changes between them and any circumference estimates. It's citable (FR-COACH-06).
   - `view_body_photos(ids)` shows it at most two processed images of the same pose, usually the latest and an earlier one, to see change the figures can't (definition, where fat is lost). Only processed images, never originals, and only while `bodyPhotos.coachCanSee` is on.
@@ -1306,9 +1306,9 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - A message whose entries have all been deleted or undone, wherever that happened, leaves the chat, as does a tap-logged card with nothing left; one with some entries left shows only those. Undo on the delete's toast brings it back, and deleted entries can still be restored from the day view.
   - Anything logged with a tap, such as a favourite chip, shows as its own editable card.
   - Entries are colour-coded by class, with an icon for their kind: calories in, calories out, estimated, and neutral for everything else (NFR-UX-09).
-  - A message that didn't get through, or whose turn ended without a reply, says so under the message, with Remove and Try again (not for a photo, which isn't kept). Remove takes it out of the chat for good, also after reopening; the stored conversation is kept. Try again removes it and sends it again. The ⋮ menu offers Clear failed messages when there are any.
+  - A message that didn't get through, or whose turn ended without a reply, says so under the message, with Remove and Try again (not for a photo, which isn't kept). Remove takes it out of the chat for good, also after reopening; the stored conversation is kept. Try again removes it and sends it again. The ⋮ menu offers Clear failed messages when there are any. Under the title, **Your library** and **Measurements** are one tap away as chips; the ⋮ menu keeps Drafts and Imports (app review, recommendation 15).
   - A draft review screen handles back-fills and imports. A message that led to a draft shows the draft's state and opens its review.
-  - The composer's camera menu offers **Body photo**, which opens the posed camera (FR-PHOTO-02). A saved body photo shows as its own card; the ⋮ menu opens Body photos (FR-PHOTO-07).
+  - The composer's camera menu offers **Body photo**, which opens the posed camera (FR-PHOTO-02). A saved body photo shows as its own card, and all of them are in Body photos on Trends (FR-PHOTO-07).
 - **Train:**
   - the next session, with its volume to beat
   - the live session:
@@ -1326,6 +1326,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - metric and range pickers
   - charts shaded for missing data, with reconstructed days marked
   - target lines
+  - a **Body photos** card under the charts, since photos are progress (app review, recommendation 15)
 - **Coach:** today's briefing, weekly reviews, and ask anything.
 - **Profile → Your coach:** the context viewer and editor (FR-CTX-10):
   - section cards with coverage meters
