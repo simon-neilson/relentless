@@ -108,7 +108,8 @@ public class BodyPhotoAnalysisService {
     public BodyPhotoAnalysisResult analyse(UUID userId, UUID photoId, @Nullable UUID otherId, boolean runNew) {
         Prepared prepared = bound(userId, () -> prepare(userId, photoId, otherId));
         UUID laterId = prepared.later().id();
-        UUID earlierId = prepared.earlier() == null ? null : prepared.earlier().id();
+        BodyPhotoView earlierView = prepared.earlier();
+        UUID earlierId = earlierView == null ? null : earlierView.id();
         if (prepared.kept().isPresent()) {
             return ready(prepared, prepared.kept().get(), true);
         }
@@ -297,16 +298,17 @@ public class BodyPhotoAnalysisService {
                 photos.imageBound(userId, p.later().id(), AuditActor.SYSTEM),
                 p.laterFigures(),
                 p.laterNearby());
-        BodyPhotoAnalyst.Photo earlier = p.earlier() == null
+        BodyPhotoView earlierView = p.earlier();
+        BodyPhotoAnalyst.Photo earlier = earlierView == null
                 ? null
                 : new BodyPhotoAnalyst.Photo(
-                        p.earlier().occurredOn(),
-                        photos.imageBound(userId, p.earlier().id(), AuditActor.SYSTEM),
+                        earlierView.occurredOn(),
+                        photos.imageBound(userId, earlierView.id(), AuditActor.SYSTEM),
                         p.earlierFigures(),
                         p.earlierNearby());
-        List<BodyPhotosApi.BodyPhotoChange> changes = p.earlierFigures() == null
-                ? List.of()
-                : BodyPhotoMeasures.changes(p.earlierFigures(), p.laterFigures());
+        BodyFigures earlierFigures = p.earlierFigures();
+        List<BodyPhotosApi.BodyPhotoChange> changes =
+                earlierFigures == null ? List.of() : BodyPhotoMeasures.changes(earlierFigures, p.laterFigures());
         return new BodyPhotoAnalyst.Input(
                 p.later().pose(),
                 earlier,
@@ -323,10 +325,11 @@ public class BodyPhotoAnalysisService {
     }
 
     private BodyPhotoAnalysisResult ready(Prepared p, Stored stored, boolean reused) {
+        BodyPhotoView earlier = p.earlier();
         return new BodyPhotoAnalysisResult(
                 BodyPhotoAnalyst.Status.READY.name(),
                 p.later().id(),
-                p.earlier() == null ? null : p.earlier().id(),
+                earlier == null ? null : earlier.id(),
                 analysis(p, stored, reused));
     }
 
@@ -336,7 +339,8 @@ public class BodyPhotoAnalysisService {
 
     private static BodyPhotoAnalysis analysis(Prepared p, Stored stored, boolean reused) {
         Reading r = stored.reading();
-        boolean pair = p.earlier() != null;
+        BodyPhotoView earlierView = p.earlier();
+        boolean pair = earlierView != null;
         double cap = cap(p.earlierFigures(), p.laterFigures());
         List<BodyPhotoRegion> regions = r.regions().stream()
                 .map(g -> new BodyPhotoRegion(
@@ -358,11 +362,11 @@ public class BodyPhotoAnalysisService {
         }
         return new BodyPhotoAnalysis(
                 p.later().pose(),
-                pair ? p.earlier().occurredOn() : null,
+                earlierView != null ? earlierView.occurredOn() : null,
                 p.later().occurredOn(),
-                pair
+                earlierView != null
                         ? (int) ChronoUnit.DAYS.between(
-                                p.earlier().occurredOn(), p.later().occurredOn())
+                                earlierView.occurredOn(), p.later().occurredOn())
                         : null,
                 regions,
                 earlier,
@@ -397,7 +401,8 @@ public class BodyPhotoAnalysisService {
     }
 
     private static double quality(BodyFigures f) {
-        double q = f.poseConfidence() == null ? 1 : f.poseConfidence();
+        Double pose = f.poseConfidence();
+        double q = pose == null ? 1 : pose;
         if (Boolean.TRUE.equals(f.heightEstimated())) {
             q -= PARTLY_IN_FRAME_PENALTY;
         }
@@ -407,7 +412,8 @@ public class BodyPhotoAnalysisService {
     static List<String> photoLimits(@Nullable BodyFigures earlier, BodyFigures later) {
         List<String> out = new ArrayList<>();
         for (BodyFigures f : earlier == null ? List.of(later) : List.of(earlier, later)) {
-            if (f.poseConfidence() != null && f.poseConfidence() < POSE_SURE && !out.contains("POSE")) {
+            Double pose = f.poseConfidence();
+            if (pose != null && pose < POSE_SURE && !out.contains("POSE")) {
                 out.add("POSE");
             }
             if (Boolean.TRUE.equals(f.heightEstimated()) && !out.contains("PARTLY_IN_FRAME")) {
@@ -481,8 +487,9 @@ public class BodyPhotoAnalysisService {
                 .append('|')
                 .append(p.later().pose())
                 .append('|');
-        if (p.earlier() != null) {
-            s.append(p.earlier().id()).append('@').append(p.earlier().occurredOn());
+        BodyPhotoView earlier = p.earlier();
+        if (earlier != null) {
+            s.append(earlier.id()).append('@').append(earlier.occurredOn());
             nearby(s, p.earlierNearby());
         }
         s.append('|').append(p.later().id()).append('@').append(p.later().occurredOn());

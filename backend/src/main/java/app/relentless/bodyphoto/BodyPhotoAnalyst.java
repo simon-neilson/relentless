@@ -222,9 +222,10 @@ class BodyPhotoAnalyst {
         }
         List<ContentBlockParam> blocks = new ArrayList<>();
         blocks.add(text(describe(input)));
-        if (input.earlier() != null) {
-            blocks.add(text("Photo A, earlier (" + input.earlier().on() + "):"));
-            blocks.add(image(input.earlier().png()));
+        Photo earlierPhoto = input.earlier();
+        if (earlierPhoto != null) {
+            blocks.add(text("Photo A, earlier (" + earlierPhoto.on() + "):"));
+            blocks.add(image(earlierPhoto.png()));
             blocks.add(text("Photo B, later (" + input.later().on() + "):"));
         } else {
             blocks.add(text("Photo B, on its own (" + input.later().on() + "):"));
@@ -294,26 +295,29 @@ class BodyPhotoAnalyst {
         StringBuilder out = new StringBuilder();
         out.append("Pose: ").append(BodyPhotoService.label(input.pose())).append(".\n");
         List<String> person = new ArrayList<>();
-        if (input.sex() != null) {
-            person.add(input.sex().toLowerCase(Locale.ROOT));
+        String sex = input.sex();
+        Integer age = input.age();
+        Double heightCm = input.heightCm();
+        if (sex != null) {
+            person.add(sex.toLowerCase(Locale.ROOT));
         }
-        if (input.age() != null) {
-            person.add(input.age() + " years old");
+        if (age != null) {
+            person.add(age + " years old");
         }
-        if (input.heightCm() != null) {
-            person.add(Math.round(input.heightCm()) + " cm tall");
+        if (heightCm != null) {
+            person.add(Math.round(heightCm) + " cm tall");
         }
         if (!person.isEmpty()) {
             out.append("Person: ").append(String.join(", ", person)).append(".\n");
         }
-        if (input.earlier() != null) {
-            long days =
-                    ChronoUnit.DAYS.between(input.earlier().on(), input.later().on());
+        Photo earlier = input.earlier();
+        if (earlier != null) {
+            long days = ChronoUnit.DAYS.between(earlier.on(), input.later().on());
             out.append("Days between A and B: ").append(days).append(".\n\n");
-            describe(out, "A (earlier)", input.earlier());
+            describe(out, "A (earlier)", earlier);
         }
-        describe(out, input.earlier() != null ? "B (later)" : "B", input.later());
-        if (input.earlier() != null) {
+        describe(out, earlier != null ? "B (later)" : "B", input.later());
+        if (earlier != null) {
             out.append("Measured change from A to B:\n");
             if (input.changes().isEmpty()) {
                 out.append("- none measured\n");
@@ -334,8 +338,9 @@ class BodyPhotoAnalyst {
     private static void describe(StringBuilder out, String name, Photo photo) {
         BodyFigures f = photo.figures();
         out.append("Photo ").append(name).append(", ").append(photo.on()).append(":\n");
-        if (f.poseConfidence() != null && f.poseConfidence() < 0.99) {
-            out.append(String.format(Locale.ROOT, "- pose confidence %.2f (partly turned)%n", f.poseConfidence()));
+        Double pose = f.poseConfidence();
+        if (pose != null && pose < 0.99) {
+            out.append(String.format(Locale.ROOT, "- pose confidence %.2f (partly turned)%n", pose));
         }
         if (Boolean.TRUE.equals(f.heightEstimated())) {
             out.append("- the head or feet were out of frame\n");
