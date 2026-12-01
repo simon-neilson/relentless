@@ -425,13 +425,16 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final rest = seconds.clamp(0, maxRest);
     final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
     Map<String, Object?>? row;
+    Map<String, Object?>? exercise;
     for (final e in (copy['exercises']! as List).cast<Map<String, Object?>>()) {
       for (final s in (e['sets']! as List).cast<Map<String, Object?>>()) {
-        if (s['id'] == setId) row = s;
+        if (s['id'] == setId) (row, exercise) = (s, e);
       }
     }
-    if (row == null || row['done'] != true) return;
+    if (row == null || exercise == null || row['done'] != true) return;
     row['restSeconds'] = rest;
+    // The sets after it follow it (FR-TRN-27).
+    OverviewMath.cascadeRests(exercise);
     final path = '/api/v1/sets/$setId';
     final outbox = _outbox();
     // Taps in a row make one change, not one each, unless the last is already
@@ -444,7 +447,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       _saveOutbox(outbox.sublist(0, outbox.length - 1));
     }
     _enqueue(TrainingOp('PATCH', path, {'restSecondsActual': rest}));
-    state = state.copyWith(view: copy);
+    var next = state.copyWith(view: copy);
+    // The open set's rest follows, unless it was changed by hand.
+    if (!next.restTouched) {
+      if (next.currentSet?.restSeconds case final seconds?) {
+        next = next.copyWith(draftRest: seconds);
+      }
+    }
+    state = next;
     _cache();
     unawaited(sync());
   }
@@ -647,6 +657,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       'done': false,
       'notes': '',
     });
+    OverviewMath.cascadeRests(exercise);
     copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + 1;
     _enqueue(
       TrainingOp('PATCH', '/api/v1/workouts/${view['id']}/exercises/${e.id}', {

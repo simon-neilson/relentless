@@ -118,7 +118,7 @@ class LiveSessionIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void stepsSetsAndRestsAreLearnedFromTheExerciseAcrossBlocks() {
+    void stepsAndSetsAreLearnedAcrossBlocksAndRestsFollowTheSetBefore() {
         TrainingFixture f = TrainingFixture.library(api);
         String oldPush = pushTemplate(f.createBlock("Block 4"));
         SessionLog log = new SessionLog(f);
@@ -147,10 +147,11 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         assertThat(bench.get("weightStepLearned").booleanValue()).isTrue();
         // 66 × 10 topped the range: one learned step up.
         assertThat(suggested(bench.get("sets").get(0))).isEqualTo("73.00 × 6");
-        // Each set's rest is the last one used after that set; set 2 never had one in week 2, so
-        // it's week 1's. Set 4 takes set 3's.
+        // Rests aren't learned from past sessions: every set starts at the block's planned rest
+        // (FR-TRN-27, Simon 1 Dec 2026).
+        int planned = bench.get("restSeconds").intValue();
         assertThat(bench.get("sets").valueStream().map(r -> r.get("restSeconds").intValue()))
-                .containsExactly(150, 120, 180, 180, 240);
+                .containsOnly(planned);
         // An exercise never done keeps the template's sets, the exercise's step and its rest.
         JsonNode incline = live.get("exercises").get(1);
         assertThat(incline.get("plannedSets").intValue()).isEqualTo(4);
@@ -167,10 +168,24 @@ class LiveSessionIntegrationTest extends IntegrationTest {
                         .get("restSeconds")
                         .intValue())
                 .isEqualTo(135);
+        // The sets after it follow it.
+        assertThat(live.get("exercises")
+                        .get(0)
+                        .get("sets")
+                        .valueStream()
+                        .map(r -> r.get("restSeconds").intValue()))
+                .containsOnly(135);
         String setId = live.get("exercises").get(0).get("sets").get(0).get("id").stringValue();
         live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("restSecondsActual", 165)));
         JsonNode done = live.get("exercises").get(0).get("sets").get(0);
         assertThat(done.get("restSeconds").intValue()).isEqualTo(165);
+        assertThat(live.get("exercises")
+                        .get(0)
+                        .get("sets")
+                        .get(1)
+                        .get("restSeconds")
+                        .intValue())
+                .isEqualTo(165);
         assertThat(done.get("loadEntered").decimalValue()).isEqualByComparingTo("73");
     }
 

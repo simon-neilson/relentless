@@ -121,11 +121,12 @@ Map<String, Object?> pushWeek3() {
         [(98.2, 7), (88.2, 6), (78.2, 6), (68.2, 7)],
         2163.2,
         rows: [
+          // Set 1's rest is the block's 90 s; set 2's was changed to 2:00,
+          // and the sets after it follow it (FR-TRN-27).
           row(1, (98.2, 7), done: (98.2, 8)),
-          row(2, (88.2, 6), done: (88.2, 7)),
-          // The rests used after sets 3 and 4 last time (FR-TRN-27).
+          row(2, (88.2, 6), done: (88.2, 7), rest: 120),
           row(3, (78.2, 6), suggested: (78.2, 6), rest: 120),
-          row(4, (68.2, 7), suggested: (68.2, 7), rest: 105),
+          row(4, (68.2, 7), suggested: (68.2, 7), rest: 120),
         ],
       ),
       exercise(

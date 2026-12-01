@@ -53,6 +53,7 @@ abstract final class OverviewMath {
       ..['reps'] = reps
       ..['restSeconds'] = rest ?? row['restSeconds'] ?? exercise['restSeconds']
       ..['completedAt'] = at.toUtc().toIso8601String();
+    cascadeRests(exercise);
     final counts = kind != 'WARMUP';
     final newVolume = counts ? counted * reps : 0;
     final last = row['last'] as Map<String, Object?>?;
@@ -79,6 +80,22 @@ abstract final class OverviewMath {
     copy['beatPrevious'] =
         previous != null && (copy['volume'] as num) > previous;
     return copy;
+  }
+
+  /// Each set's rest (FR-TRN-27), as the server works it out: the rest
+  /// recorded with a done set, else the rest after the set before it. Set 1
+  /// takes the exercise's planned rest from the block.
+  static void cascadeRests(Map<String, Object?> exercise) {
+    var rest = exercise['restSeconds'] as int? ?? 90;
+    final sets = (exercise['sets'] as List? ?? const [])
+        .cast<Map<String, Object?>>();
+    for (final s in sets) {
+      if (s['done'] == true && s['restSeconds'] is int) {
+        rest = s['restSeconds']! as int;
+      } else {
+        s['restSeconds'] = rest;
+      }
+    }
   }
 
   /// The session finished on the phone at [endedAt], with a summary worked

@@ -61,54 +61,29 @@ class LearnedDefaultsTest {
     }
 
     @Test
-    void restIsTheNewestRecordedForEachSet() {
-        List<SetEntry> older = List.of(
-                set(1, SetKind.WORKING, "40", 90),
-                set(2, SetKind.WORKING, "40", 120),
-                set(3, SetKind.WORKING, "40", 180));
-        // The latest was imported: no rests recorded, except after set 1.
-        List<SetEntry> latest = List.of(
-                set(1, SetKind.WORKING, "40", 105),
-                set(2, SetKind.WORKING, "40", null),
-                set(3, SetKind.WORKING, "40", null));
-        LearnedDefaults.Learned learned = LearnedDefaults.from(List.of(older, latest), 2);
-        assertThat(learned.restAfter(1)).isEqualTo(105);
-        assertThat(learned.restAfter(2)).isEqualTo(120);
-        assertThat(learned.restAfter(3)).isEqualTo(180);
-        // A set never done before takes the rest after the nearest set before it.
-        assertThat(learned.restAfter(5)).isEqualTo(180);
+    void setOneRestsForThePlanAndEachLaterSetCopiesTheOneBefore() {
+        // Planned 150 s in the block. Set 1 was left at 90 s; sets 2 and 3 aren't done yet.
+        int planned = 150;
+        int one = WorkoutService.restAfter(90, planned);
+        int two = WorkoutService.restAfter(null, one);
+        int three = WorkoutService.restAfter(null, two);
+        assertThat(one).isEqualTo(90);
+        assertThat(two).isEqualTo(90);
+        assertThat(three).isEqualTo(90);
+        // Nothing recorded yet: set 1 takes the block's rest, and the rest follow it.
+        assertThat(WorkoutService.restAfter(null, planned)).isEqualTo(150);
+        // Set 2 changed to 120 s: set 3 follows it.
+        assertThat(WorkoutService.restAfter(null, WorkoutService.restAfter(120, one)))
+                .isEqualTo(120);
     }
 
     @Test
-    void restFallsBackToTheExercise() {
+    void setsFallBackToTheTemplate() {
         List<SetEntry> imported = List.of(working(1, "40"), working(2, "40"));
         LearnedDefaults.Learned learned = LearnedDefaults.from(List.of(imported), 2);
-        assertThat(WorkoutService.restAfter(learned, 1, 90)).isEqualTo(90);
-        assertThat(WorkoutService.restAfter(null, 1, 75)).isEqualTo(75);
         assertThat(WorkoutService.plannedSets(4, learned)).isEqualTo(2);
         assertThat(WorkoutService.plannedSets(4, null)).isEqualTo(4);
         assertThat(WorkoutService.plannedSets(4, LearnedDefaults.Learned.NONE)).isEqualTo(4);
-    }
-
-    @Test
-    void aChangedPlannedRestBeatsTheRestLearnedUnderTheOldOne() {
-        // Last time planned 150 s after every set; you shortened set 2's rest to 120 s.
-        SetEntry first = set(1, SetKind.WORKING, "40", 150);
-        SetEntry second = set(2, SetKind.WORKING, "40", 120);
-        LearnedDefaults.Learned learned = LearnedDefaults.from(
-                List.of(List.of(first, second)),
-                2,
-                java.util.Map.of(first.getWorkoutExerciseId(), 150, second.getWorkoutExerciseId(), 150));
-        // The plan is still 150: what you used last time.
-        assertThat(WorkoutService.restAfter(learned, 1, 150)).isEqualTo(150);
-        assertThat(WorkoutService.restAfter(learned, 2, 150)).isEqualTo(120);
-        assertThat(WorkoutService.restAfter(learned, 3, 150)).isEqualTo(120);
-        // The block now says 90: the change wins over rests learned under 150.
-        assertThat(WorkoutService.restAfter(learned, 1, 90)).isEqualTo(90);
-        assertThat(WorkoutService.restAfter(learned, 2, 90)).isEqualTo(90);
-        // With the plan unknown, the learned rest still counts.
-        LearnedDefaults.Learned unknown = LearnedDefaults.from(List.of(List.of(first, second)), 2);
-        assertThat(WorkoutService.restAfter(unknown, 2, 90)).isEqualTo(120);
     }
 
     private static List<BigDecimal> loads(String... values) {
