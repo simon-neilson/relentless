@@ -111,6 +111,24 @@ tasks:
     timeoutSeconds: 120
     contextScope: []
 
+  - key: block_interview
+    description: The block interview's choices and questions
+    model: claude-sonnet-5-5
+    effort: medium
+    escalation: claude-opus-5-5
+    maxOutputTokens: 8192
+    timeoutSeconds: 90
+    contextScope: [training, goals_phases, health_medical, events, profile]
+
+  - key: block_draft
+    description: Drafts a training block, and each change to it
+    model: claude-opus-5-5
+    effort: medium
+    escalation: null
+    maxOutputTokens: 16000
+    timeoutSeconds: 180
+    contextScope: [training, goals_phases, health_medical, events, profile]
+
   - key: weekly_review
     description: The weekly review
     model: claude-opus-5-5

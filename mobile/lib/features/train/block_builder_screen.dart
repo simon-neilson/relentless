@@ -12,6 +12,7 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
+import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
@@ -131,12 +132,16 @@ String blockCopyName(String name) {
 /// the sessions and exercises and names the block after the split, or from
 /// scratch, when the block is named after its sessions until you name it, or
 /// as a copy of one of your blocks (FR-TRN-24). A saved block open here can be
-/// copied as a new one too.
+/// copied as a new one too. Or it starts from a block the coach built from
+/// a short interview (FR-TRN-35), filled in the same way as a split.
 class BlockBuilderScreen extends ConsumerStatefulWidget {
-  const BlockBuilderScreen({super.key, this.blockId});
+  const BlockBuilderScreen({super.key, this.blockId, this.coachDraft});
 
   /// The block to edit; null starts a new one.
   final String? blockId;
+
+  /// A new block the coach built (FR-TRN-35), to fill in, unsaved.
+  final BlockDraft? coachDraft;
 
   @override
   ConsumerState<BlockBuilderScreen> createState() => _BlockBuilderScreenState();
@@ -166,7 +171,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   bool _startNow = true;
 
   /// A new block shows the splits to start from first.
-  late bool _choosing = widget.blockId == null;
+  late bool _choosing = widget.blockId == null && widget.coachDraft == null;
+
+  /// The block on screen came from the coach (FR-TRN-35).
+  late bool _fromCoach = widget.coachDraft != null;
 
   /// The split being filled in.
   String? _drafting;
@@ -192,6 +200,9 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       setState(() {
         _name.text = l10n.trainNewBlockName;
         _sessions.add(_Session(name: l10n.trainSessionN(1)));
+        if (widget.coachDraft case final draft?) {
+          _fillDraft(draft, l10n.trainNewBlockName, l10n);
+        }
         _loaded = true;
       });
       return;
@@ -274,6 +285,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       _nameTouched = true;
       _copiedFrom = block.id;
       _copiedFromName = block.name;
+      _fromCoach = false;
       _choosing = false;
     });
   }
@@ -291,6 +303,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         ..addAll(sessions);
       _copiedFrom = _blockId;
       _copiedFromName = _savedName;
+      _fromCoach = false;
       _name.text = blockCopyName(_savedName);
       _nameTouched = true;
       _blockId = null;
@@ -312,38 +325,8 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           .postBlocksTemplatesByKeyDraft(key: template.key!);
       ref.invalidate(exercisesProvider);
       setState(() {
-        _name.text = draft.name ?? template.name ?? '';
-        _nameTouched = true;
-        _weeks = draft.weeks ?? 4;
-        _sessions
-          ..clear()
-          ..addAll([
-            for (final s in draft.sessions ?? const <BlockDraftSession>[])
-              _Session(
-                name: s.name ?? '',
-                items: [
-                  for (final e in s.exercises ?? const <BlockDraftExercise>[])
-                    _Item(
-                      exerciseId: e.exerciseId!,
-                      name: e.exerciseName ?? '',
-                      rule: WeightRule.parse(e.weightRule?.value),
-                      defaultRest: e.defaultRestSeconds ?? 90,
-                      sets: e.sets ?? 3,
-                      repMin: e.repMin ?? 8,
-                      repMax: e.repMax ?? 12,
-                      rest: e.restSeconds,
-                    ),
-                ],
-              ),
-          ]);
-        if (_sessions.isEmpty) {
-          _sessions.add(_Session(name: l10n.trainSessionN(1)));
-        }
-        _selected = 0;
-        _expanded = null;
-        _copiedFrom = null;
-        _copiedFromName = null;
-        _choosing = false;
+        _fillDraft(draft, template.name ?? '', l10n);
+        _fromCoach = false;
       });
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -352,6 +335,47 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     } finally {
       if (mounted) setState(() => _drafting = null);
     }
+  }
+
+  /// Fills the block in from [draft], a split's or the coach's, named after
+  /// it. Nothing is saved until you save it.
+  void _fillDraft(
+    BlockDraft draft,
+    String fallbackName,
+    AppLocalizations l10n,
+  ) {
+    _name.text = draft.name ?? fallbackName;
+    _nameTouched = true;
+    _weeks = draft.weeks ?? 4;
+    _sessions
+      ..clear()
+      ..addAll([
+        for (final s in draft.sessions ?? const <BlockDraftSession>[])
+          _Session(
+            name: s.name ?? '',
+            items: [
+              for (final e in s.exercises ?? const <BlockDraftExercise>[])
+                _Item(
+                  exerciseId: e.exerciseId!,
+                  name: e.exerciseName ?? '',
+                  rule: WeightRule.parse(e.weightRule?.value),
+                  defaultRest: e.defaultRestSeconds ?? 90,
+                  sets: e.sets ?? 3,
+                  repMin: e.repMin ?? 8,
+                  repMax: e.repMax ?? 12,
+                  rest: e.restSeconds,
+                ),
+            ],
+          ),
+      ]);
+    if (_sessions.isEmpty) {
+      _sessions.add(_Session(name: l10n.trainSessionN(1)));
+    }
+    _selected = 0;
+    _expanded = null;
+    _copiedFrom = null;
+    _copiedFromName = null;
+    _choosing = false;
   }
 
   void _startFromScratch() {
@@ -367,6 +391,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       _name.text = l10n.trainNewBlockName;
       _copiedFrom = null;
       _copiedFromName = null;
+      _fromCoach = false;
       _choosing = false;
     });
   }
@@ -606,6 +631,8 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                                   fontSize: 22,
                                 ),
                               ),
+                              if (_fromCoach && _blockId == null)
+                                Text(l10n.blockCoachBuiltWith, style: muted),
                               if (_copiedFrom != null)
                                 Text(
                                   copiedFromName == null
@@ -840,6 +867,12 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              _CoachCard(
+                onTap: _drafting == null
+                    ? () => context.pushReplacement(AppRoutes.trainBlockCoach())
+                    : null,
+              ),
+              const SizedBox(height: 16),
               if (yours.isNotEmpty) ...[
                 SectionLabel(l10n.trainCopyOneOfYourBlocks),
                 const SizedBox(height: 4),
@@ -926,6 +959,53 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
               .trim(),
         _ => l10n.trainBlockStatusPlanned,
       };
+}
+
+/// "Build it with the coach", the first way to start a new block
+/// (FR-TRN-31).
+class _CoachCard extends StatelessWidget {
+  const _CoachCard({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: GlassCard(
+          hero: true,
+          child: Row(
+            children: [
+              const Icon(LucideIcons.sparkles, color: TokenColors.accentLight),
+              const SizedBox(width: TokenSpace.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.blockCoachCardTitle, style: TokenText.title),
+                    const SizedBox(height: TokenSpace.s4),
+                    Text(
+                      l10n.blockCoachCardBody,
+                      style: TokenText.bodyS.copyWith(
+                        color: TokenColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: TokenColors.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Something a new block can start from (the `SplitCard`): a split, or one of

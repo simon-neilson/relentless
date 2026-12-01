@@ -180,6 +180,7 @@ Filled in as PRs land. Each entry says why and where it's tracked.
 | ~~Keeping photos for 30 days or for good (`photos.retention`, `PhotoStore`, M9)~~ | **Dropped** (SPEC D25, 30 Nov 2026): photos are never stored. The `photos.retention` setting is left to remove when the settings are next changed. |
 | A retention period for unreviewed drafts (M4) | §9.5 sets none. A rule needs a period agreed first. |
 | A signed 24-hour export link (§9.5) | The export is returned directly as JSON. The link applies once it becomes a file in Cloud Storage. |
+| Asking in chat to build a block ("build me a new block", FR-TRN-31) | The assistant has no way yet to open a screen in the app. The interview is reached from the new block's first step, Train's "No block yet" card and a finished block. Needs an app-action tool for the assistant, which other screens would use too. |
 
 ## Risks and questions
 

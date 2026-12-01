@@ -12950,6 +12950,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Goal of {goal} reached {count} of {total} weeks'**
   String gymGoalHitA11y(int goal, int count, int total);
+
+  /// No description provided for @blockCoachCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build it with the coach'**
+  String get blockCoachCardTitle;
+
+  /// No description provided for @blockCoachCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few quick questions, then a block to review'**
+  String get blockCoachCardBody;
+
+  /// No description provided for @blockCoachNextOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Build the next one with the coach'**
+  String get blockCoachNextOne;
+
+  /// No description provided for @blockCoachBuiltWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Built with the coach'**
+  String get blockCoachBuiltWith;
+
+  /// No description provided for @blockCoachTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build with the coach'**
+  String get blockCoachTitle;
+
+  /// No description provided for @blockCoachStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your goals and training'**
+  String get blockCoachStarting;
+
+  /// No description provided for @blockCoachDrafting.
+  ///
+  /// In en, this message translates to:
+  /// **'Building your block'**
+  String get blockCoachDrafting;
+
+  /// No description provided for @blockCoachRefining.
+  ///
+  /// In en, this message translates to:
+  /// **'Making the change'**
+  String get blockCoachRefining;
+
+  /// No description provided for @blockCoachTakesAFewSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes a few seconds'**
+  String get blockCoachTakesAFewSeconds;
+
+  /// No description provided for @blockCoachBuildsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Builds on {name}'**
+  String blockCoachBuildsOn(String name);
+
+  /// No description provided for @blockCoachGoWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Here\'s what I\'ll go with'**
+  String get blockCoachGoWith;
+
+  /// No description provided for @blockCoachGoWithHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a line to change it.'**
+  String get blockCoachGoWithHint;
+
+  /// No description provided for @blockCoachTapToChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change'**
+  String get blockCoachTapToChange;
+
+  /// No description provided for @blockCoachYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get blockCoachYourAnswer;
+
+  /// No description provided for @blockCoachLooksRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks right'**
+  String get blockCoachLooksRight;
+
+  /// No description provided for @blockCoachBuildNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Build it now'**
+  String get blockCoachBuildNow;
+
+  /// No description provided for @blockCoachPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get blockCoachPause;
+
+  /// No description provided for @blockCoachSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get blockCoachSkip;
+
+  /// No description provided for @blockCoachDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get blockCoachDone;
+
+  /// No description provided for @blockCoachTellCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Or tell the coach'**
+  String get blockCoachTellCoach;
+
+  /// No description provided for @blockCoachRange.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} to {max}'**
+  String blockCoachRange(String min, String max);
+
+  /// No description provided for @blockCoachQuestionN.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {n} of {total}'**
+  String blockCoachQuestionN(int n, int total);
+
+  /// No description provided for @blockCoachFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach couldn\'t build this block'**
+  String get blockCoachFailed;
+
+  /// No description provided for @blockCoachBackToBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the block'**
+  String get blockCoachBackToBlock;
+
+  /// No description provided for @blockCoachWhatChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed'**
+  String get blockCoachWhatChanged;
+
+  /// No description provided for @blockCoachCoachAsks.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach asks'**
+  String get blockCoachCoachAsks;
+
+  /// No description provided for @blockCoachShape.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{1 week} other{{weeks} weeks}} · {sessions, plural, =1{1 session} other{{sessions} sessions}} a week'**
+  String blockCoachShape(int weeks, int sessions);
+
+  /// No description provided for @blockCoachWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this block'**
+  String get blockCoachWhy;
+
+  /// No description provided for @blockCoachMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'about {minutes} min'**
+  String blockCoachMinutes(int minutes);
+
+  /// No description provided for @blockCoachNew.
+  ///
+  /// In en, this message translates to:
+  /// **'new'**
+  String get blockCoachNew;
+
+  /// No description provided for @blockCoachRestMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'rest {minutes} min'**
+  String blockCoachRestMinutes(int minutes);
+
+  /// No description provided for @blockCoachRestSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'rest {seconds} s'**
+  String blockCoachRestSeconds(int seconds);
+
+  /// No description provided for @blockCoachWeeklySets.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly sets by muscle group'**
+  String get blockCoachWeeklySets;
+
+  /// No description provided for @blockCoachWeeklySetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Against your weekly average over the last 4 weeks'**
+  String get blockCoachWeeklySetsHint;
+
+  /// No description provided for @blockCoachWas.
+  ///
+  /// In en, this message translates to:
+  /// **'was {sets}'**
+  String blockCoachWas(String sets);
+
+  /// No description provided for @blockCoachNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'none logged'**
+  String get blockCoachNoHistory;
+
+  /// No description provided for @blockCoachUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this block'**
+  String get blockCoachUse;
+
+  /// No description provided for @blockCoachKeepRefining.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep refining'**
+  String get blockCoachKeepRefining;
+
+  /// No description provided for @blockCoachStartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get blockCoachStartOver;
+
+  /// No description provided for @blockCoachUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get blockCoachUndo;
+
+  /// No description provided for @blockCoachDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this interview'**
+  String get blockCoachDiscard;
+
+  /// No description provided for @blockCoachRefineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you change?'**
+  String get blockCoachRefineTitle;
+
+  /// No description provided for @blockCoachRefineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it in your own words, or start from a suggestion.'**
+  String get blockCoachRefineHint;
+
+  /// No description provided for @blockCoachRefineField.
+  ///
+  /// In en, this message translates to:
+  /// **'What to change'**
+  String get blockCoachRefineField;
+
+  /// No description provided for @blockCoachRefineSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it'**
+  String get blockCoachRefineSend;
+
+  /// No description provided for @blockCoachChipFewerDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer days'**
+  String get blockCoachChipFewerDays;
+
+  /// No description provided for @blockCoachChipShorter.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorter sessions'**
+  String get blockCoachChipShorter;
+
+  /// No description provided for @blockCoachChipMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More of my priority muscles'**
+  String get blockCoachChipMore;
+
+  /// No description provided for @blockCoachChipSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap an exercise'**
+  String get blockCoachChipSwap;
+
+  /// No description provided for @blockCoachChipEasier.
+  ///
+  /// In en, this message translates to:
+  /// **'Easier first week'**
+  String get blockCoachChipEasier;
+
+  /// No description provided for @blockCoachSwapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swapping one exercise is quicker in the builder, after Use this block.'**
+  String get blockCoachSwapHint;
+
+  /// No description provided for @coachTaskBlockInterview.
+  ///
+  /// In en, this message translates to:
+  /// **'Block interviews'**
+  String get coachTaskBlockInterview;
+
+  /// No description provided for @coachTaskBlockDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Block drafts'**
+  String get coachTaskBlockDraft;
 }
 
 class _AppLocalizationsDelegate

@@ -1150,6 +1150,321 @@
         },
         "type": "object"
       },
+      "BlockInterviewAnswer": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "number": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "yes": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BlockInterviewAnswerRequest": {
+        "properties": {
+          "choices": {
+            "items": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "itemId": {
+            "maxLength": 10,
+            "minLength": 0,
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "yes": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "itemId"
+        ],
+        "type": "object"
+      },
+      "BlockInterviewDraft": {
+        "properties": {
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BlockInterviewGroupSets"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "request": {
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/BlockInterviewSession"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BlockInterviewExercise": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isNew": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "repMax": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "repMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "restSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BlockInterviewGroupSets": {
+        "properties": {
+          "groupKey": {
+            "type": "string"
+          },
+          "lastWeeks": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "sets": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "BlockInterviewItem": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/BlockInterviewAnswer"
+          },
+          "answerText": {
+            "type": "string"
+          },
+          "answered": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "max": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/BlockInterviewOption"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BlockInterviewOption": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BlockInterviewSession": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/BlockInterviewExercise"
+            },
+            "type": "array"
+          },
+          "minutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BlockInterviewView": {
+        "properties": {
+          "assumptions": {
+            "items": {
+              "$ref": "#/components/schemas/BlockInterviewItem"
+            },
+            "type": "array"
+          },
+          "canUndo": {
+            "type": "boolean"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/BlockInterviewDraft",
+            "type": "null"
+          },
+          "fromBlockName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nextQuestionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/BlockInterviewItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BlockItem": {
         "properties": {
           "copiedFromBlockId": {
@@ -3145,6 +3460,15 @@
           "name",
           "value"
         ],
+        "type": "object"
+      },
+      "CurrentBlockInterviewResponse": {
+        "properties": {
+          "interview": {
+            "$ref": "#/components/schemas/BlockInterviewView",
+            "type": "null"
+          }
+        },
         "type": "object"
       },
       "DataSetChecklistItem": {
@@ -8798,6 +9122,19 @@
         },
         "type": "object"
       },
+      "RefineBlockRequest": {
+        "properties": {
+          "text": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "RefreshResponse": {
         "properties": {
           "suggestions": {
@@ -9934,6 +10271,15 @@
           "reps": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StartBlockInterviewRequest": {
+        "properties": {
+          "fromBlockId": {
+            "format": "uuid",
+            "type": "string"
           }
         },
         "type": "object"
@@ -12194,6 +12540,296 @@
         "summary": "Swap a refresh token for new tokens",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/block-interviews": {
+      "post": {
+        "description": "Gathers what the app knows, then the coach states what it will go with and the few questions still open, each with an answer picked (FR-TRN-33). Takes a few seconds. An interview still open is set aside.",
+        "operationId": "startBlockInterview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBlockInterviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockInterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start building a block with the coach",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/block-interviews/current": {
+      "get": {
+        "operationId": "getCurrentBlockInterview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentBlockInterviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The block interview still open, to carry on with",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/block-interviews/{id}": {
+      "delete": {
+        "operationId": "discardBlockInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Throw a block interview away",
+        "tags": [
+          "Training"
+        ]
+      },
+      "get": {
+        "operationId": "getBlockInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockInterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A block interview and where it's got to",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/block-interviews/{id}/answer": {
+      "post": {
+        "operationId": "answerBlockInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockInterviewAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockInterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change one of the coach's choices, or answer a question",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/block-interviews/{id}/draft": {
+      "post": {
+        "description": "From the choices and answers, with the defaults for anything not answered. Checked before it comes back (FR-TRN-38); a session running more than 10% over the length chosen goes back to the coach to trim. Takes several seconds.",
+        "operationId": "draftBlockInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockInterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Draft the block",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/block-interviews/{id}/refine": {
+      "post": {
+        "description": "The whole block comes back with what changed (FR-TRN-36). Takes several seconds.",
+        "operationId": "refineBlockInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefineBlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockInterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change the drafted block as you ask",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/block-interviews/{id}/undo": {
+      "post": {
+        "operationId": "undoBlockInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockInterviewView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Go back to the version before the latest",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/block-interviews/{id}/use": {
+      "post": {
+        "description": "Starter exercises in it join your library, as for a split. Nothing is saved as a block until you create it. The interview is done.",
+        "operationId": "useBlockInterview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockDraft"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Use the drafted block: open it in the builder, unsaved",
+        "tags": [
+          "Training"
         ]
       }
     },

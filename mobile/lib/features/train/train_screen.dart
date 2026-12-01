@@ -212,6 +212,22 @@ class TrainScreen extends ConsumerWidget {
                   label: l10n.trainCopyBlock,
                   onPressed: () => _copy(context, ref, value.blockId!),
                 ),
+                const SizedBox(height: TokenSpace.s8),
+                OutlinedButton.icon(
+                  icon: const Icon(LucideIcons.sparkles),
+                  label: Text(l10n.blockCoachNextOne),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(
+                      TokenLayout.minTouchTarget,
+                    ),
+                  ),
+                  onPressed: () async {
+                    await context.push(
+                      AppRoutes.trainBlockCoach(from: value.blockId),
+                    );
+                    ref.invalidate(nextSessionProvider);
+                  },
+                ),
               ],
             ),
           ),
@@ -231,11 +247,24 @@ class TrainScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: TokenSpace.s16),
                 GradientButton(
-                  label: l10n.trainBuildBlock,
+                  label: l10n.blockCoachCardTitle,
+                  onPressed: () async {
+                    await context.push(AppRoutes.trainBlockCoach());
+                    ref.invalidate(nextSessionProvider);
+                  },
+                ),
+                const SizedBox(height: TokenSpace.s8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(
+                      TokenLayout.minTouchTarget,
+                    ),
+                  ),
                   onPressed: () async {
                     await context.push(AppRoutes.trainBlockNew);
                     ref.invalidate(nextSessionProvider);
                   },
+                  child: Text(l10n.trainBuildBlock),
                 ),
               ],
             ),
