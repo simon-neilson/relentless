@@ -295,6 +295,41 @@ void main() {
     expect(kept.map((s) => s.id), ['b']);
   });
 
+  test(
+    'rereading daily totals reads their whole history despite the tokens',
+    () async {
+      backend.types = FakeSyncBackend.defaultTypes(
+        tokens: {
+          for (final type in SyncType.values) type.name: 't-${type.name}',
+        },
+      );
+      final longAgo = today.subtract(const Duration(days: 200));
+      source.hourly[SyncType.steps] = [
+        HcTotal(longAgo.add(const Duration(hours: 10)), 2387),
+      ];
+      source.readings.add(weight('w-unchanged', today, 99.0));
+
+      final run = await HealthSync(
+        source: source,
+        backend: backend,
+        clock: () => now,
+        rereadDailyTotals: true,
+      ).run();
+
+      expect(run.outcome, SyncOutcome.done);
+      expect(backend.all((b) => b.days).single.date, '2026-05-13');
+      expect(backend.all((b) => b.days).single.steps, 2387);
+      // A new token for steps; other types still read only their changes.
+      expect(
+        backend.sent.last.types!
+            .firstWhere((r) => r.recordType == 'steps')
+            .changeToken,
+        isNot('t-steps'),
+      );
+      expect(source.reads.where((r) => r.startsWith('weight')), isEmpty);
+    },
+  );
+
   test('a change to steps recounts the day it touched', () async {
     backend.types = FakeSyncBackend.defaultTypes(
       tokens: {for (final type in SyncType.values) type.name: 't-${type.name}'},

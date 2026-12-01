@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 
@@ -139,36 +140,48 @@ class PluginHealthSyncSource implements HealthSyncSource {
     DateTime to,
   ) async {
     final health = await _ready;
-    final byAppHour = <(String, DateTime), double>{};
+    final points = <HealthDataPoint>[];
     for (final healthType in type.healthTypes) {
       await for (final page in health.getHealthDataPages(
         types: [healthType],
         startTime: from,
         endTime: to,
       )) {
-        for (final point in page.points) {
-          final app = point.sourceId;
-          final value = _number(point);
-          final start = point.dateFrom;
-          final end = point.dateTo.isAfter(start) ? point.dateTo : start;
-          final length = end.difference(start).inMilliseconds;
-          var hour = DateTime(start.year, start.month, start.day, start.hour);
-          while (true) {
-            final next = hour.add(const Duration(hours: 1));
-            final overlap = length == 0
-                ? 1.0
-                : ((end.isBefore(next) ? end : next)
-                              .difference(start.isAfter(hour) ? start : hour)
-                              .inMilliseconds /
-                          length)
-                      .clamp(0.0, 1.0);
-            byAppHour[(app, hour)] =
-                (byAppHour[(app, hour)] ?? 0) + value * overlap;
-            if (!end.isAfter(next)) break;
-            hour = next;
-          }
-        }
+        points.addAll(page.points);
         if (page.isLastPageForType) break;
+      }
+    }
+    return hourlyTotals(points);
+  }
+
+  /// Each app's own hourly totals of [points]: one total per app per hour,
+  /// with that app as its only origin. A record that spans hours is shared out
+  /// by time. A record that comes twice (the same id) counts once.
+  @visibleForTesting
+  static List<HcTotal> hourlyTotals(Iterable<HealthDataPoint> points) {
+    final seen = <String>{};
+    final byAppHour = <(String, DateTime), double>{};
+    for (final point in points) {
+      if (point.uuid.isNotEmpty && !seen.add(point.uuid)) continue;
+      final app = appOf(point) ?? '';
+      final value = _number(point);
+      final start = point.dateFrom;
+      final end = point.dateTo.isAfter(start) ? point.dateTo : start;
+      final length = end.difference(start).inMilliseconds;
+      var hour = DateTime(start.year, start.month, start.day, start.hour);
+      while (true) {
+        final next = hour.add(const Duration(hours: 1));
+        final overlap = length == 0
+            ? 1.0
+            : ((end.isBefore(next) ? end : next)
+                          .difference(start.isAfter(hour) ? start : hour)
+                          .inMilliseconds /
+                      length)
+                  .clamp(0.0, 1.0);
+        byAppHour[(app, hour)] =
+            (byAppHour[(app, hour)] ?? 0) + value * overlap;
+        if (!end.isAfter(next)) break;
+        hour = next;
       }
     }
     return [
@@ -329,8 +342,18 @@ class PluginHealthSyncSource implements HealthSyncSource {
     return value is NumericHealthValue ? value.numericValue.toDouble() : 0;
   }
 
-  static String? _origin(HealthDataPoint point) =>
-      point.sourceId.isEmpty ? null : point.sourceId;
+  /// The app that wrote [point]: its package on Android, its bundle id on
+  /// iOS. The plugin leaves `sourceId` empty on Android and gives the package
+  /// as `sourceName`, so reading `sourceId` alone made every app look the same
+  /// and their steps were added up (FR-DEV-06).
+  @visibleForTesting
+  static String? appOf(HealthDataPoint point) {
+    if (point.sourceId.isNotEmpty) return point.sourceId;
+    if (point.sourceName.isNotEmpty) return point.sourceName;
+    return null;
+  }
+
+  static String? _origin(HealthDataPoint point) => appOf(point);
 }
 
 final healthSyncSourceProvider = Provider<HealthSyncSource>(

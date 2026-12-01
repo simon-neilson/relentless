@@ -114,11 +114,17 @@ class HealthSyncController extends Notifier<HealthSyncState> {
       progress: const SyncProgress(SyncStep.starting),
     );
     SyncStep? step = SyncStep.starting;
+    final store = ref.read(deviceStoreProvider);
+    final reread =
+        !todayOnly &&
+        (store.getInt(DeviceKeys.dailyTotalsVersion) ?? 0) <
+            HealthSync.dailyTotalsVersion;
     try {
       final sync = HealthSync(
         source: _source,
         backend: _backend,
         clock: ref.read(clockProvider),
+        rereadDailyTotals: reread,
         onProgress: (progress) {
           step = progress.step;
           if (state.running) state = state.copyWith(progress: progress);
@@ -127,6 +133,12 @@ class HealthSyncController extends Notifier<HealthSyncState> {
       final run = await (todayOnly ? sync.refreshToday() : sync.run()).timeout(
         runTimeout,
       );
+      if (reread && run.outcome == SyncOutcome.done) {
+        await store.setInt(
+          DeviceKeys.dailyTotalsVersion,
+          HealthSync.dailyTotalsVersion,
+        );
+      }
       state = state.copyWith(running: false, lastRun: run);
       if (run.created + run.updated + run.deleted > 0) {
         ref.read(deviceDataChangedProvider.notifier).changed();
