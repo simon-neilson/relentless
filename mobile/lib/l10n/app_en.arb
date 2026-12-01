@@ -3716,6 +3716,15 @@
   "@todayWaitingToSync": {"placeholders": {"count": {"type": "int"}}},
   "trainSummaryOnPhone": "Saved on phone. The burn and any records are worked out when you're back online.",
   "trainKcalWhenOnline": "When online",
+  "trainCoachReview": "Coach's review",
+  "@trainCoachReview": {
+    "description": "Label of the coach's review card on a finished session's summary (FR-COACH-03)."
+  },
+  "trainReviewWhenOnline": "Your coach reviews this session once it's back online.",
+  "trainReviewAsk": "Ask your coach to review it",
+  "@trainReviewAsk": {
+    "description": "Button on an older session's summary with no review yet: asks the coach to write one."
+  },
   "settingsConnection": "Connection",
   "@settingsConnection": {
     "description": "Settings section for the connection health check (FR-SET-05)."

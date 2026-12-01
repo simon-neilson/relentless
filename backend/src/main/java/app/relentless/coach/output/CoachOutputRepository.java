@@ -28,6 +28,9 @@ interface CoachOutputRepository extends JpaRepository<CoachOutputEntity, UUID> {
     List<CoachOutputEntity> findByUserIdAndTaskInAndStatusOrderByPeriodStartDescStartedAtDesc(
             UUID userId, List<CoachTask> tasks, CoachOutputStatus status, Limit limit);
 
+    List<CoachOutputEntity> findByUserIdAndTaskInAndSubjectIdAndStatusOrderByPeriodStartDescStartedAtDesc(
+            UUID userId, List<CoachTask> tasks, UUID subjectId, CoachOutputStatus status, Limit limit);
+
     List<CoachOutputEntity> findByUserIdOrderByStartedAtAsc(UUID userId);
 
     /** Marks outputs still "generating" long after they started as failed: their run died. */

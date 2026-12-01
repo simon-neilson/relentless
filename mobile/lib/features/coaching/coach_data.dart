@@ -45,6 +45,23 @@ final weeklyReviewsProvider =
       );
     }, retry: (_, _) => null);
 
+/// The coach's review of one gym session, or null if it hasn't written one
+/// (FR-COACH-03). Looked up for a session opened from Sessions, so an old
+/// session's review shows without asking the coach again.
+final sessionReviewProvider = FutureProvider.autoDispose
+    .family<CoachOutput?, String>((ref, sessionId) async {
+      final coach = ref.watch(apiProvider).coach;
+      final found =
+          (await coach.getReviews(
+            task: 'session_review',
+            sessionId: sessionId,
+            limit: 1,
+          )).outputs ??
+          const [];
+      final id = found.firstOrNull?.id;
+      return id == null ? null : coach.getReviewsById(id: id);
+    }, retry: (_, _) => null);
+
 /// The latest questions and answers, newest first (FR-COACH-05).
 final recentQuestionsProvider =
     StreamProvider.autoDispose<List<CoachOutputSummary>>((ref) {

@@ -13,6 +13,7 @@ import com.anthropic.core.ObjectMappers;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,15 @@ class ReviewsIntegrationTest extends IntegrationTest {
                 .singleElement()
                 .satisfies(r -> assertThat(r.get("title").stringValue()).isEqualTo("The week in one line"));
         assertThat(api.get("/api/v1/reviews?task=briefing", user.accessToken())).hasStatus(HttpStatus.BAD_REQUEST);
+
+        // A session's summary finds its own review, and no other session's.
+        assertThat(api.body(api.get("/api/v1/reviews?sessionId=" + SESSION, user.accessToken()))
+                        .get("outputs"))
+                .singleElement()
+                .satisfies(r -> assertThat(r.get("subjectId").stringValue()).isEqualTo(SESSION));
+        assertThat(api.body(api.get("/api/v1/reviews?sessionId=" + UUID.randomUUID(), user.accessToken()))
+                        .get("outputs"))
+                .isEmpty();
         assertThat(api.get("/api/v1/reviews/" + weekly.get(0).get("id").stringValue(), user.accessToken()))
                 .hasStatusOk();
     }

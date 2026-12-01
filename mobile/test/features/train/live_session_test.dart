@@ -14,6 +14,7 @@ import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_rest_alerts.dart';
 import '../../helpers/fake_training.dart';
+import '../coaching/coach_fixtures.dart';
 
 void main() {
   Future<(FakeBackend, FakeRestAlerts)> openLiveSession(
@@ -588,4 +589,64 @@ void main() {
     expect(find.text('All 18 sets are done.'), findsOneWidget);
     expect(find.textContaining('left out'), findsNothing);
   });
+
+  testWidgets(
+    'finishing streams in the coach\'s session review, asked once (FR-TRN-13, '
+    'FR-COACH-03)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      final finished = {
+        ...pushWeek3(),
+        'status': 'FINISHED',
+        'endedAt': '2026-12-01T08:05:00Z',
+        'summary': {
+          'durationMinutes': 65,
+          'sets': 2,
+          'percentChange': 6,
+          'byExercise': <Object?>[],
+          'records': <Object?>[],
+          'activeKcal': null,
+          'blockComplete': false,
+        },
+      };
+      const reviewKey = 'POST /api/v1/reviews/sessions/$workoutId';
+      backend.handlers[reviewKey] = (_) => sse([
+        ('phase', {'phase': 'CHECKING_DATA'}),
+        ('text', {'delta': '## Push, week 3\nBench moved up'}),
+        (
+          'done',
+          coachOutput(
+            task: 'session_review',
+            body: '## Push, week 3\nBench moved up a rep {{stat:s1}}.',
+          ),
+        ),
+      ]);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+      backend
+        ..handlers['POST /api/v1/workouts/$workoutId/finish'] = ((_) =>
+            FakeBackend.json(200, finished))
+        ..handlers['GET /api/v1/workouts/$workoutId'] = ((_) =>
+            FakeBackend.json(200, finished));
+
+      await tester.tap(find.text('Finish'));
+      await tester.settle();
+      await tester.tap(find.text('Finish').last);
+      await tester.settle();
+
+      expect(find.text('SESSION COMPLETE'), findsOneWidget);
+      expect(find.text("COACH'S REVIEW"), findsOneWidget);
+      expect(find.text('Push, week 3'), findsOneWidget);
+      expect(find.textContaining('Bench moved up a rep'), findsOneWidget);
+      // Only a session opened from Sessions looks for an earlier review.
+      expect(backend.sentTo('GET /api/v1/reviews'), isEmpty);
+
+      // Scrolling the review away and back doesn't ask the coach again.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await tester.settle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await tester.settle();
+      expect(backend.sentTo(reviewKey), hasLength(1));
+    },
+  );
 }

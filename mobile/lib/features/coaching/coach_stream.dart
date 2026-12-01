@@ -82,6 +82,11 @@ class CoachStreams {
     query: {if (regenerate) 'regenerate': true},
   );
 
+  /// The review of a gym session just finished (FR-COACH-03). A review
+  /// already written for the session comes back at once as `done`.
+  Stream<CoachEvent> sessionReview(String sessionId) =>
+      _post('/api/v1/reviews/sessions/$sessionId');
+
   /// A question, or a follow-up to an earlier answer (FR-COACH-05).
   Stream<CoachEvent> ask(String question, {String? followUpOf}) => _post(
     '/api/v1/coach/questions',

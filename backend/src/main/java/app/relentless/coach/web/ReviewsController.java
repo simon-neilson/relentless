@@ -56,8 +56,14 @@ class ReviewsController {
             CurrentUser user,
             @Parameter(description = "Only weekly_review or session_review") @RequestParam(required = false)
                     String task,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
+            @Parameter(description = "Only the reviews of this gym session (FR-COACH-03)")
+                    @RequestParam(required = false)
+                    UUID sessionId) {
         List<CoachTask> tasks = task == null ? REVIEWS : List.of(review(task));
+        if (sessionId != null) {
+            return store.list(user.id(), tasks, sessionId, limit);
+        }
         return store.list(user.id(), tasks, limit);
     }
 

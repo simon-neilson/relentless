@@ -547,7 +547,7 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - the duration
   - total volume against last time, with % change
   - personal records: heaviest weight, best estimated one-rep max, most reps at a weight, highest exercise volume and highest session volume
-  - the coach's session review (FR-COACH-03)
+  - the coach's session review (FR-COACH-03), which starts by itself as the summary opens and streams in. A session finished offline is reviewed once it reaches the server. A past session opened from Sessions shows the review already written, or offers to ask for one, so looking back doesn't spend AI.
 
   (Should) Shareable as an image.
 - **FR-TRN-14** (Must) **Calories.** A finished session becomes an activity entry automatically, and feeds the day's energy balance straight away. Its kcal are its whole burn, the larger of:
