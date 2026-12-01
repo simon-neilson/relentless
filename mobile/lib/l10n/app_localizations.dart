@@ -9540,23 +9540,11 @@ abstract class AppLocalizations {
   /// **'Your coach is already writing this. Give it a moment.'**
   String get coachBusy;
 
-  /// No description provided for @coachStatReference.
+  /// No description provided for @coachSources.
   ///
   /// In en, this message translates to:
-  /// **'Where this figure comes from'**
-  String get coachStatReference;
-
-  /// No description provided for @coachContextReference.
-  ///
-  /// In en, this message translates to:
-  /// **'From what you\'ve told your coach'**
-  String get coachContextReference;
-
-  /// No description provided for @coachContextChip.
-  ///
-  /// In en, this message translates to:
-  /// **'yours'**
-  String get coachContextChip;
+  /// **'{count, plural, =1{Where the figure comes from} other{Where the {count} figures come from}}'**
+  String coachSources(int count);
 
   /// No description provided for @coachUncited.
   ///

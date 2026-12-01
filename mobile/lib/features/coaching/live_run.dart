@@ -91,7 +91,6 @@ class _LiveRunState extends State<LiveRun> {
               const SizedBox(height: TokenSpace.s12),
               CoachMarkdown(
                 text,
-                onStat: (_) {},
                 chartBuilder: (chart) => ChartEmbed(chart: chart),
               ),
             ],

@@ -5759,13 +5759,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your coach is already writing this. Give it a moment.';
 
   @override
-  String get coachStatReference => 'Where this figure comes from';
-
-  @override
-  String get coachContextReference => 'From what you\'ve told your coach';
-
-  @override
-  String get coachContextChip => 'yours';
+  String coachSources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Where the $count figures come from',
+      one: 'Where the figure comes from',
+    );
+    return '$_temp0';
+  }
 
   @override
   String coachUncited(int count) {
