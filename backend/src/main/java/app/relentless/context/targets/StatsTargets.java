@@ -57,6 +57,7 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("steps", "activity.steps"),
             Map.entry("active_kcal", "activity.activeKcal"),
             Map.entry("training_sessions", "workouts.count"),
+            Map.entry("gym_days", "gym.days"),
             Map.entry("sleep_hours", "sleep.duration"),
             Map.entry("resting_hr_bpm", "heart.resting"));
 
@@ -96,7 +97,9 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("resting_heart_rate", "heart.resting"),
             Map.entry("resting_hr", "heart.resting"),
             Map.entry("training_sessions", "workouts.count"),
-            Map.entry("workouts", "workouts.count"));
+            Map.entry("workouts", "workouts.count"),
+            Map.entry("gym_days", "gym.days"),
+            Map.entry("training_days", "gym.days"));
 
     /** Words around a metric's name that don't change what it measures: "daily", "target", "g". */
     private static final Set<String> FILLER = Set.of(

@@ -229,6 +229,48 @@ class FakeStats {
     'paramsHash': '5f1c0e9a7d2b4c61',
   };
 
+  /// Made-up gym days (FR-TRN-29) for a window: Monday, Tuesday, Thursday
+  /// and Friday most weeks, Saturday every other week, and a lighter week
+  /// now and then. All time runs from 2 March to 15 June 2026.
+  Map<String, Object?> gymDays(String window) {
+    var from = DateTime(2026, 3, 2);
+    var to = DateTime(2026, 6, 15);
+    if (window.startsWith('range:')) {
+      final [a, b] = window.substring(6).split('..');
+      from = DateTime.parse(a);
+      to = DateTime.parse(b);
+    }
+    final series = <Map<String, Object?>>[];
+    for (
+      var d = from;
+      !d.isAfter(to);
+      d = DateTime(d.year, d.month, d.day + 1)
+    ) {
+      final week = d.difference(DateTime(2026, 1, 5)).inDays ~/ 7;
+      final light = week % 5 == 3;
+      final went = switch (d.weekday) {
+        DateTime.monday || DateTime.thursday => true,
+        DateTime.tuesday || DateTime.friday => !light,
+        DateTime.saturday => week.isOdd && !light,
+        _ => false,
+      };
+      series.add({
+        'date':
+            '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}',
+        'value': went ? 1 : 0,
+        'trend': null,
+        'newLow': false,
+        'newHigh': false,
+      });
+    }
+    return {
+      ...trend('gym.days'),
+      'label': 'Gym days',
+      'unit': 'days',
+      'series': series,
+    };
+  }
+
   Map<String, Object?> trend(String metric) {
     final available =
         !metric.startsWith('sleep.') &&
@@ -427,7 +469,9 @@ class FakeStats {
       ),
       'GET /api/v1/trends': (request) => FakeBackend.json(
         200,
-        trend('${request.options.queryParameters['metric']}'),
+        request.options.queryParameters['metric'] == 'gym.days'
+            ? gymDays('${request.options.queryParameters['window'] ?? 'all'}')
+            : trend('${request.options.queryParameters['metric']}'),
       ),
       'GET /api/v1/stats': (request) => FakeBackend.json(200, {
         'metric': request.options.queryParameters['metric'],

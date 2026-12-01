@@ -12250,6 +12250,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See how your shape is changing, side by side'**
   String get trendsBodyPhotosBody;
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'Gym attendance'**
+  String get gymAttendance;
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'days a week'**
+  String get gymDaysAWeek;
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'Average, full weeks'**
+  String get gymAverageFullWeeks;
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'This week so far'**
+  String get gymThisWeekSoFar;
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day} other{days}}'**
+  String gymDays(int count);
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {goal}'**
+  String gymOfGoal(int count, int goal);
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'Goal {goal}'**
+  String gymGoalLine(int goal);
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed line: goal of {goal}, hit {count} of {total} weeks'**
+  String gymGoalHit(int goal, int count, int total);
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'Train sessions and watch gym workouts, once a day'**
+  String get gymOneADay;
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'Average {average} days a week'**
+  String gymAverageA11y(String average);
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}} this week so far'**
+  String gymThisWeekA11y(int count);
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {goal} days this week so far'**
+  String gymThisWeekGoalA11y(int count, int goal);
+
+  /// Gym attendance on Trends (FR-TRN-29).
+  ///
+  /// In en, this message translates to:
+  /// **'Goal of {goal} reached {count} of {total} weeks'**
+  String gymGoalHitA11y(int goal, int count, int total);
 }
 
 class _AppLocalizationsDelegate

@@ -102,7 +102,8 @@ public class EntryTables implements DailyEntries {
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'PRECISE'), 0),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'ESTIMATED'), 0),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'RECONSTRUCTED'), 0),
-                       count(*) filter (where source = :workout or type in (:workoutTypes))
+                       count(*) filter (where source = :workout or type in (:workoutTypes)),
+                       count(*) filter (where source = :workout or type in (:gymTypes))
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 group by occurred_on
@@ -113,6 +114,8 @@ public class EntryTables implements DailyEntries {
         activityQuery.setParameter(
                 "workoutTypes",
                 properties.workoutActivityTypes().isEmpty() ? List.of("-") : properties.workoutActivityTypes());
+        activityQuery.setParameter(
+                "gymTypes", properties.gymActivityTypes().isEmpty() ? List.of("-") : properties.gymActivityTypes());
         for (Object[] row : rows(activityQuery, userId, from, to)) {
             Double deviceSteps = number(row[4]);
             activity.put(
@@ -124,7 +127,8 @@ public class EntryTables implements DailyEntries {
                             deviceSteps != null ? deviceSteps : number(row[5]),
                             deviceSteps,
                             new ProvenanceMix(number(row[6]), number(row[7]), number(row[8])),
-                            count(row[9])));
+                            count(row[9]),
+                            count(row[10])));
         }
 
         // The watch's own kcal for each logged gym session: the device's day total already holds it,
@@ -202,7 +206,8 @@ public class EntryTables implements DailyEntries {
                     a == null ? 0 : a.workouts(),
                     watchInLogged.getOrDefault(date, 0.0),
                     kcalOverridden,
-                    burnSteps));
+                    burnSteps,
+                    a == null ? 0 : a.gymSessions()));
         }
         return records;
     }
@@ -347,5 +352,6 @@ public class EntryTables implements DailyEntries {
             Double steps,
             Double deviceSteps,
             ProvenanceMix mix,
-            int workouts) {}
+            int workouts,
+            int gymSessions) {}
 }

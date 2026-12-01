@@ -7483,4 +7483,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trendsBodyPhotosBody =>
       'See how your shape is changing, side by side';
+
+  @override
+  String get gymAttendance => 'Gym attendance';
+
+  @override
+  String get gymDaysAWeek => 'days a week';
+
+  @override
+  String get gymAverageFullWeeks => 'Average, full weeks';
+
+  @override
+  String get gymThisWeekSoFar => 'This week so far';
+
+  @override
+  String gymDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gymOfGoal(int count, int goal) {
+    return '$count of $goal';
+  }
+
+  @override
+  String gymGoalLine(int goal) {
+    return 'Goal $goal';
+  }
+
+  @override
+  String gymGoalHit(int goal, int count, int total) {
+    return 'Dashed line: goal of $goal, hit $count of $total weeks';
+  }
+
+  @override
+  String get gymOneADay => 'Train sessions and watch gym workouts, once a day';
+
+  @override
+  String gymAverageA11y(String average) {
+    return 'Average $average days a week';
+  }
+
+  @override
+  String gymThisWeekA11y(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0 this week so far';
+  }
+
+  @override
+  String gymThisWeekGoalA11y(int count, int goal) {
+    return '$count of $goal days this week so far';
+  }
+
+  @override
+  String gymGoalHitA11y(int goal, int count, int total) {
+    return 'Goal of $goal reached $count of $total weeks';
+  }
 }

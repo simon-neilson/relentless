@@ -65,6 +65,35 @@ class EntryTablesIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aGymDayCountsOnceHoweverItWasRecorded() {
+        // D1: gym logged by hand, and the watch's strength workout for the same visit.
+        // D2: only the watch's weightlifting. D3: a walk, which isn't the gym.
+        log(activity(D1, "gym", 300, null), activity(D3, "walk", 150, 2000), food(D3, "Toast", 300, 10, "PRECISE"));
+        watchWorkout(D1, "strength_training");
+        watchWorkout(D2, "weightlifting");
+
+        String window = "&window=range:" + D1 + ".." + D3;
+        JsonNode days = get("/api/v1/stats?metric=gym.days" + window + "&aggregation=sum");
+        assertThat(days.get("value").doubleValue()).isEqualTo(2);
+        assertThat(days.get("unit").stringValue()).isEqualTo("days");
+        // Workouts still count each one, the watch's included.
+        JsonNode workouts = get("/api/v1/stats?metric=workouts.count" + window + "&aggregation=sum");
+        assertThat(workouts.get("value").doubleValue()).isEqualTo(3);
+    }
+
+    private void watchWorkout(LocalDate on, String type) {
+        ownerJdbc()
+                .update(
+                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, duration_min,"
+                                + " active_kcal, source, provenance, confidence) values (?, ?, ?, ?, 'Watch', 60,"
+                                + " 250, 'HEALTH_CONNECT', 'PRECISE', 1)",
+                        UUID.randomUUID(),
+                        user.id(),
+                        on,
+                        type);
+    }
+
+    @Test
     void eachSourceCountsAsItsSettingSays() {
         log(food(D1, "Lunch", 1500, 50, "PRECISE"), activity(D1, "walk", 200, 3000));
         UUID id = UUID.randomUUID();
