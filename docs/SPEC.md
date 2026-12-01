@@ -652,6 +652,7 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - the calories left in the day's budget and the target deficit, with how the day is going (FR-TRD-07)
   - your goals first, one row each in your order, with how each is going (FR-GOAL-05)
   - macros against derived targets
+  - the metrics you choose, such as weight, steps and sleep (FR-TRD-09)
   - a timeline of entries
   - the next session
   - a coach card
@@ -691,6 +692,14 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - **Eaten:** meal by meal, each with its kcal and macros, then each entry in it with its own.
   - **Resting burn:** how it's estimated (FR-TRD-06), and on an open day what's been burnt so far, what's still to come and the whole day.
   - **Deficit (the ring):** the sum, eaten − resting burn − active burn = the deficit or surplus. On an open day it uses the resting burn so far, as the ring does, so the sheet and the ring agree.
+- **FR-TRD-09** (Must) Your metrics on Today (Simon, 1 Dec 2026). Today's **Metrics** card is a grid of tiles, three to a row, and you choose which metrics it shows, adding, removing and reordering them.
+  - **Defaults.** Weight, waist, steps, last night's sleep and resting heart rate, the five Today showed before. The card replaces the two it grew from (weight, waist and steps; sleep and resting heart rate). A layout saved before has its tiles worked out from those two: the first three if the first card showed, the last two if the second did.
+  - **What can be added.** Any figure the stats service has for a day (§5.5), in groups: **Body** (weight, waist and every other measurement type in use), **Activity** (steps, active burn, workouts, gym day), **Food and drink** (energy in, protein, carbs, fat, fibre, sugar, alcohol), **Energy** (resting burn, energy out, the day's balance), **Sleep** (sleep, time in bed, deep, light and REM sleep, awake) and **Heart** (resting, average, lowest and highest heart rate). Metrics with data in the last 30 days are listed first; the rest are listed under **No recent data** and can still be added, so a tile can be set up before a device sends anything.
+  - **A tile** shows the shown day's figure and its unit, or a dash when there's none. Under it, muted: the trend for weight and waist (as before), and the 7-day average to that day for everything else. A day still open shows its figure so far.
+  - **Tapping a tile.** Weight and waist open Show the working for their trend (FR-TRD-06), steps reads Health Connect again (as before), and every other tile opens its chart (FR-TRD-02).
+  - **Adding and removing.** In Edit Today (FR-GOAL-06), the Metrics card lists its tiles with drag handles and a remove button, and **Add a metric** opens a list to pick from. The card's header has an edit button that opens the same place. Up to 12 tiles. With none, the card isn't shown. Changes are saved as they're made, to the account, with the rest of the layout.
+  - **Goals.** A tile is a plain figure. A goal on the same metric keeps its row in Your goals (FR-GOAL-05).
+  - **Later, for a young person** (FR-YP-05, if confirmed): young-person mode can take metrics out of the list, such as the day's balance, and set its own defaults.
 
 ### 4.11 Reminders
 
@@ -1031,7 +1040,7 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - A goal a standard card already shows (a calorie deficit or limit in Calories left, a macro in Macros) shows there with its status, not again as a row. Hiding that card moves the goal into Your goals.
   - On a past day, each goal shows as it stood that day.
   - With no goals, the card offers to set them with the coach.
-- **FR-GOAL-06** (Must) Edit Today. Your goals and the standard cards (energy ring, calories left, macros, watch metrics, next session, coach, timeline) are listed with switches and drag handles. Standard cards are on by default; hiding one is undone in the same list. The layout is saved to the account, so it follows the user to a new phone.
+- **FR-GOAL-06** (Must) Edit Today. Your goals and the standard cards (energy ring, calories left, macros, metrics, next session, coach, timeline) are listed with switches and drag handles, then the Metrics card's tiles, which can be added, removed and reordered (FR-TRD-09). Standard cards are on by default; hiding one is undone in the same list. The layout is saved to the account, so it follows the user to a new phone.
 - **FR-GOAL-07** (Must) Logging habits. "Did my stretching" in Log ticks the matching habit for the right day, shown as a processed message with Undo (§7.4). If it could be two habits, the coach asks which. A tick is an entry like any other: it can be back-dated (FR-BACK-01), and it's in the day's history with undo (D15). Measured goals need nothing new: every log already feeds them.
 - **FR-GOAL-08** (Must) Trends opens with a **Goals** section, in priority order, above the body and energy chart. Each goal is a small chart of its figure per period with its target line (and, for a by-date goal, the line from the starting point), coloured by status, and its hit rate and current streak over the range ("22 of 30 days"). A habit is a strip of ticked and missed days. Tapping opens the full chart (FR-TRD-02).
 - **FR-GOAL-09** (Must) Coaching leads with goals.
@@ -1413,10 +1422,9 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
     2. a line from the coach: the first sentence of today's briefing once it's written, a note when the briefing has a health alert, or a way to Coach, which writes it. Today never starts a briefing itself. Today only.
     3. energy-balance ring
     4. macro bars against targets
-    5. weight, waist and steps
-    6. last night's sleep and the day's resting heart rate, each opening its chart
-    7. the next gym session and its volume to beat, or that watch workouts count on their own. Today only.
-    8. timeline of entries, each with a provenance badge
+    5. your metrics: the tiles you choose (FR-TRD-09), by default weight, waist, steps, last night's sleep and resting heart rate
+    6. the next gym session and its volume to beat, or that watch workouts count on their own. Today only.
+    7. timeline of entries, each with a provenance badge
   - the day's history, with undo and revert (FR-HIST-02, FR-HIST-03)
   - day switcher
 - **Log:** a chat with the coach.
@@ -1609,7 +1617,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `coverage_state` | section_id, item_key, status, note |
 | `derived_target` | id, user_id, source_section_id, name, kind (measured / habit), metric, comparator, value, unit, cadence, valid_from, valid_to, start_value, start_on, why, priority, show_on_today, status (proposed / confirmed / paused / reached / rejected / retired) |
 | `habit_tick` | id, user_id, target_id, occurred_on, changeset_id, deleted_at |
-| `today_layout` | user_id, cards (ordered list of card keys and whether each shows) |
+| `today_layout` | user_id, cards (ordered list of card keys and whether each shows), metrics (the Metrics card's tiles in order, FR-TRD-09; none saved means the defaults) |
 | `day` | user_id, date, status (open or closed; unlogged and reconstructed are derived, ADR 0001), closed_at |
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
 | `food_item` | id, user_id, name, aliases[], basis (per 100 g / piece / serving), kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, use_count, last_used_at |
@@ -1677,7 +1685,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Overrides | `GET` / `POST` / `DELETE /overrides` |
 | Calculations | `GET /stats/explain` (Show the working), `GET` / `POST /calc-profiles`, `POST /calc-profiles/preview` |
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
-| Stats | `GET /stats`, `GET /trends` |
+| Stats | `GET /stats`, `GET /stats/days/{date}`, `GET /stats/days/{date}/tiles?metrics` (Today's metric tiles in one call, FR-TRD-09), `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
