@@ -47,6 +47,12 @@ abstract final class AppRoutes {
       '$trainExerciseNew?copyOf=${Uri.encodeQueryComponent(id)}';
   static String trainExercise(String id) => '/training/exercises/$id';
   static const trainBlockNew = '/training/blocks/new';
+
+  /// Building a block with the coach (FR-TRN-31), carrying on with the
+  /// interview still open, or, [from] a block, starting one that builds on it.
+  static String trainBlockCoach({String? from}) => from == null
+      ? '/training/blocks/coach'
+      : '/training/blocks/coach?from=$from';
   static String trainBlock(String id) => '/training/blocks/$id';
 
   /// Your sessions, filtered by date (FR-TRN-25).

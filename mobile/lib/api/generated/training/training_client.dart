@@ -10,6 +10,10 @@ import 'models/add_workout_exercise_request.dart'
     show AddWorkoutExerciseRequest;
 import 'models/block_draft.dart' as models show BlockDraft;
 import 'models/block_grid.dart' as models show BlockGrid;
+import 'models/block_interview_answer_request.dart'
+    as models
+    show BlockInterviewAnswerRequest;
+import 'models/block_interview_view.dart' as models show BlockInterviewView;
 import 'models/block_item.dart' as models show BlockItem;
 import 'models/blocks_response.dart' as models show BlocksResponse;
 import 'models/catalog_exercises_response.dart'
@@ -19,6 +23,9 @@ import 'models/copy_block_request.dart' as models show CopyBlockRequest;
 import 'models/create_exercise_request.dart'
     as models
     show CreateExerciseRequest;
+import 'models/current_block_interview_response.dart'
+    as models
+    show CurrentBlockInterviewResponse;
 import 'models/exercise_item.dart' as models show ExerciseItem;
 import 'models/exercise_report.dart' as models show ExerciseReport;
 import 'models/exercises_response.dart' as models show ExercisesResponse;
@@ -39,6 +46,7 @@ import 'models/merge_exercise_request.dart' as models show MergeExerciseRequest;
 import 'models/muscle_groups_response.dart' as models show MuscleGroupsResponse;
 import 'models/muscle_report.dart' as models show MuscleReport;
 import 'models/next_session.dart' as models show NextSession;
+import 'models/refine_block_request.dart' as models show RefineBlockRequest;
 import 'models/remove_exercise_response.dart'
     as models
     show RemoveExerciseResponse;
@@ -52,6 +60,9 @@ import 'models/set_suggestions_response.dart'
 import 'models/split_templates_response.dart'
     as models
     show SplitTemplatesResponse;
+import 'models/start_block_interview_request.dart'
+    as models
+    show StartBlockInterviewRequest;
 import 'models/start_workout_request.dart' as models show StartWorkoutRequest;
 import 'models/update_exercise_request.dart'
     as models
@@ -68,6 +79,358 @@ class TrainingClient {
   TrainingClient(this._transport);
 
   final Dio _transport;
+
+  /// Start building a block with the coach
+  ///
+  /// Gathers what the app knows, then the coach states what it will go with and the few questions still open, each with an answer picked (FR-TRN-33). Takes a few seconds. An interview still open is set aside.
+  Future<models.BlockInterviewView> postBlockInterviews({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    models.StartBlockInterviewRequest? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews",
+      options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.BlockInterviewView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// The block interview still open, to carry on with
+  Future<models.CurrentBlockInterviewResponse> getBlockInterviewsCurrent({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews/current",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.CurrentBlockInterviewResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// A block interview and where it's got to
+  Future<models.BlockInterviewView> getBlockInterviewsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BlockInterviewView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Throw a block interview away
+  Future<void> deleteBlockInterviewsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/block-interviews/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Change one of the coach's choices, or answer a question
+  Future<models.BlockInterviewView> postBlockInterviewsByIdAnswer({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.BlockInterviewAnswerRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews/" + Uri.encodeComponent(id) + "/answer",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.BlockInterviewView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Draft the block
+  ///
+  /// From the choices and answers, with the defaults for anything not answered. Checked before it comes back (FR-TRN-38); a session running more than 10% over the length chosen goes back to the coach to trim. Takes several seconds.
+  Future<models.BlockInterviewView> postBlockInterviewsByIdDraft({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews/" + Uri.encodeComponent(id) + "/draft",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BlockInterviewView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Change the drafted block as you ask
+  ///
+  /// The whole block comes back with what changed (FR-TRN-36). Takes several seconds.
+  Future<models.BlockInterviewView> postBlockInterviewsByIdRefine({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.RefineBlockRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews/" + Uri.encodeComponent(id) + "/refine",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.BlockInterviewView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Go back to the version before the latest
+  Future<models.BlockInterviewView> postBlockInterviewsByIdUndo({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews/" + Uri.encodeComponent(id) + "/undo",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BlockInterviewView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Use the drafted block: open it in the builder, unsaved
+  ///
+  /// Starter exercises in it join your library, as for a split. Nothing is saved as a block until you create it. The interview is done.
+  Future<models.BlockDraft> postBlockInterviewsByIdUse({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/block-interviews/" + Uri.encodeComponent(id) + "/use",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BlockDraft.fromJson(response.data as Map<String, Object?>);
+  }
 
   /// Your training blocks, newest first
   Future<models.BlocksResponse> getBlocks({

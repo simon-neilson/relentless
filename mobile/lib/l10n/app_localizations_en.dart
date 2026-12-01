@@ -7988,4 +7988,195 @@ class AppLocalizationsEn extends AppLocalizations {
   String gymGoalHitA11y(int goal, int count, int total) {
     return 'Goal of $goal reached $count of $total weeks';
   }
+
+  @override
+  String get blockCoachCardTitle => 'Build it with the coach';
+
+  @override
+  String get blockCoachCardBody =>
+      'A few quick questions, then a block to review';
+
+  @override
+  String get blockCoachNextOne => 'Build the next one with the coach';
+
+  @override
+  String get blockCoachBuiltWith => 'Built with the coach';
+
+  @override
+  String get blockCoachTitle => 'Build with the coach';
+
+  @override
+  String get blockCoachStarting => 'Reading your goals and training';
+
+  @override
+  String get blockCoachDrafting => 'Building your block';
+
+  @override
+  String get blockCoachRefining => 'Making the change';
+
+  @override
+  String get blockCoachTakesAFewSeconds => 'Takes a few seconds';
+
+  @override
+  String blockCoachBuildsOn(String name) {
+    return 'Builds on $name';
+  }
+
+  @override
+  String get blockCoachGoWith => 'Here\'s what I\'ll go with';
+
+  @override
+  String get blockCoachGoWithHint => 'Tap a line to change it.';
+
+  @override
+  String get blockCoachTapToChange => 'Tap to change';
+
+  @override
+  String get blockCoachYourAnswer => 'Your answer';
+
+  @override
+  String get blockCoachLooksRight => 'Looks right';
+
+  @override
+  String get blockCoachBuildNow => 'Build it now';
+
+  @override
+  String get blockCoachPause => 'Pause';
+
+  @override
+  String get blockCoachSkip => 'Skip';
+
+  @override
+  String get blockCoachDone => 'Done';
+
+  @override
+  String get blockCoachTellCoach => 'Or tell the coach';
+
+  @override
+  String blockCoachRange(String min, String max) {
+    return 'From $min to $max';
+  }
+
+  @override
+  String blockCoachQuestionN(int n, int total) {
+    return 'Question $n of $total';
+  }
+
+  @override
+  String get blockCoachFailed => 'The coach couldn\'t build this block';
+
+  @override
+  String get blockCoachBackToBlock => 'Back to the block';
+
+  @override
+  String get blockCoachWhatChanged => 'What changed';
+
+  @override
+  String get blockCoachCoachAsks => 'The coach asks';
+
+  @override
+  String blockCoachShape(int weeks, int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: '1 week',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    return '$_temp0 · $_temp1 a week';
+  }
+
+  @override
+  String get blockCoachWhy => 'Why this block';
+
+  @override
+  String blockCoachMinutes(int minutes) {
+    return 'about $minutes min';
+  }
+
+  @override
+  String get blockCoachNew => 'new';
+
+  @override
+  String blockCoachRestMinutes(int minutes) {
+    return 'rest $minutes min';
+  }
+
+  @override
+  String blockCoachRestSeconds(int seconds) {
+    return 'rest $seconds s';
+  }
+
+  @override
+  String get blockCoachWeeklySets => 'Weekly sets by muscle group';
+
+  @override
+  String get blockCoachWeeklySetsHint =>
+      'Against your weekly average over the last 4 weeks';
+
+  @override
+  String blockCoachWas(String sets) {
+    return 'was $sets';
+  }
+
+  @override
+  String get blockCoachNoHistory => 'none logged';
+
+  @override
+  String get blockCoachUse => 'Use this block';
+
+  @override
+  String get blockCoachKeepRefining => 'Keep refining';
+
+  @override
+  String get blockCoachStartOver => 'Start over';
+
+  @override
+  String get blockCoachUndo => 'Undo';
+
+  @override
+  String get blockCoachDiscard => 'Discard this interview';
+
+  @override
+  String get blockCoachRefineTitle => 'What would you change?';
+
+  @override
+  String get blockCoachRefineHint =>
+      'Say it in your own words, or start from a suggestion.';
+
+  @override
+  String get blockCoachRefineField => 'What to change';
+
+  @override
+  String get blockCoachRefineSend => 'Change it';
+
+  @override
+  String get blockCoachChipFewerDays => 'Fewer days';
+
+  @override
+  String get blockCoachChipShorter => 'Shorter sessions';
+
+  @override
+  String get blockCoachChipMore => 'More of my priority muscles';
+
+  @override
+  String get blockCoachChipSwap => 'Swap an exercise';
+
+  @override
+  String get blockCoachChipEasier => 'Easier first week';
+
+  @override
+  String get blockCoachSwapHint =>
+      'Swapping one exercise is quicker in the builder, after Use this block.';
+
+  @override
+  String get coachTaskBlockInterview => 'Block interviews';
+
+  @override
+  String get coachTaskBlockDraft => 'Block drafts';
 }

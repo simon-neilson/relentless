@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/generated/relentless_api.dart';
 import '../features/body_photos/body_camera_screen.dart';
 import '../features/body_photos/body_photo_compare_screen.dart';
 import '../features/body_photos/body_photo_screen.dart';
@@ -50,6 +51,7 @@ import '../features/today/edit_today_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/tour/tour_screen.dart';
 import '../features/train/block_builder_screen.dart';
+import '../features/train/block_coach_screen.dart';
 import '../features/train/block_grid_screen.dart';
 import '../features/train/exercise_edit_screen.dart';
 import '../features/train/exercise_library_screen.dart';
@@ -215,7 +217,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.trainBlockNew,
-        builder: (_, _) => const BlockBuilderScreen(),
+        builder: (_, state) => BlockBuilderScreen(
+          coachDraft: state.extra is BlockDraft
+              ? state.extra! as BlockDraft
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.trainBlockCoach(),
+        builder: (_, state) =>
+            BlockCoachScreen(fromBlockId: state.uri.queryParameters['from']),
       ),
       GoRoute(
         path: AppRoutes.trainBlock(':id'),
