@@ -196,10 +196,11 @@ final class BodyPhotoProcessor {
             PhotoChecks.PoseFinding finding =
                     PhotoChecks.pose(p, body.detection().visibility(), up, chosen);
             BodyPose pose = finding.pose();
-            if (finding.chosenInstead() != null) {
+            BodyPose chosenInstead = finding.chosenInstead();
+            if (chosenInstead != null) {
                 advice.add(new Advice(
                         "POSE",
-                        "This looks like a " + label(pose) + " photo rather than " + label(finding.chosenInstead())
+                        "This looks like a " + label(pose) + " photo rather than " + label(chosenInstead)
                                 + ", so it's saved as " + label(pose) + "."));
             } else if (finding.confidence() < PhotoChecks.CLEAR) {
                 advice.add(

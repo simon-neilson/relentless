@@ -356,8 +356,9 @@ public class BodyPhotoService {
         List<Double> shares = new ArrayList<>();
         for (int i = live.size() - 1; i >= 0 && shares.size() < OWN_TORSO_PHOTOS; i--) {
             BodyFigures f = figures(userId, live.get(i));
-            if (f != null && f.torsoShare() != null && f.torsoShare() > 0) {
-                shares.add(f.torsoShare());
+            Double share = f == null ? null : f.torsoShare();
+            if (share != null && share > 0) {
+                shares.add(share);
             }
         }
         if (shares.isEmpty()) {
