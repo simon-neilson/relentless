@@ -472,7 +472,7 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   | Main lift: a heavy compound, first in the session | 3 | 5–8 | 3 min |
   | Secondary: another compound | 3 | 8–12 | 2 min |
   | Isolation: one joint, such as curls or raises | 3 | 10–15 | 90 s |
-  | Other: core, mobility, or anything not loaded with weights | 2 | the exercise's own | the exercise's own |
+  | Other: core, mobility, or anything not loaded with weights | 2 | 10–15 | the exercise's own |
 
   - What the block is for shifts them: strength lowers the reps (main lifts 3–6) and lengthens rest; general fitness or endurance raises the reps and shortens rest. Those shifts are part of the same configuration.
   - The number of sets you actually do next time still comes from your history (FR-TRN-27), and suggested weights from your sets (FR-TRN-09), so the block sets no loads. An exercise you've never done starts with no suggested weight, as now.
@@ -494,8 +494,9 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
 - **FR-TRN-38** (Must) **Safe and valid.**
   - A draft is checked against the builder's own rules before you see it: 1–7 sessions, 1–12 weeks, 1–6 sets, reps 1–100, rest 0–15 min, and every exercise found in your library or the starter library. One that fails goes back to the coach once with the reason, then the interview says what went wrong and offers Start over.
   - The safety rules (§6.7) apply: anything your Health & medical context restricts is respected, and the coach doesn't programme around a new injury or pain you mention; it suggests getting it checked and leaves that exercise out.
-  - The interview needs a connection, and says so when there isn't one. It keeps its place across closing the app: **Pause** or leaving resumes from the same question, and one interview is open at a time. Its turns are kept as conversations are (D26).
+  - The interview needs a connection, and says so when there isn't one. It keeps its place across closing the app: **Pause** or leaving resumes from the same question, and one interview is open at a time. Its answers and drafts are stored encrypted.
   - Every request goes through the AI budget (FR-SET-04) and shows on the usage screen under its tasks (FR-AI-05).
+  - Finished and abandoned interviews are deleted 12 months after they were last touched, as conversations are (`conversations.retentionMonths`). The blocks built from them stay.
 
 #### Logging a session
 
