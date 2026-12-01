@@ -81,6 +81,25 @@ class EntryTablesIntegrationTest extends IntegrationTest {
         assertThat(workouts.get("value").doubleValue()).isEqualTo(3);
     }
 
+    @Test
+    void todaysGymSessionCountsBeforeTheDayCloses() {
+        LocalDate today = LocalDate.parse(get("/api/v1/stats?metric=gym.days&window=last:1&aggregation=sum")
+                .get("window")
+                .get("to")
+                .stringValue());
+        log(activity(today, "gym", 300, null));
+
+        // Today is still open, yet the session is a gym day already: on the trend and in the sum.
+        JsonNode trend = get("/api/v1/trends?metric=gym.days&window=last:7");
+        JsonNode last = trend.get("series").get(trend.get("series").size() - 1);
+        assertThat(last.get("date").stringValue()).isEqualTo(today.toString());
+        assertThat(last.get("value").doubleValue()).isEqualTo(1);
+        assertThat(get("/api/v1/stats?metric=gym.days&window=last:7&aggregation=sum")
+                        .get("value")
+                        .doubleValue())
+                .isEqualTo(1);
+    }
+
     private void watchWorkout(LocalDate on, String type) {
         ownerJdbc()
                 .update(

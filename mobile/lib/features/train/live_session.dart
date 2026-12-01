@@ -791,8 +791,15 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// (FR-TRN-14), and shows the session with it once it's in. If it can't be
   /// had now, the summary shows the stand-in from the session's length, and
   /// the app asks again when it next opens.
+  ///
+  /// The server logged the session as an activity, so screens that count
+  /// entries, such as Trends' gym attendance, reload even when no burn could
+  /// be estimated (an estimate reloads them itself).
   Future<WorkoutView> _withCoachBurn(String id, WorkoutView done) async {
-    if (await estimateSessionBurns(ref) == 0) return done;
+    if (await estimateSessionBurns(ref) == 0) {
+      if (ref.mounted) ref.read(entriesChangedProvider.notifier).changed();
+      return done;
+    }
     try {
       return await ref.read(apiProvider).training.getWorkoutsById(id: id);
     } on Exception {
