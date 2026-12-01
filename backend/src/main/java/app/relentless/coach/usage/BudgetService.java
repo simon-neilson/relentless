@@ -45,6 +45,12 @@ public class BudgetService implements BudgetGuard {
     /** FR-SET-04: the user is warned at 80% of the budget. */
     static final int WARN_AT_PERCENT = 80;
 
+    /** Later than any call can be, for an all-time range. */
+    private static final Instant END_OF_TIME = Instant.parse("9999-01-01T00:00:00Z");
+
+    /** The estimates that can be reused, in the order the savings card lists them. */
+    private static final List<String> REUSABLE = List.of(Nutritionist.TASK, SessionBurns.TASK);
+
     private final UsageLedger ledger;
     private final SettingsService settings;
     private final ProfileService profiles;
@@ -93,14 +99,22 @@ public class BudgetService implements BudgetGuard {
         requireAvailable(userId);
     }
 
-    /** A month of usage by task, with this month's budget. */
+    /**
+     * A month of usage by task, or all of it, with this month's budget and the month-by-month
+     * history (FR-AI-05). The budget resets each month; the usage it counted is kept (24 months).
+     *
+     * @param month the month to show, this month if null; ignored when {@code allTime}
+     */
     @Transactional(readOnly = true)
-    public UsageApi.UsageResponse usage(UUID userId, YearMonth month) {
+    public UsageApi.UsageResponse usage(UUID userId, YearMonth month, boolean allTime) {
         rowLevelSecurity.bindUser(userId);
         ZoneId zone = zone(userId);
         YearMonth wanted = month == null ? YearMonth.now(clock.withZone(zone)) : month;
-        Instant from = wanted.atDay(1).atStartOfDay(zone).toInstant();
-        Instant to = wanted.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
+        Instant from =
+                allTime ? Instant.EPOCH : wanted.atDay(1).atStartOfDay(zone).toInstant();
+        Instant to = allTime
+                ? END_OF_TIME
+                : wanted.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
         List<TaskUsage> used = ledger.byTask(userId, from, to);
         BigDecimal total = used.stream()
                 .map(TaskUsage::costAud)
@@ -110,8 +124,23 @@ public class BudgetService implements BudgetGuard {
                 .sorted(Comparator.comparing(TaskUsage::costAud).reversed())
                 .map(UsageApi.TaskSpend::from)
                 .toList();
+        Map<String, UsageLedger.PerCall> perCall = perCall(userId);
         return new UsageApi.UsageResponse(
-                wanted.toString(), total, status(userId, zone), tasks, cache(userId, used, from, to));
+                allTime ? null : wanted.toString(),
+                total,
+                status(userId, zone),
+                tasks,
+                cache(userId, used, from, to, perCall),
+                months(userId, zone, perCall));
+    }
+
+    /** What one call of each reusable task costs on average, for counting what a reuse saved. */
+    private Map<String, UsageLedger.PerCall> perCall(UUID userId) {
+        Map<String, UsageLedger.PerCall> out = new HashMap<>();
+        for (String task : REUSABLE) {
+            out.put(task, ledger.perCall(userId, task).orElse(new UsageLedger.PerCall(0, BigDecimal.ZERO)));
+        }
+        return out;
     }
 
     /**
@@ -119,7 +148,8 @@ public class BudgetService implements BudgetGuard {
      * calls that logged the food (FR-FOOD-09); session burns scaled from an earlier one are
      * recorded on their own (D14). A row is left out when there was neither a hit nor a miss.
      */
-    private List<UsageApi.CacheSaving> cache(UUID userId, List<TaskUsage> used, Instant from, Instant to) {
+    private List<UsageApi.CacheSaving> cache(
+            UUID userId, List<TaskUsage> used, Instant from, Instant to, Map<String, UsageLedger.PerCall> perCall) {
         Map<String, Long> calls = new HashMap<>();
         long foodReused = 0;
         for (TaskUsage u : used) {
@@ -128,13 +158,13 @@ public class BudgetService implements BudgetGuard {
         }
         Map<String, Long> reused = ledger.reusesByTask(userId, from, to);
         List<UsageApi.CacheSaving> out = new ArrayList<>();
-        for (String task : List.of(Nutritionist.TASK, SessionBurns.TASK)) {
+        for (String task : REUSABLE) {
             long hits = task.equals(Nutritionist.TASK) ? foodReused : reused.getOrDefault(task, 0L);
             long misses = calls.getOrDefault(task, 0L);
             if (hits + misses == 0) {
                 continue;
             }
-            UsageLedger.PerCall each = ledger.perCall(userId, task).orElse(new UsageLedger.PerCall(0, BigDecimal.ZERO));
+            UsageLedger.PerCall each = perCall.get(task);
             out.add(new UsageApi.CacheSaving(
                     task,
                     hits,
@@ -144,6 +174,40 @@ public class BudgetService implements BudgetGuard {
                     each.costAud().multiply(BigDecimal.valueOf(hits)).setScale(2, RoundingMode.HALF_UP)));
         }
         return out;
+    }
+
+    /**
+     * Every month with AI use, and always the current month, newest first (FR-AI-05). Savings are
+     * counted as on the savings card: food reuses from the ledger rows, burn reuses on their own.
+     */
+    private List<UsageApi.UsageMonth> months(UUID userId, ZoneId zone, Map<String, UsageLedger.PerCall> perCall) {
+        Map<String, Long> calls = new HashMap<>();
+        Map<String, BigDecimal> cost = new HashMap<>();
+        Map<String, BigDecimal> saved = new HashMap<>();
+        BigDecimal food = perCall.get(Nutritionist.TASK).costAud();
+        for (UsageLedger.MonthTaskUsage u : ledger.byMonthAndTask(userId, zone)) {
+            calls.merge(u.month(), u.calls(), Long::sum);
+            cost.merge(u.month(), u.costAud(), BigDecimal::add);
+            saved.merge(u.month(), food.multiply(BigDecimal.valueOf(u.estimatesReused())), BigDecimal::add);
+        }
+        ledger.reusesByMonthAndTask(userId, zone)
+                .forEach((month, byTask) -> byTask.forEach((task, hits) -> {
+                    UsageLedger.PerCall each = perCall.get(task);
+                    if (each != null && !task.equals(Nutritionist.TASK)) {
+                        saved.merge(month, each.costAud().multiply(BigDecimal.valueOf(hits)), BigDecimal::add);
+                    }
+                }));
+        java.util.SortedSet<String> keys = new java.util.TreeSet<>(Comparator.reverseOrder());
+        keys.addAll(calls.keySet());
+        keys.addAll(saved.keySet());
+        keys.add(YearMonth.now(clock.withZone(zone)).toString());
+        return keys.stream()
+                .map(month -> new UsageApi.UsageMonth(
+                        month,
+                        calls.getOrDefault(month, 0L),
+                        cost.getOrDefault(month, BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP),
+                        saved.getOrDefault(month, BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)))
+                .toList();
     }
 
     private UsageApi.BudgetStatus status(UUID userId, ZoneId zone) {

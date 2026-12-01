@@ -5806,13 +5806,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageLastMonth => 'Last month';
 
   @override
-  String get usageByTask => 'By task';
+  String get usageAllTime => 'All time';
+
+  @override
+  String usageByTaskIn(String period) {
+    return 'By task · $period';
+  }
 
   @override
   String get usageNone => 'No AI use this month yet.';
 
   @override
-  String get usageSavedTitle => 'Saved by reusing estimates';
+  String get usageNoneThen => 'No AI use in this period.';
+
+  @override
+  String get usageHistoryTitle => 'By month';
+
+  @override
+  String usageHistoryLine(int calls, String saved) {
+    String _temp0 = intl.Intl.pluralLogic(
+      calls,
+      locale: localeName,
+      other: '$calls calls',
+      one: '1 call',
+    );
+    return '$_temp0 · A\$$saved saved';
+  }
+
+  @override
+  String get usageHistoryNote =>
+      'The budget starts again each month. Your AI use is kept for 24 months, so earlier months stay here.';
+
+  @override
+  String usageSavedTitleIn(String period) {
+    return 'Saved by reusing estimates · $period';
+  }
 
   @override
   String get usageSavedFood => 'Food';

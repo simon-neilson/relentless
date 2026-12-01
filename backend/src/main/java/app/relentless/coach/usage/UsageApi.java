@@ -1,6 +1,7 @@
 package app.relentless.coach.usage;
 
 import app.relentless.ai.usage.TaskUsage;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -35,19 +36,32 @@ public final class UsageApi {
     }
 
     /**
-     * A month of AI use, by task (FR-AI-05).
+     * A month of AI use, or all of it, by task (FR-AI-05).
      *
-     * @param month as {@code yyyy-MM}, in the user's timezone
-     * @param budget where the current month's budget stands, whichever month was asked for
+     * @param month as {@code yyyy-MM}, in the user's timezone; null when all time was asked for
+     * @param budget where the current month's budget stands, whichever period was asked for
      * @param tasks one row per task that was used, dearest first
      * @param cache what reusing earlier estimates saved, one row per estimate that can be reused
+     * @param months the history: every month with AI use, and always the current one, newest first
      */
     public record UsageResponse(
-            String month,
+            @Schema(nullable = true) String month,
             BigDecimal totalCostAud,
             BudgetStatus budget,
             List<TaskSpend> tasks,
-            List<CacheSaving> cache) {}
+            List<CacheSaving> cache,
+            List<UsageMonth> months) {}
+
+    /**
+     * One month of AI use in the history (FR-AI-05), so a new month never hides the ones before it.
+     *
+     * @param month as {@code yyyy-MM}, in the user's timezone
+     * @param calls calls to the AI that month
+     * @param costAud their estimated cost
+     * @param savedAud what reused estimates saved that month, each counted as one average call of its
+     *     task, as in {@link CacheSaving}
+     */
+    public record UsageMonth(String month, long calls, BigDecimal costAud, BigDecimal savedAud) {}
 
     /**
      * What reusing earlier estimates saved over the month (FR-AI-05, FR-FOOD-09, D14). A hit is an

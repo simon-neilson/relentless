@@ -101,6 +101,36 @@ public class UsageLedger {
     }
 
     /**
+     * Use per calendar month in the user's timezone and per task, over all their calls (FR-AI-05):
+     * the usage screen's history.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<MonthTaskUsage> byMonthAndTask(UUID userId, ZoneId zone) {
+        return entries.byMonthAndTask(userId, zone.getId()).stream()
+                .map(row -> new MonthTaskUsage(
+                        row.getMonth(),
+                        row.getTask(),
+                        row.getCalls().longValue(),
+                        row.getCostAud(),
+                        row.getReused().longValue()))
+                .toList();
+    }
+
+    /** Reuses recorded with {@link #recordReuse}, per calendar month in the user's timezone, then per task. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Map<String, Map<String, Long>> reusesByMonthAndTask(UUID userId, ZoneId zone) {
+        Map<String, Map<String, Long>> out = new java.util.HashMap<>();
+        for (EstimateReuseRepository.MonthTask row : reuses.byMonthAndTask(userId, zone.getId())) {
+            out.computeIfAbsent(row.getMonth(), m -> new java.util.HashMap<>())
+                    .put(row.getTask(), row.getReuses().longValue());
+        }
+        return out;
+    }
+
+    /** One task's use in one month, {@code yyyy-MM} in the user's timezone. */
+    public record MonthTaskUsage(String month, String task, long calls, BigDecimal costAud, long estimatesReused) {}
+
+    /**
      * What one of a task's calls costs on average, over all its calls; empty before its first. A
      * reused estimate is taken to save one such call.
      */

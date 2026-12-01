@@ -24,14 +24,16 @@ class UsageController {
     @GetMapping
     @Operation(
             operationId = "getUsage",
-            summary = "A month of AI use, by task",
+            summary = "A month of AI use, or all of it, by task",
             description = "Calls, average latency, estimated cost, escalations and reused estimates for each task,"
-                    + " plus where this month's budget stands.")
+                    + " where this month's budget stands, and the month-by-month history.")
     UsageApi.UsageResponse get(
             CurrentUser user,
             @Parameter(description = "The month as yyyy-MM, in your timezone; this month if left out")
                     @RequestParam(required = false)
-                    YearMonth month) {
-        return budget.usage(user.id(), month);
+                    YearMonth month,
+            @Parameter(description = "Every call kept, rather than one month") @RequestParam(defaultValue = "false")
+                    boolean allTime) {
+        return budget.usage(user.id(), month, allTime);
     }
 }

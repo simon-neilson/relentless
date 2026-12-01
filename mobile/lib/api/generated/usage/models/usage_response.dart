@@ -3,12 +3,14 @@
 import '../../coach/models/budget_status.dart';
 import 'cache_saving.dart';
 import 'task_spend.dart';
+import 'usage_month.dart';
 
 class UsageResponse {
   const UsageResponse({
     this.budget,
     this.cache,
     this.month,
+    this.months,
     this.tasks,
     this.totalCostAud,
     this.additionalProperties = const {},
@@ -23,7 +25,12 @@ class UsageResponse {
               .map((item) => CacheSaving.fromJson(item as Map<String, Object?>))
               .toList()
         : null,
-    month: json.containsKey("month") ? json["month"] as String : null,
+    month: json.containsKey("month") ? json["month"] as String? : null,
+    months: json.containsKey("months")
+        ? (json["months"] as List<Object?>)
+              .map((item) => UsageMonth.fromJson(item as Map<String, Object?>))
+              .toList()
+        : null,
     tasks: json.containsKey("tasks")
         ? (json["tasks"] as List<Object?>)
               .map((item) => TaskSpend.fromJson(item as Map<String, Object?>))
@@ -44,6 +51,8 @@ class UsageResponse {
 
   final String? month;
 
+  final List<UsageMonth>? months;
+
   final List<TaskSpend>? tasks;
 
   final num? totalCostAud;
@@ -52,6 +61,7 @@ class UsageResponse {
     "budget",
     "cache",
     "month",
+    "months",
     "tasks",
     "totalCostAud",
   };
@@ -65,6 +75,8 @@ class UsageResponse {
     if (this.cache != null)
       "cache": this.cache?.map((item) => item.toJson()).toList(),
     if (this.month != null) "month": this.month,
+    if (this.months != null)
+      "months": this.months?.map((item) => item.toJson()).toList(),
     if (this.tasks != null)
       "tasks": this.tasks?.map((item) => item.toJson()).toList(),
     if (this.totalCostAud != null) "totalCostAud": this.totalCostAud,

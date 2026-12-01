@@ -646,6 +646,7 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - At 80% of the budget the user is warned.
   - At 100%, AI features pause until the next month or until the limit is raised.
   - A usage screen shows spend by task.
+  - Only the budget starts again each month. The usage it counted is kept (24 months, §9.5), and the usage screen always shows it (FR-AI-05).
 - **FR-SET-05** (Must) **Connection health**, under Settings. One tap checks, in plain English, whether the app can do its job right now, and what to do if it can't.
   - **The phone and the server.** Whether the phone reaches Relentless, and how fast: the median of a few round trips, in ms. A first call that's much slower than the rest means the server was asleep and woke up (NFR-PERF-03), which is normal and not a fault. Then whether the phone is still signed in.
   - **Services behind the server.** The database, data encryption (Cloud KMS), and the AI service (Anthropic): each is reached for real, timed and reported. The AI check reads the model through Anthropic's Models API, so it costs no tokens.
@@ -1161,6 +1162,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - It's a versioned config file, checked against Anthropic's Models API at start-up.
   - Adding a new model is a config change, not a code change.
 - **FR-AI-05** (Must) For each task, the usage screen shows calls, average latency, cost, how often requests escalated and how often estimates were reused, to guide tuning. It also shows what reusing estimates saved: for food and for gym session burns, the hits (estimates reused), the misses (new AI estimates), the hit rate, and the tokens and A$ saved, taking each hit to save one average call of that task.
+  - **Periods and history.** The figures can be shown for this month, last month, any earlier month, or all time. A **By month** history lists every month with AI use, and always the current one, newest first, with its calls, cost and A$ saved, plus an all-time total. Tapping a month shows it. So a new month never looks like a wipe: on the 1st, this month is empty but last month is one row down.
 - **FR-AI-06** (Should) Before you switch a task's model, the eval runner (§6.9) can compare candidate models on that task's test cases for quality, latency and cost.
 
 ### 6.3 Prompt assembly and caching

@@ -11429,6 +11429,24 @@
         },
         "type": "object"
       },
+      "UsageMonth": {
+        "properties": {
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "costAud": {
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "savedAud": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "UsageResponse": {
         "properties": {
           "budget": {
@@ -11441,7 +11459,16 @@
             "type": "array"
           },
           "month": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/UsageMonth"
+            },
+            "type": "array"
           },
           "tasks": {
             "items": {
@@ -18546,7 +18573,7 @@
     },
     "/api/v1/usage": {
       "get": {
-        "description": "Calls, average latency, estimated cost, escalations and reused estimates for each task, plus where this month's budget stands.",
+        "description": "Calls, average latency, estimated cost, escalations and reused estimates for each task, where this month's budget stands, and the month-by-month history.",
         "operationId": "getUsage",
         "parameters": [
           {
@@ -18556,6 +18583,16 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Every call kept, rather than one month",
+            "in": "query",
+            "name": "allTime",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -18571,7 +18608,7 @@
             "description": "OK"
           }
         },
-        "summary": "A month of AI use, by task",
+        "summary": "A month of AI use, or all of it, by task",
         "tags": [
           "Usage"
         ]

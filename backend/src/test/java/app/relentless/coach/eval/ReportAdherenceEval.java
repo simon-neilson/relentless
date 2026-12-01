@@ -108,7 +108,7 @@ class ReportAdherenceEval extends IntegrationTest {
 
     private BigDecimal cost(TestUser user) {
         // Each case uses a new user, so this month's total is the case's cost.
-        return budget.usage(user.id(), null).totalCostAud();
+        return budget.usage(user.id(), null, false).totalCostAud();
     }
 
     private static Path write(List<Run> runs) throws IOException {
