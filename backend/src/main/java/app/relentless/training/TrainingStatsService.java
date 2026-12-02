@@ -66,7 +66,7 @@ class TrainingStatsService implements TrainingStats {
         TreeMap<LocalDate, BigDecimal> days = new TreeMap<>();
         for (WorkoutSession s : done) {
             setsOf.getOrDefault(s.getId(), Map.of()).getOrDefault(exerciseId, List.of()).stream()
-                    .filter(e -> e.getKind().counts())
+                    .filter(e -> e.getKind().counts() && e.isWeightAndReps())
                     .map(e -> TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps))
                     .filter(Objects::nonNull)
                     .max(Comparator.naturalOrder())

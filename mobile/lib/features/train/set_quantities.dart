@@ -1,0 +1,69 @@
+import '../../api/generated/relentless_api.dart';
+import '../../l10n/app_localizations.dart';
+import 'train_features.dart';
+import 'train_format.dart';
+
+/// A quantity a set records (FR-TRN-40), by the server's name for it.
+enum SetQuantity { weight, reps, time, distance, count, number, done }
+
+/// What [exercise]'s sets record. Weight and reps when the server says
+/// nothing, or while [TrainFeatures.quantities] is off.
+Set<SetQuantity> quantitiesOf(ExerciseView? exercise) {
+  const weightAndReps = {SetQuantity.weight, SetQuantity.reps};
+  if (!TrainFeatures.quantities) return weightAndReps;
+  final names = exercise?.records ?? const [];
+  final found = <SetQuantity>{
+    for (final r in names)
+      ...SetQuantity.values.where((q) => q.name == r.value.toLowerCase()),
+  };
+  return found.isEmpty ? weightAndReps : found;
+}
+
+/// Whether the exercise's sets are weight and reps, which are suggested,
+/// compared with last time and counted in volume.
+bool isWeightAndReps(Set<SetQuantity> q) =>
+    q.contains(SetQuantity.weight) && q.contains(SetQuantity.reps);
+
+/// A set's figures, in a few words: "60 × 8", "0:45", "400 m · 1:35",
+/// "12", "7 points", or "Done".
+String setSummary(
+  AppLocalizations l10n,
+  Set<SetQuantity> q, {
+  num? load,
+  int? reps,
+  int? seconds,
+  num? meters,
+  int? count,
+  num? value,
+  String? unit,
+}) {
+  final parts = <String>[
+    if (q.contains(SetQuantity.weight) || q.contains(SetQuantity.reps))
+      TrainFormat.set(load, reps),
+    if (q.contains(SetQuantity.distance)) TrainFormat.distance(meters),
+    if (q.contains(SetQuantity.time))
+      seconds == null ? '–' : TrainFormat.clock(Duration(seconds: seconds)),
+    if (q.contains(SetQuantity.count)) count == null ? '–' : '$count',
+    if (q.contains(SetQuantity.number))
+      value == null ? '–' : [TrainFormat.load(value), ?unit].join(' '),
+  ];
+  return parts.isEmpty ? l10n.trainSetDone : parts.join(' · ');
+}
+
+/// A set's figures as [setSummary] gives them, for [exercise], from a set
+/// as the API gives it: a `SetView`, its `last`, or a `LastSet`.
+String figuresOf(
+  AppLocalizations l10n,
+  ExerciseView? exercise,
+  Map<String, Object?> set,
+) => setSummary(
+  l10n,
+  quantitiesOf(exercise),
+  load: set['loadEntered'] as num?,
+  reps: set['reps'] as int?,
+  seconds: set['durationSeconds'] as int?,
+  meters: set['distanceMeters'] as num?,
+  count: set['count'] as int?,
+  value: set['value'] as num?,
+  unit: exercise?.unit,
+);

@@ -3326,6 +3326,32 @@
             "minLength": 0,
             "type": "string"
           },
+          "records": {
+            "items": {
+              "enum": [
+                "WEIGHT",
+                "REPS",
+                "TIME",
+                "DISTANCE",
+                "COUNT",
+                "NUMBER",
+                "DONE"
+              ],
+              "type": "string"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "type": "array"
+          },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
           "weightRule": {
             "enum": [
               "AS_SHOWN",
@@ -5131,8 +5157,36 @@
           "notes": {
             "type": "string"
           },
+          "records": {
+            "items": {
+              "enum": [
+                "WEIGHT",
+                "REPS",
+                "TIME",
+                "DISTANCE",
+                "COUNT",
+                "NUMBER",
+                "DONE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "reviewed": {
             "type": "boolean"
+          },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "weightRule": {
             "enum": [
@@ -5462,6 +5516,21 @@
               "null"
             ]
           },
+          "records": {
+            "items": {
+              "enum": [
+                "WEIGHT",
+                "REPS",
+                "TIME",
+                "DISTANCE",
+                "COUNT",
+                "NUMBER",
+                "DONE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "repMax": {
             "format": "int32",
             "type": "integer"
@@ -5489,6 +5558,32 @@
           },
           "swapped": {
             "type": "boolean"
+          },
+          "targetCount": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "targetMeters": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "targetSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "unplanned": {
             "type": "boolean"
@@ -7583,6 +7678,26 @@
       "JsonNode": {},
       "LastSet": {
         "properties": {
+          "count": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distanceMeters": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "kind": {
             "enum": [
               "WARMUP",
@@ -7592,18 +7707,33 @@
             "type": "string"
           },
           "loadCounted": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "loadEntered": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "reps": {
             "format": "int32",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "setNo": {
             "format": "int32",
             "type": "integer"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -7752,6 +7882,23 @@
             "format": "date-time",
             "type": "string"
           },
+          "count": {
+            "format": "int32",
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "distanceMeters": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "maximum": 86400,
+            "minimum": 0,
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -7797,14 +7944,17 @@
             "minimum": 1,
             "type": "integer"
           },
+          "value": {
+            "maximum": 99999999,
+            "minimum": -99999999,
+            "type": "number"
+          },
           "workoutExerciseId": {
             "format": "uuid",
             "type": "string"
           }
         },
         "required": [
-          "loadEntered",
-          "reps",
           "setNo",
           "workoutExerciseId"
         ],
@@ -10122,6 +10272,32 @@
         },
         "type": "object"
       },
+      "SessionHeadline": {
+        "properties": {
+          "better": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "previousValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "SessionInput": {
         "properties": {
           "exercises": {
@@ -10430,6 +10606,22 @@
         },
         "type": "object"
       },
+      "SetTotals": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "meters": {
+            "type": "number"
+          },
+          "seconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SetView": {
         "properties": {
           "bodyweightUsed": {
@@ -10445,8 +10637,28 @@
               "null"
             ]
           },
+          "count": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distanceMeters": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "done": {
             "type": "boolean"
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "id": {
             "format": "uuid",
@@ -10510,6 +10722,12 @@
           "suggestion": {
             "$ref": "#/components/schemas/SuggestionView",
             "type": "null"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "volumeChange": {
             "type": [
@@ -11179,6 +11397,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "headline": {
+            "$ref": "#/components/schemas/SessionHeadline",
+            "type": "null"
+          },
           "kcalSource": {
             "enum": [
               "WATCH",
@@ -11198,6 +11420,9 @@
               "number",
               "null"
             ]
+          },
+          "quantities": {
+            "$ref": "#/components/schemas/SetTotals"
           },
           "records": {
             "items": {
@@ -11647,7 +11872,7 @@
           },
           "sets": {
             "format": "int32",
-            "maximum": 6,
+            "maximum": 30,
             "minimum": 1,
             "type": "integer"
           },
@@ -11658,6 +11883,23 @@
           },
           "supersetWithNext": {
             "type": "boolean"
+          },
+          "targetCount": {
+            "format": "int32",
+            "maximum": 100000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "targetMeters": {
+            "maximum": 1000000,
+            "minimum": 0.1,
+            "type": "number"
+          },
+          "targetSeconds": {
+            "format": "int32",
+            "maximum": 86400,
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "required": [
@@ -11715,6 +11957,26 @@
           },
           "supersetWithNext": {
             "type": "boolean"
+          },
+          "targetCount": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "targetMeters": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "targetSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "weightRule": {
             "enum": [
@@ -12230,8 +12492,30 @@
           "recalculatePastSets": {
             "type": "boolean"
           },
+          "records": {
+            "items": {
+              "enum": [
+                "WEIGHT",
+                "REPS",
+                "TIME",
+                "DISTANCE",
+                "COUNT",
+                "NUMBER",
+                "DONE"
+              ],
+              "type": "string"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "type": "array"
+          },
           "reviewed": {
             "type": "boolean"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
           },
           "weightRule": {
             "enum": [
@@ -12382,6 +12666,23 @@
             "minimum": 20,
             "type": "number"
           },
+          "count": {
+            "format": "int32",
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "distanceMeters": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "maximum": 86400,
+            "minimum": 0,
+            "type": "integer"
+          },
           "kind": {
             "enum": [
               "WARMUP",
@@ -12415,6 +12716,11 @@
           "rpe": {
             "maximum": 10,
             "minimum": 1,
+            "type": "number"
+          },
+          "value": {
+            "maximum": 99999999,
+            "minimum": -99999999,
             "type": "number"
           }
         },

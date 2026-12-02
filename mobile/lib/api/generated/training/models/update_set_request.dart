@@ -5,12 +5,16 @@ import 'update_set_request_kind.dart';
 class UpdateSetRequest {
   const UpdateSetRequest({
     this.bodyweightKg,
+    this.count,
+    this.distanceMeters,
+    this.durationSeconds,
     this.kind,
     this.loadEntered,
     this.notes,
     this.reps,
     this.restSecondsActual,
     this.rpe,
+    this.value,
     this.additionalProperties = const {},
   });
 
@@ -18,6 +22,13 @@ class UpdateSetRequest {
       UpdateSetRequest(
         bodyweightKg: json.containsKey("bodyweightKg")
             ? json["bodyweightKg"] as num
+            : null,
+        count: json.containsKey("count") ? json["count"] as int : null,
+        distanceMeters: json.containsKey("distanceMeters")
+            ? json["distanceMeters"] as num
+            : null,
+        durationSeconds: json.containsKey("durationSeconds")
+            ? json["durationSeconds"] as int
             : null,
         kind: json.containsKey("kind")
             ? UpdateSetRequestKind.fromJson(json["kind"])
@@ -31,6 +42,7 @@ class UpdateSetRequest {
             ? json["restSecondsActual"] as int
             : null,
         rpe: json.containsKey("rpe") ? json["rpe"] as num : null,
+        value: json.containsKey("value") ? json["value"] as num : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,6 +50,12 @@ class UpdateSetRequest {
       );
 
   final num? bodyweightKg;
+
+  final int? count;
+
+  final num? distanceMeters;
+
+  final int? durationSeconds;
 
   final UpdateSetRequestKind? kind;
 
@@ -51,14 +69,20 @@ class UpdateSetRequest {
 
   final num? rpe;
 
+  final num? value;
+
   static const _knownKeys = <String>{
     "bodyweightKg",
+    "count",
+    "distanceMeters",
+    "durationSeconds",
     "kind",
     "loadEntered",
     "notes",
     "reps",
     "restSecondsActual",
     "rpe",
+    "value",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -67,6 +91,9 @@ class UpdateSetRequest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bodyweightKg != null) "bodyweightKg": this.bodyweightKg,
+    if (this.count != null) "count": this.count,
+    if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
+    if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
@@ -74,5 +101,6 @@ class UpdateSetRequest {
     if (this.restSecondsActual != null)
       "restSecondsActual": this.restSecondsActual,
     if (this.rpe != null) "rpe": this.rpe,
+    if (this.value != null) "value": this.value,
   };
 }

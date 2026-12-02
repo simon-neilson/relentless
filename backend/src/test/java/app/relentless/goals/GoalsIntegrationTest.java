@@ -13,7 +13,6 @@ import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -269,11 +268,8 @@ class GoalsIntegrationTest extends IntegrationTest {
 
     /** Test users are on Sydney time. */
     private static String today(TestUser user) {
-        // The server counts the day from day.cutoffHour (3 am by default), so just after midnight it's
-        // still yesterday, and a tick for the calendar date would be a day still to come.
-        return LocalDateTime.now(ZoneId.of(TestApi.TIMEZONE))
-                .minusHours(3)
-                .toLocalDate()
+        // The log day, as the server works it out: before the day's cut-off hour it's still yesterday.
+        return app.relentless.engine.DayRules.today(java.time.Instant.now(), ZoneId.of(TestApi.TIMEZONE), 3)
                 .toString();
     }
 }

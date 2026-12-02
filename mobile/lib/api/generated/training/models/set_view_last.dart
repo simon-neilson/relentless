@@ -4,29 +4,47 @@ import 'last_set_kind.dart';
 
 class SetViewLast {
   const SetViewLast({
+    this.count,
+    this.distanceMeters,
+    this.durationSeconds,
     this.kind,
     this.loadCounted,
     this.loadEntered,
     this.reps,
     this.setNo,
+    this.value,
     this.additionalProperties = const {},
   });
 
   factory SetViewLast.fromJson(Map<String, Object?> json) => SetViewLast(
+    count: json.containsKey("count") ? json["count"] as int? : null,
+    distanceMeters: json.containsKey("distanceMeters")
+        ? json["distanceMeters"] as num?
+        : null,
+    durationSeconds: json.containsKey("durationSeconds")
+        ? json["durationSeconds"] as int?
+        : null,
     kind: json.containsKey("kind") ? LastSetKind.fromJson(json["kind"]) : null,
     loadCounted: json.containsKey("loadCounted")
-        ? json["loadCounted"] as num
+        ? json["loadCounted"] as num?
         : null,
     loadEntered: json.containsKey("loadEntered")
-        ? json["loadEntered"] as num
+        ? json["loadEntered"] as num?
         : null,
-    reps: json.containsKey("reps") ? json["reps"] as int : null,
+    reps: json.containsKey("reps") ? json["reps"] as int? : null,
     setNo: json.containsKey("setNo") ? json["setNo"] as int : null,
+    value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
+
+  final int? count;
+
+  final num? distanceMeters;
+
+  final int? durationSeconds;
 
   final LastSetKind? kind;
 
@@ -38,12 +56,18 @@ class SetViewLast {
 
   final int? setNo;
 
+  final num? value;
+
   static const _knownKeys = <String>{
+    "count",
+    "distanceMeters",
+    "durationSeconds",
     "kind",
     "loadCounted",
     "loadEntered",
     "reps",
     "setNo",
+    "value",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -51,10 +75,14 @@ class SetViewLast {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.count != null) "count": this.count,
+    if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
+    if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.reps != null) "reps": this.reps,
     if (this.setNo != null) "setNo": this.setNo,
+    if (this.value != null) "value": this.value,
   };
 }

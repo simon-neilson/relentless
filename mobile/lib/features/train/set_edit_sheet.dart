@@ -12,6 +12,8 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
+import 'quantity_controls.dart';
+import 'set_quantities.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
@@ -45,6 +47,11 @@ class SetEditSheet extends ConsumerStatefulWidget {
 class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   late num _load = widget.set.loadEntered ?? 0;
   late int _reps = widget.set.reps ?? 0;
+  late int? _seconds = widget.set.durationSeconds;
+  late num? _meters = widget.set.distanceMeters;
+  late int? _count = widget.set.count;
+  late num? _value = widget.set.value;
+  late final _quantities = quantitiesOf(widget.exercise);
   bool _busy = false;
   Object? _error;
 
@@ -58,7 +65,16 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   void _setReps(int reps) => setState(() => _reps = reps < 0 ? 0 : reps);
 
   Future<void> _save() async {
-    if (_load == widget.set.loadEntered && _reps == widget.set.reps) {
+    final set = widget.set;
+    final q = _quantities;
+    final weight = q.contains(SetQuantity.weight);
+    final reps = q.contains(SetQuantity.reps);
+    if ((!weight || _load == set.loadEntered) &&
+        (!reps || _reps == set.reps) &&
+        _seconds == set.durationSeconds &&
+        _meters == set.distanceMeters &&
+        _count == set.count &&
+        _value == set.value) {
       Navigator.of(context).pop();
       return;
     }
@@ -68,7 +84,15 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
           .training
           .patchSetsById(
             id: widget.set.id!,
-            body: UpdateSetRequest(loadEntered: _load, reps: _reps),
+            // Only what the exercise records (FR-TRN-40).
+            body: UpdateSetRequest(
+              loadEntered: weight ? _load : null,
+              reps: reps ? _reps : null,
+              durationSeconds: q.contains(SetQuantity.time) ? _seconds : null,
+              distanceMeters: q.contains(SetQuantity.distance) ? _meters : null,
+              count: q.contains(SetQuantity.count) ? _count : null,
+              value: q.contains(SetQuantity.number) ? _value : null,
+            ),
           ),
     );
   }
@@ -148,39 +172,57 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
             const SizedBox(height: TokenSpace.s4),
             Text(
               l10n.trainSetLastTime(
-                TrainFormat.set(last.loadEntered, last.reps),
+                figuresOf(l10n, widget.exercise, last.toJson()),
               ),
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             ),
           ],
           const SizedBox(height: TokenSpace.s16),
-          Row(
-            children: [
-              Expanded(
-                child: StepperField(
-                  value: TrainFormat.load(_load),
-                  unit: rule.unit(l10n),
-                  semanticsLabel: l10n.trainWeight,
-                  decreaseLabel: l10n.trainDecreaseWeight(step),
-                  increaseLabel: l10n.trainIncreaseWeight(step),
-                  onStep: _stepLoad,
-                  onTyped: _setLoad,
-                ),
-              ),
-              const SizedBox(width: TokenSpace.s8),
-              Expanded(
-                child: StepperField(
-                  value: '$_reps',
-                  unit: l10n.trainReps,
-                  decimal: false,
-                  semanticsLabel: l10n.trainReps,
-                  decreaseLabel: l10n.trainDecreaseReps,
-                  increaseLabel: l10n.trainIncreaseReps,
-                  onStep: (direction) => _setReps(_reps + direction),
-                  onTyped: (n) => _setReps(n.round()),
-                ),
-              ),
-            ],
+          if (_quantities.contains(SetQuantity.weight) ||
+              _quantities.contains(SetQuantity.reps))
+            Row(
+              children: [
+                if (_quantities.contains(SetQuantity.weight))
+                  Expanded(
+                    child: StepperField(
+                      value: TrainFormat.load(_load),
+                      unit: rule.unit(l10n),
+                      semanticsLabel: l10n.trainWeight,
+                      decreaseLabel: l10n.trainDecreaseWeight(step),
+                      increaseLabel: l10n.trainIncreaseWeight(step),
+                      onStep: _stepLoad,
+                      onTyped: _setLoad,
+                    ),
+                  ),
+                if (_quantities.contains(SetQuantity.weight) &&
+                    _quantities.contains(SetQuantity.reps))
+                  const SizedBox(width: TokenSpace.s8),
+                if (_quantities.contains(SetQuantity.reps))
+                  Expanded(
+                    child: StepperField(
+                      value: '$_reps',
+                      unit: l10n.trainReps,
+                      decimal: false,
+                      semanticsLabel: l10n.trainReps,
+                      decreaseLabel: l10n.trainDecreaseReps,
+                      increaseLabel: l10n.trainIncreaseReps,
+                      onStep: (direction) => _setReps(_reps + direction),
+                      onTyped: (n) => _setReps(n.round()),
+                    ),
+                  ),
+              ],
+            ),
+          QuantityControls(
+            quantities: _quantities,
+            seconds: _seconds,
+            meters: _meters,
+            count: _count,
+            value: _value,
+            unit: widget.exercise.unit,
+            onSeconds: (v) => setState(() => _seconds = v),
+            onMeters: (v) => setState(() => _meters = v),
+            onCount: (v) => setState(() => _count = v),
+            onValue: (v) => setState(() => _value = v),
           ),
           if (error != null) ...[
             const SizedBox(height: TokenSpace.s12),

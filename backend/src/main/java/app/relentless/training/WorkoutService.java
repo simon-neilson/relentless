@@ -7,6 +7,8 @@ import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
 import app.relentless.library.LibraryService;
+import app.relentless.sessions.SessionCatalog;
+import app.relentless.sessions.SessionCatalog.SetRecord;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
 import java.math.BigDecimal;
@@ -542,16 +544,22 @@ public class WorkoutService {
             set.suggested(suggestion == null ? null : suggestion.load(), suggestion == null ? null : suggestion.reps());
         }
         Exercise exercise = exercises.load(userId, we.getExerciseId());
-        BigDecimal bodyweight = bodyweightFor(
-                userId, session, exercise, request.bodyweightKg(), isNew ? null : set.getBodyweightUsed());
         set.placeIn(we, request.setNo());
-        set.record(
+        record(
+                userId,
+                session,
+                exercise,
+                set,
+                new Quantities(
+                        request.loadEntered(),
+                        request.reps(),
+                        request.durationSeconds(),
+                        request.distanceMeters(),
+                        request.count(),
+                        request.value()),
+                request.bodyweightKg(),
+                isNew ? null : set.getBodyweightUsed(),
                 request.kind() == null ? SetKind.WORKING : request.kind(),
-                TrainingMaths.kg(request.loadEntered()),
-                TrainingMaths.kg(exercise.counted(request.loadEntered(), bodyweight)),
-                bodyweight,
-                exercise.getWeightRule(),
-                request.reps(),
                 request.rpe(),
                 request.completedAt() == null ? clock.instant() : request.completedAt(),
                 request.restSecondsActual(),
@@ -574,17 +582,21 @@ public class WorkoutService {
         SetEntry set = sets.findByIdAndUserId(setId, userId).orElseThrow(() -> notFound("set"));
         WorkoutSession session = load(userId, set.getSessionId());
         Exercise exercise = exercises.load(userId, set.getExerciseId());
-        BigDecimal entered =
-                request.loadEntered() == null ? set.getLoadEntered() : TrainingMaths.kg(request.loadEntered());
-        BigDecimal bodyweight =
-                bodyweightFor(userId, session, exercise, request.bodyweightKg(), set.getBodyweightUsed());
-        set.record(
+        record(
+                userId,
+                session,
+                exercise,
+                set,
+                new Quantities(
+                        request.loadEntered() == null ? set.loadEnteredOrNull() : request.loadEntered(),
+                        request.reps() == null ? set.repsOrNull() : request.reps(),
+                        request.durationSeconds() == null ? set.getDurationSeconds() : request.durationSeconds(),
+                        request.distanceMeters() == null ? set.getDistanceMeters() : request.distanceMeters(),
+                        request.count() == null ? set.getCount() : request.count(),
+                        request.value() == null ? set.getValue() : request.value()),
+                request.bodyweightKg(),
+                set.getBodyweightUsed(),
                 request.kind() == null ? set.getKind() : request.kind(),
-                entered,
-                TrainingMaths.kg(exercise.counted(entered, bodyweight)),
-                bodyweight,
-                exercise.getWeightRule(),
-                request.reps() == null ? set.getReps() : request.reps(),
                 request.rpe() == null ? set.getRpe() : request.rpe(),
                 set.getCompletedAt(),
                 request.restSecondsActual() == null ? set.getRestSecondsActual() : request.restSecondsActual(),
@@ -594,6 +606,73 @@ public class WorkoutService {
             refreshEdited(userId, session);
         }
         return view(userId, session);
+    }
+
+    /** What a set holds, as given, before it's checked against what its exercise records. */
+    private record Quantities(
+            BigDecimal loadEntered,
+            Integer reps,
+            Integer durationSeconds,
+            BigDecimal distanceMeters,
+            Integer count,
+            BigDecimal value) {}
+
+    /**
+     * Records a set's quantities: those its exercise records, each required, and nothing else
+     * (FR-TRN-40). A set that records only that it was done needs none.
+     */
+    private void record(
+            UUID userId,
+            WorkoutSession session,
+            Exercise exercise,
+            SetEntry set,
+            Quantities q,
+            BigDecimal bodyweightKg,
+            BigDecimal bodyweightBefore,
+            SetKind kind,
+            BigDecimal rpe,
+            Instant completedAt,
+            Integer restSecondsActual,
+            String notes) {
+        List<SetRecord> records = exercise.getRecords();
+        List<String> missing = new ArrayList<>();
+        require(records, SetRecord.WEIGHT, q.loadEntered(), "the weight", missing);
+        require(records, SetRecord.REPS, q.reps(), "the reps", missing);
+        require(records, SetRecord.TIME, q.durationSeconds(), "the time", missing);
+        require(records, SetRecord.DISTANCE, q.distanceMeters(), "the distance", missing);
+        require(records, SetRecord.COUNT, q.count(), "the count", missing);
+        require(records, SetRecord.NUMBER, q.value(), "the number", missing);
+        if (!missing.isEmpty()) {
+            throw problem(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "This exercise's sets record " + String.join(", ", missing) + ".");
+        }
+        boolean weight = records.contains(SetRecord.WEIGHT);
+        BigDecimal bodyweight =
+                weight ? bodyweightFor(userId, session, exercise, bodyweightKg, bodyweightBefore) : null;
+        set.record(
+                kind,
+                weight ? TrainingMaths.kg(q.loadEntered()) : null,
+                weight ? TrainingMaths.kg(exercise.counted(q.loadEntered(), bodyweight)) : null,
+                bodyweight,
+                exercise.getWeightRule(),
+                records.contains(SetRecord.REPS) ? q.reps() : null,
+                rpe,
+                completedAt,
+                restSecondsActual,
+                notes);
+        set.quantities(
+                records.contains(SetRecord.TIME) ? q.durationSeconds() : null,
+                records.contains(SetRecord.DISTANCE) ? q.distanceMeters() : null,
+                records.contains(SetRecord.COUNT) ? q.count() : null,
+                records.contains(SetRecord.NUMBER) ? q.value() : null);
+    }
+
+    private static void require(
+            List<SetRecord> records, SetRecord quantity, Object given, String name, List<String> missing) {
+        if (records.contains(quantity) && given == null) {
+            missing.add(name);
+        }
     }
 
     @Transactional
@@ -776,9 +855,14 @@ public class WorkoutService {
         records.deleteBySessionId(session.getId());
         records.flush();
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
-        Set<UUID> exerciseIds =
-                logged.stream().map(SetEntry::getExerciseId).collect(Collectors.toCollection(HashSet::new));
-        List<SetEntry> prior = history.priorSets(userId, exerciseIds, session.getStartedAt(), session.getId());
+        // Records are of weight and reps (FR-TRN-40): a timed or counted set sets none.
+        Set<UUID> exerciseIds = logged.stream()
+                .filter(SetEntry::isWeightAndReps)
+                .map(SetEntry::getExerciseId)
+                .collect(Collectors.toCollection(HashSet::new));
+        List<SetEntry> prior = history.priorSets(userId, exerciseIds, session.getStartedAt(), session.getId()).stream()
+                .filter(SetEntry::isWeightAndReps)
+                .toList();
         List<PersonalRecord> found = new ArrayList<>();
         for (UUID exerciseId : exerciseIds) {
             List<Records.Done> today = done(logged, exerciseId);
@@ -805,7 +889,13 @@ public class WorkoutService {
                         .map(WorkoutSession::getVolume)
                         .filter(Objects::nonNull)
                         .toList();
-        Records.forSession(volume, priorSessionVolumes).ifPresent(f -> found.add(record(userId, session, f)));
+        // Where neither direction is better, there's nothing to beat and no record to set.
+        boolean comparable = energy.type(userId, session)
+                .map(t -> t.better() != SessionCatalog.Better.NEITHER)
+                .orElse(true);
+        if (comparable) {
+            Records.forSession(volume, priorSessionVolumes).ifPresent(f -> found.add(record(userId, session, f)));
+        }
         records.saveAllAndFlush(found);
     }
 
@@ -902,7 +992,8 @@ public class WorkoutService {
                                         : session.getName() + " · Week " + session.getWeekNo(),
                                 kcal,
                                 source,
-                                basis))
+                                basis,
+                                distanceKm(session)))
                 .orElse(null);
         session.setCalories(kcal, source, entry);
         sessions.saveAndFlush(session);
@@ -1017,7 +1108,8 @@ public class WorkoutService {
                 Progression.Suggestion suggestion;
                 if (s != null && s.getSuggestedLoad() != null) {
                     suggestion = new Progression.Suggestion(s.getSuggestedLoad(), s.getSuggestedReps(), "LAST_TIME");
-                } else if (warm) {
+                } else if (warm || !exercise.isWeightAndReps()) {
+                    // Only weight and reps are suggested (FR-TRN-40); other sets aim for their targets.
                     suggestion = null;
                 } else {
                     suggestion = progression.suggest(new Progression.Input(
@@ -1054,10 +1146,10 @@ public class WorkoutService {
                         s == null ? null : s.getId(),
                         s != null,
                         s == null ? null : s.getKind(),
-                        s == null ? null : s.getLoadEntered(),
-                        s == null ? null : s.getLoadCounted(),
+                        s == null ? null : s.loadEnteredOrNull(),
+                        s == null ? null : s.loadCountedOrNull(),
                         s == null ? null : s.getBodyweightUsed(),
-                        s == null ? null : s.getReps(),
+                        s == null ? null : s.repsOrNull(),
                         s == null ? null : s.getRpe(),
                         s == null ? "" : s.getNotes(),
                         s == null ? null : s.getCompletedAt(),
@@ -1067,7 +1159,11 @@ public class WorkoutService {
                         suggestion == null
                                 ? null
                                 : new WorkoutApi.SuggestionView(
-                                        TrainingMaths.kg(suggestion.load()), suggestion.reps(), suggestion.basis())));
+                                        TrainingMaths.kg(suggestion.load()), suggestion.reps(), suggestion.basis()),
+                        s == null ? null : s.getDurationSeconds(),
+                        s == null ? null : s.getDistanceMeters(),
+                        s == null ? null : s.getCount(),
+                        s == null ? null : s.getValue()));
             }
             setsPlanned += Math.max(we.getPlannedSets(), (int)
                     mine.stream().filter(e -> e.getKind().counts()).count());
@@ -1114,7 +1210,12 @@ public class WorkoutService {
                                     .toList())),
                     pace(pace),
                     lastTime,
-                    rows));
+                    rows,
+                    exercise.getRecords(),
+                    exercise.getUnit(),
+                    template == null ? null : template.getDurationSeconds(),
+                    template == null ? null : template.getDistanceMeters(),
+                    template == null ? null : template.getCount()));
         }
         BigDecimal volume = TrainingMaths.kg(
                 TrainingMaths.volume(logged.stream().map(SetEntry::figures).toList()));
@@ -1213,18 +1314,72 @@ public class WorkoutService {
                                                 .getLast()
                                                 .getId(),
                                         session.getId()));
+        long minutes =
+                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
+        List<SetEntry> logged = sets.findBySessionIdOrderBySetNoAsc(session.getId());
+        SessionHeadlines.Totals quantities = SessionHeadlines.Totals.of(logged);
+        SessionRegistry.Type type = energy.type(userId, session).orElse(null);
+        // Where neither direction is better, there's nothing to compare (FR-TRN-40).
+        boolean comparable = type == null || type.better() != SessionCatalog.Better.NEITHER;
         return new WorkoutApi.Summary(
-                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes(),
+                minutes,
                 (int) cards.stream()
                         .mapToLong(WorkoutApi.ExerciseView::setsDone)
                         .sum(),
-                TrainingMaths.percent(TrainingMaths.change(volume, previousVolume)),
+                comparable ? TrainingMaths.percent(TrainingMaths.change(volume, previousVolume)) : null,
                 totals,
                 found,
                 session.getActiveKcal(),
                 session.getKcalSource(),
                 session.getActivityEntryId(),
-                blockComplete);
+                blockComplete,
+                new WorkoutApi.SetTotals(
+                        quantities.seconds(), TrainingMaths.kg(quantities.meters()), quantities.count()),
+                headline(userId, session, type, logged, minutes, comparable));
+    }
+
+    /** The distance the session's sets recorded, in km, or null if none did (FR-TRN-40). */
+    private BigDecimal distanceKm(WorkoutSession session) {
+        BigDecimal meters = SessionHeadlines.Totals.of(sets.findBySessionIdOrderBySetNoAsc(session.getId()))
+                .meters();
+        return meters.signum() == 0
+                ? null
+                : meters.divide(BigDecimal.valueOf(1000), 3, java.math.RoundingMode.HALF_EVEN);
+    }
+
+    /** The type's headline total for the session, beside the previous same session's (FR-TRN-40). */
+    private WorkoutApi.SessionHeadline headline(
+            UUID userId,
+            WorkoutSession session,
+            SessionRegistry.Type type,
+            List<SetEntry> logged,
+            long minutes,
+            boolean comparable) {
+        Optional<SessionCatalog.Total> total = SessionHeadlines.headline(type);
+        if (total.isEmpty()) {
+            return null;
+        }
+        Optional<BigDecimal> value = SessionHeadlines.value(total.get(), logged, minutes);
+        if (value.isEmpty()) {
+            return null;
+        }
+        BigDecimal previous = null;
+        WorkoutSession before = comparable ? previousOf(userId, session) : null;
+        if (before != null && before.getEndedAt() != null) {
+            previous = SessionHeadlines.value(
+                            total.get(),
+                            sets.findBySessionIdOrderBySetNoAsc(before.getId()),
+                            Duration.between(before.getStartedAt(), before.getEndedAt())
+                                    .toMinutes())
+                    .orElse(null);
+        }
+        return new WorkoutApi.SessionHeadline(
+                total.get().key(),
+                total.get().name(),
+                total.get().unit(),
+                value.get(),
+                previous,
+                comparable ? total.get().better().name() : SessionCatalog.Better.NEITHER.name());
     }
 
     private WorkoutSession previousOf(UUID userId, WorkoutSession session) {
@@ -1307,7 +1462,16 @@ public class WorkoutService {
     }
 
     private static WorkoutApi.LastSet lastSet(int setNo, SetEntry e) {
-        return new WorkoutApi.LastSet(setNo, e.getKind(), e.getLoadEntered(), e.getLoadCounted(), e.getReps());
+        return new WorkoutApi.LastSet(
+                setNo,
+                e.getKind(),
+                e.loadEnteredOrNull(),
+                e.loadCountedOrNull(),
+                e.repsOrNull(),
+                e.getDurationSeconds(),
+                e.getDistanceMeters(),
+                e.getCount(),
+                e.getValue());
     }
 
     private static WorkoutApi.Pace pace(TrainingMaths.Pace pace) {

@@ -8,7 +8,10 @@ class SetView {
   const SetView({
     this.bodyweightUsed,
     this.completedAt,
+    this.count,
+    this.distanceMeters,
     this.done,
+    this.durationSeconds,
     this.id,
     this.kind,
     this.last,
@@ -20,6 +23,7 @@ class SetView {
     this.rpe,
     this.setNo,
     this.suggestion,
+    this.value,
     this.volumeChange,
     this.additionalProperties = const {},
   });
@@ -33,7 +37,14 @@ class SetView {
               ? null
               : DateTime.parse(json["completedAt"] as String).toUtc()
         : null,
+    count: json.containsKey("count") ? json["count"] as int? : null,
+    distanceMeters: json.containsKey("distanceMeters")
+        ? json["distanceMeters"] as num?
+        : null,
     done: json.containsKey("done") ? json["done"] as bool : null,
+    durationSeconds: json.containsKey("durationSeconds")
+        ? json["durationSeconds"] as int?
+        : null,
     id: json.containsKey("id") ? json["id"] as String? : null,
     kind: json.containsKey("kind")
         ? json["kind"] == null
@@ -65,6 +76,7 @@ class SetView {
                   json["suggestion"] as Map<String, Object?>,
                 )
         : null,
+    value: json.containsKey("value") ? json["value"] as num? : null,
     volumeChange: json.containsKey("volumeChange")
         ? json["volumeChange"] as num?
         : null,
@@ -78,7 +90,13 @@ class SetView {
 
   final DateTime? completedAt;
 
+  final int? count;
+
+  final num? distanceMeters;
+
   final bool? done;
+
+  final int? durationSeconds;
 
   final String? id;
 
@@ -102,12 +120,17 @@ class SetView {
 
   final SetViewSuggestion? suggestion;
 
+  final num? value;
+
   final num? volumeChange;
 
   static const _knownKeys = <String>{
     "bodyweightUsed",
     "completedAt",
+    "count",
+    "distanceMeters",
     "done",
+    "durationSeconds",
     "id",
     "kind",
     "last",
@@ -119,6 +142,7 @@ class SetView {
     "rpe",
     "setNo",
     "suggestion",
+    "value",
     "volumeChange",
   };
 
@@ -130,7 +154,10 @@ class SetView {
     if (this.bodyweightUsed != null) "bodyweightUsed": this.bodyweightUsed,
     if (this.completedAt != null)
       "completedAt": this.completedAt?.toUtc().toIso8601String(),
+    if (this.count != null) "count": this.count,
+    if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.done != null) "done": this.done,
+    if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.last != null) "last": this.last?.toJson(),
@@ -142,6 +169,7 @@ class SetView {
     if (this.rpe != null) "rpe": this.rpe,
     if (this.setNo != null) "setNo": this.setNo,
     if (this.suggestion != null) "suggestion": this.suggestion?.toJson(),
+    if (this.value != null) "value": this.value,
     if (this.volumeChange != null) "volumeChange": this.volumeChange,
   };
 }

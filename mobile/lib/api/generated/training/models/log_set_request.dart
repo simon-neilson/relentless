@@ -6,14 +6,18 @@ class LogSetRequest {
   const LogSetRequest({
     this.bodyweightKg,
     this.completedAt,
+    this.count,
+    this.distanceMeters,
+    this.durationSeconds,
     this.id,
     this.kind,
-    required this.loadEntered,
+    this.loadEntered,
     this.notes,
-    required this.reps,
+    this.reps,
     this.restSecondsActual,
     this.rpe,
     required this.setNo,
+    this.value,
     required this.workoutExerciseId,
     this.additionalProperties = const {},
   });
@@ -25,18 +29,28 @@ class LogSetRequest {
     completedAt: json.containsKey("completedAt")
         ? DateTime.parse(json["completedAt"] as String).toUtc()
         : null,
+    count: json.containsKey("count") ? json["count"] as int : null,
+    distanceMeters: json.containsKey("distanceMeters")
+        ? json["distanceMeters"] as num
+        : null,
+    durationSeconds: json.containsKey("durationSeconds")
+        ? json["durationSeconds"] as int
+        : null,
     id: json.containsKey("id") ? json["id"] as String : null,
     kind: json.containsKey("kind")
         ? LogSetRequestKind.fromJson(json["kind"])
         : null,
-    loadEntered: json["loadEntered"] as num,
+    loadEntered: json.containsKey("loadEntered")
+        ? json["loadEntered"] as num
+        : null,
     notes: json.containsKey("notes") ? json["notes"] as String : null,
-    reps: json["reps"] as int,
+    reps: json.containsKey("reps") ? json["reps"] as int : null,
     restSecondsActual: json.containsKey("restSecondsActual")
         ? json["restSecondsActual"] as int
         : null,
     rpe: json.containsKey("rpe") ? json["rpe"] as num : null,
     setNo: json["setNo"] as int,
+    value: json.containsKey("value") ? json["value"] as num : null,
     workoutExerciseId: json["workoutExerciseId"] as String,
     additionalProperties: {
       for (final entry in json.entries)
@@ -48,15 +62,21 @@ class LogSetRequest {
 
   final DateTime? completedAt;
 
+  final int? count;
+
+  final num? distanceMeters;
+
+  final int? durationSeconds;
+
   final String? id;
 
   final LogSetRequestKind? kind;
 
-  final num loadEntered;
+  final num? loadEntered;
 
   final String? notes;
 
-  final int reps;
+  final int? reps;
 
   final int? restSecondsActual;
 
@@ -64,11 +84,16 @@ class LogSetRequest {
 
   final int setNo;
 
+  final num? value;
+
   final String workoutExerciseId;
 
   static const _knownKeys = <String>{
     "bodyweightKg",
     "completedAt",
+    "count",
+    "distanceMeters",
+    "durationSeconds",
     "id",
     "kind",
     "loadEntered",
@@ -77,6 +102,7 @@ class LogSetRequest {
     "restSecondsActual",
     "rpe",
     "setNo",
+    "value",
     "workoutExerciseId",
   };
 
@@ -88,15 +114,19 @@ class LogSetRequest {
     if (this.bodyweightKg != null) "bodyweightKg": this.bodyweightKg,
     if (this.completedAt != null)
       "completedAt": this.completedAt?.toUtc().toIso8601String(),
+    if (this.count != null) "count": this.count,
+    if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
+    if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
-    "loadEntered": this.loadEntered,
+    if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
-    "reps": this.reps,
+    if (this.reps != null) "reps": this.reps,
     if (this.restSecondsActual != null)
       "restSecondsActual": this.restSecondsActual,
     if (this.rpe != null) "rpe": this.rpe,
     "setNo": this.setNo,
+    if (this.value != null) "value": this.value,
     "workoutExerciseId": this.workoutExerciseId,
   };
 }

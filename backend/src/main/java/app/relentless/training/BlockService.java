@@ -34,6 +34,9 @@ public class BlockService {
 
     static final int MAX_BLOCKS = 100;
 
+    /** The most sets of an exercise of weight and reps in a session (D19). */
+    static final int MAX_WEIGHT_SETS = 6;
+
     private final BlockRepository blocks;
     private final ExerciseService exercises;
     private final SplitTemplates templates;
@@ -145,6 +148,7 @@ public class BlockService {
                         e.getStartLoad(),
                         e.isSupersetWithNext(),
                         e.getNotes());
+                item.target(e.getDurationSeconds(), e.getDistanceMeters(), e.getCount());
                 session.getExercises().add(item);
             }
             copy.getSessions().add(session);
@@ -309,6 +313,11 @@ public class BlockService {
                     throw problem(
                             HttpStatus.UNPROCESSABLE_CONTENT, "A rep range runs from the lower number to the higher.");
                 }
+                if (e.sets() > MAX_WEIGHT_SETS && library.get(e.exerciseId()).isWeightAndReps()) {
+                    throw problem(
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            "An exercise of weight and reps has 1 to " + MAX_WEIGHT_SETS + " sets.");
+                }
                 TemplateExercise item = e.id() != null && existingItems.containsKey(e.id()) && used.add(e.id())
                         ? existingItems.get(e.id())
                         : new TemplateExercise(UUID.randomUUID(), userId);
@@ -322,6 +331,7 @@ public class BlockService {
                         e.startLoad(),
                         Boolean.TRUE.equals(e.supersetWithNext()),
                         e.notes() == null ? "" : e.notes().strip());
+                item.target(e.targetSeconds(), e.targetMeters(), e.targetCount());
                 items.add(item);
             }
             session.getExercises().clear();
@@ -377,7 +387,10 @@ public class BlockService {
                 e.getRestSeconds() == null,
                 e.getStartLoad(),
                 e.isSupersetWithNext(),
-                e.getNotes());
+                e.getNotes(),
+                e.getDurationSeconds(),
+                e.getDistanceMeters(),
+                e.getCount());
     }
 
     private void requireRoom(UUID userId) {

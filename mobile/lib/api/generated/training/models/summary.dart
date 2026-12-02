@@ -2,6 +2,8 @@
 
 import 'exercise_total.dart';
 import 'record_view.dart';
+import 'set_totals.dart';
+import 'summary_headline.dart';
 import 'summary_kcal_source.dart';
 
 class Summary {
@@ -11,8 +13,10 @@ class Summary {
     this.blockComplete,
     this.byExercise,
     this.durationMinutes,
+    this.headline,
     this.kcalSource,
     this.percentChange,
+    this.quantities,
     this.records,
     this.sets,
     this.additionalProperties = const {},
@@ -38,6 +42,13 @@ class Summary {
     durationMinutes: json.containsKey("durationMinutes")
         ? json["durationMinutes"] as int
         : null,
+    headline: json.containsKey("headline")
+        ? json["headline"] == null
+              ? null
+              : SummaryHeadline.fromJson(
+                  json["headline"] as Map<String, Object?>,
+                )
+        : null,
     kcalSource: json.containsKey("kcalSource")
         ? json["kcalSource"] == null
               ? null
@@ -45,6 +56,9 @@ class Summary {
         : null,
     percentChange: json.containsKey("percentChange")
         ? json["percentChange"] as num?
+        : null,
+    quantities: json.containsKey("quantities")
+        ? SetTotals.fromJson(json["quantities"] as Map<String, Object?>)
         : null,
     records: json.containsKey("records")
         ? (json["records"] as List<Object?>)
@@ -68,9 +82,13 @@ class Summary {
 
   final int? durationMinutes;
 
+  final SummaryHeadline? headline;
+
   final SummaryKcalSource? kcalSource;
 
   final num? percentChange;
+
+  final SetTotals? quantities;
 
   final List<RecordView>? records;
 
@@ -82,8 +100,10 @@ class Summary {
     "blockComplete",
     "byExercise",
     "durationMinutes",
+    "headline",
     "kcalSource",
     "percentChange",
+    "quantities",
     "records",
     "sets",
   };
@@ -99,8 +119,10 @@ class Summary {
     if (this.byExercise != null)
       "byExercise": this.byExercise?.map((item) => item.toJson()).toList(),
     if (this.durationMinutes != null) "durationMinutes": this.durationMinutes,
+    if (this.headline != null) "headline": this.headline?.toJson(),
     if (this.kcalSource != null) "kcalSource": this.kcalSource?.toJson(),
     if (this.percentChange != null) "percentChange": this.percentChange,
+    if (this.quantities != null) "quantities": this.quantities?.toJson(),
     if (this.records != null)
       "records": this.records?.map((item) => item.toJson()).toList(),
     if (this.sets != null) "sets": this.sets,

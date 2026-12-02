@@ -1,6 +1,7 @@
 package app.relentless.training;
 
 import app.relentless.common.persistence.AbstractEntity;
+import app.relentless.sessions.SessionCatalog.SetRecord;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -64,6 +65,17 @@ public class Exercise extends AbstractEntity {
     /** The starter exercise this one came from or was matched to, if any (FR-TRN-02). */
     private String catalogKey;
 
+    /** What each set records (FR-TRN-40), as lower-case quantity names. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(nullable = false, columnDefinition = "text[]")
+    private List<String> records = new ArrayList<>(List.of("weight", "reps"));
+
+    /** The unit of a number it records, such as a score or a level; null if none. */
+    private String unit;
+
+    /** Its session type, or null for the type everything so far is (FR-TRN-39). */
+    private UUID sessionTypeId;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "exercise_muscle", joinColumns = @JoinColumn(name = "exercise_id"))
     private Set<ExerciseMuscle> muscles = new HashSet<>();
@@ -125,6 +137,33 @@ public class Exercise extends AbstractEntity {
 
     public UUID getMergedIntoId() {
         return mergedIntoId;
+    }
+
+    /** What each set records (FR-TRN-40), in a fixed order. */
+    public List<SetRecord> getRecords() {
+        return SetRecords.parse(records);
+    }
+
+    /** Whether its sets are weight and reps: the block grid, reports, records and progression cover only these. */
+    public boolean isWeightAndReps() {
+        return SetRecords.weightAndReps(getRecords());
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
+    public UUID getSessionTypeId() {
+        return sessionTypeId;
+    }
+
+    void setRecords(List<SetRecord> records, String unit) {
+        this.records = new ArrayList<>(SetRecords.names(records));
+        this.unit = records.contains(SetRecord.NUMBER) ? unit : null;
+    }
+
+    void setSessionTypeId(UUID sessionTypeId) {
+        this.sessionTypeId = sessionTypeId;
     }
 
     public String getCatalogKey() {
