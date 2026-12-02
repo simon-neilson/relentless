@@ -5202,6 +5202,8 @@ export interface components {
             periodTo?: string;
             /** Format: double */
             progress?: number;
+            /** Format: double */
+            recentChange?: number | null;
             /** Format: uuid */
             sectionId?: string;
             /** Format: double */

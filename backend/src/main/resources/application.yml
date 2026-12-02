@@ -7,6 +7,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  web:
+    resources:
+      # The API has no files of its own to serve; WebAppConfig serves the web app when there is one.
+      add-mappings: false
   servlet:
     multipart:
       # Imports are at most 10 MB (FR-BACK-06); a bigger upload is refused with 413.
@@ -66,6 +70,8 @@ springdoc:
     path: /swagger-ui.html
 
 relentless:
+  # web.dir: the built web app (SPEC §8.8). The image sets RELENTLESS_WEB_DIR=/app/web; unset, the
+  # API serves no page.
   database:
     app-url: ${DB_URL_APP:}
     migrator-url: ${DB_URL_MIGRATOR:}

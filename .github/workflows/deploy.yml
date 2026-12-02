@@ -1,4 +1,5 @@
-# Deploys the API to Cloud Run on every merge to main (SPEC §10, §11.4).
+# Deploys the API, and the web app it serves at / (SPEC §8.8, D36), to Cloud Run on every merge
+# to main (SPEC §10, §11.4).
 #
 # GitHub signs in to Google Cloud through Workload Identity Federation, so no keys are stored
 # here; Google only accepts tokens from this repo's main branch. All names come from the repo
@@ -13,6 +14,11 @@ on:
       - "backend/**"
       - "!backend/src/test/**"
       - "!backend/**/*.md"
+      - "web/**"
+      - "!web/**/*.md"
+      - "!web/src/**/*.test.ts"
+      - "!web/src/**/*.test.tsx"
+      - "docs/design/tokens.json"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
@@ -29,14 +35,67 @@ env:
   IMAGE: ${{ vars.GCP_IMAGE_REPO }}/relentless-api:${{ github.sha }}
 
 jobs:
+  # The web app, built in its own job and only when its sources change: the built files are cached
+  # on a hash of web/ and the design tokens, so a backend-only merge reuses the last build. It holds
+  # no secrets: the OAuth client ID is public, and Google checks the page's origin against it.
+  web:
+    name: Build the web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Reuse the build of the same sources
+        id: built
+        uses: actions/cache@v6
+        with:
+          path: web/dist
+          key: web-dist-${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}-${{ hashFiles('web/**', 'docs/design/tokens.json') }}
+
+      - uses: actions/setup-node@v7
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        if: steps.built.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
+        run: npm run build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: web/dist/
+          retention-days: 1
+          if-no-files-found: error
+
   deploy:
     name: Build and deploy
+    needs: web
     # Always GitHub's runners, never CI_RUNS_ON: this job holds production deploy rights, and a
     # self-hosted runner also runs pull request code (infra/README.md, "CI runners").
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+
+      - name: Get the web app
+        uses: actions/download-artifact@v7
+        with:
+          name: web-dist
+          path: web/dist
 
       - name: Sign in to Google Cloud
         id: auth
@@ -64,6 +123,8 @@ jobs:
         with:
           builder: ${{ steps.buildx.outputs.name }}
           context: backend
+          # Replaces the Dockerfile's empty "web" stage with the built web app.
+          build-contexts: web=web/dist
           # Cloud Run runs amd64; this also holds when the runner is an Apple silicon Mac.
           platforms: linux/amd64
           push: true
@@ -115,3 +176,15 @@ jobs:
             --max-time 30 "$URL/actuator/health")
           echo "$body"
           echo "$body" | grep -q '"status":"UP"'
+
+      # The web app is served at / with its content security policy.
+      - name: Smoke test the web app
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          headers=$(mktemp)
+          page=$(curl --fail --silent --show-error --max-time 30 --dump-header "$headers" "$URL/")
+          echo "$page" | grep -q '<div id="root">'
+          grep -qi '^content-security-policy:' "$headers"
+          curl --fail --silent --show-error --max-time 30 --output /dev/null "$URL/today"
+          echo "The web app is at $URL/"

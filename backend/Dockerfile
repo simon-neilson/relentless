@@ -8,6 +8,11 @@
 #     pre-loaded and pre-linked, which roughly halves start-up time
 #   - Cloud Run's startup CPU boost does the rest (deploy.yml)
 
+# ---- Web app: the built web/ folder (SPEC §8.8, D36) ----------------------------------------
+# deploy.yml builds web/ in its own job and passes the result as the "web" build context, which
+# replaces this empty stage. A build without it, such as a local one, has no web page.
+FROM scratch AS web
+
 # ---- Build: compile and package the jar -------------------------------------------------
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
@@ -49,6 +54,11 @@ ENV MALLOC_ARENA_MAX=2
 # context is ready, and write the AOT cache.
 RUN java $JAVA_OPTS -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh \
         -Dspring.profiles.active=aot-training -jar relentless-api.jar
+
+# The web app after the training run, so a change to the page alone doesn't redo it. WebAppConfig
+# serves it at / with an index.html fallback for the page's own addresses.
+COPY --from=web / web/
+ENV RELENTLESS_WEB_DIR=/app/web
 
 RUN useradd --system --uid 10001 --no-create-home relentless
 USER 10001
