@@ -7,6 +7,7 @@ import 'package:relentless/features/log/processed_card.dart';
 import 'package:relentless/l10n/app_localizations.dart';
 import 'package:relentless/theme/app_theme.dart';
 import 'package:relentless/ui/screen_background.dart';
+import 'package:relentless/ui/session_icons.dart';
 
 import '../../helpers/goldens.dart';
 
@@ -29,6 +30,27 @@ Entry _food(
   food: EntryFood(kcal: kcal, mealSlot: slot, alcoholStd: alcohol),
 );
 
+// Made-up categories: the server says which entries are sessions.
+const _moving = ActivityViewSession(
+  category: 'moving',
+  categoryName: 'Moving',
+  type: 'lift',
+  typeName: 'Lift',
+  icon: 'dumbbell',
+  burnsEnergy: true,
+  exercise: true,
+);
+
+const _still = ActivityViewSession(
+  category: 'focus',
+  categoryName: 'Focus',
+  type: 'practice',
+  typeName: 'Practice',
+  icon: 'brain',
+  burnsEnergy: false,
+  exercise: false,
+);
+
 Entry _activity(
   String description, {
   String? type,
@@ -36,6 +58,7 @@ Entry _activity(
   int? steps,
   num? minutes,
   String? time,
+  ActivityViewSession? session,
   EntryProvenance provenance = EntryProvenance.precise,
   EntrySource source = EntrySource.chat,
 }) => Entry(
@@ -50,6 +73,7 @@ Entry _activity(
     activeKcal: kcal,
     steps: steps,
     durationMin: minutes,
+    session: session,
   ),
 );
 
@@ -84,9 +108,23 @@ final _day = [
     slot: EntryFoodMealSlot.drink,
     time: '09:10:00',
   ),
-  _activity('Push day', type: 'gym', kcal: 310, minutes: 62, time: '10:00:00'),
+  _activity(
+    'Push day',
+    type: 'gym',
+    kcal: 310,
+    minutes: 62,
+    time: '10:00:00',
+    session: _moving,
+  ),
   _food('Apple', kcal: 95, slot: EntryFoodMealSlot.snack, time: '15:00:00'),
-  _activity('Run', type: 'running', kcal: 280, minutes: 30, time: '17:30:00'),
+  _activity(
+    'Run',
+    type: 'running',
+    kcal: 280,
+    minutes: 30,
+    time: '17:30:00',
+    session: _moving,
+  ),
   _food('Glass of red', kcal: 125, alcohol: 1.5, time: '19:30:00'),
   _measurement('Weight', 'weight', value: 80),
   _activity('Steps', type: 'steps', steps: 9000),
@@ -95,6 +133,13 @@ final _day = [
     kcal: 1900,
     provenance: EntryProvenance.reconstructed,
     source: EntrySource.backfill,
+  ),
+  _activity(
+    'Scales practice',
+    type: 'practising',
+    minutes: 45,
+    time: '20:00:00',
+    session: _still,
   ),
 ];
 
@@ -123,6 +168,16 @@ void main() {
       expect(entryClassOf(_day[6]), EntryClass.other);
     });
 
+    test('a session that burns no energy is neutral (FR-TRN-41)', () {
+      expect(entryClassOf(_day[9]), EntryClass.other);
+      expect(energyClassOf(_day[9]), EntryClass.other);
+      expect(entryIconOf(_day[9]), sessionIcon('brain'));
+      // Its category's icon, whatever its word, and a neutral one when the
+      // app doesn't know the key.
+      expect(entryIconOf(_day[4]), sessionIcon('dumbbell'));
+      expect(sessionIcon('no-such-icon'), isNotNull);
+    });
+
     test('reconstructed and back-filled entries are estimated', () {
       expect(entryClassOf(_day[8]), EntryClass.estimated);
       expect(
@@ -141,8 +196,8 @@ void main() {
       expect(entryKindOf(_day[1]), EntryKindOf.drink);
       expect(entryKindOf(_day[3]), EntryKindOf.snack);
       expect(entryKindOf(_day[5]), EntryKindOf.alcohol);
-      expect(entryKindOf(_day[2]), EntryKindOf.workout);
-      expect(entryKindOf(_day[4]), EntryKindOf.cardio);
+      expect(entryKindOf(_day[2]), EntryKindOf.session);
+      expect(entryKindOf(_day[4]), EntryKindOf.session);
       expect(entryKindOf(_day[7]), EntryKindOf.steps);
       expect(
         entryKindOf(_activity('Gardening', type: 'gardening', minutes: 40)),
@@ -150,7 +205,7 @@ void main() {
       );
       expect(
         entryKindOf(_activity('Walk', type: 'WALKING', minutes: 40)),
-        EntryKindOf.cardio,
+        EntryKindOf.activity,
       );
       expect(entryKindOf(_day[6]), EntryKindOf.weight);
       expect(
@@ -174,20 +229,22 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel(RegExp('Calories out, workout')),
-        findsOneWidget,
+        find.bySemanticsLabel(RegExp('Calories out, Moving')),
+        findsNWidgets(2),
       );
+      expect(find.bySemanticsLabel(RegExp('Other, Focus')), findsOneWidget);
+      expect(find.text('45 min'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Estimated, food')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Other, weight')), findsOneWidget);
     });
 
     testWidgets('filters to one class, with counts', (tester) async {
       await tester.pumpWidget(_app(DayTimeline(entries: _day, onEdit: (_) {})));
-      expect(find.text('All 9'), findsOneWidget);
+      expect(find.text('All 10'), findsOneWidget);
       expect(find.text('In 4'), findsOneWidget);
       expect(find.text('Out 3'), findsOneWidget);
       expect(find.text('Estimated 1'), findsOneWidget);
-      expect(find.text('Other 1'), findsOneWidget);
+      expect(find.text('Other 2'), findsOneWidget);
 
       await tester.tap(find.text('Out 3'));
       await tester.pumpAndSettle();
@@ -207,7 +264,7 @@ void main() {
       expect(find.text('760 kcal in'), findsOneWidget);
       expect(find.text('590 kcal out'), findsOneWidget);
       expect(find.text('1 estimated · 1,900 kcal in'), findsOneWidget);
-      expect(find.text('1 entry'), findsOneWidget);
+      expect(find.text('2 entries'), findsOneWidget);
       final inTop = tester.getTopLeft(find.text('Glass of red')).dy;
       final outTop = tester.getTopLeft(find.text('Push day')).dy;
       expect(inTop, lessThan(outTop));
@@ -229,13 +286,13 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Calories in, food')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Calories in, drink')), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp('Calories out, workout')),
+      find.bySemanticsLabel(RegExp('Calories out, Moving')),
       findsOneWidget,
     );
   });
 
   testWidgets('preview: entry classes', skip: skipGoldens, (tester) async {
-    tester.view.physicalSize = const Size(786, 1800);
+    tester.view.physicalSize = const Size(786, 2200);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

@@ -491,10 +491,10 @@ class _KindChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final seen = <(EntryClass, EntryKindOf)>{};
+    final seen = <(EntryClass, IconData)>{};
     final chips = <Entry>[
       for (final entry in entries)
-        if (seen.add((entryClassOf(entry), entryKindOf(entry)))) entry,
+        if (seen.add((entryClassOf(entry), entryIconOf(entry)))) entry,
     ];
     final more = chips.length - _shown;
     return Row(

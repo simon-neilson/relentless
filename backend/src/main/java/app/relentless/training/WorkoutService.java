@@ -7,6 +7,7 @@ import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
 import app.relentless.library.LibraryService;
+import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -60,6 +61,7 @@ public class WorkoutService {
     private final ConsentService consents;
     private final RowLevelSecurity rowLevelSecurity;
     private final Clock clock;
+    private final SessionEnergy energy;
 
     WorkoutService(
             WorkoutSessionRepository sessions,
@@ -81,7 +83,8 @@ public class WorkoutService {
             SettingsService settings,
             ConsentService consents,
             RowLevelSecurity rowLevelSecurity,
-            Clock clock) {
+            Clock clock,
+            SessionEnergy energy) {
         this.sessions = sessions;
         this.workoutExercises = workoutExercises;
         this.sets = sets;
@@ -102,6 +105,19 @@ public class WorkoutService {
         this.consents = consents;
         this.rowLevelSecurity = rowLevelSecurity;
         this.clock = clock;
+        this.energy = energy;
+    }
+
+    /**
+     * The session's category, which says how the coach reviews it (FR-TRN-41, FR-COACH-03); empty
+     * if the session is gone.
+     */
+    @Transactional(readOnly = true)
+    public Optional<SessionRegistry.Category> category(UUID userId, UUID sessionId) {
+        rowLevelSecurity.bindUser(userId);
+        return sessions.findByIdAndUserId(sessionId, userId)
+                .flatMap(session -> energy.type(userId, session))
+                .map(SessionRegistry.Type::category);
     }
 
     // --- The program cursor (FR-TRN-07, SPEC §5.6) ---
@@ -812,10 +828,18 @@ public class WorkoutService {
         applyCalories(userId, session);
     }
 
-    /** Counts the larger of the session's watch and coach figures, or else a stand-in from its length. */
+    /**
+     * Counts the larger of the session's watch and coach figures, or else a stand-in from its length.
+     * A session whose type burns no energy counts nothing: its entry has its minutes only (FR-TRN-41).
+     */
+    // INTEGRATION(M12): turning a type's or category's burn on applies its sessions' calories again (slice 5).
     private void applyCalories(UUID userId, WorkoutSession session) {
         long minutes =
                 Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
+        if (!energy.burns(userId, session)) {
+            saveCalories(userId, session, minutes, null, null, null);
+            return;
+        }
         Integer fromWatch = session.getWatchKcal();
         Integer fromCoach = session.getCoachKcal();
         if (fromWatch != null || fromCoach != null) {
@@ -864,7 +888,7 @@ public class WorkoutService {
     }
 
     private void saveCalories(
-            UUID userId, WorkoutSession session, long minutes, int kcal, KcalSource source, String basis) {
+            UUID userId, WorkoutSession session, long minutes, Integer kcal, KcalSource source, String basis) {
         UUID entry = activities
                 .record(
                         userId,

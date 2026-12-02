@@ -1,5 +1,6 @@
 package app.relentless.coach;
 
+import app.relentless.coach.prompt.PromptAssembler;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.UUID;
@@ -42,16 +43,35 @@ public record CoachJob(
                 null);
     }
 
-    /** The review of a gym session just finished (FR-COACH-03). */
+    /** The longest category line the coach is given; the person writes it (FR-TRN-41). */
+    static final int MAX_BRIEF = 1000;
+
+    /** The review of a session just finished, with no category to go by (FR-COACH-03). */
     public static CoachJob sessionReview(UUID sessionId, LocalDate today) {
-        return new CoachJob(
-                CoachTask.SESSION_REVIEW,
-                today,
-                today,
-                sessionId,
-                null,
-                "I've just finished a gym session. Review it. Its id is " + sessionId + ".",
-                null);
+        return sessionReview(sessionId, today, null, null);
+    }
+
+    /**
+     * The review of a session just finished (FR-COACH-03), as its category says (FR-TRN-41).
+     *
+     * @param category the category's name, or null
+     * @param brief how the coach treats its sessions, in the person's words, or null
+     */
+    public static CoachJob sessionReview(UUID sessionId, LocalDate today, String category, String brief) {
+        StringBuilder message =
+                new StringBuilder("I've just finished a session. Review it. Its id is " + sessionId + ".");
+        if (category != null) {
+            String line = brief == null ? "" : brief.strip();
+            if (line.length() > MAX_BRIEF) {
+                line = line.substring(0, MAX_BRIEF);
+            }
+            message.append("\n\n<session_category name=\"")
+                    .append(PromptAssembler.escape(category))
+                    .append("\">\n")
+                    .append(PromptAssembler.escapeBody(line))
+                    .append("\n</session_category>");
+        }
+        return new CoachJob(CoachTask.SESSION_REVIEW, today, today, sessionId, null, message.toString(), null);
     }
 
     /**

@@ -90,7 +90,19 @@ class ActivityEntry extends AbstractEntity {
     private UUID conversationId;
     private Instant deletedAt;
 
+    /**
+     * The session type it was given, or null to find it from its word (FR-TRN-39). Not part of the
+     * history: a type is picked or mapped, never typed with the entry.
+     */
+    // INTEGRATION(M12): the entry's type is picked or changed from Log and Train (slices 4 and 5).
+    @Column(insertable = false, updatable = false)
+    private UUID sessionTypeId;
+
     protected ActivityEntry() {}
+
+    UUID sessionTypeId() {
+        return sessionTypeId;
+    }
 
     ActivityEntry(UUID id, UUID userId, State state) {
         super(id);

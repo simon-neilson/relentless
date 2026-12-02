@@ -43,19 +43,24 @@ class LoggedTrainingActivities implements TrainingActivities {
     public Optional<UUID> record(UUID userId, SessionActivity activity) {
         LocalTime time =
                 activity.startedAt().atZone(calendar.zone(userId)).toLocalTime().truncatedTo(ChronoUnit.MINUTES);
-        Provenance provenance = activity.source() == KcalSource.WATCH ? Provenance.PRECISE : Provenance.ESTIMATED;
-        List<String> notes = List.of(note(activity.source(), activity.basis()));
+        // A session with no calories, as one whose type burns no energy, is just what was done.
+        Provenance provenance = activity.source() == null || activity.source() == KcalSource.WATCH
+                ? Provenance.PRECISE
+                : Provenance.ESTIMATED;
+        List<String> notes = activity.source() == null ? List.of() : List.of(note(activity.source(), activity.basis()));
         ActivityFields fields = new ActivityFields(
                 GYM,
                 BigDecimal.valueOf(activity.durationMinutes()),
                 null,
                 null,
-                BigDecimal.valueOf(activity.activeKcal()),
+                activity.activeKcal() == null ? null : BigDecimal.valueOf(activity.activeKcal()),
                 null);
         ChangeMeta meta = ChangeMeta.of(ChangeOrigin.WORKOUT).withDescription("Gym session: " + activity.description());
-        Optional<UUID> existing = sessions.findByIdAndUserId(activity.sessionId(), userId)
-                .map(WorkoutSession::getActivityEntryId)
-                .filter(id -> live(userId, id));
+        Optional<WorkoutSession> session = sessions.findByIdAndUserId(activity.sessionId(), userId);
+        // The entry is the session's type, so it counts and burns as the session does (FR-TRN-41).
+        UUID sessionType = session.map(WorkoutSession::getSessionTypeId).orElse(null);
+        Optional<UUID> existing =
+                session.map(WorkoutSession::getActivityEntryId).filter(id -> live(userId, id));
         if (existing.isPresent()) {
             entries.updateBound(
                     userId,
@@ -73,6 +78,7 @@ class LoggedTrainingActivities implements TrainingActivities {
                                     fields,
                                     null)),
                     meta);
+            entries.setSessionTypeBound(userId, existing.get(), sessionType);
             return existing;
         }
         UUID created = entries.logBound(
@@ -92,6 +98,7 @@ class LoggedTrainingActivities implements TrainingActivities {
                 .entries()
                 .getFirst()
                 .id();
+        entries.setSessionTypeBound(userId, created, sessionType);
         return Optional.of(created);
     }
 

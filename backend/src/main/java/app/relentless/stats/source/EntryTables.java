@@ -161,7 +161,7 @@ public class EntryTables implements DailyEntries {
 
         SessionRegistry registry = registries.registry(userId);
         Map<LocalDate, MovementParts> movement = movement(userId, registry, from, to);
-        Map<LocalDate, Sessions> sessions = sessions(userId, registry, from, to);
+        Map<LocalDate, SessionParts> sessions = sessions(userId, registry, from, to);
 
         Map<LocalDate, OverridesApi.EffectiveDay> effective = new TreeMap<>();
         for (OverridesApi.EffectiveDay day : overrides.effectiveBound(userId, from, to)) {
@@ -212,13 +212,17 @@ public class EntryTables implements DailyEntries {
                     f == null ? ProvenanceMix.NONE : f.mix(),
                     loggedKcal,
                     deviceKcal,
-                    a == null ? ProvenanceMix.NONE : a.mix(),
+                    a == null ? ProvenanceMix.NONE : counted(a.mix(), sessions.get(date)),
                     steps,
                     watchInLogged.getOrDefault(date, 0.0),
                     kcalOverridden,
                     burnSteps,
                     movement.getOrDefault(date, new MovementParts())
-                            .build(a == null ? null : sessions.getOrDefault(date, Sessions.NONE))));
+                            .build(
+                                    a == null
+                                            ? null
+                                            : sessions.getOrDefault(date, new SessionParts())
+                                                    .build())));
         }
         return records;
     }
@@ -267,16 +271,21 @@ public class EntryTables implements DailyEntries {
             if (excluded.contains(uuid(row[0]))) {
                 continue;
             }
+            Optional<SessionRegistry.Type> session =
+                    registry.resolve(uuidOrNull(row[4]), row[3].toString(), true, false);
+            if (session.isPresent() && !session.get().burns()) {
+                // A session whose type burns no energy adds nothing to the day's burn (FR-TRN-41).
+                continue;
+            }
             MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
             day.deviceWorkoutsKcal = sum(day.deviceWorkoutsKcal, number(row[2]));
-            if (registry.resolve(uuidOrNull(row[4]), row[3].toString(), true, false)
-                    .isPresent()) {
+            if (session.isPresent()) {
                 day.deviceSessionsKcal = sum(day.deviceSessionsKcal, number(row[2]));
             }
         }
 
-        // Logged workouts: sessions whose type counts as exercise, from Train or typed. The rest of
-        // the logged activity is other activity.
+        // Logged workouts: sessions whose type counts as exercise and burns energy, from Train or
+        // typed. The rest of the logged activity is other activity.
         Query logged = entityManager.createNativeQuery("""
                 select id, occurred_on, active_kcal, source, type, session_type_id
                 from {h-schema}activity_entry
@@ -290,7 +299,7 @@ public class EntryTables implements DailyEntries {
             }
             boolean workout = registry.resolve(
                             uuidOrNull(row[5]), row[4].toString(), false, WORKOUT.equals(row[3].toString()))
-                    .map(SessionRegistry.Type::countsAsExercise)
+                    .map(t -> t.countsAsExercise() && t.burns())
                     .orElse(false);
             if (!workout) {
                 continue;
@@ -356,9 +365,10 @@ public class EntryTables implements DailyEntries {
      * minutes: those of sessions that count as exercise, and of what a hub sends that isn't a session
      * but still counts, such as its walks. Entries deleted or excluded by an override are left out.
      */
-    private Map<LocalDate, Sessions> sessions(UUID userId, SessionRegistry registry, LocalDate from, LocalDate to) {
+    private Map<LocalDate, SessionParts> sessions(UUID userId, SessionRegistry registry, LocalDate from, LocalDate to) {
         Query query = entityManager.createNativeQuery("""
-                select id, occurred_on, source, type, duration_min, distance_km, session_type_id
+                select id, occurred_on, source, type, duration_min, distance_km, session_type_id, active_kcal,
+                       provenance
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and type <> :day
                       and occurred_on between :from and :to
@@ -388,16 +398,32 @@ public class EntryTables implements DailyEntries {
             }
             session.ifPresent(
                     t -> day.byType.merge(t.key(), Sessions.Tally.NONE.plus(minutes, km), Sessions.Tally::plus));
+            Double kcal = number(row[7]);
+            if (session.isPresent() && !session.get().burns() && kcal != null && kcal > 0) {
+                day.unburned = day.unburned.plus(ProvenanceMix.of(Provenance.valueOf(row[8].toString()), kcal));
+            }
         }
-        Map<LocalDate, Sessions> built = new TreeMap<>();
-        days.forEach((date, parts) -> built.put(date, parts.build()));
-        return built;
+        return days;
+    }
+
+    /** A day's activity mix without the calories of sessions that burn no energy (FR-TRN-41). */
+    private static ProvenanceMix counted(ProvenanceMix mix, SessionParts sessions) {
+        if (sessions == null || sessions.unburned.equals(ProvenanceMix.NONE)) {
+            return mix;
+        }
+        ProvenanceMix u = sessions.unburned;
+        return new ProvenanceMix(
+                Math.max(0, mix.precise() - u.precise()),
+                Math.max(0, mix.estimated() - u.estimated()),
+                Math.max(0, mix.reconstructed() - u.reconstructed()));
     }
 
     /** A day's sessions, gathered. */
     private static final class SessionParts {
         double activeMinutes;
         final Map<String, Sessions.Tally> byType = new TreeMap<>();
+        /** The calories entries hold for sessions that burn no energy, which don't count. */
+        ProvenanceMix unburned = ProvenanceMix.NONE;
 
         Sessions build() {
             return new Sessions(activeMinutes, byType);
@@ -588,6 +614,15 @@ public class EntryTables implements DailyEntries {
             if (excluded.contains(uuid(row[0]))) {
                 continue;
             }
+            String source = row[2].toString();
+            String type = row[3].toString();
+            Optional<SessionRegistry.Type> session = DEVICE_DAY.equals(type)
+                    ? Optional.empty()
+                    : registry.resolve(uuidOrNull(row[12]), type, DEVICE.equals(source), WORKOUT.equals(source));
+            if (session.isPresent() && !session.get().burns()) {
+                // It added nothing to the day's burn, so it isn't one of the burn's items (FR-TRN-41).
+                continue;
+            }
             activities.add(new DayItems.ActivityItem(
                     row[1].toString(),
                     row[2].toString(),
@@ -600,13 +635,8 @@ public class EntryTables implements DailyEntries {
                     number(row[9]),
                     row[10] == null ? null : row[10].toString(),
                     number(row[11]),
-                    !DEVICE.equals(row[2].toString())
-                            && registry.resolve(
-                                            uuidOrNull(row[12]),
-                                            row[3].toString(),
-                                            false,
-                                            WORKOUT.equals(row[2].toString()))
-                                    .map(SessionRegistry.Type::countsAsExercise)
+                    !DEVICE.equals(source)
+                            && session.map(SessionRegistry.Type::countsAsExercise)
                                     .orElse(false)));
         }
         return new DayItems(food, activities);

@@ -935,12 +935,15 @@ class _EntryRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final amount = switch (entry.kind) {
       EntryKind.food => '${StatsFormat.whole(entry.food?.kcal)} ${l10n.kcal}',
+      // A session that burned nothing shows its minutes (FR-TRN-41).
       EntryKind.activity =>
-        entry.activity?.activeKcal == null
-            ? (entry.activity?.steps == null
-                  ? ''
-                  : '${StatsFormat.whole(entry.activity!.steps)} ${l10n.stepsUnit}')
-            : '−${StatsFormat.whole(entry.activity!.activeKcal)} ${l10n.kcal}',
+        entry.activity?.activeKcal != null
+            ? '−${StatsFormat.whole(entry.activity!.activeKcal)} ${l10n.kcal}'
+            : entry.activity?.steps != null
+            ? '${StatsFormat.whole(entry.activity!.steps)} ${l10n.stepsUnit}'
+            : entry.activity?.durationMin != null
+            ? l10n.logMinutes(StatsFormat.whole(entry.activity!.durationMin))
+            : '',
       EntryKind.measurement =>
         '${StatsFormat.oneDp(entry.measurement?.value)} ${entry.measurement?.unit ?? ''}',
       _ => '',

@@ -90,7 +90,7 @@ class DayLogNoteTest {
                 false,
                 Instant.EPOCH,
                 null,
-                new EntriesApi.ActivityView("walk", new BigDecimal("30"), null, null, null, null, null, null),
+                new EntriesApi.ActivityView("walk", new BigDecimal("30"), null, null, null, null, null, null, null),
                 null);
     }
 }
