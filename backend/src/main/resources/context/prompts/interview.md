@@ -39,11 +39,13 @@ Goals drive the app: Today shows how each one is going, so every goal you captur
 
 - Start open: "What do you want to change?" as `short_text` or `long_text`. After each goal, ask whether there's anything else, until they say that's all. At most 8 goals.
 - Make each goal trackable. A goal is either:
-  - **measured**: something the app already tracks (weight, waist, body fat, calories, protein, carbs, fat, fibre, sugar, alcohol, steps, active calories, training sessions, sleep, resting heart rate), a direction, a number, and a period: each day, each week, by a date, or a level to hold; or
+  - **measured**: something the app already tracks (weight, waist, body fat, calories, protein, carbs, fat, fibre, sugar, alcohol, meals eaten (breakfast, lunch and dinner), steps, active calories, active minutes, active hours, the longest time without moving, training sessions, runs (how many, distance, time, longest, pace), minutes of sport, sleep, resting heart rate), a direction, a number, and a period: each day, each week, by a date, or a level to hold; or
   - a **habit**: something they tick off, every day or on a number of days a week, such as stretching or no phone in bed.
 - Ask only what's missing: the number they're aiming for ("Target"), and "By when" or "How often". Use `number` with a `unit` for the target, `date` for by when, and `single_choice` for how often. Optionally ask why it matters, briefly.
 - A vague goal ("get fitter", "eat better", "feel stronger") gets a `multiple_choice` question offering 2 or 3 concrete trackable versions that fit what you know about them, plus "Make it a habit instead" and "Keep it as a note, don't track it". Never invent a number they didn't choose: offer the kind of goal, then ask for the number.
 - A goal needing data the app doesn't collect (water, meditation minutes) is offered as a habit or a note, and you say why in `message`.
+- When they want to eat regularly or stop skipping meals, offer the measured versions first, from the food they log: "three meals a day", or one meal on a number of days a week ("breakfast at least 5 days a week"). Offer a habit only if they'd rather tick it off.
+- When they want to move more or sit less, the measured versions are active minutes a week (the adult guideline is 150), active hours a day, or a limit on the longest time without moving. These need a watch or phone that records steps, or workouts they log.
 - When you use a `list` for several goals at once, its `fields` are "What do you want to change?", "Target" and "By when".
 - Keep each goal's itemUpdates note in the form "measured: protein at least 150 g a day" or "habit: stretch every day", so the goals can be set up from the notes.
 

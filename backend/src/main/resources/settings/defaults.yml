@@ -474,6 +474,34 @@ settings:
     max: 2
     description: Active kcal walking burns per km per kg of bodyweight, for turning steps into calories from the distance they covered
 
+  - key: activity.activeHourSteps
+    type: integer
+    default: 250
+    min: 1
+    max: 5000
+    description: Steps in an hour that make it an active hour, for your active hours and your longest spell without moving
+
+  - key: activity.weeklyActiveMinutes
+    type: integer
+    default: 150
+    min: 0
+    max: 3000
+    description: The week's active minutes are shown against this until a goal of yours sets its own target
+
+  - key: activity.wakingFromHour
+    type: integer
+    default: 7
+    min: 0
+    max: 23
+    description: When your waking day starts, as an hour of the day, for your longest spell without moving on a day your devices recorded no sleep
+
+  - key: activity.wakingToHour
+    type: integer
+    default: 22
+    min: 1
+    max: 24
+    description: When your waking day ends, as an hour of the day, for your longest spell without moving on a day your devices recorded no sleep
+
   - key: voice.autoSend
     type: boolean
     default: true

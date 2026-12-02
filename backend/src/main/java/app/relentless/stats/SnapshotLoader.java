@@ -107,6 +107,7 @@ public class SnapshotLoader {
                 new EngineInputs(new ArrayList<>(inputs.values()), Snapshot.toReadings(weight), body), params, today);
         return new Snapshot(
                 userId,
+                now,
                 today,
                 zone,
                 profile.weekStart(),

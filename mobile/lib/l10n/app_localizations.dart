@@ -8302,6 +8302,72 @@ abstract class AppLocalizations {
   /// **'Drinking days'**
   String get metricDrinking;
 
+  /// How many of breakfast, lunch and dinner you logged in a day (FR-GOAL-12).
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get metricMeals;
+
+  /// Minutes of workouts and walks (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Active minutes'**
+  String get metricActiveMinutes;
+
+  /// Hours of the day with some walking about (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Active hours'**
+  String get metricActiveHours;
+
+  /// The longest spell in a waking day without moving about (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Longest without moving'**
+  String get metricLongestStill;
+
+  /// How many runs (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Runs'**
+  String get metricRuns;
+
+  /// How far you ran (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Run distance'**
+  String get metricRunDistance;
+
+  /// How long you ran for (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Running time'**
+  String get metricRunTime;
+
+  /// Your longest run's distance (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Longest run'**
+  String get metricLongestRun;
+
+  /// Average running pace, minutes per km (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Running pace'**
+  String get metricRunPace;
+
+  /// Minutes of sport, such as soccer (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Sport'**
+  String get metricSport;
+
+  /// After a running pace such as 5:42: per kilometre.
+  ///
+  /// In en, this message translates to:
+  /// **'/km'**
+  String get unitPerKm;
+
   /// Chart of training volume.
   ///
   /// In en, this message translates to:
@@ -12602,6 +12668,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{value} a week'**
   String todayMetricsPerWeek(String value);
+
+  /// The active minutes tile's note: minutes over the last 7 days, against the weekly figure (150 by default).
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of {target} a week'**
+  String todayMetricsActiveWeek(String value, String target);
 
   /// Edit Today: the heading over the Metrics card's tiles.
   ///

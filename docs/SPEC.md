@@ -291,7 +291,7 @@ It's for people who already have the data, from a watch, a phone or other smart 
 - **FR-ACT-06** (Should) Movement measures, from data the app already has (2 Dec 2026 review). The guideline for adults is 150 minutes of activity a week and sitting broken up often, and steps and calories alone don't show either. Each measure is a stats metric (§5.5), so it can be a goal (FR-GOAL-01), a chart in Trends and a tile on Today (FR-TRD-09). None of them changes the day's burn.
   - **Active minutes** (`activity.activeMinutes`): the minutes of workouts, from a device or logged (FR-ACT-05), with a device's walks counted too. The week's total is shown against `activity.weeklyActiveMinutes` (150) until a goal sets its own target.
   - **Active hours** (`activity.activeHours`): the hours of the day with at least `activity.activeHourSteps` (250) steps, from the device's hourly steps (§4.14).
-  - **Longest spell without movement** (`activity.longestStillHours`): the longest run of waking hours under that step count. Waking hours run from waking to going to bed where a device gives sleep, and otherwise between two times that are settings.
+  - **Longest spell without movement** (`activity.longestStillHours`): the longest run of waking hours under that step count. Waking hours run from waking to going to bed where a device gives sleep (the night's longest sleep, so a nap doesn't end the day), and otherwise between `activity.wakingFromHour` and `activity.wakingToHour`. Today's counts the hours that have passed.
   - **Runs** (`runs.count`, `runs.distanceKm`, `runs.minutes`, `runs.longestKm`, `runs.paceMinPerKm`): sessions of a running type, from a device or logged. Which types are runs is configuration.
   - **Sport** (`sport.minutes`): the minutes of sessions of a sport type, such as soccer. Which types are sport is configuration.
   - A measure with nothing to work from is No data, never zero (§5.5): no hourly steps, or no device at all.
@@ -2271,6 +2271,8 @@ These are starter templates and are editable configuration. ● marks core items
 | `activity.kcalPerKmPerKg` | 0.5 | Active kcal walking burns per km per kg of bodyweight |
 | `activity.activeHourSteps` | 250 | Steps that make an hour an active hour (FR-ACT-06) |
 | `activity.weeklyActiveMinutes` | 150 | The week's active minutes are shown against this until a goal sets a target (FR-ACT-06) |
+| `activity.wakingFromHour` | 7 | Where no sleep was recorded, the hour the waking day starts, for the longest spell without movement (FR-ACT-06) |
+| `activity.wakingToHour` | 22 | Where no sleep was recorded, the hour the waking day ends (FR-ACT-06) |
 | `reminders.maxCustom` | 8 | Most reminders of your own (FR-NOT-03) |
 | `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |
 | `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |

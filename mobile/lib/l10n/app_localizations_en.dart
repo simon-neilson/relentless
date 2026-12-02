@@ -5036,6 +5036,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metricDrinking => 'Drinking days';
 
   @override
+  String get metricMeals => 'Meals';
+
+  @override
+  String get metricActiveMinutes => 'Active minutes';
+
+  @override
+  String get metricActiveHours => 'Active hours';
+
+  @override
+  String get metricLongestStill => 'Longest without moving';
+
+  @override
+  String get metricRuns => 'Runs';
+
+  @override
+  String get metricRunDistance => 'Run distance';
+
+  @override
+  String get metricRunTime => 'Running time';
+
+  @override
+  String get metricLongestRun => 'Longest run';
+
+  @override
+  String get metricRunPace => 'Running pace';
+
+  @override
+  String get metricSport => 'Sport';
+
+  @override
+  String get unitPerKm => '/km';
+
+  @override
   String get metricTrainingVolume => 'Training volume';
 
   @override
@@ -7762,6 +7795,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String todayMetricsPerWeek(String value) {
     return '$value a week';
+  }
+
+  @override
+  String todayMetricsActiveWeek(String value, String target) {
+    return '$value of $target a week';
   }
 
   @override

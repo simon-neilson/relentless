@@ -660,4 +660,10 @@ List<(String, String, IconData)> chartMetrics(AppLocalizations l10n) => [
   ('alcohol.days', l10n.metricDrinking, LucideIcons.wine),
   ('training.volume', l10n.metricTrainingVolume, LucideIcons.chartColumn),
   ('activity.steps', l10n.steps, LucideIcons.footprints),
+  ('activity.activeMinutes', l10n.metricActiveMinutes, LucideIcons.timer),
+  ('activity.activeHours', l10n.metricActiveHours, LucideIcons.clock),
+  ('activity.longestStillHours', l10n.metricLongestStill, LucideIcons.armchair),
+  ('runs.distanceKm', l10n.metricRunDistance, LucideIcons.personStanding),
+  ('sport.minutes', l10n.metricSport, LucideIcons.trophy),
+  ('meals.count', l10n.metricMeals, LucideIcons.utensilsCrossed),
 ];

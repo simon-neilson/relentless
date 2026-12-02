@@ -38,9 +38,24 @@ abstract final class StatsFormat {
   /// A value in the unit it's measured in: whole numbers for kcal and steps,
   /// one decimal place for kg, cm and the rest.
   static String inUnit(num? value, String? unit) => switch (unit) {
-    'kcal' || 'steps' || 'workouts' || 'days' => whole(value),
+    'kcal' ||
+    'steps' ||
+    'workouts' ||
+    'days' ||
+    'meals' ||
+    'runs' ||
+    'min' ||
+    'hours' => whole(value),
+    'min/km' => pace(value),
     _ => oneDp(value),
   };
+
+  /// A running pace in minutes per km as minutes and seconds: 5:42.
+  static String pace(num? minutesPerKm) {
+    if (minutesPerKm == null) return missing;
+    final seconds = (minutesPerKm * 60).round();
+    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
 
   static String _minus(String text) => text.replaceAll('-', '−');
 }
