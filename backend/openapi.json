@@ -396,6 +396,10 @@
       },
       "AgentEvent": {
         "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/MedicalAlert",
+            "type": "null"
+          },
           "applied": {
             "$ref": "#/components/schemas/AgentApplied",
             "type": "null"
@@ -435,6 +439,7 @@
               "CONFIRM",
               "NAVIGATE",
               "HANDOFF",
+              "ALERT",
               "ERROR",
               "DONE"
             ],
@@ -8376,17 +8381,20 @@
             "type": "string"
           },
           "level": {
-            "enum": [
-              "URGENT",
-              "SEE_DOCTOR"
-            ],
-            "type": "string"
+            "$ref": "#/components/schemas/MedicalAlertLevel"
           },
           "signs": {
             "type": "string"
           }
         },
         "type": "object"
+      },
+      "MedicalAlertLevel": {
+        "enum": [
+          "URGENT",
+          "SEE_DOCTOR"
+        ],
+        "type": "string"
       },
       "MergeExerciseRequest": {
         "properties": {

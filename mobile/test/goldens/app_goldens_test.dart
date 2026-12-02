@@ -7,9 +7,11 @@ import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 
+import '../features/log/log_test_helpers.dart';
 import '../helpers/app_harness.dart';
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_health_connect.dart';
+import '../helpers/fake_log_backend.dart';
 import '../helpers/goldens.dart';
 
 /// Screens as they look on a phone, rendered on Linux. After an intended
@@ -447,6 +449,47 @@ void main() {
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/health_connect_probe.png'),
+    );
+  });
+
+  // A warning sign written in Log (FR-COACH-09): the message is still
+  // logged, and the prompt to seek care follows it, in the words the default
+  // list gives a knock to the head with a symptom.
+  testWidgets('log, a prompt to seek care', skip: skipGoldens, (tester) async {
+    await openLog(
+      tester,
+      prepare: (log) => log.messages.addAll([
+        {
+          'from': 'person',
+          'text':
+              'A banana after soccer. Copped an elbow in the game and '
+              "I've had a headache since",
+          'events': [
+            FakeLogBackend.alert(
+              'a knock to the head with symptoms',
+              careLine:
+                  'Go to the emergency department or call 000 if you were '
+                  "knocked out, you've vomited, the headache is getting "
+                  "worse, you're confused or very drowsy, you're seeing "
+                  'double, or you have a seizure, neck pain, or weak or '
+                  'tingling arms or legs. Otherwise see a doctor before you '
+                  'train or play again.',
+            ),
+          ],
+        },
+        {
+          'from': 'coach',
+          'text': 'Logged the banana. A headache after a knock needs checking.',
+          'events': [
+            log.logged([log.food('Banana', kcal: 105, protein: 1.3)]),
+          ],
+        },
+      ]),
+    );
+
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/log_care_prompt.png'),
     );
   });
 }

@@ -149,6 +149,15 @@ final class DraftProposed extends ChatItem {
   final String summary;
 }
 
+/// A prompt to seek medical care, for a warning sign in what the person wrote
+/// (FR-COACH-09). It follows their words, and stays in the chat whatever
+/// becomes of the entries saved from them.
+final class CareAlert extends ChatItem {
+  const CareAlert(super.key, this.alert);
+
+  final MedicalAlert alert;
+}
+
 /// What the person said, processed: their words, marked up with what was
 /// saved from them, and the coach's explanation folded inside (§7.4 Log).
 /// Built for showing by [foldProcessed]; the chat's own items stay as they
@@ -529,17 +538,21 @@ class LogChatController extends Notifier<LogChatState> {
         final text = message.text;
         if (message.failed) {
           // What got no reply carries Retry and Remove; the note saying so
-          // is said by its bubble.
+          // is said by its bubble. A prompt to seek care still shows.
           if (message.fromPerson && text != null && text.isNotEmpty) {
-            items.add(
-              PersonSaid(
-                _nextKey++,
-                text,
-                failed: const NoReply(),
-                conversationId: message.conversationId,
-                canRetry: message.task != 'photo',
-              ),
-            );
+            items
+              ..add(
+                PersonSaid(
+                  _nextKey++,
+                  text,
+                  failed: const NoReply(),
+                  conversationId: message.conversationId,
+                  canRetry: message.task != 'photo',
+                ),
+              )
+              ..addAll(
+                _itemsFor(message.events, live: false).whereType<CareAlert>(),
+              );
           }
           continue;
         }
@@ -912,24 +925,22 @@ class LogChatController extends Notifier<LogChatState> {
   }
 
   /// Puts what came of a queued log right after it. A turn that came to
-  /// nothing but an error marks it as having got no reply, as a live one is.
+  /// nothing but an error marks it as having got no reply, as a live one is;
+  /// a prompt to seek care still shows after it.
   void _after(ChatItem said, Turn turn) {
-    final items = _itemsFor(turn.events, live: false, replay: true);
-    if (said is PersonSaid &&
-        items.isNotEmpty &&
-        items.every(
-          (item) => item is Notice && item.kind == NoticeKind.error,
-        )) {
+    var items = _itemsFor(turn.events, live: false, replay: true);
+    if (said is PersonSaid && _onlyErrors(items)) {
       _replace(
         said,
         PersonSaid(
           said.key,
           said.text,
-          failed: NoReply((items.last as Notice).text),
+          failed: NoReply(items.whereType<Notice>().last.text),
           conversationId: said.conversationId,
         ),
       );
-      return;
+      items = items.whereType<CareAlert>().toList();
+      if (items.isEmpty) return;
     }
     final at = state.items.indexWhere((item) => item.key == said.key);
     if (at < 0) return _add(items);
@@ -1106,7 +1117,7 @@ class LogChatController extends Notifier<LogChatState> {
 
   /// Removes a message that didn't get through or got no reply, for good.
   void removeFailed(ChatItem failed) {
-    _remove(failed);
+    state = state.copyWith(items: _without({failed.key}));
     if (failed case PersonSaid(:final conversationId?)) {
       unawaited(_dismiss(conversationId));
     }
@@ -1124,12 +1135,8 @@ class LogChatController extends Notifier<LogChatState> {
   void clearFailed() {
     final failed = failedItems;
     if (failed.isEmpty) return;
-    final keys = {for (final item in failed) item.key};
     state = state.copyWith(
-      items: [
-        for (final item in state.items)
-          if (!keys.contains(item.key)) item,
-      ],
+      items: _without({for (final item in failed) item.key}),
     );
     final conversations = {
       for (final item in failed)
@@ -1138,6 +1145,30 @@ class LogChatController extends Notifier<LogChatState> {
     for (final id in conversations) {
       unawaited(_dismiss(id));
     }
+  }
+
+  /// The chat without the messages with [keys], or the prompts to seek care
+  /// that came of them: a prompt goes with the message it was for.
+  List<ChatItem> _without(Set<int> keys) {
+    final kept = <ChatItem>[];
+    var removing = false;
+    for (final item in state.items) {
+      if (keys.contains(item.key)) {
+        removing = true;
+      } else if (!(removing && item is CareAlert)) {
+        removing = false;
+        kept.add(item);
+      }
+    }
+    return kept;
+  }
+
+  /// Whether a turn came to nothing but an error, besides any prompt to seek
+  /// care, which is the app's and not the coach's reply.
+  static bool _onlyErrors(List<ChatItem> items) {
+    final reply = items.where((item) => item is! CareAlert);
+    return reply.isNotEmpty &&
+        reply.every((item) => item is Notice && item.kind == NoticeKind.error);
   }
 
   /// Tells the server, so a failed message doesn't come back when the chat
@@ -1153,26 +1184,22 @@ class LogChatController extends Notifier<LogChatState> {
 
   /// A turn that ended with nothing but an error: the message is marked as
   /// having got no reply, with Retry and Remove, instead of a separate note.
+  /// A prompt to seek care stays after it.
   void _markNoReply(PersonSaid said) {
     final at = state.items.indexWhere((item) => item.key == said.key);
     if (at < 0) return;
     final after = state.items.sublist(at + 1);
-    if (after.isEmpty ||
-        !after.every(
-          (item) => item is Notice && item.kind == NoticeKind.error,
-        )) {
-      return;
-    }
-    final error = (after.last as Notice).text;
+    if (!_onlyErrors(after)) return;
     state = state.copyWith(
       items: [
         ...state.items.sublist(0, at),
         PersonSaid(
           said.key,
           said.text,
-          failed: NoReply(error),
+          failed: NoReply(after.whereType<Notice>().last.text),
           conversationId: said.conversationId,
         ),
+        ...after.whereType<CareAlert>(),
       ],
     );
   }
@@ -1385,6 +1412,12 @@ class LogChatController extends Notifier<LogChatState> {
             continue;
           }
           items.add(Notice(_nextKey++, NoticeKind.handoff));
+        case CoachEventType.alert:
+          // Part of the chat, not a toast: it shows live, from the history
+          // and for a log that waited on the phone alike.
+          if (event.alert case final alert?) {
+            items.add(CareAlert(_nextKey++, alert));
+          }
         case CoachEventType.error:
           items.add(Notice(_nextKey++, NoticeKind.error, text: event.text));
         case CoachEventType.status ||

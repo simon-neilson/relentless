@@ -1,8 +1,8 @@
 package app.relentless.coach.tools;
 
+import app.relentless.ai.RedFlags;
 import app.relentless.coach.CoachTask;
 import app.relentless.coach.CoachTasks;
-import app.relentless.coach.prompt.RedFlags;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;

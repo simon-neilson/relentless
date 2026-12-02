@@ -122,6 +122,7 @@ export 'context/models/validity.dart';
 export 'conversations/conversations_client.dart';
 export 'conversations/models/agent_applied.dart';
 export 'conversations/models/agent_event.dart';
+export 'conversations/models/agent_event_alert.dart';
 export 'conversations/models/agent_event_applied.dart';
 export 'conversations/models/agent_event_handoff.dart';
 export 'conversations/models/agent_event_navigation.dart';

@@ -9,6 +9,7 @@ enum AgentEventType {
   confirm("CONFIRM"),
   navigate("NAVIGATE"),
   handoff("HANDOFF"),
+  alert("ALERT"),
   error("ERROR"),
   done("DONE");
 
