@@ -6508,6 +6508,7 @@ export interface components {
             exercise: boolean;
             icon?: string;
             name: string;
+            prompts?: components["schemas"]["SessionPromptInput"][];
         };
         SessionCategoryPrompt: {
             /** Format: int32 */
@@ -6568,6 +6569,11 @@ export interface components {
             metric?: string;
             unit?: string;
         };
+        SessionPromptInput: {
+            /** Format: int32 */
+            everyMinutes: number;
+            text: string;
+        };
         SessionProposalView: {
             category?: components["schemas"]["SessionCategoryInput"];
             categoryKey?: string | null;
@@ -6619,6 +6625,7 @@ export interface components {
             headlineTotal?: string;
             icon?: string;
             name: string;
+            prompts?: components["schemas"]["SessionPromptInput"][];
             setRecords?: string[];
             totals?: components["schemas"]["SessionTypeTotalInput"][];
         };
@@ -7282,6 +7289,7 @@ export interface components {
             exercise?: boolean;
             icon?: string;
             name?: string;
+            prompts?: components["schemas"]["SessionPromptInput"][];
         };
         UpdateSessionTypeRequest: {
             aliases?: string[];
@@ -7295,6 +7303,7 @@ export interface components {
             headlineTotal?: string;
             icon?: string;
             name?: string;
+            prompts?: components["schemas"]["SessionPromptInput"][];
             setRecords?: string[];
             totals?: components["schemas"]["SessionTypeTotalInput"][];
         };
@@ -7458,6 +7467,7 @@ export interface components {
             /** Format: uuid */
             previousSessionId?: string | null;
             previousVolume?: number | null;
+            prompts?: components["schemas"]["SessionCategoryPrompt"][];
             /** Format: uuid */
             sessionTemplateId?: string | null;
             /** Format: uuid */

@@ -69,6 +69,7 @@ class SessionKindsScreen extends ConsumerWidget {
           burnsEnergy: form.burnsEnergy,
           exercise: form.exercise,
           coachBrief: form.coachBrief,
+          prompts: form.prompts,
         ),
       ),
       l10n.kindsSaved(form.name),
@@ -100,6 +101,7 @@ class SessionKindsScreen extends ConsumerWidget {
           burnsEnergy: form.burnsEnergy,
           exercise: form.exercise,
           coachBrief: form.coachBrief ?? '',
+          prompts: form.prompts,
         ),
       ),
       l10n.kindsSaved(form.name),
@@ -152,6 +154,7 @@ class SessionKindsScreen extends ConsumerWidget {
           setRecords: form.records,
           burnsEnergy: form.ownSwitches ? form.burnsEnergy : null,
           exercise: form.ownSwitches ? form.exercise : null,
+          prompts: form.ownSwitches ? form.prompts : null,
         ),
       ),
       l10n.kindsSaved(form.name),
@@ -196,6 +199,7 @@ class SessionKindsScreen extends ConsumerWidget {
           followCategory: form.ownSwitches ? null : true,
           burnsEnergy: form.ownSwitches ? form.burnsEnergy : null,
           exercise: form.ownSwitches ? form.exercise : null,
+          prompts: form.ownSwitches ? form.prompts : null,
         ),
       ),
       l10n.kindsSaved(form.name),
@@ -618,6 +622,7 @@ typedef _CategoryValues = ({
   bool burnsEnergy,
   bool exercise,
   String? coachBrief,
+  List<SessionPromptInput> prompts,
 });
 
 /// A new category, or [category] to edit. Pops its values, or nothing.
@@ -641,6 +646,7 @@ class _CategoryFormState extends State<_CategoryForm> {
   late String? _icon = widget.category?.icon;
   late bool _burns = widget.category?.burnsEnergy ?? false;
   late bool _exercise = widget.category?.exercise ?? false;
+  late final _prompts = PromptRows(widget.category?.prompts);
   String? _error;
 
   @override
@@ -648,6 +654,7 @@ class _CategoryFormState extends State<_CategoryForm> {
     for (final field in [_name, _description, _brief]) {
       field.dispose();
     }
+    _prompts.dispose();
     super.dispose();
   }
 
@@ -666,6 +673,7 @@ class _CategoryFormState extends State<_CategoryForm> {
       burnsEnergy: _burns,
       exercise: _exercise,
       coachBrief: text(_brief),
+      prompts: _prompts.values,
     ));
   }
 
@@ -733,6 +741,7 @@ class _CategoryFormState extends State<_CategoryForm> {
             hintText: l10n.kindsCoachBriefHint,
           ),
         ),
+        PromptsEditor(rows: _prompts, onChanged: () => setState(() {})),
         if (_error case final error?) ...[
           ErrorMessage(error),
           const SizedBox(height: TokenSpace.s12),
@@ -755,6 +764,7 @@ typedef _TypeValues = ({
   bool ownSwitches,
   bool burnsEnergy,
   bool exercise,
+  List<SessionPromptInput> prompts,
 });
 
 /// A new type in [category], or [type] to edit. Pops its values, or nothing.
@@ -790,12 +800,16 @@ class _TypeFormState extends State<_TypeForm> {
       widget.type?.burnsEnergy ?? widget.category.burnsEnergy ?? false;
   late bool _exercise =
       widget.type?.exercise ?? widget.category.exercise ?? false;
+  late final _prompts = PromptRows(
+    widget.type?.prompts ?? widget.category.prompts,
+  );
   String? _error;
 
   @override
   void dispose() {
     _name.dispose();
     _aliases.dispose();
+    _prompts.dispose();
     super.dispose();
   }
 
@@ -838,6 +852,7 @@ class _TypeFormState extends State<_TypeForm> {
     ownSwitches: _own,
     burnsEnergy: _burns,
     exercise: _exercise,
+    prompts: _prompts.values,
   );
 
   @override
@@ -936,6 +951,7 @@ class _TypeFormState extends State<_TypeForm> {
             title: Text(l10n.kindsExercise),
             subtitle: Text(l10n.kindsExerciseBody),
           ),
+          PromptsEditor(rows: _prompts, onChanged: () => setState(() {})),
         ],
         if (type != null)
           Align(
@@ -992,6 +1008,117 @@ class IconPicker extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// How often a prompt can come, in minutes.
+const promptMinutes = [10, 15, 20, 25, 30, 45, 60, 90, 120];
+
+/// The prompts a form edits: each line's text and how often.
+class PromptRows {
+  PromptRows(List<SessionCategoryPrompt>? start)
+    : rows = [
+        for (final p in start ?? const <SessionCategoryPrompt>[])
+          (
+            text: TextEditingController(text: p.text ?? ''),
+            every: p.everyMinutes ?? 30,
+          ),
+      ];
+
+  final List<({TextEditingController text, int every})> rows;
+
+  /// The prompts with text, as the API takes them.
+  List<SessionPromptInput> get values => [
+    for (final row in rows)
+      if (row.text.text.trim().isNotEmpty)
+        SessionPromptInput(text: row.text.text.trim(), everyMinutes: row.every),
+  ];
+
+  void dispose() {
+    for (final row in rows) {
+      row.text.dispose();
+    }
+  }
+}
+
+/// Prompts while a session runs (FR-NOT-05): a line of text and how often,
+/// each. Up to six. They're for comfort, not treatment.
+class PromptsEditor extends StatelessWidget {
+  const PromptsEditor({super.key, required this.rows, required this.onChanged});
+
+  final PromptRows rows;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: TokenSpace.s8),
+        SectionLabel(l10n.kindsPrompts),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.kindsPromptsBody,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+        for (final (index, row) in rows.rows.indexed)
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: row.text,
+                    maxLength: 200,
+                    decoration: InputDecoration(
+                      labelText: l10n.kindsPromptText,
+                      counterText: '',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: TokenSpace.s8),
+                DropdownButton<int>(
+                  value: promptMinutes.contains(row.every) ? row.every : null,
+                  hint: Text(l10n.kindsPromptEvery(row.every)),
+                  items: [
+                    for (final m in promptMinutes)
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(l10n.kindsPromptEvery(m)),
+                      ),
+                  ],
+                  onChanged: (m) {
+                    if (m == null) return;
+                    rows.rows[index] = (text: row.text, every: m);
+                    onChanged();
+                  },
+                ),
+                IconButton(
+                  tooltip: l10n.kindsPromptRemove,
+                  icon: const Icon(LucideIcons.x, size: 18),
+                  onPressed: () {
+                    rows.rows.removeAt(index).text.dispose();
+                    onChanged();
+                  },
+                ),
+              ],
+            ),
+          ),
+        if (rows.rows.length < 6)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              icon: const Icon(LucideIcons.plus, size: 18),
+              label: Text(l10n.kindsPromptAdd),
+              onPressed: () {
+                rows.rows.add((text: TextEditingController(), every: 30));
+                onChanged();
+              },
+            ),
+          ),
+      ],
     );
   }
 }

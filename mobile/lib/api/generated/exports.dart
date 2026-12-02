@@ -430,6 +430,7 @@ export 'session_categories/models/session_category_prompt.dart';
 export 'session_categories/models/session_category_view.dart';
 export 'session_categories/models/session_metric_alias.dart';
 export 'session_categories/models/session_metric_view.dart';
+export 'session_categories/models/session_prompt_input.dart';
 export 'session_categories/models/session_proposal_view.dart';
 export 'session_categories/models/session_proposal_view_category.dart';
 export 'session_categories/models/session_proposal_view_session.dart';

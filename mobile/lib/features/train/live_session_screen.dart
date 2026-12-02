@@ -26,6 +26,7 @@ import 'rest_alerts.dart';
 import 'rest_done_view.dart';
 import 'rest_pill.dart';
 import 'rest_timer.dart';
+import 'session_prompts.dart';
 import 'set_feedback.dart';
 import 'quantity_controls.dart';
 import 'set_flow.dart';
@@ -56,6 +57,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   SetFeedback? _feedback;
   Timer? _feedbackTimer;
   late final RestAlerts _alerts = ref.read(restAlertsProvider);
+
+  /// The session whose prompts are set, so they're set once (FR-NOT-05).
+  String? _promptsSetFor;
 
   @override
   void initState() {
@@ -130,6 +134,26 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     }
   }
 
+  /// Sets the prompts its type shows while it runs, as notifications that
+  /// come with the app closed too (FR-NOT-05). Once per session.
+  void _setPrompts(WorkoutView workout) {
+    final id = workout.id;
+    final start = workout.startedAt;
+    if (id == null || start == null || _promptsSetFor == id) return;
+    _promptsSetFor = id;
+    final prompts = workout.prompts ?? const <SessionCategoryPrompt>[];
+    if (prompts.isEmpty) return;
+    final now = ref.read(clockProvider)();
+    unawaited(
+      ref
+          .read(sessionPromptsProvider)
+          .schedule(
+            duePrompts(prompts, start: start, now: now),
+            title: workout.name ?? '',
+          ),
+    );
+  }
+
   /// Saves a correction to a set already logged: no rest timer.
   void _save() {
     final l10n = AppLocalizations.of(context);
@@ -192,6 +216,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       }
     });
 
+    if (workout != null && workout.id == widget.workoutId) {
+      _setPrompts(workout);
+    }
     final body = workout == null || workout.id != widget.workoutId
         ? Center(
             child: state.error != null

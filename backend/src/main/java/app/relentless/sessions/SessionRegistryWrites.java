@@ -62,8 +62,9 @@ public class SessionRegistryWrites {
         UUID id = UUID.randomUUID();
         Query insert = entityManager.createNativeQuery("""
                 insert into {h-schema}session_category (id, user_id, key, name, icon, description, burns_energy,
-                    exercise, coach_brief, clinician_plans)
-                values (:id, :user, :key, :name, :icon, :description, :burns, :exercise, :brief, :clinician)
+                    exercise, coach_brief, clinician_plans, prompts)
+                values (:id, :user, :key, :name, :icon, :description, :burns, :exercise, :brief, :clinician,
+                    cast(:prompts as jsonb))
                 """);
         insert.setParameter("id", id);
         insert.setParameter("user", userId);
@@ -75,6 +76,7 @@ public class SessionRegistryWrites {
         insert.setParameter("exercise", in.exercise());
         insert.setParameter("brief", text(in.coachBrief()));
         insert.setParameter("clinician", Boolean.TRUE.equals(in.clinicianPlans()));
+        insert.setParameter("prompts", prompts(in.prompts() == null ? List.of() : in.prompts()));
         insert.executeUpdate();
         return id;
     }
@@ -94,6 +96,9 @@ public class SessionRegistryWrites {
         put(set, "exercise", in.exercise());
         put(set, "coach_brief", in.coachBrief() == null ? null : in.coachBrief().strip());
         put(set, "clinician_plans", in.clinicianPlans());
+        if (in.prompts() != null) {
+            set.put("prompts", new Jsonb(prompts(in.prompts())));
+        }
         update("session_category", userId, id, set, in.archived());
     }
 
@@ -108,11 +113,12 @@ public class SessionRegistryWrites {
         UUID id = UUID.randomUUID();
         Query insert = entityManager.createNativeQuery("""
                 insert into {h-schema}session_type (id, user_id, category_id, key, name, icon, aliases, set_records,
-                    totals, headline_total, better, burns_energy, exercise)
+                    totals, headline_total, better, burns_energy, exercise, prompts)
                 values (:id, :user, :category, :key, :name, nullif(:icon, ''), string_to_array(:aliases, ','),
                     string_to_array(:records, ','), cast(:totals as jsonb), nullif(:headline, ''), :better,
                     case :burns when 'true' then true when 'false' then false end,
-                    case :exercise when 'true' then true when 'false' then false end)
+                    case :exercise when 'true' then true when 'false' then false end,
+                    cast(nullif(:prompts, '') as jsonb))
                 """);
         insert.setParameter("id", id);
         insert.setParameter("user", userId);
@@ -129,6 +135,7 @@ public class SessionRegistryWrites {
                 "burns", in.burnsEnergy() == null ? "" : in.burnsEnergy().toString());
         insert.setParameter(
                 "exercise", in.exercise() == null ? "" : in.exercise().toString());
+        insert.setParameter("prompts", in.prompts() == null ? "" : prompts(in.prompts()));
         insert.executeUpdate();
         return id;
     }
@@ -172,9 +179,13 @@ public class SessionRegistryWrites {
         if (Boolean.TRUE.equals(in.followCategory())) {
             set.put("burns_energy", new Nullable(null));
             set.put("exercise", new Nullable(null));
+            set.put("prompts", new Nullable(null));
         } else {
             put(set, "burns_energy", in.burnsEnergy());
             put(set, "exercise", in.exercise());
+            if (in.prompts() != null) {
+                set.put("prompts", new Jsonb(prompts(in.prompts())));
+            }
         }
         update("session_type", userId, id, set, in.archived());
     }
@@ -264,6 +275,13 @@ public class SessionRegistryWrites {
         }
     }
 
+    /** Prompts as their column keeps them: text and every so many minutes, stripped. */
+    private String prompts(List<SessionCategoriesApi.SessionPromptInput> in) {
+        return json.writeValueAsString(in.stream()
+                .map(p -> new SessionCatalog.Prompt(p.text().strip(), p.everyMinutes()))
+                .toList());
+    }
+
     /** A value to set that may be null. */
     private record Nullable(Object value) {}
 
@@ -272,7 +290,7 @@ public class SessionRegistryWrites {
 
     /**
      * A key made from {@code name} that none of the person's rows in {@code table} has, archived ones
-     * included: {@code eye_exercises}, then {@code eye_exercises_2}.
+     * included: the name's slug, then the slug with {@code _2}, {@code _3} and so on.
      */
     private String freeKey(String table, UUID userId, String name) {
         String base = slug(name);

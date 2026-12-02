@@ -227,8 +227,34 @@ void main() {
         'icon': 'leaf',
         'burnsEnergy': false,
         'exercise': true,
+        'prompts': <Object?>[],
       });
       expect(find.text('Recovery saved'), findsOneWidget);
+    });
+
+    testWidgets('a category can carry prompts (FR-NOT-05)', (tester) async {
+      final backend = await openKinds(tester, proposals: false);
+      await tester.tap(find.text('Add a category'));
+      await tester.settle();
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Reading');
+      await tester.ensureVisible(find.text('Add a prompt'));
+      await tester.tap(find.text('Add a prompt'));
+      await tester.pump();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Prompt'),
+        'Look up from the page.',
+      );
+      await tester.tap(find.text('Every 30 min'));
+      await tester.settle();
+      await tester.tap(find.text('Every 20 min').last);
+      await tester.settle();
+      await tester.tapText('Save');
+      await tester.settle();
+
+      final sent = backend.sentTo('POST /api/v1/session-categories').single;
+      expect((sent.body as Map)['prompts'], [
+        {'text': 'Look up from the page.', 'everyMinutes': 20},
+      ]);
     });
 
     testWidgets('edits what a type records; done stands alone', (tester) async {

@@ -5451,5 +5451,12 @@
   "goalFigurePaused": "Paused while what it counts is archived. Bring it back in Categories and types.",
   "metricGroupSessions": "Sessions",
   "attendanceTitle": "{name} attendance",
-  "@attendanceTitle": {"placeholders": {"name": {"type": "String"}}}
+  "@attendanceTitle": {"placeholders": {"name": {"type": "String"}}},
+  "kindsPrompts": "Prompts while a session runs",
+  "kindsPromptsBody": "A line shown every so many minutes while one of its sessions runs, even with the app closed. For comfort, not treatment.",
+  "kindsPromptText": "Prompt",
+  "kindsPromptEvery": "Every {minutes} min",
+  "@kindsPromptEvery": {"placeholders": {"minutes": {"type": "int"}}},
+  "kindsPromptRemove": "Remove prompt",
+  "kindsPromptAdd": "Add a prompt"
 }

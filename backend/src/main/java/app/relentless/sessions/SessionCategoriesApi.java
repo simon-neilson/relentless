@@ -100,6 +100,11 @@ public final class SessionCategoriesApi {
 
     public record SessionCategoryPrompt(String text, int everyMinutes) {}
 
+    /** A line shown while a session runs, every so many minutes (FR-NOT-05). */
+    public record SessionPromptInput(
+            @NotBlank @Size(max = 200) String text,
+            @NotNull @Min(5) @Max(240) Integer everyMinutes) {}
+
     /**
      * A session metric, for stats, Trends, goals and Today.
      *
@@ -115,6 +120,7 @@ public final class SessionCategoriesApi {
      * A new category of your own (FR-TRN-39). Its key is made from its name and never changes.
      *
      * @param coachBrief how the coach treats its sessions, in a sentence or two
+     * @param prompts lines shown while one of its sessions runs (FR-NOT-05); none if left out
      */
     public record SessionCategoryInput(
             @NotBlank @Size(max = 60) String name,
@@ -123,9 +129,14 @@ public final class SessionCategoriesApi {
             @NotNull Boolean burnsEnergy,
             @NotNull Boolean exercise,
             @Size(max = 1000) String coachBrief,
-            Boolean clinicianPlans) {}
+            Boolean clinicianPlans,
+            @Size(max = 6) List<@Valid SessionPromptInput> prompts) {}
 
-    /** Changes the fields that are present. An archived category keeps its history. */
+    /**
+     * Changes the fields that are present. An archived category keeps its history.
+     *
+     * @param prompts replaces its prompts; an empty list removes them
+     */
     public record UpdateSessionCategoryRequest(
             @Size(min = 1, max = 60) String name,
             @Size(max = 40) String icon,
@@ -134,7 +145,8 @@ public final class SessionCategoriesApi {
             Boolean exercise,
             @Size(max = 1000) String coachBrief,
             Boolean clinicianPlans,
-            Boolean archived) {}
+            Boolean archived,
+            @Size(max = 6) List<@Valid SessionPromptInput> prompts) {}
 
     /**
      * A new session type of your own, in a category (FR-TRN-39).
@@ -146,6 +158,7 @@ public final class SessionCategoriesApi {
      * @param better MORE, LESS or NEITHER; NEITHER if left out
      * @param burnsEnergy its own setting, or left out to follow the category
      * @param exercise its own setting, or left out to follow the category
+     * @param prompts its own prompts, or left out to follow the category
      */
     public record SessionTypeInput(
             @NotBlank @Size(max = 60) String name,
@@ -156,14 +169,17 @@ public final class SessionCategoriesApi {
             @Size(max = 40) String headlineTotal,
             String better,
             Boolean burnsEnergy,
-            Boolean exercise) {}
+            Boolean exercise,
+            @Size(max = 6) List<@Valid SessionPromptInput> prompts) {}
 
     /**
      * Changes the fields that are present.
      *
      * @param categoryId moves it to another of your categories
-     * @param followCategory true clears its own energy and exercise settings, so it follows its
-     *     category again
+     * @param followCategory true clears its own energy and exercise settings and prompts, so it
+     *     follows its category again
+     * @param prompts its own prompts, replacing any; an empty list means none, whatever its category
+     *     has
      */
     public record UpdateSessionTypeRequest(
             @Size(min = 1, max = 60) String name,
@@ -177,7 +193,8 @@ public final class SessionCategoriesApi {
             Boolean burnsEnergy,
             Boolean exercise,
             Boolean followCategory,
-            Boolean archived) {}
+            Boolean archived,
+            @Size(max = 6) List<@Valid SessionPromptInput> prompts) {}
 
     /**
      * A named total.

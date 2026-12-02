@@ -136,6 +136,54 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void promptsAreSetOnACategoryAndATypeFollowsThemUnlessItHasItsOwn() {
+        TestUser user = Consents.consentedUser(api);
+        JsonNode all = post(
+                user,
+                CATEGORIES,
+                Map.of(
+                        "name",
+                        "Quillwork",
+                        "burnsEnergy",
+                        false,
+                        "exercise",
+                        false,
+                        "prompts",
+                        List.of(Map.of("text", "  Roll your shoulders.  ", "everyMinutes", 25))));
+        JsonNode quill = category(all, "quillwork");
+        assertThat(quill.get("prompts").toString())
+                .isEqualTo("[{\"text\":\"Roll your shoulders.\",\"everyMinutes\":25}]");
+        String categoryId = quill.get("id").stringValue();
+        all = post(user, CATEGORIES + "/" + categoryId + "/types", Map.of("name", "Ink drills"));
+        JsonNode ink = type(category(all, "quillwork"), "ink_drills");
+        assertThat(ink.get("prompts").toString()).isEqualTo(quill.get("prompts").toString());
+
+        String typeId = ink.get("id").stringValue();
+        all = patch(user, CATEGORIES + "/types/" + typeId, Map.of("prompts", List.of()));
+        assertThat(type(category(all, "quillwork"), "ink_drills").get("prompts").toString())
+                .isEqualTo("[]");
+        all = patch(user, CATEGORIES + "/types/" + typeId, Map.of("followCategory", true));
+        assertThat(type(category(all, "quillwork"), "ink_drills").get("prompts").size())
+                .isEqualTo(1);
+
+        all = patch(
+                user,
+                CATEGORIES + "/" + categoryId,
+                Map.of("prompts", List.of(Map.of("text", "Look away for a moment.", "everyMinutes", 20))));
+        assertThat(type(category(all, "quillwork"), "ink_drills")
+                        .get("prompts")
+                        .get(0)
+                        .get("everyMinutes")
+                        .intValue())
+                .isEqualTo(20);
+        assertThat(api.patch(
+                        CATEGORIES + "/" + categoryId,
+                        user.accessToken(),
+                        Map.of("prompts", List.of(Map.of("text", "Too often", "everyMinutes", 1)))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void aProposedTypeSavesNothingUntilAcceptedAndThenLogsTheSessionTheySaidTheyDid() {
         TestUser user = Consents.consentedUser(api);
         LocalDate day = LocalDate.now().minusDays(1);
