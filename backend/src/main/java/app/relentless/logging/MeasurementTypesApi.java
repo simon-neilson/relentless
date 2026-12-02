@@ -46,6 +46,10 @@ public final class MeasurementTypesApi {
             List<String> accepts,
             boolean sensitive,
             boolean seeded,
+
+            @Schema(nullable = true, description = "What a seeded type is for, such as which estimate uses it")
+            String purpose,
+
             Definition definition,
             int definitionVersion,
             boolean definitionConfirmed,

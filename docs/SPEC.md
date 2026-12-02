@@ -304,7 +304,8 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 
 - **FR-MEAS-01** (Must) Measurement types are data.
   - Each type has a key, a label, a unit, a value kind (a number, a pair such as blood pressure, or text) and a **definition** (FR-MEAS-04).
-  - The seeded types are weight, waist, hip, chest, arm, thigh, upper thigh, neck, visceral fat area, blood pressure, resting heart rate, HRV, SpO2, body fat % and skeletal muscle mass.
+  - The seeded types are weight, waist at navel, waist at midpoint, hip, chest, arm, mid-thigh, upper thigh, neck, visceral fat area, blood pressure, resting heart rate, HRV, SpO2, body fat % and skeletal muscle mass.
+  - Each seeded type also says what it's for, shown with its definition. Two types at different sites are different measurements, named so you can't mix them up (Simon, 2 Dec 2026): **waist at navel** tracks the size of your belly against your goals, and **waist at midpoint** is the site health guidelines and the visceral fat estimate use (FR-MEAS-07, FR-MEAS-08); **mid-thigh** tracks leg size from training, and **upper thigh** is for the visceral fat estimate.
   - Users can add types without code changes.
 - **FR-MEAS-02** (Must) Measurements are logged by chat ("weight 101.4, waist 95.3") or a quick form, with a date and optional time. Context can state the conditions to measure under, such as morning, fasted. Types that sync from a device arrive automatically (§4.14).
 - **FR-MEAS-03** (Must) Measurements are never estimated or invented. A missing measurement stays missing.
@@ -328,14 +329,15 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 - **FR-MEAS-07** (Should) **Estimated visceral fat**, the first equation: Samouda et al., *Obesity* 2013;21:E41–E50, the model behind the Luxembourg Institute of Health's visceral fat calculator. It estimates the visceral fat area, in cm², that a CT scan would show at the L4–L5 vertebrae.
   - Women: 2.15 × waist − 3.63 × upper thigh + 1.46 × age + 6.22 × BMI − 92.713.
   - Men: 6 × waist − 4.41 × upper thigh + 1.19 × age − 213.65.
-  - **Sites.** Waist midway between the lowest rib and the top of the hip bone; upper thigh just below the buttock crease. When you turn the estimate on and your waist is defined elsewhere (the seeded waist is below the navel), the app offers to move your waist to the midpoint as a new definition version, which charts mark, or to keep both as separate types.
+  - **Sites.** Waist at midpoint (midway between the lowest rib and the top of the hip bone) and upper thigh (just below the buttock crease), each its own measurement type. Waist at navel and mid-thigh are never used in their place.
+  - **Where it lives.** Trends lists it under Estimates whether or not there's data yet. With no estimate yet, its screen says which measurements it needs, where to take them and what's missing from your profile.
   - **Age** is worked out for each day from your date of birth, never fixed at one age.
   - **Error band**: the study's 95 % limits of agreement in its validation sample, about ±72 cm² for women and ±113 cm² for men (configuration). A reading shows as, for example, "150 cm², likely between 37 and 263".
   - **Made for** adults aged 18 to 78 with a BMI of 16 to 53, from 253 hospital patients in the south of France who had obesity or type 1 diabetes. The authors say it should be checked again before it's used in other populations, and Show the working says so.
   - **Reference lines**: 130 cm², the level the study and the calculator use for visceral obesity, and 100 cm², a stricter level. Both are configuration (`estimates.visceralFat.lines`).
   - **What moves it.** Each cm of waist adds 6 cm² for men (2.15 for women), and each cm of upper thigh takes off 4.41 (3.63). Show the working splits a change into these parts. The thigh stands in for fat under the skin, so thigh muscle gained from training lowers the estimate with no change in visceral fat. When the upper thigh grew while the weight trend held or fell, the estimate says part of its fall may be muscle, not fat.
   - The study didn't test how well it tracks change in one person. Trends say that a change mostly reflects your waist and thigh changing, measured the same way each time.
-- **FR-MEAS-08** (Should) **Waist-to-height ratio**, the second seeded equation: waist ÷ profile height, with a line at 0.5, a widely used simple sign of fat around the middle. It needs only a waist and your height, so it shows whenever there's a waist, and the visceral fat chart can show it as a second line.
+- **FR-MEAS-08** (Should) **Waist-to-height ratio**, the second seeded equation: waist at midpoint ÷ profile height, with a line at 0.5, a widely used simple sign of fat around the middle. It needs only that waist and your height, and the visceral fat screen shows it beside the estimate.
 
 ### 4.7 Back-dating and back-loading
 

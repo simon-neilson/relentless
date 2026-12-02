@@ -159,3 +159,36 @@ final metricsWithDataProvider = StreamProvider.autoDispose
         decode: (json) => (json! as Map).cast<String, int>(),
       );
     }, retry: (_, _) => null);
+
+/// The estimates worked out from measurements, with each one's latest value
+/// or what's missing (FR-MEAS-06). Reloads with every change to entries.
+final estimatesProvider = StreamProvider.autoDispose<EstimatesResponse>((ref) {
+  ref
+    ..watch(entriesChangedProvider)
+    ..watch(deviceDataChangedProvider);
+  final stats = ref.watch(apiProvider).stats;
+  return cachedThenFresh(
+    ref,
+    'trends.estimates',
+    fetch: stats.getTrendsEstimates,
+    encode: (value) => value.toJson(),
+    decode: (json) => EstimatesResponse.fromJson(_map(json)),
+  );
+}, retry: (_, _) => null);
+
+/// One estimate over a window (FR-MEAS-07, FR-MEAS-08).
+final estimateProvider = StreamProvider.autoDispose
+    .family<EstimateResponse, ({String key, String window})>((ref, query) {
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(deviceDataChangedProvider);
+      final stats = ref.watch(apiProvider).stats;
+      return cachedThenFresh(
+        ref,
+        'trends.estimate.${query.key}.${query.window}',
+        fetch: () =>
+            stats.getTrendsEstimatesByKey(key: query.key, window: query.window),
+        encode: (value) => value.toJson(),
+        decode: (json) => EstimateResponse.fromJson(_map(json)),
+      );
+    }, retry: (_, _) => null);

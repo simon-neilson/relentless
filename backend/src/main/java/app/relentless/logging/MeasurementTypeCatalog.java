@@ -90,6 +90,7 @@ public final class MeasurementTypeCatalog {
      *
      * @param accepts units it can also be entered in, converted to {@code unit}
      * @param sensitive values are stored with field-level encryption (SPEC §9.2)
+     * @param purpose what the type is for, or null (FR-MEAS-01)
      */
     public record Seed(
             String key,
@@ -99,6 +100,7 @@ public final class MeasurementTypeCatalog {
             List<String> aliases,
             List<String> accepts,
             boolean sensitive,
+            String purpose,
             SeedDefinition definition) {
 
         public Seed {

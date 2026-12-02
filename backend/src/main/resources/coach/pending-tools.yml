@@ -49,7 +49,9 @@ tools:
       activity.activeKcal, activity.steps, activity.activeMinutes, activity.activeHours,
       activity.longestStillHours, sessions.<category>.count|minutes|days and
       sessions.<category>.<type>.count|minutes|days|<total> for the person's own session categories and
-      types, measurement.<key> (such as measurement.waist), weight.trend, bmr.estimate, energy.out,
+      types, measurement.<key> (such as measurement.waist), estimate.<key> (estimate.visceralFat,
+      estimate.waistToHeight: estimates from tape measurements with a wide range, always called estimates,
+      never measurements), weight.trend, bmr.estimate, energy.out,
       energy.balance, energy.balanceSmoothed, training.volume, training.volume.<sessionTemplate>,
       training.e1rm.<exercise>, heart.min, heart.avg, heart.max, sleep.duration. Returns the value
       and unit, the resolved window, coverage (share of days with data) and provenanceMix. A null

@@ -45,6 +45,7 @@ public class Metrics {
 
     private static final Pattern MEASUREMENT = Pattern.compile("measurement\\.([a-z][a-zA-Z0-9_]{0,39})(\\.trend)?");
     private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.");
+    private static final Pattern ESTIMATE = Pattern.compile("estimate\\.([a-z][a-zA-Z0-9]{0,39})");
     private static final Pattern SESSIONS = Pattern.compile("sessions(\\.[a-z][a-z0-9_]{0,39}){2,3}");
 
     private static final Map<String, Nutrient> NUTRIENTS = new LinkedHashMap<>();
@@ -106,6 +107,7 @@ public class Metrics {
     public static boolean isKnown(String metric) {
         return NAMED.contains(metric)
                 || MEASUREMENT.matcher(metric).matches()
+                || estimate(metric).isPresent()
                 || SESSIONS.matcher(metric).matches()
                 || SessionCatalog.starter().metricName(metric).isPresent()
                 || PROVIDED_PREFIXES.stream().anyMatch(metric::startsWith);
@@ -128,6 +130,12 @@ public class Metrics {
     /** Whether the metric is a trend line rather than raw daily values. */
     public static boolean isTrend(String metric) {
         return metric.equals("weight.trend") || (metric.startsWith("measurement.") && metric.endsWith(".trend"));
+    }
+
+    /** The equation behind an estimate metric ({@code estimate.<key>}, FR-MEAS-06), if it is one. */
+    public static Optional<EstimateCatalog.Equation> estimate(String metric) {
+        Matcher matcher = ESTIMATE.matcher(metric);
+        return matcher.matches() ? EstimateCatalog.standard().find(matcher.group(1)) : Optional.empty();
     }
 
     /** The measurement type key behind a measurement or trend metric, if it is one. */
@@ -241,6 +249,10 @@ public class Metrics {
                 if (isSession(metric)) {
                     // Not one of this person's categories or types, or one they no longer have.
                     yield new MetricSeries(metric, metric, null, true, false, List.of(), Map.of());
+                }
+                Optional<EstimateCatalog.Equation> equation = estimate(metric);
+                if (equation.isPresent()) {
+                    yield estimate(metric, equation.get(), snapshot, from, to);
                 }
                 Optional<String> key = measurementKey(metric);
                 if (key.isPresent()) {
@@ -557,6 +569,41 @@ public class Metrics {
             weights.put(reading.date(), reading.provenance().weight(snapshot.params()));
         }
         return new MetricSeries(metric, label(key), unit(key, snapshot), false, true, values, weights);
+    }
+
+    /**
+     * An estimate (FR-MEAS-06): a value only on a day with every measurement it needs, never filled
+     * in, and always marked as estimated.
+     */
+    private MetricSeries estimate(
+            String metric, EstimateCatalog.Equation equation, Snapshot snapshot, LocalDate from, LocalDate to) {
+        List<DailyValue> values = new ArrayList<>();
+        Map<LocalDate, Double> weights = new LinkedHashMap<>();
+        double weight = Provenance.ESTIMATED.weight(snapshot.params());
+        for (Estimates.Point point : estimatePoints(equation, snapshot)) {
+            if (point.date().isBefore(from) || point.date().isAfter(to)) {
+                continue;
+            }
+            values.add(new DailyValue(
+                    point.date(), point.value(), ProvenanceMix.of(Provenance.ESTIMATED, 1), false, false));
+            weights.put(point.date(), weight);
+        }
+        return new MetricSeries(
+                metric, equation.label() + " (estimated)", equation.unit(), false, true, values, weights);
+    }
+
+    /** Every day's estimate for the equation, from the person's readings and profile. */
+    static List<Estimates.Point> estimatePoints(EstimateCatalog.Equation equation, Snapshot snapshot) {
+        Map<String, List<Reading>> readings = new LinkedHashMap<>();
+        for (String key : equation.measurementInputs()) {
+            readings.put(key, snapshot.readings(key));
+        }
+        return Estimates.compute(
+                equation,
+                snapshot.profile(),
+                readings,
+                snapshot.readings(SnapshotLoader.WEIGHT),
+                EstimateCatalog.standard().weightDays());
     }
 
     private MetricSeries trend(String metric, String key, Snapshot snapshot, LocalDate from, LocalDate to) {
