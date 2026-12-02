@@ -237,11 +237,34 @@ jobs:
   image:
     name: Container image
     needs: secrets
-    if: ${{ needs.secrets.outputs.backend == 'true' }}
+    if: ${{ needs.secrets.outputs.backend == 'true' || needs.secrets.outputs.web == 'true' }}
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+
+      # The image carries the built web app (SPEC §8.8), as in deploy.yml: restored from the last
+      # build of the same sources when there is one, built here otherwise.
+      - name: Reuse the build of the same sources
+        id: built
+        uses: actions/cache/restore@v6
+        with:
+          path: web/dist
+          key: web-dist-${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}-${{ hashFiles('web/**', 'docs/design/tokens.json') }}
+
+      - uses: actions/setup-node@v7
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the web app
+        if: steps.built.outputs.cache-hit != 'true'
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
 
       # docker-container, not Docker Desktop's default driver, which can't export the build cache.
       - uses: docker/setup-buildx-action@v4
@@ -255,6 +278,7 @@ jobs:
         with:
           builder: ${{ steps.buildx.outputs.name }}
           context: backend
+          build-contexts: web=web/dist
           push: false
           tags: relentless-api:ci
           # GitHub's cache service only for GitHub-hosted runners; it refuses self-hosted ones while

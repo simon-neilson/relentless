@@ -18,6 +18,10 @@ VITE_GOOGLE_CLIENT_ID=… npm run dev
 
 Google only accepts origins listed on the OAuth client (docs/SETUP.md §8), so add `http://localhost:5173` there to sign in locally.
 
+## In production
+
+The deploy workflow builds `web/` in its own job and the API's image carries the result, so the API serves the page at `/` from the same address (D36). Hashed files under `/assets` are cached for a year; `index.html` is checked on every load, so a deploy shows at once. Any address that isn't a file or the API's gets `index.html`, and the page's router takes it from there. The content security policy is in `WebPageSecurityConfig` on the backend: add a source there before loading anything from a new origin.
+
 ## Checks
 
 `npm run check` runs what CI runs: tokens, type check, ESLint, Prettier and Vitest. Run it before pushing.
