@@ -19,6 +19,8 @@
 
 It's for people who already have the data, from a watch, a phone or other smart devices, and want to put it to use.
 
+The phone is where you log. A web client, for a computer, is where you sit down with it: building a block, reading your trends, importing your history, comparing photos (§4.19).
+
 ### 1.2 Goals for v1
 
 - **G1** Log food, drink, activity, training and measurements in seconds, for any date. You can do it by chat, photo, one-tap favourites or a form.
@@ -1050,6 +1052,49 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - Every figure comes from `get_goal_progress` (§6.4, FR-COACH-06).
 - **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept.
 
+### 4.19 The web client
+
+The phone is where things happen: a meal, a set, a weigh-in, the watch syncing. The web client is the desk: a big screen, a keyboard and a mouse, for seeing more at once, changing many things together and comparing. It's the same account, the same data and the same API, built from the same Flutter code as the app (D35). The design is in [design/WEB.md](design/WEB.md).
+
+- **FR-WEB-01** (Must) **One API, nothing web-only behind it.** The web client calls `/api/v1` with the same generated client as the phone. The server gains only what a browser needs: the web sign-in endpoints (FR-WEB-02), serving the page itself (§10), and the few endpoints the desk workflows add, which the phone can use too (§8.5). Every figure comes from the engine, never from the browser, and anything the web changes goes into a changeset with undo, as on the phone (D15).
+- **FR-WEB-02** (Must) **Sign in with Google.** The sign-in page shows Google's own button (Google Identity Services) for the same OAuth web client the phone uses, so the API checks the ID token exactly as it does now (ADR 0003).
+  - The web signs in existing accounts only. A Google account with no Relentless account is told to set Relentless up in the app first, where the invite code, consent and quick profile live. The welcome tour is the phone's.
+  - If a consent needs agreeing again (a new version of the terms, §9.4), the web shows the consent screen before anything else, as the phone does.
+  - The access token is kept in memory only. The refresh token is an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/v1/auth/web`, so the page's own code can never read it (§9.3).
+  - (Should) An account that signs in with Apple (§4.20) uses Sign in with Apple on the web too, through Apple's web sign-in, once the iPhone milestone (M10) has added it.
+- **FR-WEB-03** (Must) **Sessions and the lock.** A web session lasts 30 days since it was last used (the phone's lasts a year, FR-ACC-02). At sign-in, **This is a shared computer** makes it end when the browser closes. After 30 minutes without input (`web.lockAfterMinutes`, a setting), the web locks: it drops everything it has loaded, shows only the wordmark and **Continue with Google**, and carries on where it was once the same Google account signs in again. A different Google account signs the first one out. Sign out is in the account menu. Several tabs share one session, and one tab renews it for all.
+- **FR-WEB-04** (Must) **Signed-in devices**, under Settings: every phone, iPhone and browser signed in to the account, with what it is ("Chrome on macOS", "Android app"), when it signed in and when it was last used. Each has **Sign out**, and **Sign out everywhere else** ends all but this one (`GET /me/sessions`, `DELETE /me/sessions/{id}`). This is on the phone too.
+- **FR-WEB-05** (Must) **Layouts for every width.** The web lays out by window width, not by device:
+  - **Compact**, under 600 px: the phone's layout, bottom bar and all. It works in a phone's browser, but says once that the app is better there.
+  - **Medium**, 600 to 1,023 px: a navigation rail, and two panes where a screen has a list and a detail.
+  - **Expanded**, 1,024 to 1,439 px: a sidebar, the content, and a detail or coach panel on the right that can be closed.
+  - **Large**, 1,440 px and over: the same, with more columns of cards and wider tables. Text never runs wider than about 80 characters.
+  - Every screen has its own address, so a refresh, the back button, a bookmark or a second tab lands in the same place (path URLs, no `#`).
+- **FR-WEB-06** (Must) **Keyboard and pointer.** Everything can be reached and done from the keyboard, with a visible focus ring. `Ctrl`/`⌘` `K` opens the coach's input from anywhere; `?` lists the shortcuts; `←` and `→` change the day where there is one; `Esc` closes a panel or sheet. Tables move with the arrow keys and edit with `Enter`. Anything you can tap shows that you can click it on hover, and icon-only buttons have tooltips. Files can be dragged in wherever a file is picked.
+- **FR-WEB-07** (Must) **The coach beside the work.** On expanded and large widths, Log and Coach open as a panel on the right of any screen instead of replacing it, so you can ask about the chart you're looking at or log lunch without leaving the block builder. Typing works as on the phone (FR-NLI-01), with photos by file or drag. There's no voice on the web: browsers send speech to a server to recognise it, and speech stays on the phone (§9.2).
+- **FR-WEB-08** (Must) **What stays on the phone.** Device data (Health Connect, and HealthKit on iPhone), the live gym session, the posed camera for body photos, voice, reminders and notifications, the biometric lock, the welcome tour and the offline queue. The web shows what they produce (sessions, photos, device figures, sync status) and edits it where the phone can (a session's sets, a photo's date), but doesn't do them.
+- **FR-WEB-09** (Must) **Desk workflows.** The web has the phone's screens, and these are richer on it. Each uses the same rules and endpoints as its phone screen:
+  - **Block builder** at full width: weeks across and sessions down, the exercise library beside it to drag from, sets, reps and rest edited in place, rows reordered by dragging, copy and paste between sessions, and the coach's interview (FR-TRN-31) in the side panel. Nothing is saved until Save, as on the phone.
+  - **Block grid and reports** (FR-TRN-17 to FR-TRN-19): the whole block on one screen with sticky headers and sorting, the body map at full size beside the table.
+  - **Trends workbench** (FR-TRD-02): several metrics on one chart, each on its own axis; a range brush under the chart; this period against an earlier one; a table of the day-by-day figures under the chart; and Show the working open in the side panel instead of a sheet.
+  - **Imports and drafts** (FR-BACK-06): the file's rows beside the draft built from them, the draft as a table to sort, filter, select and edit many at once, and days saved in one go.
+  - **Week view**: seven days side by side, each day's entries in its column, to fill in or fix a week at a time. Edits and deletes across days can be made in one go, and undone in one go (`POST /entries/batch`).
+  - **History and revert** (FR-HIST-02, FR-HIST-03): the changes as a list on the left and what each changed on the right, and a revert previewed before it's applied.
+  - **Your coach** (FR-CTX-10): sections on the left, the section on the right with its preview beside the text, and differences between versions side by side or in one column (D37).
+  - **Libraries**: foods, meals, activities and exercises as tables to sort, search, edit in place, merge and archive.
+  - **Body photos** (FR-PHOTO-07, FR-PHOTO-12): two photos side by side or overlaid with a slider, a strip of every photo of that pose underneath, and the analysis beside them. Adding many photos at once (FR-PHOTO-11) takes a folder dragged in.
+  - **Calculations** (FR-SET-02): a profile's settings beside the chart they change, previewed as you edit.
+- **FR-WEB-10** (Should) **Copy and download.** Any table, and the figures behind any chart, can be copied to the clipboard or saved as CSV. It's built in the browser from what's on screen, so it needs nothing new on the server. The full export stays in Data & privacy (FR-DATA-01).
+- **FR-WEB-11** (Must) **Nothing kept in the browser.** The web keeps no health data at rest: no local storage, IndexedDB or service-worker cache of it, and API answers say `Cache-Control: no-store`. Only harmless preferences are kept in the browser, such as panel widths and whether the coach panel is open. Body photos are fetched with the access token and shown from memory, never by a plain image link.
+- **FR-WEB-12** (Must) **Offline is read-only.** Without a connection, the web keeps showing what it has loaded, says plainly that it's offline, and turns off anything that changes data until it's back. It has no queue: logging offline is the phone's job (NFR-UX-06).
+- **FR-WEB-13** (Must) **Browsers.** The current and previous versions of Chrome, Edge, Safari and Firefox on a computer. Phone browsers get the compact layout and a pointer to the app.
+
+| ID | Target |
+|---|---|
+| NFR-WEB-01 | The page is usable within 3 s of opening on a home connection once the server is warm (a cold server adds its few seconds, NFR-PERF-03). The download stays under 4 MB compressed on first visit and is cached by the browser after that. |
+| NFR-WEB-02 | Scrolling, panels and charts run at 60 fps on a typical laptop. A table of a year of days stays smooth. |
+| NFR-WEB-03 | Accessibility as on the phone (NFR-UX-05), plus: every action by keyboard, a visible focus ring, screen-reader labels through Flutter's semantics, and layouts that hold at 200% browser zoom. |
+
 ## 5. Calculation engine
 
 All engine code is deterministic Java with unit tests. Parameters come from settings (Appendix B). Every result also reports:
@@ -1411,6 +1456,8 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
 
 The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar opens Profile: your coach, settings, data & privacy, and usage.
 
+On the web (§4.19), the same five are a sidebar on wide windows and a rail on medium ones, with Profile's pages listed under them, and Log and Coach open as a panel beside the screen (FR-WEB-05, FR-WEB-07). Narrow windows get the bottom bar.
+
 ### 7.4 Key screens
 
 - **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
@@ -1542,8 +1589,9 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
                                           │ read on the phone
  Galaxy phone ── Flutter app ◄────────────┘
         │  HTTPS: JSON + SSE streaming, JWT auth
-        ▼
- Cloud Run (australia-southeast1) ── Spring Boot API
+        │                                    Browser ── Flutter web client (§4.19)
+        ▼                                       │  same origin: the page and /api/v1
+ Cloud Run (australia-southeast1) ── Spring Boot API ◄──┘  (+ the web client's files)
         ├── Neon Postgres (AWS Sydney) ── nightly encrypted backup ─► Cloud Storage
         ├── Cloud Storage (exports, backups)
         ├── Secret Manager (+ Cloud KMS key for field encryption)
@@ -1609,7 +1657,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 |---|---|
 | `app_user` | id, email, google_subject, password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
 | `invite` | code_hash, created_by, expires_at, used_by |
-| `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at |
+| `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
 | `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos), version, granted_at, withdrawn_at |
 | `context_section` | id, user_id, type, title, body_md (encrypted for sensitive types), valid_from, valid_to, task_scope[], status, version |
 | `context_section_version` | section_id, version, body_md, changed_by (user / coach-approved), changed_at |
@@ -1670,10 +1718,11 @@ REST under `/api/v1`, documented with OpenAPI.
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` |
-| Me | `GET` / `PATCH /me`, `GET` / `POST /me/consents`, `POST /me/export`, `GET /me/export/{id}`, `DELETE /me` |
+| Auth for the web (FR-WEB-02) | `POST /auth/web/google` {idToken, sharedComputer} (the access token in the body, the refresh token as an `HttpOnly` cookie), `POST /auth/web/refresh`, `POST /auth/web/logout`. Each needs the `X-Relentless-Client: web/…` header, which a cross-site form can't send. |
+| Me | `GET` / `PATCH /me`, `GET` / `POST /me/consents`, `POST /me/export`, `GET /me/export/{id}`, `DELETE /me`, `GET /me/sessions` and `DELETE /me/sessions/{id}` (signed-in devices, FR-WEB-04) |
 | Context | `GET` / `POST /context/sections`, `GET` / `PATCH` / `DELETE /context/sections/{id}`, `GET /context/sections/{id}/versions`, `POST /context/uploads`, `GET /context/coverage`, `GET` / `POST` / `PATCH /context/targets` |
 | Conversations (all AI tasks) | `POST /conversations` {task, params}, `POST /conversations/{id}/messages` (SSE reply), `POST /conversations/{id}/answers` (answers to `ask_user`, SSE), `POST /attachments` (photos) |
-| Entries | `GET /days/{date}`, `POST /days/{date}/close`, `GET /entries`, `POST /entries`, `PATCH` / `DELETE /entries/{id}`, `POST /entries/{id}/restore` |
+| Entries | `GET /days/{date}`, `POST /days/{date}/close`, `GET /entries`, `POST /entries`, `PATCH` / `DELETE /entries/{id}`, `POST /entries/{id}/restore`, `POST /entries/batch` (edits and deletes across days as one changeset, FR-WEB-09) |
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
 | Backfilled estimates | `GET /estimates/gaps` (gaps and each day's estimate, nothing saved), `POST /estimates` {from, to} (FR-BACK-08) |
 | Backfill history | `GET /estimates/history` (every gap in the history, a dry run), `POST /estimates/history` (save them all as one change) (FR-BACK-09) |
@@ -1689,6 +1738,9 @@ REST under `/api/v1`, documented with OpenAPI.
 | Coach | `GET /briefings/today`, `GET /reviews` |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
+
+- **Which client.** Every request from an app or the web carries `X-Relentless-Client: android/<version>`, `ios/<version>` or `web/<version>`. Usage and Connection health show it, and signed-in devices are labelled by it (FR-WEB-04). It's informational: the server never trusts it for access.
+- **No caching of answers.** Every `/api/v1` answer says `Cache-Control: no-store`, so no browser or proxy keeps health data (FR-WEB-11).
 
 ### 8.6 Scheduled work
 
@@ -1709,6 +1761,17 @@ The budget setup has no always-on scheduler.
 | NFR-REL-01 | No data loss: logs queue offline; write tools are idempotent |
 | NFR-OBS-01 | Structured logs with no health data or prompt content; error alerts by email |
 | NFR-MAINT-01 | Backend line coverage of at least 80% in the `engine`, `stats` and `ai` packages |
+
+### 8.8 Web client (Flutter web)
+
+- **Same code as the app.** The web client is the Flutter app in `mobile/`, built for the web (D35). It shares the design system, the generated API client, the Riverpod providers, the entry classes and the charts. What differs lives in a few places:
+  - **Layout.** A responsive shell picks compact, medium, expanded or large by window width (FR-WEB-05). Screens that are richer on the web (FR-WEB-09) have a wide layout beside their phone one; the rest use the phone's layout inside the shell.
+  - **Platform seams.** Phone-only plugins (Health Connect, camera, speech, local notifications, WorkManager, biometrics, secure storage) sit behind interfaces with a web version that says the feature is on the phone (FR-WEB-08). Code that needs `dart:io` uses conditional imports. A test builds the web target so nothing phone-only leaks in.
+  - **Sign-in.** `google_sign_in`'s web version renders Google's button and returns an ID token; the web session uses `/auth/web/*` (FR-WEB-02).
+  - **Storage.** No encrypted local cache on the web: views are held in memory only (FR-WEB-11).
+- **Build.** `flutter build web --wasm`, which runs on WebAssembly where the browser supports it and falls back to CanvasKit where it doesn't. Fonts and the CanvasKit files are served from our own origin, never from a Google CDN, so the page makes no third-party calls except Google's sign-in. Path URLs (`usePathUrlStrategy`).
+- **Serving (D36).** The built files go into the API's container image, and Spring serves them at `/`. Any path that isn't `/api`, `/actuator` or a file returns `index.html`, so the web's own addresses work on refresh. `index.html` is revalidated on every load, so a deploy reaches open browsers on their next load. Because the page and the API share one origin, there's no CORS and the refresh cookie stays first-party.
+- **One version.** The web is deployed with the API it calls, so the two never disagree. The phone apps can lag a version, so the API stays backward compatible for them as it does now.
 
 ---
 
@@ -1772,6 +1835,14 @@ The budget setup has no always-on scheduler.
   - optional screenshot blocking on sensitive screens
   - nothing sensitive on the lock screen
 - **Minimal data to Claude:** only in-scope context and what tools return. No email or IDs.
+- **In the browser (§4.19):**
+  - the refresh token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/v1/auth/web`; the access token in memory only
+  - the web auth endpoints need the `X-Relentless-Client` header, so a cross-site form can't use the cookie
+  - a strict Content Security Policy: scripts, styles, fonts and connections from our own origin only, plus Google's sign-in (`accounts.google.com/gsi`); `wasm-unsafe-eval` for the WebAssembly build; no inline scripts; `frame-ancestors 'none'`; `object-src 'none'`
+  - `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and a `Permissions-Policy` that turns off the camera, microphone and location
+  - no health data kept in the browser, and `Cache-Control: no-store` on every API answer (FR-WEB-11)
+  - a lock after 30 minutes without input, and sessions that end after 30 days without use, or when the browser closes on a shared computer (FR-WEB-03)
+  - signed-in devices listed in Settings, each one revocable (FR-WEB-04)
 
 ### 9.4 Consent
 
@@ -1816,6 +1887,8 @@ A documented plan in `docs/security/`:
 | Threat | Mitigation |
 |---|---|
 | Stolen phone | Biometric lock; tokens can be revoked |
+| Left signed in on a computer | Web lock after 30 minutes idle; 30-day web sessions, or browser-session only on a shared computer; sign out any device from Settings (FR-WEB-03, FR-WEB-04) |
+| Script injection in the web client | Flutter renders text rather than HTML; strict Content Security Policy; refresh token unreadable by scripts (§9.3) |
 | Stolen token | Short lifetime; refresh-token rotation |
 | Cross-user access | Row-level security plus tests |
 | Prompt injection via uploads | Uploads marked as data; tools limited to the user's own data |
@@ -1830,6 +1903,7 @@ A documented plan in `docs/security/`:
 | Component | Service | Notes |
 |---|---|---|
 | API | Cloud Run, `australia-southeast1` (Sydney) | Scales to zero; 1 vCPU / 1 GiB; startup CPU boost; maximum 2 instances |
+| Web client | The API's Cloud Run service, at `/` (D36) | No new service and no extra cost. The page is a few MB, cached by the browser. A custom domain is Later, and a decision of its own. |
 | Database | Neon Postgres, AWS Sydney | Free tier; scales to zero; a branch for development |
 | Files | Cloud Storage, Sydney | Exports and backups only; lifecycle rules |
 | Secrets and keys | Secret Manager, Cloud KMS | Anthropic key, database URL, JWT signing key, field-encryption key |
@@ -1843,7 +1917,7 @@ A documented plan in `docs/security/`:
   - `prod`
   - a Neon branch serves as a throwaway development database
   - a staging environment is added before other users join
-- **Cold starts:** the first request after the server has been idle may take a few seconds. The app shows cached data instantly and wakes the API as soon as it opens.
+- **Cold starts:** the first request after the server has been idle may take a few seconds. The app shows cached data instantly and wakes the API as soon as it opens. The web client waits for the same wake-up on its first load after idle, then loads from the browser's cache.
 - **Upgrade path:**
   - keep one Cloud Run instance always warm: about A$15–20 a month more
   - move the database to Cloud SQL: about A$20–25 a month more
@@ -1895,16 +1969,18 @@ relentless/
   - `flutter analyze`
   - `flutter test`, covering unit, widget and golden tests
   - a debug APK build
+  - a web build (`flutter build web --wasm`), so nothing phone-only slips into code the web compiles (§8.8)
 - **Security:** gitleaks secret scan, SpotBugs with FindSecBugs, CodeQL, and Dependabot.
 
 ### 11.4 Deployment
 
 - **Merge to `main`:**
-  1. build the container image
+  1. build the web client and the container image, with the web client's files inside it (D36)
   2. push it to Artifact Registry
   3. deploy to Cloud Run (prod)
   4. Flyway migrations run at start-up, forward-only
-  5. a smoke test checks the deployment
+  5. a smoke test checks the deployment, and that `/` serves the web client
+  - Since the web client ships in the API's image, a merge that changes the app's code (`mobile/lib`, `mobile/web`) deploys too.
 - **Tag `vX.Y.Z`:** a signed release APK is attached to a GitHub Release, ready to install on the phone.
 
 ### 11.5 Definition of done
@@ -1952,6 +2028,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M7 | Training | Exercise library (a starter library plus your log), muscles, block builder, live session logging (steppers, previous, suggested weights, auto rest timer, beat-last-volume), summary and PRs, calorie integration, block grid, reports by exercise, muscle and group | A full session logged one-handed, with the rest timer and volume target working, and a block's totals matching your spreadsheet's method |
 | M8 | Coaching | Briefing, weekly review, ask, post-log feedback, budgets and usage | The daily briefing follows your Reports context |
 | M9 | Polish and hardening | Reminders, offline, accessibility, performance, security review | Everyday use with the old system switched off |
+| M11 | Web client | §4.19, in slices: the web build and responsive shell with sign-in, signed-in devices and serving from Cloud Run (every phone screen usable on the web); then the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos. Design: [design/WEB.md](design/WEB.md) | Sat at a computer, a block is built, a month of trends read side by side and a draft reviewed, without picking up the phone |
 
 ---
 
@@ -1990,6 +2067,9 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D29 | Body photo figures are relative first (fractions of your height in the same photo, compared photo to photo with ±), and tape measurements taken near a photo calibrate them into centimetres | Comparing like with like is where photos are accurate; tape gives the centimetres meaning. Your call, 30 November 2026 |
 | D30 | Goals drive Today, Trends and the coach's reports. Every goal is measured or a habit, and the coach turns vague goals into one of the two, with the user's agreement (§4.18) | A goal the app can't measure can't be shown or coached against; goals the user sets make the app personal. Your call, 30 November 2026 |
 | D31 | The coach can build a block from a short interview: it states what it already knows from goals, context and history, asks at most a few questions, each with a default, and never asks sets, reps or rest. The draft is reviewed, optionally refined, and opened in the builder, where nothing is saved until you save it. It's the first way in to a new block. The questions run on Sonnet 5.5 and the drafting on Opus 5.5, both settings (§6.2) | Building every session by hand is slow, and most of it follows from what the app knows. Your call, 1 December 2026 |
+| D35 | The web client is the Flutter app built for the web, from the same code, not a separate web stack. It's a desk companion: it shows more and changes many things at once, and leaves capture to the phone (device data, live sessions, the camera, voice, offline) (§4.19, ADR 0007) | One design system, one API client and one set of screens to keep right. A second stack would double the work for one person's app and drift from the phone. Proposed 2 December 2026, waiting on the owner's yes |
+| D36 | The web client is served by the API's own Cloud Run service, from the same address, and deployed with it | No new service or cost; one origin means no CORS and a first-party, script-proof refresh cookie; the web never runs against an older or newer API. Proposed 2 December 2026, waiting on the owner's yes |
+| D37 | On a wide screen (expanded or large, FR-WEB-05), differences between versions of a section can be shown side by side, with one column still the default and the only choice on a phone. This narrows D23 | D23's reason, columns too narrow to read, doesn't hold on a computer, and side by side is easier there for long rewrites. Proposed 2 December 2026, waiting on the owner's yes |
 
 ---
 

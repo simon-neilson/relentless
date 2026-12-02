@@ -118,6 +118,13 @@ The next merge to `main` passes it to Cloud Run as `GOOGLE_OAUTH_CLIENT_ID` and 
 
 An account made before Google sign-in keeps everything. The first time you open a build with Google sign-in, it asks you to link your Google account once (or signing in with Google using the same email links it). After that the password no longer works.
 
+## 7. Web sign-in (once, about 2 minutes, when the web client is built)
+
+Only needed once the web client (SPEC §4.19, M11) is being built; nothing to do before then. The web uses the same **Relentless API** web client from §6, so there's no new client or variable.
+
+1. Open [Clients](https://console.cloud.google.com/auth/clients?project=relentless-prod-4f56) and open **Relentless API**.
+2. Under **Authorized JavaScript origins**, add the API's address (the `https://relentless-api-….run.app` one the app uses), and `http://localhost:8080` for running it locally. Save. Google can take a few minutes to apply it.
+
 ## What I set up
 
 - **Tools.** Everything installed and checked with `flutter doctor`.
