@@ -1,0 +1,53 @@
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.title {
+  font-size: var(--type-body-size);
+  font-weight: 600;
+  user-select: text;
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips li {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-pill);
+  border: 1px solid var(--color-border-glass);
+  font-weight: 600;
+}
+
+.assumptions {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

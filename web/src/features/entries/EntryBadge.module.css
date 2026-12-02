@@ -1,0 +1,31 @@
+.badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.badge svg {
+  width: 55%;
+  height: 55%;
+}
+
+.in {
+  color: var(--color-entry-in);
+}
+
+.out {
+  color: var(--color-entry-out);
+}
+
+.estimated {
+  color: var(--color-entry-estimated);
+  border-style: dashed;
+  background: none;
+}
+
+.other {
+  color: var(--color-text-primary);
+}

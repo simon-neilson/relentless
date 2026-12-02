@@ -7,6 +7,8 @@ import { session } from '../auth/session';
 import { forgetGoogleChoice } from '../auth/google';
 import { Wordmark } from '../ui/Wordmark';
 import { AREAS } from './areas';
+import { SidePanel } from './SidePanel';
+import { useShortcuts } from './useShortcuts';
 import styles from './Shell.module.css';
 
 function useMe() {
@@ -21,6 +23,7 @@ function useMe() {
 export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
   const me = useMe();
+  useShortcuts();
   const name = me.data?.preferredName ?? me.data?.email ?? '';
 
   const main = AREAS.filter((a) => !a.personal);
@@ -105,6 +108,7 @@ export function Shell() {
       <main id="content" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
+      <SidePanel />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { AuthGate } from './auth/AuthGate';
 import { ApiError } from './api/client';
 import { Shell } from './shell/Shell';
 import { NotFound } from './shell/NotFound';
+import { PanelProvider } from './shell/panel';
 
 const TodayPage = lazy(() => import('./features/today/TodayPage'));
 
@@ -24,14 +25,16 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthGate>
-          <Suspense fallback={null}>
-            <Routes>
-              <Route element={<Shell />}>
-                <Route index element={<TodayPage />} />
-                <Route path="*" element={<NotFound />} />
-              </Route>
-            </Routes>
-          </Suspense>
+          <PanelProvider>
+            <Suspense fallback={null}>
+              <Routes>
+                <Route element={<Shell />}>
+                  <Route index element={<TodayPage />} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Routes>
+            </Suspense>
+          </PanelProvider>
         </AuthGate>
       </BrowserRouter>
     </QueryClientProvider>
