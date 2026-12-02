@@ -10,6 +10,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../stats/stats_format.dart';
 import 'energy_budget.dart';
+import 'holding_steady.dart';
 
 /// The colour for how the day is going against its budget (DESIGN.md
 /// `BudgetCard`): `status.good` on track, then `status.behind` running to
@@ -26,15 +27,24 @@ Color budgetColour(EnergyBudget budget) => switch (budget.status) {
 /// Today's calories left and target deficit (FR-TRD-07): the kcal left in the
 /// day's budget in its status colour, with an icon and words, a bar of eaten
 /// against the budget, and the target deficit. Tapping it opens the sum.
+///
+/// Someone holding steady (NFR-UX-12) sees the same sums and statuses in
+/// other words: "Holding steady" for a target deficit of zero, and how far
+/// over or under level the day is, never a deficit.
 class BudgetCard extends StatefulWidget {
   const BudgetCard({
     super.key,
     required this.day,
     required this.partial,
     this.hero = false,
+    this.holding = false,
   });
 
   final DayResponse day;
+
+  /// Holding steady: a target deficit of zero, or a goal to hold a weight
+  /// ([isHoldingSteady]).
+  final bool holding;
 
   /// The first card on Today, with the hero glow (app review,
   /// recommendation 11).
@@ -59,9 +69,14 @@ class _BudgetCardState extends State<BudgetCard> {
 
     final colour = budgetColour(budget);
     final left = budget.left;
+    final holding = widget.holding;
     final (statusText, icon) = switch (budget.status) {
       DayBudgetStatus.onTrack => (l10n.budgetOnTrack, LucideIcons.circleCheck),
-      DayBudgetStatus.behind => (l10n.budgetBehind, LucideIcons.triangleAlert),
+      // There's no target deficit to fall behind when holding steady.
+      DayBudgetStatus.behind => (
+        holding ? l10n.budgetHoldingBehind : l10n.budgetBehind,
+        LucideIcons.triangleAlert,
+      ),
       DayBudgetStatus.over => (l10n.budgetOver, LucideIcons.circleAlert),
     };
     final amount = StatsFormat.whole(left.abs());
@@ -71,16 +86,23 @@ class _BudgetCardState extends State<BudgetCard> {
         ? l10n.budgetKcalLeft
         : l10n.budgetKcalUnder;
     final deficit = budget.deficit;
-    final deficitText = widget.partial
+    // Holding steady: the day against level, as a balance (surplus positive).
+    final deficitText = holding
+        ? (widget.partial
+              ? l10n.budgetOnCourseLevel(levelInWords(l10n, -deficit))
+              : l10n.budgetDayLevel(levelInWords(l10n, -deficit)))
+        : widget.partial
         ? (deficit >= 0
               ? l10n.budgetOnCourseDeficit(StatsFormat.whole(deficit))
               : l10n.budgetOnCourseSurplus(StatsFormat.whole(-deficit)))
         : (deficit >= 0
               ? l10n.budgetDayDeficit(StatsFormat.whole(deficit))
               : l10n.budgetDaySurplus(StatsFormat.whole(-deficit)));
-    final target = budget.basis == BudgetBasis.deficit
-        ? l10n.budgetTargetDeficit(StatsFormat.whole(budget.targetDeficit))
-        : l10n.budgetFromLimit(StatsFormat.whole(budget.budget));
+    final target = budget.basis == BudgetBasis.intakeLimit
+        ? l10n.budgetFromLimit(StatsFormat.whole(budget.budget))
+        : holding
+        ? l10n.budgetHolding
+        : l10n.budgetTargetDeficit(StatsFormat.whole(budget.targetDeficit));
 
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +197,11 @@ class _BudgetCardState extends State<BudgetCard> {
             child: _open
                 ? Padding(
                     padding: const EdgeInsets.only(top: TokenSpace.s12),
-                    child: _Breakdown(budget: budget, partial: widget.partial),
+                    child: _Breakdown(
+                      budget: budget,
+                      partial: widget.partial,
+                      holding: holding,
+                    ),
                   )
                 : const SizedBox(width: double.infinity),
           ),
@@ -291,10 +317,15 @@ class _BudgetBar extends StatelessWidget {
 
 /// The sum behind the budget, opened by tapping the card.
 class _Breakdown extends StatelessWidget {
-  const _Breakdown({required this.budget, required this.partial});
+  const _Breakdown({
+    required this.budget,
+    required this.partial,
+    required this.holding,
+  });
 
   final EnergyBudget budget;
   final bool partial;
+  final bool holding;
 
   @override
   Widget build(BuildContext context) {
@@ -321,6 +352,13 @@ class _Breakdown extends StatelessWidget {
       ),
     );
     final left = budget.left;
+    // Holding steady on a target deficit of zero: nothing comes off the burn,
+    // so there's no deficit row, only a note saying why.
+    final holdingAtZero = holding && budget.basis == BudgetBasis.deficit;
+    final notes = [
+      if (holdingAtZero) l10n.budgetHoldingNote,
+      if (partial) l10n.budgetRisesNote,
+    ];
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(TokenSpace.s12),
@@ -336,12 +374,15 @@ class _Breakdown extends StatelessWidget {
             partial ? l10n.budgetBurnSoFar : l10n.budgetBurn,
             StatsFormat.whole(budget.burn),
           ),
-          row(
-            budget.basis == BudgetBasis.deficit
-                ? l10n.budgetLessTarget
-                : l10n.budgetLessImplied,
-            '− ${StatsFormat.whole(budget.targetDeficit)}',
-          ),
+          if (!holdingAtZero)
+            row(
+              budget.basis == BudgetBasis.deficit
+                  ? l10n.budgetLessTarget
+                  : holding
+                  ? l10n.budgetLimitBelowBurn
+                  : l10n.budgetLessImplied,
+              '− ${StatsFormat.whole(budget.targetDeficit)}',
+            ),
           row(
             l10n.budgetBudget,
             StatsFormat.whole(budget.budget),
@@ -353,10 +394,10 @@ class _Breakdown extends StatelessWidget {
             StatsFormat.whole(left.abs()),
             strong: true,
           ),
-          if (partial) ...[
+          for (final note in notes) ...[
             const SizedBox(height: TokenSpace.s8),
             Text(
-              l10n.budgetRisesNote,
+              note,
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),
           ],

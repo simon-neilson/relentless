@@ -7545,6 +7545,69 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your budget rises as you move: it counts your active burn so far, from steps, workouts and your watch.';
 
   @override
+  String get holdLevel => 'level';
+
+  @override
+  String holdOverLevelAmount(String amount) {
+    return '$amount kcal over level';
+  }
+
+  @override
+  String holdUnderLevelAmount(String amount) {
+    return '$amount kcal under level';
+  }
+
+  @override
+  String get holdOverLevel => 'over level';
+
+  @override
+  String get holdUnderLevel => 'under level';
+
+  @override
+  String get budgetHolding => 'Holding steady';
+
+  @override
+  String budgetOnCourseLevel(String level) {
+    return 'on course to finish $level';
+  }
+
+  @override
+  String budgetDayLevel(String level) {
+    return 'the day finished $level';
+  }
+
+  @override
+  String get budgetHoldingBehind => 'A little over';
+
+  @override
+  String get budgetHoldingNote =>
+      'You\'re holding steady, so your budget is the day\'s whole burn.';
+
+  @override
+  String get budgetLimitBelowBurn => 'Your limit under your burn';
+
+  @override
+  String get balanceUnderLevelCaption => 'kcal under level';
+
+  @override
+  String get balanceOverLevelCaption => 'kcal over level';
+
+  @override
+  String get balanceUnderLevelSoFar => 'kcal under level so far';
+
+  @override
+  String get balanceOverLevelSoFar => 'kcal over level so far';
+
+  @override
+  String get balanceLevelCaption => 'kcal, level';
+
+  @override
+  String get balanceLevelSoFar => 'kcal, level so far';
+
+  @override
+  String get smoothedLevelLine => '14-day average: level';
+
+  @override
   String get budgetNoTarget =>
       'Set a target deficit with your coach to see how many calories are left in today\'s budget.';
 

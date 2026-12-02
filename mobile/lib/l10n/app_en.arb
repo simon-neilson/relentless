@@ -4443,6 +4443,98 @@
   "@budgetRisesNote": {
     "description": "Budget card breakdown on an open day."
   },
+  "holdLevel": "level",
+  "@holdLevel": {
+    "description": "Holding steady (NFR-UX-12): a balance of zero, to the nearest kcal, for someone holding their weight."
+  },
+  "holdOverLevelAmount": "{amount} kcal over level",
+  "@holdOverLevelAmount": {
+    "description": "Holding steady (NFR-UX-12): a surplus, as a number without a sign. Never called a surplus or a deficit for someone holding their weight.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "holdUnderLevelAmount": "{amount} kcal under level",
+  "@holdUnderLevelAmount": {
+    "description": "Holding steady (NFR-UX-12): a deficit, as a number without a sign. Never called a deficit for someone holding their weight.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "holdOverLevel": "over level",
+  "@holdOverLevel": {
+    "description": "Holding steady: which way the energy balance goes, for the energy ring's screen-reader label."
+  },
+  "holdUnderLevel": "under level",
+  "@holdUnderLevel": {
+    "description": "Holding steady: which way the energy balance goes, for the energy ring's screen-reader label."
+  },
+  "budgetHolding": "Holding steady",
+  "@budgetHolding": {
+    "description": "Budget card, in place of a target deficit of zero or for a goal to hold a weight (NFR-UX-12)."
+  },
+  "budgetOnCourseLevel": "on course to finish {level}",
+  "@budgetOnCourseLevel": {
+    "description": "Budget card on an open day, holding steady: where the day ends if nothing more is eaten. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDayLevel": "the day finished {level}",
+  "@budgetDayLevel": {
+    "description": "Budget card on a past day, holding steady: where the day ended. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHoldingBehind": "A little over",
+  "@budgetHoldingBehind": {
+    "description": "Budget card status while holding steady: over the budget, but by less than a tenth of the day's burn."
+  },
+  "budgetHoldingNote": "You're holding steady, so your budget is the day's whole burn.",
+  "@budgetHoldingNote": {
+    "description": "Budget card breakdown, holding steady with a target deficit of zero: why no deficit is taken off."
+  },
+  "budgetLimitBelowBurn": "Your limit under your burn",
+  "@budgetLimitBelowBurn": {
+    "description": "Budget card breakdown with a daily limit, holding steady: how far the limit sits under the burn. Not called a deficit."
+  },
+  "balanceUnderLevelCaption": "kcal under level",
+  "@balanceUnderLevelCaption": {
+    "description": "Under the balance in the energy ring, holding steady, in deficit (NFR-UX-12)."
+  },
+  "balanceOverLevelCaption": "kcal over level",
+  "@balanceOverLevelCaption": {
+    "description": "Under the balance in the energy ring, holding steady, in surplus."
+  },
+  "balanceUnderLevelSoFar": "kcal under level so far",
+  "@balanceUnderLevelSoFar": {
+    "description": "Under the balance in the energy ring, holding steady, while the day is still open, in deficit."
+  },
+  "balanceOverLevelSoFar": "kcal over level so far",
+  "@balanceOverLevelSoFar": {
+    "description": "Under the balance in the energy ring, holding steady, while the day is still open, in surplus."
+  },
+  "balanceLevelCaption": "kcal, level",
+  "@balanceLevelCaption": {
+    "description": "Under a balance of zero in the energy ring, holding steady."
+  },
+  "balanceLevelSoFar": "kcal, level so far",
+  "@balanceLevelSoFar": {
+    "description": "Under a balance of zero in the energy ring, holding steady, while the day is still open."
+  },
+  "smoothedLevelLine": "14-day average: level",
+  "@smoothedLevelLine": {
+    "description": "The smoothed balance on Today's energy card, holding steady, when it is zero to the nearest kcal."
+  },
   "budgetNoTarget": "Set a target deficit with your coach to see how many calories are left in today's budget.",
   "@budgetNoTarget": {
     "description": "Budget card with no target deficit or calorie limit."
