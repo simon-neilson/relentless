@@ -11,6 +11,9 @@ class TemplateExerciseInput {
     required this.sets,
     this.startLoad,
     this.supersetWithNext,
+    this.targetCount,
+    this.targetMeters,
+    this.targetSeconds,
     this.additionalProperties = const {},
   });
 
@@ -30,6 +33,15 @@ class TemplateExerciseInput {
             : null,
         supersetWithNext: json.containsKey("supersetWithNext")
             ? json["supersetWithNext"] as bool
+            : null,
+        targetCount: json.containsKey("targetCount")
+            ? json["targetCount"] as int
+            : null,
+        targetMeters: json.containsKey("targetMeters")
+            ? json["targetMeters"] as num
+            : null,
+        targetSeconds: json.containsKey("targetSeconds")
+            ? json["targetSeconds"] as int
             : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -55,6 +67,12 @@ class TemplateExerciseInput {
 
   final bool? supersetWithNext;
 
+  final int? targetCount;
+
+  final num? targetMeters;
+
+  final int? targetSeconds;
+
   static const _knownKeys = <String>{
     "exerciseId",
     "id",
@@ -65,6 +83,9 @@ class TemplateExerciseInput {
     "sets",
     "startLoad",
     "supersetWithNext",
+    "targetCount",
+    "targetMeters",
+    "targetSeconds",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -82,5 +103,8 @@ class TemplateExerciseInput {
     if (this.startLoad != null) "startLoad": this.startLoad,
     if (this.supersetWithNext != null)
       "supersetWithNext": this.supersetWithNext,
+    if (this.targetCount != null) "targetCount": this.targetCount,
+    if (this.targetMeters != null) "targetMeters": this.targetMeters,
+    if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,
   };
 }

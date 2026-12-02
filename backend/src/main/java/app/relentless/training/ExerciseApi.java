@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.sessions.SessionCatalog.SetRecord;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -48,6 +49,9 @@ public final class ExerciseApi {
      * @param archivedAt set when it was archived; archived exercises keep their history
      * @param mergedIntoId set when it was merged into another exercise
      * @param catalogKey the starter exercise it came from or matches, if any
+     * @param records what each of its sets records (FR-TRN-40)
+     * @param unit the unit of a number it records, such as a score; null if none
+     * @param sessionTypeId its session type; null for the type every exercise so far is
      */
     public record ExerciseItem(
             UUID id,
@@ -63,7 +67,10 @@ public final class ExerciseApi {
             List<ExerciseMuscleItem> muscles,
             @Schema(nullable = true) Instant archivedAt,
             @Schema(nullable = true) UUID mergedIntoId,
-            @Schema(nullable = true) String catalogKey) {}
+            @Schema(nullable = true) String catalogKey,
+            List<SetRecord> records,
+            @Schema(nullable = true) String unit,
+            @Schema(nullable = true) UUID sessionTypeId) {}
 
     public record ExerciseMuscleItem(UUID muscleId, String key, String name, String groupKey, MuscleRole role) {}
 
@@ -75,6 +82,9 @@ public final class ExerciseApi {
      *
      * @param baseLoad required for {@code BASE_PLUS}, ignored otherwise
      * @param defaultRestSeconds leave out for the {@code training.defaultRestSeconds} setting
+     * @param records what each set records; leave out to start from its session type's (FR-TRN-40)
+     * @param unit the unit of a number it records, such as a score
+     * @param sessionTypeId its session type; leave out for the type every exercise so far is
      */
     public record CreateExerciseRequest(
             @NotBlank @Size(max = MAX_NAME) String name,
@@ -88,7 +98,10 @@ public final class ExerciseApi {
 
             @Min(0) @Max(900) Integer defaultRestSeconds,
             @Size(max = MAX_NOTES) String notes,
-            @Size(max = MAX_MUSCLES) List<@Valid MuscleAssignment> muscles) {}
+            @Size(max = MAX_MUSCLES) List<@Valid MuscleAssignment> muscles,
+            @Size(min = 1, max = 7) List<@NotNull SetRecord> records,
+            @Size(max = 20) String unit,
+            UUID sessionTypeId) {}
 
     /**
      * Changes the fields that are present.
@@ -111,7 +124,9 @@ public final class ExerciseApi {
             @Size(max = MAX_NOTES) String notes,
             @Size(max = MAX_MUSCLES) List<@Valid MuscleAssignment> muscles,
             Boolean reviewed,
-            Boolean recalculatePastSets) {}
+            Boolean recalculatePastSets,
+            @Size(min = 1, max = 7) List<@NotNull SetRecord> records,
+            @Size(max = 20) String unit) {}
 
     /** Merges this exercise into another: its history moves there and its name becomes an alias. */
     public record MergeExerciseRequest(@NotNull UUID intoId) {}

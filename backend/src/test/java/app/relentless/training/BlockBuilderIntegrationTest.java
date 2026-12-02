@@ -53,8 +53,9 @@ class BlockBuilderIntegrationTest extends IntegrationTest {
     @Test
     void setsRunFromOneToSixAndRepRangesRunUpwards() {
         TrainingFixture f = TrainingFixture.library(api);
+        // Six is the most for weight and reps (D19); exercises recording other things may have more.
         assertThat(api.post(BLOCKS, f.user.accessToken(), withFirstExercise(f, "sets", 7)))
-                .hasStatus(HttpStatus.BAD_REQUEST);
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(api.post(BLOCKS, f.user.accessToken(), withFirstExercise(f, "sets", 0)))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(api.post(BLOCKS, f.user.accessToken(), withFirstExercise(f, "repMin", 13)))

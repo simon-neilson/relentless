@@ -27,7 +27,9 @@ import 'rest_done_view.dart';
 import 'rest_pill.dart';
 import 'rest_timer.dart';
 import 'set_feedback.dart';
+import 'quantity_controls.dart';
 import 'set_flow.dart';
+import 'set_quantities.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
@@ -264,7 +266,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                             : allDone && !state.busy
                             ? _finish
                             : null
-                      : state.draftLoad == null
+                      : !controller.ready
                       ? null
                       : state.editingDone
                       ? _save
@@ -275,7 +277,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             RestDoneOverlay(
               lastWeek: lastWeek == null
                   ? null
-                  : TrainFormat.set(lastWeek.loadEntered, lastWeek.reps),
+                  : figuresOf(l10n, state.exercise, lastWeek.toJson()),
             ),
           ],
         ),
@@ -977,7 +979,11 @@ class _ExerciseCard extends ConsumerWidget {
             if (s.setNo == current)
               _CurrentSet(state: state, exercise: exercise, set: s, rule: rule)
             else
-              _SetRow(set: s, onTap: () => controller.selectSet(s.setNo!)),
+              _SetRow(
+                exercise: exercise,
+                set: s,
+                onTap: () => controller.selectSet(s.setNo!),
+              ),
             const SizedBox(height: 6),
           ],
           Row(
@@ -1023,8 +1029,13 @@ class _ExerciseCard extends ConsumerWidget {
 }
 
 class _SetRow extends StatelessWidget {
-  const _SetRow({required this.set, required this.onTap});
+  const _SetRow({
+    required this.exercise,
+    required this.set,
+    required this.onTap,
+  });
 
+  final ExerciseView exercise;
   final SetView set;
   final VoidCallback onTap;
 
@@ -1036,7 +1047,7 @@ class _SetRow extends StatelessWidget {
     final last = set.last;
     final suggestion = set.suggestion;
     final today = done
-        ? TrainFormat.set(set.loadEntered, set.reps)
+        ? figuresOf(l10n, exercise, set.toJson())
         : suggestion?.load == null
         ? '–'
         : TrainFormat.set(suggestion!.load, suggestion.reps);
@@ -1046,7 +1057,7 @@ class _SetRow extends StatelessWidget {
           ? l10n.trainSetDoneSemantics(
               set.setNo ?? 0,
               today,
-              last == null ? '' : TrainFormat.set(last.loadEntered, last.reps),
+              last == null ? '' : figuresOf(l10n, exercise, last.toJson()),
             )
           : l10n.trainSetToDoSemantics(set.setNo ?? 0, today),
       excludeSemantics: true,
@@ -1088,9 +1099,7 @@ class _SetRow extends StatelessWidget {
               SizedBox(
                 width: 92,
                 child: Text(
-                  last == null
-                      ? '–'
-                      : TrainFormat.set(last.loadEntered, last.reps),
+                  last == null ? '–' : figuresOf(l10n, exercise, last.toJson()),
                   style: TokenText.bodyS.copyWith(
                     fontSize: 13,
                     color: TokenColors.textMuted,
@@ -1181,6 +1190,12 @@ class _CurrentSet extends ConsumerWidget {
     final unit = rule.countsDifferently && counted != null
         ? l10n.trainCounts(rule.unit(l10n), TrainFormat.load(counted))
         : rule.unit(l10n);
+    // What the exercise's sets record (FR-TRN-40): weight and reps get the
+    // steppers, anything else its own control.
+    final quantities = quantitiesOf(exercise);
+    final weight = quantities.contains(SetQuantity.weight);
+    final reps = quantities.contains(SetQuantity.reps);
+    final suggested = !state.touched && set.done != true;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -1205,9 +1220,7 @@ class _CurrentSet extends ConsumerWidget {
               SizedBox(
                 width: 92,
                 child: Text(
-                  last == null
-                      ? '–'
-                      : TrainFormat.set(last.loadEntered, last.reps),
+                  last == null ? '–' : figuresOf(l10n, exercise, last.toJson()),
                   style: TokenText.bodyS.copyWith(
                     fontSize: 13,
                     color: TokenColors.textMuted,
@@ -1234,36 +1247,53 @@ class _CurrentSet extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: StepperField(
-                  value: TrainFormat.load(load),
-                  unit: unit,
-                  suggested: !state.touched && set.done != true,
-                  semanticsLabel: l10n.trainWeight,
-                  decreaseLabel: l10n.trainDecreaseWeight(step),
-                  increaseLabel: l10n.trainIncreaseWeight(step),
-                  onStep: controller.stepLoad,
-                  onTyped: controller.setLoad,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StepperField(
-                  value: '${state.draftReps ?? '–'}',
-                  unit: l10n.trainReps,
-                  decimal: false,
-                  suggested: !state.touched && set.done != true,
-                  semanticsLabel: l10n.trainReps,
-                  decreaseLabel: l10n.trainDecreaseReps,
-                  increaseLabel: l10n.trainIncreaseReps,
-                  onStep: controller.stepReps,
-                  onTyped: (n) => controller.setReps(n.round()),
-                ),
-              ),
-            ],
+          if (weight || reps) const SizedBox(height: 8),
+          if (weight || reps)
+            Row(
+              children: [
+                if (weight)
+                  Expanded(
+                    child: StepperField(
+                      value: TrainFormat.load(load),
+                      unit: unit,
+                      suggested: suggested,
+                      semanticsLabel: l10n.trainWeight,
+                      decreaseLabel: l10n.trainDecreaseWeight(step),
+                      increaseLabel: l10n.trainIncreaseWeight(step),
+                      onStep: controller.stepLoad,
+                      onTyped: controller.setLoad,
+                    ),
+                  ),
+                if (weight && reps) const SizedBox(width: 8),
+                if (reps)
+                  Expanded(
+                    child: StepperField(
+                      value: '${state.draftReps ?? '–'}',
+                      unit: l10n.trainReps,
+                      decimal: false,
+                      suggested: suggested,
+                      semanticsLabel: l10n.trainReps,
+                      decreaseLabel: l10n.trainDecreaseReps,
+                      increaseLabel: l10n.trainIncreaseReps,
+                      onStep: controller.stepReps,
+                      onTyped: (n) => controller.setReps(n.round()),
+                    ),
+                  ),
+              ],
+            ),
+          QuantityControls(
+            quantities: quantities,
+            seconds: state.draftSeconds,
+            meters: state.draftMeters,
+            count: state.draftCount,
+            value: state.draftValue,
+            unit: exercise.unit,
+            targetSeconds: exercise.targetSeconds,
+            suggested: suggested,
+            onSeconds: controller.setSeconds,
+            onMeters: controller.setMeters,
+            onCount: controller.setCount,
+            onValue: controller.setValue,
           ),
           if (BeatLastTime.forSet(
                 exercise: exercise,
@@ -1520,7 +1550,7 @@ class _UpNext extends StatelessWidget {
                 ? l10n.trainNoHistory
                 : l10n.trainLastWeekSets(
                     last
-                        .map((s) => TrainFormat.set(s.loadEntered, s.reps))
+                        .map((s) => figuresOf(l10n, exercise, s.toJson()))
                         .join(' · '),
                   ),
             style: TokenText.caption.copyWith(

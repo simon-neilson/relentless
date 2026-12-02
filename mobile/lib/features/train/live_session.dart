@@ -13,6 +13,7 @@ import '../log/day_data.dart';
 import 'overview_math.dart';
 import 'session_burns.dart';
 import 'set_flow.dart';
+import 'set_quantities.dart';
 import 'training_ids.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
@@ -50,6 +51,10 @@ class LiveSessionState {
     this.currentSets = const {},
     this.draftLoad,
     this.draftReps,
+    this.draftSeconds,
+    this.draftMeters,
+    this.draftCount,
+    this.draftValue,
     this.draftRest,
     this.restTouched = false,
     this.touched = false,
@@ -80,6 +85,13 @@ class LiveSessionState {
   /// The current set's weight and reps: the suggestion until touched.
   final num? draftLoad;
   final int? draftReps;
+
+  /// The current set's other quantities (FR-TRN-40), where its exercise
+  /// records them: a time, a distance, a count or a number.
+  final int? draftSeconds;
+  final num? draftMeters;
+  final int? draftCount;
+  final num? draftValue;
 
   /// The rest after the current set, in seconds (FR-TRN-27): what was used
   /// after that set last time until changed.
@@ -134,6 +146,10 @@ class LiveSessionState {
     Map<String, int>? currentSets,
     num? draftLoad,
     int? draftReps,
+    int? draftSeconds,
+    num? draftMeters,
+    int? draftCount,
+    num? draftValue,
     int? draftRest,
     bool? restTouched,
     bool? touched,
@@ -142,6 +158,10 @@ class LiveSessionState {
     bool? syncing,
     SetPlace? upNext,
     bool clearDraft = false,
+
+    /// The quantities given replace the draft's, and the others are cleared,
+    /// so one set's time or distance doesn't carry into another's.
+    bool newQuantities = false,
   }) => LiveSessionState(
     view: view ?? this.view,
     pending: pending ?? this.pending,
@@ -151,6 +171,18 @@ class LiveSessionState {
     currentSets: currentSets ?? this.currentSets,
     draftLoad: clearDraft ? null : draftLoad ?? this.draftLoad,
     draftReps: clearDraft ? null : draftReps ?? this.draftReps,
+    draftSeconds: clearDraft
+        ? null
+        : draftSeconds ?? (newQuantities ? null : this.draftSeconds),
+    draftMeters: clearDraft
+        ? null
+        : draftMeters ?? (newQuantities ? null : this.draftMeters),
+    draftCount: clearDraft
+        ? null
+        : draftCount ?? (newQuantities ? null : this.draftCount),
+    draftValue: clearDraft
+        ? null
+        : draftValue ?? (newQuantities ? null : this.draftValue),
     draftRest: clearDraft ? null : draftRest ?? this.draftRest,
     restTouched: restTouched ?? this.restTouched,
     touched: touched ?? this.touched,
@@ -396,6 +428,51 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   void setReps(int reps) =>
       state = state.copyWith(draftReps: reps < 0 ? 0 : reps, touched: true);
 
+  void setSeconds(int seconds) => state = state.copyWith(
+    draftSeconds: seconds.clamp(0, 86400),
+    touched: true,
+  );
+
+  void setMeters(num meters) => state = state.copyWith(
+    draftMeters: meters.clamp(0, 1000000),
+    touched: true,
+  );
+
+  void setCount(int count) =>
+      state = state.copyWith(draftCount: count.clamp(0, 100000), touched: true);
+
+  void setValue(num value) =>
+      state = state.copyWith(draftValue: value, touched: true);
+
+  /// The open set's figures, ready to log: null while one its exercise
+  /// records is missing (FR-TRN-40). Only what it records is sent.
+  Map<String, Object?>? _figures(ExerciseView e) {
+    final q = quantitiesOf(e);
+    final s = state;
+    final missing =
+        (q.contains(SetQuantity.weight) && s.draftLoad == null) ||
+        (q.contains(SetQuantity.reps) && s.draftReps == null) ||
+        (q.contains(SetQuantity.time) && (s.draftSeconds ?? 0) == 0) ||
+        (q.contains(SetQuantity.distance) && s.draftMeters == null) ||
+        (q.contains(SetQuantity.count) && s.draftCount == null) ||
+        (q.contains(SetQuantity.number) && s.draftValue == null);
+    if (missing) return null;
+    return {
+      if (q.contains(SetQuantity.weight)) 'loadEntered': s.draftLoad,
+      if (q.contains(SetQuantity.reps)) 'reps': s.draftReps,
+      if (q.contains(SetQuantity.time)) 'durationSeconds': s.draftSeconds,
+      if (q.contains(SetQuantity.distance)) 'distanceMeters': s.draftMeters,
+      if (q.contains(SetQuantity.count)) 'count': s.draftCount,
+      if (q.contains(SetQuantity.number)) 'value': s.draftValue,
+    };
+  }
+
+  /// Whether the open set has every figure its exercise records.
+  bool get ready {
+    final e = state.exercise;
+    return e != null && _figures(e) != null;
+  }
+
   /// Moves the weight by the exercise's step, or the reps by one (FR-TRN-08).
   void stepLoad(int direction) {
     final step = state.exercise?.weightStep ?? 2.5;
@@ -466,14 +543,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final view = state.view;
     final e = state.exercise;
     final setNo = state.currentSetNo;
-    final load = state.draftLoad;
-    final reps = state.draftReps;
     final rest = state.draftRest ?? e?.restSeconds ?? 90;
+    final figures = e == null ? null : _figures(e);
     if (view == null ||
         e == null ||
         setNo == null ||
-        load == null ||
-        reps == null ||
+        figures == null ||
         state.editingDone) {
       return null;
     }
@@ -487,8 +562,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       entryId: e.id!,
       setNo: setNo,
       setId: setId,
-      entered: load,
-      reps: reps,
+      entered: figures['loadEntered'] as num?,
+      reps: figures['reps'] as int?,
+      seconds: figures['durationSeconds'] as int?,
+      meters: figures['distanceMeters'] as num?,
+      count: figures['count'] as int?,
+      value: figures['value'] as num?,
       kind: state.draftKind,
       bodyweight: known,
       rest: rest,
@@ -500,8 +579,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         'workoutExerciseId': e.id,
         'setNo': setNo,
         'kind': state.draftKind,
-        'loadEntered': load,
-        'reps': reps,
+        ...figures,
         'completedAt': at.toUtc().toIso8601String(),
         'restSecondsActual': rest,
         if (known != null &&
@@ -540,8 +618,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       exerciseName: nextExercise?.name ?? e.name ?? '',
       nextLabel: lastOfSession || nextRow == null || nextSet == null
           ? null
-          : '$nextSet · ${_label(nextRow.suggestion?.load)} kg × '
-                '${nextRow.suggestion?.reps ?? '–'}',
+          : isWeightAndReps(quantitiesOf(nextExercise))
+          ? '$nextSet · ${_label(nextRow.suggestion?.load)} kg × '
+                '${nextRow.suggestion?.reps ?? '–'}'
+          : '$nextSet',
     );
   }
 
@@ -553,17 +633,15 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final e = state.exercise;
     final row = state.currentSet;
     final setNo = state.currentSetNo;
-    final load = state.draftLoad;
-    final reps = state.draftReps;
     final setId = row?.id;
+    final figures = e == null ? null : _figures(e);
     if (view == null ||
         e == null ||
         row == null ||
         setNo == null ||
         setId == null ||
         row.done != true ||
-        load == null ||
-        reps == null) {
+        figures == null) {
       return false;
     }
     final known = row.bodyweightUsed ?? bodyweight ?? _lastBodyweight();
@@ -573,8 +651,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       entryId: e.id!,
       setNo: setNo,
       setId: setId,
-      entered: load,
-      reps: reps,
+      entered: figures['loadEntered'] as num?,
+      reps: figures['reps'] as int?,
+      seconds: figures['durationSeconds'] as int?,
+      meters: figures['distanceMeters'] as num?,
+      count: figures['count'] as int?,
+      value: figures['value'] as num?,
       kind: state.draftKind,
       bodyweight: known,
       rest: rest ?? row.restSeconds,
@@ -583,8 +665,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     _enqueue(
       TrainingOp('PATCH', '/api/v1/sets/$setId', {
         'kind': state.draftKind,
-        'loadEntered': load,
-        'reps': reps,
+        ...figures,
         'restSecondsActual': ?rest,
       }),
     );
@@ -614,15 +695,18 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// open set's weight, reps and kind, opened ready to log.
   void repeatSet() {
     final row = state.currentSet;
-    final load = state.draftLoad;
-    final reps = state.draftReps;
-    final kind = state.draftKind;
-    if (row == null || load == null || reps == null) return;
+    final before = state;
+    final e = state.exercise;
+    if (row == null || e == null || _figures(e) == null) return;
     if (!addSet()) return;
     state = state.copyWith(
-      draftLoad: load,
-      draftReps: reps,
-      draftKind: kind,
+      draftLoad: before.draftLoad,
+      draftReps: before.draftReps,
+      draftSeconds: before.draftSeconds,
+      draftMeters: before.draftMeters,
+      draftCount: before.draftCount,
+      draftValue: before.draftValue,
+      draftKind: before.draftKind,
       touched: true,
     );
   }
@@ -896,6 +980,17 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       draftReps: row.done == true
           ? row.reps
           : row.suggestion?.reps ?? earlier?.reps ?? e.repMin,
+      // A time starts at zero for the timer, a distance or count from its
+      // target or the set before; a number from the set before.
+      newQuantities: true,
+      draftSeconds: row.done == true ? row.durationSeconds : null,
+      draftMeters: row.done == true
+          ? row.distanceMeters
+          : earlier?.distanceMeters ?? e.targetMeters,
+      draftCount: row.done == true
+          ? row.count
+          : earlier?.count ?? e.targetCount,
+      draftValue: row.done == true ? row.value : earlier?.value,
       touched: false,
       draftKind: row.done == true ? row.kind?.value ?? 'WORKING' : 'WORKING',
     );

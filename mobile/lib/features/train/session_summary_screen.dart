@@ -22,6 +22,7 @@ import '../log/log_settings.dart';
 import '../log/undo.dart';
 import 'session_review.dart';
 import 'set_edit_sheet.dart';
+import 'set_quantities.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
 
@@ -32,6 +33,8 @@ import 'training_providers.dart';
 /// Opened from Sessions ([fromList], FR-TRN-25), it's where a past session is
 /// looked at and fixed: its sets, and through its log entry its date, time or
 /// the session itself. It closes with [SessionDeleted] when the session goes.
+// INTEGRATION(train): show summary.headline (the type's headline total against
+// last time) and summary.quantities when TrainFeatures.quantities turns on.
 class SessionSummaryScreen extends ConsumerWidget {
   const SessionSummaryScreen({
     super.key,
@@ -621,7 +624,7 @@ class _SetPills extends StatelessWidget {
               label: l10n.trainEditSetSemantics(
                 set.setNo ?? 0,
                 e.name ?? '',
-                TrainFormat.set(set.loadEntered, set.reps),
+                figuresOf(l10n, e, set.toJson()),
               ),
               child: Material(
                 color: TokenColors.surfacePill,
@@ -635,7 +638,7 @@ class _SetPills extends StatelessWidget {
                       vertical: 10,
                     ),
                     child: Text(
-                      TrainFormat.set(set.loadEntered, set.reps),
+                      figuresOf(l10n, e, set.toJson()),
                       style: TokenText.caption.copyWith(
                         fontSize: 12,
                         fontFeatures: const [FontFeature.tabularFigures()],

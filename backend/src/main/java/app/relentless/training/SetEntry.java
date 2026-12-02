@@ -40,10 +40,9 @@ public class SetEntry extends AbstractEntity {
     @Column(nullable = false)
     private SetKind kind;
 
-    @Column(nullable = false)
+    /** Null for a set of an exercise that records no weight (FR-TRN-40). */
     private BigDecimal loadEntered;
 
-    @Column(nullable = false)
     private BigDecimal loadCounted;
 
     private BigDecimal bodyweightUsed;
@@ -52,8 +51,19 @@ public class SetEntry extends AbstractEntity {
     @Column(nullable = false)
     private WeightRule weightRule;
 
-    @Column(nullable = false)
-    private int reps;
+    /** Null for a set of an exercise that records no reps. */
+    private Integer reps;
+
+    @Column(name = "duration_s")
+    private Integer durationSeconds;
+
+    @Column(name = "distance_m")
+    private BigDecimal distanceMeters;
+
+    private Integer count;
+
+    /** A number with the exercise's own unit, such as a score or a level. */
+    private BigDecimal value;
 
     private BigDecimal rpe;
 
@@ -106,12 +116,31 @@ public class SetEntry extends AbstractEntity {
         return kind;
     }
 
+    /** The entered load, or zero for a set that records no weight. */
     public BigDecimal getLoadEntered() {
+        return loadEntered == null ? BigDecimal.ZERO : loadEntered;
+    }
+
+    /** The counted load, or zero for a set that records no weight. */
+    public BigDecimal getLoadCounted() {
+        return loadCounted == null ? BigDecimal.ZERO : loadCounted;
+    }
+
+    /** The entered load as recorded: null when the set records no weight. */
+    public BigDecimal loadEnteredOrNull() {
         return loadEntered;
     }
 
-    public BigDecimal getLoadCounted() {
+    public BigDecimal loadCountedOrNull() {
         return loadCounted;
+    }
+
+    /**
+     * Whether it's a set of weight and reps: only these count in volume, records, progression, the
+     * block grid, the reports and the muscle map (FR-TRN-40).
+     */
+    public boolean isWeightAndReps() {
+        return reps != null && loadCounted != null;
     }
 
     public BigDecimal getBodyweightUsed() {
@@ -122,8 +151,29 @@ public class SetEntry extends AbstractEntity {
         return weightRule;
     }
 
+    /** The reps, or zero for a set that records none. */
     public int getReps() {
+        return reps == null ? 0 : reps;
+    }
+
+    public Integer repsOrNull() {
         return reps;
+    }
+
+    public Integer getDurationSeconds() {
+        return durationSeconds;
+    }
+
+    public BigDecimal getDistanceMeters() {
+        return distanceMeters;
+    }
+
+    public Integer getCount() {
+        return count;
+    }
+
+    public BigDecimal getValue() {
+        return value;
     }
 
     public BigDecimal getRpe() {
@@ -150,8 +200,9 @@ public class SetEntry extends AbstractEntity {
         return notes;
     }
 
+    /** Its weight and reps, for volume and records; zero for a set that records neither. */
     TrainingMaths.Figures figures() {
-        return new TrainingMaths.Figures(loadCounted, reps, kind);
+        return new TrainingMaths.Figures(getLoadCounted(), getReps(), kind);
     }
 
     /** Moves the set in time with its session. */
@@ -172,7 +223,7 @@ public class SetEntry extends AbstractEntity {
             BigDecimal loadCounted,
             BigDecimal bodyweightUsed,
             WeightRule weightRule,
-            int reps,
+            Integer reps,
             BigDecimal rpe,
             Instant completedAt,
             Integer restSecondsActual,
@@ -189,6 +240,14 @@ public class SetEntry extends AbstractEntity {
         this.notes = notes;
     }
 
+    /** What the set recorded besides weight and reps (FR-TRN-40); each null when not recorded. */
+    void quantities(Integer durationSeconds, BigDecimal distanceMeters, Integer count, BigDecimal value) {
+        this.durationSeconds = durationSeconds;
+        this.distanceMeters = distanceMeters;
+        this.count = count;
+        this.value = value;
+    }
+
     void suggested(BigDecimal load, Integer reps) {
         this.suggestedLoad = load;
         this.suggestedReps = reps;
@@ -196,7 +255,9 @@ public class SetEntry extends AbstractEntity {
 
     void recount(WeightRule rule, BigDecimal counted) {
         this.weightRule = rule;
-        this.loadCounted = counted;
+        if (loadEntered != null) {
+            this.loadCounted = counted;
+        }
     }
 
     void moveTo(UUID exerciseId) {

@@ -13,8 +13,12 @@ abstract final class OverviewMath {
     required String entryId,
     required int setNo,
     required String setId,
-    required num entered,
-    required int reps,
+    num? entered,
+    int? reps,
+    int? seconds,
+    num? meters,
+    int? count,
+    num? value,
     required String kind,
     num? bodyweight,
     int? rest,
@@ -24,13 +28,16 @@ abstract final class OverviewMath {
     final exercises = (copy['exercises'] as List).cast<Map<String, Object?>>();
     final exercise = exercises.firstWhere((e) => e['id'] == entryId);
     final rule = WeightRule.parse(exercise['weightRule'] as String?);
-    final counted =
-        rule.counted(
-          entered,
-          bodyweight: bodyweight,
-          base: exercise['baseLoad'] as num?,
-        ) ??
-        entered.toDouble();
+    // Only a set of weight and reps has a weight counted and a volume
+    // (FR-TRN-40); other sets carry their own figures.
+    final counted = entered == null
+        ? null
+        : rule.counted(
+                entered,
+                bodyweight: bodyweight,
+                base: exercise['baseLoad'] as num?,
+              ) ??
+              entered.toDouble();
     final sets = (exercise['sets'] as List).cast<Map<String, Object?>>();
     var row = sets.where((s) => s['setNo'] == setNo).firstOrNull;
     if (row == null) {
@@ -40,9 +47,7 @@ abstract final class OverviewMath {
     }
     final wasDone = row['done'] == true;
     final wasCounting = wasDone && row['kind'] != 'WARMUP';
-    final oldVolume = wasCounting
-        ? (row['loadCounted'] as num) * (row['reps'] as int)
-        : 0;
+    final oldVolume = wasCounting ? _volume(row) : 0;
     row
       ..['id'] = row['id'] ?? setId
       ..['done'] = true
@@ -51,14 +56,20 @@ abstract final class OverviewMath {
       ..['loadCounted'] = counted
       ..['bodyweightUsed'] = bodyweight
       ..['reps'] = reps
+      ..['durationSeconds'] = seconds
+      ..['distanceMeters'] = meters
+      ..['count'] = count
+      ..['value'] = value
       ..['restSeconds'] = rest ?? row['restSeconds'] ?? exercise['restSeconds']
       ..['completedAt'] = at.toUtc().toIso8601String();
     cascadeRests(exercise);
     final counts = kind != 'WARMUP';
-    final newVolume = counts ? counted * reps : 0;
+    final weighted = counted != null && reps != null;
+    final newVolume = counts && weighted ? counted * reps : 0;
     final last = row['last'] as Map<String, Object?>?;
-    row['volumeChange'] = counts && last != null
-        ? newVolume - (last['loadCounted'] as num) * (last['reps'] as int)
+    row['volumeChange'] =
+        counts && weighted && last != null && last['loadCounted'] != null
+        ? newVolume - _volume(last)
         : null;
 
     exercise['volume'] =
@@ -80,6 +91,13 @@ abstract final class OverviewMath {
     copy['beatPrevious'] =
         previous != null && (copy['volume'] as num) > previous;
     return copy;
+  }
+
+  /// A set's weight times its reps, or 0 for one without both.
+  static num _volume(Map<String, Object?> set) {
+    final load = set['loadCounted'] as num?;
+    final reps = set['reps'] as int?;
+    return load == null || reps == null ? 0 : load * reps;
   }
 
   /// Each set's rest (FR-TRN-27), as the server works it out: the rest

@@ -254,7 +254,7 @@ public final class SessionCatalog {
         NUMBER,
         DONE;
 
-        static Optional<SetRecord> parse(String value) {
+        public static Optional<SetRecord> parse(String value) {
             if (value == null) {
                 return Optional.empty();
             }
