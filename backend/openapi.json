@@ -5958,14 +5958,8 @@
       "Explanation": {
         "properties": {
           "bmr": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/BmrWorking"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/BmrWorking",
+            "type": "null"
           },
           "coverage": {
             "format": "double",

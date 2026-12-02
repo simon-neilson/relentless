@@ -48,7 +48,7 @@ class BmrWorkingView extends StatelessWidget {
 String _kcal(num? value) => StatsFormat.whole(value);
 
 /// Whether this week's sum is below, inside or above the expected range.
-int _side(BmrWorking b) {
+int _side(ExplanationBmr b) {
   final sum = b.observed;
   if (sum == null || b.bandLow == null || b.bandHigh == null) return 0;
   if (sum < b.bandLow!) return -1;
@@ -62,7 +62,7 @@ int _side(BmrWorking b) {
 class _SumCard extends StatelessWidget {
   const _SumCard({required this.b, required this.days});
 
-  final BmrWorking b;
+  final ExplanationBmr b;
   final int days;
 
   @override
@@ -256,7 +256,7 @@ class _TermTile extends StatelessWidget {
 class _SumBar extends StatelessWidget {
   const _SumBar({required this.b});
 
-  final BmrWorking b;
+  final ExplanationBmr b;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +290,7 @@ class _SumBarPainter extends CustomPainter {
     required this.shouldNeed,
   });
 
-  final BmrWorking b;
+  final ExplanationBmr b;
   final String eatenLabel;
   final String storedLabel;
   final String? shouldNeed;
@@ -380,7 +380,7 @@ class _DriversCard extends StatelessWidget {
     required this.days,
   });
 
-  final BmrWorking b;
+  final ExplanationBmr b;
   final List<InputDay> inputs;
   final int days;
 
@@ -563,7 +563,7 @@ class _LookBackBars extends StatelessWidget {
   const _LookBackBars({required this.rows, required this.b});
 
   final List<BmrLookBack> rows;
-  final BmrWorking b;
+  final ExplanationBmr b;
 
   @override
   Widget build(BuildContext context) {
@@ -780,7 +780,7 @@ class _WeightChart extends StatelessWidget {
   const _WeightChart({required this.inputs, required this.b});
 
   final List<InputDay> inputs;
-  final BmrWorking b;
+  final ExplanationBmr b;
 
   @override
   Widget build(BuildContext context) {
@@ -811,7 +811,7 @@ class _WeightPainter extends CustomPainter {
   _WeightPainter({required this.inputs, required this.b});
 
   final List<InputDay> inputs;
-  final BmrWorking b;
+  final ExplanationBmr b;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -952,9 +952,9 @@ class _WeightPainter extends CustomPainter {
 class _PathCard extends StatelessWidget {
   const _PathCard({required this.b});
 
-  final BmrWorking b;
+  final ExplanationBmr b;
 
-  static bool hasSteps(BmrWorking b) =>
+  static bool hasSteps(ExplanationBmr b) =>
       b.estimate != null && (b.observed != null || b.previous != null);
 
   @override
@@ -1068,7 +1068,7 @@ class _PathPainter extends CustomPainter {
   });
 
   final List<_PathStep> steps;
-  final BmrWorking b;
+  final ExplanationBmr b;
   final String? rangeLabel;
   final String? startLabel;
 
@@ -1192,7 +1192,7 @@ class _PathPainter extends CustomPainter {
 class _HistoryCard extends StatelessWidget {
   const _HistoryCard({required this.b});
 
-  final BmrWorking b;
+  final ExplanationBmr b;
 
   @override
   Widget build(BuildContext context) {
@@ -1233,7 +1233,7 @@ class _HistoryCard extends StatelessWidget {
 class _HistoryPainter extends CustomPainter {
   _HistoryPainter({required this.b, required this.startLabel});
 
-  final BmrWorking b;
+  final ExplanationBmr b;
   final String? startLabel;
 
   @override

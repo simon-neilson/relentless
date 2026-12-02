@@ -471,6 +471,7 @@ export 'stats/models/day_response_status.dart';
 export 'stats/models/day_tile.dart';
 export 'stats/models/day_tiles.dart';
 export 'stats/models/explanation.dart';
+export 'stats/models/explanation_bmr.dart';
 export 'stats/models/input_day.dart';
 export 'stats/models/input_day_status.dart';
 export 'stats/models/measure_view.dart';

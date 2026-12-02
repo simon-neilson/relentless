@@ -5453,7 +5453,7 @@ export interface components {
             exercises?: components["schemas"]["ExerciseItem"][];
         };
         Explanation: {
-            bmr?: components["schemas"]["BmrWorking"] | null;
+            bmr?: components["schemas"]["BmrWorking"];
             /** Format: double */
             coverage?: number;
             /** Format: date */

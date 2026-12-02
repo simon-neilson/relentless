@@ -116,7 +116,8 @@ class StatsIntegrationTest extends IntegrationTest {
         JsonNode last = chart.get("days").get(238);
         assertThat(last.get("date").stringValue()).isEqualTo("2026-08-08");
         assertThat(last.get("bmrLeaningOnPrior").booleanValue()).isTrue();
-        assertThat(last.get("bmrLowConfidence").booleanValue()).isFalse();
+        // The week's sum is outside the expected range, so it's held to the range and the day is flagged.
+        assertThat(last.get("bmrLowConfidence").booleanValue()).isTrue();
         assertThat(chart.get("params").get("bmr.windowDays").intValue()).isEqualTo(21);
         long newLows = 0;
         for (JsonNode day : chart.get("days")) {
