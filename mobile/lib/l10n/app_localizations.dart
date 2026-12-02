@@ -12249,6 +12249,114 @@ abstract class AppLocalizations {
   /// **'Your budget rises as you move: it counts your active burn so far, from steps, workouts and your watch.'**
   String get budgetRisesNote;
 
+  /// Holding steady (NFR-UX-12): a balance of zero, to the nearest kcal, for someone holding their weight.
+  ///
+  /// In en, this message translates to:
+  /// **'level'**
+  String get holdLevel;
+
+  /// Holding steady (NFR-UX-12): a surplus, as a number without a sign. Never called a surplus or a deficit for someone holding their weight.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kcal over level'**
+  String holdOverLevelAmount(String amount);
+
+  /// Holding steady (NFR-UX-12): a deficit, as a number without a sign. Never called a deficit for someone holding their weight.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kcal under level'**
+  String holdUnderLevelAmount(String amount);
+
+  /// Holding steady: which way the energy balance goes, for the energy ring's screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'over level'**
+  String get holdOverLevel;
+
+  /// Holding steady: which way the energy balance goes, for the energy ring's screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'under level'**
+  String get holdUnderLevel;
+
+  /// Budget card, in place of a target deficit of zero or for a goal to hold a weight (NFR-UX-12).
+  ///
+  /// In en, this message translates to:
+  /// **'Holding steady'**
+  String get budgetHolding;
+
+  /// Budget card on an open day, holding steady: where the day ends if nothing more is eaten. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'on course to finish {level}'**
+  String budgetOnCourseLevel(String level);
+
+  /// Budget card on a past day, holding steady: where the day ended. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'the day finished {level}'**
+  String budgetDayLevel(String level);
+
+  /// Budget card status while holding steady: over the budget, but by less than a tenth of the day's burn.
+  ///
+  /// In en, this message translates to:
+  /// **'A little over'**
+  String get budgetHoldingBehind;
+
+  /// Budget card breakdown, holding steady with a target deficit of zero: why no deficit is taken off.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re holding steady, so your budget is the day\'s whole burn.'**
+  String get budgetHoldingNote;
+
+  /// Budget card breakdown with a daily limit, holding steady: how far the limit sits under the burn. Not called a deficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your limit under your burn'**
+  String get budgetLimitBelowBurn;
+
+  /// Under the balance in the energy ring, holding steady, in deficit (NFR-UX-12).
+  ///
+  /// In en, this message translates to:
+  /// **'kcal under level'**
+  String get balanceUnderLevelCaption;
+
+  /// Under the balance in the energy ring, holding steady, in surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal over level'**
+  String get balanceOverLevelCaption;
+
+  /// Under the balance in the energy ring, holding steady, while the day is still open, in deficit.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal under level so far'**
+  String get balanceUnderLevelSoFar;
+
+  /// Under the balance in the energy ring, holding steady, while the day is still open, in surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal over level so far'**
+  String get balanceOverLevelSoFar;
+
+  /// Under a balance of zero in the energy ring, holding steady.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal, level'**
+  String get balanceLevelCaption;
+
+  /// Under a balance of zero in the energy ring, holding steady, while the day is still open.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal, level so far'**
+  String get balanceLevelSoFar;
+
+  /// The smoothed balance on Today's energy card, holding steady, when it is zero to the nearest kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'14-day average: level'**
+  String get smoothedLevelLine;
+
   /// Budget card with no target deficit or calorie limit.
   ///
   /// In en, this message translates to:

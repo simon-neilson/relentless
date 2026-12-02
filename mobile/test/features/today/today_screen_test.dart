@@ -180,6 +180,58 @@ void main() {
     expect(find.text('− 500 kcal'), findsOneWidget);
   });
 
+  testWidgets('says holding steady for a target deficit of zero (NFR-UX-12)', (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    final stats = backend.stats;
+    final days = backend.prefixHandlers['GET /api/v1/stats/days/']!;
+    backend.prefixHandlers['GET /api/v1/stats/days/'] = (request) {
+      if (request.options.path.endsWith('/tiles')) return days(request);
+      final day = stats.day(request.options.path.split('/').last);
+      day['targets'] = [
+        {
+          'name': 'Daily deficit',
+          'metric': 'energy.balance',
+          'comparator': 'about',
+          'value': 0,
+          'unit': 'kcal',
+        },
+      ];
+      return FakeBackend.json(200, day);
+    };
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+
+    // Budget = the whole 3,006 burn; eaten 1,954, so 1,052 left.
+    expect(find.text('1,052'), findsOneWidget);
+    expect(
+      find.text('Holding steady · on course to finish 1,052 kcal under level'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Target deficit'), findsNothing);
+    expect(find.text('kcal over level so far'), findsOneWidget);
+    expect(
+      find.text('14-day average: 780 kcal under level a day'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('deficit'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('budgetCard')));
+    await tester.settle();
+    expect(find.text('− 0 kcal'), findsNothing);
+    expect(
+      find.text(
+        "You're holding steady, so your budget is the day's whole burn.",
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows macros against targets, measurements and the timeline', (
     tester,
   ) async {
