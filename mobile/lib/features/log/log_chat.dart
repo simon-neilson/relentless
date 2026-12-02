@@ -15,464 +15,17 @@ import 'conversation.dart';
 import 'day_data.dart';
 import 'favourites.dart';
 import 'log_date.dart';
+import 'log_chat_items.dart';
+import 'log_chat_state.dart';
 import 'log_features.dart';
 import 'log_queue.dart';
 
-/// One thing in the chat, oldest first. [key] is stable, so a card keeps its
-/// state as the list grows.
-sealed class ChatItem {
-  const ChatItem(this.key);
-
-  final int key;
-}
-
-/// What the person typed, said or answered. [failed] is why it didn't reach
-/// the coach or got no reply, if so: an error, or a [NoReply].
-final class PersonSaid extends ChatItem {
-  const PersonSaid(
-    super.key,
-    this.text, {
-    this.failed,
-    this.answer = false,
-    this.conversationId,
-    this.canRetry = true,
-    this.queuedId,
-  });
-
-  final String text;
-  final Object? failed;
-
-  /// Kept on the phone, waiting to be sent (NFR-UX-06): its id in the
-  /// [LogQueue]. Waiting isn't failing, so it's never [failed] too.
-  final String? queuedId;
-
-  /// An answer to the coach's question, in words, rather than a new message.
-  final bool answer;
-
-  /// The conversation it went to, so a failed one can be removed for good.
-  final String? conversationId;
-
-  /// Whether it can be sent again: not a photo's words, once the photo's gone.
-  final bool canRetry;
-}
-
-/// Why a message failed: its turn ended with no reply, and nothing from it
-/// was saved. [text] is what the coach said instead, if anything.
-final class NoReply {
-  const NoReply([this.text]);
-
-  final String? text;
-}
-
-final class CoachSaid extends ChatItem {
-  const CoachSaid(super.key, this.text);
-
-  final String text;
-}
-
-/// Something saved, shown as a confirmation card with Undo (FR-NLI-06).
-/// One the coach saved for a message is folded into that message's
-/// [ProcessedEntry]; one logged with a tap ([byTap]) stands on its own.
-final class AppliedCard extends ChatItem {
-  const AppliedCard(
-    super.key,
-    this.applied, {
-    this.undone = false,
-    this.byTap = false,
-  });
-
-  final CoachApplied applied;
-  final bool undone;
-
-  /// Logged without the coach, such as a favourite (FR-FOOD-09).
-  final bool byTap;
-
-  /// Nothing it saved is left: it was undone, or every entry on it has been
-  /// deleted since. The chat stops showing it (§7.4 Log); Undo on the
-  /// delete's toast brings it back.
-  bool get gone =>
-      _foldedKinds.contains(applied.kind) &&
-      (undone ||
-          (applied.entries.isNotEmpty &&
-              applied.entries.every((entry) => entry.deleted == true)));
-
-  AppliedCard copyWith({CoachApplied? applied, bool? undone}) => AppliedCard(
-    key,
-    applied ?? this.applied,
-    undone: undone ?? this.undone,
-    byTap: byTap,
-  );
-}
-
-/// A question or a confirmation. Only the [open] one can be answered.
-final class QuestionAsked extends ChatItem {
-  const QuestionAsked(super.key, this.question, {this.open = true});
-
-  final CoachQuestion question;
-  final bool open;
-}
-
-/// Photos sent to the coach, with what was said about them (FR-FOOD-04).
-final class PhotosSent extends ChatItem {
-  const PhotosSent(
-    super.key,
-    this.photos, {
-    this.text,
-    this.failed,
-    this.queuedId,
-  });
-
-  final List<Uint8List> photos;
-  final String? text;
-  final Object? failed;
-
-  /// Kept on the phone, waiting to be sent: its id in the [LogQueue].
-  final String? queuedId;
-}
-
-/// A favourite tapped with no connection, waiting to be logged (NFR-UX-06).
-final class FavouriteQueued extends ChatItem {
-  const FavouriteQueued(super.key, this.queuedId, this.summary);
-
-  final String queuedId;
-
-  /// What it'll say once logged, like "Logged Flat white".
-  final String summary;
-}
-
-/// A draft the coach proposed, to review before saving (FR-FOOD-04,
-/// FR-BACK-03).
-final class DraftProposed extends ChatItem {
-  const DraftProposed(super.key, this.draftId, this.summary);
-
-  final String draftId;
-  final String summary;
-}
-
-/// A prompt to seek medical care, for a warning sign in what the person wrote
-/// (FR-COACH-09). It follows their words, and stays in the chat whatever
-/// becomes of the entries saved from them.
-final class CareAlert extends ChatItem {
-  const CareAlert(super.key, this.alert);
-
-  final MedicalAlert alert;
-}
-
-/// What the person said, processed: their words, marked up with what was
-/// saved from them, and the coach's explanation folded inside (§7.4 Log).
-/// Built for showing by [foldProcessed]; the chat's own items stay as they
-/// are, so a streamed reply or an undo still finds its item.
-final class ProcessedEntry extends ChatItem {
-  ProcessedEntry(
-    this.said, {
-    required this.outcomes,
-    required this.notes,
-    this.answered = const [],
-  }) : super(said.key);
-
-  /// A [PersonSaid] or a [PhotosSent].
-  final ChatItem said;
-
-  /// What was saved or drafted from it: [AppliedCard]s and [DraftProposed]s.
-  final List<ChatItem> outcomes;
-
-  /// The coach's explanation, in its own words.
-  final List<String> notes;
-
-  /// The coach's questions on the way, with the person's answers.
-  final List<({String question, String answer})> answered;
-
-  /// The words the person sent, if any.
-  String? get text => switch (said) {
-    PersonSaid(:final text) => text,
-    PhotosSent(:final text) => text,
-    _ => null,
-  };
-
-  /// The entries saved from it, as they are now: each once, as last saved,
-  /// so an entry logged then changed in the same turn counts once.
-  List<Entry> get entries => {
-    for (final outcome in outcomes)
-      if (outcome case AppliedCard(:final applied, undone: false))
-        for (final (index, entry) in applied.entries.indexed)
-          entry.id ?? '${outcome.key}-$index': entry,
-  }.values.toList();
-
-  /// Every change saved from it was undone.
-  bool get undone =>
-      outcomes.every((outcome) => outcome is AppliedCard && outcome.undone);
-
-  /// Nothing from it is left: everything it saved was undone or deleted, and
-  /// it proposed no draft. The chat stops showing it, so totals and the chat
-  /// agree (§7.4 Log); Undo on the delete's toast brings it back.
-  bool get gone {
-    if (outcomes.any((outcome) => outcome is DraftProposed)) return false;
-    if (undone) return true;
-    final saved = entries;
-    return saved.isNotEmpty && saved.every((entry) => entry.deleted == true);
-  }
-
-  /// The changes saved from it that can still be undone.
-  List<String> get changesets => [
-    for (final outcome in outcomes)
-      if (outcome case AppliedCard(:final applied, undone: false)
-          when applied.changesetId != null)
-        applied.changesetId!,
-  ];
-}
-
-/// What a message changed in entries logged before it (FR-FOOD-10), such as
-/// "Updated potato chips 80 g → 100 g (+108 kcal)", and those entries' ids.
-/// An entry logged by the same message and then changed counts as logged,
-/// so its card shows its macros instead.
-({List<String> lines, Set<String> ids}) updateSummaries(
-  List<ChatItem> outcomes,
-) {
-  final logged = <String>{
-    for (final outcome in outcomes)
-      if (outcome case AppliedCard(:final applied, undone: false)
-          when applied.kind == 'entries_logged')
-        for (final entry in applied.entries) ?entry.id,
-  };
-  final lines = <String>[];
-  final ids = <String>{};
-  for (final outcome in outcomes) {
-    if (outcome case AppliedCard(:final applied, undone: false)
-        when applied.kind == 'entries_changed') {
-      final earlier = [
-        for (final entry in applied.entries)
-          if (entry.id != null && !logged.contains(entry.id)) entry.id!,
-      ];
-      if (earlier.isEmpty) continue;
-      lines.add(applied.summary);
-      ids.addAll(earlier);
-    }
-  }
-  return (lines: lines, ids: ids);
-}
-
-/// The coach's applied kinds that save entries from what the person said.
-const _foldedKinds = {'entries_logged', 'entries_changed'};
-
-/// The chat as it's shown (§7.4 Log): each message that saved or drafted
-/// something becomes one [ProcessedEntry], holding that message, what was
-/// saved, the coach's reply, and any question answered on the way, so the
-/// chat isn't the same thing three times. Errors, notices and anything
-/// logged with a tap stay as they are. While a question is still open, the
-/// coach's words stay in the chat with it, since they're part of the
-/// question.
-List<ChatItem> foldProcessed(List<ChatItem> items) {
-  bool starts(ChatItem item) =>
-      (item is PersonSaid && !item.answer) || item is PhotosSent;
-  bool folds(ChatItem item) => switch (item) {
-    AppliedCard(:final applied, byTap: false) => _foldedKinds.contains(
-      applied.kind,
-    ),
-    DraftProposed() => true,
-    _ => false,
-  };
-  final shown = <ChatItem>[];
-  var index = 0;
-  while (index < items.length) {
-    final said = items[index++];
-    if (!starts(said)) {
-      if (said is AppliedCard && said.gone) continue;
-      shown.add(said);
-      continue;
-    }
-    // What came of it: everything up to the next message.
-    final reply = <ChatItem>[];
-    while (index < items.length && !starts(items[index])) {
-      reply.add(items[index++]);
-    }
-    final outcomes = reply.where(folds).toList();
-    if (outcomes.isEmpty) {
-      shown
-        ..add(said)
-        ..addAll(reply.where((item) => !(item is AppliedCard && item.gone)));
-      continue;
-    }
-    final asking = reply.any((item) => item is QuestionAsked && item.open);
-    // Answered questions fold in, each with the answer that followed it.
-    final answered = <({String question, String answer})>[];
-    final inside = <ChatItem>{...outcomes};
-    if (!asking) {
-      for (final (at, item) in reply.indexed) {
-        if (item is! QuestionAsked) continue;
-        final answer = reply
-            .skip(at + 1)
-            .whereType<PersonSaid>()
-            .where((said) => said.answer && said.failed == null)
-            .firstOrNull;
-        if (answer == null) continue;
-        answered.add((question: item.question.prompt, answer: answer.text));
-        inside.addAll([item, answer]);
-      }
-      inside.addAll(reply.whereType<CoachSaid>());
-    }
-    final processed = ProcessedEntry(
-      said,
-      outcomes: outcomes,
-      answered: answered,
-      notes: [
-        for (final item in reply)
-          if (item case CoachSaid(:final text)
-              when text.isNotEmpty && inside.contains(item))
-            text,
-      ],
-    );
-    // Deleted or undone, the message goes with what it saved.
-    if (!processed.gone) shown.add(processed);
-    shown.addAll(
-      reply.where(
-        (item) => !inside.contains(item) && !(item is AppliedCard && item.gone),
-      ),
-    );
-  }
-  return shown;
-}
-
-enum NoticeKind {
-  handoff,
-  error,
-  backfill,
-
-  /// A question for the coach, said in Log; [Notice.text] is the question
-  /// (FR-NLI-10).
-  askCoach,
-}
-
-/// A line from the app rather than the coach, such as an error.
-final class Notice extends ChatItem {
-  const Notice(super.key, this.kind, {this.text});
-
-  final NoticeKind kind;
-  final String? text;
-}
-
-/// What a conversation besides today's assistant chat is for.
-enum SideTask { photo, backfill }
-
-/// A photo or back-fill conversation going on inside the Log chat, until its
-/// draft is proposed. Messages and answers go to it meanwhile.
-class SideConversation {
-  const SideConversation(this.task, this.id);
-
-  final SideTask task;
-  final String id;
-}
-
-class LogChatState {
-  const LogChatState({
-    this.conversationId,
-    this.items = const [],
-    this.loading = true,
-    this.loadError,
-    this.sending = false,
-    this.side,
-  });
-
-  final String? conversationId;
-
-  /// The photo or back-fill conversation going on, if any.
-  final SideConversation? side;
-  final List<ChatItem> items;
-  final bool loading;
-
-  /// Why today's conversation couldn't be opened.
-  final Object? loadError;
-
-  /// A message or answer is with the coach.
-  final bool sending;
-
-  /// How many messages didn't get through or got no reply.
-  int get failedCount => items
-      .where(
-        (item) =>
-            (item is PersonSaid && item.failed != null) ||
-            (item is PhotosSent && item.failed != null),
-      )
-      .length;
-
-  /// The ids of what's waiting on the phone to be sent (NFR-UX-06).
-  Set<String> get queuedIds => {
-    for (final item in items)
-      ?switch (item) {
-        PersonSaid(:final queuedId) => queuedId,
-        PhotosSent(:final queuedId) => queuedId,
-        FavouriteQueued(:final queuedId) => queuedId,
-        _ => null,
-      },
-  };
-
-  /// The question waiting for an answer, if any.
-  QuestionAsked? get openQuestion => items.reversed
-      .whereType<QuestionAsked>()
-      .where((item) => item.open)
-      .firstOrNull;
-
-  LogChatState copyWith({
-    String? conversationId,
-    List<ChatItem>? items,
-    bool? loading,
-    Object? loadError,
-    bool? sending,
-    SideConversation? side,
-    bool endSide = false,
-  }) => LogChatState(
-    conversationId: conversationId ?? this.conversationId,
-    items: items ?? this.items,
-    loading: loading ?? this.loading,
-    loadError: loadError,
-    sending: sending ?? this.sending,
-    side: endSide ? null : side ?? this.side,
-  );
-}
-
-/// Something the screen acts on once: a toast or a screen to open.
-sealed class LogSignal {
-  const LogSignal();
-}
-
-/// A save: show the toast with Undo (FR-HIST-02).
-final class Saved extends LogSignal {
-  const Saved(this.applied, {this.undoSeconds});
-
-  final CoachApplied applied;
-
-  /// From the save itself, when it says; otherwise the `undo.seconds` setting.
-  final int? undoSeconds;
-}
-
-/// Entries were changed or deleted from a card: show the toast with Undo.
-/// The screen shows it, since the card may be gone by then.
-final class Changed extends LogSignal {
-  const Changed(this.message, this.changesetIds, {required this.undoSeconds});
-
-  final String message;
-  final List<String> changesetIds;
-  final int? undoSeconds;
-}
-
-/// Logs kept on the phone were sent: say so once, quietly (NFR-UX-06).
-final class Synced extends LogSignal {
-  const Synced(this.count);
-
-  final int count;
-}
-
-final class OpenScreen extends LogSignal {
-  const OpenScreen(this.navigation);
-
-  final CoachNavigation navigation;
-}
-
-/// A draft was proposed: open its review (FR-FOOD-04, FR-BACK-03).
-final class OpenDraft extends LogSignal {
-  const OpenDraft(this.draftId);
-
-  final String draftId;
-}
+export 'log_chat_items.dart';
+export 'log_chat_state.dart';
+
+/// What came of sending a queued log: whether a question now waits for an
+/// answer, and whether it was already logged, so the chat is loaded again.
+typedef _Sent = ({bool waiting, bool reload});
 
 /// Today's chat with the coach (§7.4 Log). It lives as long as the app, so
 /// the chat is still there after switching tabs.
@@ -787,15 +340,8 @@ class LogChatController extends Notifier<LogChatState> {
     var synced = 0;
     var reload = false;
     try {
-      while (ref.mounted) {
-        final waiting = ref.read(logQueueProvider).items;
-        if (waiting.isEmpty ||
-            state.openQuestion != null ||
-            state.sending ||
-            state.side != null) {
-          break;
-        }
-        final log = waiting.first;
+      while (ref.mounted && _readyToSend) {
+        final log = ref.read(logQueueProvider).items.first;
         if (log.kind != QueuedKind.favourite && state.conversationId == null) {
           await open(flush: false);
           if (state.conversationId == null) break;
@@ -803,27 +349,13 @@ class LogChatController extends Notifier<LogChatState> {
         queue.sending(log.id);
         try {
           final outcome = await _sendQueued(log);
-          queue.remove(log.id);
-          _queuedPhotos.remove(log.id);
-          _attempts.remove(log.id);
+          _forget(log, queue);
           synced++;
           reload = reload || outcome.reload;
           if (outcome.waiting) break;
         } on Object catch (error) {
           queue.sending(null);
-          final problem = ApiProblem.from(error);
-          final tries = (_attempts[log.id] ?? 0) + 1;
-          _attempts[log.id] = tries;
-          final refused =
-              problem.kind == ApiProblemKind.refused &&
-              problem.status != 409 &&
-              problem.status != 429 &&
-              (problem.status ?? 500) < 500;
-          if (problem.kind == ApiProblemKind.offline ||
-              (!refused && tries < 3)) {
-            // It waits: the connection, or the server, is back later.
-            break;
-          }
+          if (_waits(log, error)) break;
           // Refused for good: it's shown as failed, with Try again and Remove.
           queue.remove(log.id);
           _attempts.remove(log.id);
@@ -841,87 +373,120 @@ class LogChatController extends Notifier<LogChatState> {
     if (reload) await open(flush: false);
   }
 
+  /// Nothing holds the queue up: no question waiting for an answer, nothing
+  /// with the coach, and no photo or back-fill conversation going on.
+  bool get _readyToSend =>
+      ref.read(logQueueProvider).items.isNotEmpty &&
+      state.openQuestion == null &&
+      !state.sending &&
+      state.side == null;
+
+  /// Takes a log that went off the queue.
+  void _forget(QueuedLog log, LogQueue queue) {
+    queue.remove(log.id);
+    _queuedPhotos.remove(log.id);
+    _attempts.remove(log.id);
+  }
+
+  /// Whether a queued log that didn't go waits to be tried again: while
+  /// there's no connection, and for three tries in all when the server fails
+  /// or is busy, since it's back later. Otherwise it was refused for good.
+  bool _waits(QueuedLog log, Object error) {
+    final problem = ApiProblem.from(error);
+    final tries = (_attempts[log.id] ?? 0) + 1;
+    _attempts[log.id] = tries;
+    final refused =
+        problem.kind == ApiProblemKind.refused &&
+        problem.status != 409 &&
+        problem.status != 429 &&
+        (problem.status ?? 500) < 500;
+    return problem.kind == ApiProblemKind.offline || (!refused && tries < 3);
+  }
+
   /// Sends one queued log, and puts what came of it after it in the chat.
-  Future<({bool waiting, bool reload})> _sendQueued(QueuedLog log) async {
-    switch (log.kind) {
-      case QueuedKind.favourite:
-        final result = await log.favourite!.log(
-          ref.read(apiProvider),
-          DateTime.parse(log.logDate),
-          idempotencyKey: log.id,
-          time: _timeOf(log.saidAt),
-        );
-        final shown = _itemQueued(log.id);
-        final applied = CoachApplied(
-          kind: 'entries_logged',
-          summary: log.text ?? log.favourite!.name,
-          changesetId: result.changesetId,
-          entries: result.entries ?? const [],
-        );
-        final card = AppliedCard(
-          shown?.key ?? _nextKey++,
-          applied,
-          byTap: true,
-        );
-        shown == null ? _add([card]) : _replace(shown, card);
-        return (waiting: false, reload: false);
-      case QueuedKind.message:
-        final id = state.conversationId!;
-        final turn = await _api.send(
-          id,
-          log.text ?? '',
-          screen: log.screen ?? {'screen': 'log', 'date': log.logDate},
-          clientId: log.id,
-          saidAt: log.saidAt,
-        );
-        final shown = _itemQueued(log.id);
-        final said = PersonSaid(
-          shown?.key ?? _nextKey++,
-          log.text ?? '',
-          conversationId: id,
-        );
-        shown == null ? _add([said]) : _replace(shown, said);
-        if (turn.duplicate) return (waiting: false, reload: true);
-        _follow(turn);
-        _after(said, turn);
-        return (waiting: turn.waiting, reload: false);
-      case QueuedKind.photos:
-        final photos =
-            _queuedPhotos[log.id] ??
-            await ref.read(logQueueProvider.notifier).photos(log);
-        final shown = _itemQueued(log.id);
-        if (photos.isEmpty) {
-          // Gone from the phone: nothing to send.
-          if (shown != null) _remove(shown);
-          return (waiting: false, reload: false);
-        }
-        final conversation = await _api.start('photo', fresh: true);
-        final turn = await _api.sendPhotos(
-          conversation.id,
-          photos,
-          text: log.text,
-          clientId: log.id,
-          saidAt: log.saidAt,
-        );
-        final sent = PhotosSent(
-          shown?.key ?? _nextKey++,
-          photos,
-          text: log.text,
-        );
-        shown == null ? _add([sent]) : _replace(shown, sent);
-        if (turn.duplicate) return (waiting: false, reload: true);
-        if (turn.waiting) {
-          // The photo's question is answered in its own conversation.
-          state = state.copyWith(
-            side: SideConversation(
-              SideTask.photo,
-              turn.conversationId ?? conversation.id,
-            ),
-          );
-        }
-        _after(sent, turn);
-        return (waiting: turn.waiting, reload: false);
+  Future<_Sent> _sendQueued(QueuedLog log) => switch (log.kind) {
+    QueuedKind.favourite => _sendFavourite(log),
+    QueuedKind.message => _sendMessage(log),
+    QueuedKind.photos => _sendPhotos(log),
+  };
+
+  /// A favourite tapped while offline: logged as it is, with no AI call.
+  Future<_Sent> _sendFavourite(QueuedLog log) async {
+    final result = await log.favourite!.log(
+      ref.read(apiProvider),
+      DateTime.parse(log.logDate),
+      idempotencyKey: log.id,
+      time: _timeOf(log.saidAt),
+    );
+    final shown = _itemQueued(log.id);
+    final applied = CoachApplied(
+      kind: 'entries_logged',
+      summary: log.text ?? log.favourite!.name,
+      changesetId: result.changesetId,
+      entries: result.entries ?? const [],
+    );
+    final card = AppliedCard(shown?.key ?? _nextKey++, applied, byTap: true);
+    shown == null ? _add([card]) : _replace(shown, card);
+    return (waiting: false, reload: false);
+  }
+
+  /// A message: the coach's reply follows it, as for one sent live.
+  Future<_Sent> _sendMessage(QueuedLog log) async {
+    final id = state.conversationId!;
+    final turn = await _api.send(
+      id,
+      log.text ?? '',
+      screen: log.screen ?? {'screen': 'log', 'date': log.logDate},
+      clientId: log.id,
+      saidAt: log.saidAt,
+    );
+    final shown = _itemQueued(log.id);
+    final said = PersonSaid(
+      shown?.key ?? _nextKey++,
+      log.text ?? '',
+      conversationId: id,
+    );
+    shown == null ? _add([said]) : _replace(shown, said);
+    if (turn.duplicate) return (waiting: false, reload: true);
+    _follow(turn);
+    _after(said, turn);
+    return (waiting: turn.waiting, reload: false);
+  }
+
+  /// Photos, in a conversation of their own: one that asks a question goes
+  /// on as the side conversation until it's answered.
+  Future<_Sent> _sendPhotos(QueuedLog log) async {
+    final photos =
+        _queuedPhotos[log.id] ??
+        await ref.read(logQueueProvider.notifier).photos(log);
+    final shown = _itemQueued(log.id);
+    if (photos.isEmpty) {
+      // Gone from the phone: nothing to send.
+      if (shown != null) _remove(shown);
+      return (waiting: false, reload: false);
     }
+    final conversation = await _api.start('photo', fresh: true);
+    final turn = await _api.sendPhotos(
+      conversation.id,
+      photos,
+      text: log.text,
+      clientId: log.id,
+      saidAt: log.saidAt,
+    );
+    final sent = PhotosSent(shown?.key ?? _nextKey++, photos, text: log.text);
+    shown == null ? _add([sent]) : _replace(shown, sent);
+    if (turn.duplicate) return (waiting: false, reload: true);
+    if (turn.waiting) {
+      // The photo's question is answered in its own conversation.
+      state = state.copyWith(
+        side: SideConversation(
+          SideTask.photo,
+          turn.conversationId ?? conversation.id,
+        ),
+      );
+    }
+    _after(sent, turn);
+    return (waiting: turn.waiting, reload: false);
   }
 
   /// Puts what came of a queued log right after it. A turn that came to
@@ -1357,77 +922,90 @@ class LogChatController extends Notifier<LogChatState> {
     List<CoachEvent> events, {
     required bool live,
     bool replay = false,
+  }) => [
+    for (final event in events) ?_itemFor(event, live: live, replay: replay),
+  ];
+
+  /// The chat item for one event, if it shows as one; see [_itemsFor].
+  ChatItem? _itemFor(
+    CoachEvent event, {
+    required bool live,
+    required bool replay,
   }) {
-    final items = <ChatItem>[];
-    for (final event in events) {
-      switch (event.type) {
-        case CoachEventType.text:
-          final text = event.text;
-          if (text != null && text.isNotEmpty) {
-            items.add(CoachSaid(_nextKey++, text));
-          }
-        case CoachEventType.applied:
-          final applied = event.applied;
-          if (applied == null) continue;
-          if (applied.draftId case final draftId?) {
-            items.add(DraftProposed(_nextKey++, draftId, applied.summary));
-            if (live) {
-              // The photo or back-fill has done its job.
-              state = state.copyWith(endSide: true);
-              _signals.add(OpenDraft(draftId));
-            }
-            continue;
-          }
-          items.add(AppliedCard(_nextKey++, applied));
-          if (live) {
-            _signals.add(Saved(applied));
-            // A photo's items save straight away, and that's its job done.
-            if (state.side?.task == SideTask.photo) {
-              state = state.copyWith(endSide: true);
-            }
-          }
-        case CoachEventType.question || CoachEventType.confirm:
-          final question = event.question;
-          // From the history, only the pending question is still open; it's
-          // added separately.
-          if (question == null || !(live || replay)) continue;
-          items.add(QuestionAsked(_nextKey++, question));
-        case CoachEventType.navigate:
-          final navigation = event.navigation;
-          if (navigation != null && live) _signals.add(OpenScreen(navigation));
-        case CoachEventType.handoff:
-          if (event.handoffTask == 'backfill' && live) {
-            // Carried on here once the turn is over.
-            _handoff = event.handoffInput ?? '';
-            continue;
-          }
-          if (event.handoffTask == 'ask') {
-            items.add(
-              Notice(
-                _nextKey++,
-                NoticeKind.askCoach,
-                text: event.handoffInput ?? '',
-              ),
-            );
-            continue;
-          }
-          items.add(Notice(_nextKey++, NoticeKind.handoff));
-        case CoachEventType.alert:
-          // Part of the chat, not a toast: it shows live, from the history
-          // and for a log that waited on the phone alike.
-          if (event.alert case final alert?) {
-            items.add(CareAlert(_nextKey++, alert));
-          }
-        case CoachEventType.error:
-          items.add(Notice(_nextKey++, NoticeKind.error, text: event.text));
-        case CoachEventType.status ||
-            CoachEventType.delta ||
-            CoachEventType.done ||
-            CoachEventType.unknown:
-          break;
+    switch (event.type) {
+      case CoachEventType.text:
+        final text = event.text;
+        return text == null || text.isEmpty
+            ? null
+            : CoachSaid(_nextKey++, text);
+      case CoachEventType.applied:
+        final applied = event.applied;
+        return applied == null ? null : _appliedItem(applied, live: live);
+      case CoachEventType.question || CoachEventType.confirm:
+        final question = event.question;
+        // From the history, only the pending question is still open; it's
+        // added separately.
+        if (question == null || !(live || replay)) return null;
+        return QuestionAsked(_nextKey++, question);
+      case CoachEventType.navigate:
+        final navigation = event.navigation;
+        if (navigation != null && live) _signals.add(OpenScreen(navigation));
+        return null;
+      case CoachEventType.handoff:
+        return _handoffItem(event, live: live);
+      case CoachEventType.alert:
+        // Part of the chat, not a toast: it shows live, from the history
+        // and for a log that waited on the phone alike.
+        final alert = event.alert;
+        return alert == null ? null : CareAlert(_nextKey++, alert);
+      case CoachEventType.error:
+        return Notice(_nextKey++, NoticeKind.error, text: event.text);
+      case CoachEventType.status ||
+          CoachEventType.delta ||
+          CoachEventType.done ||
+          CoachEventType.unknown:
+        return null;
+    }
+  }
+
+  /// A save's card, or a proposed draft. [live], it also shows the toast or
+  /// opens the draft, and ends a photo or back-fill conversation that's done.
+  ChatItem _appliedItem(CoachApplied applied, {required bool live}) {
+    if (applied.draftId case final draftId?) {
+      final item = DraftProposed(_nextKey++, draftId, applied.summary);
+      if (live) {
+        // The photo or back-fill has done its job.
+        state = state.copyWith(endSide: true);
+        _signals.add(OpenDraft(draftId));
+      }
+      return item;
+    }
+    final item = AppliedCard(_nextKey++, applied);
+    if (live) {
+      _signals.add(Saved(applied));
+      // A photo's items save straight away, and that's its job done.
+      if (state.side?.task == SideTask.photo) {
+        state = state.copyWith(endSide: true);
       }
     }
-    return items;
+    return item;
+  }
+
+  /// A hand-off: a back-fill carries on here once the turn is over, a
+  /// question for the coach opens Coach, and anything else is said in words.
+  ChatItem? _handoffItem(CoachEvent event, {required bool live}) {
+    if (event.handoffTask == 'backfill' && live) {
+      _handoff = event.handoffInput ?? '';
+      return null;
+    }
+    if (event.handoffTask == 'ask') {
+      return Notice(
+        _nextKey++,
+        NoticeKind.askCoach,
+        text: event.handoffInput ?? '',
+      );
+    }
+    return Notice(_nextKey++, NoticeKind.handoff);
   }
 
   /// Keeps the conversation the turn ended in: after a turn with no reply,

@@ -120,8 +120,28 @@ public class Explainer {
             }
             return aggregate(snapshot, metric, Window.parse(window), Aggregation.parse(aggregation));
         }
+        return explain(userId, snapshot, figure, day, descriptions, true);
+    }
+
+    /**
+     * A figure worked out from a snapshot loaded with other settings, for the settings preview
+     * (FR-ENG-02). Skips the look-back reruns, which the preview doesn't show.
+     *
+     * @param figure one of {@link #FIGURES} or a trend metric; not {@code aggregate}
+     */
+    public Explanation explainPreview(UUID userId, Snapshot snapshot, String figure, LocalDate day) {
+        return explain(userId, snapshot, figure, day, engineSettings.descriptions(userId), false);
+    }
+
+    private Explanation explain(
+            UUID userId,
+            Snapshot snapshot,
+            String figure,
+            LocalDate day,
+            Map<String, String> descriptions,
+            boolean withLookBack) {
         return switch (figure) {
-            case "bmr.estimate", "bmr.raw" -> bmr(userId, snapshot, day, descriptions);
+            case "bmr.estimate", "bmr.raw" -> bmr(userId, snapshot, day, descriptions, withLookBack);
             case "energy.balance" -> balance(snapshot, day, descriptions);
             case "energy.balanceSmoothed" -> smoothed(snapshot, day, descriptions);
             case "energy.active" -> active(snapshot, day, descriptions);
@@ -139,7 +159,8 @@ public class Explainer {
         };
     }
 
-    private Explanation bmr(UUID userId, Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {
+    private Explanation bmr(
+            UUID userId, Snapshot snapshot, LocalDate day, Map<String, String> descriptions, boolean withLookBack) {
         DayResult result = snapshot.timeline().on(day);
         EngineParams p = snapshot.params();
         if (result == null) {
@@ -290,7 +311,7 @@ public class Explainer {
                 notes,
                 EngineSettings.hash(p),
                 parts,
-                bmrWorking(snapshot, b, p, day, lookBack(userId, snapshot, day)));
+                bmrWorking(snapshot, b, p, day, withLookBack ? lookBack(userId, snapshot, day) : List.of()));
     }
 
     /** The working as values for the app's charts (FR-TRD-06), with four weeks of history. */

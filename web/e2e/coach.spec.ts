@@ -5,7 +5,8 @@ import { expect, signIn, test } from './support';
 
 test('a question to the coach gets a streamed answer', async ({ page, account }) => {
   await signIn(page, account);
-  const panel = page.getByRole('complementary', { name: 'Side panel' });
+  const panel = page.getByRole('complementary');
+  // The panel opens on the Log (FR-WEB-07), so the journey picks the Coach tab first.
   await panel.getByRole('radio', { name: 'Coach' }).click();
   await panel.getByPlaceholder('Ask your coach…').fill('How am I going this week?');
   await panel.getByPlaceholder('Ask your coach…').press('Enter');
