@@ -31,7 +31,8 @@ Target: iOS 17 or later, iPhone only (`UIDeviceFamily` 1), bundle ID `app.relent
 - At the first Apple sign-in the server swaps the authorisation code for Apple's refresh token (`/auth/token`, with a client secret it signs with the Sign in with Apple key, ES256) and keeps it encrypted in `app_user.apple_refresh_token`. Deleting the account calls Apple's `/auth/revoke` with it, as Apple requires. If the swap fails, sign-in still works and deletion revokes nothing, logged without detail.
 - Flyway `V{timestamp}__apple_sign_in.sql`: `apple_subject` (unique where not null) and `apple_refresh_token`.
 - Configuration: `APPLE_TEAM_ID`, `APPLE_SIWA_KEY_ID` (repo variables) and the key itself from Secret Manager (`apple-siwa-key`). Unset, `/auth/apple` answers 503 and the app hides the button, like Google today.
-- Settings → **Sign-in methods** lists Google and Apple with Link or Linked, on both platforms. On Android, Apple shows as "Linked on iPhone" or isn't shown.
+- Settings → **Sign-in methods** lists Google and Apple with Link or Linked, on both platforms. On Android, Apple shows as "Linked on iPhone" or isn't shown. Signed-in devices come from the web design's `/me/sessions` (FR-WEB-04).
+- **Apple on the web** (FR-WEB-02, Should) needs an Apple **Services ID** for the web origin and its return URL. The server then accepts that Services ID as a second audience for Apple ID tokens. It's a step for the owner at the time, not part of M10.
 
 ## 3. Apple Health
 
