@@ -10371,6 +10371,24 @@ abstract class AppLocalizations {
   /// **'When online'**
   String get trainKcalWhenOnline;
 
+  /// Label of the coach's review card on a finished session's summary (FR-COACH-03).
+  ///
+  /// In en, this message translates to:
+  /// **'Coach\'s review'**
+  String get trainCoachReview;
+
+  /// No description provided for @trainReviewWhenOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach reviews this session once it\'s back online.'**
+  String get trainReviewWhenOnline;
+
+  /// Button on an older session's summary with no review yet: asks the coach to write one.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your coach to review it'**
+  String get trainReviewAsk;
+
   /// Settings section for the connection health check (FR-SET-05).
   ///
   /// In en, this message translates to:

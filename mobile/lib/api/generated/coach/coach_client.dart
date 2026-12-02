@@ -365,6 +365,9 @@ class CoachClient {
     /// Only weekly_review or session_review
     String? task,
     int? limit,
+
+    /// Only the reviews of this gym session (FR-COACH-03)
+    String? sessionId,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -379,6 +382,7 @@ class CoachClient {
       queryParameters: <String, Object?>{
         if (task != null) "task": task,
         if (limit != null) "limit": limit,
+        if (sessionId != null) "sessionId": sessionId,
       },
       cancelToken: cancelToken,
     );

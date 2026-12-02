@@ -20,13 +20,14 @@ import '../log/day_data.dart';
 import '../log/entry_sheet.dart';
 import '../log/log_settings.dart';
 import '../log/undo.dart';
+import 'session_review.dart';
 import 'set_edit_sheet.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
 
 /// The finished session (FR-TRN-13, FR-TRN-14): volume against last time,
-/// duration, sets and calories, each exercise against last time, and the
-/// personal records.
+/// duration, sets and calories, the coach's review (FR-COACH-03), each
+/// exercise against last time, and the personal records.
 ///
 /// Opened from Sessions ([fromList], FR-TRN-25), it's where a past session is
 /// looked at and fixed: its sets, and through its log entry its date, time or
@@ -370,6 +371,18 @@ class _Summary extends ConsumerWidget {
                   ],
                 ),
               ],
+              const SizedBox(height: 12),
+              _Card(
+                label: l10n.trainCoachReview,
+                children: [
+                  const SizedBox(height: 8),
+                  SessionReview(
+                    sessionId: workout.id!,
+                    justFinished: !fromList,
+                    onPhone: onPhone,
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               _Card(
                 label: l10n.trainByExercise,

@@ -18325,6 +18325,16 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "description": "Only the reviews of this gym session (FR-COACH-03)",
+            "in": "query",
+            "name": "sessionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {

@@ -175,6 +175,18 @@ public class CoachOutputStore {
                 .toList());
     }
 
+    /** Finished outputs of some tasks about one subject, such as a gym session, newest first. */
+    @Transactional(readOnly = true)
+    public CoachApi.CoachOutputsResponse list(UUID userId, List<CoachTask> tasks, UUID subjectId, int limit) {
+        rowLevelSecurity.bindUser(userId);
+        return new CoachApi.CoachOutputsResponse(outputs
+                .findByUserIdAndTaskInAndSubjectIdAndStatusOrderByPeriodStartDescStartedAtDesc(
+                        userId, tasks, subjectId, CoachOutputStatus.READY, Limit.of(limit))
+                .stream()
+                .map(this::summary)
+                .toList());
+    }
+
     /** The conversation behind a finished output, exactly as it was, for a follow-up (§6.5). */
     @Transactional(readOnly = true)
     public Optional<String> transcript(UUID userId, UUID id) {

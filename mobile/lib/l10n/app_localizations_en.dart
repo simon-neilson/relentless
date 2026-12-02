@@ -6380,6 +6380,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainKcalWhenOnline => 'When online';
 
   @override
+  String get trainCoachReview => 'Coach\'s review';
+
+  @override
+  String get trainReviewWhenOnline =>
+      'Your coach reviews this session once it\'s back online.';
+
+  @override
+  String get trainReviewAsk => 'Ask your coach to review it';
+
+  @override
   String get settingsConnection => 'Connection';
 
   @override

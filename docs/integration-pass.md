@@ -143,7 +143,7 @@ Tests: an assistant context edit appears as a proposal, and accepting it writes 
 Also from the PR bodies, not tagged:
 - Today's coach card (FR-TRD-01), reusing `CoachOutputView` and `todayBriefingProvider` (#94, #96).
 - Today's next-session card from Train (#96).
-- The session summary starts the review through `POST /api/v1/reviews/sessions/{id}` (#94).
+- The session summary starts the review through `POST /api/v1/reviews/sessions/{id}` (#94). Done: the summary streams it straight after finishing (once the session reaches the server, if it finished offline), and a session opened from Sessions shows its stored review (`GET /api/v1/reviews?sessionId=`) or offers to ask for one.
 - After each log, post-log feedback through `POST /api/v1/coach/feedback` (#94), unless D does it on the backend.
 - A true "recently used" order in the exercise picker (#95). It now ranks by newest block; it needs a backend query of sessions by exercise.
 - The measurement definitions linked from Profile → Your coach (§7.4, #89).

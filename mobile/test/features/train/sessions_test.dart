@@ -8,6 +8,7 @@ import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_log_backend.dart';
 import '../../helpers/fake_training.dart';
+import '../coaching/coach_fixtures.dart';
 
 typedef Json = Map<String, Object?>;
 
@@ -127,9 +128,12 @@ void main() {
     late FakeLogBackend log;
     late Json entry;
 
-    Future<FakeBackend> openSessions(WidgetTester tester) async {
+    Future<FakeBackend> openSessionsWith(
+      WidgetTester tester,
+      FakeBackend backend,
+    ) async {
       tester.usePhoneScreen();
-      final backend = FakeBackend()..serveLibrary();
+      backend.serveLibrary();
       log = FakeLogBackend(backend);
       entry = log.food('Push · Week 3', kcal: 312, on: '2026-12-01')
         ..['kind'] = 'ACTIVITY'
@@ -164,6 +168,9 @@ void main() {
       expect(find.byType(SessionsScreen), findsOneWidget);
       return backend;
     }
+
+    Future<FakeBackend> openSessions(WidgetTester tester) =>
+        openSessionsWith(tester, FakeBackend());
 
     testWidgets('opens on this month, and the chips change the range', (
       tester,
@@ -237,6 +244,78 @@ void main() {
         'reps': 7,
       });
       expect(find.text('Set saved'), findsOneWidget);
+    });
+
+    testWidgets('a past session shows the review the coach already wrote, '
+        'without asking again (FR-COACH-03)', (tester) async {
+      final backend = FakeBackend();
+      const reviewId = '7c0d1f00-0000-4000-8000-0000000000e1';
+      backend.handlers['GET /api/v1/reviews'] = (request) {
+        expect(request.options.queryParameters['sessionId'], _pushId);
+        expect(request.options.queryParameters['task'], 'session_review');
+        return FakeBackend.json(200, {
+          'outputs': [
+            {
+              'id': reviewId,
+              'task': 'session_review',
+              'periodStart': '2026-12-01',
+              'periodEnd': '2026-12-01',
+              'subjectId': _pushId,
+              'title': 'Push, week 3',
+              'hasAlert': false,
+              'startedAt': '2026-12-01T08:06:00Z',
+            },
+          ],
+        });
+      };
+      backend.handlers['GET /api/v1/reviews/$reviewId'] = (_) =>
+          FakeBackend.json(
+            200,
+            coachOutput(
+              id: reviewId,
+              task: 'session_review',
+              body: '## Push, week 3\nBench moved up a rep {{stat:s1}}.',
+            ),
+          );
+      await openSessionsWith(tester, backend);
+      await tester.tap(find.text('Push · Week 3'));
+      await tester.settle();
+
+      expect(find.text("COACH'S REVIEW"), findsOneWidget);
+      expect(find.textContaining('Bench moved up a rep'), findsOneWidget);
+      expect(backend.sentTo('POST /api/v1/reviews/sessions/$_pushId'), isEmpty);
+    });
+
+    testWidgets('a past session with no review offers to ask for one', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      backend.handlers['GET /api/v1/reviews'] = (_) =>
+          FakeBackend.json(200, {'outputs': <Object?>[]});
+      backend.handlers['POST /api/v1/reviews/sessions/$_pushId'] = (_) => sse([
+        (
+          'done',
+          coachOutput(
+            task: 'session_review',
+            body: 'Steady session. Add a rep on the bench next time.',
+          ),
+        ),
+      ]);
+      await openSessionsWith(tester, backend);
+      await tester.tap(find.text('Push · Week 3'));
+      await tester.settle();
+
+      expect(backend.sentTo('POST /api/v1/reviews/sessions/$_pushId'), isEmpty);
+      await tester.ensureVisible(find.text('Ask your coach to review it'));
+      await tester.tap(find.text('Ask your coach to review it'));
+      await tester.settle();
+
+      expect(
+        backend.sentTo('POST /api/v1/reviews/sessions/$_pushId'),
+        hasLength(1),
+      );
+      expect(find.textContaining('Add a rep on the bench'), findsOneWidget);
+      expect(find.text('Ask your coach to review it'), findsNothing);
     });
 
     testWidgets('Edit session deletes it through its log entry, with Undo', (
