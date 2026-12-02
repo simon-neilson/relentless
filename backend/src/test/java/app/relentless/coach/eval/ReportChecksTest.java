@@ -2,10 +2,10 @@ package app.relentless.coach.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.ai.MedicalAlert;
 import app.relentless.coach.CoachTask;
 import app.relentless.coach.output.CoachApi;
 import app.relentless.coach.output.CoachOutputStatus;
-import app.relentless.coach.tools.MedicalAlert;
 import app.relentless.coach.tools.StatRef;
 import java.time.Instant;
 import java.time.LocalDate;

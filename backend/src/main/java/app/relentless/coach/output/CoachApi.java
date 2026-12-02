@@ -1,7 +1,7 @@
 package app.relentless.coach.output;
 
+import app.relentless.ai.MedicalAlert;
 import app.relentless.coach.CoachTask;
-import app.relentless.coach.tools.MedicalAlert;
 import app.relentless.coach.tools.StatRef;
 import app.relentless.coach.usage.UsageApi;
 import io.swagger.v3.oas.annotations.media.Schema;

@@ -1,6 +1,7 @@
 package app.relentless.coach.tools;
 
-import app.relentless.coach.prompt.RedFlags;
+import app.relentless.ai.MedicalAlert;
+import app.relentless.ai.RedFlags;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;

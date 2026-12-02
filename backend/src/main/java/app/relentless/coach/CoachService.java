@@ -1,5 +1,7 @@
 package app.relentless.coach;
 
+import app.relentless.ai.MedicalAlert;
+import app.relentless.ai.RedFlags;
 import app.relentless.coach.agent.AgentListener;
 import app.relentless.coach.agent.AgentRequest;
 import app.relentless.coach.agent.AgentResult;
@@ -10,10 +12,8 @@ import app.relentless.coach.output.CoachOutputStore;
 import app.relentless.coach.output.ReportMarkup;
 import app.relentless.coach.prompt.CoachInstructions;
 import app.relentless.coach.prompt.PromptAssembler;
-import app.relentless.coach.prompt.RedFlags;
 import app.relentless.coach.prompt.TimeFacts;
 import app.relentless.coach.tools.CoachToolbox;
-import app.relentless.coach.tools.MedicalAlert;
 import app.relentless.coach.usage.BudgetService;
 import app.relentless.user.ProfileResponse;
 import app.relentless.user.ProfileService;
@@ -30,7 +30,6 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -153,7 +152,7 @@ public class CoachService {
         TimeFacts time = new TimeFacts(now, job.periodStart(), job.periodEnd(), profile.weekStart(), List.of());
         if (!signs.isEmpty()) {
             time = time.withNote("What the user wrote mentions possible warning signs ("
-                    + signs.stream().map(RedFlags.Sign::name).collect(Collectors.joining(", "))
+                    + RedFlags.names(signs)
                     + "). Raise a medical alert and lead with a clear prompt to seek care.");
         }
 
@@ -183,13 +182,8 @@ public class CoachService {
                     body, chart.kind(), job.periodEnd().minusDays(chart.days() - 1L), job.periodEnd());
         }
         List<MedicalAlert> alerts = new ArrayList<>(result.notes().alerts());
-        if (alerts.isEmpty() && !signs.isEmpty()) {
-            RedFlags.Sign first = signs.getFirst();
-            alerts.add(new MedicalAlert(
-                    first.level(),
-                    signs.stream().map(RedFlags.Sign::name).collect(Collectors.joining(", ")),
-                    "Please get this checked rather than waiting to see if it passes.",
-                    first.careLine()));
+        if (alerts.isEmpty()) {
+            redFlags.alert(signs).ifPresent(alerts::add);
         }
         return store.complete(
                 userId,
