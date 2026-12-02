@@ -37,6 +37,16 @@ public class ScriptedContextModel implements ContextModel {
         answers.computeIfAbsent(userId, id -> new ArrayDeque<>()).add(answer);
     }
 
+    private volatile java.util.function.Supplier<RuntimeException> whenEmpty;
+
+    /**
+     * Answers every call with nothing queued by throwing this, as when Claude can't be reached,
+     * instead of failing the test. For sweeps that call every endpoint; null turns it off.
+     */
+    public void whenEmpty(java.util.function.Supplier<RuntimeException> failure) {
+        this.whenEmpty = failure;
+    }
+
     /** Every request this user's calls made, oldest first. */
     public List<Request> requests(UUID userId) {
         return List.copyOf(requests.getOrDefault(userId, List.of()));
@@ -50,6 +60,9 @@ public class ScriptedContextModel implements ContextModel {
     public synchronized JsonNode generate(Request request) {
         requests.computeIfAbsent(request.userId(), id -> new ArrayList<>()).add(request);
         Deque<Function<Request, JsonNode>> queued = answers.get(request.userId());
+        if ((queued == null || queued.isEmpty()) && whenEmpty != null) {
+            throw whenEmpty.get();
+        }
         if (queued == null || queued.isEmpty()) {
             throw new AssertionError("No scripted answer for a " + request.task() + " call");
         }

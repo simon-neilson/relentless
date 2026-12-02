@@ -17,12 +17,13 @@ import java.util.TreeMap;
  * Ī, Ā     = weighted mean intake and active kcal over those days
  * ΔT       = trend(d) − trend(d − N)
  * B_obs    = Ī − Ā − ρ · ΔT ÷ N                     ρ = bmr.kcalPerKg
+ * B_used   = B_obs held to prior × [bmr.bandLow, bmr.bandHigh]   when bmr.holdToBand
  * λ        = min(1, coverage ÷ bmr.minCoverage)
- * B_raw    = λ · B_obs + (1 − λ) · prior
+ * B_raw    = λ · B_used + (1 − λ) · prior
  * B(d)     = B(d−1) + β · (B_raw − B(d−1))           β = bmr.smoothingBeta
  * </pre>
  *
- * Three refinements keep it honest when data is thin:
+ * These refinements keep it honest when data is thin or odd:
  *
  * <ul>
  *   <li>If weigh-ins start inside the window, ΔT is measured from the first trend there and divided
@@ -30,6 +31,11 @@ import java.util.TreeMap;
  *   <li>With no weigh-in inside the window the weight change can't be seen (the trend is just being
  *       held), so nothing is observed and the raw value is the prior.
  *   <li>Smoothing starts from the prior, so an unlogged day before the data changes nothing.
+ *   <li>An observed value outside the plausible band is held to its edge before it's blended in: a
+ *       week of water, a new scale or a gap in logging can say a resting burn of 40 kcal, and the
+ *       estimate shouldn't chase it. The day is flagged, and the estimate itself is never clamped.
+ *   <li>If the weight's definition changed inside the window (FR-MEAS-05), the trend starts again
+ *       there, so ΔT is measured from the change.
  * </ul>
  */
 public final class WindowedBmr implements BmrMethod {
@@ -95,6 +101,12 @@ public final class WindowedBmr implements BmrMethod {
             trendFrom = firstInWindow != null && !firstInWindow.isAfter(day) ? firstInWindow : null;
             trendStart = trendFrom == null ? null : inputs.trend().get(trendFrom);
         }
+        // The trend started again from a reading when the definition changed: the jump isn't weight.
+        LocalDate restart = inputs.trendRestarts().floor(day);
+        if (restart != null && trendFrom != null && restart.isAfter(trendFrom)) {
+            trendFrom = restart;
+            trendStart = inputs.trend().get(restart);
+        }
         int weighIns = inputs.weighIns().subSet(windowFrom, true, day, true).size();
         Integer span = trendFrom == null ? null : (int) ChronoUnit.DAYS.between(trendFrom, day);
         Double trendChange = trendStart == null || trendEnd == null ? null : trendEnd - trendStart;
@@ -113,6 +125,14 @@ public final class WindowedBmr implements BmrMethod {
                 trendChange == null || span == null || span == 0 ? null : params.bmrKcalPerKg() * trendChange / span;
         Double observed = gap == Gap.NONE ? meanIntake - meanActive - implied : null;
 
+        Double bandLow = prior == null ? null : prior.kcal() * params.bmrBandLow();
+        Double bandHigh = prior == null ? null : prior.kcal() * params.bmrBandHigh();
+        Double observedUsed = observed;
+        if (observed != null && prior != null && params.bmrHoldToBand()) {
+            observedUsed = Math.clamp(observed, bandLow, bandHigh);
+        }
+        boolean held = observed != null && !observed.equals(observedUsed);
+
         double lambda;
         Double raw;
         if (observed == null) {
@@ -120,10 +140,10 @@ public final class WindowedBmr implements BmrMethod {
             raw = prior == null ? null : prior.kcal();
         } else if (prior == null) {
             lambda = 1;
-            raw = observed;
+            raw = observedUsed;
         } else {
             lambda = params.bmrMinCoverage() <= 0 ? 1 : Math.min(1, coverage / params.bmrMinCoverage());
-            raw = lambda * observed + (1 - lambda) * prior.kcal();
+            raw = lambda * observedUsed + (1 - lambda) * prior.kcal();
         }
 
         Double estimate;
@@ -135,8 +155,6 @@ public final class WindowedBmr implements BmrMethod {
             estimate = previous + params.bmrSmoothingBeta() * (raw - previous);
         }
 
-        Double bandLow = prior == null ? null : prior.kcal() * params.bmrBandLow();
-        Double bandHigh = prior == null ? null : prior.kcal() * params.bmrBandHigh();
         Plausibility plausibility;
         if (estimate == null) {
             plausibility = Plausibility.NO_ESTIMATE;
@@ -168,6 +186,8 @@ public final class WindowedBmr implements BmrMethod {
                 weighIns,
                 implied,
                 observed,
+                observedUsed,
+                held,
                 gap,
                 prior,
                 lambda,

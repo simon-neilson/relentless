@@ -41,14 +41,29 @@ public class RecordedClaude implements ClaudeGateway {
         return List.copyOf(requests);
     }
 
+    private java.util.function.Supplier<RuntimeException> whenEmpty;
+
+    /**
+     * Answers every call with nothing left to play by throwing this, as Claude does when it can't be
+     * reached, instead of failing the test. For sweeps that call every endpoint.
+     */
+    public synchronized RecordedClaude whenEmpty(java.util.function.Supplier<RuntimeException> failure) {
+        this.whenEmpty = failure;
+        return this;
+    }
+
     public synchronized void reset() {
         responses.clear();
         requests.clear();
+        whenEmpty = null;
     }
 
     @Override
     public synchronized Message create(MessageCreateParams params, Duration timeout) {
         requests.add(params);
+        if (responses.isEmpty() && whenEmpty != null) {
+            throw whenEmpty.get();
+        }
         if (responses.isEmpty()) {
             throw new AssertionError("No recorded response left for request " + requests.size());
         }

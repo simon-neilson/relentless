@@ -85,12 +85,18 @@ public final class EnergyModel {
         NavigableMap<LocalDate, Double> trend =
                 trendMethod(params.trendMethod()).trend(weighIns, to, params);
         NavigableSet<LocalDate> weighInDates = new TreeSet<>();
+        NavigableSet<LocalDate> trendRestarts = new TreeSet<>();
         Map<LocalDate, Double> weighInByDate = new TreeMap<>();
+        Reading last = null;
         for (Reading reading : weighIns) {
             weighInDates.add(reading.date());
             weighInByDate.put(reading.date(), reading.value());
+            if (last != null && last.definitionGroup() != reading.definitionGroup()) {
+                trendRestarts.add(reading.date());
+            }
+            last = reading;
         }
-        BmrInputs bmrInputs = new BmrInputs(days, trend, weighInDates, inputs.profile(), from, to);
+        BmrInputs bmrInputs = new BmrInputs(days, trend, weighInDates, trendRestarts, inputs.profile(), from, to);
         NavigableMap<LocalDate, BmrPoint> bmr = bmrMethod(params.bmrMethod()).estimate(bmrInputs, params);
 
         NavigableMap<LocalDate, DayResult> results = new TreeMap<>();

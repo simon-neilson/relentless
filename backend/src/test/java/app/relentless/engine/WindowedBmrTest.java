@@ -58,7 +58,9 @@ class WindowedBmrTest {
         assertThat(point.coverage()).isCloseTo(7.0 / 21, within(1e-9));
         assertThat(point.lambda()).isCloseTo(lambda, within(1e-9));
         assertThat(point.observed()).isCloseTo(1000, within(1e-9));
-        assertThat(point.raw()).isCloseTo(lambda * 1000 + (1 - lambda) * 2200, within(1e-9));
+        // 1,000 is under the band (1,650 to 2,970), so it counts as 1,650.
+        assertThat(point.observedUsed()).isCloseTo(1650, within(1e-9));
+        assertThat(point.raw()).isCloseTo(lambda * 1650 + (1 - lambda) * 2200, within(1e-9));
         assertThat(point.leaningOnPrior()).isTrue();
     }
 
@@ -153,14 +155,63 @@ class WindowedBmrTest {
         for (int n = 1; n <= 21; n++) {
             days.add(closed(n, 1000, 0));
         }
-        EngineParams quick = PARAMS.with(java.util.Map.of("bmr.smoothingBeta", 1.0));
+        EngineParams quick = PARAMS.with(java.util.Map.of("bmr.smoothingBeta", 1.0, "bmr.holdToBand", false));
         BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 100), quick);
 
         assertThat(point.estimate()).isCloseTo(1000, within(1e-9));
         assertThat(point.bandLow()).isCloseTo(1650, within(1e-9));
         assertThat(point.bandHigh()).isCloseTo(2970, within(1e-9));
         assertThat(point.plausibility()).isEqualTo(Plausibility.BELOW_BAND);
+        assertThat(point.held()).isFalse();
         assertThat(point.lowConfidence()).isTrue();
+    }
+
+    @Test
+    void anOddWeekIsHeldToTheBandAndFlagged() {
+        // 7 days of 2,250 in and 520 active while the trend rises 1.5 kg: 7,700 × 1.5 ÷ 7 = 1,650 a
+        // day stored, so the sum is 80, far under the band. It counts as the band's edge.
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 1; n <= 7; n++) {
+            days.add(closed(n, 2250, 520));
+        }
+        EngineParams week = PARAMS.with(java.util.Map.of("bmr.windowDays", 7, "bmr.smoothingBeta", 1.0));
+        BmrPoint point = pointOn(day(7), days, linearTrend(0, 7, 100, 101.5), week);
+
+        assertThat(point.observed()).isCloseTo(2250 - 520 - 7700 * 1.5 / 7, within(1e-6));
+        assertThat(point.held()).isTrue();
+        assertThat(point.observedUsed()).isCloseTo(1650, within(1e-9));
+        assertThat(point.raw()).isCloseTo(1650, within(1e-9));
+        assertThat(point.estimate()).isCloseTo(1650, within(1e-9));
+        // In the band, but flagged because this week's sum wasn't.
+        assertThat(point.plausibility()).isEqualTo(Plausibility.WITHIN_BAND);
+        assertThat(point.lowConfidence()).isTrue();
+
+        BmrPoint above = pointOn(day(7), days, linearTrend(0, 7, 100, 97), week);
+        assertThat(above.observed()).isGreaterThan(2970);
+        assertThat(above.observedUsed()).isCloseTo(2970, within(1e-9));
+        assertThat(above.held()).isTrue();
+    }
+
+    @Test
+    void aChangeOfDefinitionStartsTheWeightChangeAgain() {
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 1; n <= 21; n++) {
+            days.add(closed(n, 2000, 0));
+        }
+        NavigableMap<LocalDate, Double> trend = linearTrend(0, 21, 100, 100);
+        // A new definition from day 15 reads 3 kg higher: the trend restarts there.
+        for (int n = 15; n <= 21; n++) {
+            trend.put(day(n), 103.0);
+        }
+        NavigableSet<LocalDate> weighIns = new TreeSet<>(trend.keySet());
+        NavigableSet<LocalDate> restarts = new TreeSet<>(List.of(day(15)));
+        BmrInputs inputs = new BmrInputs(index(days), trend, weighIns, restarts, BodyProfile.UNKNOWN, day(21), day(21));
+
+        BmrPoint point = bmr.estimate(inputs, PARAMS).get(day(21));
+
+        assertThat(point.trendFrom()).isEqualTo(day(15));
+        assertThat(point.trendChange()).isCloseTo(0, within(1e-9));
+        assertThat(point.trendSpanDays()).isEqualTo(6);
     }
 
     @Test

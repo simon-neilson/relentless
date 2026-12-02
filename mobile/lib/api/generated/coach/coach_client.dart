@@ -393,7 +393,7 @@ class CoachClient {
 
   /// Review a gym session, streamed
   ///
-  /// For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review already written for the session is sent as just done, unless regenerate is true.
+  /// For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review already written for the session is sent as just done, unless regenerate is true. 404 when the session isn't yours.
   Stream<Map<String, Object?>> postReviewsSessionsBySessionId({
     Map<String, Object?> extra = const {
       "openapi.servers": [

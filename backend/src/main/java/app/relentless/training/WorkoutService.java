@@ -122,6 +122,13 @@ public class WorkoutService {
                 .map(SessionRegistry.Type::category);
     }
 
+    /** Whether the user has this session. */
+    @Transactional(readOnly = true)
+    public boolean exists(UUID userId, UUID sessionId) {
+        rowLevelSecurity.bindUser(userId);
+        return sessions.findByIdAndUserId(sessionId, userId).isPresent();
+    }
+
     /** Whether the session was started from a clinician's plan (FR-TRN-43). */
     @Transactional(readOnly = true)
     public boolean fromClinicianPlan(UUID userId, UUID sessionId) {
