@@ -52,7 +52,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Each step is one request through {@link app.relentless.context.ai.ContextModel}, so it's in the
  * usage ledger and the budget like any other call. Running the steps on {@code ai.AgentLoop}, with
  * {@code ask_user} and {@code update_coverage} tools and each question streamed over SSE (§6.4,
- * §6.6), is deferred: see docs/integration-pass.md.
+ * §6.6), is deferred: see docs/history/integration-pass.md.
  */
 @Service
 public class InterviewService {
