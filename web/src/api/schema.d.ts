@@ -3241,7 +3241,7 @@ export interface paths {
         };
         /**
          * Show the working for a calculated figure
-         * @description figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).
+         * @description figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, estimate.<key>, or aggregate (with metric, window and aggregation).
          */
         get: operations["explainStat"];
         put?: never;
@@ -3568,6 +3568,43 @@ export interface paths {
         };
         /** The body and energy chart: weight and waist with trends, daily and smoothed deficit, Estimated BMR, the Start BMR line and targets (FR-TRD-05) */
         get: operations["getBodyEnergyChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trends/estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimates worked out from measurements, such as visceral fat (FR-MEAS-06)
+         * @description Every equation, with its latest estimate and what's missing when there's none yet. Estimates are never measurements, and each shows its likely range.
+         */
+        get: operations["getEstimates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trends/estimates/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One estimate over a window, with its likely range, what moved it and its companion (FR-MEAS-07, FR-MEAS-08) */
+        get: operations["getEstimate"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5434,6 +5471,116 @@ export interface components {
             /** Format: int64 */
             outputTokens?: number;
         };
+        EstimateChange: {
+            /** Format: double */
+            change?: number;
+            drivers?: components["schemas"]["EstimateDriver"][];
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+        };
+        EstimateCompanion: {
+            /** Format: int32 */
+            decimals?: number;
+            key?: string;
+            label?: string;
+            latest?: components["schemas"]["EstimatePoint"];
+            lines?: components["schemas"]["EstimateLine"][];
+            unit?: string;
+        };
+        EstimateDriver: {
+            /** Format: double */
+            contribution?: number;
+            input?: string;
+            /** Format: double */
+            inputChange?: number;
+            label?: string;
+            unit?: string | null;
+        };
+        EstimateEquation: {
+            about?: string;
+            /** Format: int32 */
+            decimals?: number;
+            errorNote?: string | null;
+            inputs?: components["schemas"]["EstimateInput"][];
+            key?: string;
+            label?: string;
+            lines?: components["schemas"]["EstimateLine"][];
+            metric?: string;
+            population?: string | null;
+            source?: string;
+            sourceNote?: string | null;
+            unit?: string;
+        };
+        EstimateInput: {
+            key?: string;
+            label?: string;
+            purpose?: string | null;
+            site?: string | null;
+            unit?: string | null;
+        };
+        EstimateLine: {
+            label?: string;
+            /** Format: double */
+            value?: number;
+        };
+        EstimateNeeds: {
+            measurements?: components["schemas"]["EstimateInput"][];
+            noDayWithAll?: boolean;
+            profile?: string[];
+            underAge?: boolean;
+        };
+        EstimatePoint: {
+            cautions?: string[];
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            high?: number | null;
+            /** Format: double */
+            low?: number | null;
+            terms?: components["schemas"]["EstimateTerm"][];
+            /** Format: double */
+            value?: number;
+        };
+        EstimateResponse: {
+            change?: components["schemas"]["EstimateChange"];
+            companion?: components["schemas"]["EstimateCompanion"];
+            equation?: components["schemas"]["EstimateEquation"];
+            latest?: components["schemas"]["EstimatePoint"];
+            mayBeMuscle?: boolean;
+            needs?: components["schemas"]["EstimateNeeds"];
+            points?: components["schemas"]["EstimatePoint"][];
+            scans?: components["schemas"]["EstimateScan"][];
+            window?: components["schemas"]["WindowView"];
+        };
+        EstimateScan: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            value?: number;
+        };
+        EstimateSummary: {
+            equation?: components["schemas"]["EstimateEquation"];
+            latest?: components["schemas"]["EstimatePoint"];
+            needs?: components["schemas"]["EstimateNeeds"];
+        };
+        EstimateTerm: {
+            /** Format: double */
+            coefficient?: number | null;
+            /** Format: double */
+            contribution?: number | null;
+            input?: string;
+            label?: string;
+            /** Format: date */
+            measuredOn?: string | null;
+            unit?: string | null;
+            /** Format: double */
+            value?: number;
+        };
+        EstimatesResponse: {
+            estimates?: components["schemas"]["EstimateSummary"][];
+        };
         ExerciseItem: {
             aliases?: string[];
             /** Format: date-time */
@@ -6306,6 +6453,8 @@ export interface components {
             id?: string;
             key?: string;
             label?: string;
+            /** @description What a seeded type is for, such as which estimate uses it */
+            purpose?: string | null;
             seeded?: boolean;
             sensitive?: boolean;
             unit?: string;
@@ -13440,6 +13589,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChartResponse"];
+                };
+            };
+        };
+    };
+    getEstimates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimatesResponse"];
+                };
+            };
+        };
+    };
+    getEstimate: {
+        parameters: {
+            query?: {
+                /** @description last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all */
+                window?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Such as visceralFat or waistToHeight */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateResponse"];
                 };
             };
         };

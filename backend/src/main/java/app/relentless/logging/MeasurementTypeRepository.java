@@ -17,6 +17,8 @@ interface MeasurementTypeRepository extends JpaRepository<MeasurementType, UUID>
 
     long countByUserId(UUID userId);
 
+    long countByUserIdAndSeededTrue(UUID userId);
+
     /**
      * Adds a seeded type unless the user already has one with this key. Plain SQL so that two
      * first reads at the same moment can't both insert.

@@ -8,6 +8,8 @@ import '../calculations/models/chart_response.dart'
     show ChartResponse;
 import 'models/day_response.dart' as models show DayResponse;
 import 'models/day_tiles.dart' as models show DayTiles;
+import 'models/estimate_response.dart' as models show EstimateResponse;
+import 'models/estimates_response.dart' as models show EstimatesResponse;
 import 'models/explanation.dart' as models show Explanation;
 import 'models/metrics_with_data.dart' as models show MetricsWithData;
 import 'models/stat_response.dart' as models show StatResponse;
@@ -149,7 +151,7 @@ class StatsClient {
 
   /// Show the working for a calculated figure
   ///
-  /// figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).
+  /// figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, estimate.<key>, or aggregate (with metric, window and aggregation).
   Future<models.Explanation> getStatsExplain({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -267,6 +269,84 @@ class StatsClient {
       cancelToken: cancelToken,
     );
     return models.ChartResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Estimates worked out from measurements, such as visceral fat (FR-MEAS-06)
+  ///
+  /// Every equation, with its latest estimate and what's missing when there's none yet. Estimates are never measurements, and each shows its likely range.
+  Future<models.EstimatesResponse> getTrendsEstimates({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/trends/estimates",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.EstimatesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// One estimate over a window, with its likely range, what moved it and its companion (FR-MEAS-07, FR-MEAS-08)
+  Future<models.EstimateResponse> getTrendsEstimatesByKey({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Such as visceralFat or waistToHeight
+    required String key,
+
+    /// last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all
+    String? window,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/trends/estimates/" + Uri.encodeComponent(key),
+      options: _options,
+      queryParameters: <String, Object?>{if (window != null) "window": window},
+      cancelToken: cancelToken,
+    );
+    return models.EstimateResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Which of the given metrics have data in a window
