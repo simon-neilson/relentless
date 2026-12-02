@@ -1,0 +1,137 @@
+# System verification tests, tier 1 (TEST-STRATEGY §5.5): load, stress, failure and a 2-hour soak
+# on a GitHub runner, against the API image with Claude simulated and a throwaway Postgres. Never
+# against prod: the e2e profile the stack runs on refuses to start alongside it.
+#
+# Weekly, by hand (choose the test), and on a pull request labelled "svt" (the load test only).
+
+name: SVT
+
+on:
+  schedule:
+    # Sundays 16:00 UTC: early Monday morning in Melbourne.
+    - cron: "0 16 * * 0"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Which test
+        type: choice
+        options: [load, stress, failure, soak, all]
+        default: load
+      users:
+        description: Synthetic users (virtual users for load, soak and failure)
+        default: "50"
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: svt-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    if: ${{ github.event_name != 'pull_request' || github.event.label.name == 'svt' }}
+    runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          CHOSEN: ${{ inputs.test }}
+        run: |
+          case "$EVENT:$CHOSEN" in
+            schedule:*|workflow_dispatch:all) echo 'tests=["load","stress","failure","soak"]' >> "$GITHUB_OUTPUT" ;;
+            workflow_dispatch:*) echo "tests=[\"$CHOSEN\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo 'tests=["load"]' >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  svt:
+    name: SVT ${{ matrix.test }}
+    needs: plan
+    # Always GitHub's own runners: a run takes up to two and a half hours of one machine.
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.plan.outputs.tests) }}
+    env:
+      TEST: ${{ matrix.test }}
+      USERS: ${{ inputs.users || '50' }}
+      SVT_AI_FAILURE_RATE: ${{ matrix.test == 'failure' && '0.1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+        id: buildx
+        with:
+          driver: docker-container
+
+      # The image deploy.yml ships, without the web app, which these tests don't use.
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          builder: ${{ steps.buildx.outputs.name }}
+          context: backend
+          push: false
+          load: true
+          tags: relentless-api:svt
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Install k6
+        run: |
+          curl -sSfL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz \
+            | sudo tar xz --strip-components=1 -C /usr/local/bin k6-v1.4.2-linux-amd64/k6
+          k6 version
+
+      - name: Start the stack
+        run: |
+          docker compose -f svt/compose.yml up -d
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8081/actuator/health > /dev/null && exit 0
+            sleep 2
+          done
+          docker compose -f svt/compose.yml logs api | tail -80
+          exit 1
+
+      - name: Run ${{ matrix.test }}
+        run: |
+          mkdir -p out
+          svt/sample.sh out/samples.jsonl &
+          sampler=$!
+          if [ "$TEST" = failure ]; then
+            # Postgres goes away for a while mid-run; the API has to carry on without a restart.
+            (sleep 240 && docker compose -f svt/compose.yml restart postgres) &
+          fi
+          set +e
+          (cd out && k6 run -q -e TEST="$TEST" -e USERS="$USERS" --out csv=k6.csv.gz ../svt/k6/day.js)
+          status=$?
+          kill "$sampler"
+          # 99 is a threshold failing. Stress stops on purpose at its ceiling, so only check.py judges it.
+          if [ "$TEST" = stress ] && [ "$status" = 99 ]; then status=0; fi
+          exit $status
+
+      - name: Check the run
+        if: ${{ !cancelled() }}
+        run: python3 svt/check.py "$TEST" out/svt-result.json out/samples.jsonl out/k6.csv.gz
+
+      - name: The API's log
+        if: failure()
+        run: docker compose -f svt/compose.yml logs api | tail -300
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: svt-${{ matrix.test }}
+          path: |
+            out/svt-result.json
+            out/svt-summary.json
+            out/samples.jsonl
+            out/k6.csv.gz
+          retention-days: 90
