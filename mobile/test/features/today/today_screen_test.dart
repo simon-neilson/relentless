@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show ListParam;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
@@ -472,6 +473,21 @@ void main() {
         ...backend.stats.day('2026-06-15'),
         'steps': steps,
       });
+      // The steps tile reads the same count (FR-TRD-09).
+      day['$stats/tiles'] = (request) {
+        final asked = request.options.queryParameters['metrics'];
+        final metrics = asked is ListParam ? asked.value : asked as List;
+        final tiles = backend.stats.tiles('2026-06-15', metrics);
+        return FakeBackend.json(200, {
+          ...tiles,
+          'tiles': [
+            for (final tile in tiles['tiles']! as List)
+              (tile as Map)['metric'] == 'activity.steps'
+                  ? {...tile, 'value': steps}
+                  : tile,
+          ],
+        });
+      };
       return backend;
     }
 

@@ -236,4 +236,30 @@ public final class StatsApi {
         double scale = Math.pow(10, places);
         return Math.round(value * scale) / scale;
     }
+
+    /**
+     * One of Today's metric tiles (FR-TRD-09).
+     *
+     * @param metric the stats metric, such as {@code activity.steps} or {@code measurement.weight}
+     * @param label what the metric is called
+     * @param value the day's figure: for a measurement, the latest reading on or before the day; for
+     *     anything else the day's own value, so far on an open day; null when there's none
+     * @param partial the day is still open, so the figure may grow
+     * @param readOn for a measurement, the date of that reading
+     * @param trend for a measurement, its trend on the day
+     * @param average7 for anything but a measurement, the mean of the complete days in the 7 days to
+     *     the day
+     */
+    public record DayTile(
+            String metric,
+            String label,
+            @Schema(nullable = true) String unit,
+            @Schema(nullable = true) Double value,
+            boolean partial,
+            @Schema(nullable = true) LocalDate readOn,
+            @Schema(nullable = true) Double trend,
+            @Schema(nullable = true) Double average7) {}
+
+    /** Today's metric tiles for a day, in the order asked for; unknown metrics are left out. */
+    public record DayTiles(LocalDate date, List<DayTile> tiles) {}
 }

@@ -10,14 +10,20 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../trends/trends_data.dart';
 import 'goals_data.dart';
+import 'metric_tiles.dart';
 import 'today_data.dart';
 
 /// Edit Today (FR-GOAL-06): your goals in priority order, each shown on Today
-/// or not, then Today's standard cards in order, each shown or hidden. Drag
-/// to reorder. Each change is saved as it's made.
+/// or not, then Today's standard cards in order, each shown or hidden, then
+/// the Metrics card's tiles, which can be added, removed and reordered
+/// (FR-TRD-09). Drag to reorder. Each change is saved as it's made.
 class EditTodayScreen extends ConsumerStatefulWidget {
-  const EditTodayScreen({super.key});
+  const EditTodayScreen({super.key, this.atMetrics = false});
+
+  /// Opened from the Metrics card: scrolls to its tiles.
+  final bool atMetrics;
 
   @override
   ConsumerState<EditTodayScreen> createState() => _EditTodayScreenState();
@@ -28,6 +34,9 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
   Map<String, String> _names = {};
   Map<String, String> _covers = {};
   List<TodayCard>? _cards;
+  List<String>? _metrics;
+  final _metricsKey = GlobalKey();
+  bool _scrolled = false;
 
   void _seed(GoalsResponse? goals, TodayLayout? layout) {
     if (_goals == null && goals != null) {
@@ -46,6 +55,39 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
       };
     }
     if (_cards == null && layout != null) _cards = allTodayCards(layout);
+    if (_metrics == null && layout != null) {
+      _metrics = [...todayMetrics(layout)];
+    }
+  }
+
+  void _scrollToMetrics() {
+    if (!widget.atMetrics || _scrolled || _metrics == null) return;
+    _scrolled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _metricsKey.currentContext;
+      if (target != null && target.mounted) {
+        Scrollable.ensureVisible(target, alignment: 0.1);
+      }
+    });
+  }
+
+  Future<void> _addMetric() async {
+    final l10n = AppLocalizations.of(context);
+    final chosen = _metrics ?? const <String>[];
+    if (chosen.length >= maxTodayMetrics) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.editTodayMetricsFull(maxTodayMetrics))),
+      );
+      return;
+    }
+    final picked = await showAppSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => AddMetricSheet(chosen: chosen),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _metrics = [...chosen, picked]);
+    await _save();
   }
 
   Future<void> _save() async {
@@ -56,6 +98,7 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
         ref,
         goals: _goals ?? const [],
         cards: _cards ?? allTodayCards(null),
+        metrics: _metrics ?? defaultTodayMetrics,
       );
     } on Object {
       messenger.showSnackBar(SnackBar(content: Text(l10n.editTodaySaveFailed)));
@@ -69,7 +112,6 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
     'metrics' => l10n.todayCardMetrics,
     'timeline' => l10n.todayCardTimeline,
     'coach' => l10n.todayCardCoach,
-    'vitals' => l10n.todayCardVitals,
     'session' => l10n.todayCardSession,
     _ => key,
   };
@@ -82,8 +124,20 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
     final layout = ref.watch(todayLayoutProvider);
     _seed(goals.value, layout.value);
     if (layout.hasError && _cards == null) _cards = allTodayCards(null);
+    if (layout.hasError && _metrics == null) {
+      _metrics = [...defaultTodayMetrics];
+    }
+    _scrollToMetrics();
     final goalPlaces = _goals ?? const <GoalPlace>[];
     final cards = _cards;
+    final metrics = _metrics;
+    final names = {
+      for (final m in todayMetricCatalog(
+        l10n,
+        ref.watch(measurementTypesProvider).value ?? const [],
+      ))
+        m.metric: m.label,
+    };
 
     Widget handle(int index) => ReorderableDragStartListener(
       index: index,
@@ -248,6 +302,83 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
                 ),
               ),
             if (cards == null) const Center(child: CircularProgressIndicator()),
+            if (metrics != null) ...[
+              const SizedBox(height: TokenLayout.cardGap),
+              GlassCard(
+                key: _metricsKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SectionLabel(l10n.editTodayMetrics),
+                    const SizedBox(height: TokenSpace.s4),
+                    Text(
+                      metrics.isEmpty
+                          ? l10n.editTodayMetricsEmpty
+                          : l10n.editTodayMetricsHint(maxTodayMetrics),
+                      style: TokenText.caption.copyWith(
+                        color: TokenColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: TokenSpace.s8),
+                    ReorderableListView(
+                      key: const ValueKey('editTodayMetrics'),
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      buildDefaultDragHandles: false,
+                      onReorderItem: (from, to) {
+                        setState(() {
+                          final item = _metrics!.removeAt(from);
+                          _metrics!.insert(to, item);
+                        });
+                        _save();
+                      },
+                      children: [
+                        for (final (i, metric) in metrics.indexed)
+                          Padding(
+                            key: ValueKey('editMetric-$metric'),
+                            padding: const EdgeInsets.only(
+                              bottom: TokenSpace.s4,
+                            ),
+                            child: Row(
+                              children: [
+                                handle(i),
+                                Expanded(
+                                  child: Text(
+                                    names[metric] ?? metric,
+                                    style: TokenText.body,
+                                  ),
+                                ),
+                                IconButton(
+                                  key: ValueKey('removeMetric-$metric'),
+                                  tooltip: l10n.editTodayRemoveMetric(
+                                    names[metric] ?? metric,
+                                  ),
+                                  icon: const Icon(
+                                    LucideIcons.x,
+                                    size: 18,
+                                    color: TokenColors.textMuted,
+                                  ),
+                                  onPressed: () {
+                                    setState(() => _metrics!.removeAt(i));
+                                    _save();
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: TokenSpace.s4),
+                    TextButton.icon(
+                      key: const ValueKey('addMetric'),
+                      onPressed: _addMetric,
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: Text(l10n.editTodayAddMetric),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),

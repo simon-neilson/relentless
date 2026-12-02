@@ -82,6 +82,40 @@ class FakeStats {
     'paramsHash': '5f1c0e9a7d2b4c61',
   };
 
+  /// What `GET /stats/days/{date}/tiles` answers (FR-TRD-09): the same day
+  /// as [day], with made-up sleep, heart and averages.
+  Map<String, Object?> tiles(String date, List<Object?> metrics) => {
+    'date': date,
+    'tiles': [
+      for (final metric in metrics)
+        if (_tiles[metric] case final t?)
+          {
+            'metric': metric,
+            'label': t.$1,
+            'unit': t.$2,
+            'value': t.$3,
+            'partial': !'$metric'.startsWith('measurement.'),
+            'readOn': '$metric'.startsWith('measurement.') ? date : null,
+            'trend': t.$4,
+            'average7': t.$5,
+          },
+    ],
+  };
+
+  static const _tiles = <String, (String, String, num?, num?, num?)>{
+    'measurement.weight': ('Weight', 'kg', 84.4, 84.6, null),
+    'measurement.waist': ('Waist', 'cm', 89.4, 89.6, null),
+    'measurement.hip': ('Hip', 'cm', 101.2, 101.0, null),
+    'activity.steps': ('Steps', 'steps', 11000, null, 9412),
+    'activity.activeKcal': ('Active burn', 'kcal', 1155, null, 1043),
+    'intake.kcal': ('Energy in', 'kcal', 1954, null, 2210),
+    'intake.protein': ('Protein', 'g', 190, null, 172),
+    'sleep.duration': ('Sleep', 'h', 7.25, null, 7.0),
+    'sleep.deep': ('Deep sleep', 'min', 72, null, 64),
+    'heart.resting': ('Resting heart rate', 'bpm', 52, null, 54),
+    'workouts.count': ('Workouts', 'workouts', 1, null, 0.57),
+  };
+
   /// What `GET /days/{date}` answers: the day's entries.
   Map<String, Object?> entries(String date) => {
     'date': date,
@@ -424,8 +458,15 @@ class FakeStats {
 
   void install(FakeBackend backend) {
     backend.prefixHandlers.addAll({
-      'GET /api/v1/stats/days/': (request) =>
-          FakeBackend.json(200, day(request.options.path.split('/').last)),
+      'GET /api/v1/stats/days/': (request) {
+        final parts = request.options.path.split('/');
+        if (parts.last == 'tiles') {
+          final asked = request.options.queryParameters['metrics'];
+          final metrics = asked is ListParam ? asked.value : asked as List;
+          return FakeBackend.json(200, tiles(parts[parts.length - 2], metrics));
+        }
+        return FakeBackend.json(200, day(parts.last));
+      },
       'GET /api/v1/days/': (request) =>
           FakeBackend.json(200, entries(request.options.path.split('/').last)),
     });

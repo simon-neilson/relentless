@@ -190,6 +190,29 @@ class StatsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void todaysMetricTilesInOneCall() {
+        JsonNode tiles = get("/api/v1/stats/days/2026-08-08/tiles"
+                        + "?metrics=measurement.weight,intake.kcal,sleep.duration,nonsense,weight.trend,intake.kcal")
+                .get("tiles");
+
+        assertThat(tiles.findValuesAsString("metric"))
+                .containsExactly("measurement.weight", "intake.kcal", "sleep.duration");
+        JsonNode weight = tiles.get(0);
+        assertThat(weight.get("unit").stringValue()).isEqualTo("kg");
+        assertThat(weight.get("value").isNull()).isFalse();
+        assertThat(weight.get("trend").doubleValue()).isCloseTo(84.4, within(1.2));
+        assertThat(weight.get("average7").isNull()).isTrue();
+        JsonNode intake = tiles.get(1);
+        assertThat(intake.get("label").stringValue()).isEqualTo("Energy in");
+        assertThat(intake.get("value").doubleValue()).isEqualTo(2371);
+        assertThat(intake.get("average7").doubleValue()).isBetween(1000.0, 4000.0);
+        assertThat(intake.get("trend").isNull()).isTrue();
+        JsonNode sleep = tiles.get(2);
+        assertThat(sleep.get("value").isNull()).isTrue();
+        assertThat(sleep.get("average7").isNull()).isTrue();
+    }
+
+    @Test
     void onlyMetricsWithDataAreListed() {
         JsonNode found = get("/api/v1/trends/with-data?window=range:2026-02-01..2026-02-28"
                 + "&metrics=intake.kcal,measurement.weight,sleep.duration,measurement.never,nonsense");

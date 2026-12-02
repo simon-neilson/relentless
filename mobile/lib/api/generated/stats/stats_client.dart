@@ -7,6 +7,7 @@ import '../calculations/models/chart_response.dart'
     as models
     show ChartResponse;
 import 'models/day_response.dart' as models show DayResponse;
+import 'models/day_tiles.dart' as models show DayTiles;
 import 'models/explanation.dart' as models show Explanation;
 import 'models/metrics_with_data.dart' as models show MetricsWithData;
 import 'models/stat_response.dart' as models show StatResponse;
@@ -101,6 +102,49 @@ class StatsClient {
       cancelToken: cancelToken,
     );
     return models.DayResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Today's metric tiles for a day, in one call (FR-TRD-09)
+  ///
+  /// Each metric's figure on the day; for a measurement the latest reading with its trend, for anything else the 7-day average too. Unknown metrics are left out. At most 20.
+  Future<models.DayTiles> getStatsDaysByDateTiles({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String date,
+
+    /// Such as measurement.weight, activity.steps or sleep.duration
+    required List<String> metrics,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(date))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/stats/days/" + Uri.encodeComponent(date) + "/tiles",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "metrics": ListParam(metrics, ListFormat.multi),
+      },
+      cancelToken: cancelToken,
+    );
+    return models.DayTiles.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Show the working for a calculated figure
