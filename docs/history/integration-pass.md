@@ -1,5 +1,7 @@
 # Integration pass
 
+> Finished on 29 Nov 2026 and kept for history: the deferred seams below are backlog. New work doesn't use this doc.
+
 M3–M9 were built in parallel, each coding against stubs for the other milestones' pieces. Every seam
 was tagged in the code (`INTEGRATION`, then the milestone in brackets) and listed under "Seams left" in the milestone roll-up PRs
 (#89 M4, #93 M3, #92 M5, #96 M6, #95 M7, #94 M8, #61 M9 reminders). This is the checklist for

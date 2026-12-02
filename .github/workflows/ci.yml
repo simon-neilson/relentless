@@ -122,15 +122,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Gradle needs a JDK for the APK build.
+      # Gradle needs a JDK for the APK build. Only then: the Gradle cache is about 1.7 GB to restore.
       - uses: actions/setup-java@v6
+        if: ${{ needs.secrets.outputs.android == 'true' }}
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
           cache-dependency-path: |
             mobile/android/*.gradle.kts
+            mobile/android/app/build.gradle.kts
+            mobile/android/gradle.properties
             mobile/android/gradle/wrapper/gradle-wrapper.properties
+            mobile/pubspec.lock
 
       - uses: subosito/flutter-action@v2
         with:
@@ -187,7 +191,7 @@ jobs:
       # already checked by analyse and test above.
       - name: Build debug APK
         if: ${{ needs.secrets.outputs.android == 'true' }}
-        run: flutter build apk --debug
+        run: ../tool/retry_on_download_error.sh flutter build apk --debug
 
   image:
     name: Container image
