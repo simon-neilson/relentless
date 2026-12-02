@@ -65,6 +65,7 @@ import '../features/train/session_kinds_screen.dart';
 import '../features/train/sessions_screen.dart';
 import '../features/train/train_screen.dart';
 import '../features/tour/tour_seen.dart';
+import '../features/trends/estimate_screen.dart';
 import '../features/trends/metric_screen.dart';
 import '../features/trends/trends_screen.dart';
 import '../theme/tokens.g.dart';
@@ -167,6 +168,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                           path: 'metric/:metric',
                           builder: (_, state) => MetricScreen(
                             metric: state.pathParameters['metric']!,
+                          ),
+                        ),
+                      if (tab == AppTab.trends)
+                        GoRoute(
+                          path: 'estimate/:key',
+                          builder: (_, state) => EstimateScreen(
+                            estimateKey: state.pathParameters['key']!,
                           ),
                         ),
                     ],

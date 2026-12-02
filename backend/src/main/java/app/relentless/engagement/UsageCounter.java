@@ -1,0 +1,93 @@
+package app.relentless.engagement;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+/**
+ * Counts each signed-in request that succeeded against its function (FR-ADM-05). Counting never
+ * changes or fails a request: a problem is logged, without anything about the person, and the
+ * request goes on.
+ */
+@Configuration
+class UsageCounter implements WebMvcConfigurer {
+
+    private static final Logger log = LoggerFactory.getLogger(UsageCounter.class);
+
+    private final FunctionRegistry registry;
+    private final UsageDays days;
+
+    UsageCounter(FunctionRegistry registry, UsageDays days) {
+        this.registry = registry;
+        this.days = days;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry interceptors) {
+        interceptors
+                .addInterceptor(new HandlerInterceptor() {
+                    @Override
+                    public void afterCompletion(
+                            HttpServletRequest request,
+                            HttpServletResponse response,
+                            Object handler,
+                            @Nullable Exception ex) {
+                        count(request, response, ex);
+                    }
+                })
+                .addPathPatterns("/api/v1/**");
+    }
+
+    void count(HttpServletRequest request, HttpServletResponse response, @Nullable Exception ex) {
+        if (ex != null || response.getStatus() >= 400) {
+            return;
+        }
+        UUID userId = signedIn();
+        if (userId == null) {
+            return;
+        }
+        Optional<FunctionRegistry.Match> match = registry.match(request.getMethod(), request.getRequestURI());
+        if (match.isEmpty()) {
+            log.warn(
+                    "No function for {} {}",
+                    request.getMethod(),
+                    request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
+            return;
+        }
+        try {
+            days.count(
+                    userId,
+                    match.get().function().id(),
+                    Client.of(request.getHeader(Client.HEADER)),
+                    match.get().active());
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Couldn't count a request to {}: {}",
+                    match.get().function().id(),
+                    e.getClass().getSimpleName());
+        }
+    }
+
+    private static @Nullable UUID signedIn() {
+        if (!(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken auth)) {
+            return null;
+        }
+        try {
+            String subject = auth.getToken().getSubject();
+            return subject == null ? null : UUID.fromString(subject);
+        } catch (IllegalArgumentException notAUserId) {
+            return null;
+        }
+    }
+}

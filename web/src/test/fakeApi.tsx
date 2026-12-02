@@ -33,6 +33,15 @@ export function json(status: number, body?: unknown): Response {
   });
 }
 
+/** A request's body: JSON as an object, anything else (a file upload) as its text. */
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
 export function fakeApi(routes: Record<string, Handler>): FakeApi {
   resetSessionForTests();
   const calls: Call[] = [];
@@ -70,7 +79,7 @@ export function fakeApi(routes: Record<string, Handler>): FakeApi {
         path: url.pathname,
         query: url.searchParams,
         headers: request.headers,
-        body: text ? (JSON.parse(text) as unknown) : undefined,
+        body: text ? parsed(text) : undefined,
         params,
       };
       calls.push(call);

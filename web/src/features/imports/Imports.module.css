@@ -1,0 +1,579 @@
+/* Imports and draft review (WEB.md §4): the file's rows beside the draft. */
+
+.lists {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1100px;
+}
+
+@container (min-width: 900px) {
+  .lists {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.listCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--type-title-size);
+}
+
+.cardTitle svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-accent-light);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list li {
+  border-bottom: 1px solid var(--color-border-glass);
+}
+
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.listLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+a.listLink:hover {
+  background: var(--color-surface-pill);
+}
+
+.grow {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* The review. */
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+  min-width: 0;
+}
+
+.review > p {
+  margin: 0;
+}
+
+.split {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@container (min-width: 1000px) {
+  .split[data-file='yes'] {
+    grid-template-columns: minmax(320px, 2fr) minmax(420px, 3fr);
+  }
+}
+
+.filePane,
+.draftPane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.paneHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tableScroll {
+  max-height: calc(100vh - 300px);
+  min-height: 200px;
+  overflow: auto;
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-bg-deep);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.table th,
+.table td {
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-border-glass);
+  text-align: left;
+}
+
+.table tbody tr:not(.dayRow, .editing):hover {
+  background: var(--color-surface-pill);
+  cursor: pointer;
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fileTable td {
+  white-space: nowrap;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.used {
+  background: color-mix(in srgb, var(--color-accent-blue) 7%, transparent);
+}
+
+.unused {
+  color: var(--color-text-muted);
+}
+
+.unused:hover {
+  cursor: default !important;
+}
+
+.focused {
+  background: color-mix(in srgb, var(--color-accent-blue) 18%, transparent) !important;
+}
+
+.focused > :first-child {
+  box-shadow: inset 2px 0 0 var(--color-accent-light);
+}
+
+.ticked {
+  background: color-mix(in srgb, var(--color-accent-blue) 12%, transparent);
+}
+
+.excluded .entryText,
+.excluded td:nth-child(3) {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.dayRow th,
+.dayRow td {
+  padding-top: 14px;
+  font-weight: 600;
+  background: var(--color-bg-deep);
+  position: sticky;
+  top: 40px;
+  z-index: 1;
+}
+
+.dayActions {
+  text-align: right !important;
+}
+
+.tickCell {
+  width: 36px;
+}
+
+.tickCell input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent-blue);
+  cursor: pointer;
+}
+
+.entryCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.entryText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowActions {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.rowActions > * + * {
+  margin-left: 6px;
+}
+
+.rowActions button[aria-label] {
+  width: 32px;
+  height: 32px;
+}
+
+.editing {
+  background: color-mix(in srgb, var(--color-accent-blue) 14%, transparent);
+}
+
+.editing td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-accent-light);
+  border-color: transparent;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-status-error);
+}
+
+.numInput {
+  width: 84px;
+  text-align: right;
+}
+
+/* Bulk: what's ticked, and the edit that applies to all of it. */
+
+.bulkBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-accent-blue) 12%, transparent);
+  border: 1px solid var(--color-border-glass);
+}
+
+.bulkBar strong {
+  margin-right: auto;
+}
+
+.bulkEditor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-glass);
+}
+
+.bulkEditor label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bulkActions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.bulkActions > span {
+  margin-right: auto;
+}
+
+.proposals {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.proposal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.proposal p {
+  margin: 4px 0 0;
+}
+
+/* Pinned at the bottom: what was saved, how far a save has got, and Save all days. */
+
+.actionBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  background: linear-gradient(to top, var(--color-bg-base) 70%, transparent);
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}
+
+.saved svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-status-good, var(--color-accent-light));
+}
+
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress progress {
+  width: 160px;
+  accent-color: var(--color-accent-blue);
+}
+
+.error {
+  color: var(--color-status-error);
+}
+
+/* The drop zone: dashed like an estimate, filled while a file is over it (WEB.md §5 DropZone). */
+
+.dropZone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 1100px;
+  margin-bottom: var(--card-gap);
+  padding: 22px 20px;
+  border-radius: var(--radius-card);
+  border: 1.5px dashed var(--color-border-glass);
+}
+
+.dropZone[data-over] {
+  border-color: var(--color-accent-light);
+  background: color-mix(in srgb, var(--color-accent-blue) 10%, transparent);
+}
+
+.dropZone > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--color-accent-light);
+}
+
+.dropZone > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.linkButton {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* One import: what it's up to, its columns and mode on the left; its first rows on the right. */
+
+.importLayout {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@container (min-width: 1000px) {
+  .importLayout {
+    grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr);
+  }
+}
+
+.importSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+  min-width: 0;
+}
+
+.statusLine {
+  display: flex;
+  gap: 8px;
+}
+
+.note {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+
+.note svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.primaryLink {
+  align-self: flex-start;
+  padding: 9px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-brand, var(--color-accent-blue));
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-glass);
+  cursor: pointer;
+}
+
+.mode span {
+  display: flex;
+  flex-direction: column;
+}
+
+.mode[data-disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mode input {
+  margin-top: 4px;
+  accent-color: var(--color-accent-blue);
+}
+
+.summary {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.summary div {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.mappingForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mappingForm p {
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldPair,
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.columnRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) 34px;
+  gap: 8px;
+  align-items: center;
+}
+
+.columnRow:has(> :nth-child(3):last-child) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+}
+
+.columnRow button {
+  width: 32px;
+  height: 32px;
+}

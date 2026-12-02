@@ -7,9 +7,10 @@
 # Each type has: key, label, unit, kind (NUMBER, PAIR or TEXT), optionally aliases (words that
 # mean this type, which Claude also uses), sensitive (stored with field-level encryption, SPEC
 # §9.2), units it can be entered in (converted to `unit`), and a definition with what (what and
-# where), how, timing (when) and equipment.
+# where), how, timing (when) and equipment, and optionally a purpose: what it's for, so two types at
+# different sites (waist at navel and waist at midpoint) can't be mixed up (FR-MEAS-01).
 
-version: 2
+version: 3
 
 types:
   - key: weight
@@ -25,13 +26,27 @@ types:
       equipment: The same scale each time, on a hard floor
 
   - key: waist
-    label: Waist
+    label: Waist at navel
     unit: cm
     kind: NUMBER
     aliases: [belly, stomach, tummy]
     accepts: [cm, in]
+    purpose: Tracks the size of your belly against your goals
     definition:
       what: Around the belly, just below the navel
+      how: Tape level and snug but not compressing, measured after a relaxed breath out
+      timing: Morning, after the toilet, before food or drink
+      equipment: A flexible tape measure
+
+  - key: waist_midpoint
+    label: Waist at midpoint
+    unit: cm
+    kind: NUMBER
+    aliases: [midpoint waist, mid waist, waist midpoint]
+    accepts: [cm, in]
+    purpose: The site health guidelines use; it goes into the visceral fat estimate and waist-to-height
+    definition:
+      what: Around the waist, midway between the lowest rib and the top of the hip bone
       how: Tape level and snug but not compressing, measured after a relaxed breath out
       timing: Morning, after the toilet, before food or drink
       equipment: A flexible tape measure
@@ -73,14 +88,28 @@ types:
       equipment: A flexible tape measure
 
   - key: thigh
-    label: Thigh
+    label: Mid-thigh
     unit: cm
     kind: NUMBER
-    aliases: [quad, quads, leg]
+    aliases: [quad, quads, leg, thigh]
     accepts: [cm, in]
+    purpose: Tracks leg size from training
     definition:
       what: Around the thigh, halfway between the hip crease and the top of the kneecap
       how: Right leg, standing with weight on both feet, muscles relaxed
+      timing: Morning, before training
+      equipment: A flexible tape measure
+
+  - key: upper_thigh
+    label: Upper thigh
+    unit: cm
+    kind: NUMBER
+    aliases: [proximal thigh, top of thigh, top of the thigh]
+    accepts: [cm, in]
+    purpose: Goes into the visceral fat estimate
+    definition:
+      what: Around the top of the thigh, just below the buttock crease
+      how: Right leg, standing with weight on both feet, muscles relaxed, tape level
       timing: Morning, before training
       equipment: A flexible tape measure
 
