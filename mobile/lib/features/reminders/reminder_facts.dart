@@ -17,6 +17,8 @@ class ReminderFacts {
     this.dueMeasurements = const [],
     this.measuredToday = false,
     this.unloggedDays = 0,
+    this.foodLoggedRecently = true,
+    this.goalNudge,
   });
 
   /// The labels of the measurement types the user takes by hand, in the
@@ -30,16 +32,33 @@ class ReminderFacts {
   /// Recent days, before today, with nothing logged (FR-BACK-07).
   final int unloggedDays;
 
+  /// Whether food was logged within `reminders.evening.foodRecentDays`, which
+  /// turns the evening logging nudge on unless the user set it (FR-NOT-01).
+  /// True when unknown, as before.
+  final bool foodLoggedRecently;
+
+  /// The name of a goal shown on Today that's one push from done today: a
+  /// daily habit not yet ticked, or a daily figure at least half way to its
+  /// target. Null when there's none (FR-NOT-01).
+  final String? goalNudge;
+
   @override
   bool operator ==(Object other) =>
       other is ReminderFacts &&
       listEquals(other.dueMeasurements, dueMeasurements) &&
       other.measuredToday == measuredToday &&
-      other.unloggedDays == unloggedDays;
+      other.unloggedDays == unloggedDays &&
+      other.foodLoggedRecently == foodLoggedRecently &&
+      other.goalNudge == goalNudge;
 
   @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(dueMeasurements), measuredToday, unloggedDays);
+  int get hashCode => Object.hash(
+    Object.hashAll(dueMeasurements),
+    measuredToday,
+    unloggedDays,
+    foodLoggedRecently,
+    goalNudge,
+  );
 }
 
 /// Which measurement types arrive from a device, so they get no reminder
@@ -94,19 +113,68 @@ class ApiReminderFacts implements ReminderFactsSource {
   @override
   Future<ReminderFacts> load(ReminderSettings settings, DateTime now) async {
     final today = DateTime(now.year, now.month, now.day);
-    final (measurements, unloggedDays) = await (
+    final eveningRule = !settings.eveningSetByUser;
+    final (measurements, unloggedDays, food, goal) = await (
       settings.measurementsEnabled
           ? _measurements(today)
           : Future.value((const <String>[], false)),
       settings.unloggedEnabled && settings.unloggedWindowDays > 0
           ? _unloggedDays()
           : Future.value(0),
+      eveningRule
+          ? _foodLoggedSince(today, settings.eveningFoodDays)
+          : Future.value(true),
+      eveningRule || !settings.eveningEnabled
+          ? _goalNudge(today)
+          : Future<String?>.value(),
     ).wait;
     return ReminderFacts(
       dueMeasurements: measurements.$1,
       measuredToday: measurements.$2,
       unloggedDays: unloggedDays,
+      foodLoggedRecently: food,
+      goalNudge: goal,
     );
+  }
+
+  /// Whether any food was logged in the last [days] days, today included.
+  /// True when it can't be told, so the nudge stays as it was.
+  Future<bool> _foodLoggedSince(DateTime today, int days) async {
+    try {
+      final response = await api.entries.getEntries(
+        from: _date(today.subtract(Duration(days: days - 1))),
+        to: _date(today),
+        kinds: const [GetApiV1EntriesKindsItem.food],
+      );
+      return [...?response.entries]
+          .any((e) => e.kind == EntryKind.food && e.deleted != true);
+    } on Object {
+      return true;
+    }
+  }
+
+  /// A goal on Today that's one push from done today, worst first as the
+  /// server orders them: a daily habit not yet ticked, or a daily figure at
+  /// least half way to its target (FR-NOT-01).
+  Future<String?> _goalNudge(DateTime today) async {
+    final GoalsResponse response;
+    try {
+      response = await api.goals.getGoals(date: _date(today));
+    } on Object {
+      return null;
+    }
+    for (final goal in [...?response.goals]) {
+      if (goal.showOnToday == false ||
+          goal.cadence != GoalProgressCadence.daily ||
+          goal.status != GoalProgressStatus.toGo) {
+        continue;
+      }
+      final close = goal.kind == GoalProgressKind.habit
+          ? goal.ticked != true
+          : (goal.progress ?? 0) >= 0.5;
+      if (close) return goal.name;
+    }
+    return null;
   }
 
   Future<(List<String>, bool)> _measurements(DateTime today) async {

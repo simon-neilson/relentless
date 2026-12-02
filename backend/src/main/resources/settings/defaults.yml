@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 7
+version: 8
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -89,6 +89,15 @@ settings:
     max: 1439
     description: When the evening nudge arrives, in minutes after midnight
 
+  - key: reminders.evening.foodRecentDays
+    type: integer
+    default: 7
+    min: 1
+    max: 60
+    description: >-
+      Food logged within this many days turns the evening nudge on, unless you've set it yourself;
+      otherwise a goal nudge comes instead (FR-NOT-01)
+
   - key: reminders.measurements.enabled
     type: boolean
     default: true
@@ -132,6 +141,17 @@ settings:
     description: >-
       Most reminders of your own (FR-NOT-03). Each can come on all seven days, so 8 keeps an iPhone
       inside its 64 waiting notifications (FR-IOS-05)
+
+  # Today (SPEC §4.10).
+
+  - key: today.foodRecentDays
+    type: integer
+    default: 14
+    min: 1
+    max: 90
+    description: >-
+      Food logged within this many days shows Today's food cards, Calories left, the energy ring
+      and Macros, unless you've set them yourself (FR-TRD-12)
 
   # The web client (SPEC §4.19).
 
@@ -442,10 +462,12 @@ settings:
 
   - key: ai.monthlyBudgetAud
     type: decimal
-    default: 80
+    default: 10
     min: 0
     max: 1000
-    description: Monthly AI budget in A$ (FR-SET-04)
+    description: >-
+      Monthly AI budget in A$ (FR-SET-04). A new account starts here; accounts from before
+      3 Dec 2026 were given 80, the old default
 
   - key: ai.skipExactRepeats
     type: boolean

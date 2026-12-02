@@ -213,6 +213,77 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void foodCardsShowOnlyWhileFoodIsLoggedUnlessTheyreSetByHand() {
+        // FR-TRD-12: someone who doesn't log food sees no food cards.
+        TestUser user = consentedUser(api);
+        JsonNode body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        assertThat(body.get("foodInUse").booleanValue()).isFalse();
+        assertThat(card(body, "budget").get("shown").booleanValue()).isFalse();
+        assertThat(card(body, "budget").get("auto").booleanValue()).isTrue();
+        assertThat(card(body, "energy").get("shown").booleanValue()).isFalse();
+        assertThat(card(body, "macros").get("shown").booleanValue()).isFalse();
+        assertThat(card(body, "metrics").get("shown").booleanValue()).isTrue();
+
+        // Turning Macros on by hand shows it whatever the rule says; a reorder keeps the others automatic.
+        assertThat(api.put(
+                        "/api/v1/today/layout",
+                        user.accessToken(),
+                        Map.of(
+                                "cards",
+                                List.of(
+                                        Map.of("key", "macros", "shown", true, "auto", false),
+                                        Map.of("key", "budget", "shown", false, "auto", true)))))
+                .hasStatusOk();
+        body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        assertThat(card(body, "macros").get("shown").booleanValue()).isTrue();
+        assertThat(card(body, "macros").get("auto").isNull()).isTrue();
+        assertThat(card(body, "budget").get("shown").booleanValue()).isFalse();
+
+        // Once food is logged, the automatic cards come back.
+        assertThat(api.post(
+                        "/api/v1/entries",
+                        user.accessToken(),
+                        Map.of(
+                                "entries",
+                                List.of(Map.of(
+                                        "kind",
+                                        "FOOD",
+                                        "occurredOn",
+                                        today(user),
+                                        "description",
+                                        "toast",
+                                        "provenance",
+                                        "ESTIMATED",
+                                        "food",
+                                        Map.of("mealSlot", "BREAKFAST", "kcal", 200, "proteinG", 6))))))
+                .hasStatus(HttpStatus.CREATED);
+        body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        assertThat(body.get("foodInUse").booleanValue()).isTrue();
+        assertThat(card(body, "budget").get("shown").booleanValue()).isTrue();
+        assertThat(card(body, "energy").get("shown").booleanValue()).isTrue();
+    }
+
+    @Test
+    void aGoalOnEnergyOrAMacroShowsTheFoodCards() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Eat 150 g protein.");
+        UUID goals = sectionId(api, user, "goals_phases");
+        create(user, goals, "Protein", "protein_g", "AT_LEAST", 150, "g", "DAILY");
+        JsonNode body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        assertThat(body.get("foodInUse").booleanValue()).isTrue();
+        assertThat(card(body, "macros").get("shown").booleanValue()).isTrue();
+    }
+
+    private static JsonNode card(JsonNode layout, String key) {
+        for (JsonNode card : layout.get("cards")) {
+            if (card.get("key").asString().equals(key)) {
+                return card;
+            }
+        }
+        throw new AssertionError("No card " + key);
+    }
+
+    @Test
     void anOldLayoutWithTheSleepCardHiddenKeepsWeightWaistAndSteps() {
         TestUser user = consentedUser(api);
         assertThat(api.put(

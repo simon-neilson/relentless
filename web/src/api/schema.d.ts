@@ -8091,11 +8091,15 @@ export interface components {
             date?: string;
         };
         TodayCard: {
+            /** @description True when the person hasn't set this card themselves, so it shows by its rule: Today's food cards show while food is part of how they use the app (FR-TRD-12). Saving with false or no value makes shown the person's own choice. */
+            auto?: boolean | null;
             key: string;
             shown?: boolean;
         };
         TodayLayout: {
             cards: components["schemas"]["TodayCard"][];
+            /** @description Whether food is part of how the person uses the app: food logged in the last today.foodRecentDays days, or an active goal on energy, a deficit or a macro (FR-TRD-12). Filled in a response; ignored in a save. */
+            foodInUse?: boolean | null;
             metrics?: string[] | null;
         };
         TokenResponse: {

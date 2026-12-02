@@ -20,6 +20,11 @@ enum ReminderKind {
   /// Recent days with nothing logged (FR-BACK-07). Shown once, not daily.
   unlogged(notificationId: 9104, needsFacts: true),
 
+  /// A goal that's one push from done, at the evening nudge's time, for
+  /// someone the logging nudge isn't on for (FR-NOT-01). Shown once, not
+  /// daily, since it's only as current as the last time the app looked.
+  goal(notificationId: 9105, needsFacts: true),
+
   /// One of the user's own (FR-NOT-03). Its payload is where it opens.
   custom(notificationId: 9100);
 
@@ -39,6 +44,7 @@ enum ReminderKind {
     ReminderKind.evening => AppRoutes.log,
     ReminderKind.measurements => AppRoutes.logStart(LogStart.measurement),
     ReminderKind.unlogged => AppRoutes.logStart(LogStart.backfill),
+    ReminderKind.goal => AppRoutes.today,
     ReminderKind.custom => AppRoutes.today,
   };
 
@@ -241,6 +247,15 @@ List<ReminderSpec> buildReminderSpecs(
   String? today,
 }) {
   final details = settings.lockScreenDetails;
+  // The logging nudge follows logging unless the user set it (FR-NOT-01).
+  final evening =
+      settings.eveningEnabled &&
+      (settings.eveningSetByUser || (facts?.foodLoggedRecently ?? true));
+  // Without it, a goal nudge, unless the user switched the nudge off.
+  final goal =
+      !evening && (settings.eveningEnabled || !settings.eveningSetByUser)
+      ? facts?.goalNudge
+      : null;
   return [
     if (settings.morningEnabled)
       ReminderSpec(
@@ -251,7 +266,7 @@ List<ReminderSpec> buildReminderSpecs(
         channelName: l10n.reminderMorningChannel,
         showOnLockScreen: details,
       ),
-    if (settings.eveningEnabled)
+    if (evening)
       ReminderSpec(
         kind: ReminderKind.evening,
         minuteOfDay: settings.eveningMinute,
@@ -259,6 +274,18 @@ List<ReminderSpec> buildReminderSpecs(
         body: l10n.reminderEveningNotificationBody,
         channelName: l10n.reminderEveningChannel,
         showOnLockScreen: details,
+      ),
+    if (goal != null)
+      ReminderSpec(
+        kind: ReminderKind.goal,
+        minuteOfDay: settings.eveningMinute,
+        title: l10n.reminderGoalNotificationTitle,
+        body: details
+            ? l10n.reminderGoalNotificationDetails(goal)
+            : l10n.reminderGoalNotificationBody,
+        channelName: l10n.reminderGoalChannel,
+        showOnLockScreen: details,
+        repeats: false,
       ),
     if (settings.measurementsEnabled &&
         facts != null &&

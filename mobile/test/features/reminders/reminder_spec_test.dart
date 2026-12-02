@@ -140,6 +140,79 @@ void main() {
     });
   });
 
+  group('the evening nudge follows logging (FR-NOT-01)', () {
+    const settings = ReminderSettings(morningEnabled: false);
+
+    test('on while food is logged, as before', () {
+      expect(
+        buildReminderSpecs(
+          settings,
+          l10n,
+          facts: const ReminderFacts(goalNudge: 'Steps'),
+        ).map((spec) => spec.kind),
+        [ReminderKind.evening],
+      );
+    });
+
+    test('without food logged, a goal nudge instead, once', () {
+      final specs = buildReminderSpecs(
+        settings,
+        l10n,
+        facts: const ReminderFacts(
+          foodLoggedRecently: false,
+          goalNudge: 'Steps',
+        ),
+      );
+      expect(specs.map((spec) => spec.kind), [ReminderKind.goal]);
+      expect(specs.single.minuteOfDay, settings.eveningMinute);
+      expect(specs.single.repeats, isFalse);
+      // No goal named on the lock screen unless the user opts in.
+      expect(specs.single.body, isNot(contains('Steps')));
+      expect(specs.single.route, isNull);
+      expect(ReminderKind.goal.route, AppRoutes.today);
+    });
+
+    test('nothing when no goal is close', () {
+      expect(
+        buildReminderSpecs(
+          settings,
+          l10n,
+          facts: const ReminderFacts(foodLoggedRecently: false),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a nudge the user switched on stays on', () {
+      expect(
+        buildReminderSpecs(
+          const ReminderSettings(morningEnabled: false, eveningSetByUser: true),
+          l10n,
+          facts: const ReminderFacts(foodLoggedRecently: false),
+        ).map((spec) => spec.kind),
+        [ReminderKind.evening],
+      );
+    });
+
+    test('switched off by the user, no goal nudge either', () {
+      expect(
+        buildReminderSpecs(
+          const ReminderSettings(
+            morningEnabled: false,
+            eveningEnabled: false,
+            eveningSetByUser: true,
+          ),
+          l10n,
+          facts: const ReminderFacts(
+            foodLoggedRecently: false,
+            goalNudge: 'Steps',
+          ),
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   test('the morning reminder opens the briefing, the evening one the log', () {
     expect(ReminderKind.morning.route, AppRoutes.coach);
     expect(ReminderKind.evening.route, AppRoutes.log);

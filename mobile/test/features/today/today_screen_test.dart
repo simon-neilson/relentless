@@ -572,6 +572,11 @@ void main() {
     expect(find.text('Other'), findsOneWidget);
     expect(find.text('610 kcal', findRichText: true), findsOneWidget);
 
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Workouts')),
+      alignment: 0.5,
+    );
+    await tester.pump();
     await tester.tap(find.text('Workouts'));
     await tester.settle();
     await tester.scrollUntilVisible(

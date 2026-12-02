@@ -16,6 +16,7 @@ class FakeBackend implements HttpClientAdapter {
     Map<String, Object?> settings = const {},
     this.googleAccountKnown = true,
     this.googleLinked = true,
+    this.logsFood = true,
   }) {
     consents = [
       for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
@@ -180,9 +181,48 @@ class FakeBackend implements HttpClientAdapter {
         };
       },
       'GET /api/v1/settings': (_) => json(200, _settingsBody()),
+      // Today's layout as the server resolves it: every card in its default
+      // place, the food cards following whether the user logs food
+      // (FR-TRD-12).
+      'GET /api/v1/today/layout': (_) => json(200, {
+        'cards': [
+          for (final key in [
+            'budget',
+            'coach',
+            'energy',
+            'macros',
+            'metrics',
+            'session',
+            'timeline',
+          ])
+            {
+              'key': key,
+              'shown':
+                  !{'budget', 'energy', 'macros'}.contains(key) || logsFood,
+              if ({'budget', 'energy', 'macros'}.contains(key)) 'auto': true,
+            },
+        ],
+        'metrics': [
+          'measurement.weight',
+          'measurement.waist',
+          'activity.steps',
+          'sleep.duration',
+          'heart.resting',
+        ],
+        'foodInUse': logsFood,
+      }),
+      'GET /api/v1/goals': (request) => json(200, {
+        'date': request.options.queryParameters['date'],
+        'goals': goals,
+      }),
       'GET /api/v1/entries': (request) {
         final from = request.options.queryParameters['from'] as String;
         final to = request.options.queryParameters['to'] as String?;
+        final param = request.options.queryParameters['kinds'];
+        final kinds = param is ListParam ? param.value : param;
+        final foodOnly = kinds is List
+            ? kinds.length == 1 && '${kinds.single}' == 'FOOD'
+            : '$kinds' == 'FOOD';
         return json(200, {
           'entries': [
             for (final entry in entries)
@@ -190,6 +230,14 @@ class FakeBackend implements HttpClientAdapter {
                   (to == null ||
                       (entry['occurredOn']! as String).compareTo(to) <= 0))
                 entry,
+            if (logsFood && foodOnly && to != null)
+              {
+                'id': 'entry-food',
+                'kind': 'FOOD',
+                'occurredOn': to,
+                'source': 'CHAT',
+                'deleted': false,
+              },
           ],
         });
       },
@@ -423,6 +471,23 @@ class FakeBackend implements HttpClientAdapter {
 
   /// Entries, as `GET /api/v1/entries` returns them. See [measurement].
   final entries = <Map<String, Object?>>[];
+
+  /// Whether the user logs food: a lookup for food alone (the evening nudge's,
+  /// FR-NOT-01) finds some on its last day, beside [entries]. False for
+  /// someone who doesn't log.
+  final bool logsFood;
+
+  /// What `GET /api/v1/goals` answers, as goal progress JSON.
+  final goals = <Map<String, Object?>>[];
+
+  /// Adds a food entry.
+  void food(DateTime on) => entries.add({
+    'id': 'entry-${entries.length}',
+    'kind': 'FOOD',
+    'occurredOn': _date(on),
+    'source': 'CHAT',
+    'deleted': false,
+  });
 
   /// Dates, such as `2026-11-27`, that `GET /api/v1/days` says are unlogged.
   /// Every other day is closed.
