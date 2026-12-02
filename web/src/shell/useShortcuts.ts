@@ -32,9 +32,7 @@ export function useShortcuts() {
         panel.toggle();
         return;
       }
-      const main = AREAS.filter((area) => !area.personal);
-      const index = Number(event.key) - 1;
-      const area = Number.isInteger(index) && index >= 0 && index < 5 ? main[index] : undefined;
+      const area = AREAS.find((a) => a.shortcut != null && String(a.shortcut) === event.key);
       if (area) {
         event.preventDefault();
         void navigate(area.path);

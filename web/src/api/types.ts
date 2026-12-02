@@ -14,3 +14,18 @@ export type TodayBriefing = Schemas['TodayBriefing'];
 export type CoachOutput = Schemas['CoachOutput'];
 export type CoachOutputSummary = Schemas['CoachOutputSummary'];
 export type MedicalAlert = Schemas['MedicalAlert'];
+
+// Training (SPEC §4.5): the next session, blocks, the block grid, sessions and reports.
+export type NextSession = Schemas['NextSession'];
+export type BlockItem = Schemas['BlockItem'];
+export type BlockGrid = Schemas['BlockGrid'];
+export type BlockGridSession = Schemas['BlockGridSession'];
+export type GridExercise = Schemas['GridExercise'];
+export type GridSet = Schemas['GridSet'];
+export type WorkoutItem = Schemas['WorkoutItem'];
+export type WorkoutView = Schemas['WorkoutView'];
+export type ExerciseView = Schemas['ExerciseView'];
+export type SessionReport = Schemas['SessionReport'];
+export type MuscleReport = Schemas['MuscleReport'];
+export type MuscleRow = Schemas['MuscleRow'];
+export type ExerciseReport = Schemas['ExerciseReport'];

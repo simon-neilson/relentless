@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Sun, TrendingUp } from 'lucide-react';
+import { Dumbbell, Sun, TrendingUp } from 'lucide-react';
 
 /** An area of the web app in the navigation. Areas are added as their slices land (SPEC §13, M11). */
 export interface Area {
@@ -8,9 +8,12 @@ export interface Area {
   icon: LucideIcon;
   /** Under "You" in the sidebar, rather than the main five. */
   personal?: boolean;
+  /** Its number key (WEB.md §6): 1 Today, 2 Log, 3 Train, 4 Trends, 5 Coach. */
+  shortcut?: number;
 }
 
 export const AREAS: Area[] = [
-  { path: '/', label: 'Today', icon: Sun },
-  { path: '/trends', label: 'Trends', icon: TrendingUp },
+  { path: '/', label: 'Today', icon: Sun, shortcut: 1 },
+  { path: '/train', label: 'Train', icon: Dumbbell, shortcut: 3 },
+  { path: '/trends', label: 'Trends', icon: TrendingUp, shortcut: 4 },
 ];

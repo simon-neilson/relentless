@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ArrowDown, ArrowUp, Copy, Download, X } from 'lucide-react';
-import { addDays, isoDate, parseIsoDate, today } from '../../lib/dates';
+import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { addDays, parseIsoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
 import { usePanel } from '../../shell/panel';
-import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
+import { TableActions } from '../../ui/TableActions';
 import { Brush } from './Brush';
 import { catalog, labelOf, MAX_METRICS, SLOTS } from './catalog';
 import { DayWorking } from './DayWorking';
@@ -209,7 +209,6 @@ function TableCard({
   onGrain: (grain: Grain) => void;
 }) {
   const [sort, setSort] = useState<{ column: number; descending: boolean }>({ column: -1, descending: true });
-  const [copied, setCopied] = useState(false);
   const rows = sortRows(rowsOf(series, grain), sort.column, sort.descending);
   const header = (column: number, label: string) => {
     const active = sort.column === column;
@@ -232,27 +231,6 @@ function TableCard({
     );
   };
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(toDelimited(series, rows, grain, '\t'));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }
-
-  function download() {
-    // Saved only when asked, straight to a file: nothing is kept in the browser (FR-WEB-10, FR-WEB-11).
-    const blob = new Blob([toDelimited(series, rows, grain, ',')], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `relentless-trends-${isoDate(new Date())}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   const dateFormat = new Intl.DateTimeFormat('en-AU', {
     weekday: grain === 'day' ? 'short' : undefined,
     day: 'numeric',
@@ -274,12 +252,10 @@ function TableCard({
           onChange={onGrain}
         />
         <span className={styles.grow} />
-        <Button icon={<Copy aria-hidden />} onClick={() => void copy()}>
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
-        <Button icon={<Download aria-hidden />} onClick={download}>
-          Download CSV
-        </Button>
+        <TableActions
+          text={(separator) => toDelimited(series, rows, grain, separator)}
+          fileName="relentless-trends"
+        />
       </header>
       <div className={styles.tableScroll}>
         <table className={styles.table}>
