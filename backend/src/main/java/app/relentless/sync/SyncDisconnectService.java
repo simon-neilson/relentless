@@ -81,29 +81,9 @@ public class SyncDisconnectService {
             return new SyncApi.DisconnectResponse(false, 0);
         }
 
-        List<ExternalRef> all = refs.findByUserIdOrderByRecordTypeAscRecordStartAtAsc(userId);
-        // Daily totals of several types share one entry, so each entry is deleted once.
-        Set<UUID> activities = new LinkedHashSet<>();
-        Set<UUID> measurements = new LinkedHashSet<>();
-        for (ExternalRef ref : all) {
-            switch (ref.getLink()) {
-                case MERGED -> {}
-                case ATTACHED -> workouts.detach(userId, ref.getEntityId(), ref.getExternalId());
-                case OWN -> {
-                    switch (ref.getEntityType()) {
-                        case SyncIngestService.ACTIVITY_ENTRY -> activities.add(ref.getEntityId());
-                        case SyncIngestService.MEASUREMENT -> measurements.add(ref.getEntityId());
-                        default -> {} // sleep goes below
-                    }
-                }
-            }
-        }
-        List<EntryChanges.Delete> deletes = new ArrayList<>();
-        activities.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.ACTIVITY, id)));
-        measurements.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.MEASUREMENT, id)));
-        if (!deletes.isEmpty()) {
-            entries.apply(userId, new EntryChanges(List.of(), List.of(), deletes));
-        }
+        List<ExternalRef> all =
+                refs.findByUserIdAndSourceOrderByRecordTypeAscRecordStartAtAsc(userId, ExternalRef.HEALTH_CONNECT);
+        deleteEntries(userId, all);
         List<SleepSession> sleep = sleeps.findByUserIdOrderByStartAtAsc(userId);
         if (!sleep.isEmpty()) {
             Changeset changeset =
@@ -124,5 +104,45 @@ public class SyncDisconnectService {
         stepsByHour.deleteAllOf(userId);
         audit.record(userId, AuditActor.USER, AuditAction.DEVICE_DATA_DELETED, null, null);
         return new SyncApi.DisconnectResponse(true, all.size() + days);
+    }
+
+    /**
+     * Deletes what a connected source brought in (FR-SRC-02): its entries, in a changeset that can be
+     * undone, and its figures on Train sessions it joined. Its dedupe keys go too.
+     *
+     * @return how many records it had brought in
+     */
+    @Transactional
+    public int deleteSourceRecords(UUID userId, String source) {
+        rowLevelSecurity.bindUser(userId);
+        List<ExternalRef> all = refs.findByUserIdAndSourceOrderByRecordTypeAscRecordStartAtAsc(userId, source);
+        deleteEntries(userId, all);
+        refs.deleteAllInBatch(all);
+        return all.size();
+    }
+
+    private void deleteEntries(UUID userId, List<ExternalRef> all) {
+        // Daily totals of several types share one entry, so each entry is deleted once.
+        Set<UUID> activities = new LinkedHashSet<>();
+        Set<UUID> measurements = new LinkedHashSet<>();
+        for (ExternalRef ref : all) {
+            switch (ref.getLink()) {
+                case MERGED -> {}
+                case ATTACHED -> workouts.detach(userId, ref.getEntityId(), ref.getExternalId());
+                case OWN -> {
+                    switch (ref.getEntityType()) {
+                        case SyncIngestService.ACTIVITY_ENTRY -> activities.add(ref.getEntityId());
+                        case SyncIngestService.MEASUREMENT -> measurements.add(ref.getEntityId());
+                        default -> {} // Health Connect's sleep is deleted by its disconnect
+                    }
+                }
+            }
+        }
+        List<EntryChanges.Delete> deletes = new ArrayList<>();
+        activities.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.ACTIVITY, id)));
+        measurements.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.MEASUREMENT, id)));
+        if (!deletes.isEmpty()) {
+            entries.apply(userId, new EntryChanges(List.of(), List.of(), deletes));
+        }
     }
 }

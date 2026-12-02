@@ -33,6 +33,7 @@ import 'exports.dart'
         RemindersClient,
         SessionCategoriesClient,
         SettingsClient,
+        SourcesClient,
         StatsClient,
         TargetsClient,
         TrainingClient,
@@ -104,6 +105,7 @@ final class RelentlessApi {
   late final clients.SessionCategoriesClient sessionCategories =
       clients.SessionCategoriesClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.SourcesClient sources = clients.SourcesClient(_client);
   late final clients.StatsClient stats = clients.StatsClient(_client);
   late final clients.TargetsClient targets = clients.TargetsClient(_client);
   late final clients.TrainingClient training = clients.TrainingClient(_client);

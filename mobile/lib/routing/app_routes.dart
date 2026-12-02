@@ -170,6 +170,10 @@ abstract final class AppRoutes {
   /// Health Connect: connecting, sync status and disconnecting (SPEC §4.14).
   static const healthConnect = '/settings/health-connect';
 
+  /// Connected sources: where sessions come from without typing (FR-SRC-02).
+  static const sources = '/settings/sources';
+  static String source(String key) => '$sources/$key';
+
   /// Connection health: the server, what's behind it, and sync (FR-SET-05).
   static const connectionHealth = '/settings/connection-health';
 
