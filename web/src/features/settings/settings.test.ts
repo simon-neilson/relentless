@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { ago, deviceLine, groupOf, numberProblem, searchSettings, settingValue, type Setting } from './data';
+import { formatValue, groupLabel, plainDescription, profileChanges } from './SettingsPage';
+
+const integer: Setting = { key: 'web.lockAfterMinutes', type: 'INTEGER', min: 5, max: 240, nullable: false };
+const decimal: Setting = { key: 'ai.monthlyBudgetAud', type: 'DECIMAL', min: 0, max: 1000, nullable: false };
+
+describe('numberProblem', () => {
+  it('accepts a number in range', () => {
+    expect(numberProblem(integer, '45')).toBeNull();
+    expect(numberProblem(decimal, '12.5')).toBeNull();
+  });
+
+  it('says what is wrong', () => {
+    expect(numberProblem(integer, '4')).toBe('At least 5.');
+    expect(numberProblem(integer, '241')).toBe('At most 240.');
+    expect(numberProblem(integer, '7.5')).toBe('Enter a whole number.');
+    expect(numberProblem(integer, 'soon')).toBe('Enter a number.');
+    expect(numberProblem(integer, '')).toBe('Enter a number.');
+    expect(numberProblem({ ...integer, nullable: true }, '')).toBeNull();
+  });
+});
+
+describe('settings', () => {
+  const all: Setting[] = [
+    { key: 'day.cutoffHour', description: 'Entries logged after midnight', value: 3 },
+    { key: 'trend.weightAlpha', description: 'Smoothing for the weight trend', value: 0.1 },
+    { key: 'ai.skipExactRepeats', description: 'Log an exact repeat', value: false },
+  ];
+
+  it('finds by key or description, every word', () => {
+    expect(searchSettings(all, 'weight').map((s) => s.key)).toEqual(['trend.weightAlpha']);
+    expect(searchSettings(all, 'midnight day').map((s) => s.key)).toEqual(['day.cutoffHour']);
+    expect(searchSettings(all, '  ')).toHaveLength(3);
+  });
+
+  it('groups by the first part of the key', () => {
+    expect(groupOf('reminders.morning.enabled')).toBe('reminders');
+    expect(groupOf('plain')).toBe('plain');
+  });
+
+  it('names groups plainly', () => {
+    expect(groupLabel('bodyPhotos')).toBe('Body photos');
+    expect(groupLabel('ai')).toBe('AI');
+    expect(groupLabel('day')).toBe('Day');
+  });
+
+  it('reads a value with a fallback', () => {
+    expect(settingValue(all, 'ai.skipExactRepeats', true)).toBe(false);
+    expect(settingValue(all, 'missing', 30)).toBe(30);
+  });
+
+  it('reads values plainly', () => {
+    expect(formatValue({ key: 'x', type: 'BOOLEAN' }, true)).toBe('On');
+    expect(formatValue({ key: 'day.cutoffHour', type: 'INTEGER' }, 0)).toBe('Midnight');
+    expect(formatValue({ key: 'day.cutoffHour', type: 'INTEGER' }, 3)).toBe('3 am');
+    expect(formatValue({ key: 'photos.retention', type: 'CHOICE' }, '30d')).toBe('For 30 days');
+    expect(formatValue({ key: 'x', type: 'DECIMAL' }, null)).toBe('Not set');
+  });
+
+  it('leaves spec references out of descriptions', () => {
+    expect(plainDescription('Monthly AI budget in A$ (FR-SET-04)')).toBe('Monthly AI budget in A$');
+    expect(plainDescription('Whether food photos are kept (SPEC §9.5)')).toBe('Whether food photos are kept');
+    expect(plainDescription('Undo window (in minutes) after saving')).toBe(
+      'Undo window (in minutes) after saving',
+    );
+  });
+});
+
+describe('profileChanges', () => {
+  const before = {
+    preferredName: 'Sam',
+    units: 'METRIC' as const,
+    weekStart: 'MONDAY' as const,
+    timezone: 'Australia/Melbourne',
+    heightCm: '170',
+    dob: '',
+    sex: '' as const,
+  };
+
+  it('sends only what changed', () => {
+    expect(profileChanges(before, before)).toEqual({});
+    expect(profileChanges(before, { ...before, weekStart: 'SUNDAY', heightCm: '171.5' })).toEqual({
+      weekStart: 'SUNDAY',
+      heightCm: 171.5,
+    });
+  });
+
+  it("never sends a cleared field, which can't be unset", () => {
+    expect(profileChanges(before, { ...before, preferredName: '  ', heightCm: '' })).toEqual({});
+  });
+});
+
+describe('devices', () => {
+  const now = new Date('2026-12-02T10:00:00Z');
+
+  it('says how long ago, in words', () => {
+    expect(ago(new Date('2026-12-02T09:59:40Z'), now)).toBe('just now');
+    expect(ago(new Date('2026-12-02T09:55:00Z'), now)).toBe('5 minutes ago');
+    expect(ago(new Date('2026-12-02T07:00:00Z'), now)).toBe('3 hours ago');
+    expect(ago(new Date('2026-12-01T09:00:00Z'), now)).toBe('yesterday');
+    expect(ago(new Date('2026-11-01T09:00:00Z'), now)).toBe('on 1 Nov');
+  });
+
+  it('reads as the design has it', () => {
+    expect(
+      deviceLine(
+        { signedInAt: '2026-11-28T01:00:00Z', lastUsedAt: '2026-12-02T09:55:00Z', label: 'Chrome on macOS' },
+        now,
+      ),
+    ).toBe('Signed in 28 Nov · used 5 minutes ago');
+  });
+});

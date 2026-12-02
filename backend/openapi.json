@@ -11094,6 +11094,36 @@
         },
         "type": "object"
       },
+      "SignedInDevice": {
+        "properties": {
+          "current": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "APP",
+              "WEB"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "signedInAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SleepRecord": {
         "properties": {
           "dataOrigin": {
@@ -19348,6 +19378,57 @@
         "summary": "Export all of your data as JSON",
         "tags": [
           "Privacy"
+        ]
+      }
+    },
+    "/api/v1/me/sessions": {
+      "get": {
+        "description": "The one asking first, then the most recently used.",
+        "operationId": "listSignedInDevices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SignedInDevice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the phones and browsers signed in to your account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/me/sessions/{id}": {
+      "delete": {
+        "description": "Ends that session at once, so its next call is refused. 404 when no such session is signed in.",
+        "operationId": "signOutDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Sign a phone or browser out",
+        "tags": [
+          "Auth"
         ]
       }
     },

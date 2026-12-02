@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { ArrowDown, ArrowUp, PersonStanding, X } from 'lucide-react';
 import { addDays, parseIsoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
 import { usePanel } from '../../shell/panel';
@@ -79,7 +79,15 @@ export default function TrendsPage() {
   };
 
   return (
-    <Page title="Trends">
+    <Page
+      title="Trends"
+      actions={
+        <Link to="/trends/photos" className={styles.photosLink}>
+          <PersonStanding aria-hidden />
+          Body photos
+        </Link>
+      }
+    >
       <div className={styles.workbench}>
         <GlassCard className={styles.chartCard} aria-label="Chart">
           <div className={styles.controls}>

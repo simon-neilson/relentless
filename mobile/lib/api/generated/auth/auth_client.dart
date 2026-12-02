@@ -9,6 +9,7 @@ import 'models/google_link_status.dart' as models show GoogleLinkStatus;
 import 'models/google_sign_in_request.dart' as models show GoogleSignInRequest;
 import 'models/login_request.dart' as models show LoginRequest;
 import 'models/refresh_token_request.dart' as models show RefreshTokenRequest;
+import 'models/signed_in_device.dart' as models show SignedInDevice;
 import 'models/token_response.dart' as models show TokenResponse;
 import 'models/web_access_token.dart' as models show WebAccessToken;
 import 'models/web_sign_in_request.dart' as models show WebSignInRequest;
@@ -347,6 +348,80 @@ class AuthClient {
     );
     return models.WebAccessToken.fromJson(
       response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List the phones and browsers signed in to your account
+  ///
+  /// The one asking first, then the most recently used.
+  Future<List<models.SignedInDevice>> getMeSessions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/sessions",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) =>
+              models.SignedInDevice.fromJson(item as Map<String, Object?>),
+        )
+        .toList();
+  }
+
+  /// Sign a phone or browser out
+  ///
+  /// Ends that session at once, so its next call is refused. 404 when no such session is signed in.
+  Future<void> deleteMeSessionsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/sessions/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
     );
   }
 }

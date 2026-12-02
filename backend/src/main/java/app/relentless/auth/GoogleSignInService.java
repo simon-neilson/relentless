@@ -71,7 +71,7 @@ public class GoogleSignInService {
      */
     @Transactional(noRollbackFor = {InvalidGoogleTokenException.class, InvalidInviteException.class})
     public TokenResponse signIn(AuthRequests.GoogleSignInRequest request, String clientAddress) {
-        return signIn(request, clientAddress, SessionKind.APP);
+        return signIn(request, clientAddress, SessionKind.APP, null);
     }
 
     /**
@@ -79,20 +79,23 @@ public class GoogleSignInService {
      * account with no Relentless account gets 403, and the web tells the person to start in the app.
      */
     @Transactional(noRollbackFor = {InvalidGoogleTokenException.class, InvalidInviteException.class})
-    public TokenResponse signInToWeb(String idToken, String timezone, boolean sharedComputer, String clientAddress) {
+    public TokenResponse signInToWeb(
+            String idToken, String timezone, boolean sharedComputer, String clientAddress, String device) {
         return signIn(
                 new AuthRequests.GoogleSignInRequest(idToken, null, timezone, null),
                 clientAddress,
-                SessionKind.web(sharedComputer));
+                SessionKind.web(sharedComputer),
+                device);
     }
 
-    private TokenResponse signIn(AuthRequests.GoogleSignInRequest request, String clientAddress, SessionKind kind) {
+    private TokenResponse signIn(
+            AuthRequests.GoogleSignInRequest request, String clientAddress, SessionKind kind, String device) {
         limiter.checkAllowed(null, clientAddress);
         GoogleIdentity google = verified(request.idToken(), clientAddress);
 
         Optional<UUID> linked = lookup.userIdByGoogleSubject(google.subject());
         if (linked.isPresent()) {
-            return signInExisting(linked.get(), kind);
+            return signInExisting(linked.get(), kind, device);
         }
 
         String email = google.email() == null ? null : Emails.normalize(google.email());
@@ -104,7 +107,7 @@ public class GoogleSignInService {
                 throw new GoogleAccountConflictException(GoogleAccountConflictException.ACCOUNT_LINKED_ELSEWHERE);
             }
             linkAndAudit(user, google);
-            return signInExisting(user.getId(), kind);
+            return signInExisting(user.getId(), kind, device);
         }
 
         if (!StringUtils.hasText(request.inviteCode())) {
@@ -167,13 +170,13 @@ public class GoogleSignInService {
         }
     }
 
-    private TokenResponse signInExisting(UUID userId, SessionKind kind) {
+    private TokenResponse signInExisting(UUID userId, SessionKind kind, String device) {
         AppUser user = boundUser(userId);
         if (!user.isActive()) {
             throw new InvalidGoogleTokenException();
         }
         audit.record(userId, AuditActor.USER, AuditAction.AUTH_LOGGED_IN, "app_user", userId);
-        return sessions.start(userId, kind);
+        return sessions.start(userId, kind, device);
     }
 
     private TokenResponse register(

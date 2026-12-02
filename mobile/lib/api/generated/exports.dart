@@ -12,6 +12,8 @@ export 'auth/models/google_link_status.dart';
 export 'auth/models/google_sign_in_request.dart';
 export 'auth/models/login_request.dart';
 export 'auth/models/refresh_token_request.dart';
+export 'auth/models/signed_in_device.dart';
+export 'auth/models/signed_in_device_kind.dart';
 export 'auth/models/token_response.dart';
 export 'auth/models/web_access_token.dart';
 export 'auth/models/web_sign_in_request.dart';

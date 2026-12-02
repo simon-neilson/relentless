@@ -35,9 +35,13 @@ class RefreshToken extends AbstractEntity {
     @Column(nullable = false)
     private boolean browserSession;
 
+    /** What signed in, such as "Chrome on macOS" for the web, or null for the phone app (FR-WEB-04). */
+    private String clientLabel;
+
     protected RefreshToken() {}
 
-    RefreshToken(UUID id, UUID userId, byte[] tokenHash, UUID familyId, Instant expiresAt, SessionKind kind) {
+    RefreshToken(
+            UUID id, UUID userId, byte[] tokenHash, UUID familyId, Instant expiresAt, SessionKind kind, String device) {
         super(id);
         this.userId = userId;
         this.tokenHash = tokenHash.clone();
@@ -45,11 +49,16 @@ class RefreshToken extends AbstractEntity {
         this.expiresAt = expiresAt;
         this.client = kind.client();
         this.browserSession = kind.browserSession();
+        this.clientLabel = device;
     }
 
     /** What the session is for: the phone app, or the web client and how its cookie is kept. */
     SessionKind kind() {
         return new SessionKind(client, browserSession);
+    }
+
+    String getDevice() {
+        return clientLabel;
     }
 
     UUID getUserId() {
