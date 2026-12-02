@@ -124,11 +124,19 @@ relentless:
   consent:
     versions:
       terms: 1
-      privacy: 1
+      # 2: names each connected source (SPEC FR-SRC-05) and who runs Relentless.
+      privacy: 2
       health-data: 1
       ai-processing: 1
       # Asked before the first body photo, not at onboarding (SPEC §4.17 FR-PHOTO-01).
       body-photos: 1
+
+  # Who runs this server and where privacy questions go, shown in the privacy notice (SPEC §9.1).
+  # Set at deploy time from GitHub secrets, never in the repo: it's public. Unset, the notice
+  # points people to whoever invited them.
+  operator:
+    name: ${OPERATOR_NAME:}
+    privacy-email: ${PRIVACY_CONTACT_EMAIL:}
 
   # The most any user's monthly AI budget (FR-SET-04) can be, in A$, whatever they set (SPEC §6.8).
   # The server's owner pays for everyone's AI; this stops one account running up the bill.

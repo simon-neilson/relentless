@@ -13,3 +13,7 @@ relentless:
     jwt:
       # Without JWT_SIGNING_KEY, use a random key; tokens stop working on restart.
       allow-ephemeral-key: true
+  # Claude is simulated locally: canned answers that cost nothing (TEST-STRATEGY §4.2). To call the
+  # real API, set this to anthropic and ANTHROPIC_API_KEY to a development key.
+  ai:
+    gateway: simulated

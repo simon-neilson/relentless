@@ -60,13 +60,14 @@ sources:
   - key: shared_page
     name: A page you share
     route: sharedPage
-    records: [sessions]
+    records: [sessions, totals]
     coachSees: true
     reads: >-
       A screenshot or the text of a progress or activity page that you share with your coach in
       Log, from somewhere that has no way to connect. Only what the page shows: a session where it
-      gives the day and how long it took.
+      gives the day and how long it took, and a progress figure, such as a count of what you've
+      completed, as one of the type's totals on the day it was read.
     why: >-
-      So sessions you do somewhere with no connection can still be recorded without typing each
-      one. What your coach reads is marked estimated and shown to you in Train before anything is
-      saved. A streak or a total on the page is never turned into a session.
+      So what you do somewhere with no connection can still be recorded without typing it. What
+      your coach reads is marked estimated and shown to you in Train before anything is saved. A
+      figure on the page is never turned into a session.

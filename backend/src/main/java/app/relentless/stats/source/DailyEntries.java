@@ -43,6 +43,14 @@ public interface DailyEntries {
     }
 
     /**
+     * The figures connected sources brought for the person's session types in the range (FR-SRC-04),
+     * in date order and, within a day, in the order they were read.
+     */
+    default List<RecordedTotal> recordedTotals(UUID userId, LocalDate from, LocalDate to) {
+        return List.of();
+    }
+
+    /**
      * The person's session categories and types (FR-TRN-39), which say what each entry is. The
      * starters as they'd be copied, unless the implementation reads the person's own.
      */

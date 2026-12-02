@@ -20,6 +20,7 @@ import app.relentless.stats.source.MetricInfo;
 import app.relentless.stats.source.MetricProvider;
 import app.relentless.stats.source.NutritionTotals;
 import app.relentless.stats.source.NutritionTotals.Meals;
+import app.relentless.stats.source.RecordedTotal;
 import app.relentless.stats.source.Sessions;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -370,6 +371,9 @@ public class Metrics {
                     (r, value) -> days && value > 0);
         }
         Total total = m.total();
+        if (total.from() == SessionCatalog.Source.RECORDED) {
+            return recorded(m, snapshot, from, to);
+        }
         return fromRecords(m.name(), m.label(), m.unit(), m.additive(), snapshot, from, to, (r, input) -> {
             Sessions.Tally t = tally.apply(r);
             if (t.count() == 0) {
@@ -390,6 +394,49 @@ public class Metrics {
                 case RATE -> rate(t, total);
             };
         });
+    }
+
+    /**
+     * A total a source records (FR-SRC-04), from what it read on each day. A day it read nothing has
+     * no value, even a summed total: nothing is assumed, not even a nought. A day's readings, when
+     * there are several, are summed, or the last or the best taken, as the total says. A reading is
+     * as it was read, so it counts as complete even today.
+     */
+    private MetricSeries recorded(SessionMetric m, Snapshot snapshot, LocalDate from, LocalDate to) {
+        Total total = m.total();
+        Map<LocalDate, List<RecordedTotal>> byDay = new TreeMap<>();
+        for (RecordedTotal t : snapshot.entries().recordedTotals(snapshot.userId(), from, to)) {
+            if (t.typeKey().equals(m.type().key()) && t.total().equals(total.key())) {
+                byDay.computeIfAbsent(t.date(), d -> new ArrayList<>()).add(t);
+            }
+        }
+        List<DailyValue> values = new ArrayList<>();
+        Map<LocalDate, Double> weights = new LinkedHashMap<>();
+        for (Map.Entry<LocalDate, List<RecordedTotal>> day : byDay.entrySet()) {
+            List<RecordedTotal> read = day.getValue();
+            double value = switch (total.report()) {
+                case SUM -> read.stream().mapToDouble(RecordedTotal::value).sum();
+                case BEST ->
+                    total.better() == SessionCatalog.Better.LESS
+                            ? read.stream()
+                                    .mapToDouble(RecordedTotal::value)
+                                    .min()
+                                    .orElseThrow()
+                            : read.stream()
+                                    .mapToDouble(RecordedTotal::value)
+                                    .max()
+                                    .orElseThrow();
+                case LATEST, RATE -> read.getLast().value();
+            };
+            ProvenanceMix mix = ProvenanceMix.NONE;
+            for (RecordedTotal t : read) {
+                mix = mix.plus(ProvenanceMix.of(t.provenance(), 1));
+            }
+            mix = mix.shares();
+            values.add(new DailyValue(day.getKey(), value, mix, false, false));
+            weights.put(day.getKey(), mix.weight(snapshot.params()));
+        }
+        return new MetricSeries(m.name(), m.label(), m.unit(), m.additive(), true, values, weights);
     }
 
     /** A rate over the sessions with both figures: one summed over the other summed. */

@@ -29,5 +29,14 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Coverage is measured on every run. The floors sit just under where the suite stands, so it
+    // can only go up (TEST-STRATEGY §5.1); raise them as tests are added.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/api/schema.d.ts', 'src/main.tsx'],
+      reporter: ['text-summary'],
+      thresholds: { lines: 39, statements: 39, functions: 33, branches: 28 },
+    },
   },
 });

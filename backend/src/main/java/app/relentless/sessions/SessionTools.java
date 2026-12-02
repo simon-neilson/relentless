@@ -6,6 +6,7 @@ import static app.relentless.ai.ToolSchemas.integer;
 import static app.relentless.ai.ToolSchemas.nullableNumber;
 import static app.relentless.ai.ToolSchemas.nullableOneOf;
 import static app.relentless.ai.ToolSchemas.nullableString;
+import static app.relentless.ai.ToolSchemas.number;
 import static app.relentless.ai.ToolSchemas.object;
 import static app.relentless.ai.ToolSchemas.oneOf;
 import static app.relentless.ai.ToolSchemas.prop;
@@ -20,6 +21,7 @@ import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
 import app.relentless.sessions.SessionCategoriesApi.ProposedSession;
+import app.relentless.sessions.SessionCategoriesApi.ProposedTotal;
 import app.relentless.sessions.SessionCategoriesApi.SessionCategoryInput;
 import app.relentless.sessions.SessionCategoriesApi.SessionTypeInput;
 import app.relentless.sessions.SessionCategoriesApi.SessionTypeTotalInput;
@@ -143,7 +145,12 @@ public class SessionTools {
                 properties(
                         prop("name", string("Its name, such as Distance")),
                         prop("unit", string("Its unit, such as km or min")),
-                        prop("from", oneOf("What it's worked out from", List.of("MINUTES", "DISTANCE"))),
+                        prop(
+                                "from",
+                                oneOf(
+                                        "What it's worked out from: its sessions' MINUTES or DISTANCE, or RECORDED for"
+                                                + " a figure a source brings, such as a progress count on a page",
+                                        List.of("MINUTES", "DISTANCE", "RECORDED"))),
                         prop(
                                 "per",
                                 nullableOneOf("For a RATE only, what it's divided by", List.of("MINUTES", "DISTANCE"))),
@@ -234,6 +241,15 @@ public class SessionTools {
                         .put("exercise", t.countsAsExercise());
                 t.aliases().forEach(type.putArray("otherWords")::add);
                 t.setRecords().forEach(type.putArray("setRecords")::add);
+                ArrayNode totals = type.putArray("totals");
+                for (SessionCatalog.Total total : t.totals()) {
+                    totals.addObject()
+                            .put("key", total.key())
+                            .put("name", total.name())
+                            .put("unit", total.unit())
+                            .put("from", total.from().name())
+                            .put("report", total.report().name());
+                }
             }
         }
         return out;
@@ -273,7 +289,13 @@ public class SessionTools {
         if (list != null && list.isArray()) {
             list.forEach(node -> sessions.add(session(node)));
         }
-        UUID id = proposals.proposePage(userId, text(input, "typeKey"), sessions, text(input, "reason"), source, today);
+        List<ProposedTotal> totals = new ArrayList<>();
+        JsonNode figures = input.get("totals");
+        if (figures != null && figures.isArray()) {
+            figures.forEach(node -> totals.add(total(node)));
+        }
+        UUID id = proposals.proposePage(
+                userId, text(input, "typeKey"), sessions, totals, text(input, "reason"), source, today);
         return proposed(id);
     }
 
@@ -415,6 +437,38 @@ public class SessionTools {
             }
         });
         return out;
+    }
+
+    private static ProposedTotal total(JsonNode node) {
+        try {
+            return new ProposedTotal(
+                    text(node, "key"),
+                    text(node, "name"),
+                    text(node, "unit"),
+                    text(node, "report"),
+                    decimal(node, "value"),
+                    LocalDate.parse(text(node, "date")));
+        } catch (RuntimeException e) {
+            throw invalid("A figure's date is YYYY-MM-DD.");
+        }
+    }
+
+    /** A figure a page shows that isn't a session (FR-SRC-04), for {@code propose_sessions_from_page}. */
+    public static Map<String, Object> totalObjectSchema() {
+        return object(
+                properties(
+                        prop("key", string("The key of the type's total, from get_session_types, or a new key")),
+                        prop("name", nullableString("For a total the type doesn't have yet, its name")),
+                        prop("unit", nullableString("For a new total, its unit")),
+                        prop(
+                                "report",
+                                nullableOneOf(
+                                        "For a new total, how it's reported over a week: LATEST for a running"
+                                                + " count, BEST for a best, SUM for an amount on that day",
+                                        List.of("LATEST", "BEST", "SUM"))),
+                        prop("value", number("The figure, as the page shows it")),
+                        prop("date", string("YYYY-MM-DD, the day the page was read, today unless it says"))),
+                List.of("key", "name", "unit", "report", "value", "date"));
     }
 
     private static String text(JsonNode node, String field) {

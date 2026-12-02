@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,11 +9,11 @@ import '../../../api/api_providers.dart';
 import '../../../api/generated/relentless_api.dart';
 
 /// Whether the phone's record of time in apps you name can be connected
-/// (FR-SRC-06). Off until its explain screen has been seen and agreed: it
-/// changes the privacy notice (§9.1). Tests turn it on.
-// INTEGRATION(sources): turn on once the explain screen is agreed and the
-// privacy notice names this source (§9.1, FR-SRC-05).
-final phoneAppUsageEnabledProvider = Provider<bool>((ref) => false);
+/// (FR-SRC-06): on Android, now that the privacy notice names it
+/// (FR-SRC-05). Kept as a switch so it can be turned off in one place.
+final phoneAppUsageEnabledProvider = Provider<bool>(
+  (ref) => defaultTargetPlatform == TargetPlatform.android,
+);
 
 /// The source key whose records this phone reads with [AppUsage].
 const appUsageSource = 'phone_app_usage';

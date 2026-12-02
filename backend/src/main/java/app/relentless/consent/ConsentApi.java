@@ -40,4 +40,14 @@ public final class ConsentApi {
 
     /** @param complete every consent is current, so onboarding can continue */
     public record ConsentsResponse(boolean complete, List<ConsentStatus> consents) {}
+
+    /**
+     * Who runs Relentless, for the privacy notice (SPEC §9.1).
+     *
+     * @param operatorName who runs the server and holds the data; null if not set
+     * @param privacyEmail where privacy questions and complaints go; null if not set
+     */
+    public record LegalContactResponse(
+            @Schema(nullable = true) String operatorName,
+            @Schema(nullable = true) String privacyEmail) {}
 }

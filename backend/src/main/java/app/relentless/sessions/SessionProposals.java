@@ -9,7 +9,9 @@ import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
 import app.relentless.logging.Provenance;
+import app.relentless.sessions.SessionCatalog.Total;
 import app.relentless.sessions.SessionCategoriesApi.ProposedSession;
+import app.relentless.sessions.SessionCategoriesApi.ProposedTotal;
 import app.relentless.sessions.SessionCategoriesApi.SessionCategoryInput;
 import app.relentless.sessions.SessionCategoriesApi.SessionProposalView;
 import app.relentless.sessions.SessionCategoriesApi.SessionProposalsResponse;
@@ -21,8 +23,11 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -51,15 +56,27 @@ public class SessionProposals {
             SessionTypeInput type,
             ProposedSession session,
             UUID typeId,
-            List<ProposedSession> sessions) {
+            List<ProposedSession> sessions,
+            List<ProposedTotal> totals) {
 
         Payload(SessionCategoryInput category, String categoryKey, SessionTypeInput type, ProposedSession session) {
-            this(category, categoryKey, type, session, null, null);
+            this(category, categoryKey, type, session, null, null, null);
+        }
+
+        /** Sessions or totals read from a page (FR-SRC-06). */
+        boolean page() {
+            return sessions != null || totals != null;
         }
     }
 
     /** A page's sessions: the most one page can propose. */
     static final int PAGE_SESSIONS = 60;
+
+    /** A page's totals: the most one page can propose. */
+    static final int PAGE_TOTALS = 20;
+
+    /** The registry key of a page you share (sources/sources.yml). */
+    static final String PAGE_SOURCE = "shared_page";
 
     /** Who proposed it. */
     public enum Source {
@@ -142,15 +159,18 @@ public class SessionProposals {
     }
 
     /**
-     * Proposes the sessions a page the person shared shows (FR-SRC-06), each with its day and length,
-     * as sessions of one of their types. They're estimated (P3) and nothing is saved until they
-     * accept. A page's streak or total is never one of them (FR-SRC-04).
+     * Proposes what a page the person shared shows (FR-SRC-06), for one of their types: the sessions
+     * it gives a day and a length for, and the figures it shows that aren't sessions, such as a
+     * progress count, as the type's totals on the day they were read (FR-SRC-04). A total the type
+     * doesn't have yet is added to it on a yes. Everything is estimated (P3) and nothing is saved
+     * until they accept. A figure never becomes a session.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID proposePage(
             UUID userId,
             String typeKey,
             List<ProposedSession> sessions,
+            List<ProposedTotal> totals,
             String reason,
             Source source,
             LocalDate today) {
@@ -160,8 +180,10 @@ public class SessionProposals {
                 .type(typeKey == null ? "" : typeKey)
                 .filter(t -> !t.archived() && !t.category().archived())
                 .orElseThrow(() -> invalid("They have no session type with that key. Read their types first."));
-        if (sessions == null || sessions.isEmpty()) {
-            throw invalid("Give the sessions the page shows, each with its day and minutes.");
+        sessions = sessions == null ? List.of() : sessions;
+        totals = totals == null ? List.of() : totals;
+        if (sessions.isEmpty() && totals.isEmpty()) {
+            throw invalid("Give the sessions the page shows, each with its day and minutes, or the figures it shows.");
         }
         if (sessions.size() > PAGE_SESSIONS) {
             throw invalid("At most " + PAGE_SESSIONS + " sessions from one page.");
@@ -174,7 +196,78 @@ public class SessionProposals {
                 throw invalid("A page only shows what was done, never a day ahead.");
             }
         }
-        return save(userId, new Payload(null, null, null, null, type.id(), List.copyOf(sessions)), reason, source);
+        List<ProposedTotal> checked = checkTotals(type, totals, today);
+        return save(
+                userId,
+                new Payload(
+                        null, null, null, null, type.id(), List.copyOf(sessions), checked.isEmpty() ? null : checked),
+                reason,
+                source);
+    }
+
+    /**
+     * Checks a page's figures against the type's totals: one it has must be one a source records,
+     * and a new one needs a name and a unit. Each is read on a day that has been, once a day.
+     */
+    private static List<ProposedTotal> checkTotals(
+            SessionRegistry.Type type, List<ProposedTotal> totals, LocalDate today) {
+        if (totals.size() > PAGE_TOTALS) {
+            throw invalid("At most " + PAGE_TOTALS + " figures from one page.");
+        }
+        List<ProposedTotal> checked = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        Map<String, Total> added = new HashMap<>();
+        for (ProposedTotal t : totals) {
+            String key = t.key() == null ? "" : t.key().strip();
+            if (!SessionCatalog.KEY.matcher(key).matches() || SessionCatalog.MEASURES.contains(key)) {
+                throw invalid("A figure's key is lower case letters, digits and underscores, and not a measure.");
+            }
+            if (t.date() == null
+                    || t.value() == null
+                    || t.value().signum() < 0
+                    || t.value().abs().compareTo(MAX_FIGURE) > 0) {
+                throw invalid("Each figure needs the day it was read and a value of at least nought.");
+            }
+            if (t.date().isAfter(today)) {
+                throw invalid("A page only shows what was done, never a day ahead.");
+            }
+            if (!seen.add(key + "@" + t.date())) {
+                throw invalid("Give each figure once a day.");
+            }
+            Total total = type.totals().stream()
+                    .filter(x -> x.key().equals(key))
+                    .findFirst()
+                    .orElseGet(() -> added.computeIfAbsent(key, k -> newTotal(k, t)));
+            if (total.from() != SessionCatalog.Source.RECORDED) {
+                throw invalid("That total is worked out from the type's sessions. Give it a key of its own.");
+            }
+            checked.add(new ProposedTotal(
+                    key, total.name(), total.unit(), total.report().name(), t.value(), t.date()));
+        }
+        return checked;
+    }
+
+    /** The largest figure a page can give. */
+    private static final BigDecimal MAX_FIGURE = BigDecimal.valueOf(1_000_000_000L);
+
+    private static Total newTotal(String key, ProposedTotal t) {
+        String name = t.name() == null ? "" : t.name().strip();
+        String unit = t.unit() == null ? "" : t.unit().strip();
+        if (name.isEmpty() || name.length() > 40 || unit.isEmpty() || unit.length() > 20) {
+            throw invalid("A figure the type has no total for yet needs a name of up to 40 characters and a unit.");
+        }
+        SessionCatalog.Report report;
+        try {
+            report = t.report() == null || t.report().isBlank()
+                    ? SessionCatalog.Report.LATEST
+                    : SessionCatalog.Report.valueOf(t.report().strip().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            report = null;
+        }
+        if (report == null || report == SessionCatalog.Report.RATE) {
+            throw invalid("A page's figure is reported as LATEST, BEST or SUM.");
+        }
+        return new Total(key, name, unit, SessionCatalog.Source.RECORDED, null, report, SessionCatalog.Better.MORE);
     }
 
     /** The person's proposals waiting for an answer, newest first. */
@@ -216,7 +309,7 @@ public class SessionProposals {
         rowLevelSecurity.bindUser(userId);
         Object[] row = pendingRow(userId, id);
         Payload p = payload(userId, (String) row[1]);
-        if (p.sessions() != null) {
+        if (p.page()) {
             logPage(userId, p);
             decide(userId, id, "ACCEPTED");
             return view(userId, pendingOrAny(userId, id));
@@ -284,7 +377,7 @@ public class SessionProposals {
                 .findFirst()
                 .orElseThrow(() -> Problems.conflict("That session type has gone since. Reject this one."));
         List<EntriesApi.EntryInput> inputs = new ArrayList<>();
-        for (ProposedSession s : p.sessions()) {
+        for (ProposedSession s : p.sessions() == null ? List.<ProposedSession>of() : p.sessions()) {
             boolean there = entries.entriesBound(userId, s.date(), s.date(), Set.of(EntryKind.ACTIVITY), false).stream()
                     .anyMatch(e -> e.activity() != null
                             && e.activity().session() != null
@@ -313,6 +406,56 @@ public class SessionProposals {
                     inputs,
                     new ChangeMeta(
                             ChangeOrigin.SOURCE, "Read from a page you shared", null, null, "A page you shared", null));
+        }
+        if (p.totals() != null) {
+            saveTotals(userId, type, p.totals());
+        }
+    }
+
+    /**
+     * A page's figures, as the type's totals on the days they were read (FR-SRC-04), estimated (P3).
+     * A total the type doesn't have yet is added to it first. A figure read again for the same day
+     * replaces the one before, so sharing a page twice adds nothing.
+     */
+    private void saveTotals(UUID userId, SessionRegistry.Type type, List<ProposedTotal> totals) {
+        List<Total> added = new ArrayList<>();
+        for (ProposedTotal t : totals) {
+            boolean has = type.totals().stream().anyMatch(x -> x.key().equals(t.key()))
+                    || added.stream().anyMatch(x -> x.key().equals(t.key()));
+            if (!has) {
+                added.add(newTotal(t.key(), t));
+            }
+        }
+        if (!added.isEmpty()) {
+            writes.addTotals(userId, type.id(), added);
+        }
+        for (ProposedTotal t : totals) {
+            Total total = type.totals().stream()
+                    .filter(x -> x.key().equals(t.key()))
+                    .findFirst()
+                    .or(() ->
+                            added.stream().filter(x -> x.key().equals(t.key())).findFirst())
+                    .orElseThrow();
+            if (total.from() != SessionCatalog.Source.RECORDED) {
+                throw Problems.conflict("That total has changed since. Reject this one.");
+            }
+            Query upsert = entityManager.createNativeQuery("""
+                    insert into {h-schema}session_total
+                        (id, user_id, session_type_id, occurred_on, name, value, unit, source, provenance)
+                    values (:id, :user, :type, :day, :name, :value, :unit, :source, 'ESTIMATED')
+                    on conflict (user_id, session_type_id, name, occurred_on) where activity_entry_id is null
+                    do update set value = excluded.value, unit = excluded.unit, source = excluded.source,
+                        provenance = excluded.provenance, updated_at = now()
+                    """);
+            upsert.setParameter("id", UUID.randomUUID());
+            upsert.setParameter("user", userId);
+            upsert.setParameter("type", type.id());
+            upsert.setParameter("day", t.date());
+            upsert.setParameter("name", total.key());
+            upsert.setParameter("value", t.value());
+            upsert.setParameter("unit", total.unit());
+            upsert.setParameter("source", PAGE_SOURCE);
+            upsert.executeUpdate();
         }
     }
 
@@ -396,13 +539,14 @@ public class SessionProposals {
         Payload p = payload(userId, (String) row[1]);
         return new SessionProposalView(
                 (UUID) row[0],
-                p.sessions() != null ? "PAGE" : p.type() == null ? "CATEGORY" : "TYPE",
+                p.page() ? "PAGE" : p.type() == null ? "CATEGORY" : "TYPE",
                 p.category(),
                 p.categoryKey(),
                 p.type(),
                 p.session(),
                 p.typeId(),
                 p.sessions(),
+                p.totals(),
                 cipher.decrypt(userId, REASON_FIELD, (String) row[2]),
                 (String) row[3],
                 (String) row[4],

@@ -1,0 +1,559 @@
+import { useId, type InputHTMLAttributes } from 'react';
+import { Minus, Plus } from 'lucide-react';
+import { api, ApiError, data } from '../../api/client';
+import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
+import { oneDp, whole } from '../../lib/format';
+import {
+  ACTIVITY_BASES,
+  activityDraft,
+  activityInput,
+  basisLabel,
+  FOOD_BASES,
+  foodDraft,
+  foodInput,
+  LEARNED_FROM,
+  lastUsed,
+  matches,
+  MEAL_SLOTS,
+  mealDraft,
+  mealInput,
+  PROVENANCE,
+  slotLabel,
+  typeLabel,
+  useActivities,
+  useFoods,
+  useMeals,
+  type Activity,
+  type ActivityDraft,
+  type ActivityInput,
+  type Food,
+  type FoodDraft,
+  type FoodInput,
+  type Meal,
+  type MealDraft,
+  type MealInput,
+} from './data';
+import { LibraryTable, type Column, type EditorProps, type Start } from './LibraryTable';
+import styles from './Library.module.css';
+
+function Field({ invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+  return <input className={styles.cellInput} aria-invalid={invalid || undefined} {...rest} />;
+}
+
+const used = <T extends { useCount?: number; lastUsedAt?: string | null }>(): Column<T>[] => [
+  {
+    key: 'useCount',
+    label: 'Used',
+    numeric: true,
+    sort: (row) => row.useCount ?? 0,
+    cell: (row) => whole(row.useCount ?? 0),
+    text: (row) => String(row.useCount ?? 0),
+  },
+  {
+    key: 'lastUsedAt',
+    label: 'Last used',
+    sort: (row) => row.lastUsedAt ?? null,
+    cell: (row) => <span className="muted">{lastUsed(row.lastUsedAt)}</span>,
+    text: (row) => row.lastUsedAt?.slice(0, 10) ?? '',
+  },
+];
+
+const plain = (value: number | null | undefined) => (value == null ? '' : String(value));
+
+// --- Foods ---
+
+const GRAMS = [
+  ['proteinG', 'Protein'],
+  ['carbsG', 'Carbs'],
+  ['fatG', 'Fat'],
+  ['fibreG', 'Fibre'],
+  ['sugarG', 'Sugar'],
+] as const;
+
+const FOOD_COLUMNS: Column<Food>[] = [
+  {
+    key: 'name',
+    label: 'Food',
+    sort: (f) => f.name,
+    cell: (f) => (
+      <span className={styles.nameCell}>
+        {f.name}
+        {f.servingNote && <span className="caption muted">{f.servingNote}</span>}
+      </span>
+    ),
+    text: (f) => f.name ?? '',
+  },
+  { key: 'basis', label: 'Per', cell: (f) => basisLabel(f.basis), text: (f) => basisLabel(f.basis) },
+  {
+    key: 'kcal',
+    label: 'kcal',
+    numeric: true,
+    sort: (f) => f.kcal,
+    cell: (f) => whole(f.kcal),
+    text: (f) => plain(f.kcal),
+  },
+  ...GRAMS.map(([key, label]): Column<Food> => ({
+    key,
+    label,
+    unit: 'g',
+    numeric: true,
+    sort: (f) => f[key],
+    cell: (f) => oneDp(f[key]),
+    text: (f) => plain(f[key]),
+  })),
+  {
+    key: 'alcoholStd',
+    label: 'Alcohol',
+    unit: 'standard drinks',
+    numeric: true,
+    sort: (f) => f.alcoholStd,
+    cell: (f) => oneDp(f.alcoholStd),
+    text: (f) => plain(f.alcoholStd),
+  },
+  {
+    key: 'provenance',
+    label: 'Numbers',
+    sort: (f) => f.provenance,
+    cell: (f) => <span className="muted">{PROVENANCE[f.provenance ?? ''] ?? ''}</span>,
+    text: (f) => PROVENANCE[f.provenance ?? ''] ?? '',
+  },
+  ...used<Food>(),
+];
+
+function FoodEditor({ draft, set, problems }: EditorProps<FoodDraft>) {
+  return (
+    <>
+      <th scope="row">
+        <div className={styles.stack}>
+          <Field
+            aria-label="Name"
+            value={draft.name}
+            maxLength={120}
+            invalid={!!problems.name}
+            autoFocus
+            onChange={(e) => set({ name: e.target.value })}
+          />
+          <Field
+            aria-label="What one serving is"
+            placeholder="One serving is… (optional)"
+            value={draft.servingNote}
+            maxLength={120}
+            onChange={(e) => set({ servingNote: e.target.value })}
+          />
+        </div>
+      </th>
+      <td>
+        <select
+          className={styles.cellInput}
+          aria-label="Numbers are per"
+          value={draft.basis}
+          onChange={(e) => set({ basis: e.target.value as FoodDraft['basis'] })}
+        >
+          {FOOD_BASES.map((b) => (
+            <option key={b.value} value={b.value}>
+              {b.label}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td className={styles.num}>
+        <Field
+          aria-label="kcal"
+          inputMode="decimal"
+          className={`${styles.cellInput} ${styles.numInput}`}
+          value={draft.kcal}
+          invalid={!!problems.kcal}
+          onChange={(e) => set({ kcal: e.target.value })}
+        />
+      </td>
+      {GRAMS.map(([key, label]) => (
+        <td key={key} className={styles.num}>
+          <Field
+            aria-label={`${label} g`}
+            inputMode="decimal"
+            className={`${styles.cellInput} ${styles.numInput}`}
+            value={draft[key]}
+            invalid={!!problems[key]}
+            onChange={(e) => set({ [key]: e.target.value })}
+          />
+        </td>
+      ))}
+      <td className={styles.num}>
+        <Field
+          aria-label="Standard drinks"
+          inputMode="decimal"
+          className={`${styles.cellInput} ${styles.numInput}`}
+          value={draft.alcoholStd}
+          invalid={!!problems.alcoholStd}
+          onChange={(e) => set({ alcoholStd: e.target.value })}
+        />
+      </td>
+      <td colSpan={3} className="caption muted">
+        Blank means not known, never zero.
+      </td>
+    </>
+  );
+}
+
+export function FoodsTable({
+  search,
+  start,
+  onStarted,
+}: {
+  search: string;
+  start?: Start<Food, FoodDraft> | null;
+  onStarted?: () => void;
+}) {
+  const foods = useFoods();
+  return (
+    <LibraryTable<Food, FoodDraft, FoodInput>
+      title="Foods"
+      noun="food"
+      rows={foods.data}
+      pending={foods.isPending}
+      failed={foods.isError}
+      empty="No foods yet. Foods you save log with one tap, and scale to any amount without asking the coach."
+      search={search}
+      matches={(f, s) => matches(s, f.name, f.aliases)}
+      columns={FOOD_COLUMNS}
+      defaultSort={{ column: 'useCount', descending: true }}
+      id={(f) => f.id!}
+      name={(f) => f.name ?? 'this food'}
+      toDraft={(f) => foodDraft(f)}
+      check={(draft, f) => foodInput(draft, f)}
+      save={async (body, id) =>
+        id
+          ? data(await api.PUT('/api/v1/library/foods/{id}', { params: { path: { id } }, body }))
+          : data(await api.POST('/api/v1/library/foods', { body }))
+      }
+      archive={async (id) => {
+        const { error, response } = await api.DELETE('/api/v1/library/foods/{id}', {
+          params: { path: { id } },
+        });
+        if (!response.ok) throw new ApiError(response.status, error);
+      }}
+      editor={(props) => <FoodEditor {...props} />}
+      start={start}
+      onStarted={onStarted}
+      fileName="relentless-foods"
+      note="kcal and grams are per the amount in Per"
+    />
+  );
+}
+
+// --- Activities ---
+
+const ACTIVITY_COLUMNS: Column<Activity>[] = [
+  { key: 'name', label: 'Activity', sort: (a) => a.name, cell: (a) => a.name, text: (a) => a.name ?? '' },
+  {
+    key: 'type',
+    label: 'Type',
+    sort: (a) => typeLabel(a.type),
+    cell: (a) => typeLabel(a.type),
+    text: (a) => typeLabel(a.type),
+  },
+  { key: 'basis', label: 'Per', cell: (a) => basisLabel(a.basis), text: (a) => basisLabel(a.basis) },
+  {
+    key: 'typicalActiveKcal',
+    label: 'Active kcal',
+    numeric: true,
+    sort: (a) => a.typicalActiveKcal,
+    cell: (a) => whole(a.typicalActiveKcal),
+    text: (a) => plain(a.typicalActiveKcal),
+  },
+  {
+    key: 'typicalDurationMin',
+    label: 'Minutes',
+    numeric: true,
+    sort: (a) => a.typicalDurationMin,
+    cell: (a) => whole(a.typicalDurationMin),
+    text: (a) => plain(a.typicalDurationMin),
+  },
+  {
+    key: 'learnedFrom',
+    label: 'Learned',
+    sort: (a) => a.learnedFrom,
+    cell: (a) => (
+      <span className="muted">
+        {LEARNED_FROM[a.learnedFrom ?? ''] ?? ''}
+        {(a.samples ?? 0) > 1 && `, ${a.samples} times`}
+      </span>
+    ),
+    text: (a) => LEARNED_FROM[a.learnedFrom ?? ''] ?? '',
+  },
+  ...used<Activity>(),
+];
+
+function ActivityEditor({ draft, set, problems, types }: EditorProps<ActivityDraft> & { types: string[] }) {
+  const list = useId();
+  return (
+    <>
+      <th scope="row">
+        <Field
+          aria-label="Name"
+          value={draft.name}
+          maxLength={120}
+          invalid={!!problems.name}
+          autoFocus
+          onChange={(e) => set({ name: e.target.value })}
+        />
+      </th>
+      <td>
+        <Field
+          aria-label="Type"
+          placeholder="Type"
+          list={list}
+          value={draft.type}
+          maxLength={40}
+          onChange={(e) => set({ type: e.target.value })}
+        />
+        <datalist id={list}>
+          {types.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
+      </td>
+      <td>
+        <select
+          className={styles.cellInput}
+          aria-label="Numbers are per"
+          value={draft.basis}
+          onChange={(e) => set({ basis: e.target.value as ActivityDraft['basis'] })}
+        >
+          {ACTIVITY_BASES.map((b) => (
+            <option key={b.value} value={b.value}>
+              {b.label}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td className={styles.num}>
+        <Field
+          aria-label="Typical active kcal"
+          inputMode="decimal"
+          className={`${styles.cellInput} ${styles.numInput}`}
+          value={draft.typicalActiveKcal}
+          invalid={!!problems.typicalActiveKcal}
+          onChange={(e) => set({ typicalActiveKcal: e.target.value })}
+        />
+      </td>
+      <td className={styles.num}>
+        <Field
+          aria-label="Typical minutes"
+          inputMode="decimal"
+          placeholder="Optional"
+          className={`${styles.cellInput} ${styles.numInput}`}
+          value={draft.typicalDurationMin}
+          invalid={!!problems.typicalDurationMin}
+          onChange={(e) => set({ typicalDurationMin: e.target.value })}
+        />
+      </td>
+      <td colSpan={3} />
+    </>
+  );
+}
+
+export function ActivitiesTable({ search }: { search: string }) {
+  const activities = useActivities();
+  const types = [...new Set((activities.data ?? []).map((a) => typeLabel(a.type)))].sort();
+  return (
+    <LibraryTable<Activity, ActivityDraft, ActivityInput>
+      title="Activities"
+      noun="activity"
+      rows={activities.data}
+      pending={activities.isPending}
+      failed={activities.isError}
+      empty="No activities yet. Save the things you do often, with their usual burn, to log them in one tap."
+      search={search}
+      matches={(a, s) => matches(s, a.name, [...(a.aliases ?? []), typeLabel(a.type)])}
+      columns={ACTIVITY_COLUMNS}
+      defaultSort={{ column: 'useCount', descending: true }}
+      id={(a) => a.id!}
+      name={(a) => a.name ?? 'this activity'}
+      toDraft={(a) => activityDraft(a)}
+      check={(draft, a) => activityInput(draft, a)}
+      save={async (body, id) =>
+        id
+          ? data(await api.PUT('/api/v1/library/activities/{id}', { params: { path: { id } }, body }))
+          : data(await api.POST('/api/v1/library/activities', { body }))
+      }
+      archive={async (id) => {
+        const { error, response } = await api.DELETE('/api/v1/library/activities/{id}', {
+          params: { path: { id } },
+        });
+        if (!response.ok) throw new ApiError(response.status, error);
+      }}
+      editor={(props) => <ActivityEditor {...props} types={types} />}
+      fileName="relentless-activities"
+      note="active kcal is per session or per hour"
+    />
+  );
+}
+
+// --- Meals ---
+
+const MEAL_COLUMNS: Column<Meal>[] = [
+  {
+    key: 'name',
+    label: 'Meal',
+    sort: (m) => m.name,
+    cell: (m) => (
+      <span className={styles.nameCell}>
+        {m.name}
+        <span className="caption muted">{(m.items ?? []).map((i) => i.description).join(', ')}</span>
+      </span>
+    ),
+    text: (m) => m.name ?? '',
+  },
+  {
+    key: 'mealSlot',
+    label: 'When',
+    sort: (m) => MEAL_SLOTS.findIndex((s) => s.value === m.mealSlot),
+    cell: (m) => slotLabel(m.mealSlot),
+    text: (m) => slotLabel(m.mealSlot),
+  },
+  {
+    key: 'items',
+    label: 'Items',
+    numeric: true,
+    sort: (m) => m.items?.length ?? 0,
+    cell: (m) => m.items?.length ?? 0,
+    text: (m) => String(m.items?.length ?? 0),
+  },
+  {
+    key: 'kcal',
+    label: 'kcal',
+    numeric: true,
+    sort: (m) => m.kcal,
+    cell: (m) => whole(m.kcal),
+    text: (m) => plain(m.kcal),
+  },
+  ...used<Meal>(),
+];
+
+function MealEditor({ draft, set, problems }: EditorProps<MealDraft>) {
+  const setItem = (index: number, patch: Partial<MealDraft['items'][number]>) =>
+    set({ items: draft.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+  return (
+    <td colSpan={MEAL_COLUMNS.length}>
+      <div className={styles.mealEditor}>
+        <div className={styles.mealHead}>
+          <Field
+            aria-label="Meal name"
+            placeholder="Name"
+            value={draft.name}
+            maxLength={120}
+            invalid={!!problems.name}
+            autoFocus
+            onChange={(e) => set({ name: e.target.value })}
+          />
+          <select
+            className={styles.cellInput}
+            aria-label="When"
+            value={draft.mealSlot}
+            onChange={(e) => set({ mealSlot: e.target.value as MealDraft['mealSlot'] })}
+          >
+            <option value="">Any time</option>
+            {MEAL_SLOTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <span className="label">In the meal</span>
+        <ol className={styles.mealItems}>
+          {draft.items.map((item, index) => (
+            <li key={index}>
+              <Field
+                aria-label={`Item ${index + 1}`}
+                placeholder="What it is, and how much"
+                value={item.description}
+                maxLength={200}
+                onChange={(e) => setItem(index, { description: e.target.value })}
+              />
+              <Field
+                aria-label={`Item ${index + 1} kcal`}
+                placeholder="kcal"
+                inputMode="decimal"
+                className={`${styles.cellInput} ${styles.numInput}`}
+                value={item.kcal}
+                invalid={!!problems[`item${index}`]}
+                onChange={(e) => setItem(index, { kcal: e.target.value })}
+              />
+              <IconButton
+                label={`Remove item ${index + 1}`}
+                disabled={draft.items.length === 1}
+                onClick={() => set({ items: draft.items.filter((_, i) => i !== index) })}
+              >
+                <Minus aria-hidden />
+              </IconButton>
+            </li>
+          ))}
+        </ol>
+        <div>
+          <Button
+            variant="ghost"
+            icon={<Plus aria-hidden />}
+            disabled={draft.items.length >= 30}
+            onClick={() => set({ items: [...draft.items, { description: '', kcal: '' }] })}
+          >
+            Add an item
+          </Button>
+        </div>
+      </div>
+    </td>
+  );
+}
+
+export function MealsTable({
+  search,
+  start,
+  onStarted,
+}: {
+  search: string;
+  start?: Start<Meal, MealDraft> | null;
+  onStarted?: () => void;
+}) {
+  const meals = useMeals();
+  return (
+    <LibraryTable<Meal, MealDraft, MealInput>
+      title="Meals"
+      noun="meal"
+      rows={meals.data}
+      pending={meals.isPending}
+      failed={meals.isError}
+      empty="No meals yet. Save foods you eat together, like a usual breakfast, to log them in one tap."
+      search={search}
+      matches={(m, s) =>
+        matches(
+          s,
+          m.name,
+          (m.items ?? []).map((i) => i.description),
+        )
+      }
+      columns={MEAL_COLUMNS}
+      defaultSort={{ column: 'useCount', descending: true }}
+      id={(m) => m.id!}
+      name={(m) => m.name ?? 'this meal'}
+      toDraft={(m) => mealDraft(m)}
+      check={(draft) => mealInput(draft)}
+      save={async (body, id) =>
+        id
+          ? data(await api.PUT('/api/v1/library/meals/{id}', { params: { path: { id } }, body }))
+          : data(await api.POST('/api/v1/library/meals', { body }))
+      }
+      archive={async (id) => {
+        const { error, response } = await api.DELETE('/api/v1/library/meals/{id}', {
+          params: { path: { id } },
+        });
+        if (!response.ok) throw new ApiError(response.status, error);
+      }}
+      editor={(props) => <MealEditor {...props} />}
+      start={start}
+      onStarted={onStarted}
+      fileName="relentless-meals"
+    />
+  );
+}
