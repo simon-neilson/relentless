@@ -1,5 +1,6 @@
 package app.relentless.context.targets;
 
+import app.relentless.sessions.SessionCatalog;
 import app.relentless.stats.source.DerivedTargets;
 import app.relentless.stats.source.Target;
 import java.time.LocalDate;
@@ -56,8 +57,6 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("alcohol_std_drinks", "alcohol.stdDrinks"),
             Map.entry("steps", "activity.steps"),
             Map.entry("active_kcal", "activity.activeKcal"),
-            Map.entry("training_sessions", "workouts.count"),
-            Map.entry("gym_days", "gym.days"),
             Map.entry("sleep_hours", "sleep.duration"),
             Map.entry("resting_hr_bpm", "heart.resting"),
             Map.entry("meals", "meals.count"),
@@ -66,13 +65,7 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("dinner_days", "meals.dinner"),
             Map.entry("active_minutes", "activity.activeMinutes"),
             Map.entry("active_hours", "activity.activeHours"),
-            Map.entry("longest_still_hours", "activity.longestStillHours"),
-            Map.entry("runs", "runs.count"),
-            Map.entry("run_km", "runs.distanceKm"),
-            Map.entry("run_minutes", "runs.minutes"),
-            Map.entry("longest_run_km", "runs.longestKm"),
-            Map.entry("run_pace_min_per_km", "runs.paceMinPerKm"),
-            Map.entry("sport_minutes", "sport.minutes"));
+            Map.entry("longest_still_hours", "activity.longestStillHours"));
 
     /**
      * Plain names for a metric, as a key made from a typed name reads once {@link #FILLER} words are
@@ -109,10 +102,6 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("waist", "measurement.waist"),
             Map.entry("resting_heart_rate", "heart.resting"),
             Map.entry("resting_hr", "heart.resting"),
-            Map.entry("training_sessions", "workouts.count"),
-            Map.entry("workouts", "workouts.count"),
-            Map.entry("gym_days", "gym.days"),
-            Map.entry("training_days", "gym.days"),
             Map.entry("meals", "meals.count"),
             Map.entry("meal", "meals.count"),
             Map.entry("regular_meals", "meals.count"),
@@ -126,17 +115,7 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("active_minutes", "activity.activeMinutes"),
             Map.entry("activity_minutes", "activity.activeMinutes"),
             Map.entry("exercise_minutes", "activity.activeMinutes"),
-            Map.entry("active_hours", "activity.activeHours"),
-            Map.entry("runs", "runs.count"),
-            Map.entry("run", "runs.count"),
-            Map.entry("running", "runs.count"),
-            Map.entry("run_distance", "runs.distanceKm"),
-            Map.entry("running_distance", "runs.distanceKm"),
-            Map.entry("longest_run", "runs.longestKm"),
-            Map.entry("run_pace", "runs.paceMinPerKm"),
-            Map.entry("running_pace", "runs.paceMinPerKm"),
-            Map.entry("sport", "sport.minutes"),
-            Map.entry("sport_minutes", "sport.minutes"));
+            Map.entry("active_hours", "activity.activeHours"));
 
     /** Words around a metric's name that don't change what it measures: "daily", "target", "g". */
     private static final Set<String> FILLER = Set.of(
@@ -230,6 +209,11 @@ public class StatsTargets implements DerivedTargets {
         if (mapped != null) {
             return Optional.of(mapped);
         }
+        // Session figures' names are configuration, with the starter categories and types.
+        Optional<String> session = SessionCatalog.starter().metricForWord(k);
+        if (session.isPresent()) {
+            return session;
+        }
         if (k.contains(".")) {
             // Already a stats metric, such as intake.protein.
             return Optional.of(key);
@@ -240,6 +224,10 @@ public class StatsTargets implements DerivedTargets {
         String named = NAMES.get(plain);
         if (named != null) {
             return Optional.of(named);
+        }
+        session = SessionCatalog.starter().metricForWord(plain);
+        if (session.isPresent()) {
+            return session;
         }
         for (String unit : UNITS) {
             if (k.endsWith(unit) && k.length() > unit.length()) {

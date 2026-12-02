@@ -10000,6 +10000,98 @@
         },
         "type": "object"
       },
+      "SessionCategoriesResponse": {
+        "properties": {
+          "attendanceMetric": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/SessionCategoryView"
+            },
+            "type": "array"
+          },
+          "olderMetrics": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMetricAlias"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SessionCategoryPrompt": {
+        "properties": {
+          "everyMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionCategoryView": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "burnsEnergy": {
+            "type": "boolean"
+          },
+          "clinicianPlans": {
+            "type": "boolean"
+          },
+          "coachBrief": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMetricView"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionCategoryPrompt"
+            },
+            "type": "array"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/SessionTypeView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "SessionInput": {
         "properties": {
           "exercises": {
@@ -10043,6 +10135,40 @@
           "ord": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SessionMetricAlias": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionMetricView": {
+        "properties": {
+          "additive": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -10120,6 +10246,104 @@
           "weeks": {
             "items": {
               "$ref": "#/components/schemas/SeriesWeek"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SessionTypeTotal": {
+        "properties": {
+          "better": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "per": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionTypeView": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "better": {
+            "type": "string"
+          },
+          "burnsEnergy": {
+            "type": "boolean"
+          },
+          "exercise": {
+            "type": "boolean"
+          },
+          "headlineTotal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMetricView"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionCategoryPrompt"
+            },
+            "type": "array"
+          },
+          "setRecords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/SessionTypeTotal"
             },
             "type": "array"
           }
@@ -19122,6 +19346,28 @@
         ]
       }
     },
+    "/api/v1/session-categories": {
+      "get": {
+        "description": "Each category with its types and the metric names, labels and units of their figures. The first read copies the starter categories and types to you.",
+        "operationId": "getSessionCategories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCategoriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your session categories and types",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
     "/api/v1/sets/{id}": {
       "delete": {
         "operationId": "deleteSet",
@@ -20779,6 +21025,10 @@
     {
       "description": "Reminders of your own, and quiet hours (FR-NOT-03, FR-NOT-04)",
       "name": "Reminders"
+    },
+    {
+      "description": "What kinds of sessions you record, as your own data (FR-TRN-39)",
+      "name": "Session categories"
     },
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",

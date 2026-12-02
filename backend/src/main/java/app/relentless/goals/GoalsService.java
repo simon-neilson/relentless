@@ -128,7 +128,7 @@ public class GoalsService {
             }
         } else {
             Optional<String> mapped = StatsTargets.statsMetric(t.metric());
-            if (mapped.isPresent() && Metrics.isKnown(mapped.get())) {
+            if (mapped.isPresent() && Metrics.isKnown(mapped.get(), snapshot)) {
                 metric = mapped.get();
                 boolean flip = StatsTargets.isDeficit(t.metric());
                 MetricSeries series = metrics.series(metric, snapshot, from, date);

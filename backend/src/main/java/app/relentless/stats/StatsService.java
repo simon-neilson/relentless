@@ -101,7 +101,7 @@ public class StatsService {
         LocalDate to = resolved.to().isAfter(snapshot.today()) ? snapshot.today() : resolved.to();
         List<MetricDays> found = new ArrayList<>();
         for (String metric : wanted.stream().distinct().limit(MAX_METRICS).toList()) {
-            if (!Metrics.isKnown(metric) || resolved.from().isAfter(to)) {
+            if (!Metrics.isKnown(metric, snapshot) || resolved.from().isAfter(to)) {
                 continue;
             }
             int days = (int) metrics.series(metric, snapshot, resolved.from(), to).values().stream()
@@ -132,7 +132,7 @@ public class StatsService {
     DayTiles tiles(Snapshot snapshot, LocalDate date, List<String> wanted) {
         List<DayTile> tiles = new ArrayList<>();
         for (String metric : wanted.stream().distinct().limit(MAX_TILES).toList()) {
-            if (!Metrics.isKnown(metric) || Metrics.isTrend(metric)) {
+            if (!Metrics.isKnown(metric, snapshot) || Metrics.isTrend(metric)) {
                 continue;
             }
             MetricSeries day = metrics.series(metric, snapshot, date, date);
@@ -178,6 +178,9 @@ public class StatsService {
     }
 
     StatResponse stat(Snapshot snapshot, String metric, Window window, Aggregation aggregation, boolean withSeries) {
+        if (Metrics.isSession(metric) && !Metrics.isKnown(metric, snapshot)) {
+            throw unknown(metric, snapshot);
+        }
         ResolvedWindow resolved = snapshot.resolve(window);
         MetricSeries series = metrics.series(metric, snapshot, resolved.from(), resolved.to());
         List<DailyValue> complete = series.complete();
@@ -202,10 +205,27 @@ public class StatsService {
                 EngineSettings.hash(snapshot.params()));
     }
 
+    /**
+     * An unknown metric. For a session metric, it lists the person's own, so the coach can find the
+     * right one (FR-TRN-39).
+     */
+    private static InvalidWindowException unknown(String metric, Snapshot snapshot) {
+        if (!Metrics.isSession(metric)) {
+            return new InvalidWindowException("Unknown metric " + metric);
+        }
+        return new InvalidWindowException("Unknown metric " + metric + ". Your session metrics are "
+                + String.join(
+                        ", ",
+                        snapshot.sessions().metrics().stream()
+                                .filter(m -> m.type() == null || !m.type().archived())
+                                .map(m -> m.name())
+                                .toList()));
+    }
+
     TrendResponse trend(Snapshot snapshot, String metric, Window window) {
         ResolvedWindow resolved = snapshot.resolve(window);
-        if (!Metrics.isKnown(metric)) {
-            throw new InvalidWindowException("Unknown metric " + metric);
+        if (!Metrics.isKnown(metric, snapshot)) {
+            throw unknown(metric, snapshot);
         }
         // The raw values behind the trend, from the very start so new lows are all-time ones.
         String rawMetric =

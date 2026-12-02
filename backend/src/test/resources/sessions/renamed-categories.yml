@@ -1,0 +1,22 @@
+# A starter set in which every key, name and word differs from the real one, made up, to show that
+# nothing in code depends on the starters' names (SPEC FR-TRN-39).
+version: 3
+categories:
+  - key: zorp
+    name: Zorp
+    icon: blip
+    burnsEnergy: true
+    exercise: true
+    coachBrief: Coach as a zorp.
+  - key: quill
+    name: Quill
+    burnsEnergy: false
+    exercise: false
+    prompts:
+      - text: Blink.
+        everyMinutes: 7
+  - key: mend
+    name: Mend
+    burnsEnergy: false
+    exercise: false
+    clinicianPlans: true

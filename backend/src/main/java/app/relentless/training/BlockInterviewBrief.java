@@ -2,6 +2,7 @@ package app.relentless.training;
 
 import app.relentless.goals.GoalsApi;
 import app.relentless.goals.GoalsService;
+import app.relentless.sessions.SessionCatalog;
 import app.relentless.settings.SettingsService;
 import app.relentless.stats.StatsApi;
 import app.relentless.stats.StatsService;
@@ -139,12 +140,16 @@ class BlockInterviewBrief {
     private Double attendance(UUID userId, LocalDate today, StringBuilder out) {
         LocalDate lastFullWeekEnd = today.with(TemporalAdjusters.previousOrSame(calendar.weekStart(userId)))
                 .minusDays(1);
-        StatsApi.StatResponse gymDays =
-                stats.stat(userId, "gym.days", "last:" + (ATTENDANCE_WEEKS * 7) + "@" + lastFullWeekEnd, "sum", false);
+        // Which sessions attendance counts is configuration, with the starter session types.
+        String attendance = SessionCatalog.starter().attendance();
+        StatsApi.StatResponse attended = attendance == null
+                ? null
+                : stats.stat(
+                        userId, attendance, "last:" + (ATTENDANCE_WEEKS * 7) + "@" + lastFullWeekEnd, "sum", false);
         out.append("<attendance>\n");
         Double perWeek = null;
-        if (gymDays.available() && gymDays.value() != null && gymDays.value() > 0) {
-            perWeek = round1(gymDays.value() / ATTENDANCE_WEEKS);
+        if (attended != null && attended.available() && attended.value() != null && attended.value() > 0) {
+            perWeek = round1(attended.value() / ATTENDANCE_WEEKS);
             out.append("Days trained a week, averaged over the last ")
                     .append(ATTENDANCE_WEEKS)
                     .append(" full weeks: ")

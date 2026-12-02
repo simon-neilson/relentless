@@ -1,0 +1,51 @@
+# The starter session categories (SPEC FR-TRN-39, D38). Each person gets their own copy on first
+# use and can change any of it; a later version adds what's new and never overwrites theirs. A
+# category says how its sessions behave. Code knows only the switches and the measures, never a
+# particular category, so anything here can be renamed or added to.
+#
+#   key            a slug that never changes; it names the category's metrics, sessions.<key>.*
+#   burnsEnergy    whether its sessions add to the day's burn (FR-TRN-41)
+#   exercise       whether their minutes are active minutes and their burn a workout's
+#   coachBrief     how the coach treats them, read before it plans or reviews one
+#   prompts        lines shown while a session runs, each every so many minutes (FR-NOT-05)
+#   clinicianPlans whether a new plan in it is taken to be a clinician's (FR-TRN-43)
+#   icon           a key from the app's curated icon set; an unknown one shows a neutral icon
+
+version: 1
+
+categories:
+  - key: workout
+    name: Workout
+    icon: dumbbell
+    description: Training the body.
+    burnsEnergy: true
+    exercise: true
+    coachBrief: Coach this as training.
+    prompts: []
+    clinicianPlans: false
+
+  - key: learning
+    name: Learning
+    icon: book-open
+    description: Study and practice of a subject or a skill.
+    burnsEnergy: false
+    exercise: false
+    coachBrief: Help keep the time on it regular. Give no training advice.
+    prompts:
+      - text: Stand up and move for a minute.
+        everyMinutes: 30
+      - text: Look at something far away for 20 seconds.
+        everyMinutes: 20
+    clinicianPlans: false
+
+  - key: therapy
+    name: Therapy
+    icon: heart-pulse
+    description: Exercises done for a condition or on a clinician's plan.
+    burnsEnergy: false
+    exercise: false
+    coachBrief: >-
+      This is a clinician's plan. Help keep it regular, follow it as set, and never suggest changing
+      it.
+    prompts: []
+    clinicianPlans: true

@@ -6,7 +6,8 @@ import app.relentless.engine.ProvenanceMix;
 import app.relentless.logging.DayService;
 import app.relentless.logging.OverrideService;
 import app.relentless.logging.OverridesApi;
-import app.relentless.stats.StatsProperties;
+import app.relentless.sessions.SessionRegistry;
+import app.relentless.sessions.SessionRegistryService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import java.math.BigDecimal;
@@ -56,13 +57,23 @@ public class EntryTables implements DailyEntries {
     private final EntityManager entityManager;
     private final DayService days;
     private final OverrideService overrides;
-    private final StatsProperties properties;
+    private final SessionRegistryService registries;
 
-    EntryTables(EntityManager entityManager, DayService days, OverrideService overrides, StatsProperties properties) {
+    EntryTables(
+            EntityManager entityManager,
+            DayService days,
+            OverrideService overrides,
+            SessionRegistryService registries) {
         this.entityManager = entityManager;
         this.days = days;
         this.overrides = overrides;
-        this.properties = properties;
+        this.registries = registries;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public SessionRegistry sessionRegistry(UUID userId) {
+        return registries.registry(userId);
     }
 
     @Override
@@ -108,24 +119,12 @@ public class EntryTables implements DailyEntries {
                        sum(steps) filter (where source <> :device),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'PRECISE'), 0),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'ESTIMATED'), 0),
-                       coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'RECONSTRUCTED'), 0),
-                       count(*) filter (where source = :workout or type in (:workoutTypes)
-                                              or (source = :device and type <> :day
-                                                  and type not in (:notWorkoutTypes))),
-                       count(*) filter (where source = :workout or type in (:gymTypes))
+                       coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'RECONSTRUCTED'), 0)
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 group by occurred_on
                 """);
         activityQuery.setParameter("device", DEVICE);
-        activityQuery.setParameter("workout", WORKOUT);
-        activityQuery.setParameter("day", DEVICE_DAY);
-        activityQuery.setParameter("workoutTypes", workoutTypes());
-        // A session a device recorded is a workout whatever the hub calls it, as its burn already
-        // is (movement, below), so a type nobody listed still counts (FR-ACT-05). A walk the watch
-        // records is the exception: its burn counts, and it isn't a training session.
-        activityQuery.setParameter("notWorkoutTypes", orNoType(properties.deviceNotWorkoutTypes()));
-        activityQuery.setParameter("gymTypes", orNoType(properties.gymActivityTypes()));
         for (Object[] row : rows(activityQuery, userId, from, to)) {
             Double deviceSteps = number(row[4]);
             activity.put(
@@ -136,9 +135,7 @@ public class EntryTables implements DailyEntries {
                             number(row[3]),
                             deviceSteps != null ? deviceSteps : number(row[5]),
                             deviceSteps,
-                            new ProvenanceMix(number(row[6]), number(row[7]), number(row[8])),
-                            count(row[9]),
-                            count(row[10])));
+                            new ProvenanceMix(number(row[6]), number(row[7]), number(row[8]))));
         }
 
         // The watch's own kcal for each logged gym session: the device's day total already holds it,
@@ -162,8 +159,9 @@ public class EntryTables implements DailyEntries {
             }
         }
 
-        Map<LocalDate, MovementParts> movement = movement(userId, from, to);
-        Map<LocalDate, Sessions> sessions = sessions(userId, from, to);
+        SessionRegistry registry = registries.registry(userId);
+        Map<LocalDate, MovementParts> movement = movement(userId, registry, from, to);
+        Map<LocalDate, Sessions> sessions = sessions(userId, registry, from, to);
 
         Map<LocalDate, OverridesApi.EffectiveDay> effective = new TreeMap<>();
         for (OverridesApi.EffectiveDay day : overrides.effectiveBound(userId, from, to)) {
@@ -216,11 +214,9 @@ public class EntryTables implements DailyEntries {
                     deviceKcal,
                     a == null ? ProvenanceMix.NONE : a.mix(),
                     steps,
-                    a == null ? 0 : a.workouts(),
                     watchInLogged.getOrDefault(date, 0.0),
                     kcalOverridden,
                     burnSteps,
-                    a == null ? 0 : a.gymSessions(),
                     movement.getOrDefault(date, new MovementParts())
                             .build(a == null ? null : sessions.getOrDefault(date, Sessions.NONE))));
         }
@@ -229,10 +225,11 @@ public class EntryTables implements DailyEntries {
 
     /**
      * What each day's steps burn is worked out from beyond the steps (§5.4): the devices' distance
-     * and floors. Also the burn of workouts a device recorded on its own, and of logged workouts.
-     * Entries deleted or excluded by an override are left out.
+     * and floors. Also the burn of workouts a device recorded on its own, and of logged workouts:
+     * sessions whose type counts as exercise. Entries deleted or excluded by an override are left out.
      */
-    private Map<LocalDate, MovementParts> movement(UUID userId, LocalDate from, LocalDate to) {
+    private Map<LocalDate, MovementParts> movement(
+            UUID userId, SessionRegistry registry, LocalDate from, LocalDate to) {
         Map<LocalDate, MovementParts> days = new TreeMap<>();
         Set<UUID> excluded = overrides.excludedEntryIds(userId);
 
@@ -257,7 +254,7 @@ public class EntryTables implements DailyEntries {
         // Workouts a device recorded on its own: their full burn as the device measured it, kept on
         // its record (the total where the device gave one, else its active kcal).
         Query workouts = entityManager.createNativeQuery("""
-                select e.id, e.occurred_on, coalesce(r.total_kcal, r.active_kcal), e.type
+                select e.id, e.occurred_on, coalesce(r.total_kcal, r.active_kcal), e.type, e.session_type_id
                 from {h-schema}activity_entry e
                 join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
@@ -272,25 +269,30 @@ public class EntryTables implements DailyEntries {
             }
             MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
             day.deviceWorkoutsKcal = sum(day.deviceWorkoutsKcal, number(row[2]));
-            if (!properties.deviceNotWorkoutTypes().contains(row[3].toString())) {
+            if (registry.resolve(uuidOrNull(row[4]), row[3].toString(), true, false)
+                    .isPresent()) {
                 day.deviceSessionsKcal = sum(day.deviceSessionsKcal, number(row[2]));
             }
         }
 
-        // Logged workouts: gym sessions from Train and activities of a workout type. The rest of the
-        // logged activity is other activity.
+        // Logged workouts: sessions whose type counts as exercise, from Train or typed. The rest of
+        // the logged activity is other activity.
         Query logged = entityManager.createNativeQuery("""
-                select id, occurred_on, active_kcal
+                select id, occurred_on, active_kcal, source, type, session_type_id
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and source <> :device and active_kcal is not null
-                      and (source = :workout or type in (:workoutTypes))
                       and occurred_on between :from and :to
                 """);
         logged.setParameter("device", DEVICE);
-        logged.setParameter("workout", WORKOUT);
-        logged.setParameter("workoutTypes", workoutTypes());
         for (Object[] row : rows(logged, userId, from, to)) {
             if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            boolean workout = registry.resolve(
+                            uuidOrNull(row[5]), row[4].toString(), false, WORKOUT.equals(row[3].toString()))
+                    .map(SessionRegistry.Type::countsAsExercise)
+                    .orElse(false);
+            if (!workout) {
                 continue;
             }
             MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
@@ -298,15 +300,6 @@ public class EntryTables implements DailyEntries {
         }
 
         return days;
-    }
-
-    private List<String> workoutTypes() {
-        return orNoType(properties.workoutActivityTypes());
-    }
-
-    /** A list for an SQL "in": an empty one would be invalid SQL, and no type is called "-". */
-    private static List<String> orNoType(List<String> types) {
-        return types.isEmpty() ? List.of("-") : types;
     }
 
     private static final String FLOORS = "Floors climbed ";
@@ -359,16 +352,17 @@ public class EntryTables implements DailyEntries {
     }
 
     /**
-     * Each day's sessions as the movement measures count them (FR-ACT-06): active minutes from the
-     * workouts {@code workouts.count} counts and a device's walks, runs and sport by their types.
-     * Entries deleted or excluded by an override are left out.
+     * Each day's sessions by the person's session types (FR-TRN-39, FR-ACT-06), and the active
+     * minutes: those of sessions that count as exercise, and of what a hub sends that isn't a session
+     * but still counts, such as its walks. Entries deleted or excluded by an override are left out.
      */
-    private Map<LocalDate, Sessions> sessions(UUID userId, LocalDate from, LocalDate to) {
+    private Map<LocalDate, Sessions> sessions(UUID userId, SessionRegistry registry, LocalDate from, LocalDate to) {
         Query query = entityManager.createNativeQuery("""
-                select id, occurred_on, source, type, duration_min, distance_km
+                select id, occurred_on, source, type, duration_min, distance_km, session_type_id
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and type <> :day
                       and occurred_on between :from and :to
+                order by occurred_on, occurred_at nulls last, created_at
                 """);
         query.setParameter("day", DEVICE_DAY);
         List<Object[]> rows = rows(query, userId, from, to);
@@ -387,31 +381,13 @@ public class EntryTables implements DailyEntries {
             Double km = number(row[5]);
             SessionParts day = days.computeIfAbsent(date(row[1]), d -> new SessionParts());
             boolean device = DEVICE.equals(source);
-            boolean active = device
-                    ? !properties.deviceNotWorkoutTypes().contains(type)
-                            || properties.deviceWalkTypes().contains(type)
-                    : WORKOUT.equals(source)
-                            || properties.workoutActivityTypes().contains(type);
-            if (active && minutes != null) {
+            Optional<SessionRegistry.Type> session =
+                    registry.resolve(uuidOrNull(row[6]), type, device, WORKOUT.equals(source));
+            if (registry.activeMinutes(session, type, device) && minutes != null) {
                 day.activeMinutes += minutes;
             }
-            if (properties.runActivityTypes().contains(type)) {
-                day.runs++;
-                if (km != null) {
-                    day.runKm += km;
-                    day.longestRunKm = day.longestRunKm == null ? km : Math.max(day.longestRunKm, km);
-                }
-                if (minutes != null) {
-                    day.runMinutes += minutes;
-                }
-                if (km != null && km > 0 && minutes != null && minutes > 0) {
-                    day.pacedKm += km;
-                    day.pacedMinutes += minutes;
-                }
-            }
-            if (properties.sportActivityTypes().contains(type) && minutes != null) {
-                day.sportMinutes += minutes;
-            }
+            session.ifPresent(
+                    t -> day.byType.merge(t.key(), Sessions.Tally.NONE.plus(minutes, km), Sessions.Tally::plus));
         }
         Map<LocalDate, Sessions> built = new TreeMap<>();
         days.forEach((date, parts) -> built.put(date, parts.build()));
@@ -421,17 +397,10 @@ public class EntryTables implements DailyEntries {
     /** A day's sessions, gathered. */
     private static final class SessionParts {
         double activeMinutes;
-        int runs;
-        double runKm;
-        double runMinutes;
-        Double longestRunKm;
-        double pacedKm;
-        double pacedMinutes;
-        double sportMinutes;
+        final Map<String, Sessions.Tally> byType = new TreeMap<>();
 
         Sessions build() {
-            return new Sessions(
-                    activeMinutes, runs, runKm, runMinutes, longestRunKm, pacedKm, pacedMinutes, sportMinutes);
+            return new Sessions(activeMinutes, byType);
         }
     }
 
@@ -600,13 +569,14 @@ public class EntryTables implements DailyEntries {
         }
 
         Set<UUID> excluded = overrides.excludedEntryIds(userId);
+        SessionRegistry registry = registries.registry(userId);
         List<DayItems.ActivityItem> activities = new ArrayList<>();
         // A gym session's entry carries the larger of the devices' and the coach's figure; both are
         // on the session (FR-TRN-14). A device's own workout keeps its burn on its record.
         for (Object[] row : rows("""
                 select e.id, e.description, e.source, e.type, e.occurred_at, e.active_kcal, e.steps,
                        e.duration_min, coalesce(w.watch_kcal, r.total_kcal, r.active_kcal), w.coach_kcal, w.kcal_source,
-                       w.coach_total_kcal
+                       w.coach_total_kcal, e.session_type_id
                 from {h-schema}activity_entry e
                 left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
                 left join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
@@ -631,8 +601,13 @@ public class EntryTables implements DailyEntries {
                     row[10] == null ? null : row[10].toString(),
                     number(row[11]),
                     !DEVICE.equals(row[2].toString())
-                            && (WORKOUT.equals(row[2].toString())
-                                    || properties.workoutActivityTypes().contains(row[3].toString()))));
+                            && registry.resolve(
+                                            uuidOrNull(row[12]),
+                                            row[3].toString(),
+                                            false,
+                                            WORKOUT.equals(row[2].toString()))
+                                    .map(SessionRegistry.Type::countsAsExercise)
+                                    .orElse(false)));
         }
         return new DayItems(food, activities);
     }
@@ -687,6 +662,10 @@ public class EntryTables implements DailyEntries {
         return value instanceof UUID id ? id : UUID.fromString(value.toString());
     }
 
+    private static UUID uuidOrNull(Object value) {
+        return value == null ? null : uuid(value);
+    }
+
     private static int count(Object value) {
         return ((Number) value).intValue();
     }
@@ -694,12 +673,5 @@ public class EntryTables implements DailyEntries {
     private record Food(int count, NutritionTotals totals, ProvenanceMix mix) {}
 
     private record Activity(
-            int count,
-            Double deviceKcal,
-            Double loggedKcal,
-            Double steps,
-            Double deviceSteps,
-            ProvenanceMix mix,
-            int workouts,
-            int gymSessions) {}
+            int count, Double deviceKcal, Double loggedKcal, Double steps, Double deviceSteps, ProvenanceMix mix) {}
 }

@@ -47,8 +47,9 @@ tools:
       intake.kcal, intake.protein, intake.carbs, intake.fat, intake.sugar, intake.fibre,
       alcohol.stdDrinks, alcohol.days, meals.count, meals.breakfast, meals.lunch, meals.dinner,
       activity.activeKcal, activity.steps, activity.activeMinutes, activity.activeHours,
-      activity.longestStillHours, workouts.count, gym.days, runs.count, runs.distanceKm, runs.minutes,
-      runs.longestKm, runs.paceMinPerKm, sport.minutes, measurement.<key> (such as measurement.waist), weight.trend, bmr.estimate, energy.out,
+      activity.longestStillHours, sessions.<category>.count|minutes|days and
+      sessions.<category>.<type>.count|minutes|days|<total> for the person's own session categories and
+      types, measurement.<key> (such as measurement.waist), weight.trend, bmr.estimate, energy.out,
       energy.balance, energy.balanceSmoothed, training.volume, training.volume.<sessionTemplate>,
       training.e1rm.<exercise>, heart.min, heart.avg, heart.max, sleep.duration. Returns the value
       and unit, the resolved window, coverage (share of days with data) and provenanceMix. A null

@@ -2791,6 +2791,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your session categories and types
+         * @description Each category with its types and the metric names, labels and units of their figures. The first read copies the starter categories and types to you.
+         */
+        get: operations["getSessionCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sets/{id}": {
         parameters: {
             query?: never;
@@ -6263,6 +6283,32 @@ export interface components {
             remaining?: number;
             running?: boolean;
         };
+        SessionCategoriesResponse: {
+            attendanceMetric?: string | null;
+            categories?: components["schemas"]["SessionCategoryView"][];
+            olderMetrics?: components["schemas"]["SessionMetricAlias"][];
+        };
+        SessionCategoryPrompt: {
+            /** Format: int32 */
+            everyMinutes?: number;
+            text?: string;
+        };
+        SessionCategoryView: {
+            archived?: boolean;
+            burnsEnergy?: boolean;
+            clinicianPlans?: boolean;
+            coachBrief?: string;
+            description?: string;
+            exercise?: boolean;
+            icon?: string;
+            /** Format: uuid */
+            id?: string | null;
+            key?: string;
+            metrics?: components["schemas"]["SessionMetricView"][];
+            name?: string;
+            prompts?: components["schemas"]["SessionCategoryPrompt"][];
+            types?: components["schemas"]["SessionTypeView"][];
+        };
         SessionInput: {
             exercises?: components["schemas"]["TemplateExerciseInput"][];
             /** Format: uuid */
@@ -6276,6 +6322,18 @@ export interface components {
             name?: string;
             /** Format: int32 */
             ord?: number;
+        };
+        SessionMetricAlias: {
+            label?: string;
+            means?: string;
+            metric?: string;
+            unit?: string;
+        };
+        SessionMetricView: {
+            additive?: boolean;
+            label?: string;
+            metric?: string;
+            unit?: string;
         };
         SessionReport: {
             /** Format: uuid */
@@ -6300,6 +6358,32 @@ export interface components {
         SessionSeries: {
             name?: string;
             weeks?: components["schemas"]["SeriesWeek"][];
+        };
+        SessionTypeTotal: {
+            better?: string;
+            from?: string;
+            key?: string;
+            name?: string;
+            per?: string | null;
+            report?: string;
+            unit?: string;
+        };
+        SessionTypeView: {
+            aliases?: string[];
+            archived?: boolean;
+            better?: string;
+            burnsEnergy?: boolean;
+            exercise?: boolean;
+            headlineTotal?: string | null;
+            icon?: string;
+            /** Format: uuid */
+            id?: string | null;
+            key?: string;
+            metrics?: components["schemas"]["SessionMetricView"][];
+            name?: string;
+            prompts?: components["schemas"]["SessionCategoryPrompt"][];
+            setRecords?: string[];
+            totals?: components["schemas"]["SessionTypeTotal"][];
         };
         SetCoverageItemRequest: {
             note?: string;
@@ -11485,6 +11569,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachOutput"];
+                };
+            };
+        };
+    };
+    getSessionCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCategoriesResponse"];
                 };
             };
         };

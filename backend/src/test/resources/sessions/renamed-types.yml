@@ -1,0 +1,64 @@
+version: 3
+existing: brack
+types:
+  - key: brack
+    category: zorp
+    name: Brack
+    aliases: [plonk, plonks]
+    setRecords: [weight, reps]
+    better: MORE
+  - key: skerry
+    category: zorp
+    name: Skerry
+    aliases: [skerrying, skerries]
+    totals:
+      - key: reach_km
+        name: Reach
+        unit: km
+        from: distance
+        report: SUM
+      - key: furthest_km
+        name: Furthest
+        unit: km
+        from: distance
+        report: BEST
+      - key: tempo
+        name: Tempo
+        unit: min/km
+        from: minutes
+        per: distance
+        report: RATE
+        better: LESS
+    headline: reach_km
+  - key: frell
+    category: zorp
+    name: Frell
+    aliases: [frelling]
+  - key: wimble
+    category: zorp
+    name: Wimble
+    aliases: [wimbling]
+  - key: nook
+    category: quill
+    name: Nook
+    aliases: [nooking]
+  - key: tisk
+    category: mend
+    name: Tisk
+    aliases: [tisking]
+hubs:
+  notSessions: [glide, puff]
+  activeMinutes: [glide]
+  fallback: wimble
+metrics:
+  - name: zorps.count
+    metric: sessions.zorp.count
+    label: Zorps
+    unit: zorps
+    words: [zorp_sessions]
+  - name: skerries.longest
+    metric: sessions.zorp.skerry.furthest_km
+    label: Furthest skerry
+    unit: km
+    words: [furthest_skerry]
+attendance: sessions.zorp.brack.days
