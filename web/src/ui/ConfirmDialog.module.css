@@ -1,0 +1,34 @@
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  box-shadow: var(--glow-card);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deep) 60%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: var(--type-title-size);
+}
+
+.body {
+  color: var(--color-text-muted);
+}
+
+.body p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
