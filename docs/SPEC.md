@@ -1495,6 +1495,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 - A regression fixture shaped like the old sheet's sparse-logging failure, proving the fix that blends in the starting estimate.
 - Sync tests: syncing again never duplicates, and the overlap and merge rules hold (FR-DEV-04, FR-DEV-06).
 - History tests: undo and revert restore the exact earlier state, and overrides survive re-syncs (FR-HIST-01 to FR-HIST-04).
+- The full test strategy, across unit, integration, contract, end-to-end and system verification (load, soak and failure) testing, and how test runs are kept from spending money, is in [TEST-STRATEGY.md](TEST-STRATEGY.md) (D40).
 
 ### 5.8 Tuning and recalculation
 
@@ -1664,7 +1665,7 @@ Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particul
 - interview coverage scenarios
 - reports checked against a sample Reports context
 
-It's run on demand before changing prompts or models. It costs money, so it's never part of CI by default.
+It's run on demand before changing prompts or models. It costs money, so it's never part of CI by default. It uses a test-only API key in its own Console workspace with a monthly spend limit, never prod's, and each run stops at a per-run cap read from the usage ledger (D42, TEST-STRATEGY §4.4).
 
 ---
 
@@ -2175,7 +2176,9 @@ A documented plan in `docs/security/`:
   - `local`: Postgres in Docker Compose, with Claude either mocked or called with a development key
   - `prod`
   - a Neon branch serves as a throwaway development database
-  - a staging environment is added before other users join
+  - `staging`: a second Cloud Run service on a Neon branch, scaling to zero, at most 2 instances, synthetic data only and no access to prod's database, keys or buckets. Claude is simulated there. It's for short system verification runs and never holds real data (D41)
+  - `e2e` and `svt`: the API in Docker on a CI runner with Postgres beside it and Claude simulated (TEST-STRATEGY §5.4, §5.5)
+  - every profile but `prod` defaults to simulated Claude; `prod` refuses to start with it (D40)
 - **Cold starts:** the first request after the server has been idle may take a few seconds. The app shows cached data instantly and wakes the API as soon as it opens. The web client waits for the same wake-up on its first load after idle, then loads from the browser's cache.
 - **Upgrade path:**
   - keep one Cloud Run instance always warm: about A$15–20 a month more
@@ -2235,6 +2238,8 @@ relentless/
   - Vitest, and the generated API client regenerated and diffed
   - a production build, with its size reported
 - **Security:** gitleaks secret scan, SpotBugs with FindSecBugs, CodeQL, and Dependabot.
+- **Isolation and coverage** (D40): a sweep generated from `openapi.json` proves every endpoint refuses another user's data and refuses a missing token; line coverage of at least 80% in `engine`, `stats` and `ai` is enforced (NFR-MAINT-01).
+- **Scheduled** (D40): nightly web journeys, weekly system verification on GitHub's runners, and a monthly backup restore (D43). TEST-STRATEGY §6 has the full schedule.
 
 ### 11.4 Deployment
 
@@ -2346,6 +2351,10 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D39 | Connected sources record sessions you did, the way a watch records a run: on the rules device data follows (FR-DEV-06), and only by a route the service allows, which is its official API, the phone's own records, a file you export or a page you share. Never another service's password, no scraping, and never a session that wasn't done (§4.21, FR-TRN-45, ADR 0008). It widens D11 beyond health hubs | A study session should be recorded the way a watch records a run, without typing, without breaking a service's terms and without holding its password. Your call, 2 December 2026 |
 | D40 | Figures that need a scan can be estimated from tape measurements by published equations held as data, starting with visceral fat area (Samouda 2013) and waist-to-height ratio. An estimate always shows its error band, never becomes a measurement, and needs inputs measured at its source's sites (FR-MEAS-06 to FR-MEAS-08) | You already track visceral fat with this equation in your sheet. It's a peer-reviewed tape-only estimate checked against CT scans, but one reading can be off by about ±110 cm² for a man, so the range and the trend matter more than one figure. Your call, 2 December 2026 |
 
+| D40 | Testing follows [TEST-STRATEGY.md](TEST-STRATEGY.md): unit, integration, contract, end-to-end and system verification layers, with Claude simulated behind one switch (`relentless.ai.gateway`) everywhere but prod, which refuses to start with it. Only runs started by hand call Claude, under caps | Test runs never spend money by accident, and load tests still exercise the real AI loop. Your call, 2 December 2026 |
+| D41 | A staging environment: a second Cloud Run service on a Neon branch, synthetic data only, simulated Claude, for short cloud system verification runs and a post-deploy check. Never load-test prod | Cold starts and real latency can only be measured on Cloud Run and Neon. About A$0–2 a month. Your call, 2 December 2026 |
+| D42 | Evals, the recorder and live canaries use a test-only Anthropic key in its own Console workspace with a US$10 monthly limit; prod's key never appears in CI or on a developer machine | A hard ceiling on test spend, and prod's key stays where it is. Your call, 2 December 2026 |
+| D43 | Once a month the backup job restores the newest backup into a throwaway database, validates it and compares row counts, printing counts only | A backup never restored isn't proven. Your call, 2 December 2026 |
 ---
 
 ## 15. Open questions
