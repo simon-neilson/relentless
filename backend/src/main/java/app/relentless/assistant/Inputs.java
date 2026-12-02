@@ -106,4 +106,15 @@ final class Inputs {
         }
         return out;
     }
+
+    static <T> T or(T value, T fallback) {
+        return value == null ? fallback : value;
+    }
+
+    static <T> T required(T value) {
+        if (value == null) {
+            throw Problems.badRequest("A required field is missing.");
+        }
+        return value;
+    }
 }
