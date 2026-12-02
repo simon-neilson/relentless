@@ -4,7 +4,8 @@ import { ArrowRight, Check, CircleAlert, CircleCheck, Sparkles, TriangleAlert } 
 import { api } from '../../api/client';
 import type { DayResponse, DayTile, GoalProgress, TodayBriefing } from '../../api/types';
 import { formatClock } from '../../lib/dates';
-import { hoursAndMinutes, MISSING, oneDp, pace, whole } from '../../lib/format';
+import { figureOf } from '../../lib/figures';
+import { MISSING, oneDp, whole } from '../../lib/format';
 import { usePanel } from '../../shell/panel';
 import { Bar } from '../../ui/Bar';
 import { GlassCard } from '../../ui/GlassCard';
@@ -436,26 +437,7 @@ export function CoachCard({ briefing, failed }: { briefing: TodayBriefing | unde
 // ---- Metrics --------------------------------------------------------------------------------
 
 /** A tile's figure in the unit people read it in (the phone's tileFigure). */
-export function tileFigure(
-  metric: string,
-  value: number | null | undefined,
-  unit: string | null | undefined,
-) {
-  if (value == null) return { value: MISSING, unit: null };
-  if (unit === 'h') return { value: hoursAndMinutes(value), unit: null };
-  if (unit === 'min/km') return { value: pace(value), unit: '/km' };
-  if (unit === 'km') return { value: oneDp(value), unit };
-  if (metric.startsWith('measurement.')) return { value: oneDp(value), unit: unit ?? null };
-  switch (unit) {
-    case 'steps':
-    case 'workouts':
-      return { value: whole(value), unit: null };
-    case 'std drinks':
-      return { value: oneDp(value), unit: 'std drinks' };
-    default:
-      return { value: whole(value), unit: unit ?? null };
-  }
-}
+export const tileFigure = figureOf;
 
 function tileNote(tile: DayTile): string | null {
   const metric = tile.metric ?? '';

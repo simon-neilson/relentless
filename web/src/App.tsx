@@ -8,6 +8,7 @@ import { NotFound } from './shell/NotFound';
 import { PanelProvider } from './shell/panel';
 
 const TodayPage = lazy(() => import('./features/today/TodayPage'));
+const TrendsPage = lazy(() => import('./features/trends/TrendsPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -30,6 +31,7 @@ export function App() {
               <Routes>
                 <Route element={<Shell />}>
                   <Route index element={<TodayPage />} />
+                  <Route path="trends" element={<TrendsPage />} />
                   <Route path="*" element={<NotFound />} />
                 </Route>
               </Routes>
