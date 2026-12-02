@@ -1986,7 +1986,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 
 | Table | Key columns |
 |---|---|
-| `app_user` | id, email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `app_user` | id, member_no (the admin console's label, FR-ADM-03), email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
 | `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos), version, granted_at, withdrawn_at |
@@ -2034,7 +2034,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `usage_ledger` | user_id, task, function (FR-ADM-09), model, input / output / cache tokens, est_cost_aud, at |
 | `audit_event` | user_id, actor, action, resource_type, resource_id, at |
 | `usage_day` | user_id, day, function, client, requests (counts only, FR-ADM-05) |
-| `admin_grant` | user_id, granted_at, revoked_at (FR-ADM-01; written only by the operator's command) |
+| `admin_grant` | user_id, granted_at (FR-ADM-01; written only by the operator's command, and removed to take the role away, with both audited) |
 | `changeset` | id, user_id, origin, description, created_at, reverted_at, reverted_by |
 | `entity_revision` | changeset_id, entity_type, entity_id, before (jsonb), after (jsonb) |
 | `override` | id, user_id, date, metric, mode (replace / add / exclude), value, reason, target_record_id |
@@ -2075,7 +2075,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Coach | `GET /briefings/today`, `GET /reviews` |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
-| Admin (§4.22, admins only, 404 to anyone else) | `GET /admin/overview?from&to`, `GET /admin/people?from&to`, `GET /admin/engagement?from&to&by=function\|person\|week\|client`, `GET /admin/retention`, `GET /admin/ai?from&to&by=function\|agent\|model\|person\|day&then=…`. `GET /me` says whether the account is an admin, only so the web can show the link. |
+| Admin (§4.22, admins only, 404 to anyone else) | `GET /admin/overview?from&to`, `GET /admin/people?from&to`, `GET /admin/engagement?from&to&by=function\|person\|week\|client`, `GET /admin/retention`, `GET /admin/ai?from&to&by=function\|agent\|model\|person\|day&then=…`. `GET /me/access` says whether the account is an admin, only so the web can show the link. |
 
 - **Which client.** Every request from an app or the web carries `X-Relentless-Client: android/<version>`, `ios/<version>` or `web/<version>`. Usage and Connection health show it, and signed-in devices are labelled by it (FR-WEB-04). It's informational: the server never trusts it for access.
 - **No caching of answers.** Every `/api/v1` answer says `Cache-Control: no-store`, so no browser or proxy keeps health data (FR-WEB-11).

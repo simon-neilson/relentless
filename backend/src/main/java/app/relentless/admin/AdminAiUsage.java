@@ -1,0 +1,227 @@
+package app.relentless.admin;
+
+import app.relentless.admin.AdminApi.AdminAiFigures;
+import app.relentless.admin.AdminApi.AdminAiGroup;
+import app.relentless.admin.AdminApi.AdminAiUsageResponse;
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.web.Problems;
+import app.relentless.privacy.AuditAction;
+import app.relentless.privacy.AuditActor;
+import app.relentless.privacy.AuditService;
+import app.relentless.user.ProfileService;
+import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * AI use across every account (FR-ADM-09), read through {@code admin_ai_calls}, which only an admin
+ * can call and which returns no ids and no text.
+ */
+@Service
+class AdminAiUsage {
+
+    /** The longest period one request covers: the ledger keeps 24 months (SPEC §9.5). */
+    static final long MAX_DAYS = 731;
+
+    static final int DEFAULT_DAYS = 28;
+
+    private static final BigDecimal DAYS_PER_MONTH = new BigDecimal("30.4375");
+
+    private final EntityManager entityManager;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final ProfileService profiles;
+    private final AuditService audit;
+    private final Clock clock;
+
+    AdminAiUsage(
+            EntityManager entityManager,
+            RowLevelSecurity rowLevelSecurity,
+            ProfileService profiles,
+            AuditService audit,
+            Clock clock) {
+        this.entityManager = entityManager;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.profiles = profiles;
+        this.audit = audit;
+        this.clock = clock;
+    }
+
+    /** What AI calls can be grouped by. Function joins these once every call records it. */
+    enum Dimension {
+        AGENT(Call::task, Function.identity()),
+        MODEL(Call::model, Function.identity()),
+        PERSON(Call::personKey, AdminAiUsage::personLabel),
+        DAY(c -> c.day().toString(), Function.identity());
+
+        private final Function<Call, String> key;
+        private final Function<String, String> label;
+
+        Dimension(Function<Call, String> key, Function<String, String> label) {
+            this.key = key;
+            this.label = label;
+        }
+
+        static Dimension parse(String value) {
+            try {
+                return valueOf(value.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException unknown) {
+                throw Problems.badRequest("Group by agent, model, person or day");
+            }
+        }
+
+        String lower() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** One AI call as the database function returns it. */
+    record Call(
+            long memberNo,
+            boolean isCaller,
+            LocalDate day,
+            String task,
+            String model,
+            long inputTokens,
+            long outputTokens,
+            long cacheReadTokens,
+            long cacheWriteTokens,
+            BigDecimal costAud,
+            long latencyMs,
+            boolean escalated,
+            boolean refused,
+            long estimatesReused) {
+
+        String personKey() {
+            return isCaller ? "you" : "member-" + memberNo;
+        }
+    }
+
+    @Transactional
+    public AdminAiUsageResponse usage(
+            UUID adminId, @Nullable LocalDate from, @Nullable LocalDate to, Dimension by, @Nullable Dimension then) {
+        rowLevelSecurity.bindUser(adminId);
+        ZoneId zone = ZoneId.of(profiles.get(adminId).timezone());
+        LocalDate last = to != null ? to : LocalDate.now(clock.withZone(zone));
+        LocalDate first = from != null ? from : last.minusDays(DEFAULT_DAYS - 1L);
+        long days = ChronoUnit.DAYS.between(first, last) + 1;
+        if (days < 1 || days > MAX_DAYS) {
+            throw Problems.badRequest("The period runs forwards and covers at most " + MAX_DAYS + " days");
+        }
+
+        List<Call> calls = calls(
+                first.atStartOfDay(zone).toInstant(),
+                last.plusDays(1).atStartOfDay(zone).toInstant());
+        audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", "ai");
+
+        long people = calls.stream().map(Call::personKey).distinct().count();
+        BigDecimal total = calls.stream().map(Call::costAud).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal perPersonMonth = people == 0
+                ? BigDecimal.ZERO
+                : total.multiply(DAYS_PER_MONTH).divide(BigDecimal.valueOf(people * days), 2, RoundingMode.HALF_UP);
+        return new AdminAiUsageResponse(
+                first,
+                last,
+                by.lower(),
+                then == null ? null : then.lower(),
+                figures(calls),
+                (int) people,
+                perPersonMonth,
+                groups(calls, by, then));
+    }
+
+    private List<Call> calls(Instant from, Instant to) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager
+                .createNativeQuery("select * from admin_ai_calls(:from, :to)")
+                .setParameter("from", Timestamp.from(from))
+                .setParameter("to", Timestamp.from(to))
+                .getResultList();
+        List<Call> calls = new ArrayList<>(rows.size());
+        for (Object[] r : rows) {
+            calls.add(new Call(
+                    ((Number) r[0]).longValue(),
+                    (Boolean) r[1],
+                    toDate(r[2]),
+                    (String) r[3],
+                    (String) r[4],
+                    ((Number) r[5]).longValue(),
+                    ((Number) r[6]).longValue(),
+                    ((Number) r[7]).longValue(),
+                    ((Number) r[8]).longValue(),
+                    (BigDecimal) r[9],
+                    ((Number) r[10]).longValue(),
+                    (Boolean) r[11],
+                    (Boolean) r[12],
+                    ((Number) r[13]).longValue()));
+        }
+        return calls;
+    }
+
+    private static LocalDate toDate(Object value) {
+        return value instanceof Date date ? date.toLocalDate() : (LocalDate) value;
+    }
+
+    private static List<AdminAiGroup> groups(List<Call> calls, Dimension by, @Nullable Dimension then) {
+        Map<String, List<Call>> grouped = new LinkedHashMap<>();
+        for (Call call : calls) {
+            grouped.computeIfAbsent(by.key.apply(call), k -> new ArrayList<>()).add(call);
+        }
+        List<AdminAiGroup> groups = new ArrayList<>();
+        grouped.forEach((key, members) -> groups.add(new AdminAiGroup(
+                key,
+                by.label.apply(key),
+                figures(members),
+                then == null || then == by ? List.of() : groups(members, then, null))));
+        Comparator<AdminAiGroup> order = by == Dimension.DAY
+                ? Comparator.comparing(AdminAiGroup::key)
+                : Comparator.comparing((AdminAiGroup g) -> g.figures().costAud())
+                        .reversed()
+                        .thenComparing(AdminAiGroup::key);
+        groups.sort(order);
+        return groups;
+    }
+
+    static AdminAiFigures figures(List<Call> calls) {
+        long n = calls.size();
+        BigDecimal cost = calls.stream().map(Call::costAud).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long[] latencies = calls.stream().mapToLong(Call::latencyMs).sorted().toArray();
+        long mean = n == 0 ? 0 : Math.round((double) Arrays.stream(latencies).sum() / n);
+        long p95 = n == 0 ? 0 : latencies[(int) Math.ceil(0.95 * n) - 1];
+        return new AdminAiFigures(
+                n,
+                calls.stream().mapToLong(Call::inputTokens).sum(),
+                calls.stream().mapToLong(Call::outputTokens).sum(),
+                calls.stream().mapToLong(Call::cacheReadTokens).sum(),
+                calls.stream().mapToLong(Call::cacheWriteTokens).sum(),
+                cost.setScale(2, RoundingMode.HALF_UP),
+                n == 0 ? BigDecimal.ZERO : cost.divide(BigDecimal.valueOf(n), 4, RoundingMode.HALF_UP),
+                mean,
+                p95,
+                calls.stream().filter(Call::escalated).count(),
+                calls.stream().filter(Call::refused).count(),
+                calls.stream().mapToLong(Call::estimatesReused).sum());
+    }
+
+    static String personLabel(String key) {
+        return key.equals("you") ? "You" : "Member " + key.substring("member-".length());
+    }
+}

@@ -275,6 +275,16 @@ DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --projec
 
 Enter the printed code in the app to register.
 
+### The admin role
+
+The admin console (SPEC §4.22) is for accounts with the admin role. Nothing in the API or the apps can give it: the operator runs a database function as the owner role, and every grant and removal is audited. The database URL goes straight from Secret Manager into the container's environment and is never printed. Put the account's email in place of `you@example.com`:
+
+```bash
+docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-url-migrator --project=relentless-prod-4f56)" postgres:18-alpine sh -c 'psql "$DB_URL" -c "select app.grant_admin('"'"'you@example.com'"'"')"'
+```
+
+It prints `Member N is now an admin`. `app.revoke_admin('…')` takes the role away, and it works at once: the API checks the role in the database on every admin request, and each `admin_*` function checks it again. The console's figures come only from those functions, which return counts, tokens, durations and costs by label, never ids, emails or health data (FR-ADM-02).
+
 ### Fast cold starts
 
 The service scales to zero, so the first request after a quiet spell waits for start-up. The image keeps this short:

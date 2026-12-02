@@ -1,7 +1,7 @@
 // The workbench table's rows (FR-WEB-10): one per day or per week, a column per metric.
 import { isoDate } from '../../lib/dates';
 import { plainNumber } from '../../lib/figures';
-import type { Series } from './series';
+import { hasTrend, type Series } from './series';
 
 export type Grain = 'day' | 'week';
 
@@ -11,23 +11,51 @@ export interface Row {
   values: (number | null)[];
 }
 
-/** The figure a metric shows on a row: its trend where it has one, else its value. */
-function figure(series: Series, index: number): number | null {
-  const point = series.points[index];
-  return point ? (point.trend ?? point.value) : null;
+/**
+ * A column of the table. A measurement has two: its readings, and its trend on the days with a
+ * reading, so the table never shows a trend as if it were a reading (FR-MEAS-03).
+ */
+export interface Column {
+  series: Series;
+  field: 'value' | 'trend';
+  label: string;
+}
+
+export function columnsOf(series: Series[]): Column[] {
+  return series.flatMap((s): Column[] =>
+    hasTrend(s.points)
+      ? [
+          { series: s, field: 'value', label: `${s.label} reading` },
+          { series: s, field: 'trend', label: `${s.label} trend` },
+        ]
+      : [{ series: s, field: 'value', label: s.label }],
+  );
+}
+
+export function columnHeading(column: Column): string {
+  return column.series.unit ? `${column.label} (${column.series.unit})` : column.label;
 }
 
 export function rowsOf(series: Series[], grain: Grain): Row[] {
-  const first = series[0];
-  if (!first) return [];
-  const days: Row[] = first.points.map((point, index) => ({
-    key: point.iso,
-    date: point.date,
-    values: series.map((s) => {
-      const match = s === first ? index : s.points.findIndex((p) => p.iso === point.iso);
-      return match < 0 ? null : figure(s, match);
-    }),
-  }));
+  const columns = columnsOf(series);
+  const dates = new Map<string, Date>();
+  for (const s of series) {
+    for (const p of s.points) {
+      if (p.value != null) dates.set(p.iso, p.date);
+    }
+  }
+  const byDay = new Map(series.map((s) => [s, new Map(s.points.map((p) => [p.iso, p]))]));
+  const days: Row[] = [...dates.entries()]
+    .sort((a, b) => a[1].getTime() - b[1].getTime())
+    .map(([iso, date]) => ({
+      key: iso,
+      date,
+      values: columns.map((column) => {
+        const point = byDay.get(column.series)?.get(iso);
+        if (!point || point.value == null) return null;
+        return column.field === 'trend' ? point.trend : point.value;
+      }),
+    }));
   if (grain === 'day') return days;
   const weeks = new Map<string, { date: Date; sums: number[]; counts: number[] }>();
   for (const row of days) {
@@ -36,7 +64,7 @@ export function rowsOf(series: Series[], grain: Grain): Row[] {
     const key = isoDate(monday);
     let week = weeks.get(key);
     if (!week) {
-      week = { date: monday, sums: series.map(() => 0), counts: series.map(() => 0) };
+      week = { date: monday, sums: columns.map(() => 0), counts: columns.map(() => 0) };
       weeks.set(key, week);
     }
     row.values.forEach((value, i) => {
@@ -71,10 +99,7 @@ export function sortRows(rows: Row[], column: number, descending: boolean): Row[
 export function toDelimited(series: Series[], rows: Row[], grain: Grain, separator: '\t' | ','): string {
   const quote = (text: string) =>
     separator === ',' && /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  const head = [
-    grain === 'week' ? 'Week of' : 'Date',
-    ...series.map((s) => (s.unit ? `${s.label} (${s.unit})` : s.label)),
-  ];
+  const head = [grain === 'week' ? 'Week of' : 'Date', ...columnsOf(series).map(columnHeading)];
   const lines = rows.map((row) =>
     [isoDate(row.date), ...row.values.map(plainNumber)].map(quote).join(separator),
   );
