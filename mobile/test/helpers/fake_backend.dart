@@ -75,6 +75,7 @@ class FakeBackend implements HttpClientAdapter {
         },
     ];
     sections.forEach(_serveSection);
+    _serveReminders();
     handlers.addAll({
       'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
       'GET /api/v1/context/coverage': (_) => json(200, _coverage()),
@@ -318,6 +319,74 @@ class FakeBackend implements HttpClientAdapter {
   bool googleLinked;
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
+
+  /// The user's own reminders and quiet hours, as the API gives them
+  /// (FR-NOT-03, FR-NOT-04).
+  final ownReminders = <Map<String, Object?>>[];
+  final quietHours = <Map<String, Object?>>[];
+
+  /// The names of what reminders can be tied to, by id: habits, goals and
+  /// sessions.
+  final tieNames = <String, String>{};
+
+  /// Ids tied to that are done today: a habit ticked or a session finished.
+  final doneToday = <String>{};
+
+  int _reminderIds = 0;
+
+  void _serveReminders() {
+    Map<String, Object?> shown(Map<String, Object?> r) => {
+      ...r,
+      'tieName': tieNames[r['tieId']],
+      'doneOnDate': doneToday.contains(r['tieId']),
+    };
+    Map<String, Object?> saved(Map<String, Object?> body, String id) => {
+      'id': id,
+      'name': body['name'],
+      'days': body['days'],
+      'minuteOfDay': body['minuteOfDay'],
+      'tie': body['tie'],
+      'tieId': body['tieId'],
+    };
+    handlers.addAll({
+      'GET /api/v1/reminders': (_) => json(200, {
+        'reminders': [for (final r in ownReminders) shown(r)],
+        'quietHours': quietHours,
+        'maxCustom': 8,
+      }),
+      'POST /api/v1/reminders': (request) {
+        if (ownReminders.length >= 8) return problem(409, 'Eight at most.');
+        final r = saved(
+          (request.body! as Map).cast(),
+          '7e1d0000-0000-4000-8000-${'${_reminderIds++}'.padLeft(12, '0')}',
+        );
+        ownReminders.add(r);
+        return json(201, shown(r));
+      },
+      'PUT /api/v1/reminders/quiet-hours': (request) {
+        quietHours
+          ..clear()
+          ..addAll([
+            for (final (i, p)
+                in ((request.body! as Map)['periods']! as List).indexed)
+              {'id': 'q-$i', ...(p as Map).cast<String, Object?>()},
+          ]);
+        return json(200, {'periods': quietHours});
+      },
+    });
+    prefixHandlers['PUT /api/v1/reminders/'] = (request) {
+      final id = request.options.path.split('/').last;
+      final i = ownReminders.indexWhere((r) => r['id'] == id);
+      if (i < 0) return problem(404, 'No such reminder');
+      ownReminders[i] = saved((request.body! as Map).cast(), id);
+      return json(200, shown(ownReminders[i]));
+    };
+    prefixHandlers['DELETE /api/v1/reminders/'] = (request) {
+      final id = request.options.path.split('/').last;
+      ownReminders.removeWhere((r) => r['id'] == id);
+      return ResponseBody.fromString('', 204);
+    };
+  }
 
   /// Handlers for paths with a part that varies, such as a date, keyed by
   /// method and the path up to it: `GET /api/v1/stats/days/`.

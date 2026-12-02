@@ -1379,7 +1379,8 @@ class AssistantTools {
                 "update_settings",
                 "Change the person's settings, such as undo.seconds or day.cutoffHour. Reminders are settings too:"
                         + " reminders.<morning|evening|measurements|unlogged>.enabled and .minuteOfDay (minutes"
-                        + " after midnight). They see the change and tap to confirm. Values are JSON, such as 20,"
+                        + " after midnight); a reminder of their own is add_reminder. They see the change and tap to"
+                        + " confirm. Values are JSON, such as 20,"
                         + " true or \"logged\".",
                 object(
                         properties(prop(

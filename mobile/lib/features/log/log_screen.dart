@@ -18,6 +18,8 @@ import '../../ui/sync_pill.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../reminders/reminder_offer.dart';
+import '../today/goals_data.dart' show tickHabit;
 import '../today/today_data.dart' show currentDayProvider;
 import 'chat_item.dart';
 import 'chat_widgets.dart';
@@ -43,10 +45,14 @@ import 'voice_widgets.dart';
 /// picks; what's saved comes back as cards you can edit or undo, and
 /// questions come as native controls.
 class LogScreen extends ConsumerStatefulWidget {
-  const LogScreen({super.key, this.start});
+  const LogScreen({super.key, this.start, this.habitGoal, this.habitName});
 
   /// Something to start as the tab opens, from a reminder: a [LogStart].
   final String? start;
+
+  /// With [LogStart.habit]: the habit goal to offer to tick, and its name.
+  final String? habitGoal;
+  final String? habitName;
 
   @override
   ConsumerState<LogScreen> createState() => _LogScreenState();
@@ -87,9 +93,12 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   }
 
   /// A reminder's tap (FR-NOT-01): the measurement reminder readies the
-  /// composer, the unlogged-day one offers the back-fill of those days.
+  /// composer, the unlogged-day one offers the back-fill of those days, and
+  /// one of the user's own tied to a habit offers to tick it (FR-NOT-03).
   void _startFrom(String? start) {
     if (start == null) return;
+    final habitGoal = widget.habitGoal;
+    final habitName = widget.habitName ?? '';
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       // Back to the plain tab, so the next reminder starts it again.
@@ -111,8 +120,37 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           } else if (days.isNotEmpty) {
             await _fillRun(days);
           }
+        case LogStart.habit when habitGoal != null:
+          await _offerHabit(habitGoal, habitName);
       }
     });
+  }
+
+  /// Ticks the habit for the log day, if the person says so.
+  Future<void> _offerHabit(String goalId, String name) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final tick = await showReminderOffer(
+      context,
+      title: name,
+      body: l10n.logHabitReady,
+      action: l10n.logHabitTick,
+    );
+    if (!tick || !mounted) return;
+    try {
+      await tickHabit(
+        ref,
+        goalId: goalId,
+        date: isoDate(ref.read(currentDayProvider)),
+        done: true,
+      );
+      unawaited(HapticFeedback.lightImpact());
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.logHabitTicked(name))),
+      );
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.goalTickFailed)));
+    }
   }
 
   @override
