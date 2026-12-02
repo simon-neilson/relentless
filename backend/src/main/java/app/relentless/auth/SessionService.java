@@ -5,6 +5,7 @@ import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,25 +53,44 @@ public class SessionService {
         this.clock = clock;
     }
 
-    /** Starts a new session for a user who has just proved who they are. */
+    /** Starts a new phone app session for a user who has just proved who they are. */
     @Transactional(propagation = Propagation.MANDATORY)
     TokenResponse start(UUID userId) {
-        return issueTokens(userId, UUID.randomUUID());
+        return start(userId, SessionKind.APP);
     }
 
-    /** Reuse revokes the session, and that revocation must commit even though the call fails. */
+    /** Starts a new session of the given kind for a user who has just proved who they are. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    TokenResponse start(UUID userId, SessionKind kind) {
+        return issueTokens(userId, UUID.randomUUID(), kind);
+    }
+
+    /** Renews a phone app session. A web session's token is refused here. */
     @Transactional(noRollbackFor = RefreshTokenReusedException.class)
     public TokenResponse refresh(String rawRefreshToken) {
+        return refresh(rawRefreshToken, false).tokens();
+    }
+
+    /**
+     * Renews a session of the web client ({@code web} true) or the phone app. A token from the
+     * other kind of session is refused, so a web token never travels in a request body. Reuse
+     * revokes the session, and that revocation must commit even though the call fails.
+     */
+    @Transactional(noRollbackFor = RefreshTokenReusedException.class)
+    public Renewed refresh(String rawRefreshToken, boolean web) {
         byte[] hash = OpaqueTokens.sha256(rawRefreshToken);
         UUID userId = lookup.userIdByRefreshTokenHash(hash).orElseThrow(InvalidRefreshTokenException::new);
         rowLevelSecurity.bindUser(userId);
         RefreshToken current =
                 refreshTokens.findByUserIdAndTokenHash(userId, hash).orElseThrow(InvalidRefreshTokenException::new);
+        if (current.kind().isWeb() != web) {
+            throw new InvalidRefreshTokenException();
+        }
         Instant now = clock.instant();
 
         if (current.isRevoked() && isRetry(current, now)) {
             log.info("Refresh token used again within the grace period; session {} kept", current.getFamilyId());
-            return issueTokens(userId, current.getFamilyId());
+            return new Renewed(issueTokens(userId, current.getFamilyId(), current.kind()), current.kind());
         }
         if (current.isRevoked()) {
             refreshTokens.revokeFamily(userId, current.getFamilyId(), now);
@@ -84,8 +104,11 @@ public class SessionService {
         }
 
         current.revoke(now);
-        return issueTokens(userId, current.getFamilyId());
+        return new Renewed(issueTokens(userId, current.getFamilyId(), current.kind()), current.kind());
     }
+
+    /** New tokens for a renewed session, and what kind of session it is. */
+    public record Renewed(TokenResponse tokens, SessionKind kind) {}
 
     /** Ends the session the refresh token belongs to. Unknown tokens are ignored. */
     @Transactional
@@ -112,19 +135,21 @@ public class SessionService {
                 && lookup.isSessionActive(token.getFamilyId());
     }
 
-    private TokenResponse issueTokens(UUID userId, UUID sessionId) {
+    private TokenResponse issueTokens(UUID userId, UUID sessionId, SessionKind kind) {
         String refreshToken = OpaqueTokens.newRefreshToken();
+        Duration ttl = kind.isWeb() ? properties.webRefreshTokenTtl() : properties.refreshTokenTtl();
         refreshTokens.save(new RefreshToken(
                 UUID.randomUUID(),
                 userId,
                 OpaqueTokens.sha256(refreshToken),
                 sessionId,
-                clock.instant().plus(properties.refreshTokenTtl())));
+                clock.instant().plus(ttl),
+                kind));
         return new TokenResponse(
                 accessTokens.issue(userId, sessionId),
                 "Bearer",
                 accessTokens.ttl().toSeconds(),
                 refreshToken,
-                properties.refreshTokenTtl().toSeconds());
+                ttl.toSeconds());
     }
 }

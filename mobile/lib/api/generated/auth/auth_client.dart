@@ -10,6 +10,8 @@ import 'models/google_sign_in_request.dart' as models show GoogleSignInRequest;
 import 'models/login_request.dart' as models show LoginRequest;
 import 'models/refresh_token_request.dart' as models show RefreshTokenRequest;
 import 'models/token_response.dart' as models show TokenResponse;
+import 'models/web_access_token.dart' as models show WebAccessToken;
+import 'models/web_sign_in_request.dart' as models show WebSignInRequest;
 
 class AuthClient {
   AuthClient(this._transport);
@@ -232,5 +234,119 @@ class AuthClient {
       cancelToken: cancelToken,
     );
     return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Sign in to the web client with Google
+  ///
+  /// Only an existing account can sign in on the web: a Google account with no Relentless account gets 403 and is told to start in the app. The refresh token is set as an HttpOnly cookie; the access token is in the body.
+  Future<models.WebAccessToken> postAuthWebGoogle({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// web/<version>
+    required String xRelentlessClient,
+    required models.WebSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        "X-Relentless-Client": xRelentlessClient,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/web/google",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.WebAccessToken.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Sign out of the web client, ending its session and clearing the cookie
+  Future<void> postAuthWebLogout({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// web/<version>
+    required String xRelentlessClient,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        "X-Relentless-Client": xRelentlessClient,
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/web/logout",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Renew the web session
+  ///
+  /// Swaps the refresh cookie for a new one and returns a new access token. 401 when there's no session, and the page shows sign-in.
+  Future<models.WebAccessToken> postAuthWebRefresh({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// web/<version>
+    required String xRelentlessClient,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        "X-Relentless-Client": xRelentlessClient,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/web/refresh",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.WebAccessToken.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 }

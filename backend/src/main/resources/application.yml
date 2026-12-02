@@ -80,6 +80,9 @@ relentless:
     # Sessions last this long since the phone last renewed its tokens, so someone who opens the app
     # now and then never signs in again; the app lock guards the phone (FR-ACC-02, FR-ACC-07).
     refresh-token-ttl: 365d
+    # A web session lasts this long since the browser last renewed it; a computer can be shared or
+    # left open, so it's far shorter than the phone's (FR-WEB-03).
+    web-refresh-token-ttl: 30d
     # A refresh token used again this soon after it was swapped is a retry (a lost response, or the
     # app and its background sync renewing at once), not a stolen copy, so it gets new tokens instead
     # of ending the session.

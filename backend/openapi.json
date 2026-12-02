@@ -12403,6 +12403,42 @@
         },
         "type": "object"
       },
+      "WebAccessToken": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tokenType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebSignInRequest": {
+        "properties": {
+          "idToken": {
+            "maxLength": 4096,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sharedComputer": {
+            "type": "boolean"
+          },
+          "timezone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "idToken",
+          "timezone"
+        ],
+        "type": "object"
+      },
       "WindowView": {
         "properties": {
           "days": {
@@ -12807,7 +12843,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "operationId": "logout",
+        "operationId": "logout_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -12833,7 +12869,7 @@
     "/api/v1/auth/refresh": {
       "post": {
         "description": "Each refresh token works once.",
-        "operationId": "refresh",
+        "operationId": "refresh_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -12858,6 +12894,110 @@
         },
         "security": [],
         "summary": "Swap a refresh token for new tokens",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web/google": {
+      "post": {
+        "description": "Only an existing account can sign in on the web: a Google account with no Relentless account gets 403 and is told to start in the app. The refresh token is set as an HttpOnly cookie; the access token is in the body.",
+        "operationId": "signIn",
+        "parameters": [
+          {
+            "description": "web/<version>",
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAccessToken"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Sign in to the web client with Google",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web/logout": {
+      "post": {
+        "operationId": "logout",
+        "parameters": [
+          {
+            "description": "web/<version>",
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [],
+        "summary": "Sign out of the web client, ending its session and clearing the cookie",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web/refresh": {
+      "post": {
+        "description": "Swaps the refresh cookie for a new one and returns a new access token. 401 when there's no session, and the page shows sign-in.",
+        "operationId": "refresh",
+        "parameters": [
+          {
+            "description": "web/<version>",
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAccessToken"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Renew the web session",
         "tags": [
           "Auth"
         ]

@@ -1,0 +1,39 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthGate } from './auth/AuthGate';
+import { ApiError } from './api/client';
+import { Shell } from './shell/Shell';
+import { NotFound } from './shell/NotFound';
+
+const TodayPage = lazy(() => import('./features/today/TodayPage'));
+
+// Memory only: nothing is persisted to the browser (FR-WEB-11).
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: (failures, error) => !(error instanceof ApiError && error.status < 500) && failures < 2,
+      refetchOnWindowFocus: true,
+    },
+  },
+});
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthGate>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route element={<Shell />}>
+                <Route index element={<TodayPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </AuthGate>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

@@ -1,0 +1,59 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.primary {
+  height: 44px;
+  padding: 0 22px;
+  background: var(--gradient-brand);
+  color: var(--color-text-on-gradient);
+  font-weight: 700;
+}
+
+.primary:hover:not(:disabled) {
+  box-shadow: var(--glow-action);
+}
+
+.secondary {
+  background: var(--color-surface-pill);
+  border-color: var(--color-border-glass);
+}
+
+.secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.ghost {
+  background: none;
+  color: var(--color-text-muted);
+  padding: 0 10px;
+}
+
+.ghost:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-surface-pill);
+}

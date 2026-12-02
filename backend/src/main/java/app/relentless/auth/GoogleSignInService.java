@@ -71,12 +71,28 @@ public class GoogleSignInService {
      */
     @Transactional(noRollbackFor = {InvalidGoogleTokenException.class, InvalidInviteException.class})
     public TokenResponse signIn(AuthRequests.GoogleSignInRequest request, String clientAddress) {
+        return signIn(request, clientAddress, SessionKind.APP);
+    }
+
+    /**
+     * Signs in to the web client (FR-WEB-02). Only an existing account can: with no invite, a Google
+     * account with no Relentless account gets 403, and the web tells the person to start in the app.
+     */
+    @Transactional(noRollbackFor = {InvalidGoogleTokenException.class, InvalidInviteException.class})
+    public TokenResponse signInToWeb(String idToken, String timezone, boolean sharedComputer, String clientAddress) {
+        return signIn(
+                new AuthRequests.GoogleSignInRequest(idToken, null, timezone, null),
+                clientAddress,
+                SessionKind.web(sharedComputer));
+    }
+
+    private TokenResponse signIn(AuthRequests.GoogleSignInRequest request, String clientAddress, SessionKind kind) {
         limiter.checkAllowed(null, clientAddress);
         GoogleIdentity google = verified(request.idToken(), clientAddress);
 
         Optional<UUID> linked = lookup.userIdByGoogleSubject(google.subject());
         if (linked.isPresent()) {
-            return signInExisting(linked.get());
+            return signInExisting(linked.get(), kind);
         }
 
         String email = google.email() == null ? null : Emails.normalize(google.email());
@@ -88,7 +104,7 @@ public class GoogleSignInService {
                 throw new GoogleAccountConflictException(GoogleAccountConflictException.ACCOUNT_LINKED_ELSEWHERE);
             }
             linkAndAudit(user, google);
-            return signInExisting(user.getId());
+            return signInExisting(user.getId(), kind);
         }
 
         if (!StringUtils.hasText(request.inviteCode())) {
@@ -151,13 +167,13 @@ public class GoogleSignInService {
         }
     }
 
-    private TokenResponse signInExisting(UUID userId) {
+    private TokenResponse signInExisting(UUID userId, SessionKind kind) {
         AppUser user = boundUser(userId);
         if (!user.isActive()) {
             throw new InvalidGoogleTokenException();
         }
         audit.record(userId, AuditActor.USER, AuditAction.AUTH_LOGGED_IN, "app_user", userId);
-        return sessions.start(userId);
+        return sessions.start(userId, kind);
     }
 
     private TokenResponse register(

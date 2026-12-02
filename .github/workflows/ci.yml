@@ -33,6 +33,7 @@ jobs:
       backend: ${{ steps.changes.outputs.backend }}
       mobile: ${{ steps.changes.outputs.mobile }}
       android: ${{ steps.changes.outputs.android }}
+      web: ${{ steps.changes.outputs.web }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,16 +62,18 @@ jobs:
           fi
           changed() { [ "$all" = true ] || printf '%s\n' "$files" | grep -qE "$1"; }
           # The app's theme, icons and API client are generated from docs/design and openapi.json.
-          backend=false; mobile=false; android=false
+          backend=false; mobile=false; android=false; web=false
           if changed '^backend/'; then backend=true; fi
           if changed '^(mobile/|docs/design/|backend/openapi\.json$)'; then mobile=true; fi
           if changed '^mobile/(android/|pubspec\.(yaml|lock)$)'; then android=true; fi
+          if changed '^(web/|docs/design/tokens\.json$|backend/openapi\.json$)'; then web=true; fi
           {
             echo "backend=$backend"
             echo "mobile=$mobile"
             echo "android=$android"
+            echo "web=$web"
           } >> "$GITHUB_OUTPUT"
-          echo "backend=$backend mobile=$mobile android=$android"
+          echo "backend=$backend mobile=$mobile android=$android web=$web"
 
   backend:
     name: Backend
@@ -188,6 +191,42 @@ jobs:
       - name: Build debug APK
         if: ${{ needs.secrets.outputs.android == 'true' }}
         run: flutter build apk --debug
+
+  web:
+    name: Web
+    needs: secrets
+    if: ${{ needs.secrets.outputs.web == 'true' }}
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # The API types come from backend/openapi.json (SPEC §8.8), like the app's Dart client.
+      - name: Check the API types are up to date
+        run: |
+          npm run gen:api
+          git diff --exit-code -- src/api/schema.d.ts
+
+      - name: Type check, lint, format and test
+        run: npm run check
+
+      - name: Build
+        run: |
+          npm run build
+          echo "Built size (gzip):"
+          find dist -name '*.js' -o -name '*.css' | xargs -I{} sh -c 'printf "%8s  %s\n" "$(gzip -c {} | wc -c)" {}' | sort -n
 
   image:
     name: Container image

@@ -1,0 +1,242 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  z-index: 20;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-base);
+}
+
+.skip:focus {
+  left: 8px;
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 232px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px 14px;
+  background: rgba(3, 6, 15, 0.55);
+  border-right: 1px solid var(--color-border-glass);
+}
+
+.navTop {
+  padding: 4px 12px 22px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.section {
+  padding: 20px 12px 8px;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--radius-chip);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.item svg {
+  width: 20px;
+  height: 20px;
+}
+
+.item:hover {
+  text-decoration: none;
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.item:global(.active) {
+  color: var(--color-text-primary);
+  background: var(--color-surface-pill);
+}
+
+.item:global(.active)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 3px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--gradient-brand-vertical);
+}
+
+.account {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 6px 0 12px;
+  border-top: 1px solid var(--color-border-glass);
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--color-accent-blue), var(--color-accent-light));
+  color: var(--color-text-on-gradient);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.signOut {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.signOut:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-pill);
+}
+
+.signOut svg {
+  width: 18px;
+  height: 18px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+
+.compactBar,
+.scrim {
+  display: none;
+}
+
+.menuButton {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  cursor: pointer;
+}
+
+/* Compact: one column, the navigation behind a menu button (FR-WEB-05). */
+@media (max-width: 599px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .compactBar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 60px;
+    padding: 0 16px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: rgba(3, 6, 15, 0.8);
+    backdrop-filter: blur(var(--blur-glass));
+    border-bottom: 1px solid var(--color-border-glass);
+  }
+
+  .nav {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 10;
+    transform: translateX(-100%);
+    transition: transform var(--motion-base) var(--motion-ease);
+    background: var(--color-bg-base);
+  }
+
+  .navOpen {
+    transform: none;
+  }
+
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    background: rgba(3, 6, 15, 0.6);
+  }
+}
+
+/* Medium: a rail of icons (FR-WEB-05). Labels stay for screen readers. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .nav {
+    width: 76px;
+    padding: 22px 10px 14px;
+  }
+
+  .navTop {
+    padding-bottom: 14px;
+  }
+
+  .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .section {
+    padding: 14px 0 6px;
+    text-align: center;
+    font-size: 10px;
+  }
+
+  .account {
+    flex-direction: column;
+    padding: 12px 0 0;
+  }
+}

@@ -13,6 +13,8 @@ export 'auth/models/google_sign_in_request.dart';
 export 'auth/models/login_request.dart';
 export 'auth/models/refresh_token_request.dart';
 export 'auth/models/token_response.dart';
+export 'auth/models/web_access_token.dart';
+export 'auth/models/web_sign_in_request.dart';
 export 'body_photos/body_photos_client.dart';
 export 'body_photos/models/body_photo_added.dart';
 export 'body_photos/models/body_photo_analysis.dart';
