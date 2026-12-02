@@ -1164,6 +1164,22 @@
         ],
         "type": "object"
       },
+      "ArrangeSessionMenuRequest": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMenuEntry"
+            },
+            "maxItems": 40,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "type": "object"
+      },
       "BackfillActivity": {
         "properties": {
           "activeKcal": {
@@ -11833,6 +11849,77 @@
         },
         "type": "object"
       },
+      "SessionMenuEntry": {
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mainTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "categoryId"
+        ],
+        "type": "object"
+      },
+      "SessionMenuItem": {
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "mainTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mainTypeName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionMenuView": {
+        "properties": {
+          "arranged": {
+            "type": "boolean"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMenuItem"
+            },
+            "type": "array"
+          },
+          "mainTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SessionMetricAlias": {
         "properties": {
           "label": {
@@ -22278,6 +22365,58 @@
           }
         },
         "summary": "Add a category",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-categories/menu": {
+      "get": {
+        "description": "In order (FR-TRN-46). Until you arrange it, it's the categories you've had a session in over the last 90 days, the busiest first. A new account's is empty.",
+        "operationId": "getSessionMenu",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionMenuView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your categories in the menu, and your main type",
+        "tags": [
+          "Session categories"
+        ]
+      },
+      "put": {
+        "description": "The whole menu, in order, with each category's main type. A category left out is taken out of the menu.",
+        "operationId": "arrangeSessionMenu",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArrangeSessionMenuRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionMenuView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Arrange the menu",
         "tags": [
           "Session categories"
         ]

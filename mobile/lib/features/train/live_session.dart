@@ -317,13 +317,17 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// Starts a session with no plan (FR-TRN-28): named [name], with no
   /// exercises until some are added. It needs a connection, since there's
   /// no preview on the phone to start from.
-  Future<String> startFree(String name) async {
+  Future<String> startFree(String name, {String? sessionTypeId}) async {
     final id = TrainingIds.next();
     final view = await ref
         .read(apiProvider)
         .training
         .postWorkouts(
-          body: StartWorkoutRequest(id: id, name: name),
+          body: StartWorkoutRequest(
+            id: id,
+            name: name,
+            sessionTypeId: sessionTypeId,
+          ),
         );
     _show(view.toJson(), keepPlace: false);
     return view.id!;

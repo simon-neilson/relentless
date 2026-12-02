@@ -5721,6 +5721,189 @@
   "@kindsProposalPageTotal": {"placeholders": {"name": {"type": "String"}, "value": {"type": "String"}, "unit": {"type": "String"}, "day": {"type": "String"}}},
   "kindsProposalPageNote": "Estimated from a page you shared. Accepting saves the sessions, with no calories, and each figure as one of the type's totals on the day it was read. Nothing already there is added twice.",
   "sourceSharedPageHow": "Share a screenshot of the page in Log, or paste its text. Your coach shows you the sessions and figures it found in Train, and nothing is saved until you add them.",
+  "menuMore": "More",
+  "@menuMore": {
+    "description": "The bottom-bar button for the session categories that don't keep a button, and the sheet it opens."
+  },
+  "menuMainType": "Main: {type}",
+  "@menuMainType": {
+    "description": "A session category's main type, under its name.",
+    "placeholders": {
+      "type": {"type": "String"}
+    }
+  },
+  "menuPutIn": "Put in the menu",
+  "@menuPutIn": {
+    "description": "Heading over the session categories that aren't in the bottom bar's menu."
+  },
+  "menuPutInNamed": "Put {name} in the menu",
+  "@menuPutInNamed": {
+    "description": "Screen-reader label for putting a session category in the menu.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "menuAddCategory": "Add a category",
+  "@menuAddCategory": {
+    "description": "Opens the session categories and types, to add one."
+  },
+  "menuArrange": "Arrange the menu",
+  "@menuArrange": {
+    "description": "Opens Settings → Menu."
+  },
+  "menuSettingsTitle": "Menu",
+  "@menuSettingsTitle": {
+    "description": "Settings → Menu: the session categories in the bottom bar."
+  },
+  "menuSettingsSubtitle": "Your session categories in the bottom bar",
+  "@menuSettingsSubtitle": {
+    "description": "Under Menu in Settings."
+  },
+  "menuSettingsIntro": "Each category in the menu has a button in the bottom bar. With three or more, the first keeps its button and the rest are under More. Tap one to choose its main type: a new session from its button starts as that type.",
+  "@menuSettingsIntro": {
+    "description": "At the top of Settings → Menu."
+  },
+  "menuInTheMenu": "In the menu",
+  "@menuInTheMenu": {
+    "description": "Heading over the categories in the menu, in order."
+  },
+  "menuNotIn": "Not in the menu",
+  "@menuNotIn": {
+    "description": "Heading over the live categories that aren't in the menu."
+  },
+  "menuEmpty": "Nothing is in the menu yet. Put a category in below.",
+  "@menuEmpty": {
+    "description": "Settings → Menu with no category in it."
+  },
+  "menuKeepsButton": "Keeps its button",
+  "@menuKeepsButton": {
+    "description": "Under the first category when there are three or more."
+  },
+  "menuMoveUp": "Move {name} up",
+  "@menuMoveUp": {
+    "description": "Tooltip for moving a category up the menu.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "menuTakeOut": "Take {name} out of the menu",
+  "@menuTakeOut": {
+    "description": "Tooltip for taking a category out of the menu.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "menuChooseMain": "Main type for {category}",
+  "@menuChooseMain": {
+    "description": "Title of the sheet choosing a category's main type.",
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "menuMainTypeNote": "A new session from this category's button starts as this type. You can change it before you start.",
+  "@menuMainTypeNote": {
+    "description": "Under the title of the main-type sheet."
+  },
+  "menuStartSession": "Start a session",
+  "@menuStartSession": {
+    "description": "Card on a session category's screen."
+  },
+  "menuStartSessionBody": "A {type} session, timed from when you start until you finish.",
+  "@menuStartSessionBody": {
+    "description": "On the Start a session card.",
+    "placeholders": {
+      "type": {"type": "String"}
+    }
+  },
+  "menuPickType": "Pick another type",
+  "@menuPickType": {
+    "description": "Picks a different session type before starting."
+  },
+  "menuNoTypes": "{category} has no session types yet. Add one to start a session of it.",
+  "@menuNoTypes": {
+    "description": "Start a session card for a category with no types.",
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "menuAddType": "Add a type",
+  "@menuAddType": {
+    "description": "Opens the session categories and types."
+  },
+  "menuAddWhatYouDo": "Add what you do",
+  "@menuAddWhatYouDo": {
+    "description": "Card on Today while no session category is in the menu."
+  },
+  "menuAddWhatYouDoBody": "Choose the kinds of sessions you do, and each gets a button in the bottom bar.",
+  "@menuAddWhatYouDoBody": {
+    "description": "On the Add what you do card."
+  },
+  "menuAddWhatYouDoAction": "Choose what you do",
+  "@menuAddWhatYouDoAction": {
+    "description": "Opens Settings → Menu."
+  },
+  "menuHideCard": "Hide",
+  "@menuHideCard": {
+    "description": "Hides the Add what you do card."
+  },
+  "setupKindsTitle": "What do you do?",
+  "@setupKindsTitle": {
+    "description": "Onboarding step: the session types you do."
+  },
+  "setupKindsIntro": "Tick what you do and want to record. The first you tick is your main one. Nothing is ticked for you, and you can change it all later in Settings → Menu.",
+  "@setupKindsIntro": {
+    "description": "Under What do you do?"
+  },
+  "setupKindsMainChip": "{type} · Main",
+  "@setupKindsMainChip": {
+    "description": "A ticked type chip that is the main type.",
+    "placeholders": {
+      "type": {"type": "String"}
+    }
+  },
+  "setupKindsYourOwn": "Your own",
+  "@setupKindsYourOwn": {
+    "description": "Chip to add a type of your own to a category."
+  },
+  "setupKindsSomethingElse": "Something else",
+  "@setupKindsSomethingElse": {
+    "description": "Chip to add a category of your own."
+  },
+  "setupKindsOwnIn": "Your own in {category}",
+  "@setupKindsOwnIn": {
+    "description": "Title of the sheet naming a new type.",
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "setupKindsName": "Name",
+  "@setupKindsName": {
+    "description": "Label of the name field for a new type or category."
+  },
+  "setupKindsAdd": "Add",
+  "@setupKindsAdd": {
+    "description": "Adds the named type or category."
+  },
+  "setupKindsMainNote": "A new session from its button starts as this type.",
+  "@setupKindsMainNote": {
+    "description": "Under the main type in setup."
+  },
+  "setupKindsChangeMain": "Change",
+  "@setupKindsChangeMain": {
+    "description": "Changes which ticked type is the main one."
+  },
+  "setupKindsChooseMain": "Your main type",
+  "@setupKindsChooseMain": {
+    "description": "Title of the sheet choosing the main type."
+  },
+  "setupKindsContinue": "Continue",
+  "@setupKindsContinue": {
+    "description": "Saves what you do and goes on."
+  },
+  "setupKindsNone": "None of these for now",
+  "@setupKindsNone": {
+    "description": "Goes on with nothing in the menu."
+  },
   "devicesTitle": "Signed-in devices",
   "devicesSettingsSubtitle": "Phones and browsers signed in to your account",
   "devicesIntro": "Every phone and browser signed in to your account. Sign out any you don't recognise or no longer use.",

@@ -207,7 +207,7 @@ void main() {
       ..serveBlockInterview();
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
-    await tester.tap(find.text('Train').last);
+    await tester.tap(find.text('Workout').last);
     await tester.settle();
     await tester.tap(find.text('Build it with the coach'));
     await tester.settle();

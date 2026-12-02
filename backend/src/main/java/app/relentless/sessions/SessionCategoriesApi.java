@@ -274,4 +274,44 @@ public final class SessionCategoriesApi {
             @Schema(nullable = true) Instant decidedAt) {}
 
     public record SessionProposalsResponse(List<SessionProposalView> proposals) {}
+
+    /**
+     * Your categories in the menu, in order (FR-TRN-46). The first keeps a button when there are
+     * three or more.
+     *
+     * @param arranged whether you've arranged it; until then it follows the categories you've had a
+     *     session in over the last 90 days
+     * @param mainTypeId your main type: the first category's main type, or none
+     */
+    public record SessionMenuView(
+            List<SessionMenuItem> categories,
+            boolean arranged,
+            @Schema(nullable = true) UUID mainTypeId) {}
+
+    /**
+     * One category in the menu.
+     *
+     * @param mainTypeId the type a new session in it starts as; none when it has no live type
+     */
+    public record SessionMenuItem(
+            UUID categoryId,
+            String key,
+            String name,
+            String icon,
+            @Schema(nullable = true) UUID mainTypeId,
+            @Schema(nullable = true) String mainTypeName) {}
+
+    /**
+     * The whole menu, in order: setup, Settings → Menu, or More's "Put in the menu". A category left
+     * out is taken out of the menu and doesn't join it again by itself.
+     */
+    public record ArrangeSessionMenuRequest(
+            @NotNull @Size(max = 40) List<@Valid SessionMenuEntry> categories) {}
+
+    /**
+     * @param mainTypeId one of the category's live types, or null to leave it as it is
+     */
+    public record SessionMenuEntry(
+            @NotNull UUID categoryId,
+            @Schema(nullable = true) UUID mainTypeId) {}
 }

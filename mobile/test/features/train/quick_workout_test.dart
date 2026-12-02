@@ -39,7 +39,7 @@ void main() {
     };
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
-    await tester.tap(find.text('Train').last);
+    await tester.tap(find.text('Workout').last);
     await tester.settle();
 
     // Watch workouts don't need starting here.
@@ -47,7 +47,9 @@ void main() {
     await tester.tapText('Start a workout');
 
     final start = backend.sentTo('POST /api/v1/workouts').single.body! as Map;
-    expect(start['name'], 'Workout');
+    // It starts as the category's main type (FR-TRN-46).
+    expect(start['name'], 'Strength');
+    expect(start['sessionTypeId'], 'type-strength');
     expect(start['sessionTemplateId'], isNull);
     expect(find.byType(LiveSessionScreen), findsOneWidget);
     expect(find.text('What are you doing first?'), findsOneWidget);

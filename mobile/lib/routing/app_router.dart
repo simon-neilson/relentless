@@ -43,9 +43,11 @@ import '../features/settings/connection_health/connection_health_screen.dart';
 import '../features/settings/signed_in_devices_screen.dart';
 import '../features/settings/sources/app_usage_screens.dart';
 import '../features/settings/sources/connected_sources.dart';
+import '../features/settings/menu_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/setup/setup_coach_screen.dart';
+import '../features/setup/setup_kinds_screen.dart';
 import '../features/setup/setup_step.dart';
 import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
@@ -124,6 +126,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.profileSetup,
         pageBuilder: (_, state) =>
             _fadeIn(state, const ProfileDetailsScreen(onboarding: true)),
+      ),
+      GoRoute(
+        path: AppRoutes.setupKinds,
+        pageBuilder: (_, state) => _fadeIn(state, const SetupKindsScreen()),
       ),
       GoRoute(
         path: AppRoutes.setupDevices,
@@ -374,6 +380,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const HealthConnectScreen(),
       ),
       GoRoute(
+        path: AppRoutes.settingsMenu,
+        builder: (_, _) => const MenuSettingsScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.sources,
         builder: (_, _) => const ConnectedSourcesScreen(),
       ),
@@ -448,6 +458,7 @@ String? _redirect(Ref ref, String location) {
 
   if (ref.read(setupStepProvider) case final step?) {
     final route = switch (step) {
+      SetupStep.kinds => AppRoutes.setupKinds,
       SetupStep.devices => AppRoutes.setupDevices,
       SetupStep.coach => AppRoutes.setupCoach,
     };

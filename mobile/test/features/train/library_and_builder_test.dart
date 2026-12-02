@@ -14,7 +14,7 @@ void main() {
     final backend = FakeBackend()..serveLibrary();
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
-    await tester.tap(find.text('Train').last);
+    await tester.tap(find.text('Workout').last);
     await tester.settle();
     return backend;
   }
@@ -469,7 +469,7 @@ void main() {
       });
       await tester.pumpApp(backend: backend);
       await tester.skipSplash();
-      await tester.tap(find.text('Train').last);
+      await tester.tap(find.text('Workout').last);
       await tester.settle();
       await tester.tap(find.text('Build a block'));
       await tester.settle();
@@ -540,7 +540,7 @@ void main() {
           });
       await tester.pumpApp(backend: backend);
       await tester.skipSplash();
-      await tester.tap(find.text('Train').last);
+      await tester.tap(find.text('Workout').last);
       await tester.settle();
       await tester.tap(find.text('Edit this block'));
       await tester.settle();

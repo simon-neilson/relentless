@@ -4,7 +4,7 @@ import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
-import 'package:relentless/features/health_connect/sync/health_connect_screen.dart';
+import 'package:relentless/features/setup/setup_kinds_screen.dart';
 import 'package:relentless/features/profile/profile_details_screen.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
@@ -22,7 +22,7 @@ void main() {
 
   group('Quick profile in onboarding (FR-ACC-04)', () {
     testWidgets(
-      'comes after consent, and saving it goes on to connecting devices',
+      'comes after consent, and saving it goes on to What do you do?',
       (tester) async {
         final backend = await tester.pumpApp(
           consentsComplete: false,
@@ -57,7 +57,7 @@ void main() {
         await tester.tapText('Save and continue');
 
         // Then connecting devices (SPEC §7.4 step 6).
-        expect(find.byType(HealthConnectScreen), findsOneWidget);
+        expect(find.byType(SetupKindsScreen), findsOneWidget);
         expect(sentProfile(backend), {
           'preferredName': 'Sam',
           'units': 'METRIC',
@@ -78,7 +78,7 @@ void main() {
       await tester.tapText('Skip for now');
 
       // Then connecting devices (SPEC §7.4 step 6).
-      expect(find.byType(HealthConnectScreen), findsOneWidget);
+      expect(find.byType(SetupKindsScreen), findsOneWidget);
       expect(backend.sentTo(_patchMe), isEmpty);
       final store = ProviderScope.containerOf(
         tester.element(find.byType(RelentlessApp)),
@@ -115,7 +115,7 @@ void main() {
       await tester.tapText('Save and continue');
 
       // Then connecting devices (SPEC §7.4 step 6).
-      expect(find.byType(HealthConnectScreen), findsOneWidget);
+      expect(find.byType(SetupKindsScreen), findsOneWidget);
       expect(sentProfile(backend), {'units': 'METRIC'});
     });
 
@@ -153,7 +153,7 @@ void main() {
       await tester.enterText(find.bySemanticsLabel('Inches'), '10');
       await tester.tapText('Save and continue');
       // Then connecting devices (SPEC §7.4 step 6).
-      expect(find.byType(HealthConnectScreen), findsOneWidget);
+      expect(find.byType(SetupKindsScreen), findsOneWidget);
       expect(sentProfile(backend), {
         'preferredName': 'Sam',
         'units': 'IMPERIAL',
@@ -194,7 +194,7 @@ void main() {
       await tester.tapText('Skip for now');
 
       // Then connecting devices (SPEC §7.4 step 6).
-      expect(find.byType(HealthConnectScreen), findsOneWidget);
+      expect(find.byType(SetupKindsScreen), findsOneWidget);
     });
   });
 

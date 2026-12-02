@@ -88,7 +88,11 @@ abstract final class DeviceKeys {
   /// [HealthSync.dailyTotalsVersion], the next full sync reads them all again.
   static const dailyTotalsVersion = 'healthConnect.dailyTotalsVersion';
 
+  /// The Add what you do card on Today was hidden (FR-TRN-46).
+  static const addWhatYouDoHidden = 'menu.addWhatYouDoHidden';
+
   static const all = {
+    addWhatYouDoHidden,
     advancedTools,
     dailyTotalsVersion,
     setupStep,

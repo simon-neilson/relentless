@@ -23,6 +23,7 @@ import '../health_connect/sync/health_sync_controller.dart';
 import '../health_connect/sync/sync_types.dart';
 import '../shell/tab_page.dart';
 import 'budget_card.dart';
+import 'add_what_you_do_card.dart';
 import 'getting_started_card.dart';
 import 'today_more_cards.dart';
 import 'goals_card.dart';
@@ -149,6 +150,8 @@ class TodayScreen extends ConsumerWidget {
       // Only for someone new, until they're set up.
       if (!isPast && ref.watch(gettingStartedProvider))
         const GettingStartedCard(),
+      if (!isPast && ref.watch(showAddWhatYouDoProvider))
+        const AddWhatYouDoCard(),
       ?_goalsCard(goals, cards, date),
       for (final key in cards)
         ...switch (key) {

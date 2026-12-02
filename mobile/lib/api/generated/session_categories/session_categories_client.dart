@@ -4,10 +4,14 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/arrange_session_menu_request.dart'
+    as models
+    show ArrangeSessionMenuRequest;
 import 'models/session_categories_response.dart'
     as models
     show SessionCategoriesResponse;
 import 'models/session_category_input.dart' as models show SessionCategoryInput;
+import 'models/session_menu_view.dart' as models show SessionMenuView;
 import 'models/session_proposal_view.dart' as models show SessionProposalView;
 import 'models/session_proposals_response.dart'
     as models
@@ -99,6 +103,84 @@ class SessionCategoriesClient {
       cancelToken: cancelToken,
     );
     return models.SessionCategoriesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Your categories in the menu, and your main type
+  ///
+  /// In order (FR-TRN-46). Until you arrange it, it's the categories you've had a session in over the last 90 days, the busiest first. A new account's is empty.
+  Future<models.SessionMenuView> getSessionCategoriesMenu({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/session-categories/menu",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SessionMenuView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Arrange the menu
+  ///
+  /// The whole menu, in order, with each category's main type. A category left out is taken out of the menu.
+  Future<models.SessionMenuView> putSessionCategoriesMenu({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.ArrangeSessionMenuRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/session-categories/menu",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SessionMenuView.fromJson(
       response.data as Map<String, Object?>,
     );
   }

@@ -149,6 +149,10 @@ abstract final class AppRoutes {
   static const usage = '/profile/usage';
   static const settings = '/settings';
 
+  /// Settings → Menu: your session categories in the bottom bar
+  /// (FR-TRN-46).
+  static const settingsMenu = '/settings/menu';
+
   /// Advanced → Calculations (SPEC §5.8).
   static const calculations = '/settings/calculations';
 
@@ -191,13 +195,20 @@ abstract final class AppRoutes {
   /// The tour again, from Settings (FR-ACC-09).
   static const tour = '/tour';
 
-  /// Onboarding's last steps (SPEC §7.4, steps 6 and 7): connect your
+  /// Onboarding's last steps (SPEC §7.4): what you do, connect your
   /// devices, then build your coach.
+  static const setupKinds = '/setup/kinds';
   static const setupDevices = '/setup/devices';
   static const setupCoach = '/setup/coach';
 
   /// Onboarding after sign-in, in order. Nobody goes back to these.
-  static const onboarding = {consent, profileSetup, setupDevices, setupCoach};
+  static const onboarding = {
+    consent,
+    profileSetup,
+    setupKinds,
+    setupDevices,
+    setupCoach,
+  };
 
   /// The only routes someone who isn't signed in can see.
   static const signedOut = {welcome, signIn, register};
