@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowDown, ArrowUp, PersonStanding, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Info, PersonStanding, X } from 'lucide-react';
 import { addDays, parseIsoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
 import { usePanel } from '../../shell/panel';
@@ -9,14 +9,15 @@ import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { TableActions } from '../../ui/TableActions';
 import { Brush } from './Brush';
-import { catalog, labelOf, MAX_METRICS, SLOTS } from './catalog';
+import { catalog, labelOf, MAX_METRICS, SLOTS, workingFigure } from './catalog';
 import { DayWorking } from './DayWorking';
 import { useHistory, useMeasurementTypes, useTrends } from './data';
 import { MetricPicker } from './MetricPicker';
 import { PERIODS, previousWindow, readRange, windowOf, writeRange, type Period } from './range';
-import { pointsOf, type Series } from './series';
-import { rowsOf, sortRows, toDelimited, type Grain } from './table';
+import { hasTrend, latestReading, pointsOf, readingsOf, type Series } from './series';
+import { columnHeading, columnsOf, rowsOf, sortRows, toDelimited, type Grain } from './table';
 import { TrendChart } from './TrendChart';
+import { TrendWorking } from './TrendWorking';
 import styles from './Trends.module.css';
 
 const DEFAULT_METRICS = ['measurement.weight', 'intake.kcal'];
@@ -68,13 +69,38 @@ export default function TrendsPage() {
     previous: compare ? pointsOf(previous[slot]?.data, shift) : undefined,
   }));
 
-  const pin = (iso: string) => {
+  const pin = (iso: string, focus?: string) => {
     update((next) => next.set('day', iso));
     const date = parseIsoDate(iso)!;
     panel.showDetails({
-      key: `trends:${iso}`,
-      label: `Working for ${iso}`,
-      content: <DayWorking iso={iso} date={date} series={series} />,
+      key: `trends:${iso}:${focus ?? ''}`,
+      label: `${shortDate.format(date)} on the chart`,
+      content: (
+        <DayWorking
+          iso={iso}
+          date={date}
+          focus={focus}
+          metrics={series.map((s) => ({ metric: s.metric, label: s.label }))}
+        />
+      ),
+    });
+  };
+
+  /** How a measurement's trend is worked out, on the day of its newest reading. */
+  const explainTrend = (s: Series) => {
+    const figure = workingFigure(s.metric);
+    const day =
+      latestReading(s.points)?.iso ?? latestReading(history.data ? pointsOf(history.data) : [])?.iso;
+    if (!figure || !day) return;
+    panel.showDetails({
+      key: `trends:trend:${s.metric}`,
+      label: `How the ${s.label.toLowerCase()} trend works`,
+      content: (
+        <div className={styles.working}>
+          <p className="label">{s.label} trend</p>
+          <TrendWorking metric={s.metric} figure={figure} date={day} unit={s.unit} />
+        </div>
+      ),
     });
   };
 
@@ -132,9 +158,7 @@ export default function TrendsPage() {
                     />
                   </svg>
                   <span className={styles.chipLabel}>{s.label}</span>
-                  {trend?.latest != null && (
-                    <span className="muted">{figureText(s.metric, trend.latest, trend.unit)}</span>
-                  )}
+                  <ChipFigure series={s} latest={trend?.latest ?? null} />
                   {trends[s.slot]?.isError && <span className="muted">couldn’t load</span>}
                   <button
                     type="button"
@@ -166,7 +190,7 @@ export default function TrendsPage() {
               }
             />
           )}
-          <Summary series={series} trends={trends.map((t) => t.data)} />
+          <Summary series={series} trends={trends.map((t) => t.data)} onExplain={explainTrend} />
         </GlassCard>
         {series.length > 0 && (
           <TableCard series={series} grain={grain} onGrain={(g) => update((next) => next.set('table', g))} />
@@ -176,28 +200,86 @@ export default function TrendsPage() {
   );
 }
 
+/**
+ * A metric's figure on its chip. A measurement shows its newest reading, with the trend named as
+ * such beside it, so a smoothed figure never passes for a weigh-in.
+ */
+function ChipFigure({ series, latest }: { series: Series; latest: number | null }) {
+  if (!hasTrend(series.points)) {
+    return latest == null ? null : (
+      <span className="muted">{figureText(series.metric, latest, series.unit)}</span>
+    );
+  }
+  const reading = latestReading(series.points);
+  return (
+    <span className="muted">
+      {reading && figureText(series.metric, reading.value, series.unit)}
+      {reading && latest != null && ' · '}
+      {latest != null && `trend ${figureText(series.metric, latest, series.unit)}`}
+    </span>
+  );
+}
+
+const dayMonth = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
+
 function Summary({
   series,
   trends,
+  onExplain,
 }: {
   series: Series[];
   trends: (import('./data').TrendResponse | undefined)[];
+  onExplain: (series: Series) => void;
 }) {
   return (
     <dl className={styles.summary}>
       {series.map((s, index) => {
         const trend = trends[index];
         if (!trend) return null;
+        const measured = hasTrend(s.points);
+        const change =
+          trend.change == null
+            ? '–'
+            : `${trend.change > 0 ? '+' : ''}${figureText(s.metric, trend.change, trend.unit)}`;
+        const slope =
+          trend.slopePerWeek != null
+            ? ` · ${figureText(s.metric, trend.slopePerWeek, trend.unit)} a week`
+            : '';
+        if (measured) {
+          const reading = latestReading(s.points);
+          const count = readingsOf(s.points).length;
+          return (
+            <div key={s.metric}>
+              <dt className="muted">{s.label}</dt>
+              <dd>
+                {reading
+                  ? `Last reading ${figureText(s.metric, reading.value, s.unit)} on ${dayMonth.format(reading.date)}`
+                  : 'No readings in this period'}
+              </dd>
+              <dd>
+                Trend change {change}
+                {slope}
+                <span className="muted">
+                  {' '}
+                  · {count} {count === 1 ? 'reading' : 'readings'} ({Math.round((trend.coverage ?? 0) * 100)}%
+                  of days)
+                </span>
+              </dd>
+              <dd>
+                <button type="button" className={styles.linkButton} onClick={() => onExplain(s)}>
+                  <Info aria-hidden />
+                  How the trend is worked out
+                </button>
+              </dd>
+            </div>
+          );
+        }
         return (
           <div key={s.metric}>
             <dt className="muted">{s.label}</dt>
             <dd>
-              Change{' '}
-              {trend.change == null
-                ? '–'
-                : `${trend.change > 0 ? '+' : ''}${figureText(s.metric, trend.change, trend.unit)}`}
-              {trend.slopePerWeek != null &&
-                ` · ${figureText(s.metric, trend.slopePerWeek, trend.unit)} a week`}
+              Change {change}
+              {slope}
               <span className="muted"> · {Math.round((trend.coverage ?? 0) * 100)}% of days have data</span>
             </dd>
           </div>
@@ -217,6 +299,7 @@ function TableCard({
   onGrain: (grain: Grain) => void;
 }) {
   const [sort, setSort] = useState<{ column: number; descending: boolean }>({ column: -1, descending: true });
+  const columns = columnsOf(series);
   const rows = sortRows(rowsOf(series, grain), sort.column, sort.descending);
   const header = (column: number, label: string) => {
     const active = sort.column === column;
@@ -270,7 +353,7 @@ function TableCard({
           <thead>
             <tr>
               {header(-1, grain === 'week' ? 'Week of' : 'Date')}
-              {series.map((s, index) => header(index, s.unit ? `${s.label} (${s.unit})` : s.label))}
+              {columns.map((column, index) => header(index, columnHeading(column)))}
             </tr>
           </thead>
           <tbody>
@@ -279,7 +362,7 @@ function TableCard({
                 <th scope="row">{dateFormat.format(row.date)}</th>
                 {row.values.map((value, index) => (
                   <td key={index} className={styles.num}>
-                    {value == null ? '' : figureText(series[index]!.metric, value, null)}
+                    {value == null ? '' : figureText(columns[index]!.series.metric, value, null)}
                   </td>
                 ))}
               </tr>

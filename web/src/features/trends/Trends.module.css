@@ -179,13 +179,34 @@
 
 .hoverCard {
   position: absolute;
-  width: 220px;
+  width: 240px;
   padding: 10px 12px;
   border-radius: var(--radius-chip);
   background: var(--color-bg-deep);
   border: 1px solid var(--color-border-glass);
   pointer-events: none;
   font-size: var(--type-body-s-size);
+}
+
+.pointRing {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.reading {
+  stroke: var(--color-bg-deep);
+  stroke-width: 1;
+}
+
+.swatchSpace {
+  width: 18px;
+  flex: none;
+}
+
+.hoverHint {
+  margin-top: 6px;
 }
 
 .hoverDate {
@@ -412,4 +433,208 @@
 .photosLink svg {
   width: 16px;
   height: 16px;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+.linkButton svg {
+  width: 14px;
+  height: 14px;
+}
+
+.readings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.readingList {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.readingRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-glass);
+}
+
+.excluded strong {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.countsBadge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-pill);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.readingForm {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.formRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.formRow .field {
+  flex: 1 1 100px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.withUnit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input {
+  height: 36px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-status-error);
+}
+
+.formError {
+  color: var(--color-status-error);
+  font-size: var(--type-body-s-size);
+}
+
+.formButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.changeLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trendWorking {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.operator {
+  align-self: center;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.tile {
+  flex: 1 1 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.tileStrong {
+  border: 1px solid var(--color-accent-light);
+}
+
+.inputsChart {
+  margin: 0;
+}
+
+.inputsChart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.inputsTrend {
+  fill: none;
+  stroke: var(--color-chart-weight);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+.inputsDot {
+  fill: var(--color-chart-weight);
+}
+
+.settingsUsed dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settingsUsed dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settingsUsed dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
