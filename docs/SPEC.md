@@ -1632,7 +1632,7 @@ Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particul
 ### 6.8 Cost controls
 
 - Every call's usage is written to a usage ledger with an estimated A$ cost: input, output, cache reads and writes, and model.
-- Each user has a monthly budget (FR-SET-04).
+- Each user has a monthly budget (FR-SET-04). The operator's ceiling caps it, whatever the user sets, because the operator pays for everyone's AI (A$150 by default, in configuration).
 - Prompts are cached as described in §6.3.
 - The library and estimate cache (FR-FOOD-09, FR-ACT-04) let Claude reuse known numbers for repeat foods and activities, which keeps calls short. Taps on library items skip AI entirely. Because eating and training are habitual, this covers a large share of everyday logs.
 - Tool results are trimmed to what's needed; daily series are returned only when asked for.

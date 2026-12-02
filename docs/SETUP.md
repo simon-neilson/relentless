@@ -78,7 +78,7 @@ Creating an account needs an invite code. It's made on the Mac, against the live
 DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --project=relentless-prod-4f56)" java -jar target/relentless-api.jar --mint-invite
 ```
 
-It prints the code once, and nowhere else keeps it. The code works once, for 7 days. Type it into the app with your email and a password of at least 12 characters.
+It prints the code once, and nowhere else keeps it. The code works once, for 7 days. Type it into the app, then continue with your Google account.
 
 **Updating**
 
@@ -163,6 +163,21 @@ The web app (SPEC §4.19, M11) is served by the API at its own address, so it op
 2. Under **Authorized JavaScript origins**, press **Add URI** and paste `https://relentless-api-t6hxkpnk5a-ts.a.run.app` (no slash at the end). For running the web app locally, add `http://localhost:5173` too. Save. Google can take a few minutes to apply it.
 
 Until then, the page opens but the sign-in button shows an error.
+
+## 9. Adding someone new (about 5 minutes a person)
+
+Relentless is invite-only. Everyone gets their own account, and nobody can see anyone else's data: the database itself only ever shows an account its own rows (SPEC §9.3). Never put anyone's email or invite code in the repo or a pull request; it's public.
+
+1. **Let their Google account sign in.** Open [Audience](https://console.cloud.google.com/auth/audience?project=relentless-prod-4f56). If **Publishing status** says **Testing**, Google only lets listed test users sign in, so do one of these:
+   - press **Publish app**, once, and nobody needs adding again. Relentless only asks for name and email, so Google doesn't review it, and the invite code still decides who gets an account; or
+   - under **Test users**, press **Add users** and enter the Google email they'll sign in with (up to 100 people).
+2. **Make them an invite code** with the two commands in §4, "Your invite code". Add `--valid-days=14` to the second for longer than 7 days. Each code works once, so make one per person, and send it to them privately.
+3. **Send them the install steps:** §4, "The first time", steps 2 to 6, with the APK link <https://github.com/simon-neilson/relentless/releases/download/latest-android/relentless.apk>. They tap **Get started**, enter the code and continue with the same Google account. The app then takes them through consent, their profile, connecting Health Connect and building their coach.
+4. **The web app** works for them once their account exists: the same Google account at the address in §8. It can't create an account (SPEC FR-WEB-02).
+
+**What their AI costs you.** Every AI call is billed to the one Anthropic key, so you pay for everyone. Each person's spend stops at their own monthly budget (A$80 unless they change it in Settings), and never goes past A$150 whatever they set: that ceiling is `relentless.ai-budget.ceiling-aud` in `backend/src/main/resources/application.yml`. Their usage shows in their own **Usage** screen only. Setting a monthly spend limit on the key in the [Anthropic Console](https://console.anthropic.com/settings/limits) is a backstop for everyone together.
+
+**When someone leaves,** they delete their account in the app (Profile → Data & privacy → Delete account), which removes everything of theirs.
 
 ## What I set up
 

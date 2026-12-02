@@ -32,7 +32,9 @@ import org.springframework.web.ErrorResponseException;
  *
  * <p>The budget is the {@code ai.monthlyBudgetAud} setting, in A$, and a month is a calendar month
  * in the user's timezone. From 80% the user is warned; from 100% AI features pause until the next
- * month, or until the user raises the setting. Manual logging and charts keep working.
+ * month, or until the user raises the setting. Manual logging and charts keep working. The
+ * operator's ceiling ({@link AiBudgetProperties}) caps the setting, so raising it past the ceiling
+ * changes nothing.
  *
  * <p>Spend comes from M4's usage ledger, which records every call to Claude, the coach's included. As
  * the {@link BudgetGuard}, this is checked by M4's agent loop before each of its calls; the coach
@@ -55,6 +57,7 @@ public class BudgetService implements BudgetGuard {
     private final SettingsService settings;
     private final ProfileService profiles;
     private final RowLevelSecurity rowLevelSecurity;
+    private final AiBudgetProperties limits;
     private final Clock clock;
 
     BudgetService(
@@ -62,11 +65,13 @@ public class BudgetService implements BudgetGuard {
             SettingsService settings,
             ProfileService profiles,
             RowLevelSecurity rowLevelSecurity,
+            AiBudgetProperties limits,
             Clock clock) {
         this.ledger = ledger;
         this.settings = settings;
         this.profiles = profiles;
         this.rowLevelSecurity = rowLevelSecurity;
+        this.limits = limits;
         this.clock = clock;
     }
 
@@ -215,7 +220,7 @@ public class BudgetService implements BudgetGuard {
         LocalDate start = month.atDay(1);
         LocalDate next = month.plusMonths(1).atDay(1);
         BigDecimal spent = ledger.monthToDateAud(userId, zone);
-        BigDecimal limit = settings.value(userId, BUDGET_SETTING).decimalValue();
+        BigDecimal limit = limits.cap(settings.value(userId, BUDGET_SETTING).decimalValue());
         int percent = limit.signum() <= 0
                 ? 100
                 : spent.multiply(BigDecimal.valueOf(100))
