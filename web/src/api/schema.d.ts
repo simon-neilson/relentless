@@ -3015,6 +3015,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session-categories/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your categories in the menu, and your main type
+         * @description In order (FR-TRN-46). Until you arrange it, it's the categories you've had a session in over the last 90 days, the busiest first. A new account's is empty.
+         */
+        get: operations["getSessionMenu"];
+        /**
+         * Arrange the menu
+         * @description The whole menu, in order, with each category's main type. A category left out is taken out of the menu.
+         */
+        put: operations["arrangeSessionMenu"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session-categories/proposals": {
         parameters: {
             query?: never;
@@ -4264,6 +4288,9 @@ export interface components {
             activate?: boolean;
             bodyMd: string;
             targets?: number[];
+        };
+        ArrangeSessionMenuRequest: {
+            categories: components["schemas"]["SessionMenuEntry"][];
         };
         BackfillActivity: {
             activeKcal?: number;
@@ -7236,6 +7263,28 @@ export interface components {
             ord?: number;
             /** Format: uuid */
             sessionTypeId?: string | null;
+        };
+        SessionMenuEntry: {
+            /** Format: uuid */
+            categoryId: string;
+            /** Format: uuid */
+            mainTypeId?: string | null;
+        };
+        SessionMenuItem: {
+            /** Format: uuid */
+            categoryId?: string;
+            icon?: string;
+            key?: string;
+            /** Format: uuid */
+            mainTypeId?: string | null;
+            mainTypeName?: string | null;
+            name?: string;
+        };
+        SessionMenuView: {
+            arranged?: boolean;
+            categories?: components["schemas"]["SessionMenuItem"][];
+            /** Format: uuid */
+            mainTypeId?: string | null;
         };
         SessionMetricAlias: {
             label?: string;
@@ -12971,6 +13020,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionCategoriesResponse"];
+                };
+            };
+        };
+    };
+    getSessionMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionMenuView"];
+                };
+            };
+        };
+    };
+    arrangeSessionMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangeSessionMenuRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionMenuView"];
                 };
             };
         };
