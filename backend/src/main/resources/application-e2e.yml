@@ -1,0 +1,17 @@
+# The end-to-end stack: the API image, a throwaway Postgres and simulated Claude, for browser
+# journeys and the app's contract tests (TEST-STRATEGY §5.4). Started by web/e2e/compose.yml in CI.
+# Sign-in takes made-up tokens and invites are handed out, so the app refuses to start with prod.
+
+relentless:
+  database:
+    app-url: ${DB_URL_APP:postgres://relentless_app:relentless_app@localhost:5432/relentless}
+    migrator-url: ${DB_URL_MIGRATOR:postgres://relentless_owner:relentless_owner@localhost:5432/relentless}
+  encryption:
+    # A throwaway database, so a phrase in the repo is enough. Not a secret.
+    local-secret: end-to-end-tests-only
+  auth:
+    jwt:
+      allow-ephemeral-key: true
+  # Nothing in this stack calls Claude or costs anything (TEST-STRATEGY §4.2).
+  ai:
+    gateway: simulated

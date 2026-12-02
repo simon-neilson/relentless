@@ -993,6 +993,14 @@
         },
         "type": "object"
       },
+      "AiStatus": {
+        "properties": {
+          "simulated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AiTaskSettings": {
         "properties": {
           "changed": {
@@ -15391,6 +15399,27 @@
           }
         },
         "summary": "The models tasks can use, with their prices",
+        "tags": [
+          "AI settings"
+        ]
+      }
+    },
+    "/api/v1/ai/status": {
+      "get": {
+        "operationId": "getAiStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether Claude is real or simulated here",
         "tags": [
           "AI settings"
         ]
