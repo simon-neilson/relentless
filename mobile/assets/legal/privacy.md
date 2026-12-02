@@ -1,6 +1,6 @@
 # Privacy notice
 
-Version 1. Relentless is built to the Australian Privacy Principles.
+Version 2. Relentless is built to the Australian Privacy Principles.
 
 ## What's collected
 
@@ -8,13 +8,18 @@ Version 1. Relentless is built to the Australian Privacy Principles.
 - **What you log:** food, drinks, activity, training, body measurements, and anything you tell or ask the coach.
 - **Your coach's context:** the goals, health factors and preferences you give in Your coach.
 - **Device data, if you connect Health Connect:** steps, workouts, sleep, heart rate, weight and the other types you choose. Raw heart-rate samples are kept for 30 days; daily summaries are kept.
+- **Connected sources** (Profile → Settings → Connected sources):
+  - **Health Connect:** as above.
+  - **Session timer:** the time you run it for during a session in Train.
+  - **Time in apps you name, on Android, only if you turn on usage access:** when each app you name was open on that phone, and for how long, which becomes sessions of the type you choose. Never any other app, never the rest of your screen time, and never what you did inside an app.
+  - **A page you share with your coach:** the sessions a progress or activity page shows (the day and how long each took) and the totals on it. Nothing from it is saved until you say yes, and what is saved is marked estimated.
 - **Body photos, only if you agree to them separately:** a processed outline and its figures. The original photo is never stored.
 
 Nothing about your health is stored until you agree to it.
 
 ## What isn't kept
 
-- Photos of meals and labels are read and thrown away.
+- Photos of meals and labels, and screenshots of pages you share, are read and thrown away.
 - Speech is recognised on your phone. Audio is never stored or uploaded.
 
 ## Why
@@ -50,6 +55,10 @@ From Profile → Data & privacy you can:
 ## If something goes wrong
 
 If there's a data breach that could harm you, you'll be told, and so will the Office of the Australian Information Commissioner where the law requires it.
+
+## Questions and complaints
+
+Email simon.neilson@gmail.com about anything in this notice, to ask for your data, or to complain about how it's handled. You'll get an answer within 30 days. If you're not satisfied, you can complain to the Office of the Australian Information Commissioner at oaic.gov.au.
 
 ## Changes
 

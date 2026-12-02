@@ -124,7 +124,8 @@ relentless:
   consent:
     versions:
       terms: 1
-      privacy: 1
+      # 2: names each connected source and gives a contact (SPEC FR-SRC-05).
+      privacy: 2
       health-data: 1
       ai-processing: 1
       # Asked before the first body photo, not at onboarding (SPEC §4.17 FR-PHOTO-01).
