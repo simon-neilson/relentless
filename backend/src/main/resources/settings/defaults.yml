@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 6
+version: 7
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -132,6 +132,15 @@ settings:
     description: >-
       Most reminders of your own (FR-NOT-03). Each can come on all seven days, so 8 keeps an iPhone
       inside its 64 waiting notifications (FR-IOS-05)
+
+  # The web client (SPEC §4.19).
+
+  - key: web.lockAfterMinutes
+    type: integer
+    default: 30
+    min: 5
+    max: 240
+    description: Minutes without input before the web locks and asks you to sign in again (FR-WEB-03)
 
   # --- Engine (Appendix B) ---
 

@@ -7,6 +7,10 @@ import app.relentless.privacy.AuditService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -56,13 +60,17 @@ public class SessionService {
     /** Starts a new phone app session for a user who has just proved who they are. */
     @Transactional(propagation = Propagation.MANDATORY)
     TokenResponse start(UUID userId) {
-        return start(userId, SessionKind.APP);
+        return start(userId, SessionKind.APP, null);
     }
 
-    /** Starts a new session of the given kind for a user who has just proved who they are. */
+    /**
+     * Starts a new session of the given kind for a user who has just proved who they are.
+     *
+     * @param device what signed in, such as "Chrome on macOS", or null when it isn't known
+     */
     @Transactional(propagation = Propagation.MANDATORY)
-    TokenResponse start(UUID userId, SessionKind kind) {
-        return issueTokens(userId, UUID.randomUUID(), kind);
+    TokenResponse start(UUID userId, SessionKind kind, String device) {
+        return issueTokens(userId, UUID.randomUUID(), kind, device);
     }
 
     /** Renews a phone app session. A web session's token is refused here. */
@@ -90,7 +98,8 @@ public class SessionService {
 
         if (current.isRevoked() && isRetry(current, now)) {
             log.info("Refresh token used again within the grace period; session {} kept", current.getFamilyId());
-            return new Renewed(issueTokens(userId, current.getFamilyId(), current.kind()), current.kind());
+            return new Renewed(
+                    issueTokens(userId, current.getFamilyId(), current.kind(), current.getDevice()), current.kind());
         }
         if (current.isRevoked()) {
             refreshTokens.revokeFamily(userId, current.getFamilyId(), now);
@@ -104,7 +113,8 @@ public class SessionService {
         }
 
         current.revoke(now);
-        return new Renewed(issueTokens(userId, current.getFamilyId(), current.kind()), current.kind());
+        return new Renewed(
+                issueTokens(userId, current.getFamilyId(), current.kind(), current.getDevice()), current.kind());
     }
 
     /** New tokens for a renewed session, and what kind of session it is. */
@@ -125,6 +135,55 @@ public class SessionService {
         });
     }
 
+    /** Every phone and browser signed in to the account: the one asking, then the most recently used (FR-WEB-04). */
+    @Transactional(readOnly = true)
+    public List<SignedInDevice> devices(UUID userId, UUID currentSessionId) {
+        rowLevelSecurity.bindUser(userId);
+        Map<UUID, RefreshToken> newest = new HashMap<>();
+        for (RefreshToken token : refreshTokens.findLive(userId, clock.instant())) {
+            newest.merge(token.getFamilyId(), token, (a, b) -> a.getCreatedAt().isAfter(b.getCreatedAt()) ? a : b);
+        }
+        if (newest.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, Instant> signedIn = new HashMap<>();
+        for (Object[] row : refreshTokens.signedInAt(userId, List.copyOf(newest.keySet()))) {
+            signedIn.put((UUID) row[0], (Instant) row[1]);
+        }
+        return newest.values().stream()
+                .map(token -> device(token, signedIn.get(token.getFamilyId()), currentSessionId))
+                .sorted(Comparator.comparing(SignedInDevice::current)
+                        .thenComparing(SignedInDevice::lastUsedAt)
+                        .reversed())
+                .toList();
+    }
+
+    /**
+     * Signs one of the account's phones or browsers out, ending its session at once. False when the
+     * account has no such session still signed in.
+     */
+    @Transactional
+    public boolean signOut(UUID userId, UUID sessionId) {
+        rowLevelSecurity.bindUser(userId);
+        boolean ended = refreshTokens.revokeFamily(userId, sessionId, clock.instant()) > 0;
+        if (ended) {
+            audit.record(userId, AuditActor.USER, AuditAction.AUTH_LOGGED_OUT, "session", sessionId);
+        }
+        return ended;
+    }
+
+    private static SignedInDevice device(RefreshToken token, Instant signedInAt, UUID currentSessionId) {
+        boolean web = token.kind().isWeb();
+        String label = token.getDevice() != null ? token.getDevice() : web ? "A browser" : "Phone app";
+        return new SignedInDevice(
+                token.getFamilyId(),
+                web ? SignedInDevice.Kind.WEB : SignedInDevice.Kind.APP,
+                label,
+                signedInAt != null ? signedInAt : token.getCreatedAt(),
+                token.getCreatedAt(),
+                token.getFamilyId().equals(currentSessionId));
+    }
+
     /**
      * A token swapped moments ago, whose session is still live, being presented again is a retry,
      * not theft: the response with its successor was lost, or two processes on the phone renewed at
@@ -135,7 +194,7 @@ public class SessionService {
                 && lookup.isSessionActive(token.getFamilyId());
     }
 
-    private TokenResponse issueTokens(UUID userId, UUID sessionId, SessionKind kind) {
+    private TokenResponse issueTokens(UUID userId, UUID sessionId, SessionKind kind, String device) {
         String refreshToken = OpaqueTokens.newRefreshToken();
         Duration ttl = kind.isWeb() ? properties.webRefreshTokenTtl() : properties.refreshTokenTtl();
         refreshTokens.save(new RefreshToken(
@@ -144,7 +203,8 @@ public class SessionService {
                 OpaqueTokens.sha256(refreshToken),
                 sessionId,
                 clock.instant().plus(ttl),
-                kind));
+                kind,
+                device));
         return new TokenResponse(
                 accessTokens.issue(userId, sessionId),
                 "Bearer",

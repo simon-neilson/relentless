@@ -1,12 +1,13 @@
-import { useEffect, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, data } from '../api/client';
 import { session } from './session';
 import { useSession } from './useSession';
 import { useIdleLock } from './useIdleLock';
 import { SignInPage } from './SignInPage';
 import styles from './AuthGate.module.css';
 
-/** The web locks after this long without input (FR-WEB-03, `web.lockAfterMinutes`). */
+/** The web locks after this long without input until the setting has loaded (FR-WEB-03). */
 export const LOCK_AFTER_MINUTES = 30;
 
 /** Shows sign-in until there's a session, and forgets everything loaded when it ends. */
@@ -36,6 +37,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
 function Locking({ children }: { children: ReactNode }) {
   const queries = useQueryClient();
-  useIdleLock(LOCK_AFTER_MINUTES, () => queries.clear());
+  // The same query as Settings, so a change there applies at once.
+  const settings = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => data(await api.GET('/api/v1/settings')),
+    staleTime: 5 * 60_000,
+  });
+  const minutes = settings.data?.settings?.find((s) => s.key === 'web.lockAfterMinutes')?.value;
+  const onLock = useCallback(() => queries.clear(), [queries]);
+  useIdleLock(typeof minutes === 'number' && minutes > 0 ? minutes : LOCK_AFTER_MINUTES, onLock);
   return <>{children}</>;
 }

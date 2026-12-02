@@ -92,12 +92,17 @@ class WebAuthController {
                     + " cookie; the access token is in the body.")
     WebAccessToken webSignIn(
             @Parameter(description = "web/<version>") @RequestHeader(CLIENT_HEADER) String client,
+            @Parameter(hidden = true) @RequestHeader(name = HttpHeaders.USER_AGENT, required = false) String userAgent,
             @Valid @RequestBody WebSignInRequest request,
             HttpServletRequest http,
             HttpServletResponse response) {
         requireWeb(client);
         TokenResponse tokens = google.signInToWeb(
-                request.idToken(), request.timezone(), request.sharedComputer(), http.getRemoteAddr());
+                request.idToken(),
+                request.timezone(),
+                request.sharedComputer(),
+                http.getRemoteAddr(),
+                DeviceLabels.ofUserAgent(userAgent));
         setCookie(response, tokens, request.sharedComputer());
         return WebAccessToken.of(tokens);
     }
