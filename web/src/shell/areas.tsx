@@ -7,6 +7,7 @@ import {
   Library,
   NotebookPen,
   Settings,
+  Sparkles,
   Sun,
   TrendingUp,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ export const AREAS: Area[] = [
   { path: '#log', label: 'Log', icon: NotebookPen, shortcut: 2, panel: 'log' },
   { path: '/train', label: 'Train', icon: Dumbbell, shortcut: 3 },
   { path: '/trends', label: 'Trends', icon: TrendingUp, shortcut: 4 },
+  { path: '/coach', label: 'Coach', icon: Sparkles, shortcut: 5 },
   { path: '/you/coach', label: 'Your coach', icon: BookUser, personal: true },
   { path: '/you/libraries', label: 'Libraries', icon: Library, personal: true },
   { path: '/you/imports', label: 'Imports', icon: FileUp, personal: true },

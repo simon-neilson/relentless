@@ -28,6 +28,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // e2e/ holds the browser journeys, which Playwright runs against the real stack.
+    include: ['src/**/*.test.{ts,tsx}'],
     css: false,
     // Coverage is measured on every run. The floors sit just under where the suite stands, so it
     // can only go up (TEST-STRATEGY §5.1); raise them as tests are added.

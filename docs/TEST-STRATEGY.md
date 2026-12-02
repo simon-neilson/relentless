@@ -129,7 +129,7 @@ Keep the shared Postgres 18 container and the restricted role. Add:
 
 ### 5.4 End-to-end
 
-**The stack:** in CI, the container image that the `image` job already builds, Postgres in Docker, and the `e2e` profile: simulated Claude, the fake Google verifier, `local-secret` encryption, invited test users with passwords.
+**The stack:** in CI, the container image that the `image` job already builds, Postgres in Docker, and the `e2e` profile: simulated Claude, a stand-in Google verifier that takes `e2e|<subject>` as a token, `local-secret` encryption, and an invite endpoint so each journey makes an account of its own. The profile refuses to start alongside `prod`. `web/e2e/compose.yml` starts it; locally, the API jar with `--spring.profiles.active=e2e` against the dev database does the same.
 
 - **Web, with Playwright.** Five to eight journeys, chosen for value:
   1. sign in, see Today
@@ -141,6 +141,8 @@ Keep the shared Postgres 18 container and the restricted role. Add:
   7. a second user can't reach the first user's pages by URL
 
   Run on pull requests that change `web/` or `backend/` (about 4 minutes, in parallel with other jobs), plus nightly. Traces only on failure.
+
+  Built so far (`web/e2e/`): sign in and reach every area, then sign out (1); a change undone from History; a question to the coach answered in the side panel; a Settings change saved to the account. The others follow as their screens settle.
 - **App journeys on an emulator** (later, optional). Flutter `integration_test` on an Android emulator on `ubuntu-latest`, nightly only. Slow and flakier, so it comes after the contract tests and only if they leave gaps. Never on the owner's Mac.
 - **What can't be automated** (Health Connect on a real watch, the camera, notifications, voice) stays on a short **phone checklist** per area, run on the APK when that area changes. That's the "checked on the phone" step in the definition of done (§11.5), written down so it's the same each time.
 

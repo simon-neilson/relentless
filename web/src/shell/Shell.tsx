@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../api/client';
 import { session } from '../auth/session';
@@ -8,7 +8,9 @@ import { forgetGoogleChoice } from '../auth/google';
 import { Wordmark } from '../ui/Wordmark';
 import { AREAS } from './areas';
 import { usePanel } from './panel';
+import { useAccess } from '../features/admin/data';
 import { SidePanel } from './SidePanel';
+import { SimulatedAiBanner } from './SimulatedAiBanner';
 import { useShortcuts } from './useShortcuts';
 import styles from './Shell.module.css';
 
@@ -25,6 +27,7 @@ export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
   const me = useMe();
   const panel = usePanel();
+  const access = useAccess();
   useShortcuts();
   const name = me.data?.preferredName ?? me.data?.email ?? '';
 
@@ -102,6 +105,19 @@ export function Shell() {
             </ul>
           </>
         )}
+        {access.data?.admin && (
+          <>
+            <p className={`label ${styles.section}`}>Admin</p>
+            <ul className={styles.list}>
+              <li>
+                <NavLink to="/admin" className={styles.item}>
+                  <ShieldCheck aria-hidden />
+                  <span className={styles.text}>Admin console</span>
+                </NavLink>
+              </li>
+            </ul>
+          </>
+        )}
         <div className={styles.account}>
           <span className={styles.avatar} aria-hidden>
             {name.slice(0, 1).toUpperCase()}
@@ -123,6 +139,7 @@ export function Shell() {
       </nav>
       {navOpen && <div className={styles.scrim} onClick={() => setNavOpen(false)} aria-hidden />}
       <main id="content" className={styles.main} tabIndex={-1}>
+        <SimulatedAiBanner />
         <Outlet />
       </main>
       <SidePanel />

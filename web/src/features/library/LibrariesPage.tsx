@@ -16,21 +16,23 @@ import {
   type MealDraft,
 } from './data';
 import type { Start } from './LibraryTable';
-import { ActivitiesTable, FoodsTable, MealsTable } from './Tables';
+import { ActivitiesTable, ExercisesTable, FoodsTable, MealsTable } from './Tables';
 import styles from './Library.module.css';
 
-type Tab = 'foods' | 'meals' | 'activities' | 'suggestions';
+type Tab = 'foods' | 'meals' | 'activities' | 'exercises' | 'suggestions';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'foods', label: 'Foods' },
   { value: 'meals', label: 'Meals' },
   { value: 'activities', label: 'Activities' },
+  { value: 'exercises', label: 'Exercises' },
   { value: 'suggestions', label: 'Suggestions' },
 ];
 
 /**
- * Your libraries (FR-FOOD-05, WEB.md §1): the foods, meals and activities you log with one tap, as
- * tables to sort, search and edit in place, and what you log often, offered for saving.
+ * Your libraries (FR-FOOD-05, WEB.md §1): the foods, meals and activities you log with one tap, and
+ * your exercises, as tables to sort, search and edit in place, and what you log often, offered for
+ * saving.
  */
 export default function LibrariesPage() {
   const [params, setParams] = useSearchParams();
@@ -70,6 +72,7 @@ export default function LibrariesPage() {
         <MealsTable search={search} start={startMeal} onStarted={() => setStartMeal(null)} />
       )}
       {tab === 'activities' && <ActivitiesTable search={search} />}
+      {tab === 'exercises' && <ExercisesTable search={search} />}
       {tab === 'suggestions' && (
         <SuggestionsList
           onFood={(food) => {

@@ -40,6 +40,7 @@ import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/profile_setup.dart';
 import '../features/settings/connection_health/connection_health_screen.dart';
+import '../features/settings/signed_in_devices_screen.dart';
 import '../features/settings/sources/app_usage_screens.dart';
 import '../features/settings/sources/connected_sources.dart';
 import '../features/settings/settings_screen.dart';
@@ -389,6 +390,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.connectionHealth,
         builder: (_, _) => const ConnectionHealthScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signedInDevices,
+        builder: (_, _) => const SignedInDevicesScreen(),
       ),
       GoRoute(
         path: AppRoutes.calculations,

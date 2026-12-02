@@ -14,12 +14,14 @@ const TrainPage = lazy(() => import('./features/train/TrainPage'));
 const BlockBuilderPage = lazy(() => import('./features/train/BlockBuilderPage'));
 const ContextPage = lazy(() => import('./features/context/ContextPage'));
 const HistoryPage = lazy(() => import('./features/history/HistoryPage'));
+const CoachPage = lazy(() => import('./features/coach/CoachPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const BodyPhotosPage = lazy(() => import('./features/photos/BodyPhotosPage'));
 const LibrariesPage = lazy(() => import('./features/library/LibrariesPage'));
 const ImportsPage = lazy(() => import('./features/imports/ImportsPage'));
 const DraftReviewPage = lazy(() => import('./features/imports/DraftReviewPage'));
 const ImportPage = lazy(() => import('./features/imports/ImportPage'));
+const AdminPage = lazy(() => import('./features/admin/AdminPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -57,6 +59,11 @@ const router = createBrowserRouter([
               { path: 'train/blocks/new', element: <BlockBuilderPage /> },
               { path: 'train/blocks/:id/edit', element: <BlockBuilderPage /> },
               { path: 'trends', element: <TrendsPage /> },
+              { path: 'coach', element: <CoachPage /> },
+              { path: 'coach/ask', element: <CoachPage /> },
+              { path: 'coach/weekly', element: <CoachPage /> },
+              { path: 'coach/suggestions', element: <CoachPage /> },
+              { path: 'coach/:kind/:id', element: <CoachPage /> },
               { path: 'trends/photos', element: <BodyPhotosPage /> },
               { path: 'you/coach', element: <ContextPage /> },
               { path: 'you/coach/:sectionId', element: <ContextPage /> },
@@ -66,6 +73,7 @@ const router = createBrowserRouter([
               { path: 'you/imports/:importId', element: <ImportPage /> },
               { path: 'you/history', element: <HistoryPage /> },
               { path: 'you/settings', element: <SettingsPage /> },
+              { path: 'admin', element: <AdminPage /> },
               { path: '*', element: <NotFound /> },
             ],
           },

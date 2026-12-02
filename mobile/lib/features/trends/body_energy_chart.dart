@@ -161,74 +161,54 @@ class BodyEnergyPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final all = chart.days ?? const <ChartDay>[];
     if (all.isEmpty) return;
-    final first = (start * (all.length - 1)).floor();
-    final last = (end * (all.length - 1)).ceil();
-    final days = all.sublist(first, last + 1);
-    final plot = Rect.fromLTRB(
-      _left,
-      _top,
-      size.width - _right,
-      size.height - _bottom,
-    );
-    final n = days.length;
-    double x(int i) =>
-        n == 1 ? plot.center.dx : plot.left + plot.width * i / (n - 1);
+    final f = _Frame(chart, lines, start, end, size);
+    _paintDayMarks(canvas, f);
+    _paintAxes(canvas, f);
+    _paintReferenceLines(canvas, f);
+    _paintEnergyLines(canvas, f);
+    if (lines.contains(ChartLine.weight)) {
+      _paintMeasurement(
+        canvas,
+        f,
+        ChartLine.weight,
+        trend: (d) => d.weightTrend,
+        value: (d) => d.weight,
+        newLow: (d) => d.weightNewLow,
+        area: true,
+      );
+    }
+    if (lines.contains(ChartLine.waist)) {
+      _paintMeasurement(
+        canvas,
+        f,
+        ChartLine.waist,
+        trend: (d) => d.waistTrend,
+        value: (d) => d.waist,
+        newLow: (d) => d.waistNewLow,
+      );
+    }
+    _paintDatesAndUnits(canvas, f, size);
+  }
 
-    // --- Left axis: kg and cm, with a weight goal when weight is shown.
-    final weightTargets = [
-      if (lines.contains(ChartLine.weight))
-        for (final t in chart.targets ?? const <TargetView>[])
-          if ((t.metric == 'weight.trend' || t.metric == 'weight') &&
-              t.value != null)
-            t,
-    ];
-    final left = <num>[
-      for (final d in days) ...[
-        if (lines.contains(ChartLine.weight)) ...[?d.weight, ?d.weightTrend],
-        if (lines.contains(ChartLine.waist)) ...[?d.waist, ?d.waistTrend],
-      ],
-      for (final t in weightTargets) t.value!,
-    ];
-    final (leftMin, leftMax, leftStep) = _niceRange(left, minStep: 1);
-    double yLeft(num v) =>
-        plot.bottom - (v - leftMin) / (leftMax - leftMin) * plot.height;
-
-    // --- Right axis: kcal, always including 0.
-    final targets = [
-      for (final t in chart.targets ?? const <TargetView>[])
-        if (t.metric == 'energy.balanceSmoothed' ||
-            t.metric == 'energy.balance')
-          t,
-    ];
-    final right = <num>[
-      0,
-      for (final d in days) ...[
-        if (lines.contains(ChartLine.deficit)) ...[
-          ?d.balance,
-          ?d.balanceSmoothed,
-        ],
-        if (lines.contains(ChartLine.bmr)) ?d.bmr,
-      ],
-      if (lines.contains(ChartLine.bmr)) ?chart.startBmr,
-      if (lines.contains(ChartLine.deficit))
-        for (final t in targets) ?t.value,
-    ];
-    final (rightMin, rightMax, rightStep) = _niceRange(right, minStep: 500);
-    double yRight(num v) =>
-        plot.bottom - (v - rightMin) / (rightMax - rightMin) * plot.height;
-
-    // --- Missing and reconstructed days (FR-TRD-03).
+  /// Days with no food logged are shaded, and reconstructed days marked
+  /// (FR-TRD-03).
+  void _paintDayMarks(Canvas canvas, _Frame f) {
     final band = Paint()..color = const Color(0x08FFFFFF);
-    final dayWidth = n <= 1 ? plot.width : plot.width / (n - 1);
-    for (var i = 0; i < n; i++) {
-      if (!(days[i].logged ?? false)) {
+    final dayWidth = f.n <= 1 ? f.plot.width : f.plot.width / (f.n - 1);
+    for (var i = 0; i < f.n; i++) {
+      if (!(f.days[i].logged ?? false)) {
         canvas.drawRect(
-          Rect.fromLTWH(x(i) - dayWidth / 2, plot.top, dayWidth, plot.height),
+          Rect.fromLTWH(
+            f.x(i) - dayWidth / 2,
+            f.plot.top,
+            dayWidth,
+            f.plot.height,
+          ),
           band,
         );
       }
-      if (days[i].reconstructed ?? false) {
-        final p = Offset(x(i), plot.bottom + 4);
+      if (f.days[i].reconstructed ?? false) {
+        final p = Offset(f.x(i), f.plot.bottom + 4);
         canvas.drawPath(
           Path()
             ..moveTo(p.dx, p.dy - 3)
@@ -240,156 +220,162 @@ class BodyEnergyPainter extends CustomPainter {
         );
       }
     }
+  }
 
-    // --- Grid on the left axis, and the zero line on the right.
+  /// The grid on the left axis, and the kcal labels and zero line on the
+  /// right.
+  void _paintAxes(Canvas canvas, _Frame f) {
     final grid = Paint()
       ..color = TokenColors.chartGrid
       ..strokeWidth = 1;
-    if (left.isNotEmpty) {
-      for (var v = leftMin; v <= leftMax + 1e-9; v += leftStep) {
+    if (f.leftValues.isNotEmpty) {
+      for (var v = f.leftMin; v <= f.leftMax + 1e-9; v += f.leftStep) {
         canvas.drawLine(
-          Offset(plot.left, yLeft(v)),
-          Offset(plot.right, yLeft(v)),
+          Offset(f.plot.left, f.yLeft(v)),
+          Offset(f.plot.right, f.yLeft(v)),
           grid,
         );
         _text(
           canvas,
           _fmtAxis(v),
-          Offset(plot.left - 4, yLeft(v)),
+          Offset(f.plot.left - 4, f.yLeft(v)),
           align: _Align.right,
         );
       }
     }
-    // The kcal axis only when a kcal line is shown, so weight on its own
-    // reads cleanly (app review, recommendation 16).
-    final kcalShown =
-        lines.contains(ChartLine.deficit) || lines.contains(ChartLine.bmr);
-    final reference = Paint()
-      ..color = TokenColors.chartReference
-      ..strokeWidth = 1;
-    if (kcalShown) {
-      for (var v = rightMin; v <= rightMax + 1e-9; v += rightStep) {
-        _text(
-          canvas,
-          _fmtKcal(v),
-          Offset(plot.right + 4, yRight(v)),
-          align: _Align.left,
-        );
-      }
-      canvas.drawLine(
-        Offset(plot.left, yRight(0)),
-        Offset(plot.right, yRight(0)),
-        reference,
-      );
-    }
-    if (lines.contains(ChartLine.bmr) && chart.startBmr != null) {
-      _dashedLine(canvas, plot, yRight(chart.startBmr!), reference, (3, 5));
+    if (!f.kcalShown) return;
+    for (var v = f.rightMin; v <= f.rightMax + 1e-9; v += f.rightStep) {
       _text(
         canvas,
-        '${labels.startBmr} ${StatsFormat.whole(chart.startBmr)}',
-        Offset(plot.right - 2, yRight(chart.startBmr!) - 7),
-        align: _Align.right,
-        size: 9.5,
-      );
-    }
-    for (final t in weightTargets) {
-      _dashedLine(canvas, plot, yLeft(t.value!), reference, (3, 5));
-      _text(
-        canvas,
-        '${t.name ?? ''} ${StatsFormat.oneDp(t.value)}',
-        Offset(plot.left + 2, yLeft(t.value!) - 7),
+        _fmtKcal(v),
+        Offset(f.plot.right + 4, f.yRight(v)),
         align: _Align.left,
+      );
+    }
+    canvas.drawLine(
+      Offset(f.plot.left, f.yRight(0)),
+      Offset(f.plot.right, f.yRight(0)),
+      _reference(),
+    );
+  }
+
+  /// The Start BMR line and the goal lines, each dashed and labelled.
+  void _paintReferenceLines(Canvas canvas, _Frame f) {
+    final reference = _reference();
+    void dashed(double y, String label, {required bool onRight}) {
+      _dashedLine(canvas, f.plot, y, reference, (3, 5));
+      _text(
+        canvas,
+        label,
+        Offset(onRight ? f.plot.right - 2 : f.plot.left + 2, y - 7),
+        align: onRight ? _Align.right : _Align.left,
         size: 9.5,
+      );
+    }
+
+    if (lines.contains(ChartLine.bmr) && chart.startBmr != null) {
+      dashed(
+        f.yRight(chart.startBmr!),
+        '${labels.startBmr} ${StatsFormat.whole(chart.startBmr)}',
+        onRight: true,
+      );
+    }
+    for (final t in f.weightTargets) {
+      dashed(
+        f.yLeft(t.value!),
+        '${t.name ?? ''} ${StatsFormat.oneDp(t.value)}',
+        onRight: false,
       );
     }
     if (lines.contains(ChartLine.deficit)) {
-      for (final t in targets) {
+      for (final t in f.energyTargets) {
         if (t.value == null) continue;
-        _dashedLine(canvas, plot, yRight(t.value!), reference, (3, 5));
-        _text(
-          canvas,
+        dashed(
+          f.yRight(t.value!),
           '${t.name ?? ''} ${StatsFormat.whole(t.value)}',
-          Offset(plot.right - 2, yRight(t.value!) - 7),
-          align: _Align.right,
-          size: 9.5,
+          onRight: true,
         );
       }
     }
+  }
 
-    // --- Right-axis lines.
+  /// The right axis's lines: the daily balance (faint) under the smoothed
+  /// deficit, and Estimated BMR with its low-confidence days flagged.
+  void _paintEnergyLines(Canvas canvas, _Frame f) {
+    List<Offset?> right(num? Function(ChartDay) value) => [
+      for (var i = 0; i < f.n; i++) _pt(f.x(i), value(f.days[i]), f.yRight),
+    ];
     if (lines.contains(ChartLine.deficit)) {
       _series(
         canvas,
-        [for (var i = 0; i < n; i++) _pt(x(i), days[i].balance, yRight)],
+        right((d) => d.balance),
         Paint()
           ..color = TokenColors.chartDeficit.withValues(alpha: 0.28)
           ..strokeWidth = 1
           ..style = PaintingStyle.stroke,
       );
+      final style = chartStyles[ChartLine.deficit]!;
       _series(
         canvas,
-        [
-          for (var i = 0; i < n; i++)
-            _pt(x(i), days[i].balanceSmoothed, yRight),
-        ],
-        _stroke(chartStyles[ChartLine.deficit]!),
-        dash: chartStyles[ChartLine.deficit]!.dash,
+        right((d) => d.balanceSmoothed),
+        _stroke(style),
+        dash: style.dash,
       );
     }
     if (lines.contains(ChartLine.bmr)) {
-      _series(
-        canvas,
-        [for (var i = 0; i < n; i++) _pt(x(i), days[i].bmr, yRight)],
-        _stroke(chartStyles[ChartLine.bmr]!),
-        dash: chartStyles[ChartLine.bmr]!.dash,
-      );
+      final style = chartStyles[ChartLine.bmr]!;
+      _series(canvas, right((d) => d.bmr), _stroke(style), dash: style.dash);
       // Low-confidence estimates are flagged, not hidden (SPEC §5.3).
       final warn = Paint()..color = TokenColors.statusWarning;
-      for (var i = 0; i < n; i++) {
-        if ((days[i].bmrLowConfidence ?? false) && days[i].bmr != null) {
-          canvas.drawCircle(Offset(x(i), yRight(days[i].bmr!)), 1.8, warn);
+      for (var i = 0; i < f.n; i++) {
+        final day = f.days[i];
+        if ((day.bmrLowConfidence ?? false) && day.bmr != null) {
+          canvas.drawCircle(Offset(f.x(i), f.yRight(day.bmr!)), 1.8, warn);
         }
       }
     }
+  }
 
-    // --- Left-axis lines: points, then the trend over them.
-    if (lines.contains(ChartLine.weight)) {
-      final trend = [
-        for (var i = 0; i < n; i++) _pt(x(i), days[i].weightTrend, yLeft),
-      ];
-      _area(canvas, trend, plot);
-      _points(canvas, [
-        for (var i = 0; i < n; i++) _pt(x(i), days[i].weight, yLeft),
-      ], TokenColors.chartWeight);
-      _series(canvas, trend, _stroke(chartStyles[ChartLine.weight]!));
-      _endDot(canvas, trend, TokenColors.chartWeight);
-      _newLow(canvas, days, x, (d) => d.weightNewLow, (d) => d.weight, yLeft);
-    }
-    if (lines.contains(ChartLine.waist)) {
-      final trend = [
-        for (var i = 0; i < n; i++) _pt(x(i), days[i].waistTrend, yLeft),
-      ];
-      _points(canvas, [
-        for (var i = 0; i < n; i++) _pt(x(i), days[i].waist, yLeft),
-      ], TokenColors.chartWaist);
-      _series(canvas, trend, _stroke(chartStyles[ChartLine.waist]!));
-      _endDot(canvas, trend, TokenColors.chartWaist);
-      _newLow(canvas, days, x, (d) => d.waistNewLow, (d) => d.waist, yLeft);
-    }
+  /// A left-axis measurement: its daily points, then its trend over them,
+  /// the latest value and the latest new low (FR-TRD-04).
+  void _paintMeasurement(
+    Canvas canvas,
+    _Frame f,
+    ChartLine line, {
+    required num? Function(ChartDay) trend,
+    required num? Function(ChartDay) value,
+    required bool? Function(ChartDay) newLow,
+    bool area = false,
+  }) {
+    final style = chartStyles[line]!;
+    final trendPoints = [
+      for (var i = 0; i < f.n; i++) _pt(f.x(i), trend(f.days[i]), f.yLeft),
+    ];
+    if (area) _area(canvas, trendPoints, f.plot);
+    _points(canvas, [
+      for (var i = 0; i < f.n; i++) _pt(f.x(i), value(f.days[i]), f.yLeft),
+    ], style.color);
+    _series(canvas, trendPoints, _stroke(style));
+    _endDot(canvas, trendPoints, style.color);
+    _newLow(canvas, f.days, f.x, newLow, value, f.yLeft);
+  }
 
-    // --- Dates along the bottom, and the units.
-    final dates = [for (final d in days) DateTime.parse(d.date!)];
-    final labelCount = math.min(5, n);
+  /// Dates along the bottom, and the units at the top of each axis.
+  void _paintDatesAndUnits(Canvas canvas, _Frame f, Size size) {
+    final dates = [for (final d in f.days) DateTime.parse(d.date!)];
+    final labelCount = math.min(5, f.n);
     final spanDays = dates.last.difference(dates.first).inDays;
     final format = spanDays > 70
         ? DateFormat('MMM', 'en_AU')
         : DateFormat('d MMM', 'en_AU');
     for (var k = 0; k < labelCount; k++) {
-      final i = labelCount == 1 ? 0 : (k * (n - 1) / (labelCount - 1)).round();
+      final i = labelCount == 1
+          ? 0
+          : (k * (f.n - 1) / (labelCount - 1)).round();
       _text(
         canvas,
         format.format(dates[i]),
-        Offset(x(i), size.height - 8),
+        Offset(f.x(i), size.height - 8),
         align: k == 0
             ? _Align.left
             : k == labelCount - 1
@@ -404,7 +390,7 @@ class BodyEnergyPainter extends CustomPainter {
       align: _Align.left,
       size: 9.5,
     );
-    if (kcalShown) {
+    if (f.kcalShown) {
       _text(
         canvas,
         labels.rightUnit,
@@ -414,6 +400,10 @@ class BodyEnergyPainter extends CustomPainter {
       );
     }
   }
+
+  static Paint _reference() => Paint()
+    ..color = TokenColors.chartReference
+    ..strokeWidth = 1;
 
   static Offset? _pt(double x, num? v, double Function(num) y) =>
       v == null ? null : Offset(x, y(v));
@@ -611,6 +601,141 @@ class BodyEnergyPainter extends CustomPainter {
       old.lines != lines ||
       old.start != start ||
       old.end != end;
+}
+
+/// Where everything goes for one paint: the days in view, the plot area and
+/// both axes' scales.
+class _Frame {
+  factory _Frame(
+    ChartResponse chart,
+    Set<ChartLine> lines,
+    double start,
+    double end,
+    Size size,
+  ) {
+    final all = chart.days ?? const <ChartDay>[];
+    final first = (start * (all.length - 1)).floor();
+    final last = (end * (all.length - 1)).ceil();
+    final days = all.sublist(first, last + 1);
+    final plot = Rect.fromLTRB(
+      BodyEnergyPainter._left,
+      BodyEnergyPainter._top,
+      size.width - BodyEnergyPainter._right,
+      size.height - BodyEnergyPainter._bottom,
+    );
+
+    final weightTargets = _weightTargets(chart, lines);
+    final energyTargets = _energyTargets(chart);
+    final left = _leftValues(days, lines, weightTargets);
+    final right = _rightValues(chart, days, lines, energyTargets);
+    return _Frame._(
+      days: days,
+      plot: plot,
+      weightTargets: weightTargets,
+      energyTargets: energyTargets,
+      leftValues: left,
+      leftRange: BodyEnergyPainter._niceRange(left, minStep: 1),
+      rightRange: BodyEnergyPainter._niceRange(right, minStep: 500),
+      // The kcal axis only when a kcal line is shown, so weight on its own
+      // reads cleanly (app review, recommendation 16).
+      kcalShown:
+          lines.contains(ChartLine.deficit) || lines.contains(ChartLine.bmr),
+    );
+  }
+
+  /// The weight goals, drawn when weight is shown.
+  static List<TargetView> _weightTargets(
+    ChartResponse chart,
+    Set<ChartLine> lines,
+  ) => [
+    if (lines.contains(ChartLine.weight))
+      for (final t in chart.targets ?? const <TargetView>[])
+        if ((t.metric == 'weight.trend' || t.metric == 'weight') &&
+            t.value != null)
+          t,
+  ];
+
+  /// The deficit goals, drawn when the deficit is shown.
+  static List<TargetView> _energyTargets(ChartResponse chart) => [
+    for (final t in chart.targets ?? const <TargetView>[])
+      if (t.metric == 'energy.balanceSmoothed' || t.metric == 'energy.balance')
+        t,
+  ];
+
+  /// Left axis: kg and cm, with the weight goals.
+  static List<num> _leftValues(
+    List<ChartDay> days,
+    Set<ChartLine> lines,
+    List<TargetView> weightTargets,
+  ) => [
+    for (final d in days) ...[
+      if (lines.contains(ChartLine.weight)) ...[?d.weight, ?d.weightTrend],
+      if (lines.contains(ChartLine.waist)) ...[?d.waist, ?d.waistTrend],
+    ],
+    for (final t in weightTargets) t.value!,
+  ];
+
+  /// Right axis: kcal, always including 0.
+  static List<num> _rightValues(
+    ChartResponse chart,
+    List<ChartDay> days,
+    Set<ChartLine> lines,
+    List<TargetView> energyTargets,
+  ) => [
+    0,
+    for (final d in days) ...[
+      if (lines.contains(ChartLine.deficit)) ...[
+        ?d.balance,
+        ?d.balanceSmoothed,
+      ],
+      if (lines.contains(ChartLine.bmr)) ?d.bmr,
+    ],
+    if (lines.contains(ChartLine.bmr)) ?chart.startBmr,
+    if (lines.contains(ChartLine.deficit))
+      for (final t in energyTargets) ?t.value,
+  ];
+
+  _Frame._({
+    required this.days,
+    required this.plot,
+    required this.weightTargets,
+    required this.energyTargets,
+    required this.leftValues,
+    required (double, double, double) leftRange,
+    required (double, double, double) rightRange,
+    required this.kcalShown,
+  }) : leftMin = leftRange.$1,
+       leftMax = leftRange.$2,
+       leftStep = leftRange.$3,
+       rightMin = rightRange.$1,
+       rightMax = rightRange.$2,
+       rightStep = rightRange.$3;
+
+  final List<ChartDay> days;
+  final Rect plot;
+  final List<TargetView> weightTargets;
+  final List<TargetView> energyTargets;
+
+  /// Every value on the left axis; with none, it has no grid.
+  final List<num> leftValues;
+  final double leftMin;
+  final double leftMax;
+  final double leftStep;
+  final double rightMin;
+  final double rightMax;
+  final double rightStep;
+  final bool kcalShown;
+
+  int get n => days.length;
+
+  double x(int i) =>
+      n == 1 ? plot.center.dx : plot.left + plot.width * i / (n - 1);
+
+  double yLeft(num v) =>
+      plot.bottom - (v - leftMin) / (leftMax - leftMin) * plot.height;
+
+  double yRight(num v) =>
+      plot.bottom - (v - rightMin) / (rightMax - rightMin) * plot.height;
 }
 
 enum _Align { left, right, center }
