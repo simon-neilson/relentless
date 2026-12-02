@@ -313,3 +313,198 @@
 .heldDot {
   fill: var(--color-status-warning);
 }
+
+.proposedLine {
+  fill: none;
+  stroke: var(--color-accent-light);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.key {
+  display: flex;
+  gap: 14px;
+}
+
+.keyNow::before,
+.keyWith::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px solid var(--color-chart-bmr);
+}
+
+.keyWith::before {
+  border-top: 2px dashed var(--color-accent-light);
+}
+
+/* The coach on the working: suggestions and Ask about this figure. */
+
+.coachCard {
+  padding: 12px 14px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-glass);
+}
+
+.coachHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.spark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gradient-brand);
+  color: var(--color-text-on-gradient);
+}
+
+.spark svg {
+  width: 13px;
+  height: 13px;
+}
+
+.note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-pill);
+}
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-pill);
+}
+
+.suggestion p {
+  margin: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.askChip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-glass);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.askChip:hover {
+  border-color: var(--color-accent-light);
+}
+
+.askForm {
+  display: flex;
+  gap: 8px;
+}
+
+.askForm input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.question {
+  align-self: flex-end;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-user-bubble-border);
+  background: var(--color-user-bubble-fill);
+}
+
+.previewChip {
+  align-self: flex-start;
+  margin: 4px 0;
+}
+
+/* The settings preview. */
+
+.previewDialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  box-shadow: var(--glow-card);
+}
+
+.previewDialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deep) 60%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.previewDialog > * + * {
+  margin-top: 14px;
+}
+
+.previewHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.previewHead p {
+  margin: 0;
+}
+
+.previewTitle {
+  margin: 2px 0;
+  font-family: var(--font-display);
+  font-size: var(--type-display-m-size);
+}
+
+.previewTiles {
+  display: flex;
+  gap: 10px;
+}
+
+.previewActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.previewActions p {
+  margin: 0;
+}
+
+.previewButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
