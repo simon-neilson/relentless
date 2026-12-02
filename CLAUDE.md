@@ -19,7 +19,7 @@ Read this before changing anything. The specification is [docs/SPEC.md](docs/SPE
 - Package by feature under `app.relentless`.
 - **Flyway versions are timestamps**, `V{yyyyMMddHHmm}__description.sql`, so parallel branches don't collide. Out-of-order migrations are allowed.
 - **API types need unique simple class names.** springdoc names schemas by simple class name, so two `Proposal` records in different packages silently overwrite each other in the spec.
-- **After any API change**, regenerate `backend/openapi.json` (backend README, "The OpenAPI spec") and the app's client (`dart run swagger_parser` in `mobile/`). When merging main in, regenerate both rather than hand-merging them.
+- **After any API change**, regenerate `backend/openapi.json` (backend README, "The OpenAPI spec"), the app's client (`dart run swagger_parser` in `mobile/`) and the web's types (`npm run gen:api` in `web/`). When merging main in, regenerate them rather than hand-merging them.
 - Mark nullable response fields with `@Schema(nullable = true)`.
 
 ## App (Flutter)
@@ -28,6 +28,13 @@ Read this before changing anything. The specification is [docs/SPEC.md](docs/SPE
 - Golden tests are rendered on Linux, so CI checks them and a Mac skips them. Update goldens from CI's `goldens` artifact (mobile README).
 - Put anything half-built behind a switch, so no screen on `main` is broken.
 - Nothing at the bottom of a screen or sheet may sit under the phone's navigation bar. Open sheets with `showAppSheet`, pin actions in a `BottomActionBar`, and pad full-screen scroll views with `.clearSystemBar(context)` (DESIGN.md §3, "Bottom insets"). A guard test fails otherwise.
+
+## Web (TypeScript, React)
+
+- `web/` is the web client (SPEC §4.19, §8.8, ADR 0007): a web app in its own right, designed for a computer, not a copy of the phone's screens. See [web/README.md](web/README.md) and [docs/design/WEB.md](docs/design/WEB.md).
+- Use the CSS variables generated from `docs/design/tokens.json` (`npm run tokens`). Don't hard-code colours or sizes.
+- Nothing about a user's health goes into browser storage (FR-WEB-11). Only harmless preferences, such as panel widths, may be kept in `localStorage`.
+- Run `npm run check` in `web/` before pushing (types, lint, format, tests).
 
 ## Running things locally
 

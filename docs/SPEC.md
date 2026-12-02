@@ -1117,9 +1117,9 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
 
 ### 4.19 The web client
 
-The phone is where things happen: a meal, a set, a weigh-in, the watch syncing. The web client is the desk: a big screen, a keyboard and a mouse, for seeing more at once, changing many things together and comparing. It's the same account, the same data and the same API, built from the same Flutter code as the app (D35). The design is in [design/WEB.md](design/WEB.md).
+The phone is where things happen: a meal, a set, a weigh-in, the watch syncing. The web client is the desk: a big screen, a keyboard and a mouse, for seeing more at once, changing many things together and comparing. It's the same account, the same data and the same API, but it's a web app in its own right, not the phone app on a big screen: inspired by the app and sharing its design tokens, laid out and built for a browser (D35). The design is in [design/WEB.md](design/WEB.md).
 
-- **FR-WEB-01** (Must) **One API, nothing web-only behind it.** The web client calls `/api/v1` with the same generated client as the phone. The server gains only what a browser needs: the web sign-in endpoints (FR-WEB-02), serving the page itself (§10), and the few endpoints the desk workflows add, which the phone can use too (§8.5). Every figure comes from the engine, never from the browser, and anything the web changes goes into a changeset with undo, as on the phone (D15).
+- **FR-WEB-01** (Must) **One API, nothing web-only behind it.** The web client calls `/api/v1` through a TypeScript client generated from the same OpenAPI spec as the phone's. The server gains only what a browser needs: the web sign-in endpoints (FR-WEB-02), serving the page itself (§10), and the few endpoints the desk workflows add, which the phone can use too (§8.5). Every figure comes from the engine, never from the browser, and anything the web changes goes into a changeset with undo, as on the phone (D15).
 - **FR-WEB-02** (Must) **Sign in with Google.** The sign-in page shows Google's own button (Google Identity Services) for the same OAuth web client the phone uses, so the API checks the ID token exactly as it does now (ADR 0003).
   - The web signs in existing accounts only. A Google account with no Relentless account is told to set Relentless up in the app first, where the invite code, consent and quick profile live. The welcome tour is the phone's.
   - If a consent needs agreeing again (a new version of the terms, §9.4), the web shows the consent screen before anything else, as the phone does.
@@ -1128,7 +1128,7 @@ The phone is where things happen: a meal, a set, a weigh-in, the watch syncing. 
 - **FR-WEB-03** (Must) **Sessions and the lock.** A web session lasts 30 days since it was last used (the phone's lasts a year, FR-ACC-02). At sign-in, **This is a shared computer** makes it end when the browser closes. After 30 minutes without input (`web.lockAfterMinutes`, a setting), the web locks: it drops everything it has loaded, shows only the wordmark and **Continue with Google**, and carries on where it was once the same Google account signs in again. A different Google account signs the first one out. Sign out is in the account menu. Several tabs share one session, and one tab renews it for all.
 - **FR-WEB-04** (Must) **Signed-in devices**, under Settings: every phone, iPhone and browser signed in to the account, with what it is ("Chrome on macOS", "Android app"), when it signed in and when it was last used. Each has **Sign out**, and **Sign out everywhere else** ends all but this one (`GET /me/sessions`, `DELETE /me/sessions/{id}`). This is on the phone too.
 - **FR-WEB-05** (Must) **Layouts for every width.** The web lays out by window width, not by device:
-  - **Compact**, under 600 px: the phone's layout, bottom bar and all. It works in a phone's browser, but says once that the app is better there.
+  - **Compact**, under 600 px: one column, with the navigation behind a menu button. It works in a phone's browser, but says once that the app is better there.
   - **Medium**, 600 to 1,023 px: a navigation rail, and two panes where a screen has a list and a detail.
   - **Expanded**, 1,024 to 1,439 px: a sidebar, the content, and a detail or coach panel on the right that can be closed.
   - **Large**, 1,440 px and over: the same, with more columns of cards and wider tables. Text never runs wider than about 80 characters.
@@ -1154,9 +1154,9 @@ The phone is where things happen: a meal, a set, a weigh-in, the watch syncing. 
 
 | ID | Target |
 |---|---|
-| NFR-WEB-01 | The page is usable within 3 s of opening on a home connection once the server is warm (a cold server adds its few seconds, NFR-PERF-03). The download stays under 4 MB compressed on first visit and is cached by the browser after that. |
+| NFR-WEB-01 | The page is usable within 3 s of opening on a home connection once the server is warm (a cold server adds its few seconds, NFR-PERF-03). The first screen's download stays under 400 KB compressed, each further area loads its own code when first opened, and everything is cached by the browser after that. |
 | NFR-WEB-02 | Scrolling, panels and charts run at 60 fps on a typical laptop. A table of a year of days stays smooth. |
-| NFR-WEB-03 | Accessibility as on the phone (NFR-UX-05), plus: every action by keyboard, a visible focus ring, screen-reader labels through Flutter's semantics, and layouts that hold at 200% browser zoom. |
+| NFR-WEB-03 | Accessibility as on the phone (NFR-UX-05), plus: every action by keyboard, a visible focus ring, semantic HTML with ARIA where HTML has no element for it, and layouts that hold at 200% browser zoom. |
 
 ### 4.20 iPhone
 
@@ -1701,7 +1701,7 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
  Galaxy phone ── Flutter app ◄────────────┘
  Apple Watch ─► Apple Health (on the iPhone) ─► Flutter app on iPhone (M10, §4.20)
         │  HTTPS: JSON + SSE streaming, JWT auth
-        │                                    Browser ── Flutter web client (§4.19)
+        │                                    Browser ── web app (§4.19)
         ▼                                       │  same origin: the page and /api/v1
  Cloud Run (australia-southeast1) ── Spring Boot API ◄──┘  (+ the web client's files)
         ├── Neon Postgres (AWS Sydney) ── nightly encrypted backup ─► Cloud Storage
@@ -1880,14 +1880,16 @@ The budget setup has no always-on scheduler.
 | NFR-OBS-01 | Structured logs with no health data or prompt content; error alerts by email |
 | NFR-MAINT-01 | Backend line coverage of at least 80% in the `engine`, `stats` and `ai` packages |
 
-### 8.8 Web client (Flutter web)
+### 8.8 Web client
 
-- **Same code as the app.** The web client is the Flutter app in `mobile/`, built for the web (D35). It shares the design system, the generated API client, the Riverpod providers, the entry classes and the charts. What differs lives in a few places:
-  - **Layout.** A responsive shell picks compact, medium, expanded or large by window width (FR-WEB-05). Screens that are richer on the web (FR-WEB-09) have a wide layout beside their phone one; the rest use the phone's layout inside the shell.
-  - **Platform seams.** Phone-only plugins (Health Connect, camera, speech, local notifications, WorkManager, biometrics, secure storage) sit behind interfaces with a web version that says the feature is on the phone (FR-WEB-08). Code that needs `dart:io` uses conditional imports. A test builds the web target so nothing phone-only leaks in.
-  - **Sign-in.** `google_sign_in`'s web version renders Google's button and returns an ID token; the web session uses `/auth/web/*` (FR-WEB-02).
-  - **Storage.** No encrypted local cache on the web: views are held in memory only (FR-WEB-11).
-- **Build.** `flutter build web --wasm`, which runs on WebAssembly where the browser supports it and falls back to CanvasKit where it doesn't. Fonts and the CanvasKit files are served from our own origin, never from a Google CDN, so the page makes no third-party calls except Google's sign-in. Path URLs (`usePathUrlStrategy`).
+- **Its own app (D35).** The web client is a TypeScript and React app in `web/`, built with Vite. It's designed for the browser rather than ported from the phone, and shares with the app only what should be identical:
+  - **Design tokens.** `docs/design/tokens.json` generates the web's CSS variables, as it generates the Flutter theme, so colours, type and shape never drift.
+  - **The API client.** `openapi-typescript` generates types from `backend/openapi.json`, and `openapi-fetch` calls the API with them. CI regenerates and diffs it, as it does the Dart client.
+  - **Rules that the server owns.** Every figure, entry class and status comes from the API. Where the app holds a small mapping of its own (entry classes, NFR-UX-09), the web has the same table in one module, checked against the same cases in its tests.
+- **Libraries.** React Router for addresses, TanStack Query for fetching and caching in memory, SVG charts drawn with `d3-scale` and `d3-shape`, Lucide icons (as on the phone), and `react-markdown` without raw HTML for coach text. Fonts (Inter, Space Grotesk) are bundled. Nothing is loaded from a CDN, so the page makes no third-party calls except Google's sign-in.
+- **Sign-in.** Google Identity Services renders Google's button and returns an ID token; the session uses `/auth/web/*` (FR-WEB-02). The access token lives in memory; one tab renews for all through a `BroadcastChannel` and the Web Locks API.
+- **Storage.** Nothing at rest: TanStack Query's cache is memory only (FR-WEB-11).
+- **Tests.** Vitest and Testing Library for components and logic, against a mocked API; Playwright for a few end-to-end flows and screenshots. Type checks, ESLint and Prettier run in CI.
 - **Serving (D36).** The built files go into the API's container image, and Spring serves them at `/`. Any path that isn't `/api`, `/actuator` or a file returns `index.html`, so the web's own addresses work on refresh. `index.html` is revalidated on every load, so a deploy reaches open browsers on their next load. Because the page and the API share one origin, there's no CORS and the refresh cookie stays first-party.
 - **One version.** The web is deployed with the API it calls, so the two never disagree. The phone apps can lag a version, so the API stays backward compatible for them as it does now.
 
@@ -1961,7 +1963,7 @@ The budget setup has no always-on scheduler.
 - **In the browser (§4.19):**
   - the refresh token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/v1/auth/web`; the access token in memory only
   - the web auth endpoints need the `X-Relentless-Client` header, so a cross-site form can't use the cookie
-  - a strict Content Security Policy: scripts, styles, fonts and connections from our own origin only, plus Google's sign-in (`accounts.google.com/gsi`); `wasm-unsafe-eval` for the WebAssembly build; no inline scripts; `frame-ancestors 'none'`; `object-src 'none'`
+  - a strict Content Security Policy: scripts, styles, fonts and connections from our own origin only, plus Google's sign-in (`accounts.google.com/gsi`); no inline scripts and no `eval`; `frame-ancestors 'none'`; `object-src 'none'`
   - `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and a `Permissions-Policy` that turns off the camera, microphone and location
   - no health data kept in the browser, and `Cache-Control: no-store` on every API answer (FR-WEB-11)
   - a lock after 30 minutes without input, and sessions that end after 30 days without use, or when the browser closes on a shared computer (FR-WEB-03)
@@ -2011,7 +2013,7 @@ A documented plan in `docs/security/`:
 |---|---|
 | Stolen phone | Biometric lock; tokens can be revoked |
 | Left signed in on a computer | Web lock after 30 minutes idle; 30-day web sessions, or browser-session only on a shared computer; sign out any device from Settings (FR-WEB-03, FR-WEB-04) |
-| Script injection in the web client | Flutter renders text rather than HTML; strict Content Security Policy; refresh token unreadable by scripts (§9.3) |
+| Script injection in the web client | React escapes text; coach Markdown is rendered without raw HTML; strict Content Security Policy; refresh token unreadable by scripts (§9.3) |
 | Stolen token | Short lifetime; refresh-token rotation |
 | Cross-user access | Row-level security plus tests |
 | Prompt injection via uploads | Uploads marked as data; tools limited to the user's own data |
@@ -2060,6 +2062,7 @@ relentless/
   docs/      SPEC.md  SETUP.md  adr/  security/
   backend/   Maven, Spring Boot
   mobile/    Flutter
+  web/       TypeScript and React: the web client (§8.8)
   infra/     Cloud Run service config, setup scripts
   evals/     AI evaluation sets and runner
   .github/   workflows/  PULL_REQUEST_TEMPLATE.md  ISSUE_TEMPLATE/  dependabot.yml
@@ -2093,7 +2096,10 @@ relentless/
   - `flutter test`, covering unit, widget and golden tests
   - a debug APK build
   - from M10, an unsigned iPhone build on GitHub's hosted macOS runner (D34), so a change that breaks iOS fails the pull request
-  - a web build (`flutter build web --wasm`), so nothing phone-only slips into code the web compiles (§8.8)
+- **Web** (§8.8):
+  - type check, ESLint and a Prettier check
+  - Vitest, and the generated API client regenerated and diffed
+  - a production build, with its size reported
 - **Security:** gitleaks secret scan, SpotBugs with FindSecBugs, CodeQL, and Dependabot.
 
 ### 11.4 Deployment
@@ -2104,7 +2110,7 @@ relentless/
   3. deploy to Cloud Run (prod)
   4. Flyway migrations run at start-up, forward-only
   5. a smoke test checks the deployment, and that `/` serves the web client
-  - Since the web client ships in the API's image, a merge that changes the app's code (`mobile/lib`, `mobile/web`) deploys too.
+  - Since the web client ships in the API's image, a merge that changes `web/` deploys too. The web is built in its own job, cached on `web/package-lock.json`, and handed to the image build (D36).
 - **Tag `vX.Y.Z`:** a signed release APK is attached to a GitHub Release, ready to install on the phone.
 - **iPhone (from M10, D34):** each merge to `main` also builds the app on GitHub's hosted macOS runner, signs it through an App Store Connect API key (Xcode's cloud-managed signing, so no certificate files are kept), and uploads it to TestFlight with the run number as its build number. The upload runs only on `main`, never for a pull request, so a fork's code never reaches the key.
 
@@ -2156,7 +2162,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M8 | Coaching | Briefing, weekly review, ask, post-log feedback, budgets and usage | The daily briefing follows your Reports context |
 | M9 | Polish and hardening | Reminders, offline, accessibility, performance, security review | Everyday use with the old system switched off |
 | M10 | iPhone (§4.20) | In slices: the iOS shell and an unsigned CI build; Sign in with Apple and Google on iPhone; Apple Health (the hub on the server, the mapping, anchored reads, background delivery); iPhone habits (reminders, rest timer, haptics, covered body photo screens, voice, HEIC); signing and TestFlight | The owner installs from TestFlight, signs in, connects Apple Health, and a week of data matches the Health app under the larger-wins rules. Needs a test iPhone (none yet, 2 Dec 2026): until there is one, only the server slices and the unsigned CI build go ahead |
-| M11 | Web client | §4.19, in slices: the web build and responsive shell with sign-in, signed-in devices and serving from Cloud Run (every phone screen usable on the web); then the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos. Design: [design/WEB.md](design/WEB.md) | Sat at a computer, a block is built, a month of trends read side by side and a draft reviewed, without picking up the phone |
+| M11 | Web client | §4.19, in slices: the web app's foundation and web sign-in; serving it from Cloud Run; Today with the coach panel; then the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos. Design: [design/WEB.md](design/WEB.md) | Sat at a computer, a block is built, a month of trends read side by side and a draft reviewed, without picking up the phone |
 
 ---
 
@@ -2198,9 +2204,9 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D32 | Relentless comes to iPhone as the same Flutter app and API, iPhone only on iOS 17 or later, with Apple Health read on the phone as a second hub beside Health Connect and the same data rules across both (§4.20, FR-DEV-11, FR-DEV-12). Built as M10, whose on-phone slices wait for a test iPhone | The audience includes people whose watch, ring or scales feed Apple Health. Flutter (D1) keeps one codebase, and the API is shared with the web client. Your call, 2 December 2026 |
 | D33 | On iPhone, Sign in with Apple sits beside Google, with the same invite and linking rules as Google (ADR 0003) | The App Store requires it where Google sign-in is offered (guideline 4.8), and iPhone users expect it. Your call, 2 December 2026 |
 | D34 | iPhone builds go to TestFlight (internal testing) while Relentless is invite-only, built and uploaded by GitHub Actions on GitHub's hosted macOS runner and signed through an App Store Connect API key. The App Store only when others join (R3) | An iPhone can't install an app file the way Android installs an APK. Hosted runners are free on a public repo and keep the owner's Mac out of the loop. Your call, 2 December 2026 |
-| D35 | The web client is the Flutter app built for the web, from the same code, not a separate web stack. It's a desk companion: it shows more and changes many things at once, and leaves capture to the phone (device data, live sessions, the camera, voice, offline) (§4.19, ADR 0007) | One design system, one API client and one set of screens to keep right. A second stack would double the work for one person's app and drift from the phone. Proposed 2 December 2026, waiting on the owner's yes |
-| D36 | The web client is served by the API's own Cloud Run service, from the same address, and deployed with it | No new service or cost; one origin means no CORS and a first-party, script-proof refresh cookie; the web never runs against an older or newer API. Proposed 2 December 2026, waiting on the owner's yes |
-| D37 | On a wide screen (expanded or large, FR-WEB-05), differences between versions of a section can be shown side by side, with one column still the default and the only choice on a phone. This narrows D23 | D23's reason, columns too narrow to read, doesn't hold on a computer, and side by side is easier there for long rewrites. Proposed 2 December 2026, waiting on the owner's yes |
+| D35 | The web client is a web app in its own right, in TypeScript and React in `web/`, inspired by the phone app and sharing its design tokens and API, not the Flutter app built for the web. It's a desk companion: it shows more and changes many things at once, and leaves capture to the phone (device data, live sessions, the camera, voice, offline) (§4.19, ADR 0007) | The owner wants it designed as a web app, not a copy of the Android app (2 December 2026). A browser-native stack gives selectable text, links, tabs, dense tables and a fast first load, which Flutter's canvas doesn't. Tokens and a generated client keep it from drifting. Your call, 2 December 2026 |
+| D36 | The web client is served by the API's own Cloud Run service, from the same address, and deployed with it | No new service or cost; one origin means no CORS and a first-party, script-proof refresh cookie; the web never runs against an older or newer API. Your call, 2 December 2026 |
+| D37 | On a wide screen (expanded or large, FR-WEB-05), differences between versions of a section can be shown side by side, with one column still the default and the only choice on a phone. This narrows D23 | D23's reason, columns too narrow to read, doesn't hold on a computer, and side by side is easier there for long rewrites. Your call, 2 December 2026 |
 
 ---
 

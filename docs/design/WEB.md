@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Proposed 2 Dec 2026. Spec: [SPEC §4.19](../SPEC.md) (FR-WEB-01 to FR-WEB-13), D35 to D37, [ADR 0007](../adr/0007-web-client.md) |
+| Status | Agreed 2 Dec 2026 (D35 to D37). Spec: [SPEC §4.19](../SPEC.md) (FR-WEB-01 to FR-WEB-13), D35 to D37, [ADR 0007](../adr/0007-web-client.md) |
 | Builds on | [DESIGN.md](DESIGN.md), Midnight Glass. Every token and component there applies; this adds what a wide screen, a keyboard and a mouse need. |
 | Previews | [web/](web/): mock-ups with made-up figures at 1440 × 900 (the large width, side panel open where shown). They show layout and density, not final pixels; body photo previews use placeholder silhouettes. |
 
-**The idea:** the phone is for the moment, the web is for the desk. The phone captures: a meal, a set, a weigh-in. The web is where you sit down with it all: see more at once, change many things together, compare. Same account, same API, same look. It's the same Flutter code, laid out for the space.
+**The idea:** the phone is for the moment, the web is for the desk. The phone captures: a meal, a set, a weigh-in. The web is where you sit down with it all: see more at once, change many things together, compare. Same account, same API, same Midnight Glass. But it's a web app in its own right, not the Android app stretched: real text, links, tabs, tables, hover and the keyboard, laid out for a wide screen. It's built in TypeScript and React from the same design tokens and the same API spec (D35).
 
 ---
 
@@ -40,7 +40,7 @@
 
 | Class | Width | Navigation | Panes |
 |---|---|---|---|
-| Compact | < 600 | Bottom bar, as the phone | One. A phone browser also gets a one-time note that the app is better there. |
+| Compact | < 600 | A top bar with a menu button | One column. A phone browser also gets a one-time note that the app is better there. |
 | Medium | 600–1,023 | `NavRail`, 80 px | Two where a screen has a list and a detail |
 | Expanded | 1,024–1,439 | `SideNav`, 232 px | Content, plus a 380 px `SidePanel` (coach or detail) that can be closed |
 | Large | ≥ 1,440 | `SideNav`, 232 px | As expanded, with a 420 px panel, more card columns and wider tables |
@@ -93,7 +93,7 @@ The phone's cards, in Edit Today's order, flowed into columns. The timeline move
 - **A strip** under them: every photo of that pose in date order, the two chosen ones ringed in `accent.light`. Click to set the left, shift-click the right; `←` and `→` step the right one.
 - **The analysis** (FR-PHOTO-12) in the panel: the comparison first, then each photo's figures with ±, and nearby tape measurements.
 - **Add photos**: drag a folder in; each photo's pose is found and shown as a draft row before anything is saved (FR-PHOTO-11).
-- Photos are fetched with the access token and drawn from memory; nothing is cached or offered as a plain link (FR-WEB-11). Right-click "Save image" isn't offered by Flutter's canvas, which suits this.
+- Photos are fetched with the access token and drawn from memory; nothing is cached or offered as a plain link (FR-WEB-11). They're shown from blob URLs that are revoked when you leave the screen.
 
 ### Your coach ([preview](web/coach-editor.webp))
 
@@ -101,7 +101,7 @@ Sections on the left with their coverage meters and In use / Not in use; the ope
 
 ### Everything else
 
-Screens without a wide design use the phone's layout, centred in the content area at 720 px with the panel beside them. That's the starting state for every screen in the first web slice, so nothing is missing, only narrower than it could be.
+Every screen is designed for the web as it's built; none is a stretched copy of the phone's. Until an area's slice lands, it isn't in the navigation, so nothing on the web is half-built. Settings, Usage, Data & privacy and the coach's briefings and reviews are reading pages: one column at the reading width, with their actions on the right.
 
 ## 5. Components added for the web
 
@@ -149,12 +149,13 @@ Screens without a wide design use the phone's layout, centred in the content are
 
 ## 8. Accessibility
 
-As the phone (NFR-UX-05), plus NFR-WEB-03: every action by keyboard in a sensible order, the focus ring, screen-reader labels from Flutter's semantics (each table cell names its row and column), and layouts that hold at 200% zoom, where expanded falls back to medium or compact by the effective width.
+As the phone (NFR-UX-05), plus NFR-WEB-03: every action by keyboard in a sensible order, the focus ring, semantic HTML (real `table`, `button`, `nav`, headings and landmarks, with ARIA only where HTML has nothing), and layouts that hold at 200% zoom, where expanded falls back to medium or compact by the effective width.
 
 ## 9. Building it
 
-- Flutter web from `mobile/` (`flutter build web --wasm`), WebAssembly with a CanvasKit fallback; fonts and CanvasKit served from our origin.
-- Phone-only plugins behind interfaces with web stand-ins; a CI web build catches leaks.
+- TypeScript and React in `web/`, built with Vite (SPEC §8.8). CSS variables are generated from `docs/design/tokens.json` (`npm run tokens`), and the API types from `backend/openapi.json` (`npm run gen:api`).
+- Plain CSS with the variables, in CSS modules per component; no CSS framework, so the look stays Midnight Glass.
+- Each area (Today, Trends, Train and so on) is its own lazily loaded chunk.
 - Served by the API's Cloud Run service at `/` with an `index.html` fallback (D36).
-- Goldens for the wide layouts render at 1440 × 900 and 1024 × 768 on Linux in CI, like the phone's.
-- Slices, in order (SPEC §13, M11): the shell and sign-in with every phone screen usable; the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos.
+- Playwright screenshots of each wide screen at 1440 × 900 and 1024 × 768, against a mocked API with made-up figures.
+- Slices, in order (SPEC §13, M11): the foundation and web sign-in; serving from Cloud Run; Today with the coach panel; the Trends workbench; Train (blocks, builder, reports); Your coach, libraries, history and imports; body photos and settings.
