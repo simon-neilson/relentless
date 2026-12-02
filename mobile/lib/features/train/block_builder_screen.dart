@@ -16,173 +16,16 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import 'block_plan.dart';
+import 'planned_exercise_card.dart';
 import 'clinician_plan.dart';
 import 'exercise_picker.dart';
 import 'library_providers.dart';
 import 'session_kinds_providers.dart';
 import 'session_type_picker.dart';
-import 'set_quantities.dart';
 import 'stepper_field.dart';
-import 'train_format.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
-
-/// One exercise in a session being built.
-class _Item {
-  _Item({
-    this.id,
-    required this.exerciseId,
-    required this.name,
-    required this.rule,
-    required this.defaultRest,
-    this.sets = 3,
-    this.repMin = 8,
-    this.repMax = 12,
-    this.rest,
-    this.startLoad,
-    this.superset = false,
-    this.notes = '',
-    this.records = const {SetQuantity.weight, SetQuantity.reps},
-    this.targetSeconds,
-    this.targetMeters,
-    this.targetCount,
-  });
-
-  final String? id;
-  final String exerciseId;
-  final String name;
-  final WeightRule rule;
-  final int defaultRest;
-  int sets;
-  int repMin;
-  int repMax;
-
-  /// Null for the exercise's default.
-  int? rest;
-
-  /// Kept as they were saved, so an edit or a copy doesn't lose them.
-  final num? startLoad;
-  final bool superset;
-  final String notes;
-
-  /// What the exercise's sets record (FR-TRN-40).
-  final Set<SetQuantity> records;
-
-  /// What each set aims for, where the exercise records a time, a distance
-  /// or a count. With the sets as rounds and the rest between them, these
-  /// make intervals: 1 minute on, 90 seconds off, eight times (FR-TRN-42).
-  int? targetSeconds;
-  num? targetMeters;
-  int? targetCount;
-
-  bool get weightAndReps => isWeightAndReps(records);
-
-  /// The most sets: 6 of weight and reps (D19), 30 rounds otherwise.
-  int get maxSets => weightAndReps ? 6 : 30;
-
-  /// The same place in the session, with sets, reps and rest kept, now
-  /// planned for [exercise].
-  _Item withExercise(ExerciseItem exercise) => _Item(
-    id: id,
-    exerciseId: exercise.id!,
-    name: exercise.name ?? name,
-    rule: WeightRule.parse(exercise.weightRule?.value),
-    defaultRest: exercise.defaultRestSeconds ?? defaultRest,
-    sets: sets,
-    repMin: repMin,
-    repMax: repMax,
-    rest: rest,
-    startLoad: startLoad,
-    superset: superset,
-    notes: notes,
-    records: _recordsOf(exercise),
-    targetSeconds: _recordsOf(exercise).contains(SetQuantity.time)
-        ? targetSeconds
-        : null,
-    targetMeters: _recordsOf(exercise).contains(SetQuantity.distance)
-        ? targetMeters
-        : null,
-    targetCount: _recordsOf(exercise).contains(SetQuantity.count)
-        ? targetCount
-        : null,
-  );
-
-  /// The same exercise and settings, as a new item.
-  _Item copy() => _Item(
-    exerciseId: exerciseId,
-    name: name,
-    rule: rule,
-    defaultRest: defaultRest,
-    sets: sets,
-    repMin: repMin,
-    repMax: repMax,
-    rest: rest,
-    startLoad: startLoad,
-    superset: superset,
-    notes: notes,
-    records: records,
-    targetSeconds: targetSeconds,
-    targetMeters: targetMeters,
-    targetCount: targetCount,
-  );
-
-  Map<String, Object?> toJson() => {
-    'id': ?id,
-    'exerciseId': exerciseId,
-    'sets': sets,
-    'repMin': repMin,
-    'repMax': repMax,
-    'restSeconds': ?rest,
-    'startLoad': ?startLoad,
-    if (superset) 'supersetWithNext': true,
-    if (notes.isNotEmpty) 'notes': notes,
-    // As saved, or as the plan gave them: a draft doesn't say what its
-    // exercises record, and a clinician's plan is kept exactly.
-    'targetSeconds': ?targetSeconds,
-    'targetMeters': ?targetMeters,
-    'targetCount': ?targetCount,
-  };
-}
-
-/// What [exercise]'s sets record, from the library.
-Set<SetQuantity> _recordsOf(ExerciseItem? exercise) => quantitiesNamed([
-  for (final r in exercise?.records ?? const <ExerciseItemRecordsItem>[])
-    r.value,
-]);
-
-class _Session {
-  _Session({
-    this.id,
-    required this.name,
-    this.typeId,
-    List<_Item>? items,
-    this.setBy,
-    this.setOn,
-    this.reviewOn,
-  }) : items = items ?? [];
-
-  final String? id;
-  String name;
-
-  /// Its session type (FR-TRN-39); null for what Train always was.
-  String? typeId;
-  final List<_Item> items;
-
-  /// Who set it, when it's a clinician's plan (FR-TRN-43), and the days it
-  /// was set and is next reviewed, as yyyy-mm-dd.
-  String? setBy;
-  String? setOn;
-  String? reviewOn;
-
-  /// Said not to be a clinician's plan, so the builder stops asking.
-  bool notClinician = false;
-
-  bool get clinician => setBy != null;
-
-  Map<String, Object?>? get planJson => setBy == null
-      ? null
-      : {'setBy': setBy, 'setOn': ?setOn, 'reviewOn': ?reviewOn};
-}
 
 /// A copy's name: the original's with a number, "… 2", or the next one
 /// when it already ends in a number ("Block 4" makes "Block 5").
@@ -224,7 +67,7 @@ class BlockBuilderScreen extends ConsumerStatefulWidget {
 class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   final _name = TextEditingController();
   int _weeks = 4;
-  final _sessions = <_Session>[];
+  final _sessions = <PlannedSession>[];
   int _selected = 0;
   int? _expanded;
   bool _loaded = false;
@@ -273,7 +116,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     if (widget.blockId == null) {
       setState(() {
         _name.text = l10n.trainNewBlockName;
-        _sessions.add(_Session(name: l10n.trainSessionN(1)));
+        _sessions.add(PlannedSession(name: l10n.trainSessionN(1)));
         if (widget.coachDraft case final draft?) {
           _fillDraft(draft, l10n.trainNewBlockName, l10n);
         }
@@ -311,43 +154,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     _weeks = block.weeks ?? 4;
     _sessions.clear();
     for (final s in block.sessions ?? const <SessionItem>[]) {
-      _sessions.add(
-        _Session(
-          id: asCopy ? null : s.id,
-          name: s.name ?? '',
-          typeId: s.sessionTypeId,
-          setBy: s.clinicianPlan?.setBy,
-          setOn: s.clinicianPlan?.setOn,
-          reviewOn: s.clinicianPlan?.reviewOn,
-          items: [
-            for (final e in s.exercises ?? const <TemplateExerciseItem>[])
-              _Item(
-                id: asCopy ? null : e.id,
-                exerciseId: e.exerciseId!,
-                name: e.exerciseName ?? '',
-                rule: WeightRule.parse(e.weightRule?.value),
-                defaultRest:
-                    library[e.exerciseId]?.defaultRestSeconds ??
-                    e.restSeconds ??
-                    90,
-                sets: e.sets ?? 3,
-                repMin: e.repMin ?? 8,
-                repMax: e.repMax ?? 12,
-                rest: e.restIsDefault == true ? null : e.restSeconds,
-                startLoad: e.startLoad,
-                superset: e.supersetWithNext ?? false,
-                notes: e.notes ?? '',
-                records: _recordsOf(library[e.exerciseId]),
-                targetSeconds: e.targetSeconds,
-                targetMeters: e.targetMeters,
-                targetCount: e.targetCount,
-              ),
-          ],
-        ),
-      );
+      _sessions.add(PlannedSession.saved(s, library, asCopy: asCopy));
     }
     if (_sessions.isEmpty) {
-      _sessions.add(_Session(name: l10n.trainSessionN(1)));
+      _sessions.add(PlannedSession(name: l10n.trainSessionN(1)));
     }
     _selected = 0;
     _expanded = null;
@@ -378,7 +188,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     setState(() {
       final sessions = [
         for (final s in _sessions)
-          _Session(
+          PlannedSession(
             name: s.name,
             typeId: s.typeId,
             items: [for (final e in s.items) e.copy()],
@@ -440,7 +250,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       ..clear()
       ..addAll([
         for (final s in draft.sessions ?? const <BlockDraftSession>[])
-          _Session(
+          PlannedSession(
             name: s.name ?? '',
             typeId: s.sessionTypeId,
             // A clinician's plan the draft kept exactly (FR-TRN-43).
@@ -449,7 +259,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             reviewOn: s.clinicianPlan?.reviewOn,
             items: [
               for (final e in s.exercises ?? const <BlockDraftExercise>[])
-                _Item(
+                PlannedExercise(
                   exerciseId: e.exerciseId!,
                   name: e.exerciseName ?? '',
                   rule: WeightRule.parse(e.weightRule?.value),
@@ -468,7 +278,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           ),
       ]);
     if (_sessions.isEmpty) {
-      _sessions.add(_Session(name: l10n.trainSessionN(1)));
+      _sessions.add(PlannedSession(name: l10n.trainSessionN(1)));
     }
     _selected = 0;
     _expanded = null;
@@ -482,7 +292,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     setState(() {
       _sessions
         ..clear()
-        ..add(_Session(name: l10n.trainSessionN(1)));
+        ..add(PlannedSession(name: l10n.trainSessionN(1)));
       _weeks = 4;
       _selected = 0;
       _expanded = null;
@@ -578,12 +388,12 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     if (picked == null) return;
     setState(() {
       _sessions[_selected].items.add(
-        _Item(
+        PlannedExercise(
           exerciseId: picked.id!,
           name: picked.name ?? '',
           rule: WeightRule.parse(picked.weightRule?.value),
           defaultRest: picked.defaultRestSeconds ?? 90,
-          records: _recordsOf(picked),
+          records: libraryRecords(picked),
         ),
       );
       _expanded = _sessions[_selected].items.length - 1;
@@ -593,7 +403,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   /// Edits [item]'s exercise, or makes a new one from it ([route]), then
   /// shows the result in its place. A copy takes the original's place in
   /// this session, keeping the sets, reps and rest.
-  Future<void> _openExercise(_Item item, String route) async {
+  Future<void> _openExercise(PlannedExercise item, String route) async {
     final saved = await context.push<ExerciseItem>(route);
     if (saved == null || !mounted) return;
     final edited = saved.id == item.exerciseId;
@@ -615,7 +425,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   /// says it isn't one (FR-TRN-43). Only you change it, here.
   /// Whether to ask if a new session is a clinician's plan: its category
   /// says new plans in it usually are (FR-TRN-43).
-  bool _asksClinician(_Session session) {
+  bool _asksClinician(PlannedSession session) {
     if (session.id != null || session.clinician || session.notClinician) {
       return false;
     }
@@ -626,7 +436,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     return kind?.category.clinicianPlans ?? false;
   }
 
-  Future<void> _editPlan(_Session session) async {
+  Future<void> _editPlan(PlannedSession session) async {
     final result = await showAppSheet<PlanEdit>(
       context: context,
       isScrollControlled: true,
@@ -699,48 +509,128 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     if (!mounted) return;
     switch (action) {
       case 'rename':
-        final name = await showDialog<String>(
-          context: context,
-          builder: (_) => _RenameDialog(initial: _sessions[index].name),
-        );
-        if (name != null && name.isNotEmpty) {
-          setState(() {
-            _sessions[index].name = name;
-            _followSessions();
-          });
-        }
+        await _renameSession(index);
       case 'clinician':
         await _editPlan(_sessions[index]);
       case 'type':
-        final picked = await pickSessionType(
-          context,
-          selected: _sessions[index].typeId,
-        );
-        if (picked != null && mounted) {
-          setState(() => _sessions[index].typeId = picked);
-        }
+        await _pickType(index);
       case 'duplicate' when _sessions.length < 7:
-        setState(() {
-          final s = _sessions[index];
-          _sessions.insert(
-            index + 1,
-            _Session(
-              name: '${s.name} 2',
-              typeId: s.typeId,
-              items: [for (final e in s.items) e.copy()],
-            ),
-          );
-          _selected = index + 1;
-          _followSessions();
-        });
+        _duplicateSession(index);
       case 'remove':
-        setState(() {
-          _sessions.removeAt(index);
-          _selected = _selected.clamp(0, _sessions.length - 1);
-          _expanded = null;
-          _followSessions();
-        });
+        _removeSession(index);
     }
+  }
+
+  Future<void> _renameSession(int index) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameDialog(initial: _sessions[index].name),
+    );
+    if (name != null && name.isNotEmpty) {
+      setState(() {
+        _sessions[index].name = name;
+        _followSessions();
+      });
+    }
+  }
+
+  /// Chooses the session's type (FR-TRN-39).
+  Future<void> _pickType(int index) async {
+    final picked = await pickSessionType(
+      context,
+      selected: _sessions[index].typeId,
+    );
+    if (picked != null && mounted) {
+      setState(() => _sessions[index].typeId = picked);
+    }
+  }
+
+  /// Puts a copy of the session after it, and opens the copy.
+  void _duplicateSession(int index) {
+    setState(() {
+      final s = _sessions[index];
+      _sessions.insert(
+        index + 1,
+        PlannedSession(
+          name: '${s.name} 2',
+          typeId: s.typeId,
+          items: [for (final e in s.items) e.copy()],
+        ),
+      );
+      _selected = index + 1;
+      _followSessions();
+    });
+  }
+
+  void _removeSession(int index) {
+    setState(() {
+      _sessions.removeAt(index);
+      _selected = _selected.clamp(0, _sessions.length - 1);
+      _expanded = null;
+      _followSessions();
+    });
+  }
+
+  /// Adds a session, named by its place, and opens it.
+  void _addSession() {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _sessions.add(
+        PlannedSession(name: l10n.trainSessionN(_sessions.length + 1)),
+      );
+      _selected = _sessions.length - 1;
+      _expanded = null;
+      _followSessions();
+    });
+  }
+
+  /// The session's exercises in order: dragged to reorder, swiped away to
+  /// remove, and tapped to open.
+  Widget _items(AppLocalizations l10n, PlannedSession session) {
+    return ReorderableListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      onReorderItem: (from, to) => setState(() {
+        final item = session.items.removeAt(from);
+        session.items.insert(to, item);
+        _expanded = null;
+      }),
+      children: [
+        for (final (i, item) in session.items.indexed)
+          Dismissible(
+            key: ObjectKey(item),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 20),
+              child: Icon(
+                LucideIcons.trash2,
+                color: TokenColors.statusError,
+                semanticLabel: l10n.trainRemove,
+              ),
+            ),
+            onDismissed: (_) => setState(() {
+              session.items.removeAt(i);
+              _expanded = null;
+            }),
+            child: PlannedExerciseCard(
+              index: i,
+              item: item,
+              expanded: _expanded == i,
+              onTap: () =>
+                  setState(() => _expanded = _expanded == i ? null : i),
+              onChanged: () => setState(() {}),
+              onEdit: () =>
+                  _openExercise(item, AppRoutes.trainExercise(item.exerciseId)),
+              onCopy: () => _openExercise(
+                item,
+                AppRoutes.trainExerciseCopyOf(item.exerciseId),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -767,10 +657,6 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         _copiedFromName ??
         blocks.where((b) => b.id == _copiedFrom).firstOrNull?.name;
     final running = _blockId == null ? _running() : null;
-    final muted = TokenText.caption.copyWith(
-      fontSize: 12,
-      color: TokenColors.textMuted,
-    );
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -781,55 +667,24 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                   children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(LucideIcons.x),
-                          tooltip: MaterialLocalizations.of(context)
-                              .closeButtonTooltip,
-                          onPressed: context.pop,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _blockId == null
-                                    ? l10n.trainNewBlock
-                                    : l10n.trainEditBlock,
-                                style: TokenText.displayL.copyWith(
-                                  fontSize: 22,
-                                ),
-                              ),
-                              if (_fromCoach && _blockId == null)
-                                Text(l10n.blockCoachBuiltWith, style: muted),
-                              if (_copiedFrom != null)
-                                Text(
-                                  copiedFromName == null
-                                      ? l10n.trainCopiedFrom
-                                      : l10n.trainCopiedFromBlock(
-                                          copiedFromName,
-                                        ),
-                                  style: muted,
-                                ),
-                              GestureDetector(
-                                onTap: _blockId == null
-                                    ? () => setState(() => _choosing = true)
-                                    : _copyAsNew,
-                                child: Text(
-                                  _blockId == null
-                                      ? l10n.trainChooseDifferentSplit
-                                      : l10n.trainCopyAsNewBlock,
-                                  style: muted.copyWith(
-                                    color: TokenColors.accentLight,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                    _Heading(
+                      title: _blockId == null
+                          ? l10n.trainNewBlock
+                          : l10n.trainEditBlock,
+                      notes: [
+                        if (_fromCoach && _blockId == null)
+                          l10n.blockCoachBuiltWith,
+                        if (_copiedFrom != null)
+                          copiedFromName == null
+                              ? l10n.trainCopiedFrom
+                              : l10n.trainCopiedFromBlock(copiedFromName),
                       ],
+                      link: _blockId == null
+                          ? l10n.trainChooseDifferentSplit
+                          : l10n.trainCopyAsNewBlock,
+                      onLink: _blockId == null
+                          ? () => setState(() => _choosing = true)
+                          : _copyAsNew,
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -840,74 +695,20 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                         labelText: l10n.trainBlockName,
                       ),
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.trainWeeks,
-                            style: TokenText.bodyS.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 170,
-                          child: StepperField(
-                            value: '$_weeks',
-                            unit: l10n.trainWeeksUnit,
-                            decimal: false,
-                            semanticsLabel: l10n.trainWeeks,
-                            decreaseLabel: l10n.trainFewerWeeks,
-                            increaseLabel: l10n.trainMoreWeeks,
-                            onStep: (d) => setState(
-                              () => _weeks = (_weeks + d).clamp(1, 12),
-                            ),
-                            onTyped: (n) =>
-                                setState(() => _weeks = n.round().clamp(1, 12)),
-                          ),
-                        ),
-                      ],
+                    _WeeksRow(
+                      weeks: _weeks,
+                      onChanged: (weeks) => setState(() => _weeks = weeks),
                     ),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      height: TokenLayout.minTouchTarget,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          for (final (i, s) in _sessions.indexed)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: GestureDetector(
-                                onLongPress: () => _sessionMenu(i),
-                                child: ChoiceChip(
-                                  label: Text(s.name),
-                                  selected: i == _selected,
-                                  onSelected: (_) => setState(() {
-                                    _selected = i;
-                                    _expanded = null;
-                                  }),
-                                ),
-                              ),
-                            ),
-                          if (_sessions.length < 7)
-                            IconButton(
-                              icon: const Icon(LucideIcons.plus),
-                              tooltip: l10n.trainAddSession,
-                              onPressed: () => setState(() {
-                                _sessions.add(
-                                  _Session(
-                                    name: l10n.trainSessionN(
-                                      _sessions.length + 1,
-                                    ),
-                                  ),
-                                );
-                                _selected = _sessions.length - 1;
-                                _expanded = null;
-                                _followSessions();
-                              }),
-                            ),
-                        ],
-                      ),
+                    _SessionChips(
+                      names: [for (final s in _sessions) s.name],
+                      selected: _selected,
+                      onSelected: (i) => setState(() {
+                        _selected = i;
+                        _expanded = null;
+                      }),
+                      onMenu: _sessionMenu,
+                      onAdd: _sessions.length < 7 ? _addSession : null,
                     ),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -926,53 +727,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                       onEdit: () => _editPlan(session),
                       onNo: () => setState(() => session.notClinician = true),
                     ),
-                    ReorderableListView(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      buildDefaultDragHandles: false,
-                      onReorderItem: (from, to) => setState(() {
-                        final item = session.items.removeAt(from);
-                        session.items.insert(to, item);
-                        _expanded = null;
-                      }),
-                      children: [
-                        for (final (i, item) in session.items.indexed)
-                          Dismissible(
-                            key: ObjectKey(item),
-                            direction: DismissDirection.endToStart,
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 20),
-                              child: Icon(
-                                LucideIcons.trash2,
-                                color: TokenColors.statusError,
-                                semanticLabel: l10n.trainRemove,
-                              ),
-                            ),
-                            onDismissed: (_) => setState(() {
-                              session.items.removeAt(i);
-                              _expanded = null;
-                            }),
-                            child: _ItemCard(
-                              index: i,
-                              item: item,
-                              expanded: _expanded == i,
-                              onTap: () => setState(
-                                () => _expanded = _expanded == i ? null : i,
-                              ),
-                              onChanged: () => setState(() {}),
-                              onEdit: () => _openExercise(
-                                item,
-                                AppRoutes.trainExercise(item.exerciseId),
-                              ),
-                              onCopy: () => _openExercise(
-                                item,
-                                AppRoutes.trainExerciseCopyOf(item.exerciseId),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+                    _items(l10n, session),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       icon: const Icon(LucideIcons.plus),
@@ -1356,349 +1111,139 @@ class _RenameDialogState extends State<_RenameDialog> {
   }
 }
 
-class _ItemCard extends StatelessWidget {
-  const _ItemCard({
-    required this.index,
-    required this.item,
-    required this.expanded,
-    required this.onTap,
-    required this.onChanged,
-    required this.onEdit,
-    required this.onCopy,
+/// The builder's title, where the block came from, and the link to start
+/// from something else or to copy it as a new block.
+class _Heading extends StatelessWidget {
+  const _Heading({
+    required this.title,
+    required this.notes,
+    required this.link,
+    required this.onLink,
   });
 
-  final int index;
-  final _Item item;
-  final bool expanded;
-  final VoidCallback onTap;
-  final VoidCallback onChanged;
-
-  /// Opens this exercise to change it everywhere it's used.
-  final VoidCallback onEdit;
-
-  /// Starts a new exercise as a copy of this one, and plans it here instead.
-  final VoidCallback onCopy;
+  final String title;
+  final List<String> notes;
+  final String link;
+  final VoidCallback onLink;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final rest = item.rest ?? item.defaultRest;
     final muted = TokenText.caption.copyWith(
       fontSize: 12,
       color: TokenColors.textMuted,
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: expanded ? const Color(0x1A2E6BFF) : TokenColors.surfaceGlass,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(TokenRadius.tile),
-          side: BorderSide(
-            color: expanded ? const Color(0x8C7FB2FF) : TokenColors.borderGlass,
-          ),
+    return Row(
+      children: [
+        IconButton(
+          icon: const Icon(LucideIcons.x),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: context.pop,
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 12, 8),
+        const SizedBox(width: 4),
+        Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: SizedBox.square(
-                      dimension: TokenLayout.minTouchTarget,
-                      child: Icon(
-                        LucideIcons.gripVertical,
-                        size: 18,
-                        semanticLabel: l10n.trainDragToReorder,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: InkWell(
-                      onTap: onTap,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              style: TokenText.bodyS.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              expanded
-                                  ? l10n.trainCountsAs(
-                                      item.rule.title(l10n).toLowerCase(),
-                                    )
-                                  : _summary(l10n, item, rest),
-                              style: muted,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              Text(title, style: TokenText.displayL.copyWith(fontSize: 22)),
+              for (final note in notes) Text(note, style: muted),
+              GestureDetector(
+                onTap: onLink,
+                child: Text(
+                  link,
+                  style: muted.copyWith(color: TokenColors.accentLight),
+                ),
               ),
-              if (expanded) ...[
-                const SizedBox(height: 8),
-                _Labelled(
-                  label: item.weightAndReps
-                      ? l10n.trainSetsRange
-                      : l10n.trainRoundsRange,
-                  child: StepperField(
-                    value: '${item.sets}',
-                    unit: l10n.trainSetsUnit,
-                    decimal: false,
-                    semanticsLabel: l10n.trainSets,
-                    decreaseLabel: l10n.trainFewerSets,
-                    increaseLabel: l10n.trainMoreSets,
-                    onStep: (d) {
-                      item.sets = (item.sets + d).clamp(1, item.maxSets);
-                      onChanged();
-                    },
-                    onTyped: (n) {
-                      item.sets = n.round().clamp(1, item.maxSets);
-                      onChanged();
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ..._targets(l10n, item, onChanged),
-                if (item.records.contains(SetQuantity.reps))
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _Labelled(
-                          label: l10n.trainRepsFrom,
-                          child: StepperField(
-                            value: '${item.repMin}',
-                            unit: l10n.trainReps,
-                            decimal: false,
-                            semanticsLabel: l10n.trainRepsFrom,
-                            decreaseLabel: l10n.trainFewerReps,
-                            increaseLabel: l10n.trainMoreReps,
-                            onStep: (d) {
-                              item.repMin = (item.repMin + d).clamp(
-                                1,
-                                item.repMax,
-                              );
-                              onChanged();
-                            },
-                            onTyped: (n) {
-                              item.repMin = n.round().clamp(1, item.repMax);
-                              onChanged();
-                            },
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _Labelled(
-                          label: l10n.trainRepsTo,
-                          child: StepperField(
-                            value: '${item.repMax}',
-                            unit: l10n.trainReps,
-                            decimal: false,
-                            semanticsLabel: l10n.trainRepsTo,
-                            decreaseLabel: l10n.trainFewerReps,
-                            increaseLabel: l10n.trainMoreReps,
-                            onStep: (d) {
-                              item.repMax = (item.repMax + d).clamp(
-                                item.repMin,
-                                100,
-                              );
-                              onChanged();
-                            },
-                            onTyped: (n) {
-                              item.repMax = n.round().clamp(item.repMin, 100);
-                              onChanged();
-                            },
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                if (item.records.contains(SetQuantity.reps))
-                  const SizedBox(height: 8),
-                _Labelled(
-                  label: l10n.trainRest,
-                  child: StepperField(
-                    value: '${rest}s',
-                    unit: item.rest == null
-                        ? l10n.trainRestDefault
-                        : l10n.trainSeconds15,
-                    decimal: false,
-                    semanticsLabel: l10n.trainRest,
-                    decreaseLabel: l10n.trainLessRest,
-                    increaseLabel: l10n.trainMoreRest,
-                    onStep: (d) {
-                      item.rest = (rest + d * 15).clamp(0, 900);
-                      onChanged();
-                    },
-                    onTyped: (n) {
-                      item.rest = n.round().clamp(0, 900);
-                      onChanged();
-                    },
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 4,
-                  children: [
-                    TextButton.icon(
-                      icon: const Icon(LucideIcons.pencil, size: 16),
-                      label: Text(l10n.trainEditExercise),
-                      onPressed: onEdit,
-                    ),
-                    TextButton.icon(
-                      icon: const Icon(LucideIcons.copy, size: 16),
-                      label: Text(l10n.trainCopyAsNew),
-                      onPressed: onCopy,
-                    ),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-/// "3 sets · 8–12 reps · rest 90 s", or for rounds of a time, a distance
-/// or a count, "8 × 1:00 · rest 90 s".
-String _summary(AppLocalizations l10n, _Item item, int rest) {
-  if (item.records.contains(SetQuantity.reps)) {
-    return l10n.trainItemSummary(item.sets, item.repMin, item.repMax, rest);
-  }
-  final each = [
-    if (item.records.contains(SetQuantity.distance) &&
-        item.targetMeters != null)
-      TrainFormat.distance(item.targetMeters),
-    if (item.records.contains(SetQuantity.time) && item.targetSeconds != null)
-      TrainFormat.clock(Duration(seconds: item.targetSeconds!)),
-    if (item.records.contains(SetQuantity.count) && item.targetCount != null)
-      '${item.targetCount}',
-  ];
-  return each.isEmpty
-      ? l10n.trainRoundsSummaryPlain(item.sets, rest)
-      : l10n.trainRoundsSummary(item.sets, each.join(' · '), rest);
-}
+/// How many weeks the block runs, 1 to 12.
+class _WeeksRow extends StatelessWidget {
+  const _WeeksRow({required this.weeks, required this.onChanged});
 
-/// What each set aims for, for an exercise that records a time, a distance
-/// or a count (FR-TRN-42). Left empty, the set runs as long as you go.
-List<Widget> _targets(
-  AppLocalizations l10n,
-  _Item item,
-  VoidCallback onChanged,
-) => [
-  if (item.records.contains(SetQuantity.time)) ...[
-    _Labelled(
-      label: l10n.trainEachTime,
-      child: StepperField(
-        value: item.targetSeconds == null
-            ? '–'
-            : TrainFormat.clock(Duration(seconds: item.targetSeconds!)),
-        unit: l10n.trainSeconds15,
-        decimal: false,
-        semanticsLabel: l10n.trainEachTime,
-        decreaseLabel: l10n.trainLessTime,
-        increaseLabel: l10n.trainMoreTime,
-        onStep: (d) {
-          final now = item.targetSeconds ?? 60;
-          item.targetSeconds = (item.targetSeconds == null ? now : now + d * 15)
-              .clamp(15, 86400);
-          onChanged();
-        },
-        onTyped: (n) {
-          item.targetSeconds = n.round() <= 0
-              ? null
-              : n.round().clamp(1, 86400);
-          onChanged();
-        },
-      ),
-    ),
-    const SizedBox(height: 8),
-  ],
-  if (item.records.contains(SetQuantity.distance)) ...[
-    _Labelled(
-      label: l10n.trainEachDistance,
-      child: StepperField(
-        value: item.targetMeters == null
-            ? '–'
-            : '${item.targetMeters!.round()}',
-        unit: l10n.trainMetres,
-        decimal: false,
-        semanticsLabel: l10n.trainEachDistance,
-        decreaseLabel: l10n.trainDecreaseDistance,
-        increaseLabel: l10n.trainIncreaseDistance,
-        onStep: (d) {
-          final now = item.targetMeters ?? 400;
-          item.targetMeters = (item.targetMeters == null ? now : now + d * 100)
-              .clamp(100, 1000000);
-          onChanged();
-        },
-        onTyped: (n) {
-          item.targetMeters = n <= 0 ? null : n.clamp(1, 1000000);
-          onChanged();
-        },
-      ),
-    ),
-    const SizedBox(height: 8),
-  ],
-  if (item.records.contains(SetQuantity.count)) ...[
-    _Labelled(
-      label: l10n.trainEachCount,
-      child: StepperField(
-        value: '${item.targetCount ?? '–'}',
-        unit: l10n.trainCount,
-        decimal: false,
-        semanticsLabel: l10n.trainEachCount,
-        decreaseLabel: l10n.trainDecreaseCount,
-        increaseLabel: l10n.trainIncreaseCount,
-        onStep: (d) {
-          item.targetCount = ((item.targetCount ?? 0) + d).clamp(1, 100000);
-          onChanged();
-        },
-        onTyped: (n) {
-          item.targetCount = n.round() <= 0 ? null : n.round().clamp(1, 100000);
-          onChanged();
-        },
-      ),
-    ),
-    const SizedBox(height: 8),
-  ],
-];
-
-class _Labelled extends StatelessWidget {
-  const _Labelled({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
+  final int weeks;
+  final void Function(int weeks) onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = AppLocalizations.of(context);
+    return Row(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 4),
+        Expanded(
           child: Text(
-            label,
-            style: TokenText.caption.copyWith(
-              fontSize: 12,
-              color: TokenColors.textMuted,
-            ),
+            l10n.trainWeeks,
+            style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
-        child,
+        SizedBox(
+          width: 170,
+          child: StepperField(
+            value: '$weeks',
+            unit: l10n.trainWeeksUnit,
+            decimal: false,
+            semanticsLabel: l10n.trainWeeks,
+            decreaseLabel: l10n.trainFewerWeeks,
+            increaseLabel: l10n.trainMoreWeeks,
+            onStep: (d) => onChanged((weeks + d).clamp(1, 12)),
+            onTyped: (n) => onChanged(n.round().clamp(1, 12)),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// The block's sessions as chips, a long press opening a session's menu,
+/// and a button to add one while there's room.
+class _SessionChips extends StatelessWidget {
+  const _SessionChips({
+    required this.names,
+    required this.selected,
+    required this.onSelected,
+    required this.onMenu,
+    required this.onAdd,
+  });
+
+  final List<String> names;
+  final int selected;
+  final void Function(int index) onSelected;
+  final void Function(int index) onMenu;
+
+  /// Null once the block has as many sessions as it can.
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SizedBox(
+      height: TokenLayout.minTouchTarget,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final (i, name) in names.indexed)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: GestureDetector(
+                onLongPress: () => onMenu(i),
+                child: ChoiceChip(
+                  label: Text(name),
+                  selected: i == selected,
+                  onSelected: (_) => onSelected(i),
+                ),
+              ),
+            ),
+          if (onAdd case final add?)
+            IconButton(
+              icon: const Icon(LucideIcons.plus),
+              tooltip: l10n.trainAddSession,
+              onPressed: add,
+            ),
+        ],
+      ),
     );
   }
 }
