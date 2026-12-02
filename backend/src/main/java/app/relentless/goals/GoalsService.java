@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -116,12 +117,14 @@ public class GoalsService {
         }
 
         TreeMap<LocalDate, Double> values = new TreeMap<>();
+        TreeSet<LocalDate> readings = new TreeSet<>();
         boolean additive = true;
         String metric = null;
         boolean measurable = true;
         if (habit) {
             for (LocalDate day : ticks.between(userId, t.id(), from, date)) {
                 values.put(day, 1.0);
+                readings.add(day);
             }
         } else {
             Optional<String> mapped = StatsTargets.statsMetric(t.metric());
@@ -134,6 +137,8 @@ public class GoalsService {
                 for (DailyValue v : series.values()) {
                     values.put(v.date(), flip ? -v.value() : v.value());
                 }
+                // A trend's days of real readings, such as weigh-ins; every day with a figure otherwise.
+                readings.addAll(Metrics.isTrend(metric) ? series.dayWeights().keySet() : values.keySet());
             } else {
                 measurable = false;
             }
@@ -152,7 +157,7 @@ public class GoalsService {
                 startedOn,
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
                 habit);
-        GoalMaths.Days days = new GoalMaths.Days(values, snapshot.today(), snapshot.weekStart());
+        GoalMaths.Days days = new GoalMaths.Days(values, snapshot.today(), snapshot.weekStart(), readings);
         GoalMaths.Judgement j = measurable
                 ? GoalMaths.judge(spec, days, date)
                 : new GoalMaths.Judgement(null, GoalsApi.GoalStatus.NO_DATA, 0, 0, date, date, null, null, null);
@@ -182,6 +187,7 @@ public class GoalsService {
                 j.start() != null ? startedOn : null,
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
                 round(j.neededPerWeek()),
+                round(j.change()),
                 habit ? values.containsKey(date) : null,
                 habit ? GoalMaths.streak(days, date) : 0,
                 history,

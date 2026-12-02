@@ -48,7 +48,8 @@ public final class GoalsApi {
      *     {@code macros}), so Today shows it there rather than twice; null for none
      * @param value the goal's figure for the period: the day's or week's total, the latest trend for
      *     a by-date goal, the 7-day mean for an ongoing one, the days ticked for a habit. Null with no
-     *     data.
+     *     data, which for a level such as weight means no reading in the period (the last 7 days for
+     *     a by-date or ongoing goal).
      * @param severity how far off it is, 0 to 1, for the colour running from behind to off track
      * @param progress how full the goal's bar is, 0 to 1
      * @param periodFrom first day of the period the figure covers
@@ -59,6 +60,10 @@ public final class GoalsApi {
      * @param startedOn the day it started from, when there's a starting figure
      * @param due a by-date goal's due date
      * @param neededPerWeek the change a week a by-date goal still needs, signed
+     * @param recentChange an ongoing level goal outside its target, such as weight still above it:
+     *     the last 7 days' mean less the mean of the 7 days ending 2 weeks before, signed. It's what
+     *     the goal is judged on, as it has no date to pace against. Null otherwise, or with too few
+     *     readings to tell.
      * @param ticked a habit was ticked on the day; null for a measured goal
      * @param streak a habit's run of ticked days up to the day; 0 for a measured goal
      * @param history the 7 periods before this one, oldest first (fewer before the goal started)
@@ -88,6 +93,7 @@ public final class GoalsApi {
             @Schema(nullable = true) LocalDate startedOn,
             @Schema(nullable = true) LocalDate due,
             @Schema(nullable = true) Double neededPerWeek,
+            @Schema(nullable = true) Double recentChange,
             @Schema(nullable = true) Boolean ticked,
             int streak,
             List<GoalStatus> history,

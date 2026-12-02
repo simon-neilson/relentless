@@ -107,11 +107,12 @@ void main() {
     WidgetTester tester, {
     List<Map<String, Object?>>? cards,
     List<String>? metrics,
+    List<Map<String, Object?>>? shownGoals,
   }) async {
     tester.usePhoneScreen();
     final backend = FakeBackend();
     backend.handlers['GET /api/v1/goals'] = (_) =>
-        FakeBackend.json(200, {'date': date, 'goals': goals});
+        FakeBackend.json(200, {'date': date, 'goals': shownGoals ?? goals});
     backend.handlers['GET /api/v1/today/layout'] = (_) =>
         FakeBackend.json(200, {
           'cards': cards ?? <Object?>[],
@@ -172,9 +173,80 @@ void main() {
     expect(find.text('1 May · 100.0 cm'), findsOneWidget);
     expect(find.text('96.0 cm · 1.0 cm behind'), findsOneWidget);
     expect(find.text('−0.6 cm a week'), findsOneWidget);
-    expect(find.text('Last 3'), findsOneWidget);
+    expect(find.text('Last 3 weeks'), findsOneWidget);
     expect(find.text('See in Trends'), findsOneWidget);
     expect(find.text('Edit goal'), findsOneWidget);
+  });
+
+  Map<String, Object?> weightGoal({
+    String status = 'ON_TRACK',
+    num? value = 100.8,
+    Map<String, Object?> more = const {},
+  }) => goal(
+    'w1',
+    'Target weight 95kg',
+    metric: 'weight.trend',
+    cadence: 'ONGOING',
+    status: status,
+    target: 95,
+    unit: 'kg',
+    value: value,
+    progress: 0.2,
+    more: {
+      'comparator': 'EQUAL',
+      'summary': 'Target weight 95kg: 95 kg',
+      'history': ['NO_DATA', 'TOO_EARLY', 'ON_TRACK'],
+      ...more,
+    },
+  );
+
+  testWidgets('an ongoing weight goal shows which way it is heading, and '
+      'its target once', (tester) async {
+    await pumpToday(
+      tester,
+      shownGoals: [
+        weightGoal(
+          more: {'start': 102, 'startedOn': '2026-05-15', 'recentChange': -0.9},
+        ),
+      ],
+    );
+    expect(find.text('100.8 kg, last 7 days'), findsOneWidget);
+
+    await tester.tap(find.text('Target weight 95kg'));
+    await tester.settle();
+
+    expect(find.text('Target weight 95kg: 95 kg'), findsNothing);
+    expect(find.text('Target'), findsOneWidget);
+    expect(find.text('95 kg'), findsOneWidget);
+    expect(find.text('15 May · 102.0 kg'), findsOneWidget);
+    expect(find.text('Last 2 weeks'), findsOneWidget);
+    expect(find.text('−0.9 kg'), findsOneWidget);
+    expect(find.text('Last 3 weeks'), findsOneWidget);
+    // On track, so no hint about adding a date.
+    expect(find.textContaining('No date set'), findsNothing);
+  });
+
+  testWidgets('a weight goal with few weigh-ins says so rather than behind', (
+    tester,
+  ) async {
+    await pumpToday(
+      tester,
+      shownGoals: [
+        weightGoal(status: 'TOO_EARLY'),
+        {
+          ...weightGoal(status: 'NO_DATA', value: null),
+          'id': 'w2',
+          'name': 'Weight',
+        },
+      ],
+    );
+
+    expect(
+      find.text('100.8 kg · too few weigh-ins to see the trend'),
+      findsOneWidget,
+    );
+    expect(find.text('No weigh-in in the last 7 days'), findsOneWidget);
+    expect(find.text('Behind'), findsNothing);
   });
 
   testWidgets('standard cards follow the saved layout', (tester) async {

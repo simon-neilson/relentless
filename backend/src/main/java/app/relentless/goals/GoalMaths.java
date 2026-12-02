@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.NavigableSet;
+import java.util.TreeSet;
 
 /**
  * How a goal is judged on a day (FR-GOAL-04). Pure: the figures come in, the judgement goes out, so
@@ -32,6 +34,13 @@ final class GoalMaths {
 
     /** How many earlier periods the history holds. */
     static final int HISTORY = 7;
+
+    /**
+     * An ongoing level outside its target is judged by which way it's heading: the last 7 days'
+     * mean against the 7 days ending 2 weeks before. A change under this share of the figure is
+     * holding steady, not heading anywhere.
+     */
+    static final double STEADY = 0.0025;
 
     private GoalMaths() {}
 
@@ -59,15 +68,36 @@ final class GoalMaths {
      *
      * @param values each day's figure; a missing day has no data
      * @param today the user's today: it and later days are still open
+     * @param readings the days with a real reading behind them. A trend, such as weight's, has a
+     *     figure every day between weigh-ins, but only these days were measured, so a level goal
+     *     with none in its period has no data rather than the trend's guess.
      */
-    record Days(NavigableMap<LocalDate, Double> values, LocalDate today, DayOfWeek weekStart) {
+    record Days(
+            NavigableMap<LocalDate, Double> values,
+            LocalDate today,
+            DayOfWeek weekStart,
+            NavigableSet<LocalDate> readings) {
+
+        /** Figures that are all readings, such as daily totals. */
+        Days(NavigableMap<LocalDate, Double> values, LocalDate today, DayOfWeek weekStart) {
+            this(values, today, weekStart, new TreeSet<>(values.keySet()));
+        }
 
         boolean open(LocalDate date) {
             return !date.isBefore(today);
         }
+
+        /** Whether there's a real reading from {@code from} to {@code to}, both included. */
+        boolean readIn(LocalDate from, LocalDate to) {
+            return !from.isAfter(to) && !readings.subSet(from, true, to, true).isEmpty();
+        }
     }
 
-    /** The judgement, as {@link GoalsApi.GoalProgress} carries it. */
+    /**
+     * The judgement, as {@link GoalsApi.GoalProgress} carries it.
+     *
+     * @param change an ongoing level's change over the last 2 weeks, signed; null otherwise
+     */
     record Judgement(
             Double value,
             GoalStatus status,
@@ -77,7 +107,22 @@ final class GoalMaths {
             LocalDate to,
             Double expected,
             Double start,
-            Double neededPerWeek) {}
+            Double neededPerWeek,
+            Double change) {
+
+        Judgement(
+                Double value,
+                GoalStatus status,
+                double severity,
+                double progress,
+                LocalDate from,
+                LocalDate to,
+                Double expected,
+                Double start,
+                Double neededPerWeek) {
+            this(value, status, severity, progress, from, to, expected, start, neededPerWeek, null);
+        }
+    }
 
     /** The goal on a day, with the 7 periods before it. */
     static Judgement judge(Spec spec, Days days, LocalDate date) {
@@ -137,7 +182,7 @@ final class GoalMaths {
             // closed day with nothing logged otherwise reads as no data, never as zero (§5.5).
             value = 0.0;
         }
-        if (value == null) {
+        if (value == null || (level(spec) && !days.readIn(date, date))) {
             return none(date, date);
         }
         Point point = point(spec, value, open);
@@ -150,7 +195,7 @@ final class GoalMaths {
         boolean open = days.open(date) || date.isBefore(to);
         Map<LocalDate, Double> week = days.values().subMap(from, true, date, true);
         if (!spec.additive()) {
-            if (week.isEmpty()) {
+            if (week.isEmpty() || !days.readIn(from, date)) {
                 return none(from, to);
             }
             double mean = week.values().stream()
@@ -214,6 +259,10 @@ final class GoalMaths {
         if (startEntry == null || nowEntry == null || nowEntry.getKey().isBefore(startEntry.getKey())) {
             return none(startDay, due);
         }
+        if (level(spec) && !days.readIn(date.minusDays(6), date)) {
+            // No weigh-in in the last 7 days: the trend is only a guess, so it isn't judged.
+            return none(startDay, due);
+        }
         double start = startEntry.getValue();
         double now = nowEntry.getValue();
         double t = spec.target();
@@ -245,6 +294,9 @@ final class GoalMaths {
 
     private static Judgement ongoing(Spec spec, Days days, LocalDate date) {
         LocalDate from = date.minusDays(6);
+        if (level(spec) && !days.readIn(from, date)) {
+            return none(from, date);
+        }
         Map<LocalDate, Double> window = days.values().subMap(from, true, date, true);
         List<Double> complete = window.entrySet().stream()
                 .filter(e -> !days.open(e.getKey()) || !spec.additive())
@@ -257,21 +309,70 @@ final class GoalMaths {
                 complete.stream().mapToDouble(Double::doubleValue).average().orElse(0);
         Point point = point(spec, mean, false);
         GoalStatus status = point.status == GoalStatus.DONE ? GoalStatus.ON_TRACK : point.status;
-        if (point.status == GoalStatus.DONE || spec.additive() || spec.startedOn() == null) {
+        if (point.status == GoalStatus.DONE || spec.additive()) {
             return new Judgement(mean, status, point.severity, fill(spec, mean), from, date, null, null, null);
         }
-        // A level still short of its target, such as weight: the bar shows how much of the way from
-        // where it started has been covered, not the figure over the target, which looks full.
+        // A level outside its target, such as weight still above it. With no date there's no pace
+        // to keep, so it's judged by which way it's heading: on track while it moves toward the
+        // target, behind while it holds steady, and off track when it moves away.
+        double severity = point.severity;
+        Double change = null;
+        Double earlier = mean(days.values().subMap(date.minusDays(20), true, date.minusDays(14), true));
+        if (earlier == null || !days.readIn(date.minusDays(27), date.minusDays(7))) {
+            // One weigh-in can't say which way it's heading.
+            status = GoalStatus.TOO_EARLY;
+            severity = 0;
+        } else {
+            change = mean - earlier;
+            double toward = mean < aim(spec, mean) ? change : -change;
+            double steady = STEADY * safe(mean);
+            if (toward > steady) {
+                status = GoalStatus.ON_TRACK;
+                severity = 0;
+            } else if (toward < -steady) {
+                status = offOrBehind(severity);
+            } else {
+                status = GoalStatus.BEHIND;
+                severity = Math.min(severity, OFF_TRACK_FROM - 0.01);
+            }
+        }
+        if (spec.startedOn() == null) {
+            return new Judgement(mean, status, severity, fill(spec, mean), from, date, null, null, null, change);
+        }
+        // The bar shows how much of the way from where it started has been covered, not the figure
+        // over the target, which looks full.
         Map.Entry<LocalDate, Double> startEntry = days.values().ceilingEntry(spec.startedOn());
         if (startEntry == null || startEntry.getKey().isAfter(date)) {
-            return new Judgement(mean, status, point.severity, 0, from, date, null, null, null);
+            return new Judgement(mean, status, severity, 0, from, date, null, null, null, change);
         }
         double start = startEntry.getValue();
-        double t = spec.target();
+        double t = aim(spec, start);
         double journey = Math.abs(start - t);
         boolean down = t < start;
         double progress = journey == 0 ? 0 : clamp((down ? start - mean : mean - start) / journey);
-        return new Judgement(mean, status, point.severity, progress, from, date, null, start, null);
+        return new Judgement(mean, status, severity, progress, from, date, null, start, null, change);
+    }
+
+    /** A level, such as weight or resting heart rate, rather than a figure that adds up or a tick. */
+    private static boolean level(Spec spec) {
+        return !spec.additive() && !spec.counted();
+    }
+
+    /** The edge of the target a figure outside it is heading for. */
+    private static double aim(Spec spec, double value) {
+        if (spec.comparator() == TargetComparator.BETWEEN && spec.targetHigh() != null && value > spec.targetHigh()) {
+            return spec.targetHigh();
+        }
+        return spec.target();
+    }
+
+    private static Double mean(Map<LocalDate, Double> values) {
+        return values.isEmpty()
+                ? null
+                : values.values().stream()
+                        .mapToDouble(Double::doubleValue)
+                        .average()
+                        .orElse(0);
     }
 
     private record Point(GoalStatus status, double severity) {}

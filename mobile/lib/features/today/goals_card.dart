@@ -159,10 +159,24 @@ String goalFigure(AppLocalizations l10n, GoalProgress goal) {
         ? l10n.goalHabitMissed
         : l10n.goalHabitNotYet;
   }
-  if (goal.metric == null) return l10n.goalFigureNotMeasured;
+  final metric = goal.metric;
+  if (metric == null) return l10n.goalFigureNotMeasured;
+  final weight = metric == 'weight.trend';
   final value = goal.value;
-  if (value == null) return l10n.goalFigureNoData;
+  if (value == null) {
+    // A level read from a trend has no data without a reading in its period.
+    if (weight) return l10n.goalFigureNoWeighIn;
+    return metric.endsWith('.trend')
+        ? l10n.goalFigureNoReading
+        : l10n.goalFigureNoData;
+  }
   final shown = goalAmount(value, unit);
+  if (goal.cadence == GoalProgressCadence.ongoing &&
+      goal.status == GoalProgressStatus.tooEarly) {
+    return weight
+        ? l10n.goalFigureFewWeighIns(shown, unit)
+        : l10n.goalFigureFewReadings(shown, unit);
+  }
   return switch (goal.cadence) {
     GoalProgressCadence.weekly => l10n.goalFigureWeek(shown, target, unit),
     GoalProgressCadence.byDate => l10n.goalFigureByDate(
@@ -514,6 +528,22 @@ class GoalDetail extends StatelessWidget {
     final history = goal.history ?? const <GoalProgressHistoryItem>[];
     final rows = <(String, String)>[];
 
+    // The goal in words, less its name, which the row already shows.
+    if (goal.summary case final summary? when summary.isNotEmpty) {
+      final prefix = '${goal.name}: ';
+      final aim = summary.startsWith(prefix)
+          ? summary.substring(prefix.length)
+          : summary;
+      rows.add((
+        l10n.goalTarget,
+        [aim, if (goal.due != null) l10n.goalDue(_date(goal.due))].join(' · '),
+      ));
+    }
+
+    final ongoingLevel =
+        goal.cadence == GoalProgressCadence.ongoing &&
+        goal.kind == GoalProgressKind.measured &&
+        (goal.start != null || goal.recentChange != null);
     if (goal.cadence == GoalProgressCadence.byDate) {
       rows.add((
         l10n.goalStarted,
@@ -538,6 +568,19 @@ class GoalDetail extends StatelessWidget {
           l10n.goalPerWeek('${StatsFormat.change(needed)} $unit'.trim()),
         ));
       }
+    } else if (ongoingLevel) {
+      if (goal.start != null) {
+        rows.add((
+          l10n.goalStarted,
+          '${_date(goal.startedOn)} · ${amount(goal.start)}',
+        ));
+      }
+      if (goal.recentChange case final change?) {
+        rows.add((
+          l10n.goalLastTwoWeeks,
+          '${StatsFormat.change(change)} $unit'.trim(),
+        ));
+      }
     } else if (goal.cadence == GoalProgressCadence.weekly) {
       rows.add((
         l10n.goalPeriod,
@@ -560,17 +603,6 @@ class GoalDetail extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (goal.summary case final summary? when summary.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: TokenSpace.s8),
-            child: Text(
-              [
-                summary,
-                if (goal.due != null) l10n.goalDue(_date(goal.due)),
-              ].join(' · '),
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            ),
-          ),
         for (final (label, value) in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: TokenSpace.s4),
@@ -587,6 +619,14 @@ class GoalDetail extends StatelessWidget {
               ],
             ),
           ),
+        if (ongoingLevel && !_good(goal.status))
+          Padding(
+            padding: const EdgeInsets.only(bottom: TokenSpace.s4),
+            child: Text(
+              l10n.goalNoDateHint,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
         if (history.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: TokenSpace.s4),
@@ -596,7 +636,9 @@ class GoalDetail extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    l10n.goalLastPeriods(history.length),
+                    goal.cadence == GoalProgressCadence.daily
+                        ? l10n.goalLastDays(history.length)
+                        : l10n.goalLastWeeks(history.length),
                     style: TokenText.caption.copyWith(
                       color: TokenColors.textMuted,
                     ),

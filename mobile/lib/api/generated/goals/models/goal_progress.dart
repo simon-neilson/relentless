@@ -22,6 +22,7 @@ class GoalProgress {
     this.periodFrom,
     this.periodTo,
     this.progress,
+    this.recentChange,
     this.sectionId,
     this.severity,
     this.showOnToday,
@@ -69,6 +70,9 @@ class GoalProgress {
         : null,
     periodTo: json.containsKey("periodTo") ? json["periodTo"] as String : null,
     progress: json.containsKey("progress") ? json["progress"] as num : null,
+    recentChange: json.containsKey("recentChange")
+        ? json["recentChange"] as num?
+        : null,
     sectionId: json.containsKey("sectionId")
         ? json["sectionId"] as String
         : null,
@@ -126,6 +130,8 @@ class GoalProgress {
 
   final num? progress;
 
+  final num? recentChange;
+
   final String? sectionId;
 
   final num? severity;
@@ -167,6 +173,7 @@ class GoalProgress {
     "periodFrom",
     "periodTo",
     "progress",
+    "recentChange",
     "sectionId",
     "severity",
     "showOnToday",
@@ -202,6 +209,7 @@ class GoalProgress {
     if (this.periodFrom != null) "periodFrom": this.periodFrom,
     if (this.periodTo != null) "periodTo": this.periodTo,
     if (this.progress != null) "progress": this.progress,
+    if (this.recentChange != null) "recentChange": this.recentChange,
     if (this.sectionId != null) "sectionId": this.sectionId,
     if (this.severity != null) "severity": this.severity,
     if (this.showOnToday != null) "showOnToday": this.showOnToday,

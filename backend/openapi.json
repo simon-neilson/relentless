@@ -6077,6 +6077,13 @@
             "format": "double",
             "type": "number"
           },
+          "recentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "sectionId": {
             "format": "uuid",
             "type": "string"

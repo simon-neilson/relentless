@@ -1155,11 +1155,13 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   | Each day, at most | the day's total | at or under | over |
   | Each week | the week's total, from the week start day | on pace: the share of the week gone, at least (or within, for at most) | behind or over pace |
   | By a date | the latest trend value | at or past a straight line from the starting point to the target on the due date | behind the line |
-  | Ongoing | the last 7 days' mean | inside the target | outside it |
+  | Ongoing | the last 7 days' mean | inside the target, or a level outside it heading toward it: the mean has moved toward the target since the 7 days ending 2 weeks before, by more than a quarter of a percent of the figure | a level outside the target holding steady (behind) or moving away (behind to off track) |
   | Habit, daily | ticked that day | ticked, or the day is still open | a closed day not ticked |
   | Habit, N days a week | ticked days this week | on pace for N | behind pace |
 
   - The statuses are **Done** (reached for the period), **On track**, **Behind**, **Off track**, **Too early** (not enough data or time to judge) and **No data** (with what's missing, such as "no weigh-in this week"). No data is never shown as zero (§5.5).
+  - A level read from a trend, such as weight, is judged only on real readings (2 Dec 2026). The trend fills the days between weigh-ins, but a period with no reading in it (the last 7 days for a by-date or ongoing goal, the day or week otherwise) is **No data**, "No weigh-in in the last 7 days", never judged on the trend's guess. An ongoing level needs a reading in the last 7 days and another 7 to 27 days before to tell which way it's heading; with fewer it's **Too early**, "too few weigh-ins to see the trend".
+  - An ongoing goal has no date, so it can't be judged by pace. The opened goal shows its starting point, its change over the last 2 weeks and, while it isn't on track, that giving it a date judges it by pace instead.
   - Colour follows the calories-left card (FR-TRD-07): `status.good` for Done and On track; off track runs from `status.behind` to `status.error` as the gap grows against the target (for a by-date goal, against the whole change); Too early and No data are muted. Each status has an icon and words.
   - Every figure opens Show the working (FR-TRD-06).
   - Days covered by an Events entry such as illness or travel are marked, and by default don't count as missed. A paused goal isn't judged.
