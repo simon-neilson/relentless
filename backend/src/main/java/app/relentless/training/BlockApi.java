@@ -39,13 +39,30 @@ public final class BlockApi {
             @Schema(nullable = true) Instant endedAt,
             List<SessionItem> sessions) {}
 
-    /** @param sessionTypeId its session type (FR-TRN-39) */
+    /**
+     * @param sessionTypeId its session type (FR-TRN-39)
+     * @param clinicianPlan who set it and when, when it's a clinician's plan (FR-TRN-43). The coach
+     *     follows it and never proposes a change to it.
+     */
     public record SessionItem(
             UUID id,
             int ord,
             String name,
             @Schema(nullable = true) UUID sessionTypeId,
-            List<TemplateExerciseItem> exercises) {}
+            List<TemplateExerciseItem> exercises,
+            @Schema(nullable = true) ClinicianPlan clinicianPlan) {}
+
+    /**
+     * A session set by a clinician (FR-TRN-43). Only you change it.
+     *
+     * @param setBy who set it, in your words
+     * @param setOn when they set it
+     * @param reviewOn when they next review it
+     */
+    public record ClinicianPlan(
+            @NotBlank @Size(max = 80) String setBy,
+            @Schema(nullable = true) LocalDate setOn,
+            @Schema(nullable = true) LocalDate reviewOn) {}
 
     /**
      * @param restSeconds the rest in effect: the template's, or the exercise's default
@@ -90,15 +107,23 @@ public final class BlockApi {
             UUID copiedFromBlockId,
             Boolean activate) {}
 
-    /** @param sessionTypeId its session type (FR-TRN-39); left out, a new one is what Train always was */
+    /**
+     * @param sessionTypeId its session type (FR-TRN-39); left out, a new one is what Train always was
+     * @param clinicianPlan who set it, when it's a clinician's plan (FR-TRN-43); left out, it isn't
+     */
     public record SessionInput(
             UUID id,
             @NotBlank @Size(max = 40) String name,
             @Size(max = 30) List<@Valid TemplateExerciseInput> exercises,
-            UUID sessionTypeId) {
+            UUID sessionTypeId,
+            @Valid ClinicianPlan clinicianPlan) {
 
         public SessionInput(UUID id, String name, List<TemplateExerciseInput> exercises) {
-            this(id, name, exercises, null);
+            this(id, name, exercises, null, null);
+        }
+
+        public SessionInput(UUID id, String name, List<TemplateExerciseInput> exercises, UUID sessionTypeId) {
+            this(id, name, exercises, sessionTypeId, null);
         }
     }
 
@@ -140,7 +165,20 @@ public final class BlockApi {
      */
     public record BlockDraft(String name, int weeks, List<BlockDraftSession> sessions) {}
 
-    public record BlockDraftSession(String name, List<BlockDraftExercise> exercises) {}
+    /**
+     * @param sessionTypeId its session type, for a session kept from the block it builds on
+     * @param clinicianPlan a clinician's plan kept exactly as it was (FR-TRN-43)
+     */
+    public record BlockDraftSession(
+            String name,
+            List<BlockDraftExercise> exercises,
+            @Schema(nullable = true) UUID sessionTypeId,
+            @Schema(nullable = true) ClinicianPlan clinicianPlan) {
+
+        public BlockDraftSession(String name, List<BlockDraftExercise> exercises) {
+            this(name, exercises, null, null);
+        }
+    }
 
     /**
      * An exercise from your library, with the split's sets, reps and rest.
@@ -156,5 +194,38 @@ public final class BlockApi {
             int sets,
             int repMin,
             int repMax,
-            @Schema(nullable = true) Integer restSeconds) {}
+            @Schema(nullable = true) Integer restSeconds,
+            @Schema(nullable = true) BigDecimal startLoad,
+            @Schema(nullable = true) String notes,
+            @Schema(nullable = true) Integer targetSeconds,
+            @Schema(nullable = true) BigDecimal targetMeters,
+            @Schema(nullable = true) Integer targetCount) {
+
+        public BlockDraftExercise(
+                UUID exerciseId,
+                String exerciseName,
+                WeightRule weightRule,
+                BigDecimal weightStep,
+                int defaultRestSeconds,
+                int sets,
+                int repMin,
+                int repMax,
+                Integer restSeconds) {
+            this(
+                    exerciseId,
+                    exerciseName,
+                    weightRule,
+                    weightStep,
+                    defaultRestSeconds,
+                    sets,
+                    repMin,
+                    repMax,
+                    restSeconds,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null);
+        }
+    }
 }

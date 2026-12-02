@@ -46,6 +46,7 @@ import 'models/merge_exercise_request.dart' as models show MergeExerciseRequest;
 import 'models/muscle_groups_response.dart' as models show MuscleGroupsResponse;
 import 'models/muscle_report.dart' as models show MuscleReport;
 import 'models/next_session.dart' as models show NextSession;
+import 'models/plan_record.dart' as models show PlanRecord;
 import 'models/refine_block_request.dart' as models show RefineBlockRequest;
 import 'models/remove_exercise_response.dart'
     as models
@@ -1245,6 +1246,43 @@ class TrainingClient {
     return models.MuscleGroupsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// What was done of a clinician's plan since it was set or last reviewed (FR-TRN-43)
+  Future<models.PlanRecord> getSessionTemplatesByTemplateIdRecord({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String templateId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(templateId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/session-templates/" +
+          Uri.encodeComponent(templateId) +
+          "/record",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PlanRecord.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Remove a logged set

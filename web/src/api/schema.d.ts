@@ -2975,6 +2975,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session-templates/{templateId}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was done of a clinician's plan since it was set or last reviewed (FR-TRN-43) */
+        get: operations["getPlanRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sets/{id}": {
         parameters: {
             query?: never;
@@ -3928,6 +3945,7 @@ export interface components {
             /** Format: uuid */
             exerciseId?: string;
             exerciseName?: string;
+            notes?: string | null;
             /** Format: int32 */
             repMax?: number;
             /** Format: int32 */
@@ -3936,13 +3954,22 @@ export interface components {
             restSeconds?: number | null;
             /** Format: int32 */
             sets?: number;
+            startLoad?: number | null;
+            /** Format: int32 */
+            targetCount?: number | null;
+            targetMeters?: number | null;
+            /** Format: int32 */
+            targetSeconds?: number | null;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
         };
         BlockDraftSession: {
+            clinicianPlan?: components["schemas"]["ClinicianPlan"];
             exercises?: components["schemas"]["BlockDraftExercise"][];
             name?: string;
+            /** Format: uuid */
+            sessionTypeId?: string | null;
         };
         BlockGrid: {
             /** Format: uuid */
@@ -4456,6 +4483,13 @@ export interface components {
             activities?: components["schemas"]["ActivityItemView"][];
             foods?: components["schemas"]["FoodItemView"][];
             meals?: components["schemas"]["MealTemplateView"][];
+        };
+        ClinicianPlan: {
+            /** Format: date */
+            reviewOn?: string | null;
+            setBy: string;
+            /** Format: date */
+            setOn?: string | null;
         };
         CoachOutput: {
             alerts?: components["schemas"]["MedicalAlert"][];
@@ -6163,6 +6197,14 @@ export interface components {
         PlaceGoalsRequest: {
             goals: components["schemas"]["GoalPlace"][];
         };
+        PlanRecord: {
+            name?: string;
+            plan?: components["schemas"]["ClinicianPlan"];
+            planned?: components["schemas"]["TemplateExerciseItem"][];
+            sessions?: components["schemas"]["WorkoutView"][];
+            /** Format: date */
+            since?: string | null;
+        };
         Point: {
             /** Format: date */
             date?: string;
@@ -6540,6 +6582,7 @@ export interface components {
             value?: number;
         };
         SessionInput: {
+            clinicianPlan?: components["schemas"]["ClinicianPlan"];
             exercises?: components["schemas"]["TemplateExerciseInput"][];
             /** Format: uuid */
             id?: string;
@@ -6548,6 +6591,7 @@ export interface components {
             sessionTypeId?: string;
         };
         SessionItem: {
+            clinicianPlan?: components["schemas"]["ClinicianPlan"];
             exercises?: components["schemas"]["TemplateExerciseItem"][];
             /** Format: uuid */
             id?: string;
@@ -12156,6 +12200,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionCategoriesResponse"];
+                };
+            };
+        };
+    };
+    getPlanRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRecord"];
                 };
             };
         };

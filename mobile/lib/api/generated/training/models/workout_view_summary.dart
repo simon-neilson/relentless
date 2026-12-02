@@ -3,8 +3,8 @@
 import 'exercise_total.dart';
 import 'record_view.dart';
 import 'set_totals.dart';
-import 'summary_headline.dart';
-import 'summary_kcal_source.dart';
+import 'workout_view_summary_headline.dart';
+import 'workout_view_summary_kcal_source.dart';
 
 class WorkoutViewSummary {
   const WorkoutViewSummary({
@@ -47,14 +47,14 @@ class WorkoutViewSummary {
         headline: json.containsKey("headline")
             ? json["headline"] == null
                   ? null
-                  : SummaryHeadline.fromJson(
+                  : WorkoutViewSummaryHeadline.fromJson(
                       json["headline"] as Map<String, Object?>,
                     )
             : null,
         kcalSource: json.containsKey("kcalSource")
             ? json["kcalSource"] == null
                   ? null
-                  : SummaryKcalSource.fromJson(json["kcalSource"])
+                  : WorkoutViewSummaryKcalSource.fromJson(json["kcalSource"])
             : null,
         percentChange: json.containsKey("percentChange")
             ? json["percentChange"] as num?
@@ -86,9 +86,9 @@ class WorkoutViewSummary {
 
   final int? durationMinutes;
 
-  final SummaryHeadline? headline;
+  final WorkoutViewSummaryHeadline? headline;
 
-  final SummaryKcalSource? kcalSource;
+  final WorkoutViewSummaryKcalSource? kcalSource;
 
   final num? percentChange;
 

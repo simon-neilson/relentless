@@ -16,6 +16,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import 'clinician_plan.dart';
 import 'exercise_picker.dart';
 import 'library_providers.dart';
 import 'session_kinds_providers.dart';
@@ -95,9 +96,15 @@ class _Item {
     superset: superset,
     notes: notes,
     records: _recordsOf(exercise),
-    targetSeconds: targetSeconds,
-    targetMeters: targetMeters,
-    targetCount: targetCount,
+    targetSeconds: _recordsOf(exercise).contains(SetQuantity.time)
+        ? targetSeconds
+        : null,
+    targetMeters: _recordsOf(exercise).contains(SetQuantity.distance)
+        ? targetMeters
+        : null,
+    targetCount: _recordsOf(exercise).contains(SetQuantity.count)
+        ? targetCount
+        : null,
   );
 
   /// The same exercise and settings, as a new item.
@@ -129,9 +136,11 @@ class _Item {
     'startLoad': ?startLoad,
     if (superset) 'supersetWithNext': true,
     if (notes.isNotEmpty) 'notes': notes,
-    if (records.contains(SetQuantity.time)) 'targetSeconds': ?targetSeconds,
-    if (records.contains(SetQuantity.distance)) 'targetMeters': ?targetMeters,
-    if (records.contains(SetQuantity.count)) 'targetCount': ?targetCount,
+    // As saved, or as the plan gave them: a draft doesn't say what its
+    // exercises record, and a clinician's plan is kept exactly.
+    'targetSeconds': ?targetSeconds,
+    'targetMeters': ?targetMeters,
+    'targetCount': ?targetCount,
   };
 }
 
@@ -142,8 +151,15 @@ Set<SetQuantity> _recordsOf(ExerciseItem? exercise) => quantitiesNamed([
 ]);
 
 class _Session {
-  _Session({this.id, required this.name, this.typeId, List<_Item>? items})
-    : items = items ?? [];
+  _Session({
+    this.id,
+    required this.name,
+    this.typeId,
+    List<_Item>? items,
+    this.setBy,
+    this.setOn,
+    this.reviewOn,
+  }) : items = items ?? [];
 
   final String? id;
   String name;
@@ -151,6 +167,21 @@ class _Session {
   /// Its session type (FR-TRN-39); null for what Train always was.
   String? typeId;
   final List<_Item> items;
+
+  /// Who set it, when it's a clinician's plan (FR-TRN-43), and the days it
+  /// was set and is next reviewed, as yyyy-mm-dd.
+  String? setBy;
+  String? setOn;
+  String? reviewOn;
+
+  /// Said not to be a clinician's plan, so the builder stops asking.
+  bool notClinician = false;
+
+  bool get clinician => setBy != null;
+
+  Map<String, Object?>? get planJson => setBy == null
+      ? null
+      : {'setBy': setBy, 'setOn': ?setOn, 'reviewOn': ?reviewOn};
 }
 
 /// A copy's name: the original's with a number, "… 2", or the next one
@@ -285,6 +316,9 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           id: asCopy ? null : s.id,
           name: s.name ?? '',
           typeId: s.sessionTypeId,
+          setBy: s.clinicianPlan?.setBy,
+          setOn: s.clinicianPlan?.setOn,
+          reviewOn: s.clinicianPlan?.reviewOn,
           items: [
             for (final e in s.exercises ?? const <TemplateExerciseItem>[])
               _Item(
@@ -348,6 +382,9 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             name: s.name,
             typeId: s.typeId,
             items: [for (final e in s.items) e.copy()],
+            setBy: s.setBy,
+            setOn: s.setOn,
+            reviewOn: s.reviewOn,
           ),
       ];
       _sessions
@@ -405,6 +442,11 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         for (final s in draft.sessions ?? const <BlockDraftSession>[])
           _Session(
             name: s.name ?? '',
+            typeId: s.sessionTypeId,
+            // A clinician's plan the draft kept exactly (FR-TRN-43).
+            setBy: s.clinicianPlan?.setBy,
+            setOn: s.clinicianPlan?.setOn,
+            reviewOn: s.clinicianPlan?.reviewOn,
             items: [
               for (final e in s.exercises ?? const <BlockDraftExercise>[])
                 _Item(
@@ -416,6 +458,11 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                   repMin: e.repMin ?? 8,
                   repMax: e.repMax ?? 12,
                   rest: e.restSeconds,
+                  startLoad: e.startLoad,
+                  notes: e.notes ?? '',
+                  targetSeconds: e.targetSeconds,
+                  targetMeters: e.targetMeters,
+                  targetCount: e.targetCount,
                 ),
             ],
           ),
@@ -486,6 +533,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             'name': s.name,
             'sessionTypeId': ?s.typeId,
             'exercises': [for (final e in s.items) e.toJson()],
+            'clinicianPlan': ?s.planJson,
           },
       ],
       if (_blockId == null) 'copiedFromBlockId': ?_copiedFrom,
@@ -563,6 +611,42 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     });
   }
 
+  /// Marks [session] as a clinician's plan, changes who set it and when, or
+  /// says it isn't one (FR-TRN-43). Only you change it, here.
+  /// Whether to ask if a new session is a clinician's plan: its category
+  /// says new plans in it usually are (FR-TRN-43).
+  bool _asksClinician(_Session session) {
+    if (session.id != null || session.clinician || session.notClinician) {
+      return false;
+    }
+    final kind = kindOf(
+      ref.read(sessionCategoriesProvider).value ?? const [],
+      session.typeId,
+    );
+    return kind?.category.clinicianPlans ?? false;
+  }
+
+  Future<void> _editPlan(_Session session) async {
+    final result = await showAppSheet<PlanEdit>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => ClinicianPlanSheet(
+        setBy: session.setBy,
+        setOn: session.setOn,
+        reviewOn: session.reviewOn,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      session
+        ..setBy = result.setBy
+        ..setOn = result.setOn
+        ..reviewOn = result.reviewOn
+        ..notClinician = result.setBy == null;
+    });
+  }
+
   Future<void> _sessionMenu(int index) async {
     final l10n = AppLocalizations.of(context);
     final action = await showAppSheet<String>(
@@ -588,6 +672,14 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 null => null,
               },
               onTap: () => Navigator.pop(context, 'type'),
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.stethoscope),
+              title: Text(l10n.planClinician),
+              subtitle: _sessions[index].setBy == null
+                  ? null
+                  : Text(_sessions[index].setBy!),
+              onTap: () => Navigator.pop(context, 'clinician'),
             ),
             ListTile(
               leading: const Icon(LucideIcons.copy),
@@ -617,6 +709,8 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             _followSessions();
           });
         }
+      case 'clinician':
+        await _editPlan(_sessions[index]);
       case 'type':
         final picked = await pickSessionType(
           context,
@@ -822,6 +916,15 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                         label: Text(l10n.trainSessionOptions(session.name)),
                         onPressed: () => _sessionMenu(_selected),
                       ),
+                    ),
+                    ClinicianPlanCard(
+                      sessionId: session.id,
+                      setBy: session.setBy,
+                      setOn: session.setOn,
+                      reviewOn: session.reviewOn,
+                      asks: _asksClinician(session),
+                      onEdit: () => _editPlan(session),
+                      onNo: () => setState(() => session.notClinician = true),
                     ),
                     ReorderableListView(
                       shrinkWrap: true,

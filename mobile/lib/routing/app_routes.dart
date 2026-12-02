@@ -64,6 +64,10 @@ abstract final class AppRoutes {
   /// Your session categories and types (FR-TRN-39).
   static const trainKinds = '/training/kinds';
 
+  /// The record of a clinician's plan for its review (FR-TRN-43).
+  static String trainPlanRecord(String templateId) =>
+      '/training/plan-record/$templateId';
+
   /// The block grid and reports (FR-TRN-16 to FR-TRN-19).
   static const trainGrid = '/training/grid';
   static const trainReports = '/training/reports';

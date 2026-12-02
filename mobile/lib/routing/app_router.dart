@@ -51,6 +51,7 @@ import '../features/today/edit_today_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/tour/tour_screen.dart';
 import '../features/train/block_builder_screen.dart';
+import '../features/train/clinician_plan.dart';
 import '../features/train/block_coach_screen.dart';
 import '../features/train/block_grid_screen.dart';
 import '../features/train/exercise_edit_screen.dart';
@@ -195,6 +196,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.trainKinds,
         builder: (_, _) => const SessionKindsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainPlanRecord(':id'),
+        builder: (_, state) =>
+            PlanRecordScreen(templateId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.trainSessionView(':id'),

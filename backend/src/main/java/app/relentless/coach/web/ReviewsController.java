@@ -146,7 +146,8 @@ class ReviewsController {
                         sessionId,
                         coach.today(user.id()),
                         category.map(SessionRegistry.Category::name).orElse(null),
-                        category.map(SessionRegistry.Category::coachBrief).orElse(null)));
+                        category.map(SessionRegistry.Category::coachBrief).orElse(null),
+                        workouts.fromClinicianPlan(user.id(), sessionId)));
     }
 
     private static CoachTask review(String key) {

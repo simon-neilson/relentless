@@ -31,7 +31,8 @@ class GetProgramTool implements TrainingTool {
     public String description() {
         return "The active training block: its session templates and their exercises, how many weeks it runs,"
                 + " the week it's in, sessions done against those planned, each week's volume, and the next"
-                + " session with the volume to beat. active is false when there's no active block. Takes no input.";
+                + " session with the volume to beat. A session with a clinicianPlan is a plan a clinician set: follow"
+                + " it and never propose a change to it. active is false when there's no active block. Takes no input.";
     }
 
     @Override

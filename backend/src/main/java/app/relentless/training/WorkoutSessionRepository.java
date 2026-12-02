@@ -36,6 +36,9 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
 
     List<WorkoutSession> findByUserIdAndIdIn(UUID userId, Collection<UUID> ids);
 
+    List<WorkoutSession> findByUserIdAndStatusAndSessionTemplateIdInOrderByStartedAtAsc(
+            UUID userId, WorkoutStatus status, Collection<UUID> templateIds);
+
     /** Whether the user has a session of this name, ignoring case, at any time. */
     boolean existsByUserIdAndNameIgnoreCase(UUID userId, String name);
 

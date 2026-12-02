@@ -8,6 +8,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,6 +32,14 @@ public class SessionTemplate extends AbstractEntity {
 
     /** Its session type (FR-TRN-39); a session started from it takes it. */
     private UUID sessionTypeId;
+
+    /** Who set it, when it's a clinician's plan (FR-TRN-43); null when it isn't. */
+    private String setBy;
+
+    private LocalDate setOn;
+
+    /** When the clinician next reviews it. */
+    private LocalDate reviewOn;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "session_template_id", nullable = false, updatable = false)
@@ -70,6 +79,35 @@ public class SessionTemplate extends AbstractEntity {
 
     public List<TemplateExercise> getExercises() {
         return exercises;
+    }
+
+    public String getSetBy() {
+        return setBy;
+    }
+
+    public LocalDate getSetOn() {
+        return setOn;
+    }
+
+    public LocalDate getReviewOn() {
+        return reviewOn;
+    }
+
+    /** Whether it's a clinician's plan (FR-TRN-43). */
+    public boolean isClinicianPlan() {
+        return setBy != null;
+    }
+
+    /** Marks it as a clinician's plan, or not, with [plan] null. */
+    void clinician(BlockApi.ClinicianPlan plan) {
+        this.setBy = plan == null ? null : plan.setBy().strip();
+        this.setOn = plan == null ? null : plan.setOn();
+        this.reviewOn = plan == null ? null : plan.reviewOn();
+    }
+
+    /** Its clinician's plan, or null. */
+    BlockApi.ClinicianPlan clinicianPlan() {
+        return setBy == null ? null : new BlockApi.ClinicianPlan(setBy, setOn, reviewOn);
     }
 
     void set(int ord, String name) {

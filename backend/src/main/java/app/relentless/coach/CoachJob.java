@@ -48,7 +48,7 @@ public record CoachJob(
 
     /** The review of a session just finished, with no category to go by (FR-COACH-03). */
     public static CoachJob sessionReview(UUID sessionId, LocalDate today) {
-        return sessionReview(sessionId, today, null, null);
+        return sessionReview(sessionId, today, null, null, false);
     }
 
     /**
@@ -56,8 +56,11 @@ public record CoachJob(
      *
      * @param category the category's name, or null
      * @param brief how the coach treats its sessions, in the person's words, or null
+     * @param clinicianPlan the session follows a plan a clinician set, which the review never
+     *     proposes changing (FR-TRN-43)
      */
-    public static CoachJob sessionReview(UUID sessionId, LocalDate today, String category, String brief) {
+    public static CoachJob sessionReview(
+            UUID sessionId, LocalDate today, String category, String brief, boolean clinicianPlan) {
         StringBuilder message =
                 new StringBuilder("I've just finished a session. Review it. Its id is " + sessionId + ".");
         if (category != null) {
@@ -70,6 +73,9 @@ public record CoachJob(
                     .append("\">\n")
                     .append(PromptAssembler.escapeBody(line))
                     .append("\n</session_category>");
+        }
+        if (clinicianPlan) {
+            message.append("\n\n<clinician_plan>This session follows a plan a clinician set.</clinician_plan>");
         }
         return new CoachJob(CoachTask.SESSION_REVIEW, today, today, sessionId, null, message.toString(), null);
     }

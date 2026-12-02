@@ -197,7 +197,7 @@ class _Summary extends ConsumerWidget {
   }
 
   /// Whether [h] beat last time, in the direction its type counts as better.
-  static bool _beats(SummaryHeadline h) {
+  static bool _beats(WorkoutViewSummaryHeadline h) {
     final value = h.value, previous = h.previousValue;
     if (value == null || previous == null) return false;
     return switch (h.better) {
@@ -208,7 +208,7 @@ class _Summary extends ConsumerWidget {
   }
 
   /// [h] against last time, in percent; null with nothing to compare.
-  static num? _change(SummaryHeadline h) {
+  static num? _change(WorkoutViewSummaryHeadline h) {
     final value = h.value, previous = h.previousValue;
     if (value == null || previous == null || previous == 0) return null;
     if (h.better != 'MORE' && h.better != 'LESS') return null;
@@ -216,7 +216,7 @@ class _Summary extends ConsumerWidget {
   }
 
   /// How far toward last time's figure [h] got, 1 when it matched.
-  static double _share(SummaryHeadline h) {
+  static double _share(WorkoutViewSummaryHeadline h) {
     final value = h.value ?? 0, previous = h.previousValue ?? 0;
     if (h.better == 'LESS') {
       return value <= 0 ? 0 : (previous / value).toDouble();
