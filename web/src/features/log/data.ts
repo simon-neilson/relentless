@@ -1,0 +1,176 @@
+// The Log's calls (SPEC §4.16, §8.5): the day's conversation with the assistant, its streamed
+// turns, photos, and the favourites that log in one click. Nothing is kept in the browser
+// (FR-WEB-11): the chat comes back from the server each time the panel opens.
+
+import { useQuery } from '@tanstack/react-query';
+import { api, authFetch, data } from '../../api/client';
+import type { components } from '../../api/schema';
+import { CoachProblem, openStream, parseFrames } from '../coach/stream';
+
+type Schemas = components['schemas'];
+export type AgentEvent = Schemas['AgentEvent'];
+export type AgentApplied = Schemas['AgentApplied'];
+export type AgentQuestion = Schemas['AgentQuestion'];
+export type ConversationView = Schemas['ConversationView'];
+export type ChatMessage = Schemas['ConversationChatMessage'];
+export type TurnResult = Schemas['ConversationTurnResult'];
+export type ChipsResponse = Schemas['ChipsResponse'];
+
+/** An AI task with a conversation of its own: the assistant, a photo, or filling in past days. */
+export type Task = 'assistant' | 'photo' | 'backfill';
+
+/** Opens a conversation. For the assistant, today's is reused, with the whole day's chat. */
+export async function startConversation(task: Task, fresh = false): Promise<ConversationView> {
+  return data(await api.POST('/api/v1/conversations', { body: { task, fresh: fresh || undefined } }));
+}
+
+const base = (id: string) => `/api/v1/conversations/${encodeURIComponent(id)}`;
+
+/** Sends what was typed, with what's on screen (FR-NLI-04), and yields the turn's events. */
+export async function* streamMessage(
+  conversationId: string,
+  text: string,
+  screen: Record<string, string>,
+  signal?: AbortSignal,
+): AsyncGenerator<AgentEvent> {
+  yield* agentEvents(
+    await openStream(`${base(conversationId)}/messages`, {
+      body: { text, screen, clientId: crypto.randomUUID() },
+      signal,
+    }),
+  );
+}
+
+/** An answer to a question, a skip, or a confirmation either way. */
+export interface Answer {
+  value?: unknown;
+  skipped?: boolean;
+  confirmed?: boolean;
+}
+
+export async function* streamAnswer(
+  conversationId: string,
+  toolUseId: string,
+  answer: Answer,
+  signal?: AbortSignal,
+): AsyncGenerator<AgentEvent> {
+  yield* agentEvents(
+    await openStream(`${base(conversationId)}/answers`, { body: { toolUseId, ...answer }, signal }),
+  );
+}
+
+/** Each event's data is one AgentEvent; ones that can't be read are skipped. */
+export async function* agentEvents(chunks: AsyncIterable<string>): AsyncGenerator<AgentEvent> {
+  for await (const frame of parseFrames(chunks)) {
+    if (!frame.data.trim()) continue;
+    try {
+      const event = JSON.parse(frame.data) as AgentEvent;
+      if (event && typeof event === 'object')
+        yield { ...event, type: event.type ?? (frame.name as AgentEvent['type']) };
+    } catch {
+      // Skipped.
+    }
+  }
+}
+
+/** Up to four photos of a meal or a label, with what was said about them (FR-FOOD-04). */
+export async function sendPhotos(conversationId: string, photos: Blob[], text?: string): Promise<TurnResult> {
+  const form = new FormData();
+  photos.forEach((photo, index) => form.append('photos', photo, `photo-${index + 1}.jpg`));
+  if (text?.trim()) form.append('text', text.trim());
+  form.append('clientId', crypto.randomUUID());
+  const response = await authFetch(
+    new Request(`${base(conversationId)}/photos`, { method: 'POST', body: form }),
+  );
+  if (!response.ok) {
+    let detail: string | undefined;
+    try {
+      detail = ((await response.json()) as { detail?: string }).detail;
+    } catch {
+      // Not a problem document.
+    }
+    throw new CoachProblem('FAILED', response.status, detail);
+  }
+  return (await response.json()) as TurnResult;
+}
+
+/** Removes a message that got no reply from the chat. Best effort. */
+export async function dismissFailure(conversationId: string): Promise<void> {
+  try {
+    await api.DELETE('/api/v1/conversations/{id}/failure', { params: { path: { id: conversationId } } });
+  } catch {
+    // It shows again next time.
+  }
+}
+
+export async function undoChange(changesetId: string): Promise<void> {
+  data(await api.POST('/api/v1/changesets/{id}/undo', { params: { path: { id: changesetId } } }));
+}
+
+/** A library item that logs in one click (FR-FOOD-05, FR-ACT-04). */
+export interface Favourite {
+  kind: 'meal' | 'food' | 'activity';
+  id: string;
+  name: string;
+}
+
+/** The one-click chips, meals first, then foods, then activities, most used first. */
+export function useFavourites() {
+  return useQuery({
+    queryKey: ['library', 'chips'],
+    queryFn: async () => favouritesOf(data(await api.GET('/api/v1/library/chips'))),
+    staleTime: 60_000,
+  });
+}
+
+export function favouritesOf(chips: ChipsResponse): Favourite[] {
+  const of = (kind: Favourite['kind'], items: { id?: string; name?: string }[] | undefined) =>
+    (items ?? []).filter((item) => item.id).map((item) => ({ kind, id: item.id!, name: item.name ?? '' }));
+  return [...of('meal', chips.meals), ...of('food', chips.foods), ...of('activity', chips.activities)];
+}
+
+/** Logs a favourite on a day, with no AI call (FR-FOOD-09). */
+export async function logFavourite(favourite: Favourite, occurredOn: string) {
+  const path = { params: { path: { id: favourite.id } } };
+  switch (favourite.kind) {
+    case 'food':
+      return data(await api.POST('/api/v1/library/foods/{id}/log', { ...path, body: { occurredOn } }));
+    case 'meal':
+      return data(await api.POST('/api/v1/library/meals/{id}/log', { ...path, body: { occurredOn } }));
+    case 'activity':
+      return data(await api.POST('/api/v1/library/activities/{id}/log', { ...path, body: { occurredOn } }));
+  }
+}
+
+/** The longest edge a photo is sent at, as the phone sends it. */
+export const PHOTO_EDGE = 1568;
+export const MAX_PHOTOS = 4;
+const PHOTO_TYPES = ['image/jpeg', 'image/png'];
+
+/** Whether a file is a photo the coach can read. */
+export function isPhoto(file: File): boolean {
+  return PHOTO_TYPES.includes(file.type);
+}
+
+/**
+ * Gets a photo ready to send (SPEC §9.2): turned the right way up, shrunk to PHOTO_EDGE on its
+ * long edge and drawn again as a JPEG, which leaves its EXIF and location behind. Where the
+ * browser can't, the file goes as it is, and the server re-encodes it.
+ */
+export async function preparePhoto(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    return blob ?? file;
+  } catch {
+    return file;
+  }
+}

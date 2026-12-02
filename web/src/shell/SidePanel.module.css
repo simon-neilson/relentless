@@ -98,3 +98,7 @@
     background: rgba(3, 6, 15, 0.6);
   }
 }
+
+.panel[hidden] {
+  display: none;
+}

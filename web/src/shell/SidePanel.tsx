@@ -7,19 +7,24 @@ import { usePanel, type PanelTab } from './panel';
 import styles from './SidePanel.module.css';
 
 const CoachPanel = lazy(() => import('../features/coach/CoachPanel'));
+const LogPanel = lazy(() => import('../features/log/LogPanel'));
 
 const WIDTH_PREF = 'panel.width';
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 560;
 
 /**
- * The side panel (WEB.md §3, FR-WEB-07): the coach and details beside the work on a wide screen,
- * over it on a narrow one. Its width is dragged between 320 and 560 px and remembered.
+ * The side panel (WEB.md §3, FR-WEB-07): the Log, the coach and details beside the work on a wide
+ * screen, over it on a narrow one. Its width is dragged between 320 and 560 px and remembered.
+ * A tab is mounted when it's first shown and kept while the panel is closed, so a reply being
+ * written carries on and the chat is still there when it opens again.
  */
 export function SidePanel() {
   const panel = usePanel();
   const [width, setWidth] = useState(() => clamp(readPref(WIDTH_PREF, 400)));
   const dragging = useRef(false);
+  const [shown, setShown] = useState<ReadonlySet<PanelTab>>(() => new Set());
+  if (panel.open && !shown.has(panel.tab)) setShown(new Set(shown).add(panel.tab));
 
   const onPointerMove = useCallback((event: PointerEvent) => {
     if (!dragging.current) return;
@@ -44,17 +49,19 @@ export function SidePanel() {
     };
   }, [onPointerMove]);
 
-  if (!panel.open) return null;
+  if (!panel.open && shown.size === 0) return null;
 
   const tabs: { value: PanelTab; label: string }[] = [
+    { value: 'log', label: 'Log' },
     { value: 'coach', label: 'Coach' },
     { value: 'details', label: 'Details' },
   ];
 
   return (
     <>
-      <div className={styles.scrim} onClick={panel.close} aria-hidden />
+      {panel.open && <div className={styles.scrim} onClick={panel.close} aria-hidden />}
       <aside
+        hidden={!panel.open}
         className={styles.panel}
         style={{ '--panel-width': `${width}px` } as CSSProperties}
         aria-label="Side panel"
@@ -89,11 +96,20 @@ export function SidePanel() {
           </IconButton>
         </header>
         <div className={styles.body}>
-          {/* Both stay mounted, so a coach answer keeps streaming while Details shows. */}
+          {/* Each stays mounted once shown, so a reply keeps streaming while another tab shows. */}
+          <div hidden={panel.tab !== 'log'} className={styles.tab}>
+            {shown.has('log') && (
+              <Suspense fallback={null}>
+                <LogPanel />
+              </Suspense>
+            )}
+          </div>
           <div hidden={panel.tab !== 'coach'} className={styles.tab}>
-            <Suspense fallback={null}>
-              <CoachPanel />
-            </Suspense>
+            {shown.has('coach') && (
+              <Suspense fallback={null}>
+                <CoachPanel />
+              </Suspense>
+            )}
           </div>
           <div hidden={panel.tab !== 'details'} className={styles.tab}>
             {panel.details ? (

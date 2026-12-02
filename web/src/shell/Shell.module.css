@@ -59,6 +59,20 @@
   font-weight: 600;
 }
 
+button.item {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.item[aria-pressed='true'] {
+  color: var(--color-text-primary);
+}
+
 .item svg {
   width: 20px;
   height: 20px;
