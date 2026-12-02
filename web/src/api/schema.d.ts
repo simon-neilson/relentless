@@ -13,9 +13,89 @@ export interface paths {
         };
         /**
          * AI use across every account
-         * @description Calls, tokens, cost, latency, escalations and refusals for the period, grouped by agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.
+         * @description Calls, tokens, cost, latency, escalations and refusals for the period, grouped by function, agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.
          */
         get: operations["getAdminAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Use by function and client
+         * @description For each of the app's functions: people, requests, its share of active days, and the previous period's requests. Admins only (FR-ADM-08).
+         */
+        get: operations["getAdminEngagement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The admin console at a glance
+         * @description People and how many are active, stickiness, retention at week 4, AI cost this month and per active person, and each day's active people and AI cost. Admins only (FR-ADM-06).
+         */
+        get: operations["getAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every account, by label
+         * @description Joined, last active, active days, weeks active, goal checks, clients, and this month's AI against their budget. Never a name, an email or a health figure. Admins only (FR-ADM-07).
+         */
+        get: operations["getAdminPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each person's weeks since joining
+         * @description Active days and whether they checked their goals, week by week from the day they joined, up to 26 weeks. Admins only (FR-ADM-08).
+         */
+        get: operations["getAdminRetention"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3925,6 +4005,13 @@ export interface components {
             key?: string;
             label?: string;
         };
+        AdminAiSummary: {
+            ceilingAud?: number | null;
+            costPerActivePersonMonthAud?: number;
+            highestPersonMonthAud?: number;
+            monthToDateAud?: number;
+            projectedMonthAud?: number;
+        };
         AdminAiUsageResponse: {
             by?: string;
             costPerPersonMonthAud?: number;
@@ -3937,6 +4024,110 @@ export interface components {
             /** Format: date */
             to?: string;
             total?: components["schemas"]["AdminAiFigures"];
+        };
+        AdminClientUse: {
+            key?: string;
+            /** Format: int32 */
+            people?: number;
+            /** Format: int64 */
+            requests?: number;
+        };
+        AdminDay: {
+            /** Format: int32 */
+            activePeople?: number;
+            aiCostAud?: number;
+            /** Format: date */
+            day?: string;
+        };
+        AdminEngagementResponse: {
+            clients?: components["schemas"]["AdminClientUse"][];
+            /** Format: date */
+            from?: string;
+            functions?: components["schemas"]["AdminFunctionUse"][];
+            /** Format: date */
+            to?: string;
+        };
+        AdminFunctionUse: {
+            /** Format: int32 */
+            activeDaySharePercent?: number;
+            key?: string;
+            label?: string;
+            /** Format: int32 */
+            people?: number;
+            /** Format: int64 */
+            previousRequests?: number;
+            /** Format: int64 */
+            requests?: number;
+        };
+        AdminOverviewResponse: {
+            /** Format: int32 */
+            active28?: number;
+            /** Format: int32 */
+            active7?: number;
+            /** Format: int32 */
+            activeInPeriod?: number;
+            /** Format: int32 */
+            activeToday?: number;
+            ai?: components["schemas"]["AdminAiSummary"];
+            days?: components["schemas"]["AdminDay"][];
+            /** Format: date */
+            from?: string;
+            /** Format: int32 */
+            people?: number;
+            retention?: components["schemas"]["AdminRetentionSummary"];
+            /** Format: int32 */
+            stickinessPercent?: number;
+            /** Format: date */
+            to?: string;
+        };
+        AdminPeopleResponse: {
+            people?: components["schemas"]["AdminPerson"][];
+        };
+        AdminPerson: {
+            /** Format: int32 */
+            activeDays28?: number;
+            /** Format: int32 */
+            activeDays7?: number;
+            aiMonthAud?: number;
+            aiPaused?: boolean;
+            budgetAud?: number;
+            clients?: string[];
+            /** Format: int32 */
+            goalChecks28?: number;
+            /** Format: date */
+            joinedOn?: string;
+            key?: string;
+            label?: string;
+            /** Format: date */
+            lastActiveDay?: string | null;
+            /** Format: int32 */
+            weeksActive?: number;
+        };
+        AdminRetentionResponse: {
+            rows?: components["schemas"]["AdminRetentionRow"][];
+        };
+        AdminRetentionRow: {
+            /** Format: date */
+            joinedOn?: string;
+            key?: string;
+            label?: string;
+            weeks?: components["schemas"]["AdminRetentionWeek"][];
+        };
+        AdminRetentionSummary: {
+            /** Format: int32 */
+            activeWeek4?: number;
+            /** Format: int32 */
+            eligible?: number;
+            /** Format: int32 */
+            goalCheckWeek4?: number;
+        };
+        AdminRetentionWeek: {
+            /** Format: int32 */
+            activeDays?: number;
+            fromSavedChanges?: boolean;
+            goalCheck?: boolean;
+            /** Format: int32 */
+            week?: number;
         };
         AgentApplied: {
             /** Format: uuid */
@@ -7938,9 +8129,9 @@ export interface operations {
                 /** @description The last day, in your timezone; today if left out */
                 to?: string;
                 /** @description What to group by */
-                by?: "agent" | "model" | "person" | "day";
+                by?: "function" | "agent" | "model" | "person" | "day";
                 /** @description What to split each group by */
-                then?: "agent" | "model" | "person" | "day";
+                then?: "function" | "agent" | "model" | "person" | "day";
             };
             header?: never;
             path?: never;
@@ -7955,6 +8146,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAiUsageResponse"];
+                };
+            };
+        };
+    };
+    getAdminEngagement: {
+        parameters: {
+            query?: {
+                /** @description The first day, in your timezone; 28 days before `to` if left out */
+                from?: string;
+                /** @description The last day, in your timezone; today if left out */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEngagementResponse"];
+                };
+            };
+        };
+    };
+    getAdminOverview: {
+        parameters: {
+            query?: {
+                /** @description The first day, in your timezone; 28 days before `to` if left out */
+                from?: string;
+                /** @description The last day, in your timezone; today if left out */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverviewResponse"];
+                };
+            };
+        };
+    };
+    getAdminPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPeopleResponse"];
+                };
+            };
+        };
+    };
+    getAdminRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRetentionResponse"];
                 };
             };
         };

@@ -21,7 +21,7 @@ public final class AdminApi {
      *
      * @param from the first day, in your timezone
      * @param to the last day, in your timezone
-     * @param by what the groups are: agent, model, person or day
+     * @param by what the groups are: function, agent, model, person or day
      * @param then what each group is split by, if anything
      * @param people how many people made AI calls in the period
      * @param costPerPersonMonthAud the period's cost per person with AI use, scaled to an average month
@@ -39,8 +39,10 @@ public final class AdminApi {
     /**
      * One group of AI calls.
      *
-     * @param key stable within its kind: an agent or model id, {@code member-3}, or an ISO date
-     * @param label what to show: the agent or model, "Member 3" or "You", or the date
+     * @param key stable within its kind: a function, agent or model id ({@code unassigned} for a call
+     *     no function claims), {@code member-3}, or an ISO date
+     * @param label what to show: the function's name, the agent or model, "Member 3" or "You", or the
+     *     date
      * @param groups the group split by {@code then}; empty when there's no split
      */
     public record AdminAiGroup(String key, String label, AdminAiFigures figures, List<AdminAiGroup> groups) {}
@@ -65,4 +67,110 @@ public final class AdminApi {
             long escalated,
             long refused,
             long estimatesReused) {}
+
+    /**
+     * The console's first view (FR-ADM-06).
+     *
+     * @param people every account
+     * @param activeInPeriod people with an active day in the period
+     * @param activeToday people active today, last 7 and 28 days: ending today, in your timezone
+     * @param stickinessPercent average daily active people over people active in the period
+     */
+    public record AdminOverviewResponse(
+            LocalDate from,
+            LocalDate to,
+            int people,
+            int activeInPeriod,
+            int activeToday,
+            int active7,
+            int active28,
+            int stickinessPercent,
+            AdminRetentionSummary retention,
+            AdminAiSummary ai,
+            List<AdminDay> days) {}
+
+    /**
+     * Retention at week 4 (FR-ADM-06).
+     *
+     * @param eligible people at least four weeks past joining
+     * @param activeWeek4 of them, people active in their fourth week
+     * @param goalCheckWeek4 of them, people who saw their goals' progress in their fourth week
+     */
+    public record AdminRetentionSummary(int eligible, int activeWeek4, int goalCheckWeek4) {}
+
+    /**
+     * AI cost at a glance (FR-ADM-06).
+     *
+     * @param monthToDateAud this month so far, each person's month in their timezone
+     * @param projectedMonthAud this month at the rate so far
+     * @param costPerActivePersonMonthAud the period's AI cost per active person, scaled to a month
+     * @param highestPersonMonthAud the most any one person has cost this month
+     * @param ceilingAud the operator's ceiling on any budget (SPEC §6.8), if set
+     */
+    public record AdminAiSummary(
+            BigDecimal monthToDateAud,
+            BigDecimal projectedMonthAud,
+            BigDecimal costPerActivePersonMonthAud,
+            BigDecimal highestPersonMonthAud,
+            @Schema(nullable = true) BigDecimal ceilingAud) {}
+
+    /** One day of the period: active people and AI cost. */
+    public record AdminDay(LocalDate day, int activePeople, BigDecimal aiCostAud) {}
+
+    /** Every account, by label (FR-ADM-07). */
+    public record AdminPeopleResponse(List<AdminPerson> people) {}
+
+    /**
+     * One account (FR-ADM-07).
+     *
+     * @param key {@code you} or {@code member-3}
+     * @param lastActiveDay their own day, or null if never
+     * @param weeksActive weeks since joining with an active day
+     * @param goalChecks28 days in the last 28 they saw their goals' progress
+     * @param clients the clients they used in the last 28 days: android, ios, web, other
+     * @param budgetAud their monthly AI budget, capped by the ceiling (FR-SET-04)
+     * @param aiPaused whether this month's AI has reached their budget
+     */
+    public record AdminPerson(
+            String key,
+            String label,
+            LocalDate joinedOn,
+            @Schema(nullable = true) LocalDate lastActiveDay,
+            int activeDays7,
+            int activeDays28,
+            int weeksActive,
+            int goalChecks28,
+            List<String> clients,
+            BigDecimal aiMonthAud,
+            BigDecimal budgetAud,
+            boolean aiPaused) {}
+
+    /** Use by function and client for a period (FR-ADM-08). */
+    public record AdminEngagementResponse(
+            LocalDate from, LocalDate to, List<AdminFunctionUse> functions, List<AdminClientUse> clients) {}
+
+    /**
+     * One function's use (FR-ADM-08).
+     *
+     * @param activeDaySharePercent of everyone's active days in the period, the share that used it
+     * @param previousRequests requests in the period of the same length just before
+     */
+    public record AdminFunctionUse(
+            String key, String label, int people, long requests, int activeDaySharePercent, long previousRequests) {}
+
+    /** One client's use: android, ios, web or other. */
+    public record AdminClientUse(String key, int people, long requests) {}
+
+    /** Each person's weeks since joining (FR-ADM-08). */
+    public record AdminRetentionResponse(List<AdminRetentionRow> rows) {}
+
+    public record AdminRetentionRow(String key, String label, LocalDate joinedOn, List<AdminRetentionWeek> weeks) {}
+
+    /**
+     * One week since joining; week 1 starts on the day they joined.
+     *
+     * @param fromSavedChanges the week was before use was counted, so its days come from saved
+     *     changes and can't show goal checks
+     */
+    public record AdminRetentionWeek(int week, int activeDays, boolean goalCheck, boolean fromSavedChanges) {}
 }
