@@ -3,6 +3,7 @@ package app.relentless.engine;
 import java.time.LocalDate;
 import java.util.NavigableMap;
 import java.util.NavigableSet;
+import java.util.TreeSet;
 
 /**
  * What an Estimated BMR method reads.
@@ -10,6 +11,8 @@ import java.util.NavigableSet;
  * @param days each date's inputs; a date that isn't here is unlogged
  * @param trend trend weight by date, from the first weigh-in on
  * @param weighIns the dates with a weigh-in
+ * @param trendRestarts the dates the trend starts again from a reading, because the measurement's
+ *     definition changed (FR-MEAS-05): a change in trend across one isn't a change in weight
  * @param from the first date to estimate; smoothing starts here
  * @param to the last date to estimate
  */
@@ -17,9 +20,25 @@ public record BmrInputs(
         NavigableMap<LocalDate, DayInput> days,
         NavigableMap<LocalDate, Double> trend,
         NavigableSet<LocalDate> weighIns,
+        NavigableSet<LocalDate> trendRestarts,
         BodyProfile profile,
         LocalDate from,
         LocalDate to) {
+
+    public BmrInputs {
+        trendRestarts = trendRestarts == null ? new TreeSet<>() : trendRestarts;
+    }
+
+    /** Inputs where the measurement's definition never changed. */
+    public BmrInputs(
+            NavigableMap<LocalDate, DayInput> days,
+            NavigableMap<LocalDate, Double> trend,
+            NavigableSet<LocalDate> weighIns,
+            BodyProfile profile,
+            LocalDate from,
+            LocalDate to) {
+        this(days, trend, weighIns, new TreeSet<>(), profile, from, to);
+    }
 
     public DayInput day(LocalDate date) {
         DayInput day = days.get(date);

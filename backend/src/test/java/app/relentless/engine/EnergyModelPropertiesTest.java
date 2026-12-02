@@ -82,7 +82,7 @@ class EnergyModelPropertiesTest {
         for (DayResult day : model.run(inputs, params, day(SPAN)).days().values()) {
             BmrPoint point = day.bmr();
             if (point.observed() != null && point.coverage() >= params.bmrMinCoverage()) {
-                assertThat(point.raw()).isCloseTo(point.observed(), org.assertj.core.api.Assertions.within(1e-6));
+                assertThat(point.raw()).isCloseTo(point.observedUsed(), org.assertj.core.api.Assertions.within(1e-6));
             }
         }
     }

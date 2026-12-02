@@ -54,4 +54,38 @@ class OpenApiConfig {
             }
         };
     }
+
+    /**
+     * Writes a nullable object property as {@code anyOf: [{$ref}, {type: null}]}.
+     *
+     * <p>{@code @Schema(nullable = true)} on a property whose type is another schema, such as {@code
+     * Explanation.bmr}, would otherwise leave a bare {@code $ref}, and the generated Flutter client
+     * would fail on the {@code null} the API writes.
+     */
+    @Bean
+    OpenApiCustomizer nullableRefsAllowNull() {
+        return openApi -> {
+            for (Schema<?> schema : openApi.getComponents().getSchemas().values()) {
+                if (schema.getProperties() == null) {
+                    continue;
+                }
+                schema.getProperties().replaceAll((name, property) -> {
+                    boolean nullable = Boolean.TRUE.equals(property.getNullable())
+                            || (property.getTypes() != null
+                                    && property.getTypes().contains("null"));
+                    if (property.get$ref() == null || !nullable) {
+                        return property;
+                    }
+                    Schema<Object> ref = new Schema<>();
+                    ref.set$ref(property.get$ref());
+                    Schema<Object> none = new Schema<>();
+                    none.addType("null");
+                    Schema<Object> either = new Schema<>();
+                    either.addAnyOfItem(ref);
+                    either.addAnyOfItem(none);
+                    return either;
+                });
+            }
+        };
+    }
 }

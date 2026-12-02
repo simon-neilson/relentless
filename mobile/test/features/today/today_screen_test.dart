@@ -333,7 +333,7 @@ void main() {
     expect(bmrShareAt(day, DateTime(2026, 6, 16, 1)), 1);
   });
 
-  testWidgets('Estimated BMR shows its working', (tester) async {
+  testWidgets('resting burn shows its working as pictures', (tester) async {
     await pumpToday(tester);
 
     await tester.tap(find.text('Resting burn'));
@@ -341,15 +341,35 @@ void main() {
 
     expect(find.byType(WorkingPanel), findsOneWidget);
     expect(find.text('SHOW THE WORKING'), findsOneWidget);
+    // The sum first, in plain words (FR-TRD-06).
     expect(
-      find.textContaining('Leaning on your starting estimate'),
+      find.text("THIS WEEK'S SUM · A DAY, LOOKING BACK 7 DAYS"),
       findsOneWidget,
     );
-    // The formula is a layer down (app review, recommendation 16).
-    expect(find.text('Your numbers'.toUpperCase()), findsOneWidget);
-    expect(find.textContaining('B_raw = 0.34 × 1,030'), findsNothing);
+    expect(find.text('stored as weight'), findsOneWidget);
+    expect(find.text('Looks back 7 days'), findsOneWidget);
+    expect(find.text('7 days (yours)'), findsOneWidget);
+    expect(find.text('Weight rose 1.29 kg'), findsOneWidget);
+    expect(find.text('Likely water'), findsOneWidget);
+    expect(find.text('6 of 7 days logged'), findsOneWidget);
+    expect(find.text('FROM 241 TO TODAY\'S 1,630'), findsOneWidget);
+    // No engine words, and the notes and formula are a layer down.
+    expect(find.textContaining('window'), findsNothing);
+    expect(find.text('Your numbers'.toUpperCase()), findsNothing);
+    expect(find.textContaining("Can't be trusted this week"), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text("How it's worked out"),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(WorkingPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.text("How it's worked out"));
     await tester.settle();
+    expect(find.textContaining("Can't be trusted this week"), findsOneWidget);
     expect(find.textContaining('B_raw = 0.34 × 1,030'), findsOneWidget);
   });
 
