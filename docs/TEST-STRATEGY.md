@@ -165,6 +165,8 @@ SVT answers: does it stay fast, stable and correct with more users and more time
 
 The `svt` profile exposes Micrometer's metrics on a separate management port that only the test can reach; prod keeps them hidden (as `ApiSurfaceIntegrationTest` checks). Results go into the workflow's summary and a kept artifact, so trends show over weeks.
 
+Built in `svt/` (README there) and `.github/workflows/svt.yml`: load, stress, failure and soak, with duplicates sent throughout every test. Body photo processing in the soak is still to come.
+
 **Tier 2: in the cloud (on demand, after Tier 1 passes).** A staging Cloud Run service built from the same image, on a Neon branch, with simulated Claude and its own `local-secret` key. 15 minutes at most, to measure what a runner can't:
 
 - **cold starts:** scale to zero, then a burst; time to first byte against NFR-PERF-03

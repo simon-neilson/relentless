@@ -1,0 +1,19 @@
+# System verification tests, tier 1 (TEST-STRATEGY §5.5): always with the e2e profile
+# (--spring.profiles.active=e2e,svt), so Claude is simulated and sign-in is made up. Started by
+# svt/compose.yml in the SVT workflow, on a GitHub runner, never against prod.
+
+management:
+  # Metrics on a port of their own, which the compose file publishes only to the runner itself.
+  # The API's port keeps them hidden, as in prod.
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+
+relentless:
+  ai:
+    simulated:
+      # The failure test raises this, so a share of Claude's calls fail as an unreachable Claude does.
+      failure-rate: ${SVT_AI_FAILURE_RATE:0}

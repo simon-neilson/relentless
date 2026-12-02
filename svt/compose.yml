@@ -1,0 +1,45 @@
+# Tier 1 SVT stack (TEST-STRATEGY §5.5): the API image with the e2e and svt profiles, capped at one
+# CPU and 1 GiB as on Cloud Run, and a throwaway Postgres set up like Neon. Claude is simulated and
+# sign-in is made up, so nothing costs anything and nothing reaches prod.
+#
+#   docker compose -f svt/compose.yml up -d        (the SVT workflow builds relentless-api:svt first)
+#
+# The passwords are for this throwaway database only.
+
+name: relentless-svt
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    # A volume, not memory, so the failure test's restart keeps the data. The runner is thrown away.
+    volumes:
+      - svt-data:/var/lib/postgresql
+      - ../backend/docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d relentless']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: ${SVT_IMAGE:-relentless-api:svt}
+    cpus: 1.0
+    mem_limit: 1g
+    environment:
+      SPRING_PROFILES_ACTIVE: e2e,svt
+      DB_URL_APP: postgres://relentless_app:relentless_app@postgres:5432/relentless
+      DB_URL_MIGRATOR: postgres://relentless_owner:relentless_owner@postgres:5432/relentless
+      SVT_AI_FAILURE_RATE: ${SVT_AI_FAILURE_RATE:-0}
+    ports:
+      - '127.0.0.1:8080:8080'
+      # Metrics, for the test only.
+      - '127.0.0.1:8081:8081'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  svt-data:

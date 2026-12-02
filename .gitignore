@@ -28,3 +28,4 @@ mobile/ios/Pods/
 *.dump
 *.sql.gz
 exports/
+__pycache__/
