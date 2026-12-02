@@ -50,6 +50,7 @@ class SettingsCatalogTest {
                         "bmr.priorFactor",
                         "bmr.bandLow",
                         "bmr.bandHigh",
+                        "bmr.holdToBand",
                         "energy.smoothingDays",
                         "training.e1rmMaxReps",
                         "gaps.promptWindowDays",

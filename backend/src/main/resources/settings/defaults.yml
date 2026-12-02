@@ -241,14 +241,22 @@ settings:
     default: 0.75
     min: 0.1
     max: 1
-    description: Lower edge of the plausible band, relative to the starting estimate (flagged, not clamped)
+    description: Lower edge of the plausible band, relative to the starting estimate
 
   - key: bmr.bandHigh
     type: decimal
     default: 1.35
     min: 1
     max: 3
-    description: Upper edge of the plausible band, relative to the starting estimate (flagged, not clamped)
+    description: Upper edge of the plausible band, relative to the starting estimate
+
+  - key: bmr.holdToBand
+    type: boolean
+    default: true
+    description: >-
+      Hold a day's observed resting burn to the edge of the plausible band before it's blended in,
+      so one odd week (water, a new scale, a gap in logging) can't drag the estimate away. The day
+      is still flagged
 
   - key: energy.smoothingDays
     type: integer

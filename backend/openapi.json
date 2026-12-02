@@ -1586,6 +1586,72 @@
         },
         "type": "object"
       },
+      "BmrHistoryDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "estimate": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "observed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "raw": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BmrLookBack": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "estimate": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "stored": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sum": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "yours": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "BmrView": {
         "properties": {
           "coverage": {
@@ -1606,6 +1672,167 @@
             ]
           },
           "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BmrWorking": {
+        "properties": {
+          "bandHigh": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bandLow": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "coverage": {
+            "format": "double",
+            "type": "number"
+          },
+          "estimate": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "gap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/BmrHistoryDay"
+            },
+            "type": "array"
+          },
+          "impliedBalance": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kcalPerKg": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lambda": {
+            "format": "double",
+            "type": "number"
+          },
+          "lookBack": {
+            "items": {
+              "$ref": "#/components/schemas/BmrLookBack"
+            },
+            "type": "array"
+          },
+          "meanActive": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "meanIntake": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "minCoverage": {
+            "format": "double",
+            "type": "number"
+          },
+          "observed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "observedUsed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previous": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "prior": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "priorFromProfile": {
+            "type": "boolean"
+          },
+          "raw": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "smoothingBeta": {
+            "format": "double",
+            "type": "number"
+          },
+          "trendChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "trendEnd": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "trendFrom": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trendSpanDays": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "trendStart": {
             "format": "double",
             "type": [
               "number",
@@ -5730,6 +5957,10 @@
       },
       "Explanation": {
         "properties": {
+          "bmr": {
+            "$ref": "#/components/schemas/BmrWorking",
+            "type": "null"
+          },
           "coverage": {
             "format": "double",
             "type": "number"
@@ -7840,6 +8071,23 @@
           "value": {
             "type": [
               "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "LegalContactResponse": {
+        "properties": {
+          "operatorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "privacyEmail": {
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -19063,6 +19311,28 @@
         "summary": "Run the import into a draft",
         "tags": [
           "Imports"
+        ]
+      }
+    },
+    "/api/v1/legal/contact": {
+      "get": {
+        "description": "Only for signed-in users. Either can be null when the server hasn't set it.",
+        "operationId": "getLegalContact",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalContactResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Who runs Relentless and where privacy questions go",
+        "tags": [
+          "Consents"
         ]
       }
     },

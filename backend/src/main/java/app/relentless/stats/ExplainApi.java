@@ -20,6 +20,8 @@ public final class ExplainApi {
      * @param notes caveats, such as leaning on the starting estimate because data was sparse
      * @param parts what the figure is made of, for the figures on Today's energy card (FR-TRD-08);
      *     empty for the rest
+     * @param bmr resting burn's working as values the app can draw, step by step; null for every
+     *     other figure
      */
     public record Explanation(
             String figure,
@@ -39,10 +41,53 @@ public final class ExplainApi {
             String summary,
             List<String> notes,
             String paramsHash,
-            List<BreakdownPart> parts) {
+            List<BreakdownPart> parts,
+            @Schema(nullable = true) BmrWorking bmr) {
 
         public Explanation {
             parts = parts == null ? List.of() : List.copyOf(parts);
+        }
+
+        /** A figure with a breakdown and no resting-burn working. */
+        public Explanation(
+                String figure,
+                String label,
+                LocalDate date,
+                Double value,
+                String unit,
+                String formula,
+                String worked,
+                List<Step> steps,
+                StatsApi.WindowView window,
+                double coverage,
+                StatsApi.Mix provenanceMix,
+                int daysUsed,
+                List<InputDay> inputs,
+                List<SettingUsed> settings,
+                String summary,
+                List<String> notes,
+                String paramsHash,
+                List<BreakdownPart> parts) {
+            this(
+                    figure,
+                    label,
+                    date,
+                    value,
+                    unit,
+                    formula,
+                    worked,
+                    steps,
+                    window,
+                    coverage,
+                    provenanceMix,
+                    daysUsed,
+                    inputs,
+                    settings,
+                    summary,
+                    notes,
+                    paramsHash,
+                    parts,
+                    null);
         }
 
         /** A figure with no breakdown of its parts. */
@@ -85,6 +130,97 @@ public final class ExplainApi {
                     List.of());
         }
     }
+
+    /**
+     * Resting burn's working (SPEC §5.3) as values, so the app can draw each step: what was logged,
+     * what the weight did, the gap between them, the blend with the starting estimate, and the
+     * smoothing from yesterday's estimate. Every kcal figure is per day.
+     *
+     * @param meanIntake Ī, or null with no logged days
+     * @param meanActive Ā
+     * @param trendFrom the day the weight change is measured from
+     * @param trendStart trend weight on {@code trendFrom}, kg
+     * @param trendEnd trend weight on the day, kg
+     * @param trendChange ΔT, kg
+     * @param trendSpanDays the days ΔT covers
+     * @param kcalPerKg ρ
+     * @param impliedBalance ρ × ΔT ÷ days: positive is a surplus
+     * @param observed B_obs = Ī − Ā − implied balance, or null when nothing could be observed
+     * @param observedUsed the observed value as blended in: held to the band when it's outside
+     * @param held whether the observed value was held to the band's edge ({@code bmr.holdToBand})
+     * @param gap why nothing was observed, in words; null when something was
+     * @param prior the starting estimate, or null with none
+     * @param priorFromProfile whether the starting estimate is worked out from the profile rather than
+     *     set by hand
+     * @param lambda λ, the observed value's share of today's raw estimate
+     * @param raw B_raw
+     * @param previous yesterday's estimate
+     * @param estimate today's estimate, B
+     * @param bandLow the plausible band's lower edge
+     * @param bandHigh its upper edge
+     * @param history the estimate day by day over the last four weeks, oldest first
+     * @param lookBack the same day worked out looking back other numbers of days ({@code
+     *     bmr.windowDays}), the user's own among them, fewest days first
+     */
+    public record BmrWorking(
+            @Schema(nullable = true) Double meanIntake,
+            @Schema(nullable = true) Double meanActive,
+            @Schema(nullable = true) LocalDate trendFrom,
+            @Schema(nullable = true) Double trendStart,
+            @Schema(nullable = true) Double trendEnd,
+            @Schema(nullable = true) Double trendChange,
+            @Schema(nullable = true) Integer trendSpanDays,
+            int kcalPerKg,
+            @Schema(nullable = true) Double impliedBalance,
+            @Schema(nullable = true) Double observed,
+            @Schema(nullable = true) Double observedUsed,
+            boolean held,
+            @Schema(nullable = true) String gap,
+            @Schema(nullable = true) Double prior,
+            boolean priorFromProfile,
+            double coverage,
+            double minCoverage,
+            double lambda,
+            @Schema(nullable = true) Double raw,
+            @Schema(nullable = true) Double previous,
+            double smoothingBeta,
+            @Schema(nullable = true) Double estimate,
+            @Schema(nullable = true) Double bandLow,
+            @Schema(nullable = true) Double bandHigh,
+            List<BmrHistoryDay> history,
+            List<BmrLookBack> lookBack) {}
+
+    /**
+     * Resting burn on one day, worked out looking back a given number of days: a full rerun of the
+     * calculation with only {@code bmr.windowDays} changed.
+     *
+     * @param days how far back it looks
+     * @param yours whether it's the user's own setting
+     * @param stored kcal a day the weight change says was stored (negative: lost)
+     * @param sum this week's sum, B_obs, or null when nothing could be observed
+     * @param estimate the day's resting burn with that setting
+     */
+    public record BmrLookBack(
+            int days,
+            boolean yours,
+            @Schema(nullable = true) Double stored,
+            @Schema(nullable = true) Double sum,
+            @Schema(nullable = true) Double estimate) {}
+
+    /**
+     * One day of resting burn's history.
+     *
+     * @param estimate B that day
+     * @param raw B_raw, what it moved towards
+     * @param observed B_obs, before any hold
+     * @param held whether the observed value was held to the band
+     */
+    public record BmrHistoryDay(
+            LocalDate date,
+            @Schema(nullable = true) Double estimate,
+            @Schema(nullable = true) Double raw,
+            @Schema(nullable = true) Double observed,
+            boolean held) {}
 
     /**
      * One line of a figure's breakdown (FR-TRD-08): a group, such as Steps or a meal, at level 0, or

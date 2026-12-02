@@ -116,7 +116,8 @@ class StatsIntegrationTest extends IntegrationTest {
         JsonNode last = chart.get("days").get(238);
         assertThat(last.get("date").stringValue()).isEqualTo("2026-08-08");
         assertThat(last.get("bmrLeaningOnPrior").booleanValue()).isTrue();
-        assertThat(last.get("bmrLowConfidence").booleanValue()).isFalse();
+        // The week's sum is outside the expected range, so it's held to the range and the day is flagged.
+        assertThat(last.get("bmrLowConfidence").booleanValue()).isTrue();
         assertThat(chart.get("params").get("bmr.windowDays").intValue()).isEqualTo(21);
         long newLows = 0;
         for (JsonNode day : chart.get("days")) {
@@ -147,16 +148,29 @@ class StatsIntegrationTest extends IntegrationTest {
     void showTheWorkingForEstimatedBmr() {
         JsonNode panel = get("/api/v1/stats/explain?figure=bmr.estimate&date=2026-08-08");
 
-        assertThat(panel.get("formula").stringValue()).contains("B_raw = λ × B_obs + (1 − λ) × prior");
+        assertThat(panel.get("formula").stringValue()).contains("B_raw = λ × B_used + (1 − λ) × prior");
         assertThat(panel.get("worked").stringValue()).contains("B_raw = ").contains("2,200");
         assertThat(panel.get("window").get("days").intValue()).isEqualTo(21);
         assertThat(panel.get("inputs").size()).isEqualTo(21);
         assertThat(panel.get("coverage").doubleValue()).isLessThan(0.7);
-        assertThat(panel.get("notes").get(0).stringValue()).startsWith("Leaning on your starting estimate");
+        assertThat(panel.get("notes").get(0).stringValue()).startsWith("Mixed with your starting figure");
         assertThat(panel.get("settings").findValuesAsString("key")).contains("bmr.minCoverage", "bmr.smoothingBeta");
         assertThat(panel.get("settings").get(0).get("description").stringValue())
                 .isNotBlank();
-        assertThat(panel.get("summary").stringValue()).contains("blended with your starting estimate");
+        assertThat(panel.get("summary").stringValue()).contains("mixed with your starting figure");
+
+        // The values the app draws, and the same day looking back other numbers of days.
+        JsonNode bmr = panel.get("bmr");
+        assertThat(bmr.get("prior").doubleValue()).isEqualTo(2200);
+        assertThat(bmr.get("estimate").doubleValue())
+                .isEqualTo(panel.get("value").doubleValue());
+        assertThat(bmr.get("history").size()).isEqualTo(28);
+        assertThat(bmr.get("lookBack").findValues("days").stream().map(JsonNode::intValue))
+                .containsExactly(7, 14, 21, 28);
+        JsonNode yours = bmr.get("lookBack").get(2);
+        assertThat(yours.get("yours").booleanValue()).isTrue();
+        assertThat(yours.get("estimate").doubleValue())
+                .isEqualTo(bmr.get("estimate").doubleValue());
     }
 
     @Test
@@ -229,7 +243,7 @@ class StatsIntegrationTest extends IntegrationTest {
     @Test
     void changingAParameterRecalculatesEverything() {
         JsonNode before = get("/api/v1/stats/days/2026-08-08");
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.minCoverage", 0));
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.minCoverage", 0, "bmr.holdToBand", false));
         JsonNode after = get("/api/v1/stats/days/2026-08-08");
 
         assertThat(after.get("paramsHash").stringValue())
