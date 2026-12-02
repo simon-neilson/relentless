@@ -50,18 +50,22 @@ export async function call(
     data,
     headers: { Authorization: `Bearer ${account.accessToken}`, 'Idempotency-Key': crypto.randomUUID() },
   });
-  expect(response.ok(), `${method} ${path} answered ${response.status()}`).toBe(true);
+  expect(response.ok(), `${method} ${path} answered ${response.status()}: ${await response.text()}`).toBe(
+    true,
+  );
   return response.status() === 204 ? null : ((await response.json()) as unknown);
 }
 
 /** Agrees to the terms, health data and AI processing, as the phone asks at first sign-in. */
 export async function consent(request: APIRequestContext, account: Account): Promise<void> {
+  // Each at its current version, which goes up when a document changes.
+  const { consents } = (await call(request, account, 'GET', '/api/v1/me/consents')) as {
+    consents: { kind: string; currentVersion: number }[];
+  };
   await call(request, account, 'POST', '/api/v1/me/consents', {
-    decisions: ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'].map((kind) => ({
-      kind,
-      action: 'GRANT',
-      version: 1,
-    })),
+    decisions: consents
+      .filter((c) => ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'].includes(c.kind))
+      .map((c) => ({ kind: c.kind, action: 'GRANT', version: c.currentVersion })),
   });
 }
 
