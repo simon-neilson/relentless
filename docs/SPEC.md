@@ -282,6 +282,19 @@ It's for people who already have the data, from a watch, a phone or other smart 
   - Habitual activities, such as a gym session template, 18 holes carrying clubs or an hour of mowing, store a typical active-calorie burn.
   - The figure is learned from your watch data where it exists, otherwise from estimates you've confirmed, and it can be edited.
   - Claude reuses these figures for repeat activities instead of estimating them again. Tapping a library activity logs it directly.
+- **FR-ACT-05** (Must) A workout a device recorded counts as a workout (2 Dec 2026 review: a watch's runs and soccer games weren't counted as training sessions, because only a fixed list of names was).
+  - Every exercise session a hub sends counts toward `workouts.count` (§5.5), whatever the hub calls it: a run, a game of soccer, a ride, a class, or a type the app has never seen. Its burn already counts as a workout's (FR-DEV-06), so the count and the burn now agree.
+  - The exceptions are a short list in configuration (`relentless.stats.device-not-workout-types`): walking and guided breathing by default. A walk the watch records isn't a training session, as a walk typed in chat isn't. It still counts through steps, active burn and active minutes (FR-ACT-06).
+  - Activities logged in chat count as they did, by the list of workout types (`relentless.stats.workout-activity-types`). The list gains the hubs' names for the same things (`running` beside `run`) and the common sports by name (`soccer`, `tennis`, `golf`), so a game typed in Log counts as the same game from a watch does. Gardening and other physical work typed in chat stay activity that isn't a workout.
+  - Gym days are unchanged: only strength types make one (FR-TRN-29).
+  - A session logged in Train and the device session that overlaps it are still one workout, because the session takes the device's record over (FR-DEV-06).
+- **FR-ACT-06** (Should) Movement measures, from data the app already has (2 Dec 2026 review). The guideline for adults is 150 minutes of activity a week and sitting broken up often, and steps and calories alone don't show either. Each measure is a stats metric (§5.5), so it can be a goal (FR-GOAL-01), a chart in Trends and a tile on Today (FR-TRD-09). None of them changes the day's burn.
+  - **Active minutes** (`activity.activeMinutes`): the minutes of workouts, from a device or logged (FR-ACT-05), with a device's walks counted too. The week's total is shown against `activity.weeklyActiveMinutes` (150) until a goal sets its own target.
+  - **Active hours** (`activity.activeHours`): the hours of the day with at least `activity.activeHourSteps` (250) steps, from the device's hourly steps (§4.14).
+  - **Longest spell without movement** (`activity.longestStillHours`): the longest run of waking hours under that step count. Waking hours run from waking to going to bed where a device gives sleep, and otherwise between two times that are settings.
+  - **Runs** (`runs.count`, `runs.distanceKm`, `runs.minutes`, `runs.longestKm`, `runs.paceMinPerKm`): sessions of a running type, from a device or logged. Which types are runs is configuration.
+  - **Sport** (`sport.minutes`): the minutes of sessions of a sport type, such as soccer. Which types are sport is configuration.
+  - A measure with nothing to work from is No data, never zero (§5.5): no hourly steps, or no device at all.
 
 ### 4.6 Measurements
 
@@ -644,6 +657,13 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - It works within your clinicians' guidance as recorded in context and never contradicts it.
   - It never recommends starting, stopping or changing medication, and never gives a definitive diagnosis.
   - Warning signs trigger a clear prompt to seek medical care. These are the ones listed in context plus common red flags such as chest pain, fainting or a sustained irregular heartbeat.
+- **FR-COACH-09** (Must) Warning signs for eyes and head knocks, and in Log too (2 Dec 2026 review: the common red flags had nothing for either, and were only checked in Ask your coach).
+  - The common red flags (FR-COACH-08) also cover:
+    - **eyes**: a sudden loss or change of sight, new double vision, eye pain, and flashes of light or a shower of new floaters
+    - **a knock to the head** followed by a headache, dizziness, confusion, vomiting or drowsiness
+  - Each has its own line on what to do and how soon, as the others have.
+  - The check runs on what's typed or said in Log as well as in Ask your coach. Log still records what was said, and its reply carries the same prompt to seek care, so "copped an elbow at soccer and I've had a headache since" isn't only filed as a note.
+  - The list stays configuration (`coach/red-flags.yml`), with a version. It is a default, not clinical advice: a clinician reads it before the app is opened to others (§1.4).
 
 ### 4.10 Today and trends
 
@@ -711,6 +731,15 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
 
   Times and on/off switches are settings.
 - **FR-NOT-02** (Must) Lock-screen notifications show no health details unless the user opts in.
+- **FR-NOT-03** (Must) Your own reminders (2 Dec 2026 review: the four above were the only ones, and none could be added). You can add reminders of your own: a name, the days of the week and a time.
+  - A reminder can be tied to a habit, a session template or a goal. Tapping it opens the right place: Log with the habit ready to tick, the session in Train, or the goal on Today. Tied to nothing, it opens Today.
+  - A reminder tied to a habit or a session isn't sent on a day that's already ticked or done.
+  - They're made in Settings → Reminders, or by asking ("remind me to do my eye exercises at 6 on weekdays", FR-NLI-02), which is confirmed before it's saved.
+  - They're saved to the account, so they follow you to a new phone, and are scheduled on the phone like the others (FR-NOT-01). At most `reminders.maxCustom` (8), which keeps an iPhone inside its 64 waiting notifications (FR-IOS-05).
+  - A reminder's name can say something about your health, so the lock screen shows it only when lock-screen details are on (FR-NOT-02). Otherwise it says a reminder is due.
+- **FR-NOT-04** (Should) Quiet hours (2 Dec 2026 review). You set periods when no reminder arrives, such as work hours on weekdays and overnight: the days of the week, a start and an end.
+  - A reminder that falls in a quiet period is held. When the period ends, one notification says what was held, not one for each.
+  - The rest timer and a running session's own alerts aren't reminders, and aren't held.
 
 ### 4.12 Data rights
 
@@ -1078,6 +1107,11 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - Post-log feedback can say what a log did for a goal ("that's protein done for today"), within the tone and length set in context (FR-COACH-02).
   - Every figure comes from `get_goal_progress` (§6.4, FR-COACH-06).
 - **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept.
+- **FR-GOAL-12** (Must) Meals as a measure (2 Dec 2026 review: "eat regular meals" could only be a habit to tick, though every food entry already has its meal, FR-FOOD-07).
+  - `meals.count` (§5.5): how many of breakfast, lunch and dinner have at least one entry that day, 0 to 3. Snacks and drinks aren't meals.
+  - `meals.breakfast`, `meals.lunch` and `meals.dinner`: 1 on a day with an entry in that slot.
+  - A goal uses them like any measure (FR-GOAL-01): "three meals a day", or "breakfast at least 5 days a week". When someone says they want to eat regularly, the interview offers these before a habit (FR-GOAL-03).
+  - A day with no food logged at all is No data, not no meals (§5.5), so a day that wasn't logged isn't read as a day of skipped meals.
 
 ### 4.20 iPhone
 
@@ -1218,7 +1252,9 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 - **Metrics:**
   - `intake.kcal|protein|carbs|fat|sugar|fibre`, `alcohol.stdDrinks`, `alcohol.days`
-  - `activity.activeKcal`, `activity.steps`, `workouts.count`, `gym.days` (1 on a day with any gym session, FR-TRN-29; counted the moment a session is logged, even on a day still open)
+  - `activity.activeKcal`, `activity.steps`, `workouts.count` (gym sessions from Train, logged activities of a workout type and the workouts a device recorded, FR-ACT-05), `gym.days` (1 on a day with any gym session, FR-TRN-29; counted the moment a session is logged, even on a day still open)
+  - `meals.count`, `meals.breakfast|lunch|dinner` (FR-GOAL-12)
+  - `activity.activeMinutes`, `activity.activeHours`, `activity.longestStillHours`, `runs.count|distanceKm|minutes|longestKm|paceMinPerKm`, `sport.minutes` (FR-ACT-06)
   - `measurement.<key>`, `weight.trend`
   - `bmr.estimate`, `bmr.raw`, `energy.out`, `energy.balance`, `energy.balanceSmoothed`
   - `training.volume[.<sessionTemplate>|.<exercise>]`, `training.e1rm.<exercise>`
@@ -1604,6 +1640,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - The steps are: loading a file (sending it, which the phone counts in bytes, then reading the sheets, finding the days to bring in, keeping the rows); running daily totals (reading the rows, checking what's already logged, building the draft day by day, fitting around what's already logged, saving the draft part by part); saving a draft (saving the entries one by one, then finishing up). Itemising by Claude already runs in the background (FR-BACK-06); its days read and then the draft being built show the same way.
   - The progress is held in the server's memory for 15 minutes, only for the user who started it. A poll that finds nothing, before the request starts or on another server instance, leaves the bar where it was; the elapsed time still moves on, so a step that can't be counted doesn't look stuck.
   - The screens say to keep the app open while a file loads, a run builds or days save. Leaving the import screen doesn't stop a background itemising run.
+- **NFR-UX-12** (Should) Holding steady reads as holding steady (2 Dec 2026 review: with a target deficit of zero, Today read "Target deficit 0 kcal"). When the energy target is a deficit of zero, or the goal is a weight to hold, Today, the coach and the reports say you're holding steady, and show how far over or under level the day or the week is. They don't show a deficit of zero, and they don't call a hold a deficit or a cut. The sums and the statuses are unchanged (FR-TRD-07). Whether a hold gets a margin either side, inside which a day is on track, is for the design.
 
 ---
 
@@ -2232,6 +2269,9 @@ These are starter templates and are editable configuration. ● marks core items
 | `activity.activeKcalSource` | `added` | How active burn is worked out: `added` (all steps + sessions and logged activity + device workouts, with the devices' all-day figure as a floor), `highest`, `device`, `logged` or `deviceWhenAvailable` |
 | `activity.kcalPerStepPerKg` | 0.00038 | Active kcal a step burns per kg of bodyweight, when the day has no distance |
 | `activity.kcalPerKmPerKg` | 0.5 | Active kcal walking burns per km per kg of bodyweight |
+| `activity.activeHourSteps` | 250 | Steps that make an hour an active hour (FR-ACT-06) |
+| `activity.weeklyActiveMinutes` | 150 | The week's active minutes are shown against this until a goal sets a target (FR-ACT-06) |
+| `reminders.maxCustom` | 8 | Most reminders of your own (FR-NOT-03) |
 | `ai.skipExactRepeats` | false | Log an exact repeat of a confirmed phrase without calling Claude |
 | `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |
 | `bodyPhotos.timerSeconds` | 10 | The body photo camera's self-timer; 0 is off |
