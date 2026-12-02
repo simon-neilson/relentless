@@ -174,6 +174,17 @@ public class SessionTools {
                 List.of("name", "icon", "aliases", "setRecords", "totals", "headlineTotal", "better"));
     }
 
+    /** One session: its day, time if known, minutes and distance. */
+    public static Map<String, Object> sessionObjectSchema() {
+        return object(
+                properties(
+                        prop("date", string("YYYY-MM-DD, the day it happened")),
+                        prop("time", nullableString("Local time HH:MM, if shown")),
+                        prop("minutes", integer("How long it took")),
+                        prop("distanceKm", nullableNumber("The distance, if shown"))),
+                List.of("date", "time", "minutes", "distanceKm"));
+    }
+
     public static Map<String, Object> sessionSchema(String description) {
         return Map.of(
                 "anyOf",
@@ -250,6 +261,19 @@ public class SessionTools {
                 session(input.get("session")),
                 text(input, "reason"),
                 source);
+        return proposed(id);
+    }
+
+    /** Proposes the sessions a page the person shared shows (FR-SRC-06); nothing is saved until they accept. */
+    @Transactional
+    public JsonNode proposePage(UUID userId, JsonNode input, Source source, LocalDate today) {
+        rowLevelSecurity.bindUser(userId);
+        List<ProposedSession> sessions = new ArrayList<>();
+        JsonNode list = input.get("sessions");
+        if (list != null && list.isArray()) {
+            list.forEach(node -> sessions.add(session(node)));
+        }
+        UUID id = proposals.proposePage(userId, text(input, "typeKey"), sessions, text(input, "reason"), source, today);
         return proposed(id);
     }
 

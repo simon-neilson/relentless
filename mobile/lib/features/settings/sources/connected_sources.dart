@@ -29,7 +29,11 @@ final sourcesProvider = FutureProvider.autoDispose<List<SourceView>>(
 
 /// The routes this app can show a source for. A route that isn't here yet is
 /// hidden, so no screen offers something half-built.
-const _shownRoutes = {SourceViewRoute.hub, SourceViewRoute.timer};
+const _shownRoutes = {
+  SourceViewRoute.hub,
+  SourceViewRoute.timer,
+  SourceViewRoute.sharedPage,
+};
 
 String get _platform =>
     defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
@@ -55,6 +59,7 @@ String sourceStatus(
 }) {
   switch (source.route) {
     case SourceViewRoute.timer:
+    case SourceViewRoute.sharedPage:
       return l10n.sourceBuiltIn;
     case SourceViewRoute.hub:
       return hubConnected ? l10n.sourceConnected : l10n.sourceNotConnected;
@@ -235,6 +240,9 @@ class SourceScreen extends ConsumerWidget {
       ),
     ],
     SourceViewRoute.timer => [Text(l10n.sourceTimerHow, style: TokenText.body)],
+    SourceViewRoute.sharedPage => [
+      Text(l10n.sourceSharedPageHow, style: TokenText.body),
+    ],
     SourceViewRoute.phoneRecord when source.key == appUsageSource => [
       AppUsagePanel(source: source),
     ],

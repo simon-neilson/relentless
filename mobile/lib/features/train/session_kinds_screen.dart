@@ -232,7 +232,14 @@ class SessionKindsScreen extends ConsumerWidget {
     required bool accept,
   }) {
     final l10n = AppLocalizations.of(context);
-    final name = proposal.type?.name ?? proposal.category?.name ?? '';
+    final name =
+        proposal.type?.name ??
+        proposal.category?.name ??
+        kindOf(
+          ref.read(sessionCategoriesProvider).value ?? const [],
+          proposal.typeId,
+        )?.type.name ??
+        '';
     return _run(
       context,
       ref,
@@ -558,6 +565,8 @@ class ProposalCard extends StatelessWidget {
         : l10n.kindsProposalIn(existing?.name ?? '');
     final session = proposal.session;
     final sessionDay = DateTime.tryParse(session?.date ?? '');
+    final page = proposal.sessions;
+    final pageType = kindOf(categories, proposal.typeId)?.type;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -572,11 +581,18 @@ class ProposalCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                sessionIcon(type?.icon ?? newCategory?.icon),
+                sessionIcon(type?.icon ?? newCategory?.icon ?? pageType?.icon),
                 color: TokenColors.accentBlue,
               ),
               const SizedBox(width: TokenSpace.s12),
-              Expanded(child: Text(title, style: TokenText.title)),
+              Expanded(
+                child: Text(
+                  page != null
+                      ? l10n.kindsProposalPage(pageType?.name ?? '')
+                      : title,
+                  style: TokenText.title,
+                ),
+              ),
             ],
           ),
           if (where != null) ...[
@@ -590,6 +606,17 @@ class ProposalCard extends StatelessWidget {
           if ((proposal.reason ?? '').isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s8),
             Text(proposal.reason!, style: TokenText.bodyS),
+          ],
+          if (page != null) ...[
+            const SizedBox(height: TokenSpace.s8),
+            for (final s in page)
+              if (DateTime.tryParse(s.date) case final day?)
+                Text(
+                  l10n.kindsProposalPageSession(s.minutes, _day.format(day)),
+                  style: TokenText.bodyS,
+                ),
+            const SizedBox(height: TokenSpace.s4),
+            Text(l10n.kindsProposalPageNote, style: muted),
           ],
           if (session != null && sessionDay != null) ...[
             const SizedBox(height: TokenSpace.s8),

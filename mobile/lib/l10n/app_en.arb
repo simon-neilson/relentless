@@ -5543,5 +5543,11 @@
   "sourceDisconnectBody": "Nothing more is read. The sessions it brought in can stay or go.",
   "sourceDisconnectKeep": "Keep what it brought in",
   "sourceDisconnectDelete": "Delete what it brought in",
-  "historyFromSource": "From a connected source"
+  "historyFromSource": "From a connected source",
+  "kindsProposalPage": "Sessions from a page: {type}",
+  "@kindsProposalPage": {"placeholders": {"type": {"type": "String"}}},
+  "kindsProposalPageSession": "{minutes} min on {day}",
+  "@kindsProposalPageSession": {"placeholders": {"minutes": {"type": "int"}, "day": {"type": "String"}}},
+  "kindsProposalPageNote": "Estimated from a page you shared. Accepting saves them, with no calories; any already there aren't added twice.",
+  "sourceSharedPageHow": "Share a screenshot of the page in Log, or paste its text. Your coach shows you the sessions it found in Train, and nothing is saved until you add them."
 }

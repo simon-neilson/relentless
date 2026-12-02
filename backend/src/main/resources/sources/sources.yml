@@ -57,3 +57,16 @@ sources:
       without typing them. The phone keeps this record itself, and lets Relentless read it once you
       turn on usage access in the phone's settings. It covers the app on this phone, not a browser
       on a computer.
+  - key: shared_page
+    name: A page you share
+    route: sharedPage
+    records: [sessions]
+    coachSees: true
+    reads: >-
+      A screenshot or the text of a progress or activity page that you share with your coach in
+      Log, from somewhere that has no way to connect. Only what the page shows: a session where it
+      gives the day and how long it took.
+    why: >-
+      So sessions you do somewhere with no connection can still be recorded without typing each
+      one. What your coach reads is marked estimated and shown to you in Train before anything is
+      saved. A streak or a total on the page is never turned into a session.

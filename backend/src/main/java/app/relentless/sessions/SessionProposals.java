@@ -8,6 +8,7 @@ import app.relentless.logging.ChangeMeta;
 import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
+import app.relentless.logging.Provenance;
 import app.relentless.sessions.SessionCategoriesApi.ProposedSession;
 import app.relentless.sessions.SessionCategoriesApi.SessionCategoryInput;
 import app.relentless.sessions.SessionCategoriesApi.SessionProposalView;
@@ -18,9 +19,11 @@ import jakarta.persistence.Query;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -42,7 +45,21 @@ public class SessionProposals {
     static final String REASON_FIELD = "session_proposal.reason";
 
     /** What a proposal holds. */
-    record Payload(SessionCategoryInput category, String categoryKey, SessionTypeInput type, ProposedSession session) {}
+    record Payload(
+            SessionCategoryInput category,
+            String categoryKey,
+            SessionTypeInput type,
+            ProposedSession session,
+            UUID typeId,
+            List<ProposedSession> sessions) {
+
+        Payload(SessionCategoryInput category, String categoryKey, SessionTypeInput type, ProposedSession session) {
+            this(category, categoryKey, type, session, null, null);
+        }
+    }
+
+    /** A page's sessions: the most one page can propose. */
+    static final int PAGE_SESSIONS = 60;
 
     /** Who proposed it. */
     public enum Source {
@@ -124,6 +141,42 @@ public class SessionProposals {
         return save(userId, new Payload(category, categoryKey, type, session), reason, source);
     }
 
+    /**
+     * Proposes the sessions a page the person shared shows (FR-SRC-06), each with its day and length,
+     * as sessions of one of their types. They're estimated (P3) and nothing is saved until they
+     * accept. A page's streak or total is never one of them (FR-SRC-04).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID proposePage(
+            UUID userId,
+            String typeKey,
+            List<ProposedSession> sessions,
+            String reason,
+            Source source,
+            LocalDate today) {
+        registries.seed(userId);
+        SessionRegistry.Type type = registries
+                .registry(userId)
+                .type(typeKey == null ? "" : typeKey)
+                .filter(t -> !t.archived() && !t.category().archived())
+                .orElseThrow(() -> invalid("They have no session type with that key. Read their types first."));
+        if (sessions == null || sessions.isEmpty()) {
+            throw invalid("Give the sessions the page shows, each with its day and minutes.");
+        }
+        if (sessions.size() > PAGE_SESSIONS) {
+            throw invalid("At most " + PAGE_SESSIONS + " sessions from one page.");
+        }
+        for (ProposedSession s : sessions) {
+            if (s.date() == null || s.minutes() == null || s.minutes() < 1 || s.minutes() > 1440) {
+                throw invalid("Each session needs the day it happened and how many minutes it took.");
+            }
+            if (s.date().isAfter(today)) {
+                throw invalid("A page only shows what was done, never a day ahead.");
+            }
+        }
+        return save(userId, new Payload(null, null, null, null, type.id(), List.copyOf(sessions)), reason, source);
+    }
+
     /** The person's proposals waiting for an answer, newest first. */
     @Transactional
     public SessionProposalsResponse pending(UUID userId) {
@@ -163,6 +216,11 @@ public class SessionProposals {
         rowLevelSecurity.bindUser(userId);
         Object[] row = pendingRow(userId, id);
         Payload p = payload(userId, (String) row[1]);
+        if (p.sessions() != null) {
+            logPage(userId, p);
+            decide(userId, id, "ACCEPTED");
+            return view(userId, pendingOrAny(userId, id));
+        }
         UUID categoryId;
         if (p.category() != null) {
             categoryId = writes.createCategory(userId, p.category());
@@ -211,6 +269,51 @@ public class SessionProposals {
                                 word, BigDecimal.valueOf(s.minutes()), null, s.distanceKm(), null, null, typeId),
                         null)),
                 ChangeMeta.of(ChangeOrigin.COACH).withDescription("Logged " + name.toLowerCase(Locale.ROOT)));
+    }
+
+    /**
+     * A page's sessions, as estimated sessions of its type (P3). One already there, of the same type
+     * on the same day with the same minutes, isn't added again, so sharing a page twice adds nothing.
+     * Like any connected source's session, it carries no burn.
+     */
+    private void logPage(UUID userId, Payload p) {
+        SessionRegistry.Type type = registries.registry(userId).types().stream()
+                .filter(t -> p.typeId().equals(t.id())
+                        && !t.archived()
+                        && !t.category().archived())
+                .findFirst()
+                .orElseThrow(() -> Problems.conflict("That session type has gone since. Reject this one."));
+        List<EntriesApi.EntryInput> inputs = new ArrayList<>();
+        for (ProposedSession s : p.sessions()) {
+            boolean there = entries.entriesBound(userId, s.date(), s.date(), Set.of(EntryKind.ACTIVITY), false).stream()
+                    .anyMatch(e -> e.activity() != null
+                            && e.activity().session() != null
+                            && type.key().equals(e.activity().session().type())
+                            && e.activity().durationMin() != null
+                            && e.activity().durationMin().intValue() == s.minutes());
+            if (there) {
+                continue;
+            }
+            inputs.add(new EntriesApi.EntryInput(
+                    EntryKind.ACTIVITY,
+                    s.date(),
+                    s.time(),
+                    type.name(),
+                    Provenance.ESTIMATED,
+                    null,
+                    List.of("Read from a page you shared"),
+                    null,
+                    new EntriesApi.ActivityFields(
+                            type.key(), BigDecimal.valueOf(s.minutes()), null, s.distanceKm(), null, null, type.id()),
+                    null));
+        }
+        if (!inputs.isEmpty()) {
+            entries.logBound(
+                    userId,
+                    inputs,
+                    new ChangeMeta(
+                            ChangeOrigin.SOURCE, "Read from a page you shared", null, null, "A page you shared", null));
+        }
     }
 
     private void checkCategory(UUID userId, SessionCategoryInput category) {
@@ -293,11 +396,13 @@ public class SessionProposals {
         Payload p = payload(userId, (String) row[1]);
         return new SessionProposalView(
                 (UUID) row[0],
-                p.type() == null ? "CATEGORY" : "TYPE",
+                p.sessions() != null ? "PAGE" : p.type() == null ? "CATEGORY" : "TYPE",
                 p.category(),
                 p.categoryKey(),
                 p.type(),
                 p.session(),
+                p.typeId(),
+                p.sessions(),
                 cipher.decrypt(userId, REASON_FIELD, (String) row[2]),
                 (String) row[3],
                 (String) row[4],
