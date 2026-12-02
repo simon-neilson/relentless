@@ -6703,9 +6703,12 @@ export interface components {
             kind?: string;
             reason?: string;
             session?: components["schemas"]["ProposedSession"];
+            sessions?: components["schemas"]["ProposedSession"][] | null;
             source?: string;
             status?: string;
             type?: components["schemas"]["SessionTypeInput"];
+            /** Format: uuid */
+            typeId?: string | null;
         };
         SessionProposalsResponse: {
             proposals?: components["schemas"]["SessionProposalView"][];

@@ -1,5 +1,6 @@
 package app.relentless.sessions;
 
+import static app.relentless.ai.ToolSchemas.array;
 import static app.relentless.ai.ToolSchemas.nullableString;
 import static app.relentless.ai.ToolSchemas.object;
 import static app.relentless.ai.ToolSchemas.prop;
@@ -22,6 +23,9 @@ class SessionAssistantTools {
 
     private static final Set<String> ASSISTANT = Set.of("assistant");
 
+    /** A page arrives typed or pasted (the assistant) or as a screenshot (the photo task). */
+    private static final Set<String> PAGE_READERS = Set.of("assistant", "photo");
+
     private final SessionTools tools;
 
     SessionAssistantTools(SessionTools tools) {
@@ -34,6 +38,7 @@ class SessionAssistantTools {
                 "get_session_types",
                 SessionTools.TYPES_DESCRIPTION,
                 SessionTools.typesSchema(),
+                PAGE_READERS,
                 call -> ToolResult.ok(tools.types(call.userId())));
     }
 
@@ -61,17 +66,42 @@ class SessionAssistantTools {
                         tools.proposeType(call.userId(), call.input(), SessionProposals.Source.ASSISTANT)));
     }
 
+    @Bean
+    AiTool proposeSessionsFromPageTool() {
+        return new Tool(
+                "propose_sessions_from_page",
+                "When the person shares a progress or activity page (a screenshot or pasted text) from"
+                        + " somewhere they do one of their session types, propose the sessions it shows: only those"
+                        + " where the page gives the day and how long. A streak, a goal, a schedule or a total such"
+                        + " as skills mastered is never a session; say you can't record it yet. Nothing is saved"
+                        + " until they accept it in Train: tell them so.",
+                object(
+                        properties(
+                                prop("typeKey", string("The key of their session type these sessions are")),
+                                prop(
+                                        "sessions",
+                                        array("Each session the page shows", SessionTools.sessionObjectSchema())),
+                                prop("reason", string("What page it was, in a sentence"))),
+                        List.of("typeKey", "sessions", "reason")),
+                PAGE_READERS,
+                call -> ToolResult.ok(
+                        tools.proposePage(call.userId(), call.input(), SessionProposals.Source.ASSISTANT, call.day())));
+    }
+
     static Map<String, Object> nullable(Map<String, Object> schema) {
         return Map.of("anyOf", List.of(schema, Map.of("type", "null")));
     }
 
     private record Tool(
-            String name, String description, Map<String, Object> inputSchema, Function<ToolCall, ToolResult> runner)
+            String name,
+            String description,
+            Map<String, Object> inputSchema,
+            Set<String> tasks,
+            Function<ToolCall, ToolResult> runner)
             implements AiTool {
 
-        @Override
-        public Set<String> tasks() {
-            return ASSISTANT;
+        Tool(String name, String description, Map<String, Object> inputSchema, Function<ToolCall, ToolResult> runner) {
+            this(name, description, inputSchema, ASSISTANT, runner);
         }
 
         @Override

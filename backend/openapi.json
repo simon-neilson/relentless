@@ -10671,6 +10671,15 @@
             "$ref": "#/components/schemas/ProposedSession",
             "type": "null"
           },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedSession"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "source": {
             "type": "string"
           },
@@ -10680,6 +10689,13 @@
           "type": {
             "$ref": "#/components/schemas/SessionTypeInput",
             "type": "null"
+          },
+          "typeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"

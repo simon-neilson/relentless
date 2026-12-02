@@ -103,14 +103,18 @@ Json _proposals() => {
 };
 
 /// Serves the categories and proposals, and records what's sent.
-void _serveKinds(FakeBackend backend, {bool proposals = true}) {
+void _serveKinds(
+  FakeBackend backend, {
+  bool proposals = true,
+  Json Function() proposed = _proposals,
+}) {
   var pending = proposals;
   backend.handlers.addAll({
     'GET /api/v1/session-categories': (_) =>
         FakeBackend.json(200, _categories()),
     'GET /api/v1/session-categories/proposals': (_) => FakeBackend.json(
       200,
-      pending ? _proposals() : {'proposals': <Object?>[]},
+      pending ? proposed() : {'proposals': <Object?>[]},
     ),
     'POST /api/v1/session-categories/proposals/$_proposalId/accept': (_) {
       pending = false;
@@ -141,10 +145,11 @@ void main() {
   Future<FakeBackend> openKinds(
     WidgetTester tester, {
     bool proposals = true,
+    Json Function() proposed = _proposals,
   }) async {
     tester.usePhoneScreen();
     final backend = FakeBackend()..serveLibrary();
-    _serveKinds(backend, proposals: proposals);
+    _serveKinds(backend, proposals: proposals, proposed: proposed);
     await tester.pumpApp(
       backend: backend,
       overrides: [clockProvider.overrideWithValue(_now)],
@@ -203,6 +208,46 @@ void main() {
       );
       expect(find.text('Sight reading added'), findsOneWidget);
       expect(find.text('From your coach'), findsNothing);
+    });
+
+    testWidgets('sessions read from a page are shown before anything is '
+        'saved (FR-SRC-06)', (tester) async {
+      final backend = await openKinds(
+        tester,
+        proposed: () => {
+          'proposals': [
+            {
+              'id': _proposalId,
+              'kind': 'PAGE',
+              'typeId': _scalesId,
+              'sessions': [
+                {'date': '2026-11-30', 'minutes': 20},
+                {'date': '2026-12-01', 'minutes': 35},
+              ],
+              'reason': 'A made-up progress page.',
+              'status': 'PENDING',
+              'source': 'ASSISTANT',
+            },
+          ],
+        },
+      );
+      expect(find.text('Sessions from a page: Scales'), findsOneWidget);
+      expect(find.text('20 min on 30 Nov'), findsOneWidget);
+      expect(find.text('35 min on 1 Dec'), findsOneWidget);
+      expect(
+        backend.sentTo(
+          'POST /api/v1/session-categories/proposals/$_proposalId/accept',
+        ),
+        isEmpty,
+      );
+      await tester.tap(find.text('Add it'));
+      await tester.settle();
+      expect(
+        backend.sentTo(
+          'POST /api/v1/session-categories/proposals/$_proposalId/accept',
+        ),
+        hasLength(1),
+      );
     });
 
     testWidgets('adds a category', (tester) async {

@@ -228,11 +228,13 @@ public final class SessionCategoriesApi {
     /**
      * A category or type the coach or Log proposed. Nothing is saved until you accept it.
      *
-     * @param kind CATEGORY or TYPE
+     * @param kind CATEGORY, TYPE, or PAGE: sessions read from a page you shared (FR-SRC-06)
      * @param category the new category: the proposal itself, or the one a new type goes in
      * @param categoryKey for a type in a category you already have, that category
      * @param type the new type, for a TYPE
      * @param session a session you said you did, logged with the type when you accept
+     * @param typeId for a PAGE, the type of yours its sessions are
+     * @param sessions for a PAGE, the sessions it shows, each with its day and length
      * @param status PENDING, ACCEPTED or REJECTED
      * @param source COACH or ASSISTANT
      */
@@ -243,6 +245,8 @@ public final class SessionCategoriesApi {
             @Schema(nullable = true) String categoryKey,
             @Schema(nullable = true) SessionTypeInput type,
             @Schema(nullable = true) ProposedSession session,
+            @Schema(nullable = true) UUID typeId,
+            @Schema(nullable = true) List<ProposedSession> sessions,
             String reason,
             String status,
             String source,

@@ -395,6 +395,55 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
+    @Test
+    void aPagesSessionsAreProposedAndSavedOnlyOnAYesOnceEachAndNeverAhead() {
+        TestUser user = Consents.consentedUser(api);
+        JsonNode all = post(user, CATEGORIES, Map.of("name", "Lanternwork", "burnsEnergy", true, "exercise", true));
+        String categoryId = category(all, "lanternwork").get("id").stringValue();
+        post(user, CATEGORIES + "/" + categoryId + "/types", Map.of("name", "Wick trimming"));
+        LocalDate day = LocalDate.of(2026, 3, 2);
+        String sessions = """
+                [{"date": "%s", "time": "07:30", "minutes": 20, "distanceKm": null},
+                 {"date": "%s", "time": null, "minutes": 35, "distanceKm": null}]
+                """.formatted(day, day.plusDays(1));
+        JsonNode input = json.readTree("""
+                {"typeKey": "wick_trimming", "sessions": %s, "reason": "A made-up progress page."}
+                """.formatted(sessions));
+        String id = tools.proposePage(user.id(), input, SessionProposals.Source.ASSISTANT, day.plusDays(5))
+                .get("proposalId")
+                .stringValue();
+
+        // Shown first, saved nothing.
+        assertThat(entries(user, day)).isEmpty();
+        JsonNode pending = api.body(api.get(CATEGORIES + "/proposals", user.accessToken()))
+                .get("proposals")
+                .get(0);
+        assertThat(pending.get("kind").stringValue()).isEqualTo("PAGE");
+        assertThat(pending.get("sessions")).hasSize(2);
+
+        assertThat(api.post(CATEGORIES + "/proposals/" + id + "/accept", user.accessToken(), Map.of()))
+                .hasStatusOk();
+        List<JsonNode> logged = entries(user, day);
+        assertThat(logged).hasSize(1);
+        JsonNode entry = logged.getFirst();
+        assertThat(entry.get("provenance").stringValue()).isEqualTo("ESTIMATED");
+        assertThat(entry.get("activity").get("durationMin").intValue()).isEqualTo(20);
+        // Even for a type that burns energy, a page's session carries no burn.
+        assertThat(entry.get("activity").get("activeKcal").isNull()).isTrue();
+        assertThat(entries(user, day.plusDays(1))).hasSize(1);
+
+        // The same page again adds nothing.
+        String again = tools.proposePage(user.id(), input, SessionProposals.Source.ASSISTANT, day.plusDays(5))
+                .get("proposalId")
+                .stringValue();
+        api.post(CATEGORIES + "/proposals/" + again + "/accept", user.accessToken(), Map.of());
+        assertThat(entries(user, day)).hasSize(1);
+
+        // A page never shows a day ahead.
+        assertThatThrownBy(() -> tools.proposePage(user.id(), input, SessionProposals.Source.ASSISTANT, day))
+                .isInstanceOf(ErrorResponseException.class);
+    }
+
     private JsonNode post(TestUser user, String path, Map<String, Object> body) {
         var result = api.post(path, user.accessToken(), body);
         assertThat(result).hasStatusOk();
