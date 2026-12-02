@@ -1688,7 +1688,7 @@ The defaults above are the lean mix (D49). A task moves to its default from Opus
 - **FR-AI-05** (Must) For each task, the usage screen shows calls, average latency, cost, how often requests escalated and how often estimates were reused, to guide tuning. It also shows what reusing estimates saved: for food and for gym session burns, the hits (estimates reused), the misses (new AI estimates), the hit rate, and the tokens and A$ saved, taking each hit to save one average call of that task.
   - **Periods and history.** The figures can be shown for this month, last month, any earlier month, or all time. A **By month** history lists every month with AI use, and always the current one, newest first, with its calls, cost and A$ saved, plus an all-time total. Tapping a month shows it. So a new month never looks like a wipe: on the 1st, this month is empty but last month is one row down.
 - **FR-AI-06** (Should) Before you switch a task's model, the eval runner (§6.9) can compare candidate models on that task's test cases for quality, latency and cost.
-- **FR-AI-07** (Must) Moving to the lean defaults (Simon, 3 Dec 2026, D49).
+- **FR-AI-07** (Must) Moving to the lean defaults (Simon, 3 Dec 2026, D49, ADR 0009).
   - Each task moves from Opus 5.5 to its default in §6.2 only once the eval runner shows the cheaper model within 10% of Opus 5.5 on that task's cases. Until then it stays on Opus 5.5. Tasks with no eval cases get them first: the briefing, the weekly review and Ask.
   - The briefing's output is capped at 4,000 tokens; a briefing is about 1,500.
   - The usage screen (FR-AI-05) and the admin console (§4.22) show each task's cost per person per month before and after, so the change is measured, not assumed.
