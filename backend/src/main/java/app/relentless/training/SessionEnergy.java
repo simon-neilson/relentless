@@ -32,6 +32,18 @@ class SessionEnergy {
      * The type a new session or template gets (FR-TRN-39): the one picked, which must be one of the
      * person's live types, else {@code fallback}, else the type every Train session has been so far.
      */
+    /**
+     * The type a session with none is: what Train always was. Reads only, so it suits a read-only
+     * transaction; null for someone whose starter set isn't there yet.
+     */
+    UUID trainDefault(UUID userId) {
+        return registries
+                .registry(userId)
+                .resolve(null, null, false, true)
+                .map(SessionRegistry.Type::id)
+                .orElse(null);
+    }
+
     UUID typeFor(UUID userId, UUID picked, UUID fallback) {
         registries.seed(userId);
         SessionRegistry registry = registries.registry(userId);

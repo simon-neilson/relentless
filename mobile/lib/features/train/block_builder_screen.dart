@@ -18,6 +18,8 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'exercise_picker.dart';
 import 'library_providers.dart';
+import 'session_kinds_providers.dart';
+import 'session_type_picker.dart';
 import 'stepper_field.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
@@ -102,11 +104,14 @@ class _Item {
 }
 
 class _Session {
-  _Session({this.id, required this.name, List<_Item>? items})
+  _Session({this.id, required this.name, this.typeId, List<_Item>? items})
     : items = items ?? [];
 
   final String? id;
   String name;
+
+  /// Its session type (FR-TRN-39); null for what Train always was.
+  String? typeId;
   final List<_Item> items;
 }
 
@@ -241,6 +246,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
         _Session(
           id: asCopy ? null : s.id,
           name: s.name ?? '',
+          typeId: s.sessionTypeId,
           items: [
             for (final e in s.exercises ?? const <TemplateExerciseItem>[])
               _Item(
@@ -296,7 +302,11 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     setState(() {
       final sessions = [
         for (final s in _sessions)
-          _Session(name: s.name, items: [for (final e in s.items) e.copy()]),
+          _Session(
+            name: s.name,
+            typeId: s.typeId,
+            items: [for (final e in s.items) e.copy()],
+          ),
       ];
       _sessions
         ..clear()
@@ -432,6 +442,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           {
             'id': ?s.id,
             'name': s.name,
+            'sessionTypeId': ?s.typeId,
             'exercises': [for (final e in s.items) e.toJson()],
           },
       ],
@@ -524,6 +535,18 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
               onTap: () => Navigator.pop(context, 'rename'),
             ),
             ListTile(
+              leading: const Icon(LucideIcons.shapes),
+              title: Text(l10n.kindsSessionType),
+              subtitle: switch (kindOf(
+                ref.read(sessionCategoriesProvider).value ?? const [],
+                _sessions[index].typeId,
+              )) {
+                final kind? => Text(kind.type.name ?? ''),
+                null => null,
+              },
+              onTap: () => Navigator.pop(context, 'type'),
+            ),
+            ListTile(
               leading: const Icon(LucideIcons.copy),
               title: Text(l10n.trainDuplicateSession),
               onTap: () => Navigator.pop(context, 'duplicate'),
@@ -551,6 +574,14 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             _followSessions();
           });
         }
+      case 'type':
+        final picked = await pickSessionType(
+          context,
+          selected: _sessions[index].typeId,
+        );
+        if (picked != null && mounted) {
+          setState(() => _sessions[index].typeId = picked);
+        }
       case 'duplicate' when _sessions.length < 7:
         setState(() {
           final s = _sessions[index];
@@ -558,6 +589,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             index + 1,
             _Session(
               name: '${s.name} 2',
+              typeId: s.typeId,
               items: [for (final e in s.items) e.copy()],
             ),
           );
@@ -592,6 +624,8 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     if (_choosing) return _chooser(context);
     final session = _sessions[_selected];
     final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
+    // Kept loaded for the session menu's type (FR-TRN-39).
+    ref.watch(sessionCategoriesProvider);
     final copiedFromName =
         _copiedFromName ??
         blocks.where((b) => b.id == _copiedFrom).firstOrNull?.name;

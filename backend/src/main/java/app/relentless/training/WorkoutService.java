@@ -334,8 +334,9 @@ public class WorkoutService {
                                 to == null ? LocalDate.of(9999, 12, 31) : to)
                         .reversed();
         List<WorkoutApi.WorkoutItem> items = new ArrayList<>();
-        sessions.findByUserIdAndStatus(userId, WorkoutStatus.ACTIVE).ifPresent(s -> items.add(item(s)));
-        found.forEach(s -> items.add(item(s)));
+        UUID untyped = energy.trainDefault(userId);
+        sessions.findByUserIdAndStatus(userId, WorkoutStatus.ACTIVE).ifPresent(s -> items.add(item(s, untyped)));
+        found.forEach(s -> items.add(item(s, untyped)));
         return new WorkoutApi.WorkoutsResponse(items);
     }
 
@@ -1502,7 +1503,8 @@ public class WorkoutService {
                 TrainingMaths.kg(pace.today()), TrainingMaths.kg(pace.last()), TrainingMaths.percent(pace.change()));
     }
 
-    private static WorkoutApi.WorkoutItem item(WorkoutSession s) {
+    /** A session for the list; one from before session types is {@code untyped}. */
+    private static WorkoutApi.WorkoutItem item(WorkoutSession s, UUID untyped) {
         return new WorkoutApi.WorkoutItem(
                 s.getId(),
                 s.getName(),
@@ -1514,7 +1516,7 @@ public class WorkoutService {
                 TrainingMaths.kg(s.getVolume()),
                 TrainingMaths.kg(s.getPreviousVolume()),
                 s.getActiveKcal(),
-                s.getSessionTypeId());
+                s.getSessionTypeId() == null ? untyped : s.getSessionTypeId());
     }
 
     private static void renumber(List<WorkoutExercise> list) {

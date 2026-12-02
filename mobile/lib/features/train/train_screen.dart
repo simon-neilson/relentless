@@ -388,6 +388,11 @@ class TrainScreen extends ConsumerWidget {
                 l10n.trainExercises,
                 () => context.push(AppRoutes.trainLibrary),
               ),
+              _Link(
+                LucideIcons.shapes,
+                l10n.kindsTitle,
+                () => context.push(AppRoutes.trainKinds),
+              ),
             ],
           ),
         ),

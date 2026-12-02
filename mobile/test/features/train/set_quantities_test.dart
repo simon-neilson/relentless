@@ -61,7 +61,7 @@ Widget _app(Widget child) => MaterialApp(
 
 void main() {
   setUp(() => TrainFeatures.quantities = true);
-  tearDown(() => TrainFeatures.quantities = false);
+  tearDown(() => TrainFeatures.quantities = true);
 
   group('what a set records (FR-TRN-40)', () {
     test('weight and reps unless the exercise says otherwise', () {

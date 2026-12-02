@@ -256,6 +256,7 @@ public final class WorkoutApi {
     /** Finished sessions, newest first. */
     public record WorkoutsResponse(List<WorkoutItem> workouts) {}
 
+    /** @param sessionTypeId its session type; one from before types is what Train always was */
     public record WorkoutItem(
             UUID id,
             String name,
