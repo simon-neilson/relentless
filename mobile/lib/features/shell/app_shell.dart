@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/bottom_nav.dart';
 import '../../ui/screen_background.dart';
 import '../health_connect/sync/health_sync_on_open.dart';
+import '../settings/sources/app_usage.dart';
 import '../log/universal_input.dart';
 import '../today/today_data.dart' show KeepDayCurrent;
 import '../train/rest_done_view.dart';
@@ -35,8 +36,10 @@ class AppShell extends StatelessWidget {
           children: [
             KeepDayCurrent(
               child: HealthSyncOnOpen(
-                child: SessionBurnsOnOpen(
-                  child: SyncOnOpen(child: UniversalInput(child: shell)),
+                child: AppUsageSyncOnOpen(
+                  child: SessionBurnsOnOpen(
+                    child: SyncOnOpen(child: UniversalInput(child: shell)),
+                  ),
                 ),
               ),
             ),

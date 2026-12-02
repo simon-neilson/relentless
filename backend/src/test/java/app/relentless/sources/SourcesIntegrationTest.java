@@ -127,6 +127,78 @@ class SourcesIntegrationTest extends IntegrationTest {
                 .isEqualTo(1);
     }
 
+    @Test
+    void thePhonesRecordsBecomeSessionsOfTheMappedTypeWithMinutesOnlyAndNeverTwice() {
+        TestUser user = Consents.consentedUser(api);
+        String key = phoneSource();
+        // Even mapped to a type that counts as exercise, the phone's time adds no burn and no active
+        // minutes: it recorded an app open, not movement.
+        UUID typeId = addType(user, "Shimmering", "Glint", true);
+        connect(user, key, List.of(item("app.example.one", "Example one", typeId)));
+
+        Map<String, Object> first = record("r1", "app.example.one", "2026-03-02T02:00:00Z", "2026-03-02T02:25:00Z");
+        Map<String, Object> second = record("r2", "app.example.one", "2026-03-02T05:00:00Z", "2026-03-02T05:10:00Z");
+        Map<String, Object> unmapped = record("r3", "app.example.two", "2026-03-02T06:00:00Z", "2026-03-02T07:00:00Z");
+        JsonNode result = send(user, key, List.of(first, second, unmapped));
+        assertThat(result.get("created").intValue()).isEqualTo(2);
+        assertThat(result.get("skipped").intValue()).isEqualTo(1);
+
+        // Sent again: nothing changes. One that grew is updated, not added.
+        result = send(user, key, List.of(first, second));
+        assertThat(result.get("unchanged").intValue()).isEqualTo(2);
+        result = send(
+                user, key, List.of(record("r2", "app.example.one", "2026-03-02T05:00:00Z", "2026-03-02T05:20:00Z")));
+        assertThat(result.get("updated").intValue()).isEqualTo(1);
+
+        assertThat(stat(user, "sessions.shimmering.glint.count")).isEqualTo(2);
+        assertThat(stat(user, "sessions.shimmering.glint.minutes")).isEqualTo(45);
+        assertThat(stat(user, "activity.activeMinutes")).isZero();
+        assertThat(stat(user, "activity.activeKcal")).isZero();
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.activity_entry where user_id = ? and source = 'SOURCE'"
+                                        + " and active_kcal is null and steps is null and deleted_at is null",
+                                Integer.class,
+                                user.id()))
+                .isEqualTo(2);
+        JsonNode sources = api.body(api.get(SOURCES, user.accessToken()));
+        assertThat(source(sources, key).get("connection").get("lastSyncedAt").isNull())
+                .isFalse();
+
+        // Disconnecting with delete takes what it brought in with it.
+        assertThat(api.delete(SOURCES + "/" + key + "/connection?deleteData=true", user.accessToken(), Map.of()))
+                .hasStatusOk();
+        assertThat(stat(user, "sessions.shimmering.glint.count")).isZero();
+        assertThat(api.post(SOURCES + "/" + key + "/records", user.accessToken(), Map.of("records", List.of(first))))
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    private String phoneSource() {
+        return registry.all().stream()
+                .filter(s -> s.route() == SourceRegistry.Route.PHONE_RECORD)
+                .findFirst()
+                .orElseThrow()
+                .key();
+    }
+
+    private static Map<String, Object> record(String id, String label, String start, String end) {
+        return Map.of("externalId", id, "label", label, "startAt", start, "endAt", end);
+    }
+
+    private JsonNode send(TestUser user, String key, List<Map<String, Object>> records) {
+        var result = api.post(SOURCES + "/" + key + "/records", user.accessToken(), Map.of("records", records));
+        assertThat(result).hasStatusOk();
+        return api.body(result);
+    }
+
+    private double stat(TestUser user, String metric) {
+        JsonNode value = api.body(api.get(
+                        "/api/v1/stats?metric=" + metric + "&window=range:2026-03-02..2026-03-02&aggregation=sum",
+                        user.accessToken()))
+                .get("value");
+        return value.isNull() ? 0 : value.doubleValue();
+    }
+
     private String mappedSource() {
         return registry.all().stream()
                 .filter(s -> s.route().mapped())
@@ -136,10 +208,14 @@ class SourcesIntegrationTest extends IntegrationTest {
     }
 
     private UUID addType(TestUser user, String category, String type) {
+        return addType(user, category, type, false);
+    }
+
+    private UUID addType(TestUser user, String category, String type, boolean exercise) {
         JsonNode all = api.body(api.post(
                 "/api/v1/session-categories",
                 user.accessToken(),
-                Map.of("name", category, "burnsEnergy", false, "exercise", false)));
+                Map.of("name", category, "burnsEnergy", exercise, "exercise", exercise)));
         String categoryId = null;
         for (JsonNode c : all.get("categories")) {
             if (c.get("name").stringValue().equals(category)) {

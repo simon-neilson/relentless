@@ -64,9 +64,14 @@ public class ExternalRef extends AbstractEntity {
     protected ExternalRef() {}
 
     ExternalRef(UUID userId, String recordType, String externalId) {
+        this(userId, HEALTH_CONNECT, recordType, externalId);
+    }
+
+    /** A record from a connected source (SPEC §4.21), keyed by the source's own id for it. */
+    ExternalRef(UUID userId, String source, String recordType, String externalId) {
         super(UUID.randomUUID());
         this.userId = userId;
-        this.source = HEALTH_CONNECT;
+        this.source = source;
         this.recordType = recordType;
         this.externalId = externalId;
     }

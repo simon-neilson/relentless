@@ -128,7 +128,12 @@ public class SyncDisconnectService {
         for (ExternalRef ref : all) {
             switch (ref.getLink()) {
                 case MERGED -> {}
-                case ATTACHED -> workouts.detach(userId, ref.getEntityId(), ref.getExternalId());
+                case ATTACHED -> {
+                    // Only a device's record put figures on the Train session; a source's just joined it.
+                    if (ExternalRef.HEALTH_CONNECT.equals(ref.getSource())) {
+                        workouts.detach(userId, ref.getEntityId(), ref.getExternalId());
+                    }
+                }
                 case OWN -> {
                     switch (ref.getEntityType()) {
                         case SyncIngestService.ACTIVITY_ENTRY -> activities.add(ref.getEntityId());

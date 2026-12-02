@@ -18,6 +18,8 @@ import '../../../ui/gradient_button.dart';
 import '../../../ui/screen_background.dart';
 import '../../../ui/section_label.dart';
 import '../../health_connect/sync/health_sync_controller.dart';
+import 'app_usage.dart';
+import 'app_usage_screens.dart';
 
 /// Every source in the registry (SPEC §4.21, FR-SRC-01), from the server.
 final sourcesProvider = FutureProvider.autoDispose<List<SourceView>>(
@@ -32,10 +34,15 @@ const _shownRoutes = {SourceViewRoute.hub, SourceViewRoute.timer};
 String get _platform =>
     defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
 
-/// The sources this phone can show: its platform's, on routes it supports.
-List<SourceView> shownSources(List<SourceView> all) => [
+/// The sources this phone can show: its platform's, on routes it supports,
+/// and the phone's record of app time when [appUsage] is switched on.
+List<SourceView> shownSources(
+  List<SourceView> all, {
+  bool appUsage = false,
+}) => [
   for (final s in all)
-    if (_shownRoutes.contains(s.route) &&
+    if ((_shownRoutes.contains(s.route) ||
+            (appUsage && s.key == appUsageSource)) &&
         ((s.platforms ?? const []).isEmpty || s.platforms!.contains(_platform)))
       s,
 ];
@@ -120,7 +127,10 @@ class ConnectedSourcesScreen extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (final s in shownSources(value))
+                for (final s in shownSources(
+                  value,
+                  appUsage: ref.watch(phoneAppUsageEnabledProvider),
+                ))
                   ListTile(
                     leading: Icon(_icon(s.route)),
                     title: Text(s.name ?? ''),
@@ -225,6 +235,9 @@ class SourceScreen extends ConsumerWidget {
       ),
     ],
     SourceViewRoute.timer => [Text(l10n.sourceTimerHow, style: TokenText.body)],
+    SourceViewRoute.phoneRecord when source.key == appUsageSource => [
+      AppUsagePanel(source: source),
+    ],
     _ => [Text(l10n.sourceNotHere, style: TokenText.body)],
   };
 }

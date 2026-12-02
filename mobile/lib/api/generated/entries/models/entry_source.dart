@@ -8,7 +8,8 @@ enum EntrySource {
   backfill("BACKFILL"),
   estimate("ESTIMATE"),
   healthConnect("HEALTH_CONNECT"),
-  workout("WORKOUT");
+  workout("WORKOUT"),
+  source("SOURCE");
 
   const EntrySource(this.value);
 

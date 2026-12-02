@@ -11,7 +11,8 @@ enum ChangesetViewOrigin {
   coach("COACH"),
   workout("WORKOUT"),
   undo("UNDO"),
-  revert("REVERT");
+  revert("REVERT"),
+  source("SOURCE");
 
   const ChangesetViewOrigin(this.value);
 

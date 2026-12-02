@@ -3,6 +3,8 @@ package app.relentless.sources;
 import app.relentless.common.web.CurrentUser;
 import app.relentless.sources.SourcesApi.ConnectSourceRequest;
 import app.relentless.sources.SourcesApi.DisconnectSourceResponse;
+import app.relentless.sources.SourcesApi.SourceRecordsRequest;
+import app.relentless.sources.SourcesApi.SourceRecordsResponse;
 import app.relentless.sources.SourcesApi.SourcesResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,6 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -44,6 +47,17 @@ class SourcesController {
                     + " labels you name are ever read. Answers with every source.")
     SourcesResponse connect(CurrentUser user, @PathVariable String key, @Valid @RequestBody ConnectSourceRequest body) {
         return sources.connect(user.id(), key, body);
+    }
+
+    @PostMapping("/{key}/records")
+    @Operation(
+            operationId = "postSourceRecords",
+            summary = "Send sessions a source on this phone recorded",
+            description = "Each becomes a session of the type its label is mapped to, with its minutes and"
+                    + " never a burn. A resend changes nothing; one that overlaps a Train session joins it.")
+    SourceRecordsResponse record(
+            CurrentUser user, @PathVariable String key, @Valid @RequestBody SourceRecordsRequest body) {
+        return sources.record(user.id(), key, body);
     }
 
     @DeleteMapping("/{key}/connection")

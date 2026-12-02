@@ -2489,7 +2489,8 @@
               "COACH",
               "WORKOUT",
               "UNDO",
-              "REVERT"
+              "REVERT",
+              "SOURCE"
             ],
             "type": "string"
           },
@@ -4952,7 +4953,8 @@
               "BACKFILL",
               "ESTIMATE",
               "HEALTH_CONNECT",
-              "WORKOUT"
+              "WORKOUT",
+              "SOURCE"
             ],
             "type": "string"
           },
@@ -11479,6 +11481,83 @@
           "name",
           "sessionTypeId"
         ],
+        "type": "object"
+      },
+      "SourceRecordInput": {
+        "description": "One session the source recorded: when it started and ended",
+        "properties": {
+          "endAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "externalId": {
+            "description": "The source's own id for it, so a resend changes nothing",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "label": {
+            "description": "The label it belongs to, as in your mapping",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endAt",
+          "externalId",
+          "label",
+          "startAt"
+        ],
+        "type": "object"
+      },
+      "SourceRecordsRequest": {
+        "description": "Records a source on this phone kept, such as an app's time open, for the labels you mapped",
+        "properties": {
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRecordInput"
+            },
+            "maxItems": 500,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "records"
+        ],
+        "type": "object"
+      },
+      "SourceRecordsResponse": {
+        "description": "What came of the records",
+        "properties": {
+          "created": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "joined": {
+            "description": "Joined a session logged in Train, adding no second one",
+            "format": "int32",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Not mapped, too short, or for a type that's gone: never guessed at",
+            "format": "int32",
+            "type": "integer"
+          },
+          "unchanged": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updated": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "SourceView": {
@@ -21016,6 +21095,48 @@
           }
         },
         "summary": "Connect a source, or change its mapping",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{key}/records": {
+      "post": {
+        "description": "Each becomes a session of the type its label is mapped to, with its minutes and never a burn. A resend changes nothing; one that overlaps a Train session joins it.",
+        "operationId": "postSourceRecords",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceRecordsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceRecordsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Send sessions a source on this phone recorded",
         "tags": [
           "Sources"
         ]

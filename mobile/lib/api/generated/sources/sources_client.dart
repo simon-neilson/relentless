@@ -8,6 +8,10 @@ import 'models/connect_source_request.dart' as models show ConnectSourceRequest;
 import 'models/disconnect_source_response.dart'
     as models
     show DisconnectSourceResponse;
+import 'models/source_records_request.dart' as models show SourceRecordsRequest;
+import 'models/source_records_response.dart'
+    as models
+    show SourceRecordsResponse;
 import 'models/sources_response.dart' as models show SourcesResponse;
 
 class SourcesClient {
@@ -136,6 +140,53 @@ class SourcesClient {
       cancelToken: cancelToken,
     );
     return models.DisconnectSourceResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Send sessions a source on this phone recorded
+  ///
+  /// Each becomes a session of the type its label is mapped to, with its minutes and never a burn. A resend changes nothing; one that overlaps a Train session joins it.
+  Future<models.SourceRecordsResponse> postSourcesByKeyRecords({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String key,
+    required models.SourceRecordsRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/sources/" + Uri.encodeComponent(key) + "/records",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SourceRecordsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }
