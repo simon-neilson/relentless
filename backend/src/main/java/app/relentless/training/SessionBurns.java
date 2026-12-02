@@ -128,6 +128,7 @@ public class SessionBurns {
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
     private final JsonMapper json;
+    private final SessionEnergy energy;
 
     /** People with estimates under way here, so the app opening twice doesn't ask twice. */
     private final Set<UUID> running = ConcurrentHashMap.newKeySet();
@@ -146,7 +147,8 @@ public class SessionBurns {
             UsageLedger ledger,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
-            JsonMapper json) {
+            JsonMapper json,
+            SessionEnergy energy) {
         this.workouts = workouts;
         this.sessions = sessions;
         this.calendar = calendar;
@@ -161,11 +163,17 @@ public class SessionBurns {
         this.rowLevelSecurity = rowLevelSecurity;
         this.transactions = transactions;
         this.json = json;
+        this.energy = energy;
     }
 
     /** How many finished sessions wait for the coach's estimate. */
     public int pendingCount(UUID userId) {
-        return inTransaction(userId, () -> sessions.findPendingBurns(userId)).size();
+        return inTransaction(userId, () -> pending(userId)).size();
+    }
+
+    /** Finished sessions waiting for an estimate, newest first: only those whose type burns energy. */
+    private List<UUID> pending(UUID userId) {
+        return energy.burning(userId, sessions.findPendingBurns(userId));
     }
 
     /**
@@ -173,7 +181,7 @@ public class SessionBurns {
      * whose sets changed since, newest first, up to {@link #PER_REQUEST}.
      */
     public WorkoutApi.SessionBurnsResponse estimatePending(UUID userId) {
-        List<UUID> pending = inTransaction(userId, () -> sessions.findPendingBurns(userId));
+        List<UUID> pending = inTransaction(userId, () -> pending(userId));
         if (pending.isEmpty() || !running.add(userId)) {
             return new WorkoutApi.SessionBurnsResponse(0, pending.size());
         }

@@ -6,6 +6,8 @@ import app.relentless.coach.CoachTask;
 import app.relentless.coach.output.CoachApi;
 import app.relentless.coach.output.CoachOutputStore;
 import app.relentless.common.web.CurrentUser;
+import app.relentless.sessions.SessionRegistry;
+import app.relentless.training.WorkoutService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -43,11 +45,13 @@ class ReviewsController {
     private final CoachService coach;
     private final CoachStreams streams;
     private final CoachOutputStore store;
+    private final WorkoutService workouts;
 
-    ReviewsController(CoachService coach, CoachStreams streams, CoachOutputStore store) {
+    ReviewsController(CoachService coach, CoachStreams streams, CoachOutputStore store, WorkoutService workouts) {
         this.coach = coach;
         this.streams = streams;
         this.store = store;
+        this.workouts = workouts;
     }
 
     @GetMapping
@@ -135,7 +139,14 @@ class ReviewsController {
                 return streams.finished(ready.get());
             }
         }
-        return streams.stream(user.id(), CoachJob.sessionReview(sessionId, coach.today(user.id())));
+        Optional<SessionRegistry.Category> category = workouts.category(user.id(), sessionId);
+        return streams.stream(
+                user.id(),
+                CoachJob.sessionReview(
+                        sessionId,
+                        coach.today(user.id()),
+                        category.map(SessionRegistry.Category::name).orElse(null),
+                        category.map(SessionRegistry.Category::coachBrief).orElse(null)));
     }
 
     private static CoachTask review(String key) {

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/session_icons.dart';
 
 /// The class an entry belongs to (NFR-UX-09, DESIGN.md §1 Entry classes).
 ///
@@ -48,8 +49,9 @@ enum EntryKindOf {
   snack(LucideIcons.apple),
   drink(LucideIcons.cupSoda),
   alcohol(LucideIcons.wine),
-  workout(LucideIcons.dumbbell),
-  cardio(LucideIcons.heartPulse),
+
+  /// A session: it shows its category's icon instead ([entryIconOf]).
+  session(LucideIcons.activity),
   steps(LucideIcons.footprints),
   activity(LucideIcons.activity),
   weight(LucideIcons.scale),
@@ -67,8 +69,7 @@ enum EntryKindOf {
     snack => l10n.entryKindSnack,
     drink => l10n.entryKindDrink,
     alcohol => l10n.entryKindAlcohol,
-    workout => l10n.entryKindWorkout,
-    cardio => l10n.entryKindCardio,
+    session => l10n.entryKindSession,
     steps => l10n.entryKindSteps,
     activity => l10n.entryKindActivity,
     weight => l10n.entryKindWeight,
@@ -78,68 +79,17 @@ enum EntryKindOf {
   };
 }
 
-/// Activity types that are a workout (gym, strength and the like), as
-/// lower-case keys. Matches the server's `stats.workout-activity-types`,
-/// less the cardio ones below.
-const _workoutTypes = {
-  'gym',
-  'workout',
-  'strength',
-  'strength_training',
-  'weights',
-  'weightlifting',
-  'hiit',
-  'high_intensity_interval_training',
-  'class',
-  'sport',
-  'crossfit',
-  'calisthenics',
-  'pilates',
-  'yoga',
-  'boxing',
-  'martial_arts',
-};
-
-/// Activity types that are cardio done as a session.
-const _cardioTypes = {
-  'run',
-  'running',
-  'running_treadmill',
-  'jog',
-  'jogging',
-  'cycle',
-  'cycling',
-  'biking',
-  'biking_stationary',
-  'ride',
-  'swim',
-  'swimming',
-  'swimming_pool',
-  'swimming_open_water',
-  'rowing',
-  'rowing_machine',
-  'walk',
-  'walking',
-  'hike',
-  'hiking',
-  'elliptical',
-  'stair_climbing',
-  'stair_climbing_machine',
-  'skiing',
-  'skating',
-  'dancing',
-  'cardio',
-};
-
 /// The class of [entry] (NFR-UX-09).
 EntryClass entryClassOf(Entry entry) {
   if (isEstimatedEntry(entry)) return EntryClass.estimated;
-  return switch (entry.kind) {
-    EntryKind.food => EntryClass.caloriesIn,
-    EntryKind.activity => EntryClass.caloriesOut,
-    _ => EntryClass.other,
-  };
+  return energyClassOf(entry);
 }
+
+/// Whether [entry] is a session whose type burns no energy: it stays neutral
+/// and adds nothing to the calories out (FR-TRN-41).
+bool burnsNoEnergy(Entry entry) =>
+    entry.kind == EntryKind.activity &&
+    entry.activity?.session?.burnsEnergy == false;
 
 /// Whether [entry]'s figures were reconstructed rather than logged. An
 /// AI-estimated portion from a chat log is a real log, so it isn't.
@@ -152,7 +102,8 @@ bool isEstimatedEntry(Entry entry) =>
 /// Grouped totals use it to count an estimate's calories the right way.
 EntryClass energyClassOf(Entry entry) => switch (entry.kind) {
   EntryKind.food => EntryClass.caloriesIn,
-  EntryKind.activity => EntryClass.caloriesOut,
+  EntryKind.activity =>
+    burnsNoEnergy(entry) ? EntryClass.other : EntryClass.caloriesOut,
   _ => EntryClass.other,
 };
 
@@ -169,9 +120,10 @@ EntryKindOf entryKindOf(Entry entry) {
       };
     case EntryKind.activity:
       final activity = entry.activity;
+      // The server says which activities are sessions, by the person's own
+      // categories and types; the app keeps no list of words.
+      if (activity?.session != null) return EntryKindOf.session;
       final type = _key(activity?.type);
-      if (_workoutTypes.contains(type)) return EntryKindOf.workout;
-      if (_cardioTypes.contains(type)) return EntryKindOf.cardio;
       if (type == 'steps' ||
           (activity?.steps != null && activity?.durationMin == null)) {
         return EntryKindOf.steps;
@@ -198,11 +150,29 @@ EntryKindOf entryKindOf(Entry entry) {
 String _key(String? value) =>
     (value ?? '').toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
 
+/// The icon [entry] shows: a session's category icon, else its kind's.
+IconData entryIconOf(Entry entry) {
+  final session = entry.activity?.session;
+  if (entry.kind == EntryKind.activity && session != null) {
+    return sessionIcon(session.icon);
+  }
+  return entryKindOf(entry).icon;
+}
+
+/// What [entry] is, in words: a session's category name, else its kind's.
+String entryKindLabel(AppLocalizations l10n, Entry entry) {
+  final name = entry.activity?.session?.categoryName;
+  if (entry.kind == EntryKind.activity && name != null && name.isNotEmpty) {
+    return name;
+  }
+  return entryKindOf(entry).label(l10n);
+}
+
 /// What a screen reader hears for [entry]'s chip: "Calories in, snack".
 String entryKindSemantics(AppLocalizations l10n, Entry entry) =>
     l10n.entryKindSemantics(
       entryClassOf(entry).label(l10n),
-      entryKindOf(entry).label(l10n),
+      entryKindLabel(l10n, entry),
     );
 
 /// An entry's class and kind at a glance (DESIGN.md §6 `EntryKindChip`):
@@ -217,14 +187,12 @@ class EntryKindChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final entryClass = entryClassOf(entry);
-    final kind = entryKindOf(entry);
     return Semantics(
-      label: l10n.entryKindSemantics(entryClass.label(l10n), kind.label(l10n)),
+      label: entryKindSemantics(l10n, entry),
       excludeSemantics: true,
       child: EntryClassBadge(
-        entryClass: entryClass,
-        icon: kind.icon,
+        entryClass: entryClassOf(entry),
+        icon: entryIconOf(entry),
         size: size,
       ),
     );

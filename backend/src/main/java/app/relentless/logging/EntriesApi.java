@@ -182,8 +182,10 @@ public final class EntriesApi {
             int definitionVersion) {}
 
     /**
+     * @param activeKcal null when its session burns no energy (FR-TRN-41)
      * @param sourceApp the app a synced record came from, where reported (FR-DEV-05)
      * @param sourceDevice the device it came from, where reported
+     * @param session the session it is, by the person's categories and types; null when it isn't one
      */
     public record ActivityView(
             String type,
@@ -193,7 +195,27 @@ public final class EntriesApi {
             @Schema(nullable = true) BigDecimal activeKcal,
             @Schema(nullable = true) UUID activityItemId,
             @Schema(nullable = true) String sourceApp,
-            @Schema(nullable = true) String sourceDevice) {}
+            @Schema(nullable = true) String sourceDevice,
+            @Schema(nullable = true) EntrySession session) {}
+
+    /**
+     * The session an activity is (FR-TRN-39, FR-TRN-41, NFR-UX-09).
+     *
+     * @param category the category's key
+     * @param type the type's key
+     * @param icon its category's icon (NFR-UX-09): a key from the app's icon set; an unknown one
+     *     shows a neutral icon
+     * @param burnsEnergy whether it added to the day's burn: calories out when it did, neutral when not
+     * @param exercise whether its minutes are active minutes and its burn a workout's
+     */
+    public record EntrySession(
+            String category,
+            String categoryName,
+            String type,
+            String typeName,
+            String icon,
+            boolean burnsEnergy,
+            boolean exercise) {}
 
     /**
      * One entry in a day. The field for its kind is set; the others are null.

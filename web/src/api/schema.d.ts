@@ -3529,6 +3529,7 @@ export interface components {
             activityItemId?: string | null;
             distanceKm?: number | null;
             durationMin?: number | null;
+            session?: components["schemas"]["EntrySession"];
             sourceApp?: string | null;
             sourceDevice?: string | null;
             /** Format: int32 */
@@ -4939,6 +4940,15 @@ export interface components {
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
             /** Format: time-local */
             time?: string | null;
+        };
+        EntrySession: {
+            burnsEnergy?: boolean;
+            category?: string;
+            categoryName?: string;
+            exercise?: boolean;
+            icon?: string;
+            type?: string;
+            typeName?: string;
         };
         Estimate: {
             costAud?: number;

@@ -18,6 +18,8 @@ import app.relentless.logging.EntriesApi.MeasurementFields;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
+import app.relentless.sessions.SessionRegistry;
+import app.relentless.sessions.SessionRegistryService;
 import app.relentless.settings.SettingsService;
 import app.relentless.user.AppUserRepository;
 import java.math.BigDecimal;
@@ -63,6 +65,9 @@ public class EntryService {
     public static final String ACTIVITY = "activity_entry";
     static final String MEASUREMENT = "measurement";
 
+    /** The activity word of a device's day total, which is never a session. */
+    public static final String DEVICE_DAY = "device_day";
+
     /** The name sensitive measurement values are encrypted under; see {@link FieldCipher}. */
     static final String VALUE_FIELD = "measurement.value";
 
@@ -84,6 +89,7 @@ public class EntryService {
     private final AuditService audit;
     private final JsonMapper json;
     private final Clock clock;
+    private final SessionRegistryService sessionTypes;
 
     EntryService(
             FoodEntryRepository foods,
@@ -100,7 +106,8 @@ public class EntryService {
             FieldCipher cipher,
             AuditService audit,
             JsonMapper json,
-            Clock clock) {
+            Clock clock,
+            SessionRegistryService sessionTypes) {
         this.foods = foods;
         this.activities = activities;
         this.measurements = measurements;
@@ -116,6 +123,7 @@ public class EntryService {
         this.audit = audit;
         this.json = json;
         this.clock = clock;
+        this.sessionTypes = sessionTypes;
     }
 
     // --- Logging ---
@@ -308,6 +316,16 @@ public class EntryService {
     public Entry getBound(UUID userId, UUID entryId) {
         Context context = context(userId);
         return view(context, current(userId, load(userId, entryId).id()), new boolean[1]);
+    }
+
+    /**
+     * Gives an activity entry its session type, as Train does with its session's (FR-TRN-39). Null
+     * leaves it to be found from the entry's word. For callers bound to the user.
+     */
+    // INTEGRATION(M12): picking or changing an entry's type from Log keeps it in the history (slice 5).
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void setSessionTypeBound(UUID userId, UUID entryId, UUID sessionTypeId) {
+        activities.setSessionType(userId, entryId, sessionTypeId);
     }
 
     /** Entries dated in a range, in time order, for callers bound to the user. */
@@ -841,15 +859,7 @@ public class EntryService {
                         context.excluded(e.getId()),
                         createdAt(e.getCreatedAt()),
                         null,
-                        new EntriesApi.ActivityView(
-                                s.type(),
-                                s.durationMin(),
-                                s.steps(),
-                                s.distanceKm(),
-                                s.activeKcal(),
-                                s.activityItemId(),
-                                s.sourceApp(),
-                                s.sourceDevice()),
+                        activityView(context, e, s),
                         null);
             }
             case Measurement e -> {
@@ -903,6 +913,41 @@ public class EntryService {
 
     // --- Context and defaults ---
 
+    /**
+     * An activity as the day shows it, with its session's category and type (FR-TRN-41). A session
+     * whose type burns no energy shows no calories, whatever the entry holds, so turning the switch
+     * back brings them back.
+     */
+    private static EntriesApi.ActivityView activityView(Context context, ActivityEntry e, ActivityEntry.State s) {
+        Optional<SessionRegistry.Type> type = DEVICE_DAY.equals(s.type())
+                ? Optional.empty()
+                : context.sessions()
+                        .resolve(
+                                e.sessionTypeId(),
+                                s.type(),
+                                s.source() == EntrySource.HEALTH_CONNECT,
+                                s.source() == EntrySource.WORKOUT);
+        boolean burns = type.map(SessionRegistry.Type::burns).orElse(true);
+        return new EntriesApi.ActivityView(
+                s.type(),
+                s.durationMin(),
+                s.steps(),
+                s.distanceKm(),
+                burns ? s.activeKcal() : null,
+                s.activityItemId(),
+                s.sourceApp(),
+                s.sourceDevice(),
+                type.map(t -> new EntriesApi.EntrySession(
+                                t.category().key(),
+                                t.category().name(),
+                                t.key(),
+                                t.name(),
+                                t.category().icon(),
+                                t.burns(),
+                                t.countsAsExercise()))
+                        .orElse(null));
+    }
+
     /** What every change needs to know about the user. */
     private final class Context {
         private final UUID userId;
@@ -910,6 +955,7 @@ public class EntryService {
         private final int cutoffHour;
         private final Map<UUID, MeasurementType> typesById = new HashMap<>();
         private Set<UUID> excluded;
+        private SessionRegistry sessions;
 
         Context(UUID userId, ZoneId zone, int cutoffHour) {
             this.userId = userId;
@@ -935,6 +981,13 @@ public class EntryService {
 
         LocalTime localNow() {
             return clock.instant().atZone(zone).toLocalTime();
+        }
+
+        SessionRegistry sessions() {
+            if (sessions == null) {
+                sessions = sessionTypes.registry(userId);
+            }
+            return sessions;
         }
 
         boolean excluded(UUID entryId) {

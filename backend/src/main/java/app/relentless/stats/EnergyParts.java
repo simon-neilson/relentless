@@ -316,9 +316,12 @@ final class EnergyParts {
         return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
-    /** A gym session: its entry came from a finished session, or the session carries burn figures. */
+    /**
+     * A workout: a session whose type counts as exercise (FR-TRN-41). Any other session's burn is
+     * in Other activities, whatever figures it carries.
+     */
     private static boolean gym(ActivityItem item) {
-        return item.workout() || item.watchKcal() != null || item.coachKcal() != null;
+        return item.workout();
     }
 
     static String sessionDetail(ActivityItem item) {

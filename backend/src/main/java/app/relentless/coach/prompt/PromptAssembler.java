@@ -154,7 +154,7 @@ public class PromptAssembler {
     }
 
     /** Escapes an attribute value. */
-    static String escape(String text) {
+    public static String escape(String text) {
         return text.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
@@ -162,7 +162,7 @@ public class PromptAssembler {
     }
 
     /** Escapes body text so nothing in it can open or close a tag; Markdown otherwise stays readable. */
-    static String escapeBody(String text) {
+    public static String escapeBody(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;");
     }
 }

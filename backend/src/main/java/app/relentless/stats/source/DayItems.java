@@ -46,8 +46,8 @@ public record DayItems(List<FoodItem> food, List<ActivityItem> activities) {
      * @param coachKcal for a gym session: the coach's estimate of its active kcal, or null
      * @param coachTotalKcal for a gym session: the coach's estimate of its total burn, resting
      *     included, or null
-     * @param workout a logged workout: a gym session from Train, or a logged activity of a workout
-     *     type. A device's own workouts are device items
+     * @param workout a logged workout: a session whose type counts as exercise, from Train or
+     *     logged (FR-TRN-41). A device's own workouts are device items
      * @param kcalSource for a gym session: which figure it carries ({@code WATCH}, {@code COACH},
      *     {@code LEARNED} or {@code DEFAULT}), or null
      */

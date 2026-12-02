@@ -252,6 +252,10 @@
               "null"
             ]
           },
+          "session": {
+            "$ref": "#/components/schemas/EntrySession",
+            "type": "null"
+          },
           "sourceApp": {
             "type": [
               "string",
@@ -5008,6 +5012,32 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "EntrySession": {
+        "properties": {
+          "burnsEnergy": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": "string"
           }
         },
         "type": "object"

@@ -96,6 +96,56 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aSessionWhoseTypeBurnsNoEnergyGetsNoStandInAndNoEstimateUntilItsSwitchIsOn() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 1"));
+        // A made-up category and type of the person's own that burn no energy (FR-TRN-41).
+        api.get("/api/v1/session-categories", f.user.accessToken());
+        java.util.UUID category = java.util.UUID.randomUUID();
+        java.util.UUID type = java.util.UUID.randomUUID();
+        ownerJdbc().update("""
+                insert into app.session_category (id, user_id, key, name, burns_energy, exercise)
+                values (?, ?, 'glimmering', 'Glimmering', false, false)
+                """, category, f.user.id());
+        ownerJdbc().update("""
+                insert into app.session_type (id, user_id, category_id, key, name)
+                values (?, ?, ?, 'twinkle', 'Twinkle')
+                """, type, f.user.id(), category);
+        SessionLog log = new SessionLog(f);
+        JsonNode workout = log.start(push, 1, now.minus(Duration.ofMinutes(60)));
+        String id = workout.get("id").stringValue();
+        ownerJdbc().update("update app.workout_session set session_type_id = ? where id = ?::uuid", type, id);
+        workout = log.set(workout, 0, 1, SessionLog.s("100", 5));
+        JsonNode done = log.finish(workout, now.minus(Duration.ofMinutes(10)));
+
+        // No stand-in from its length, and its entry has its minutes but no calories.
+        JsonNode summary = done.get("summary");
+        assertThat(summary.get("activeKcal").isNull()).isTrue();
+        assertThat(summary.get("kcalSource").isNull()).isTrue();
+        JsonNode entry = api.body(
+                api.get("/api/v1/entries/" + summary.get("activityEntryId").stringValue(), f.user.accessToken()));
+        assertThat(entry.get("activity").get("activeKcal").isNull()).isTrue();
+        assertThat(entry.get("activity").get("durationMin").intValue()).isEqualTo(50);
+        assertThat(entry.get("activity").get("session").get("category").stringValue())
+                .isEqualTo("glimmering");
+        assertThat(entry.get("activity").get("session").get("burnsEnergy").booleanValue())
+                .isFalse();
+
+        // Nothing waits for the coach, so it isn't asked.
+        JsonNode burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+        assertThat(burns.get("estimated").intValue()).isZero();
+        assertThat(burns.get("remaining").intValue()).isZero();
+        assertThat(claude.requests()).isEmpty();
+
+        // Turning the category's switch on makes it one the coach estimates, and that counts.
+        ownerJdbc().update("update app.session_category set burns_energy = true where id = ?", category);
+        claude.enqueue("training/session_burn", Map.of("kcal", "210"));
+        burns = api.body(api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of()));
+        assertThat(burns.get("estimated").intValue()).isEqualTo(1);
+        assertThat(workout(f, id).get("summary").get("activeKcal").intValue()).isEqualTo(210);
+    }
+
+    @Test
     void theLargerOfTheWatchAndTheCoachCountsAndEditingTheSetsAsksAgain() {
         TrainingFixture f = TrainingFixture.library(api);
         String push = pushTemplate(f.createBlock("Block 1"));

@@ -53,6 +53,11 @@ public class WorkoutSession extends AbstractEntity {
 
     private UUID activityEntryId;
 
+    /** Its session type, or null for the type every Train session has been so far (FR-TRN-39). */
+    // INTEGRATION(M12): Train sets the session's type from its template or the person's pick (slice 4).
+    @Column(insertable = false, updatable = false)
+    private UUID sessionTypeId;
+
     /**
      * The largest full burn any device measured for the session (its total, else its active kcal);
      * null if none.
@@ -194,6 +199,10 @@ public class WorkoutSession extends AbstractEntity {
 
     public UUID getActivityEntryId() {
         return activityEntryId;
+    }
+
+    public UUID getSessionTypeId() {
+        return sessionTypeId;
     }
 
     public String getNotes() {
