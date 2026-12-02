@@ -503,7 +503,7 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - Each change returns the whole block again, with **What changed** at the top in one or two lines. The coach may ask one question back when a request is unclear.
   - Every version is kept while the interview is open, so **Undo** goes back one.
   - Swapping a single exercise is quicker in the builder, which says so on the Swap chip.
-- **FR-TRN-37** (Must) **Not only weights.** The interview talks about sessions and what they're for, not barbells. A person whose sessions include things that aren't lifting (mobility, cardio, eye exercises, study) gets those from their library and context, under the Other role, and the coach never adds weights where the library says an exercise has none. How the training model records activities that aren't sets of reps is being reviewed separately; the interview uses whatever the model holds.
+- **FR-TRN-37** (Must) **Not only weights.** The interview talks about sessions and what they're for, not barbells. A person whose sessions include things that aren't lifting (mobility, cardio, eye exercises, study) gets those from their library and context, under the Other role, and the coach never adds weights where the library says an exercise has none. Those have session types of their own (FR-TRN-39), so the interview drafts them with the right kind of set.
 - **FR-TRN-38** (Must) **Safe and valid.**
   - A draft is checked against the builder's own rules before you see it: 1–7 sessions, 1–12 weeks, 1–6 sets, reps 1–100, rest 0–15 min, and every exercise found in your library or the starter library. One that fails goes back to the coach once with the reason, then the interview says what went wrong and offers Start over.
   - The safety rules (§6.7) apply: anything your Health & medical context restricts is respected, and the coach doesn't programme around a new injury or pain you mention; it suggests getting it checked and leaves that exercise out.
@@ -639,6 +639,46 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
 - **FR-TRN-20** (Should) A plate calculator for barbell exercises, and suggested warm-up sets.
 - **FR-TRN-21** (Must) When a block ends, the coach applies your Training context (e.g. a deload week) and can draft the next block for you to approve, by the interview in FR-TRN-31 to FR-TRN-36 started from the block just finished.
 
+#### Session types
+
+Not every session is lifting. People also run, play sport, stretch, do exercises a clinician set, and study, and the list keeps growing. A session type says how a session behaves, so a new kind needs no new code (D38, P1).
+
+- **FR-TRN-39** (Must) **Session types are data.** Every session, session template and exercise has a session type.
+  - A type has:
+    - a name and an icon
+    - **what one set records**: weight and reps, time, distance with time, a count, or only that it was done
+    - **named totals** for the session, each with a unit and how it adds up over a week (summed, the latest, or the best): volume in kg, minutes, distance, or a figure a source brings, such as skills mastered
+    - the **headline total**, and whether more is better, less is better, or neither
+    - whether it **burns energy** (FR-TRN-41)
+    - what it **counts as**: a workout, a gym day, active minutes, desk time. Any, all or none
+    - the **sources** that may fill it in: the app's timer, a hub, a connected source (FR-SRC-01)
+  - **A starter set** ships as versioned configuration (`training/session-types.yml`), as the exercise catalogue does (FR-TRN-02): Strength, Run, Walk, Ride, Swim, Sport, Workout (anything else a device records), Mobility and Timed practice.
+  - **Your own types.** You add, edit and archive types in Train. The coach can propose one from what you tell it ("I do eye exercises for 15 minutes every day"), and nothing is saved without your yes. A type with history is archived, not deleted.
+  - **What stays in code** is small and fixed: the five things a set can record and the four things a session can count as. A type combines them.
+  - Stats, goals, Today, Trends, Sessions and the coach read the type. The lists of workout and gym types (FR-ACT-05, FR-TRN-29) become the starter types' settings, and each exercise type a hub sends maps to a session type, with Workout for one nobody has mapped.
+  - Every existing session, template and exercise becomes Strength. No figure changes.
+- **FR-TRN-40** (Must) **A set records what its type says.**
+  - The live session shows the controls to match: the weight and reps steppers, a timer that counts up or down, distance and time fields, or a counter.
+  - Targets, suggestions, the volume to beat and progress (FR-TRN-09, FR-TRN-11, FR-TRN-30) use the type's headline total. A type where neither direction is better shows no comparison and sets no records: the aim is to do what was planned.
+  - A session's named totals are stored as a name, a number and a unit, so a total a source brings needs no change to the database.
+  - The block grid, the reports and the muscle map (FR-TRN-16 to FR-TRN-19) cover types measured in weight and reps. Other types show their own totals by week.
+- **FR-TRN-41** (Must) **No energy for a type that burns none.**
+  - A session of such a type adds nothing to the day's burn: no stand-in, no estimate from the coach (FR-TRN-14) and no activity calories.
+  - It's a workout or a gym day only if its type says so.
+  - It shows in the day view and on Today's timeline as its own kind of entry, with its minutes, in the neutral class (NFR-UX-09).
+  - Changing a session's type works its days out again.
+  - Its review (FR-COACH-03) says what was done against the plan, and gives no training advice.
+- **FR-TRN-42** (Should) **A session timer.** A session of a timed type runs on a timer that keeps going with the app closed, and shows in the notification bar with pause and finish. It can run as blocks with breaks (`training.focusMinutes`, 25, and `training.breakMinutes`, 5). A session a source fills in needs no timer.
+- **FR-TRN-43** (Should) **A clinician's plan.** A session template can be marked as set by a clinician: who set it, when, and when it's next reviewed.
+  - The app reminds, times and records it.
+  - Only you can change it. The coach, the block interview and the session review never propose a change to it, and say so if asked: the coach works within your clinicians' guidance (FR-COACH-08).
+  - A one-page record of what was done since the last review can be shown or exported for the appointment.
+- **FR-TRN-44** (Should) **Running and sport in Train.**
+  - A run template is built from intervals of time or distance, such as run 1 minute and walk 90 seconds, eight times. The starter set has a plan that builds to 5 km. A sport template has a warm-up and the session.
+  - The block interview can draft both (FR-TRN-31).
+  - A device session that overlaps fills in the time, distance and heart rate (FR-DEV-06).
+  - Trends shows the weekly distance, the longest run and the pace (FR-ACT-06).
+
 ### 4.9 Coaching outputs
 
 - **FR-COACH-01** (Must) Daily briefing. It's generated on the first open of the day, and on demand. It opens with the goals that need attention today, a sentence each (FR-GOAL-09). Its content, structure and tone come from the Reports and Coach persona context. New users get a default template to edit. Briefings and reviews can embed live app charts, such as the body and energy chart (FR-TRD-05).
@@ -740,6 +780,9 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
 - **FR-NOT-04** (Should) Quiet hours (2 Dec 2026 review). You set periods when no reminder arrives, such as work hours on weekdays and overnight: the days of the week, a start and an end.
   - A reminder that falls in a quiet period is held. When the period ends, one notification says what was held, not one for each.
   - The rest timer and a running session's own alerts aren't reminders, and aren't held.
+- **FR-NOT-05** (Should) Break prompts in a desk session. While a timed session of a type that counts as desk time is running (FR-TRN-39, FR-TRN-42), the app prompts a movement break every `breaks.moveMinutes` (30), and an eye break every `breaks.eyeMinutes` (20): look at something far away for 20 seconds.
+  - Where the device's hourly steps are fresh, it can also prompt after a long waking spell without movement (FR-ACT-06), outside quiet hours (FR-NOT-04).
+  - The eye break is for comfort. It isn't treatment, and the app doesn't say it is.
 
 ### 4.12 Data rights
 
@@ -1107,6 +1150,9 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - Post-log feedback can say what a log did for a goal ("that's protein done for today"), within the tone and length set in context (FR-COACH-02).
   - Every figure comes from `get_goal_progress` (§6.4, FR-COACH-06).
 - **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept.
+- **FR-GOAL-11** (Must) Goals on any session type (D38). A goal can target a session type's count, its minutes or any of its named totals, by day or by week: "300 minutes of maths a week", "eye exercises every day", "3 runs a week".
+  - The metrics are `sessions.<type>.count`, `sessions.<type>.minutes` and `sessions.<type>.<total>` (§5.5), so the same figures can be charts in Trends and tiles on Today (FR-TRD-09).
+  - A type that's archived keeps its history, and its goals are paused.
 - **FR-GOAL-12** (Must) Meals as a measure (2 Dec 2026 review: "eat regular meals" could only be a habit to tick, though every food entry already has its meal, FR-FOOD-07).
   - `meals.count` (§5.5): how many of breakfast, lunch and dinner have at least one entry that day, 0 to 3. Snacks and drinks aren't meals.
   - `meals.breakfast`, `meals.lunch` and `meals.dinner`: 1 on a day with an entry in that slot.
@@ -1157,6 +1203,36 @@ Relentless runs on iPhone as the same Flutter app, against the same API, with th
   - **While Relentless is invite-only**, builds go to **TestFlight** internal testing: each merge to `main` builds the app and uploads it, and testers install it from the TestFlight app. Internal builds need no App Review, and each lasts 90 days.
   - **Before others join** (R3), App Store release (or TestFlight external testing, which has a lighter review) needs: the privacy policy's URL; the App Privacy details (health and fitness, photos, user content, email and user ID, all linked to the user, none used for tracking); the Apple Health permission texts; Sign in with Apple; deleting the account in the app (FR-DATA-03, already built); asking before sending personal data to a third-party AI (FR-ACC-03, already built, guideline 5.1.2); never using Health data for advertising or storing it in iCloud (guideline 5.1.3); a review account with made-up data and an invite code; and the declarations that it isn't a medical device and uses only standard encryption.
 - **FR-IOS-11** (Later) An Apple Watch app, widgets, a Live Activity counting down the rest timer on the lock screen, Siri shortcuts, iPad.
+
+### 4.21 Connected sources
+
+A watch fills in a run without anyone typing it. Other things people track have a source too: a study site, a coding timer, a game library. Connected sources bring that in the same way, so a session type can fill itself in (FR-TRN-39, D39). Health Connect and Apple Health are the first two sources, and stay as §4.14 describes them.
+
+- **FR-SRC-01** (Must) The source registry is configuration, like the device data types (FR-DEV-02). Each source has:
+  - its **route**: a hub on the phone (§4.14), the service's official API, a record the phone itself keeps, a file you export, a page you share, or the app's own timer
+  - the session types and totals it can provide
+  - whether the coach may see what it brings in
+  - the date its terms were last read, and what they allow (FR-SRC-05)
+- **FR-SRC-02** (Must) Connecting and disconnecting are done in Settings. Each source has a screen that says what is read and why, before anything is asked for.
+  - An official API is connected through the service's own sign-in, on its own page.
+  - Relentless never asks for, stores or uses another service's password. It never reads a site by scraping it, and never uses an API the service hasn't published.
+  - Disconnecting stops the reading and offers to keep or delete what the source brought in, as for a hub (FR-DEV-08).
+- **FR-SRC-03** (Must) Sync is automatic.
+  - An API source syncs on the server, so every client gets it. A record the phone keeps syncs from that phone.
+  - Each record keeps its id at the source, so syncing again never makes a duplicate (FR-DEV-04).
+  - Sync status and Connection health list every source: when it last synced and what arrived (FR-DEV-07, FR-SET-05).
+- **FR-SRC-04** (Must) One set of rules. The rules for device data hold across sources and hubs (FR-DEV-06, FR-DEV-12): the larger figure wins, the longer session wins, no source is preferred and nothing is added up.
+  - A source's session that overlaps a session logged in Train joins it, and doesn't add a second.
+  - What a source brings in can be overridden like any automatic entry (FR-HIST-04).
+- **FR-SRC-05** (Must) Privacy and terms.
+  - A source's tokens are encrypted, never logged, and deleted when it's disconnected (§9.3).
+  - The privacy notice names each source and what it brings in. Export and deletion cover it (§4.12).
+  - A source joins the registry only after its terms have been read for this use: an AI coach reading a person's own data. Where the terms restrict AI use, or don't say, the service is asked in writing first. Strava is the example: its API agreement restricts AI use, so there's no Strava connector until Strava agrees. A run recorded on a watch already arrives through the hubs.
+- **FR-SRC-06** (Should) Study sources, with Khan Academy as the first. Khan Academy has no public API, so a study type is filled in three ways:
+  - **The session timer** (FR-TRN-42).
+  - **The phone's own record of time in the apps you name**, on Android. It needs usage access, which you grant in the phone's settings after a screen that explains it. Minutes in those apps become sessions of the type. It covers the phone app only, not a browser on a computer. Only the apps you name are read, never the whole phone's screen time.
+  - **A page you share**: a screenshot or pasted text of a progress page. The coach reads it into the type's named totals, such as skills at each mastery level, marks them estimated (P3), and shows what it read before anything is saved.
+- **FR-SRC-07** (Later) Desk-time sources with an official API, such as WakaTime for coding time and Steam for game time. Each needs registering with the service (a client id and secret, which the owner creates and keeps in Secret Manager) and the terms check (FR-SRC-05).
 
 ## 5. Calculation engine
 
@@ -1255,6 +1331,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - `activity.activeKcal`, `activity.steps`, `workouts.count` (gym sessions from Train, logged activities of a workout type and the workouts a device recorded, FR-ACT-05), `gym.days` (1 on a day with any gym session, FR-TRN-29; counted the moment a session is logged, even on a day still open)
   - `meals.count`, `meals.breakfast|lunch|dinner` (FR-GOAL-12)
   - `activity.activeMinutes`, `activity.activeHours`, `activity.longestStillHours`, `runs.count|distanceKm|minutes|longestKm|paceMinPerKm`, `sport.minutes` (FR-ACT-06)
+  - `sessions.<type>.count|minutes|<total>`, for any session type (FR-GOAL-11)
   - `measurement.<key>`, `weight.trend`
   - `bmr.estimate`, `bmr.raw`, `energy.out`, `energy.balance`, `energy.balanceSmoothed`
   - `training.volume[.<sessionTemplate>|.<exercise>]`, `training.e1rm.<exercise>`
@@ -1433,6 +1510,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `tick_habit(goal, date, done)`: ticks or unticks a habit goal for a day (FR-GOAL-07)
 - `update_coverage(items[])`
 - `undo(changesetId | "last")`, and `revert(scope, at)`, which shows a preview to confirm
+- `propose_session_type(type)`, saved only on your yes (FR-TRN-39), and `log_session(type, date, minutes, totals[])`, for a session read from a page you shared (FR-SRC-06)
 - `set_override(metric, date, mode, value, reason)`
 - `update_settings(changes)` and `set_reminder(...)`, both confirmed before they apply
 
@@ -1752,14 +1830,17 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
 | `external_ref` | user_id, source (the hub: `health_connect` or `healthkit`), external_id, entity_type, entity_id, version: the dedupe key for synced records |
 | `health_sync_state` | user_id, hub, record_type, last_synced_at, change_token, last_error (one row per hub, FR-DEV-12) |
-| `exercise` | id, user_id, name, aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, weight_step, default_rest_s, notes, archived_at, catalog_key (the starter exercise it came from or matches) |
+| `exercise` | id, user_id, name, session_type_id, aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, weight_step, default_rest_s, notes, archived_at, catalog_key (the starter exercise it came from or matches) |
 | `muscle_group`, `muscle` | id, user_id (null = system), name; muscle.group_id |
 | `exercise_muscle` | exercise_id, muscle_id, role (primary / secondary) |
 | `block` | id, user_id, name, weeks, start_date, status, copied_from_block_id |
-| `session_template` | id, block_id, ord, name |
+| `session_template` | id, block_id, ord, name, session_type_id, set_by (a clinician's plan: who, when and the next review; FR-TRN-43) |
 | `template_exercise` | id, session_template_id, ord, exercise_id, sets (1–6), rep_min, rep_max, rest_s, start_load, superset_group, notes |
-| `workout_session` | id, user_id, block_id, week_no, session_template_id, started_at, ended_at, occurred_on, volume, previous_volume, active_kcal, kcal_source, watch_kcal, coach_kcal, coach_kcal_basis, coach_kcal_signature, coach_kcal_context, coach_kcal_bodyweight, coach_kcal_volume, coach_kcal_from, kcal_stale, notes |
-| `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load_entered, load_counted, bodyweight_used, weight_rule, reps, rpe, suggested_load, completed_at, rest_s_actual (the rest after the set, as its timer was left: FR-TRN-27) |
+| `workout_session` | id, user_id, block_id, week_no, session_template_id, session_type_id, started_at, ended_at, occurred_on, volume, previous_volume, active_kcal, kcal_source, watch_kcal, coach_kcal, coach_kcal_basis, coach_kcal_signature, coach_kcal_context, coach_kcal_bodyweight, coach_kcal_volume, coach_kcal_from, kcal_stale, notes |
+| `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load_entered, load_counted, bodyweight_used, weight_rule, reps, duration_s, distance_m, count (what the session type's sets record, FR-TRN-40), rpe, suggested_load, completed_at, rest_s_actual (the rest after the set, as its timer was left: FR-TRN-27) |
+| `session_type` | id, user_id (null for a starter type), key, name, icon, set_records (weight_reps / time / distance_time / count / done), totals (each a name, a unit and how it adds up: sum / latest / best), headline_total, better (more / less / neither), burns_energy, counts_as[] (workout / gym_day / active_minutes / desk_time), sources[], archived_at (FR-TRN-39) |
+| `session_total` | session_id, name, value, unit: a session's named totals (FR-TRN-40) |
+| `source_connection` | id, user_id, source, status, token (encrypted), connected_at, last_synced_at, last_error (FR-SRC-02) |
 | `personal_record` | user_id, exercise_id, kind, value, set_entry_id, achieved_at |
 | `draft`, `draft_item` | id, user_id, origin (backfill / import / photo), status, payload (jsonb) |
 | `import_job` | id, user_id, file_ref, kind, mapping (jsonb), status, idempotency_key |
@@ -1853,6 +1934,7 @@ The budget setup has no always-on scheduler.
   - qualify medical opinion (FR-COACH-08)
   - make clear it isn't a substitute for professional care
   - refer warning signs to a doctor
+- **Each connected source's terms** (FR-SRC-05): read for this use before the source is added, and read again when they change.
 
 ### 9.2 Data classification
 
@@ -2080,6 +2162,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M8 | Coaching | Briefing, weekly review, ask, post-log feedback, budgets and usage | The daily briefing follows your Reports context |
 | M9 | Polish and hardening | Reminders, offline, accessibility, performance, security review | Everyday use with the old system switched off |
 | M10 | iPhone (§4.20) | In slices: the iOS shell and an unsigned CI build; Sign in with Apple and Google on iPhone; Apple Health (the hub on the server, the mapping, anchored reads, background delivery); iPhone habits (reminders, rest timer, haptics, covered body photo screens, voice, HEIC); signing and TestFlight | The owner installs from TestFlight, signs in, connects Apple Health, and a week of data matches the Health app under the larger-wins rules. Needs a test iPhone (none yet, 2 Dec 2026): until there is one, only the server slices and the unsigned CI build go ahead |
+| M12 | Session types and connected sources (§4.8, §4.21) | In slices: the type registry, with every existing session becoming Strength; sets by time, distance and count in the live session; no energy for types that burn none; goals and Today tiles on any type; the session timer and break prompts; a clinician's plan; run and sport templates; the source registry, sync and status; study sources | An eye-exercise session, a study session and a run are each logged in Train with the right figures and no calories that weren't burned, and a study session fills itself in |
 
 ---
 
@@ -2121,6 +2204,8 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D32 | Relentless comes to iPhone as the same Flutter app and API, iPhone only on iOS 17 or later, with Apple Health read on the phone as a second hub beside Health Connect and the same data rules across both (§4.20, FR-DEV-11, FR-DEV-12). Built as M10, whose on-phone slices wait for a test iPhone | The audience includes people whose watch, ring or scales feed Apple Health. Flutter (D1) keeps one codebase, and the API is shared with the web client. Your call, 2 December 2026 |
 | D33 | On iPhone, Sign in with Apple sits beside Google, with the same invite and linking rules as Google (ADR 0003) | The App Store requires it where Google sign-in is offered (guideline 4.8), and iPhone users expect it. Your call, 2 December 2026 |
 | D34 | iPhone builds go to TestFlight (internal testing) while Relentless is invite-only, built and uploaded by GitHub Actions on GitHub's hosted macOS runner and signed through an App Store Connect API key. The App Store only when others join (R3) | An iPhone can't install an app file the way Android installs an APK. Hosted runners are free on a public repo and keep the owner's Mac out of the loop. Your call, 2 December 2026 |
+| D38 | Session types are data, not code. A type says what one set records, the session's totals, whether it burns energy, what it counts as (a workout, a gym day, active minutes, desk time) and which sources may fill it in. A starter set ships, and you or the coach add types in the app. Weight training becomes one type (FR-TRN-39 to FR-TRN-44). It widens D19 and D20, which stay true for strength | The kinds of session keep growing: lifting, runs, sport, eye exercises, study. A new kind shouldn't need a release (P1). Proposed 2 December 2026, waiting on your yes |
+| D39 | Connected sources fill sessions in, on the rules device data follows (FR-DEV-06), and only by a route the service allows: its official API, the phone's own records, a file you export or a page you share. Never another service's password, and no scraping (§4.21). It widens D11 beyond health hubs | A study session should fill itself in the way a watch fills in a run, without breaking a service's terms or holding its password. Proposed 2 December 2026, waiting on your yes |
 
 ---
 
@@ -2249,6 +2334,10 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.timerSound` | true | Play a sound when rest ends |
 | `training.keepScreenAwake` | true | Keep the screen on during a session |
 | `training.defaultKcalPerMin` | 6 | The stand-in session burn rate, until the coach's estimate arrives and before one has been learned from your watch |
+| `training.focusMinutes` | 25 | Length of a block in a timed session run as blocks with breaks (FR-TRN-42) |
+| `training.breakMinutes` | 5 | Length of the break between those blocks |
+| `breaks.moveMinutes` | 30 | Minutes between movement-break prompts in a desk session (FR-NOT-05) |
+| `breaks.eyeMinutes` | 20 | Minutes between eye-break prompts in a desk session (FR-NOT-05) |
 | `gaps.promptWindowDays` | 14 | How far back prompts for unlogged days look, never before the user started (FR-BACK-07) |
 | `backfill.lookbackDays` | 90 | How far back backfilled estimates look for gaps in food logging (FR-BACK-08) |
 | `backfill.anchorDays` | 3 | Days either side of a gap whose weigh-ins set the weight change |
