@@ -1,0 +1,92 @@
+# The app's functions (SPEC FR-ADM-04). Use and AI cost are both counted against these, so a
+# function's cost sits beside how much it's used. They're the app's own areas, never a person's
+# session categories, types or sources, which are theirs (FR-ADM-02).
+#
+# Each request to /api/v1 is matched against `routes`, top to bottom, and the first match wins.
+# A route is a Spring path pattern, optionally after a method. `active: false` marks requests the
+# person didn't make themselves, such as a background sync or a token refresh: they're counted, but
+# never make a day active (FR-ADM-05). FunctionRegistryTest fails for an API route with no match.
+version: 1
+
+functions:
+  - { id: today, label: Today }
+  - { id: log, label: Log }
+  - { id: measurements, label: Measurements }
+  - { id: training, label: Training }
+  - { id: goals, label: Goals }
+  - { id: trends, label: Trends }
+  - { id: coach, label: Coach }
+  - { id: your_coach, label: Your coach }
+  - { id: body_photos, label: Body photos }
+  - { id: imports, label: Imports and back-fill }
+  - { id: history, label: History }
+  - { id: device_data, label: Device data }
+  - { id: sources, label: Connected sources }
+  - { id: settings, label: Settings and account }
+  - { id: admin, label: Admin console }
+
+routes:
+  # Not the person: signing in again, background syncs and the admin's own use.
+  - { route: "/api/v1/auth/**", function: settings, active: false }
+  - { route: "/api/v1/sync/**", function: device_data, active: false }
+  - { route: "/api/v1/admin/**", function: admin, active: false }
+  - { route: "GET /api/v1/me/access", function: admin, active: false }
+
+  # Seeing goals' progress: a goal check (FR-ADM-05).
+  - { route: "/api/v1/goals/**", function: goals }
+  - { route: "/api/v1/today/**", function: today }
+  - { route: "/api/v1/stats/days/**", function: today }
+  - { route: "/api/v1/days/gaps", function: imports }
+  - { route: "/api/v1/days/**", function: today }
+
+  # Imports before training and libraries, whose paths they share.
+  - { route: "/api/v1/imports/**", function: imports }
+  - { route: "/api/v1/estimates/**", function: imports }
+  - { route: "/api/v1/me/dataset/**", function: imports }
+  - { route: "/api/v1/training/history/import", function: imports }
+  - { route: "/api/v1/exercises/import", function: imports }
+  - { route: "/api/v1/progress/**", function: imports }
+
+  - { route: "/api/v1/conversations/**", function: log }
+  - { route: "/api/v1/entries/**", function: log }
+  - { route: "/api/v1/drafts/**", function: log }
+  - { route: "/api/v1/library/**", function: log }
+  - { route: "/api/v1/overrides/**", function: log }
+  - { route: "/api/v1/effective", function: log }
+  - { route: "/api/v1/measurement-types/**", function: measurements }
+
+  - { route: "/api/v1/blocks/**", function: training }
+  - { route: "/api/v1/block-interviews/**", function: training }
+  - { route: "/api/v1/exercises/**", function: training }
+  - { route: "/api/v1/muscles/**", function: training }
+  - { route: "/api/v1/workouts/**", function: training }
+  - { route: "/api/v1/sets/**", function: training }
+  - { route: "/api/v1/session-templates/**", function: training }
+  - { route: "/api/v1/session-categories/**", function: training }
+  - { route: "/api/v1/training/**", function: training }
+
+  - { route: "/api/v1/trends/**", function: trends }
+  - { route: "/api/v1/stats/**", function: trends }
+  - { route: "/api/v1/calc-profiles/**", function: trends }
+
+  - { route: "/api/v1/briefings/**", function: coach }
+  - { route: "/api/v1/reviews/**", function: coach }
+  - { route: "/api/v1/coach/**", function: coach }
+
+  - { route: "/api/v1/context/**", function: your_coach }
+
+  - { route: "/api/v1/body-photos/**", function: body_photos }
+
+  - { route: "/api/v1/history/**", function: history }
+  - { route: "/api/v1/changesets/**", function: history }
+  - { route: "/api/v1/revert", function: history }
+
+  - { route: "/api/v1/sources/**", function: sources }
+
+  - { route: "/api/v1/me/**", function: settings }
+  - { route: "/api/v1/settings/**", function: settings }
+  - { route: "/api/v1/ai/**", function: settings }
+  - { route: "/api/v1/reminders/**", function: settings }
+  - { route: "/api/v1/usage", function: settings }
+  - { route: "/api/v1/health", function: settings }
+  - { route: "/api/v1/legal/**", function: settings }
