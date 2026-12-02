@@ -196,34 +196,6 @@ class _Summary extends ConsumerWidget {
     return lines.join('\n');
   }
 
-  /// Whether [h] beat last time, in the direction its type counts as better.
-  static bool _beats(WorkoutViewSummaryHeadline h) {
-    final value = h.value, previous = h.previousValue;
-    if (value == null || previous == null) return false;
-    return switch (h.better) {
-      'LESS' => value < previous,
-      'MORE' => value > previous,
-      _ => false,
-    };
-  }
-
-  /// [h] against last time, in percent; null with nothing to compare.
-  static num? _change(WorkoutViewSummaryHeadline h) {
-    final value = h.value, previous = h.previousValue;
-    if (value == null || previous == null || previous == 0) return null;
-    if (h.better != 'MORE' && h.better != 'LESS') return null;
-    return (value - previous) / previous * 100;
-  }
-
-  /// How far toward last time's figure [h] got, 1 when it matched.
-  static double _share(WorkoutViewSummaryHeadline h) {
-    final value = h.value ?? 0, previous = h.previousValue ?? 0;
-    if (h.better == 'LESS') {
-      return value <= 0 ? 0 : (previous / value).toDouble();
-    }
-    return previous <= 0 ? 0 : (value / previous).toDouble();
-  }
-
   String _title(AppLocalizations l10n) => workout.weekNo == null
       ? workout.name ?? ''
       : l10n.trainWeekSession(workout.weekNo!, workout.name ?? '');
@@ -232,23 +204,6 @@ class _Summary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final s = workout.summary!;
-    final start = workout.startedAt!.toLocal();
-    final end = (workout.endedAt ?? workout.startedAt!).toLocal();
-    final time = DateFormat('h:mm');
-    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final headline = TrainFeatures.quantities ? s.headline : null;
-    final previous = headline == null
-        ? workout.previousVolume
-        : headline.previousValue;
-    final beat = headline == null
-        ? workout.beatPrevious == true
-        : _beats(headline);
-    final percent = headline == null ? s.percentChange : _change(headline);
-    final heroValue = headline == null
-        ? TrainFormat.volume(workout.volume)
-        : TrainFormat.load(headline.value);
-    final heroUnit = headline == null ? l10n.trainKg : headline.unit ?? '';
-    final totals = TrainFeatures.quantities ? s.quantities : null;
     // Finished offline: worked out on the phone until the server has it.
     final onPhone = ref.watch(finishedOnPhoneProvider(workout.id!));
     return Column(
@@ -257,181 +212,19 @@ class _Summary extends ConsumerWidget {
           child: ListView(
             padding: EdgeInsets.fromLTRB(16, fromList ? 4 : 20, 16, 16),
             children: [
-              if (fromList)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    icon: const Icon(LucideIcons.chevronLeft),
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                ),
-              SectionLabel(
-                fromList
-                    ? DateFormat('EEE d MMM').format(start)
-                    : l10n.trainSessionComplete,
-              ),
-              const SizedBox(height: 2),
-              Semantics(
-                header: true,
-                child: Text(
-                  _title(l10n),
-                  style: TokenText.displayL.copyWith(fontSize: 26),
-                ),
-              ),
-              Text(
-                '${DateFormat('EEE d MMM').format(start)} · ${time.format(start)} – '
-                '${time.format(end)} ${DateFormat('a').format(end).toLowerCase()}',
-                style: muted,
+              _Heading(
+                title: _title(l10n),
+                start: workout.startedAt!.toLocal(),
+                end: (workout.endedAt ?? workout.startedAt!).toLocal(),
+                fromList: fromList,
               ),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: TokenColors.surfaceGlass,
-                  borderRadius: BorderRadius.circular(TokenRadius.card),
-                  border: Border.all(color: TokenColors.borderGlass),
-                  boxShadow: const [TokenGlow.card],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (previous != null)
-                      beat
-                          ? GradientText(
-                              l10n.trainBeatLastWeek,
-                              style: TokenText.bodyS.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            )
-                          : Text(l10n.trainShortOfLastWeek, style: muted),
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              text: heroValue,
-                              style: TokenText.displayXL.copyWith(fontSize: 40),
-                              children: [
-                                TextSpan(
-                                  text: ' $heroUnit',
-                                  style: TokenText.body.copyWith(
-                                    color: TokenColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (percent != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: TokenColors.accentLight,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              TrainFormat.percent(percent),
-                              style: TokenText.bodyS.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: TokenColors.textOnGradient,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (previous != null && previous > 0) ...[
-                      const SizedBox(height: 10),
-                      _TargetBar(
-                        share: headline == null
-                            ? ((workout.volume ?? 0) / previous).toDouble()
-                            : _share(headline),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        headline != null
-                            ? l10n.trainLastTimeHeadline(
-                                headline.name ?? '',
-                                TrainFormat.load(previous),
-                                headline.unit ?? '',
-                              )
-                            : workout.weekNo != null && workout.weekNo! > 1
-                            ? l10n.trainLastSessionWeek(
-                                workout.name ?? '',
-                                workout.weekNo! - 1,
-                                TrainFormat.volume(previous),
-                              )
-                            : l10n.trainLastSession(
-                                workout.name ?? '',
-                                TrainFormat.volume(previous),
-                              ),
-                        style: TokenText.caption.copyWith(
-                          fontSize: 12,
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+              _AgainstLastTime(_Comparison(workout)),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  _Tile(
-                    label: l10n.trainDuration,
-                    value: l10n.trainMinutes(s.durationMinutes ?? 0),
-                  ),
-                  const SizedBox(width: 8),
-                  _Tile(label: l10n.trainSets, value: '${s.sets ?? 0}'),
-                  if ((totals?.meters ?? 0) > 0) ...[
-                    const SizedBox(width: 8),
-                    _Tile(
-                      label: l10n.trainDistance,
-                      value: TrainFormat.distance(totals!.meters),
-                    ),
-                  ] else if ((totals?.count ?? 0) > 0) ...[
-                    const SizedBox(width: 8),
-                    _Tile(label: l10n.trainCount, value: '${totals!.count}'),
-                  ],
-                  const SizedBox(width: 8),
-                  _Tile(
-                    label: l10n.trainActive,
-                    value: s.activeKcal != null
-                        ? l10n.trainKcal(s.activeKcal!)
-                        : onPhone
-                        ? l10n.trainKcalWhenOnline
-                        : '–',
-                  ),
-                ],
-              ),
+              _Tiles(summary: s, onPhone: onPhone),
               if (onPhone) ...[
                 const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      LucideIcons.cloudOff,
-                      size: 16,
-                      color: TokenColors.textMuted,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        l10n.trainSummaryOnPhone,
-                        style: TokenText.caption.copyWith(
-                          fontSize: 12,
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                const _OnPhoneNote(),
               ],
               const SizedBox(height: 12),
               _Card(
@@ -450,38 +243,7 @@ class _Summary extends ConsumerWidget {
                 label: l10n.trainByExercise,
                 children: [
                   for (final e in s.byExercise ?? const <ExerciseTotal>[]) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              e.name ?? '',
-                              style: TokenText.bodyS.copyWith(fontSize: 13),
-                            ),
-                          ),
-                          Text.rich(
-                            TextSpan(
-                              text: TrainFormat.volume(e.volume),
-                              style: TokenText.bodyS.copyWith(fontSize: 13),
-                              children: [
-                                if (e.percentChange != null)
-                                  TextSpan(
-                                    text:
-                                        '  ${TrainFormat.percent(e.percentChange)}',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: e.percentChange! >= 0
-                                          ? TokenColors.accentLight
-                                          : TokenColors.statusWarning,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _ExerciseLine(e),
                     _SetPills(
                       exercises: [
                         for (final x
@@ -500,71 +262,14 @@ class _Summary extends ConsumerWidget {
                   label: l10n.trainRecords(s.records!.length),
                   children: [
                     for (final r in s.records!)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: TokenGradients.brandColors,
-                                  stops: TokenGradients.brandStops,
-                                ),
-                              ),
-                              child: const Icon(
-                                LucideIcons.trophy,
-                                size: 14,
-                                color: TokenColors.textOnGradient,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                recordText(l10n, r, workout),
-                                style: TokenText.bodyS.copyWith(
-                                  fontSize: 13,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      _RecordLine(recordText(l10n, r, workout)),
                   ],
                 ),
               ],
               // The tile has the figure; "added to today's" is for just now.
-              if (s.activeKcal != null && !fromList) ...[
+              if (s.activeKcal case final kcal? when !fromList) ...[
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Icon(
-                      LucideIcons.check,
-                      size: 16,
-                      color: TokenColors.accentLight,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        switch (s.kcalSource?.value) {
-                          'WATCH' => l10n.trainKcalFromWatch(s.activeKcal!),
-                          'COACH' => l10n.trainKcalFromCoach(s.activeKcal!),
-                          'LEARNED' => l10n.trainKcalLearned(s.activeKcal!),
-                          _ => l10n.trainKcalEstimated(s.activeKcal!),
-                        },
-                        style: TokenText.caption.copyWith(
-                          fontSize: 12,
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                _KcalAdded(kcal: kcal, source: s.kcalSource?.value),
               ],
               if (s.blockComplete == true) ...[
                 const SizedBox(height: 12),
@@ -610,6 +315,443 @@ class _Summary extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The date or "Session complete", the session's name, and when it ran.
+class _Heading extends StatelessWidget {
+  const _Heading({
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.fromList,
+  });
+
+  final String title;
+  final DateTime start;
+  final DateTime end;
+  final bool fromList;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final time = DateFormat('h:mm');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (fromList)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              icon: const Icon(LucideIcons.chevronLeft),
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+        SectionLabel(
+          fromList
+              ? DateFormat('EEE d MMM').format(start)
+              : l10n.trainSessionComplete,
+        ),
+        const SizedBox(height: 2),
+        Semantics(
+          header: true,
+          child: Text(title, style: TokenText.displayL.copyWith(fontSize: 26)),
+        ),
+        Text(
+          '${DateFormat('EEE d MMM').format(start)} · ${time.format(start)} – '
+          '${time.format(end)} ${DateFormat('a').format(end).toLowerCase()}',
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+      ],
+    );
+  }
+}
+
+/// The session against last time: on its type's headline total when it has
+/// one (FR-TRN-40), otherwise on volume.
+class _Comparison {
+  _Comparison(this.workout)
+    : headline = TrainFeatures.quantities ? workout.summary!.headline : null;
+
+  final WorkoutView workout;
+  final WorkoutViewSummaryHeadline? headline;
+
+  /// Last time's figure, if there was a last time.
+  num? get previous => switch (headline) {
+    final h? => h.previousValue,
+    null => workout.previousVolume,
+  };
+
+  bool get beat => switch (headline) {
+    final h? => _beats(h),
+    null => workout.beatPrevious == true,
+  };
+
+  /// Against last time, in percent; null with nothing to compare.
+  num? get percent => switch (headline) {
+    final h? => _change(h),
+    null => workout.summary!.percentChange,
+  };
+
+  String get value => switch (headline) {
+    final h? => TrainFormat.load(h.value),
+    null => TrainFormat.volume(workout.volume),
+  };
+
+  String unit(AppLocalizations l10n) => switch (headline) {
+    final h? => h.unit ?? '',
+    null => l10n.trainKg,
+  };
+
+  /// How far toward last time's [previous] figure it got, 1 when it matched.
+  double share(num previous) => switch (headline) {
+    final h? => _share(h),
+    null => ((workout.volume ?? 0) / previous).toDouble(),
+  };
+
+  /// Last time's [previous] figure in words.
+  String lastTime(AppLocalizations l10n, num previous) => switch (headline) {
+    final h? => l10n.trainLastTimeHeadline(
+      h.name ?? '',
+      TrainFormat.load(previous),
+      h.unit ?? '',
+    ),
+    null when workout.weekNo != null && workout.weekNo! > 1 =>
+      l10n.trainLastSessionWeek(
+        workout.name ?? '',
+        workout.weekNo! - 1,
+        TrainFormat.volume(previous),
+      ),
+    null => l10n.trainLastSession(
+      workout.name ?? '',
+      TrainFormat.volume(previous),
+    ),
+  };
+
+  /// Whether [h] beat last time, in the direction its type counts as better.
+  static bool _beats(WorkoutViewSummaryHeadline h) {
+    final value = h.value, previous = h.previousValue;
+    if (value == null || previous == null) return false;
+    return switch (h.better) {
+      'LESS' => value < previous,
+      'MORE' => value > previous,
+      _ => false,
+    };
+  }
+
+  /// [h] against last time, in percent; null with nothing to compare.
+  static num? _change(WorkoutViewSummaryHeadline h) {
+    final value = h.value, previous = h.previousValue;
+    if (value == null || previous == null || previous == 0) return null;
+    if (h.better != 'MORE' && h.better != 'LESS') return null;
+    return (value - previous) / previous * 100;
+  }
+
+  /// How far toward last time's figure [h] got, 1 when it matched.
+  static double _share(WorkoutViewSummaryHeadline h) {
+    final value = h.value ?? 0, previous = h.previousValue ?? 0;
+    if (h.better == 'LESS') {
+      return value <= 0 ? 0 : (previous / value).toDouble();
+    }
+    return previous <= 0 ? 0 : (value / previous).toDouble();
+  }
+}
+
+/// The hero card: whether it beat last time, the figure and the change, and
+/// a bar toward last time's figure.
+class _AgainstLastTime extends StatelessWidget {
+  const _AgainstLastTime(this.comparison);
+
+  final _Comparison comparison;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    final previous = comparison.previous;
+    final percent = comparison.percent;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: TokenColors.surfaceGlass,
+        borderRadius: BorderRadius.circular(TokenRadius.card),
+        border: Border.all(color: TokenColors.borderGlass),
+        boxShadow: const [TokenGlow.card],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (previous != null)
+            comparison.beat
+                ? GradientText(
+                    l10n.trainBeatLastWeek,
+                    style: TokenText.bodyS.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                : Text(l10n.trainShortOfLastWeek, style: muted),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: comparison.value,
+                    style: TokenText.displayXL.copyWith(fontSize: 40),
+                    children: [
+                      TextSpan(
+                        text: ' ${comparison.unit(l10n)}',
+                        style: TokenText.body.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (percent != null) _PercentPill(percent),
+            ],
+          ),
+          if (previous != null && previous > 0) ...[
+            const SizedBox(height: 10),
+            _TargetBar(share: comparison.share(previous)),
+            const SizedBox(height: 8),
+            Text(
+              comparison.lastTime(l10n, previous),
+              style: TokenText.caption.copyWith(
+                fontSize: 12,
+                color: TokenColors.textMuted,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The change against last time, in percent, on a pill.
+class _PercentPill extends StatelessWidget {
+  const _PercentPill(this.percent);
+
+  final num percent;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: TokenColors.accentLight,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Text(
+      TrainFormat.percent(percent),
+      style: TokenText.bodyS.copyWith(
+        fontWeight: FontWeight.w700,
+        color: TokenColors.textOnGradient,
+      ),
+    ),
+  );
+}
+
+/// Duration, sets, distance or count when the session has them, and the
+/// active burn, which a session finished offline has once it's back online.
+class _Tiles extends StatelessWidget {
+  const _Tiles({required this.summary, required this.onPhone});
+
+  final WorkoutViewSummary summary;
+  final bool onPhone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final s = summary;
+    final totals = TrainFeatures.quantities ? s.quantities : null;
+    return Row(
+      children: [
+        _Tile(
+          label: l10n.trainDuration,
+          value: l10n.trainMinutes(s.durationMinutes ?? 0),
+        ),
+        const SizedBox(width: 8),
+        _Tile(label: l10n.trainSets, value: '${s.sets ?? 0}'),
+        if ((totals?.meters ?? 0) > 0) ...[
+          const SizedBox(width: 8),
+          _Tile(
+            label: l10n.trainDistance,
+            value: TrainFormat.distance(totals!.meters),
+          ),
+        ] else if ((totals?.count ?? 0) > 0) ...[
+          const SizedBox(width: 8),
+          _Tile(label: l10n.trainCount, value: '${totals!.count}'),
+        ],
+        const SizedBox(width: 8),
+        _Tile(
+          label: l10n.trainActive,
+          value: s.activeKcal != null
+              ? l10n.trainKcal(s.activeKcal!)
+              : onPhone
+              ? l10n.trainKcalWhenOnline
+              : '–',
+        ),
+      ],
+    );
+  }
+}
+
+/// Says a session finished offline is worked out once it's back online.
+class _OnPhoneNote extends StatelessWidget {
+  const _OnPhoneNote();
+
+  @override
+  Widget build(BuildContext context) => _IconLine(
+    icon: LucideIcons.cloudOff,
+    colour: TokenColors.textMuted,
+    text: AppLocalizations.of(context).trainSummaryOnPhone,
+  );
+}
+
+/// The active burn added to today's, and where it came from.
+class _KcalAdded extends StatelessWidget {
+  const _KcalAdded({required this.kcal, required this.source});
+
+  final int kcal;
+  final String? source;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _IconLine(
+      icon: LucideIcons.check,
+      colour: TokenColors.accentLight,
+      alignment: CrossAxisAlignment.center,
+      text: switch (source) {
+        'WATCH' => l10n.trainKcalFromWatch(kcal),
+        'COACH' => l10n.trainKcalFromCoach(kcal),
+        'LEARNED' => l10n.trainKcalLearned(kcal),
+        _ => l10n.trainKcalEstimated(kcal),
+      },
+    );
+  }
+}
+
+/// A small icon beside a muted caption.
+class _IconLine extends StatelessWidget {
+  const _IconLine({
+    required this.icon,
+    required this.colour,
+    required this.text,
+    this.alignment = CrossAxisAlignment.start,
+  });
+
+  final IconData icon;
+  final Color colour;
+  final String text;
+
+  /// Where the icon sits beside text that wraps.
+  final CrossAxisAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: alignment,
+    children: [
+      Icon(icon, size: 16, color: colour),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: TokenText.caption.copyWith(
+            fontSize: 12,
+            color: TokenColors.textMuted,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// An exercise's volume, and its change against last time.
+class _ExerciseLine extends StatelessWidget {
+  const _ExerciseLine(this.total);
+
+  final ExerciseTotal total;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = total;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              e.name ?? '',
+              style: TokenText.bodyS.copyWith(fontSize: 13),
+            ),
+          ),
+          Text.rich(
+            TextSpan(
+              text: TrainFormat.volume(e.volume),
+              style: TokenText.bodyS.copyWith(fontSize: 13),
+              children: [
+                if (e.percentChange case final change?)
+                  TextSpan(
+                    text: '  ${TrainFormat.percent(change)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: change >= 0
+                          ? TokenColors.accentLight
+                          : TokenColors.statusWarning,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A personal record, beside a trophy.
+class _RecordLine extends StatelessWidget {
+  const _RecordLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: TokenGradients.brandColors,
+              stops: TokenGradients.brandStops,
+            ),
+          ),
+          child: const Icon(
+            LucideIcons.trophy,
+            size: 14,
+            color: TokenColors.textOnGradient,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: TokenText.bodyS.copyWith(fontSize: 13, height: 1.35),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// A record in words: "Unilateral Bench Machine · 98.2 × 8 · most reps at 98.2 kg".
