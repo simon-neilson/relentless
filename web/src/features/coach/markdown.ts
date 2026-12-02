@@ -1,6 +1,7 @@
 // How the coach's Markdown is read (the phone's CoachMarkdown and BriefingDigest). Figures cite
 // their working as {{stat:…}} and context as {{ctx:…}}; those markers are dropped from the text.
-// A chart is a line of its own, {{chart:…}}.
+// A chart is a line of its own, {{chart:…}}, and so is a setting change the coach offers to
+// preview, {{preview:key=value|Plain name|current}} (FR-TRD-11).
 
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -9,6 +10,37 @@ import type { Nodes, Parents, Root, RootContent } from 'mdast';
 
 const REFERENCE = /[ \t]*\{\{(?:stat|ctx):[^{}\n]*\}\}/g;
 export const CHART_LINE = /^\s*\{\{chart:([^{}\n]*)\}\}\s*$/;
+const PREVIEW_LINE = /^\s*\{\{preview:([a-zA-Z0-9_.]+)=([^|{}\n]+)\|([^|{}\n]*)\|([^|{}\n]*)\}\}\s*$/;
+
+/** A setting change the coach offers about a figure. The backend keeps only changes it checked. */
+export interface PreviewMarker {
+  key: string;
+  /** A number, true or false, or a choice. */
+  value: number | boolean | string;
+  name: string;
+  /** The setting's value now; null when it's unset. */
+  current: number | boolean | string | null;
+}
+
+function markerValue(text: string): number | boolean | string {
+  if (text === 'true') return true;
+  if (text === 'false') return false;
+  const number = Number(text);
+  return text !== '' && Number.isFinite(number) ? number : text;
+}
+
+/** The preview a line offers, or null when it isn't a preview line. */
+export function previewOf(line: string): PreviewMarker | null {
+  const match = PREVIEW_LINE.exec(line);
+  if (!match) return null;
+  const current = match[4]!.trim();
+  return {
+    key: match[1]!,
+    value: markerValue(match[2]!.trim()),
+    name: match[3]!.trim(),
+    current: current === 'null' ? null : markerValue(current),
+  };
+}
 
 export function withoutReferences(source: string): string {
   return source.replace(REFERENCE, '');

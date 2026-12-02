@@ -1,9 +1,15 @@
-import { render, screen, within } from '@testing-library/react';
+import { render as renderPlain, screen, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { Explanation } from './data';
 import { ExplanationView } from './ExplanationView';
 import { pathSteps, sideOf } from './BmrWorking';
 import { barRows, historyCaption } from './WorkingPicture';
+import { testClient } from '../../test/fakeApi';
+
+const render = (ui: ReactElement) =>
+  renderPlain(<QueryClientProvider client={testClient()}>{ui}</QueryClientProvider>);
 
 // Made-up figures.
 const history = Array.from({ length: 28 }, (_, i) => ({

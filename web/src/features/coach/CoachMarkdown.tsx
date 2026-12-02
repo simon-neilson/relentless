@@ -1,16 +1,28 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { LineChart } from 'lucide-react';
-import { CHART_LINE, withoutReferences } from './markdown';
+import { CHART_LINE, previewOf, withoutReferences, type PreviewMarker } from './markdown';
 import styles from './CoachMarkdown.module.css';
 
 /**
  * The coach's Markdown, as selectable text (WEB.md §6): GitHub-flavoured, with no raw HTML, and
- * its working markers dropped. A chart line shows as a note until Trends can draw it here.
+ * its working markers dropped. A chart line shows as a note until Trends can draw it here. A preview
+ * line becomes what {@code preview} draws, or is dropped where nothing can preview it.
  */
-export function CoachMarkdown({ source, inline = false }: { source: string; inline?: boolean }) {
-  const text = withoutReferences(source);
+export function CoachMarkdown({
+  source,
+  inline = false,
+  preview,
+}: {
+  source: string;
+  inline?: boolean;
+  preview?: (marker: PreviewMarker) => ReactNode;
+}) {
+  const text = withoutReferences(source)
+    .split('\n')
+    .filter((line) => (preview && !inline) || !previewOf(line))
+    .join('\n');
   if (inline) {
     return (
       <span className={styles.inline}>
@@ -20,11 +32,16 @@ export function CoachMarkdown({ source, inline = false }: { source: string; inli
       </span>
     );
   }
-  const parts: { chart?: string; markdown?: string }[] = [];
+  const parts: { chart?: string; markdown?: string; preview?: PreviewMarker }[] = [];
   let run: string[] = [];
   for (const line of text.split('\n')) {
     const chart = CHART_LINE.exec(line);
-    if (chart) {
+    const marker = previewOf(line);
+    if (marker) {
+      if (run.length) parts.push({ markdown: run.join('\n') });
+      run = [];
+      parts.push({ preview: marker });
+    } else if (chart) {
       if (run.length) parts.push({ markdown: run.join('\n') });
       run = [];
       parts.push({ chart: chart[1] });
@@ -36,7 +53,9 @@ export function CoachMarkdown({ source, inline = false }: { source: string; inli
   return (
     <div className={styles.body}>
       {parts.map((part, index) =>
-        part.chart !== undefined ? (
+        part.preview ? (
+          <Fragment key={index}>{preview?.(part.preview)}</Fragment>
+        ) : part.chart !== undefined ? (
           // INTEGRATION(M11): draw the coach's charts once the Trends workbench's chart lands.
           <p key={index} className={styles.chart}>
             <LineChart aria-hidden /> {chartInWords(part.chart)}

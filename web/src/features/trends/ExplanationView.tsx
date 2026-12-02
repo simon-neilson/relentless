@@ -2,11 +2,13 @@ import { oneDp, whole } from '../../lib/format';
 import { BmrWorking } from './BmrWorking';
 import type { Explanation } from './data';
 import styles from './Trends.module.css';
+import { WorkingCoach } from './WorkingCoach';
 import { WorkingPicture } from './WorkingPicture';
 
 /**
  * Show the working (FR-TRD-04, FR-TRD-06): the sum and the last four weeks as pictures where the
- * figure has them, then the words, steps and what it used, folded.
+ * figure has them, the coach's suggestions and answers about it (FR-TRD-10, FR-TRD-11), then the
+ * words, steps and what it used, folded.
  */
 export function ExplanationView({ explanation }: { explanation: Explanation }) {
   const pictures = explanation.bmr ? (
@@ -26,6 +28,7 @@ export function ExplanationView({ explanation }: { explanation: Explanation }) {
     <details className={styles.explanation}>
       <summary>Show the working</summary>
       {pictures}
+      {explanation.figure && <WorkingCoach explanation={explanation} />}
       <details className={styles.explanation}>
         <summary>How it&rsquo;s worked out</summary>
         <Words explanation={explanation} />

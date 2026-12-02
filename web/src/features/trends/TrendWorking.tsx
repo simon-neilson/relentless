@@ -6,6 +6,7 @@ import { GlassCard } from '../../ui/GlassCard';
 import { ExplanationView } from './ExplanationView';
 import { useExplanation, type Explanation } from './data';
 import styles from './Trends.module.css';
+import { WorkingCoach } from './WorkingCoach';
 import { PictureHistory } from './WorkingPicture';
 
 const WIDTH = 300;
@@ -86,6 +87,7 @@ export function TrendWorking({
           <p className="muted caption">Change them in Calculations on the phone.</p>
         </GlassCard>
       )}
+      <WorkingCoach explanation={e} />
       <details className={styles.explanation}>
         <summary>The formula</summary>
         {e.formula && <pre className={styles.formula}>{e.formula}</pre>}
