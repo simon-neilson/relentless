@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookUser, Dumbbell, History, Library, Settings, Sun, TrendingUp } from 'lucide-react';
+import { BookUser, Dumbbell, FileUp, History, Library, Settings, Sun, TrendingUp } from 'lucide-react';
 
 /** An area of the web app in the navigation. Areas are added as their slices land (SPEC §13, M11). */
 export interface Area {
@@ -18,6 +18,7 @@ export const AREAS: Area[] = [
   { path: '/trends', label: 'Trends', icon: TrendingUp, shortcut: 4 },
   { path: '/you/coach', label: 'Your coach', icon: BookUser, personal: true },
   { path: '/you/libraries', label: 'Libraries', icon: Library, personal: true },
+  { path: '/you/imports', label: 'Imports', icon: FileUp, personal: true },
   { path: '/you/history', label: 'History', icon: History, personal: true },
   { path: '/you/settings', label: 'Settings', icon: Settings, personal: true },
 ];

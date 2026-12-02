@@ -83,6 +83,7 @@ public class ImportService {
     static final String TASK = "import_map";
     static final int MAX_BYTES = 10 * 1024 * 1024;
     static final int PREVIEW_ROWS = 20;
+    static final int MAX_SHEET_ROWS = 5_000;
     static final int SAMPLE_ROWS = 15;
     static final int BATCH_DAYS = 10;
     static final int MAX_DRAFT_ITEMS = 2000;
@@ -304,6 +305,33 @@ public class ImportService {
     public ImportView get(UUID userId, UUID id) {
         rowLevelSecurity.bindUser(userId);
         return view(userId, load(userId, id));
+    }
+
+    /**
+     * A sheet's rows with the source reference each gives its draft items, for reviewing a draft
+     * beside the file. Only the mapped sheet's rows have references: no other sheet makes items.
+     */
+    @Transactional(readOnly = true)
+    public ImportsApi.ImportSheetRows sheetRows(UUID userId, UUID id, String sheetName) {
+        rowLevelSecurity.bindUser(userId);
+        ImportJob job = load(userId, id);
+        ImportMapping mapping = mapping(job);
+        String wanted = sheetName != null ? sheetName : mapping != null ? mapping.sheet() : job.getSheet();
+        SheetView sheet = sheets(job).stream()
+                .filter(s -> s.name().equals(wanted))
+                .findFirst()
+                .orElseThrow(() -> Problems.notFound("No such sheet"));
+        List<List<String>> rows = rows(job).getOrDefault(sheet.name(), List.of());
+        int date = mapping != null && sheet.name().equals(mapping.sheet())
+                ? sheet.headers().indexOf(mapping.dateColumn())
+                : -1;
+        List<ImportsApi.ImportSheetRow> out = new ArrayList<>();
+        for (int i = 0; i < rows.size() && i < MAX_SHEET_ROWS; i++) {
+            List<String> row = rows.get(i);
+            LocalDate day = date < 0 || date >= row.size() ? null : Values.date(row.get(date), mapping.dateFormat());
+            out.add(new ImportsApi.ImportSheetRow(i + 1, row, day == null ? null : Values.sourceRef(day, row, date)));
+        }
+        return new ImportsApi.ImportSheetRows(sheet.name(), sheet.headers(), out, rows.size() > MAX_SHEET_ROWS);
     }
 
     @Transactional(readOnly = true)

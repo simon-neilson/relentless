@@ -7755,6 +7755,50 @@
         ],
         "type": "object"
       },
+      "ImportSheetRow": {
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sourceRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ImportSheetRows": {
+        "properties": {
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSheetRow"
+            },
+            "type": "array"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ImportSummary": {
         "properties": {
           "createdAt": {
@@ -19506,6 +19550,48 @@
           }
         },
         "summary": "Ask Claude to propose a mapping",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/rows": {
+      "get": {
+        "description": "The mapped sheet unless ?sheet= names another. At most the first 5,000 rows.",
+        "operationId": "getImportRows",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The sheet, by name; the mapped sheet when left out",
+            "in": "query",
+            "name": "sheet",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSheetRows"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A sheet's rows, each with the source reference its draft items carry",
         "tags": [
           "Imports"
         ]
