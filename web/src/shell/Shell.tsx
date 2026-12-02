@@ -8,6 +8,7 @@ import { forgetGoogleChoice } from '../auth/google';
 import { Wordmark } from '../ui/Wordmark';
 import { AREAS } from './areas';
 import { SidePanel } from './SidePanel';
+import { SimulatedAiBanner } from './SimulatedAiBanner';
 import { useShortcuts } from './useShortcuts';
 import styles from './Shell.module.css';
 
@@ -106,6 +107,7 @@ export function Shell() {
       </nav>
       {navOpen && <div className={styles.scrim} onClick={() => setNavOpen(false)} aria-hidden />}
       <main id="content" className={styles.main} tabIndex={-1}>
+        <SimulatedAiBanner />
         <Outlet />
       </main>
       <SidePanel />

@@ -5,9 +5,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
 
 /** A Google ID token that isn't valid, current, or meant for this app. */
-class InvalidGoogleTokenException extends ErrorResponseException {
+public class InvalidGoogleTokenException extends ErrorResponseException {
 
-    InvalidGoogleTokenException() {
+    public InvalidGoogleTokenException() {
         super(
                 HttpStatus.UNAUTHORIZED,
                 ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "The Google sign-in didn't work. Try again."),

@@ -10,6 +10,7 @@ export 'admin/models/get_api_v1_admin_ai_then.dart';
 export 'ai_settings/ai_settings_client.dart';
 export 'ai_settings/models/ai_model.dart';
 export 'ai_settings/models/ai_models_response.dart';
+export 'ai_settings/models/ai_status.dart';
 export 'ai_settings/models/ai_task_settings.dart';
 export 'ai_settings/models/ai_tasks_response.dart';
 export 'ai_settings/models/json_node.dart';

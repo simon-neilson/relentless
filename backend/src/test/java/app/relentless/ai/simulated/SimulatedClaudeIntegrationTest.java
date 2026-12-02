@@ -29,4 +29,14 @@ class SimulatedClaudeIntegrationTest extends IntegrationTest {
                 .noneMatch(g -> g.getClass().getSimpleName().equals("AnthropicClaudeGateway"));
         assertThat(coach.values()).noneMatch(g -> g.getClass().getSimpleName().equals("StreamingClaudeGateway"));
     }
+
+    @Test
+    void theAppIsToldClaudeIsSimulated() {
+        var user = api.registerUser();
+
+        assertThat(api.body(api.get("/api/v1/ai/status", user.accessToken()))
+                        .get("simulated")
+                        .asBoolean())
+                .isTrue();
+    }
 }

@@ -533,6 +533,10 @@ class AgentLoopIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.CONFLICT);
         assertThat(api.body(api.get("/api/v1/ai/models", user.accessToken())).get("models"))
                 .hasSize(3);
+        assertThat(api.body(api.get("/api/v1/ai/status", user.accessToken()))
+                        .get("simulated")
+                        .asBoolean())
+                .isFalse();
     }
 
     @Test
