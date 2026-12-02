@@ -1164,8 +1164,8 @@
                     "type" : [ "string", "null" ]
                   },
                   "from" : {
-                    "description" : "What it's worked out from",
-                    "enum" : [ "MINUTES", "DISTANCE" ],
+                    "description" : "What it's worked out from: its sessions' MINUTES or DISTANCE, or RECORDED for a figure a source brings, such as a progress count on a page",
+                    "enum" : [ "MINUTES", "DISTANCE", "RECORDED" ],
                     "type" : "string"
                   },
                   "name" : {
@@ -1203,7 +1203,7 @@
     "tasks" : [ "assistant" ]
   },
   "propose_sessions_from_page" : {
-    "description" : "When the person shares a progress or activity page (a screenshot or pasted text) from somewhere they do one of their session types, propose the sessions it shows: only those where the page gives the day and how long. A streak, a goal, a schedule or a total such as skills mastered is never a session; say you can't record it yet. Nothing is saved until they accept it in Train: tell them so.",
+    "description" : "When the person shares a progress or activity page (a screenshot or pasted text) from somewhere they do one of their session types, propose what it shows. A session only where the page gives the day and how long. A figure that isn't a session, such as a count of things mastered or completed, as one of the type's totals on the day the page was read: use a total of theirs that is RECORDED, or give a new one a name and unit. A streak, a goal or a schedule is neither; leave it out. Never make a session from a figure. Nothing is saved until they accept it in Train: tell them so.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -1212,7 +1212,7 @@
           "type" : "string"
         },
         "sessions" : {
-          "description" : "Each session the page shows",
+          "description" : "Each session the page shows; empty if it shows none",
           "items" : {
             "additionalProperties" : false,
             "properties" : {
@@ -1238,12 +1238,48 @@
           },
           "type" : "array"
         },
+        "totals" : {
+          "description" : "Each figure the page shows that isn't a session; empty if none",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "date" : {
+                "description" : "YYYY-MM-DD, the day the page was read, today unless it says",
+                "type" : "string"
+              },
+              "key" : {
+                "description" : "The key of the type's total, from get_session_types, or a new key",
+                "type" : "string"
+              },
+              "name" : {
+                "description" : "For a total the type doesn't have yet, its name",
+                "type" : [ "string", "null" ]
+              },
+              "report" : {
+                "description" : "For a new total, how it's reported over a week: LATEST for a running count, BEST for a best, SUM for an amount on that day",
+                "enum" : [ "LATEST", "BEST", "SUM", null ],
+                "type" : [ "string", "null" ]
+              },
+              "unit" : {
+                "description" : "For a new total, its unit",
+                "type" : [ "string", "null" ]
+              },
+              "value" : {
+                "description" : "The figure, as the page shows it",
+                "type" : "number"
+              }
+            },
+            "required" : [ "date", "key", "name", "report", "unit", "value" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
         "typeKey" : {
-          "description" : "The key of their session type these sessions are",
+          "description" : "The key of their session type these are",
           "type" : "string"
         }
       },
-      "required" : [ "reason", "sessions", "typeKey" ],
+      "required" : [ "reason", "sessions", "totals", "typeKey" ],
       "type" : "object"
     },
     "tasks" : [ "assistant", "photo" ]
