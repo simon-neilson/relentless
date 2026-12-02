@@ -78,6 +78,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
               _Headlines(chart: value),
               if (GymAttendanceCard.of(ref) != null) const GymAttendanceCard(),
               const _MoreCharts(),
+              const _Estimates(),
             ],
             AsyncError(:final error) => [
               GlassCard(
@@ -642,6 +643,68 @@ class _MoreCharts extends ConsumerWidget {
               ),
               onTap: () => context.push(AppRoutes.trendsMetric(metric)),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Estimates worked out from measurements, such as visceral fat (FR-MEAS-06).
+/// Listed whether or not there's data yet: with none, the screen says which
+/// measurements it needs. Hidden while it loads or if it can't be read.
+class _Estimates extends ConsumerWidget {
+  const _Estimates();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final estimates = ref.watch(estimatesProvider).value?.estimates;
+    if (estimates == null || estimates.isEmpty) return const SizedBox.shrink();
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 4),
+            child: SectionLabel(l10n.estimatesSection),
+          ),
+          for (final estimate in estimates)
+            if (estimate.equation case EstimateEquation(
+              :final key?,
+              :final label?,
+            ))
+              ListTile(
+                leading: const Icon(
+                  LucideIcons.gauge,
+                  size: 20,
+                  color: TokenColors.textMuted,
+                ),
+                title: Text(label, style: TokenText.bodyS),
+                subtitle: Text(
+                  switch (estimate.latest?.value) {
+                    final num value => [
+                      NumberFormat.decimalPatternDigits(
+                        decimalDigits: (estimate.equation!.decimals ?? 0)
+                            .toInt(),
+                      ).format(value),
+                      if (estimate.equation!.unit case final unit?
+                          when unit != 'ratio')
+                        unit,
+                    ].join(' '),
+                    _ => l10n.estimateNotYet,
+                  },
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+                trailing: const Icon(
+                  LucideIcons.chevronRight,
+                  size: 18,
+                  color: TokenColors.textMuted,
+                ),
+                onTap: () => context.push(AppRoutes.trendsEstimate(key)),
+              ),
         ],
       ),
     );

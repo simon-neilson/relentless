@@ -23,10 +23,12 @@ class StatsController {
 
     private final StatsService stats;
     private final Explainer explainer;
+    private final EstimateService estimates;
 
-    StatsController(StatsService stats, Explainer explainer) {
+    StatsController(StatsService stats, Explainer explainer, EstimateService estimates) {
         this.stats = stats;
         this.explainer = explainer;
+        this.estimates = estimates;
     }
 
     @GetMapping("/stats")
@@ -75,7 +77,8 @@ class StatsController {
             description =
                     "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake,"
                             + " weight.trend,"
-                            + " measurement.<key>.trend, or aggregate (with metric, window and aggregation).")
+                            + " measurement.<key>.trend, estimate.<key>, or aggregate (with metric, window and"
+                            + " aggregation).")
     ExplainApi.Explanation explain(
             CurrentUser user,
             @RequestParam String figure,
@@ -113,6 +116,28 @@ class StatsController {
                     List<String> metrics,
             @Parameter(description = WINDOW_HELP) @RequestParam(defaultValue = "all") String window) {
         return stats.withData(user.id(), metrics, window);
+    }
+
+    @GetMapping("/trends/estimates")
+    @Operation(
+            operationId = "getEstimates",
+            summary = "Estimates worked out from measurements, such as visceral fat (FR-MEAS-06)",
+            description = "Every equation, with its latest estimate and what's missing when there's none yet."
+                    + " Estimates are never measurements, and each shows its likely range.")
+    EstimatesApi.EstimatesResponse estimates(CurrentUser user) {
+        return estimates.list(user.id());
+    }
+
+    @GetMapping("/trends/estimates/{key}")
+    @Operation(
+            operationId = "getEstimate",
+            summary = "One estimate over a window, with its likely range, what moved it and its companion"
+                    + " (FR-MEAS-07, FR-MEAS-08)")
+    EstimatesApi.EstimateResponse estimate(
+            CurrentUser user,
+            @Parameter(description = "Such as visceralFat or waistToHeight") @PathVariable String key,
+            @Parameter(description = WINDOW_HELP) @RequestParam(defaultValue = "all") String window) {
+        return estimates.estimate(user.id(), key, window);
     }
 
     @GetMapping("/trends/body-energy")

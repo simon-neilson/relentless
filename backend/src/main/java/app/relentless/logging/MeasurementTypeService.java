@@ -175,6 +175,16 @@ public class MeasurementTypeService {
                 .orElse(List.of());
     }
 
+    /** What a seeded type is for, from the catalog (FR-MEAS-01); null for your own types. */
+    String purpose(MeasurementType type) {
+        if (!type.isSeeded()) {
+            return null;
+        }
+        return catalog.find(type.getKey())
+                .map(MeasurementTypeCatalog.Seed::purpose)
+                .orElse(null);
+    }
+
     MeasurementTypeView view(MeasurementType type) {
         return new MeasurementTypeView(
                 type.getId(),
@@ -186,6 +196,7 @@ public class MeasurementTypeService {
                 accepts(type),
                 type.isSensitive(),
                 type.isSeeded(),
+                purpose(type),
                 api(type.getDefinition()),
                 type.getDefinitionVersion(),
                 type.getDefinitionConfirmedAt() != null,
@@ -193,7 +204,8 @@ public class MeasurementTypeService {
     }
 
     private void seed(UUID userId) {
-        long existing = types.countByUserId(userId);
+        // Seeded types only: a person with types of their own still gets seeded types added later.
+        long existing = types.countByUserIdAndSeededTrue(userId);
         if (existing >= catalog.all().size()) {
             return;
         }

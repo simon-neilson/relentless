@@ -9,6 +9,7 @@ import '../training/models/import_exercises_response.dart'
     as models
     show ImportExercisesResponse;
 import 'models/gym_grid_request.dart' as models show GymGridRequest;
+import 'models/import_sheet_rows.dart' as models show ImportSheetRows;
 import 'models/import_view.dart' as models show ImportView;
 import 'models/imports_response.dart' as models show ImportsResponse;
 import 'models/mapping_request.dart' as models show MappingRequest;
@@ -260,6 +261,49 @@ class ImportsClient {
       cancelToken: cancelToken,
     );
     return models.ImportView.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A sheet's rows, each with the source reference its draft items carry
+  ///
+  /// The mapped sheet unless ?sheet= names another. At most the first 5,000 rows.
+  Future<models.ImportSheetRows> getImportsByIdRows({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+
+    /// The sheet, by name; the mapped sheet when left out
+    String? sheet,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/imports/" + Uri.encodeComponent(id) + "/rows",
+      options: _options,
+      queryParameters: <String, Object?>{if (sheet != null) "sheet": sheet},
+      cancelToken: cancelToken,
+    );
+    return models.ImportSheetRows.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Run the import into a draft

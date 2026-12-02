@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { readPref, writePref } from '../lib/prefs';
 
-/** The side panel's tabs (WEB.md §3). Log joins when its slice lands. */
-export type PanelTab = 'coach' | 'details';
+/** The side panel's tabs (WEB.md §3). */
+export type PanelTab = 'log' | 'coach' | 'details';
 
 /** Something shown in the Details tab: an entry, a figure's working. */
 export interface PanelDetails {
@@ -16,15 +16,20 @@ interface PanelValue {
   open: boolean;
   tab: PanelTab;
   details: PanelDetails | null;
-  /** Bumped to ask the coach's input to take focus (⌘K). */
+  /** Bumped to ask the Log's input to take focus (⌘K). */
   askFocus: number;
+  /** A question handed to the coach from the Log, to ask in the Coach tab. */
+  coachQuestion: { id: number; text: string } | null;
   setTab: (tab: PanelTab) => void;
   show: (tab: PanelTab) => void;
   showDetails: (details: PanelDetails) => void;
   clearDetails: (key?: string) => void;
   toggle: () => void;
   close: () => void;
+  /** Opens the Log with its input focused: type to log or ask (⌘K, FR-NLI-01). */
   ask: () => void;
+  /** Opens the Coach tab and asks it a question. */
+  askCoach: (question: string) => void;
 }
 
 const PanelContext = createContext<PanelValue | null>(null);
@@ -34,9 +39,10 @@ const OPEN_PREF = 'panel.open';
 export function PanelProvider({ children }: { children: ReactNode }) {
   // Beside the work on a wide screen, as remembered; over it on a narrow one, so closed at first.
   const [open, setOpen] = useState(() => isWide() && readPref(OPEN_PREF, true));
-  const [tab, setTab] = useState<PanelTab>('coach');
+  const [tab, setTab] = useState<PanelTab>('log');
   const [details, setDetails] = useState<PanelDetails | null>(null);
   const [askFocus, setAskFocus] = useState(0);
+  const [coachQuestion, setCoachQuestion] = useState<{ id: number; text: string } | null>(null);
 
   const remember = useCallback((next: boolean) => {
     setOpen(next);
@@ -49,6 +55,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       tab,
       details,
       askFocus,
+      coachQuestion,
       setTab,
       show: (next) => {
         setTab(next);
@@ -63,12 +70,17 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       toggle: () => remember(!open),
       close: () => remember(false),
       ask: () => {
-        setTab('coach');
+        setTab('log');
         remember(true);
         setAskFocus((n) => n + 1);
       },
+      askCoach: (text) => {
+        setTab('coach');
+        remember(true);
+        setCoachQuestion((current) => ({ id: (current?.id ?? 0) + 1, text }));
+      },
     }),
-    [open, tab, details, askFocus, remember],
+    [open, tab, details, askFocus, coachQuestion, remember],
   );
 
   return <PanelContext.Provider value={value}>{children}</PanelContext.Provider>;

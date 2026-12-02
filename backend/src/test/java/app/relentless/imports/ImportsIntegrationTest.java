@@ -119,6 +119,17 @@ class ImportsIntegrationTest extends IntegrationTest {
         assertThat(kinds(first)).containsExactly("FOOD", "MEASUREMENT", "MEASUREMENT", "ACTIVITY");
         JsonNode total = first.get("items").get(0);
         assertThat(total.get("sourceRef").stringValue()).matches("import:[0-9a-f]{64}");
+
+        // The file's rows carry the same references, so the draft can be shown beside them.
+        JsonNode sheet = api.body(api.get("/api/v1/imports/" + id(job) + "/rows", user.accessToken()));
+        assertThat(sheet.get("headers").get(0).stringValue()).isEqualTo("Date");
+        assertThat(sheet.get("rows")).hasSize(3);
+        assertThat(sheet.get("more").booleanValue()).isFalse();
+        assertThat(sheet.get("rows").get(0).get("number").intValue()).isEqualTo(1);
+        assertThat(sheet.get("rows").get(0).get("sourceRef").stringValue())
+                .isEqualTo(total.get("sourceRef").stringValue());
+        assertThat(api.get("/api/v1/imports/" + id(job) + "/rows?sheet=Nope", user.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
         JsonNode entry = total.get("entry");
         assertThat(entry.get("description").stringValue()).isEqualTo("Daily total (imported)");
         assertThat(entry.get("provenance").stringValue()).isEqualTo("PRECISE");
@@ -591,6 +602,8 @@ class ImportsIntegrationTest extends IntegrationTest {
         JsonNode job = upload(owner, "diet.csv", DIET_CSV, HttpStatus.OK);
 
         assertThat(api.get("/api/v1/imports/" + id(job), other.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(api.get("/api/v1/imports/" + id(job) + "/rows", other.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(api.post(
                         "/api/v1/imports/" + id(job) + "/mapping",
                         other.accessToken(),
