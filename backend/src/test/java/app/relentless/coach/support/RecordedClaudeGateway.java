@@ -51,10 +51,22 @@ public class RecordedClaudeGateway implements ClaudeGateway {
         return this;
     }
 
+    private java.util.function.Supplier<RuntimeException> whenEmpty;
+
+    /**
+     * Answers every call with nothing left to play by throwing this, as Claude does when it can't be
+     * reached, instead of failing the test. For sweeps that call every endpoint.
+     */
+    public synchronized RecordedClaudeGateway whenEmpty(java.util.function.Supplier<RuntimeException> failure) {
+        this.whenEmpty = failure;
+        return this;
+    }
+
     /** Forgets queued responses and past requests. */
     public synchronized void reset() {
         queued.clear();
         requests.clear();
+        whenEmpty = null;
     }
 
     public synchronized List<MessageCreateParams> requests() {
@@ -68,9 +80,14 @@ public class RecordedClaudeGateway implements ClaudeGateway {
     @Override
     public BetaMessage send(MessageCreateParams params, Duration timeout, Consumer<String> onText) {
         BetaMessage next;
+        java.util.function.Supplier<RuntimeException> failure;
         synchronized (this) {
             requests.add(params);
             next = queued.poll();
+            failure = whenEmpty;
+        }
+        if (next == null && failure != null) {
+            throw failure.get();
         }
         if (next == null) {
             throw new AssertionError("The coach called Claude, but no recorded response was left to play");

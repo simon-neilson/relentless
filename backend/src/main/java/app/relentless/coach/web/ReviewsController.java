@@ -6,6 +6,7 @@ import app.relentless.coach.CoachTask;
 import app.relentless.coach.output.CoachApi;
 import app.relentless.coach.output.CoachOutputStore;
 import app.relentless.common.web.CurrentUser;
+import app.relentless.common.web.Problems;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.training.WorkoutService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -123,7 +124,8 @@ class ReviewsController {
             operationId = "writeSessionReview",
             summary = "Review a gym session, streamed",
             description = "For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review"
-                    + " already written for the session is sent as just done, unless regenerate is true.",
+                    + " already written for the session is sent as just done, unless regenerate is true. 404 when"
+                    + " the session isn't yours.",
             responses =
                     @ApiResponse(
                             responseCode = "200",
@@ -133,6 +135,10 @@ class ReviewsController {
                                             schema = @Schema(type = "string"))))
     SseEmitter writeSession(
             CurrentUser user, @PathVariable UUID sessionId, @RequestParam(defaultValue = "false") boolean regenerate) {
+        // Only a session of their own: otherwise a review is paid for, and kept, about nothing.
+        if (!workouts.exists(user.id(), sessionId)) {
+            throw Problems.of(HttpStatus.NOT_FOUND, "No such session.");
+        }
         if (!regenerate) {
             Optional<CoachApi.CoachOutput> ready = store.latestReadyFor(user.id(), CoachTask.SESSION_REVIEW, sessionId);
             if (ready.isPresent()) {

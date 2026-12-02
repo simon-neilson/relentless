@@ -2785,7 +2785,7 @@ export interface paths {
         put?: never;
         /**
          * Review a gym session, streamed
-         * @description For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review already written for the session is sent as just done, unless regenerate is true.
+         * @description For the session just finished (FR-COACH-03). Streams like POST /briefings/today; a review already written for the session is sent as just done, unless regenerate is true. 404 when the session isn't yours.
          */
         post: operations["writeSessionReview"];
         delete?: never;
