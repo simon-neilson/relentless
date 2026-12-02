@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
-import 'package:material_ui/material_ui.dart' show Offset, Scrollable, ValueKey;
+import 'package:material_ui/material_ui.dart'
+    show Offset, Scrollable, Size, ValueKey;
 import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
@@ -154,6 +155,28 @@ void main() {
       matchesGoldenFile('images/show_the_working.png'),
     );
   });
+
+  testWidgets(
+    'show the working, resting burn as pictures, whole sheet',
+    skip: skipGoldens,
+    (tester) async {
+      // A tall screen, so the whole sheet shows in one image (FR-TRD-06).
+      tester.view.physicalSize = const Size(786, 6400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpApp(
+        overrides: [clockProvider.overrideWithValue(() => monday)],
+      );
+      await tester.skipSplash();
+      await tester.tap(find.text('Resting burn'));
+      await tester.settle();
+
+      await expectLater(
+        find.byType(RelentlessApp),
+        matchesGoldenFile('images/show_the_working_resting_burn.png'),
+      );
+    },
+  );
 
   testWidgets('quick profile, in onboarding', skip: skipGoldens, (
     tester,

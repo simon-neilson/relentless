@@ -21,11 +21,14 @@ import java.time.LocalDate;
  * @param weighIns weigh-ins inside the window
  * @param impliedBalance ρ · ΔT ÷ span, the daily balance the weight change implies
  * @param observed B_obs = Ī − Ā − implied balance, or null when it can't be observed
+ * @param observedUsed the observed value as it's blended in: held to the plausible band when {@code
+ *     bmr.holdToBand} is on and it falls outside, otherwise the same as {@code observed}
+ * @param held whether the observed value was outside the band and held to its edge
  * @param gap why there's no observed value, or {@link Gap#NONE}
  * @param prior the starting estimate, or null when there's none
  * @param lambda λ, the share of the observed value in the raw value: min(1, coverage ÷ {@code
  *     bmr.minCoverage}), 0 when nothing was observed, 1 when there's no prior to blend with
- * @param raw B_raw = λ · B_obs + (1 − λ) · prior
+ * @param raw B_raw = λ · B_obs (as used) + (1 − λ) · prior
  * @param previous B(d − 1), or null on the first day with nothing to start from
  * @param estimate B(d) = B(d − 1) + β · (B_raw − B(d − 1))
  * @param bandLow prior × {@code bmr.bandLow}, or null with no prior
@@ -49,6 +52,8 @@ public record BmrPoint(
         int weighIns,
         Double impliedBalance,
         Double observed,
+        Double observedUsed,
+        boolean held,
         Gap gap,
         Prior prior,
         double lambda,
@@ -81,9 +86,12 @@ public record BmrPoint(
         NO_ESTIMATE
     }
 
-    /** Flagged, not clamped (SPEC §5.3). */
+    /**
+     * Flagged, never clamped (SPEC §5.3): the estimate is outside the band, or today's observed value
+     * was and was held to its edge.
+     */
     public boolean lowConfidence() {
-        return plausibility == Plausibility.BELOW_BAND || plausibility == Plausibility.ABOVE_BAND;
+        return held || plausibility == Plausibility.BELOW_BAND || plausibility == Plausibility.ABOVE_BAND;
     }
 
     /** Whether the raw value leans on the starting estimate because data was sparse (FR-TRD-06). */

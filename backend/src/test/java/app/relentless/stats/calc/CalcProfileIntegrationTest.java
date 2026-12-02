@@ -27,7 +27,7 @@ class CalcProfileIntegrationTest extends IntegrationTest {
 
         JsonNode response = get(user, "/api/v1/calc-profiles");
 
-        assertThat(response.get("settings")).hasSize(19);
+        assertThat(response.get("settings")).hasSize(20);
         for (JsonNode setting : response.get("settings")) {
             assertThat(setting.get("description").stringValue())
                     .as(setting.get("key").stringValue())
@@ -76,7 +76,8 @@ class CalcProfileIntegrationTest extends IntegrationTest {
     void thePreviewShowsOldAndNewSideBySideWithoutSaving() {
         TestUser user = api.registerUser();
         entries.loadSheetFixture(user.id());
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2200));
+        // Without the hold, trusting every week's sum fully drags the estimate down.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2200, "bmr.holdToBand", false));
 
         JsonNode preview = api.body(api.post(
                 "/api/v1/calc-profiles/preview",

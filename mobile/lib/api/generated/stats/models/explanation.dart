@@ -2,6 +2,7 @@
 
 import '../../calculations/models/window_view.dart';
 import 'breakdown_part.dart';
+import 'explanation_bmr.dart';
 import 'input_day.dart';
 import 'mix.dart';
 import 'setting_used.dart';
@@ -9,6 +10,7 @@ import 'step.dart';
 
 class Explanation {
   const Explanation({
+    this.bmr,
     this.coverage,
     this.date,
     this.daysUsed,
@@ -31,6 +33,11 @@ class Explanation {
   });
 
   factory Explanation.fromJson(Map<String, Object?> json) => Explanation(
+    bmr: json.containsKey("bmr")
+        ? json["bmr"] == null
+              ? null
+              : ExplanationBmr.fromJson(json["bmr"] as Map<String, Object?>)
+        : null,
     coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
     date: json.containsKey("date") ? json["date"] as String : null,
     daysUsed: json.containsKey("daysUsed") ? json["daysUsed"] as int : null,
@@ -83,6 +90,8 @@ class Explanation {
     },
   );
 
+  final ExplanationBmr? bmr;
+
   final num? coverage;
 
   final String? date;
@@ -120,6 +129,7 @@ class Explanation {
   final String? worked;
 
   static const _knownKeys = <String>{
+    "bmr",
     "coverage",
     "date",
     "daysUsed",
@@ -145,6 +155,7 @@ class Explanation {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.bmr != null) "bmr": this.bmr?.toJson(),
     if (this.coverage != null) "coverage": this.coverage,
     if (this.date != null) "date": this.date,
     if (this.daysUsed != null) "daysUsed": this.daysUsed,

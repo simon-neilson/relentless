@@ -252,6 +252,9 @@ public class CalcProfileService {
         if (node.isNumber()) {
             return node.doubleValue();
         }
+        if (node.isBoolean()) {
+            return node.booleanValue();
+        }
         return node.stringValue();
     }
 
@@ -261,6 +264,9 @@ public class CalcProfileService {
         }
         if (value instanceof Number number && defaultValue.isNumber()) {
             return new BigDecimal(number.toString()).compareTo(defaultValue.decimalValue()) == 0;
+        }
+        if (value instanceof Boolean flag && defaultValue.isBoolean()) {
+            return flag == defaultValue.booleanValue();
         }
         return defaultValue.isString() && defaultValue.stringValue().equals(value.toString());
     }

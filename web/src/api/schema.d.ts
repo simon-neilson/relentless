@@ -4176,6 +4176,28 @@ export interface components {
         BlocksResponse: {
             blocks?: components["schemas"]["BlockItem"][];
         };
+        BmrHistoryDay: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            estimate?: number | null;
+            held?: boolean;
+            /** Format: double */
+            observed?: number | null;
+            /** Format: double */
+            raw?: number | null;
+        };
+        BmrLookBack: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: double */
+            estimate?: number | null;
+            /** Format: double */
+            stored?: number | null;
+            /** Format: double */
+            sum?: number | null;
+            yours?: boolean;
+        };
         BmrView: {
             /** Format: double */
             coverage?: number;
@@ -4185,6 +4207,55 @@ export interface components {
             startingEstimate?: number | null;
             /** Format: double */
             value?: number | null;
+        };
+        BmrWorking: {
+            /** Format: double */
+            bandHigh?: number | null;
+            /** Format: double */
+            bandLow?: number | null;
+            /** Format: double */
+            coverage?: number;
+            /** Format: double */
+            estimate?: number | null;
+            gap?: string | null;
+            held?: boolean;
+            history?: components["schemas"]["BmrHistoryDay"][];
+            /** Format: double */
+            impliedBalance?: number | null;
+            /** Format: int32 */
+            kcalPerKg?: number;
+            /** Format: double */
+            lambda?: number;
+            lookBack?: components["schemas"]["BmrLookBack"][];
+            /** Format: double */
+            meanActive?: number | null;
+            /** Format: double */
+            meanIntake?: number | null;
+            /** Format: double */
+            minCoverage?: number;
+            /** Format: double */
+            observed?: number | null;
+            /** Format: double */
+            observedUsed?: number | null;
+            /** Format: double */
+            previous?: number | null;
+            /** Format: double */
+            prior?: number | null;
+            priorFromProfile?: boolean;
+            /** Format: double */
+            raw?: number | null;
+            /** Format: double */
+            smoothingBeta?: number;
+            /** Format: double */
+            trendChange?: number | null;
+            /** Format: double */
+            trendEnd?: number | null;
+            /** Format: date */
+            trendFrom?: string | null;
+            /** Format: int32 */
+            trendSpanDays?: number | null;
+            /** Format: double */
+            trendStart?: number | null;
         };
         BodyMapShade: {
             /** Format: double */
@@ -5382,6 +5453,7 @@ export interface components {
             exercises?: components["schemas"]["ExerciseItem"][];
         };
         Explanation: {
+            bmr?: components["schemas"]["BmrWorking"];
             /** Format: double */
             coverage?: number;
             /** Format: date */
