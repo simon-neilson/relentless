@@ -10,6 +10,7 @@ import com.anthropic.models.messages.RawMessageStreamEvent;
 import java.time.Duration;
 import java.util.function.Consumer;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Component;
  * backoff itself (§6.6); the client is created lazily, on the first call.
  */
 @Component
+// Not when Claude is simulated (TEST-STRATEGY §4.2): then SimulatedClaude answers instead.
+@ConditionalOnProperty(prefix = "relentless.ai", name = "gateway", havingValue = "anthropic", matchIfMissing = true)
 class AnthropicClaudeGateway implements ClaudeGateway {
 
     private final ObjectProvider<AnthropicClient> client;

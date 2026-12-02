@@ -30,6 +30,7 @@
         <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
         <spotbugs.version>4.10.5</spotbugs.version>
         <findsecbugs.version>1.14.0</findsecbugs.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <jqwik.version>1.10.2</jqwik.version>
         <poi.version>6.0.0</poi.version>
         <onnxruntime.version>1.32.0</onnxruntime.version>
@@ -250,6 +251,29 @@
                             <goal>check</goal>
                         </goals>
                         <phase>verify</phase>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Line coverage, measured on every test run. CI's coverage gate (tool/coverage_gate.py)
+                 reads the report: at least 80% in engine, stats and ai (SPEC NFR-MAINT-01). Skip it
+                 locally with -Djacoco.skip=true. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
                     </execution>
                 </executions>
             </plugin>
