@@ -37,7 +37,7 @@ class SessionKindsScreen extends ConsumerWidget {
     try {
       await call(ref.read(apiProvider).sessionCategories);
       ref
-        ..invalidate(sessionCategoriesProvider)
+        ..invalidate(sessionCatalogProvider)
         ..invalidate(sessionProposalsProvider);
       messenger.showSnackBar(SnackBar(content: Text(done)));
       return true;
@@ -326,7 +326,7 @@ class SessionKindsScreen extends ConsumerWidget {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
-                    onPressed: () => ref.invalidate(sessionCategoriesProvider),
+                    onPressed: () => ref.invalidate(sessionCatalogProvider),
                     child: Text(l10n.tryAgain),
                   ),
                 ),

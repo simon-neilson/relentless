@@ -29,7 +29,9 @@ public final class GoalsApi {
         TO_GO,
         /** Not enough time or data yet to judge. */
         TOO_EARLY,
-        NO_DATA
+        NO_DATA,
+        /** On a session category or type that's archived: kept, and not judged (FR-GOAL-11). */
+        PAUSED
     }
 
     /** A measured goal reads a figure the app already has; a habit is ticked off (FR-GOAL-01). */

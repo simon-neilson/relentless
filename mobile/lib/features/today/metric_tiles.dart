@@ -15,11 +15,12 @@ import '../health_connect/sync/device_data_changed.dart';
 import '../log/day_data.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import '../train/session_kinds_providers.dart';
 import '../trends/trends_data.dart';
 import 'today_more_cards.dart';
 
 /// The groups the metrics that can go on Today are listed in (FR-TRD-09).
-enum MetricGroup { body, activity, food, energy, sleep, heart }
+enum MetricGroup { body, activity, sessions, food, energy, sleep, heart }
 
 /// A metric Today's Metrics card can show: the stats metric, its name and
 /// its group.
@@ -42,6 +43,7 @@ String metricGroupName(AppLocalizations l10n, MetricGroup group) =>
     switch (group) {
       MetricGroup.body => l10n.metricGroupBody,
       MetricGroup.activity => l10n.metricGroupActivity,
+      MetricGroup.sessions => l10n.metricGroupSessions,
       MetricGroup.food => l10n.metricGroupFood,
       MetricGroup.energy => l10n.metricGroupEnergy,
       MetricGroup.sleep => l10n.metricGroupSleep,
@@ -50,11 +52,13 @@ String metricGroupName(AppLocalizations l10n, MetricGroup group) =>
 
 /// Every metric that can be added, in its group's order (FR-TRD-09): the
 /// figures the stats service has for a day (SPEC §5.5), with every
-/// measurement type in use under Body.
+/// measurement type in use under Body and every live session category and
+/// type under Sessions (FR-GOAL-11), named as the server names them.
 List<TodayMetric> todayMetricCatalog(
   AppLocalizations l10n,
-  List<MeasurementTypeView> types,
-) => [
+  List<MeasurementTypeView> types, {
+  SessionCategoriesResponse? sessions,
+}) => [
   (metric: 'measurement.weight', label: l10n.weight, group: MetricGroup.body),
   (metric: 'measurement.waist', label: l10n.waist, group: MetricGroup.body),
   for (final type in types)
@@ -75,11 +79,6 @@ List<TodayMetric> todayMetricCatalog(
     group: MetricGroup.activity,
   ),
   (
-    metric: 'workouts.count',
-    label: l10n.metricWorkouts,
-    group: MetricGroup.activity,
-  ),
-  (
     metric: 'activity.activeMinutes',
     label: l10n.metricActiveMinutes,
     group: MetricGroup.activity,
@@ -94,32 +93,13 @@ List<TodayMetric> todayMetricCatalog(
     label: l10n.metricLongestStill,
     group: MetricGroup.activity,
   ),
-  (metric: 'runs.count', label: l10n.metricRuns, group: MetricGroup.activity),
-  (
-    metric: 'runs.distanceKm',
-    label: l10n.metricRunDistance,
-    group: MetricGroup.activity,
-  ),
-  (
-    metric: 'runs.minutes',
-    label: l10n.metricRunTime,
-    group: MetricGroup.activity,
-  ),
-  (
-    metric: 'runs.longestKm',
-    label: l10n.metricLongestRun,
-    group: MetricGroup.activity,
-  ),
-  (
-    metric: 'runs.paceMinPerKm',
-    label: l10n.metricRunPace,
-    group: MetricGroup.activity,
-  ),
-  (
-    metric: 'sport.minutes',
-    label: l10n.metricSport,
-    group: MetricGroup.activity,
-  ),
+  for (final m in liveSessionMetrics(sessions))
+    if (m.metric.metric case final metric?)
+      (
+        metric: metric,
+        label: m.metric.label ?? metric,
+        group: MetricGroup.sessions,
+      ),
   (metric: 'meals.count', label: l10n.metricMeals, group: MetricGroup.food),
   (metric: 'intake.kcal', label: l10n.metricIntake, group: MetricGroup.food),
   (metric: 'intake.protein', label: l10n.protein, group: MetricGroup.food),
@@ -234,7 +214,10 @@ final weeklyActiveMinutesProvider = FutureProvider<int>((ref) async {
     return (value: StatsFormat.oneDp(value), unit: unit);
   }
   return switch (unit) {
-    'steps' || 'workouts' => (value: StatsFormat.whole(value), unit: null),
+    'steps' ||
+    'workouts' ||
+    'sessions' ||
+    'days' => (value: StatsFormat.whole(value), unit: null),
     'std drinks' => (value: StatsFormat.oneDp(value), unit: l10n.stdDrinks),
     'bpm' => (value: StatsFormat.whole(value), unit: l10n.bpm),
     _ => (value: StatsFormat.whole(value), unit: unit),
@@ -275,6 +258,7 @@ class MetricsCard extends ConsumerWidget {
     final byMetric = {
       for (final tile in tiles?.tiles ?? const <DayTile>[]) tile.metric: tile,
     };
+    // Session figures are named by the server, on the tile.
     final names = {
       for (final m in todayMetricCatalog(l10n, const [])) m.metric: m.label,
     };
@@ -293,7 +277,8 @@ class MetricsCard extends ConsumerWidget {
       final String? note = switch (metric) {
         'activity.steps' when refreshingSteps => l10n.stepsRefreshing,
         _ when trendFigure != null => l10n.trendNote(trendFigure),
-        'workouts.count' || 'runs.count' when t?.average7 != null =>
+        // A count of sessions, of any category or type, by the week.
+        _ when t?.average7 != null && t?.unit == 'sessions' =>
           l10n.todayMetricsPerWeek(StatsFormat.oneDp(t!.average7! * 7)),
         // The week's active minutes against the guideline's 150, or
         // the user's own figure (FR-ACT-06).
@@ -395,8 +380,9 @@ class AddMetricSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final types = ref.watch(measurementTypesProvider).value ?? const [];
+    final sessions = ref.watch(sessionCatalogProvider).value;
     final candidates = [
-      for (final m in todayMetricCatalog(l10n, types))
+      for (final m in todayMetricCatalog(l10n, types, sessions: sessions))
         if (!chosen.contains(m.metric)) m,
     ];
     // Which have data lately; if that can't be checked, all of them are

@@ -97,6 +97,55 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aGoalOnASessionTypeIsPausedWhileTheTypeIsArchived() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Practise three times a week.");
+        UUID goals = sectionId(api, user, "goals_phases");
+        JsonNode added = api.body(api.post(
+                "/api/v1/session-categories",
+                user.accessToken(),
+                Map.of("name", "Glimmering", "burnsEnergy", false, "exercise", false)));
+        JsonNode category = categoryNamed(added, "Glimmering");
+        JsonNode withType = api.body(api.post(
+                "/api/v1/session-categories/" + category.get("id").stringValue() + "/types",
+                user.accessToken(),
+                Map.of("name", "Twinkle")));
+        JsonNode type = categoryNamed(withType, "Glimmering").get("types").get(0);
+        String metric = "sessions.glimmering." + type.get("key").stringValue() + ".count";
+        create(user, goals, "Twinkle three times a week", metric, "AT_LEAST", 3, "sessions", "WEEKLY");
+        String today = today(user);
+
+        JsonNode goal = progress(user, today).get(0);
+        assertThat(goal.get("metric").stringValue()).isEqualTo(metric);
+        assertThat(goal.get("status").stringValue()).isNotEqualTo("PAUSED");
+
+        assertThat(api.patch(
+                        "/api/v1/session-categories/types/" + type.get("id").stringValue(),
+                        user.accessToken(),
+                        Map.of("archived", true)))
+                .hasStatusOk();
+        goal = progress(user, today).get(0);
+        assertThat(goal.get("status").stringValue()).isEqualTo("PAUSED");
+        assertThat(goal.get("metric").stringValue()).isEqualTo(metric);
+
+        assertThat(api.patch(
+                        "/api/v1/session-categories/types/" + type.get("id").stringValue(),
+                        user.accessToken(),
+                        Map.of("archived", false)))
+                .hasStatusOk();
+        assertThat(progress(user, today).get(0).get("status").stringValue()).isNotEqualTo("PAUSED");
+    }
+
+    private static JsonNode categoryNamed(JsonNode response, String name) {
+        for (JsonNode c : response.get("categories")) {
+            if (name.equals(c.get("name").stringValue())) {
+                return c;
+            }
+        }
+        throw new AssertionError("No category " + name);
+    }
+
+    @Test
     void theSameGoalConfirmedTwiceShowsOnce() {
         TestUser user = consentedUser(api);
         write(api, user, "goals_phases", "Get down to 95 kg.");

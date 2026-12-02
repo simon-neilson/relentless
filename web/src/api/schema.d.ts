@@ -5398,7 +5398,7 @@ export interface components {
             due?: string | null;
             /** Format: double */
             expected?: number | null;
-            history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA")[];
+            history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -5425,7 +5425,7 @@ export interface components {
             /** Format: date */
             startedOn?: string | null;
             /** @enum {string} */
-            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA";
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
             /** Format: int32 */
             streak?: number;
             summary?: string;

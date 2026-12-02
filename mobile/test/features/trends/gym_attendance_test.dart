@@ -96,10 +96,23 @@ void main() {
           'target': 5,
           'cadence': cadence,
         });
-    expect(attendanceGoal([goal('intake.protein'), goal('gym.days')]), 5);
-    expect(attendanceGoal([goal('workouts.count')]), 5);
-    expect(attendanceGoal([goal('gym.days', cadence: 'DAILY')]), isNull);
-    expect(attendanceGoal(null), isNull);
+    final sessions = SessionCategoriesResponse.fromJson(
+      FakeBackend.starterSessionCatalog(),
+    );
+    const days = 'sessions.workout.strength.days';
+    num? of(List<GoalProgress>? goals) =>
+        attendanceGoal(goals, days, sessions: sessions);
+    expect(of([goal('intake.protein'), goal(days)]), 5);
+    // The type's count, its whole category's, and older names for them.
+    expect(of([goal('sessions.workout.strength.count')]), 5);
+    expect(of([goal('sessions.workout.count')]), 5);
+    expect(of([goal('gym.days')]), 5);
+    expect(of([goal('workouts.count')]), 5);
+    // Minutes aren't days, and another category's days aren't these.
+    expect(of([goal('sessions.workout.strength.minutes')]), isNull);
+    expect(of([goal('sessions.practice.days')]), isNull);
+    expect(of([goal(days, cadence: 'DAILY')]), isNull);
+    expect(of(null), isNull);
   });
 
   Future<FakeBackend> openTrends(WidgetTester tester) async {

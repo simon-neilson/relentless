@@ -113,7 +113,7 @@ class FakeStats {
     'sleep.duration': ('Sleep', 'h', 7.25, null, 7.0),
     'sleep.deep': ('Deep sleep', 'min', 72, null, 64),
     'heart.resting': ('Resting heart rate', 'bpm', 52, null, 54),
-    'workouts.count': ('Workouts', 'workouts', 1, null, 0.57),
+    'workouts.count': ('Workouts', 'sessions', 1, null, 0.57),
     'activity.activeMinutes': ('Active minutes', 'min', 45, null, 18),
     'runs.distanceKm': ('Run distance', 'km', 5.4, null, 1.2),
     'runs.paceMinPerKm': ('Running pace', 'min/km', 5.7, null, 5.9),
@@ -543,7 +543,10 @@ class FakeStats {
       ),
       'GET /api/v1/trends': (request) => FakeBackend.json(
         200,
-        request.options.queryParameters['metric'] == 'gym.days'
+        const {
+              'gym.days',
+              'sessions.workout.strength.days',
+            }.contains(request.options.queryParameters['metric'])
             ? gymDays('${request.options.queryParameters['window'] ?? 'all'}')
             : trend('${request.options.queryParameters['metric']}'),
       ),

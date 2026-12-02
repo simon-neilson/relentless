@@ -10,6 +10,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../train/session_kinds_providers.dart';
 import '../trends/trends_data.dart';
 import 'goals_data.dart';
 import 'metric_tiles.dart';
@@ -131,12 +132,18 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
     final goalPlaces = _goals ?? const <GoalPlace>[];
     final cards = _cards;
     final metrics = _metrics;
+    final sessions = ref.watch(sessionCatalogProvider).value;
     final names = {
       for (final m in todayMetricCatalog(
         l10n,
         ref.watch(measurementTypesProvider).value ?? const [],
+        sessions: sessions,
       ))
         m.metric: m.label,
+      // A tile saved under an older name for a session figure.
+      for (final alias
+          in sessions?.olderMetrics ?? const <SessionMetricAlias>[])
+        if (alias.metric != null) alias.metric!: alias.label ?? alias.metric!,
     };
 
     Widget handle(int index) => ReorderableDragStartListener(

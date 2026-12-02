@@ -7,7 +7,8 @@ enum GoalProgressStatus {
   offTrack("OFF_TRACK"),
   toGo("TO_GO"),
   tooEarly("TOO_EARLY"),
-  noData("NO_DATA");
+  noData("NO_DATA"),
+  paused("PAUSED");
 
   const GoalProgressStatus(this.value);
 

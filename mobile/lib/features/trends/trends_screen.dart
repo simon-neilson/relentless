@@ -15,12 +15,14 @@ import '../../ui/gradient_text.dart';
 import '../../ui/legend_chip.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
+import '../../ui/session_icons.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/log_features.dart';
 import '../shell/tab_page.dart';
-import '../stats/show_working.dart';
 import '../stats/balance_words.dart';
+import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import '../train/session_kinds_providers.dart';
 import 'body_energy_chart.dart';
 import 'goals_section.dart';
 import 'gym_attendance.dart';
@@ -578,7 +580,7 @@ class _MoreCharts extends ConsumerWidget {
     final types = ref.watch(measurementTypesProvider).value ?? const [];
     final window = ref.watch(trendRangeProvider).window;
     final candidates = [
-      ...chartMetrics(l10n),
+      ...chartMetrics(l10n, sessions: ref.watch(sessionCatalogProvider).value),
       for (final type in types)
         if (type.key != 'weight' &&
             type.key != 'waist' &&
@@ -647,8 +649,13 @@ class _MoreCharts extends ConsumerWidget {
 }
 
 /// The charts listed under the body and energy chart, other than measurement
-/// types: metric, label and icon.
-List<(String, String, IconData)> chartMetrics(AppLocalizations l10n) => [
+/// types: metric, label and icon. Sessions come from your categories and
+/// types (FR-TRN-44): how many of each category's, and each type's named
+/// totals, as the server names them.
+List<(String, String, IconData)> chartMetrics(
+  AppLocalizations l10n, {
+  SessionCategoriesResponse? sessions,
+}) => [
   ('measurement.weight', l10n.weight, LucideIcons.scale),
   ('measurement.waist', l10n.waist, LucideIcons.ruler),
   ('intake.kcal', l10n.metricIntake, LucideIcons.utensils),
@@ -656,14 +663,24 @@ List<(String, String, IconData)> chartMetrics(AppLocalizations l10n) => [
   ('intake.protein', l10n.protein, LucideIcons.beef),
   ('sleep.duration', l10n.metricSleep, LucideIcons.moon),
   ('heart.avg', l10n.metricHeart, LucideIcons.heartPulse),
-  ('workouts.count', l10n.metricWorkouts, LucideIcons.dumbbell),
+  for (final m in liveSessionMetrics(sessions))
+    if (m.metric.metric case final metric?)
+      if (m.type == null
+          ? metric.endsWith('.count')
+          : !_sessionMeasures.any((x) => metric.endsWith('.$x')))
+        (
+          metric,
+          m.metric.label ?? metric,
+          sessionIcon(m.type?.icon ?? m.category.icon),
+        ),
   ('alcohol.days', l10n.metricDrinking, LucideIcons.wine),
   ('training.volume', l10n.metricTrainingVolume, LucideIcons.chartColumn),
   ('activity.steps', l10n.steps, LucideIcons.footprints),
   ('activity.activeMinutes', l10n.metricActiveMinutes, LucideIcons.timer),
   ('activity.activeHours', l10n.metricActiveHours, LucideIcons.clock),
   ('activity.longestStillHours', l10n.metricLongestStill, LucideIcons.armchair),
-  ('runs.distanceKm', l10n.metricRunDistance, LucideIcons.personStanding),
-  ('sport.minutes', l10n.metricSport, LucideIcons.trophy),
   ('meals.count', l10n.metricMeals, LucideIcons.utensilsCrossed),
 ];
+
+/// The figures every category and type has; anything else is a named total.
+const _sessionMeasures = ['count', 'minutes', 'days'];

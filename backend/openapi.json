@@ -6164,7 +6164,8 @@
                 "OFF_TRACK",
                 "TO_GO",
                 "TOO_EARLY",
-                "NO_DATA"
+                "NO_DATA",
+                "PAUSED"
               ],
               "type": "string"
             },
@@ -6249,7 +6250,8 @@
               "OFF_TRACK",
               "TO_GO",
               "TOO_EARLY",
-              "NO_DATA"
+              "NO_DATA",
+              "PAUSED"
             ],
             "type": "string"
           },

@@ -121,6 +121,7 @@ public class GoalsService {
         boolean additive = true;
         String metric = null;
         boolean measurable = true;
+        boolean paused = false;
         if (habit) {
             for (LocalDate day : ticks.between(userId, t.id(), from, date)) {
                 values.put(day, 1.0);
@@ -128,7 +129,14 @@ public class GoalsService {
             }
         } else {
             Optional<String> mapped = StatsTargets.statsMetric(t.metric());
-            if (mapped.isPresent() && Metrics.isKnown(mapped.get(), snapshot)) {
+            paused = mapped.flatMap(m -> snapshot.sessions().metric(m))
+                    .map(m -> m.category().archived()
+                            || (m.type() != null && m.type().archived()))
+                    .orElse(false);
+            if (paused) {
+                metric = mapped.get();
+                measurable = false;
+            } else if (mapped.isPresent() && Metrics.isKnown(mapped.get(), snapshot)) {
                 metric = mapped.get();
                 boolean flip = StatsTargets.isDeficit(t.metric());
                 MetricSeries series = metrics.series(metric, snapshot, from, date);
@@ -160,7 +168,16 @@ public class GoalsService {
         GoalMaths.Days days = new GoalMaths.Days(values, snapshot.today(), snapshot.weekStart(), readings);
         GoalMaths.Judgement j = measurable
                 ? GoalMaths.judge(spec, days, date)
-                : new GoalMaths.Judgement(null, GoalsApi.GoalStatus.NO_DATA, 0, 0, date, date, null, null, null);
+                : new GoalMaths.Judgement(
+                        null,
+                        paused ? GoalsApi.GoalStatus.PAUSED : GoalsApi.GoalStatus.NO_DATA,
+                        0,
+                        0,
+                        date,
+                        date,
+                        null,
+                        null,
+                        null);
         List<GoalsApi.GoalStatus> history = measurable ? GoalMaths.history(spec, days, date) : List.of();
 
         return new GoalProgress(
