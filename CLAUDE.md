@@ -5,6 +5,8 @@ Read this before changing anything. The specification is [docs/SPEC.md](docs/SPE
 ## Principles
 
 - **Context is configuration.** A user's goals, health factors and preferences come from their context sections (SPEC §4.2). Never hardcode anything about a particular user.
+- **Examples are examples.** A gym session, eye exercises or a study site, when the owner or the spec names one, is a single case of something general and open-ended that is held as data: session categories, session types and connected sources (SPEC FR-TRN-39, §4.21). Never name a particular one in code, a query, a screen or a prompt, and assume more will be added.
+- **Only what was done.** Nothing creates, assumes or estimates a session that wasn't done (SPEC FR-TRN-45). A missed session stays missed.
 - **The repo is public.** Commit no personal data: no names, emails, real health figures, or exports of anyone's logs. Test fixtures use made-up figures.
 - **Health data stays out of logs**, and secrets are never printed or committed. Secrets live in Google Secret Manager.
 
