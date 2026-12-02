@@ -49,8 +49,8 @@ class WebPageSecurityConfig {
     @Bean
     @Order(1)
     SecurityFilterChain webPageSecurity(HttpSecurity http) throws Exception {
+        // Only reads come here, which CSRF protection leaves alone, so it stays at its default.
         return http.securityMatcher(WebPageSecurityConfig::isPageRead)
-                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
