@@ -48,8 +48,14 @@ class CoachConfigFilesTest {
 
         assertThat(tasks.get(CoachTask.ASK).tools())
                 .startsWith("get_stats", "get_trend")
-                .contains("raise_medical_alert", "get_goal_progress")
-                .isEqualTo(tasks.get(CoachTask.BRIEFING).tools());
+                .contains("raise_medical_alert", "get_goal_progress", "propose_session_type")
+                .endsWith("log_session");
+        // Answering a question can log a session the person says they did; a report never logs one.
+        assertThat(tasks.get(CoachTask.BRIEFING).tools())
+                .isEqualTo(tasks.get(CoachTask.ASK)
+                        .tools()
+                        .subList(0, tasks.get(CoachTask.ASK).tools().size() - 1))
+                .doesNotContain("log_session");
     }
 
     @Test

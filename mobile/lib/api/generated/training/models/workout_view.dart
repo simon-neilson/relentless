@@ -19,6 +19,7 @@ class WorkoutView {
     this.previousSessionId,
     this.previousVolume,
     this.sessionTemplateId,
+    this.sessionTypeId,
     this.setsDone,
     this.setsPlanned,
     this.startedAt,
@@ -63,6 +64,9 @@ class WorkoutView {
         : null,
     sessionTemplateId: json.containsKey("sessionTemplateId")
         ? json["sessionTemplateId"] as String?
+        : null,
+    sessionTypeId: json.containsKey("sessionTypeId")
+        ? json["sessionTypeId"] as String?
         : null,
     setsDone: json.containsKey("setsDone") ? json["setsDone"] as int : null,
     setsPlanned: json.containsKey("setsPlanned")
@@ -113,6 +117,8 @@ class WorkoutView {
 
   final String? sessionTemplateId;
 
+  final String? sessionTypeId;
+
   final int? setsDone;
 
   final int? setsPlanned;
@@ -140,6 +146,7 @@ class WorkoutView {
     "previousSessionId",
     "previousVolume",
     "sessionTemplateId",
+    "sessionTypeId",
     "setsDone",
     "setsPlanned",
     "startedAt",
@@ -170,6 +177,7 @@ class WorkoutView {
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     if (this.sessionTemplateId != null)
       "sessionTemplateId": this.sessionTemplateId,
+    if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     if (this.setsDone != null) "setsDone": this.setsDone,
     if (this.setsPlanned != null) "setsPlanned": this.setsPlanned,
     if (this.startedAt != null)

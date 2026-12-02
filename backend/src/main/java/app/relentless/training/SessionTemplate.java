@@ -29,6 +29,9 @@ public class SessionTemplate extends AbstractEntity {
     @Column(nullable = false)
     private String name;
 
+    /** Its session type (FR-TRN-39); a session started from it takes it. */
+    private UUID sessionTypeId;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "session_template_id", nullable = false, updatable = false)
     @OrderBy("ord")
@@ -55,6 +58,14 @@ public class SessionTemplate extends AbstractEntity {
 
     public String getName() {
         return name;
+    }
+
+    public UUID getSessionTypeId() {
+        return sessionTypeId;
+    }
+
+    void setSessionTypeId(UUID sessionTypeId) {
+        this.sessionTypeId = sessionTypeId;
     }
 
     public List<TemplateExercise> getExercises() {

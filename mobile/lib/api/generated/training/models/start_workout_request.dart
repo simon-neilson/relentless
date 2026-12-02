@@ -6,6 +6,7 @@ class StartWorkoutRequest {
     this.id,
     this.name,
     this.sessionTemplateId,
+    this.sessionTypeId,
     this.startedAt,
     this.weekNo,
     this.additionalProperties = const {},
@@ -25,6 +26,9 @@ class StartWorkoutRequest {
         sessionTemplateId: json.containsKey("sessionTemplateId")
             ? json["sessionTemplateId"] as String
             : null,
+        sessionTypeId: json.containsKey("sessionTypeId")
+            ? json["sessionTypeId"] as String
+            : null,
         startedAt: json.containsKey("startedAt")
             ? DateTime.parse(json["startedAt"] as String).toUtc()
             : null,
@@ -43,6 +47,8 @@ class StartWorkoutRequest {
 
   final String? sessionTemplateId;
 
+  final String? sessionTypeId;
+
   final DateTime? startedAt;
 
   final int? weekNo;
@@ -52,6 +58,7 @@ class StartWorkoutRequest {
     "id",
     "name",
     "sessionTemplateId",
+    "sessionTypeId",
     "startedAt",
     "weekNo",
   };
@@ -67,6 +74,7 @@ class StartWorkoutRequest {
     if (this.name != null) "name": this.name,
     if (this.sessionTemplateId != null)
       "sessionTemplateId": this.sessionTemplateId,
+    if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),
     if (this.weekNo != null) "weekNo": this.weekNo,

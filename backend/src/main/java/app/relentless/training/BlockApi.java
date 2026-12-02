@@ -39,7 +39,13 @@ public final class BlockApi {
             @Schema(nullable = true) Instant endedAt,
             List<SessionItem> sessions) {}
 
-    public record SessionItem(UUID id, int ord, String name, List<TemplateExerciseItem> exercises) {}
+    /** @param sessionTypeId its session type (FR-TRN-39) */
+    public record SessionItem(
+            UUID id,
+            int ord,
+            String name,
+            @Schema(nullable = true) UUID sessionTypeId,
+            List<TemplateExerciseItem> exercises) {}
 
     /**
      * @param restSeconds the rest in effect: the template's, or the exercise's default
@@ -84,10 +90,17 @@ public final class BlockApi {
             UUID copiedFromBlockId,
             Boolean activate) {}
 
+    /** @param sessionTypeId its session type (FR-TRN-39); left out, a new one is what Train always was */
     public record SessionInput(
             UUID id,
             @NotBlank @Size(max = 40) String name,
-            @Size(max = 30) List<@Valid TemplateExerciseInput> exercises) {}
+            @Size(max = 30) List<@Valid TemplateExerciseInput> exercises,
+            UUID sessionTypeId) {
+
+        public SessionInput(UUID id, String name, List<TemplateExerciseInput> exercises) {
+            this(id, name, exercises, null);
+        }
+    }
 
     /**
      * @param restSeconds leave out to use the exercise's default rest

@@ -8,6 +8,7 @@ class SessionItem {
     this.id,
     this.name,
     this.ord,
+    this.sessionTypeId,
     this.additionalProperties = const {},
   });
 
@@ -23,6 +24,9 @@ class SessionItem {
     id: json.containsKey("id") ? json["id"] as String : null,
     name: json.containsKey("name") ? json["name"] as String : null,
     ord: json.containsKey("ord") ? json["ord"] as int : null,
+    sessionTypeId: json.containsKey("sessionTypeId")
+        ? json["sessionTypeId"] as String?
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -37,7 +41,15 @@ class SessionItem {
 
   final int? ord;
 
-  static const _knownKeys = <String>{"exercises", "id", "name", "ord"};
+  final String? sessionTypeId;
+
+  static const _knownKeys = <String>{
+    "exercises",
+    "id",
+    "name",
+    "ord",
+    "sessionTypeId",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -49,5 +61,6 @@ class SessionItem {
     if (this.id != null) "id": this.id,
     if (this.name != null) "name": this.name,
     if (this.ord != null) "ord": this.ord,
+    if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
   };
 }

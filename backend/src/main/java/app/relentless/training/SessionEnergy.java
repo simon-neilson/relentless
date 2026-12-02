@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.common.web.Problems;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.sessions.SessionRegistryService;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,6 +26,31 @@ class SessionEnergy {
     SessionEnergy(SessionRegistryService registries, WorkoutSessionRepository sessions) {
         this.registries = registries;
         this.sessions = sessions;
+    }
+
+    /**
+     * The type a new session or template gets (FR-TRN-39): the one picked, which must be one of the
+     * person's live types, else {@code fallback}, else the type every Train session has been so far.
+     */
+    UUID typeFor(UUID userId, UUID picked, UUID fallback) {
+        registries.seed(userId);
+        SessionRegistry registry = registries.registry(userId);
+        if (picked != null) {
+            boolean live = registry.types().stream()
+                    .anyMatch(t -> picked.equals(t.id())
+                            && !t.archived()
+                            && !t.category().archived());
+            if (!live) {
+                throw Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, "That session type isn't one of yours.");
+            }
+            return picked;
+        }
+        if (fallback != null) {
+            return fallback;
+        }
+        return registry.resolve(null, null, false, true)
+                .map(SessionRegistry.Type::id)
+                .orElse(null);
     }
 
     /** Whether the session adds to the day's burn. */
@@ -57,6 +84,6 @@ class SessionEnergy {
     }
 
     private static Optional<SessionRegistry.Type> type(SessionRegistry registry, WorkoutSession session) {
-        return registry.resolve(session.getSessionTypeId(), TrainingActivities.GYM, false, true);
+        return registry.resolve(session.getSessionTypeId(), null, false, true);
     }
 }

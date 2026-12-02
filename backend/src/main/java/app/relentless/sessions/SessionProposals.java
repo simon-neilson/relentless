@@ -1,0 +1,321 @@
+package app.relentless.sessions;
+
+import app.relentless.common.crypto.FieldCipher;
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.web.Problems;
+import app.relentless.history.ChangeOrigin;
+import app.relentless.logging.ChangeMeta;
+import app.relentless.logging.EntriesApi;
+import app.relentless.logging.EntryKind;
+import app.relentless.logging.EntryService;
+import app.relentless.sessions.SessionCategoriesApi.ProposedSession;
+import app.relentless.sessions.SessionCategoriesApi.SessionCategoryInput;
+import app.relentless.sessions.SessionCategoriesApi.SessionProposalView;
+import app.relentless.sessions.SessionCategoriesApi.SessionProposalsResponse;
+import app.relentless.sessions.SessionCategoriesApi.SessionTypeInput;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Categories and types the coach or the Log assistant proposes (FR-TRN-39). Nothing is saved until
+ * the person accepts: then the category or type is added, and the session they said they did is
+ * logged with it. A rejected one saves nothing.
+ */
+@Service
+public class SessionProposals {
+
+    /** The field the payload and reason are encrypted under; see {@link FieldCipher}. */
+    static final String PAYLOAD_FIELD = "session_proposal.payload";
+
+    static final String REASON_FIELD = "session_proposal.reason";
+
+    /** What a proposal holds. */
+    record Payload(SessionCategoryInput category, String categoryKey, SessionTypeInput type, ProposedSession session) {}
+
+    /** Who proposed it. */
+    public enum Source {
+        COACH,
+        ASSISTANT
+    }
+
+    private final EntityManager entityManager;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final SessionRegistryService registries;
+    private final SessionRegistryWrites writes;
+    private final EntryService entries;
+    private final FieldCipher cipher;
+    private final JsonMapper json;
+
+    SessionProposals(
+            EntityManager entityManager,
+            RowLevelSecurity rowLevelSecurity,
+            SessionRegistryService registries,
+            SessionRegistryWrites writes,
+            EntryService entries,
+            FieldCipher cipher,
+            JsonMapper json) {
+        this.entityManager = entityManager;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.registries = registries;
+        this.writes = writes;
+        this.entries = entries;
+        this.cipher = cipher;
+        this.json = json;
+    }
+
+    /** Proposes a new category, for a type or a session that fits none the person has. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID proposeCategory(UUID userId, SessionCategoryInput category, String reason, Source source) {
+        checkCategory(userId, category);
+        return save(userId, new Payload(category, null, null, null), reason, source);
+    }
+
+    /**
+     * Proposes a new type in one of the person's categories ({@code categoryKey}) or in a new one
+     * ({@code category}), with the session they said they did, if any.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID proposeType(
+            UUID userId,
+            String categoryKey,
+            SessionCategoryInput category,
+            SessionTypeInput type,
+            ProposedSession session,
+            String reason,
+            Source source) {
+        registries.seed(userId);
+        if ((categoryKey == null) == (category == null)) {
+            throw invalid("Give either the key of one of their categories or a new category.");
+        }
+        if (category != null) {
+            checkCategory(userId, category);
+        } else {
+            boolean live = registries.registry(userId).categories().stream()
+                    .anyMatch(c -> c.key().equals(categoryKey) && !c.archived());
+            if (!live) {
+                throw invalid("They have no category with that key. Propose a new one instead.");
+            }
+        }
+        if (type == null) {
+            throw invalid("A proposed type needs its name and what it records.");
+        }
+        writes.check(userId, type);
+        boolean taken = registries.registry(userId).types().stream()
+                .anyMatch(t ->
+                        !t.archived() && t.name().equalsIgnoreCase(type.name().strip()));
+        if (taken) {
+            throw invalid("They already have a session type by that name. Use it.");
+        }
+        if (session != null && (session.date() == null || session.minutes() == null || session.minutes() < 1)) {
+            throw invalid("A session needs its date and minutes.");
+        }
+        return save(userId, new Payload(category, categoryKey, type, session), reason, source);
+    }
+
+    /** The person's proposals waiting for an answer, newest first. */
+    @Transactional
+    public SessionProposalsResponse pending(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        Query q = entityManager.createNativeQuery("""
+                select id, payload, reason, status, source, created_at, decided_at
+                from {h-schema}session_proposal
+                where user_id = :user and status = 'PENDING'
+                order by created_at desc
+                """);
+        q.setParameter("user", userId);
+        List<SessionProposalView> views = new ArrayList<>();
+        for (Object row : q.getResultList()) {
+            views.add(view(userId, (Object[]) row));
+        }
+        return new SessionProposalsResponse(views);
+    }
+
+    /** Every proposal, answered or not, for the export (FR-DATA-01). Runs bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<SessionProposalView> all(UUID userId) {
+        Query q = entityManager.createNativeQuery("""
+                select id, payload, reason, status, source, created_at, decided_at
+                from {h-schema}session_proposal where user_id = :user order by created_at
+                """);
+        q.setParameter("user", userId);
+        List<SessionProposalView> views = new ArrayList<>();
+        for (Object row : q.getResultList()) {
+            views.add(view(userId, (Object[]) row));
+        }
+        return views;
+    }
+
+    /** Adds what was proposed, and logs the session it carries. */
+    @Transactional
+    public SessionProposalView accept(UUID userId, UUID id) {
+        rowLevelSecurity.bindUser(userId);
+        Object[] row = pendingRow(userId, id);
+        Payload p = payload(userId, (String) row[1]);
+        UUID categoryId;
+        if (p.category() != null) {
+            categoryId = writes.createCategory(userId, p.category());
+        } else {
+            String key = p.categoryKey();
+            categoryId = registries.registry(userId).categories().stream()
+                    .filter(c -> c.key().equals(key) && !c.archived())
+                    .map(SessionRegistry.Category::id)
+                    .findFirst()
+                    .orElseThrow(() -> Problems.conflict("That category has gone since. Reject this one."));
+        }
+        if (p.type() != null) {
+            UUID typeId = writes.createType(userId, categoryId, p.type());
+            if (p.session() != null) {
+                log(userId, typeId, p.type().name().strip(), p.session());
+            }
+        }
+        decide(userId, id, "ACCEPTED");
+        return view(userId, pendingOrAny(userId, id));
+    }
+
+    /** Saves nothing, and says so. */
+    @Transactional
+    public SessionProposalView reject(UUID userId, UUID id) {
+        rowLevelSecurity.bindUser(userId);
+        pendingRow(userId, id);
+        decide(userId, id, "REJECTED");
+        return view(userId, pendingOrAny(userId, id));
+    }
+
+    /** The session they said they did, as an activity of the new type (FR-TRN-45: only what was done). */
+    private void log(UUID userId, UUID typeId, String name, ProposedSession s) {
+        String word = SessionRegistryWrites.slug(name);
+        entries.logBound(
+                userId,
+                List.of(new EntriesApi.EntryInput(
+                        EntryKind.ACTIVITY,
+                        s.date(),
+                        s.time(),
+                        name,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new EntriesApi.ActivityFields(
+                                word, BigDecimal.valueOf(s.minutes()), null, s.distanceKm(), null, null, typeId),
+                        null)),
+                ChangeMeta.of(ChangeOrigin.COACH).withDescription("Logged " + name.toLowerCase(Locale.ROOT)));
+    }
+
+    private void checkCategory(UUID userId, SessionCategoryInput category) {
+        if (category.name() == null
+                || category.name().isBlank()
+                || category.name().strip().length() > 60
+                || category.burnsEnergy() == null
+                || category.exercise() == null) {
+            throw invalid("A category needs a name, and whether it burns energy and counts as exercise.");
+        }
+        if (category.coachBrief() != null && category.coachBrief().length() > 1000) {
+            throw invalid("How the coach treats it is at most 1,000 characters.");
+        }
+        registries.seed(userId);
+        boolean taken = registries.registry(userId).categories().stream()
+                .anyMatch(c -> !c.archived()
+                        && c.name().equalsIgnoreCase(category.name().strip()));
+        if (taken) {
+            throw invalid("They already have a category by that name. Use its key.");
+        }
+    }
+
+    private UUID save(UUID userId, Payload payload, String reason, Source source) {
+        String why = reason == null ? "" : reason.strip();
+        if (why.length() > 500) {
+            why = why.substring(0, 500);
+        }
+        UUID id = UUID.randomUUID();
+        Query insert = entityManager.createNativeQuery("""
+                insert into {h-schema}session_proposal (id, user_id, payload, reason, status, source)
+                values (:id, :user, :payload, :reason, 'PENDING', :source)
+                """);
+        insert.setParameter("id", id);
+        insert.setParameter("user", userId);
+        insert.setParameter("payload", cipher.encrypt(userId, PAYLOAD_FIELD, json.writeValueAsString(payload)));
+        insert.setParameter("reason", cipher.encrypt(userId, REASON_FIELD, why));
+        insert.setParameter("source", source.name());
+        insert.executeUpdate();
+        return id;
+    }
+
+    private Object[] pendingRow(UUID userId, UUID id) {
+        Object[] row = pendingOrAny(userId, id);
+        if (!"PENDING".equals(row[3])) {
+            throw Problems.conflict("This proposal has already been answered.");
+        }
+        return row;
+    }
+
+    private Object[] pendingOrAny(UUID userId, UUID id) {
+        Query q = entityManager.createNativeQuery("""
+                select id, payload, reason, status, source, created_at, decided_at
+                from {h-schema}session_proposal where id = :id and user_id = :user
+                """);
+        q.setParameter("id", id);
+        q.setParameter("user", userId);
+        List<?> found = q.getResultList();
+        if (found.isEmpty()) {
+            throw Problems.notFound("Proposal not found.");
+        }
+        return (Object[]) found.getFirst();
+    }
+
+    private void decide(UUID userId, UUID id, String status) {
+        Query q = entityManager.createNativeQuery("""
+                update {h-schema}session_proposal set status = :status, decided_at = now()
+                where id = :id and user_id = :user
+                """);
+        q.setParameter("status", status);
+        q.setParameter("id", id);
+        q.setParameter("user", userId);
+        q.executeUpdate();
+    }
+
+    private Payload payload(UUID userId, String stored) {
+        return json.readValue(cipher.decrypt(userId, PAYLOAD_FIELD, stored), Payload.class);
+    }
+
+    private SessionProposalView view(UUID userId, Object[] row) {
+        Payload p = payload(userId, (String) row[1]);
+        return new SessionProposalView(
+                (UUID) row[0],
+                p.type() == null ? "CATEGORY" : "TYPE",
+                p.category(),
+                p.categoryKey(),
+                p.type(),
+                p.session(),
+                cipher.decrypt(userId, REASON_FIELD, (String) row[2]),
+                (String) row[3],
+                (String) row[4],
+                instant(row[5]),
+                instant(row[6]));
+    }
+
+    private static Instant instant(Object value) {
+        return switch (value) {
+            case null -> null;
+            case Instant i -> i;
+            case Timestamp t -> t.toInstant();
+            case java.time.OffsetDateTime o -> o.toInstant();
+            default -> throw new IllegalStateException("Unexpected time " + value.getClass());
+        };
+    }
+
+    private static org.springframework.web.ErrorResponseException invalid(String detail) {
+        return Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, detail);
+    }
+}

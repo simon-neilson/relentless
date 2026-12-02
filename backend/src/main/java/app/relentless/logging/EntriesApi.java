@@ -68,6 +68,8 @@ public final class EntriesApi {
      *
      * @param type a key such as {@code walk}, {@code gym}, {@code golf} or {@code gardening}
      * @param activeKcal active calories, on top of resting burn
+     * @param sessionTypeId the session type you picked (FR-TRN-39); left out, a session's type is found
+     *     from its word, and an activity whose word is no type's stays plain activity
      */
     public record ActivityFields(
             @Schema(nullable = true) @Size(max = 40) String type,
@@ -84,7 +86,21 @@ public final class EntriesApi {
             @Schema(nullable = true) @DecimalMin("0") @DecimalMax("20000")
             BigDecimal activeKcal,
 
-            @Schema(nullable = true) UUID activityItemId) {}
+            @Schema(nullable = true) UUID activityItemId,
+
+            @Schema(nullable = true) UUID sessionTypeId) {
+
+        /** An activity whose session type, if it is a session, is found from its word. */
+        public ActivityFields(
+                String type,
+                BigDecimal durationMin,
+                Integer steps,
+                BigDecimal distanceKm,
+                BigDecimal activeKcal,
+                UUID activityItemId) {
+            this(type, durationMin, steps, distanceKm, activeKcal, activityItemId, null);
+        }
+    }
 
     /**
      * What a measurement holds (FR-MEAS-02). Measurements are never estimated (FR-MEAS-03).

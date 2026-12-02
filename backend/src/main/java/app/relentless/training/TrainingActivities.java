@@ -16,13 +16,6 @@ import java.util.UUID;
 public interface TrainingActivities {
 
     /**
-     * The activity word a Train session's entry carries. It's one of the starter type's other words,
-     * and an entry from Train with no type of its own is the type everything so far is anyway.
-     */
-    // INTEGRATION(M12): every Train session gets a type from its template or a pick, and this word goes (slice 4).
-    String GYM = "gym";
-
-    /**
      * Records or replaces the activity entry for a session. Idempotent on {@code sessionId}.
      *
      * @return the activity entry's id, or empty if nothing was recorded
@@ -33,8 +26,9 @@ public interface TrainingActivities {
     void remove(UUID userId, UUID sessionId, UUID activityEntryId);
 
     /**
-     * A session as an activity: type {@code gym}, with its duration and active kcal.
+     * A session as an activity, with its duration and active kcal.
      *
+     * @param typeKey its session type's key, the activity word its entry carries (FR-TRN-39)
      * @param activeKcal null when its type burns no energy (FR-TRN-41)
      * @param source {@code WATCH} when the kcal are the watch's, else an estimate; null with no kcal
      * @param basis how the coach arrived at its estimate, in a sentence; null for other sources
@@ -42,6 +36,7 @@ public interface TrainingActivities {
      */
     record SessionActivity(
             UUID sessionId,
+            String typeKey,
             LocalDate occurredOn,
             Instant startedAt,
             int durationMinutes,

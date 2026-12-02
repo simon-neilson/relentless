@@ -7,6 +7,7 @@ class SessionInput {
     this.exercises,
     this.id,
     required this.name,
+    this.sessionTypeId,
     this.additionalProperties = const {},
   });
 
@@ -22,6 +23,9 @@ class SessionInput {
         : null,
     id: json.containsKey("id") ? json["id"] as String : null,
     name: json["name"] as String,
+    sessionTypeId: json.containsKey("sessionTypeId")
+        ? json["sessionTypeId"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,7 +38,14 @@ class SessionInput {
 
   final String name;
 
-  static const _knownKeys = <String>{"exercises", "id", "name"};
+  final String? sessionTypeId;
+
+  static const _knownKeys = <String>{
+    "exercises",
+    "id",
+    "name",
+    "sessionTypeId",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -45,5 +56,6 @@ class SessionInput {
       "exercises": this.exercises?.map((item) => item.toJson()).toList(),
     if (this.id != null) "id": this.id,
     "name": this.name,
+    if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
   };
 }

@@ -41,6 +41,7 @@ public final class WorkoutApi {
             @Schema(nullable = true) UUID blockId,
             @Schema(nullable = true) Integer weekNo,
             @Schema(nullable = true) UUID sessionTemplateId,
+            @Schema(nullable = true) UUID sessionTypeId,
             WorkoutStatus status,
             Instant startedAt,
             @Schema(nullable = true) Instant endedAt,
@@ -265,7 +266,8 @@ public final class WorkoutApi {
             @Schema(nullable = true) Instant endedAt,
             @Schema(nullable = true) BigDecimal volume,
             @Schema(nullable = true) BigDecimal previousVolume,
-            @Schema(nullable = true) Integer activeKcal) {}
+            @Schema(nullable = true) Integer activeKcal,
+            @Schema(nullable = true) UUID sessionTypeId) {}
 
     /**
      * The next session in the active block (FR-TRN-07, SPEC §5.6 program cursor).
@@ -311,14 +313,27 @@ public final class WorkoutApi {
             @Size(min = 1, max = 40) String name,
             @Min(1) @Max(12) Integer weekNo,
             Instant startedAt,
-            @Schema(nullable = true) List<UUID> exerciseIds) {}
+            @Schema(nullable = true) List<UUID> exerciseIds,
+            UUID sessionTypeId) {
+
+        public StartWorkoutRequest(
+                UUID id,
+                UUID sessionTemplateId,
+                String name,
+                Integer weekNo,
+                Instant startedAt,
+                List<UUID> exerciseIds) {
+            this(id, sessionTemplateId, name, weekNo, startedAt, exerciseIds, null);
+        }
+    }
 
     /** Changes the fields that are present: rename, re-time or back-date, notes. */
     public record UpdateWorkoutRequest(
             @Size(min = 1, max = 40) String name,
             Instant startedAt,
             Instant endedAt,
-            @Size(max = 1000) String notes) {}
+            @Size(max = 1000) String notes,
+            UUID sessionTypeId) {}
 
     /** @param endedAt leave out for now */
     public record FinishWorkoutRequest(Instant endedAt) {}

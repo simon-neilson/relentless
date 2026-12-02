@@ -63,6 +63,16 @@ public class SessionRegistryService {
         return view(registry(userId));
     }
 
+    /** {@link #list} after a change {@code change} makes, in one transaction. */
+    @Transactional
+    public SessionCategoriesResponse change(UUID userId, java.util.function.Consumer<UUID> change) {
+        rowLevelSecurity.bindUser(userId);
+        seed(userId);
+        change.accept(userId);
+        entityManager.flush();
+        return view(registry(userId));
+    }
+
     /**
      * The person's registry: their rows, or the starters for someone who has none yet. Runs in the
      * caller's transaction, which is bound to the user; it only reads.
@@ -248,6 +258,7 @@ public class SessionRegistryService {
                         t.burns(),
                         t.countsAsExercise(),
                         prompts(t.prompts() != null ? t.prompts() : c.prompts()),
+                        t.burnsEnergy() != null || t.exercise() != null,
                         t.archived(),
                         byOwner.getOrDefault("t:" + t.key(), List.of())));
             }

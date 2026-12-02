@@ -325,7 +325,22 @@ public class EntryService {
     // INTEGRATION(M12): picking or changing an entry's type from Log keeps it in the history (slice 5).
     @Transactional(propagation = Propagation.MANDATORY)
     public void setSessionTypeBound(UUID userId, UUID entryId, UUID sessionTypeId) {
-        activities.setSessionType(userId, entryId, sessionTypeId);
+        // Loaded and set, so a later save of the same entry keeps it.
+        activities.findByUserIdAndIdIn(userId, List.of(entryId)).forEach(e -> e.sessionTypeId(sessionTypeId));
+    }
+
+    /** A session type the person picked: one of their live types, or a problem. Null for none. */
+    private static UUID sessionType(Context context, UUID typeId, String where) {
+        if (typeId == null) {
+            return null;
+        }
+        boolean live = context.sessions().types().stream()
+                .anyMatch(t ->
+                        typeId.equals(t.id()) && !t.archived() && !t.category().archived());
+        if (!live) {
+            throw Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, where + "that session type isn't one of yours.");
+        }
+        return typeId;
     }
 
     /** Entries dated in a range, in time order, for callers bound to the user. */
@@ -449,7 +464,8 @@ public class EntryService {
                 }
                 String description = required(input.description(), where);
                 Provenance provenance = provenance(input.provenance(), source);
-                ActivityEntry entry = activities.save(new ActivityEntry(
+                UUID typeId = sessionType(context, a.sessionTypeId(), where);
+                ActivityEntry entry = new ActivityEntry(
                         id,
                         userId,
                         new ActivityEntry.State(
@@ -469,8 +485,9 @@ public class EntryService {
                                 confidence(input.confidence(), provenance),
                                 assumptions,
                                 meta.conversationId(),
-                                null)));
-                yield stored(entry);
+                                null));
+                entry.sessionTypeId(typeId);
+                yield stored(activities.save(entry));
             }
             case MEASUREMENT -> {
                 MeasurementFields m = input.measurement();
