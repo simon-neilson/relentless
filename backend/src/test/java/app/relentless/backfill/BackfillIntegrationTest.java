@@ -198,6 +198,71 @@ class BackfillIntegrationTest extends IntegrationTest {
         }
     }
 
+    @Test
+    void aGapDayGetsEverydayMovementOnlyAndTheEstimateIsNoSession() {
+        // FR-BACK-08, FR-TRN-45. Made-up figures: someone who trains four days a week, with a walk
+        // every day, then a gap.
+        TestUser user = Consents.consentedUser(api);
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2000));
+        LocalDate today = LocalDate.now(SYDNEY);
+        List<Map<String, Object>> entries = new ArrayList<>();
+        for (int back = 36; back >= 9; back--) {
+            LocalDate day = today.minusDays(back);
+            entries.add(food(day));
+            entries.add(activity(day, "Walk", "walk", 300, 30));
+            if (back % 7 < 4) {
+                entries.add(activity(day, "Strength session", "strength", 500, 60));
+            }
+        }
+        for (int back = 3; back >= 1; back--) {
+            entries.add(food(today.minusDays(back)));
+        }
+        entries.add(weight(today.minusDays(10), 100.0));
+        entries.add(weight(today.minusDays(9), 99.9));
+        entries.add(weight(today.minusDays(3), 99.4));
+        entries.add(weight(today.minusDays(2), 99.3));
+        assertThat(api.post("/api/v1/entries", user.accessToken(), Map.of("entries", entries)))
+                .hasStatus(HttpStatus.CREATED);
+        startedOn(user, today.minusDays(40));
+        LocalDate from = today.minusDays(8);
+        LocalDate to = today.minusDays(4);
+
+        JsonNode gap = api.body(api.get("/api/v1/estimates/gaps", user.accessToken()))
+                .get("gaps")
+                .get(0);
+
+        // Every gap day gets the walk's 300 kcal, never a share of the sessions' 500.
+        assertThat(gap.get("from").stringValue()).isEqualTo(from.toString());
+        for (JsonNode day : gap.get("days")) {
+            assertThat(day.get("activityBasis").stringValue()).isEqualTo("TYPICAL");
+            assertThat(day.get("activity").get("activeKcal").intValue()).isEqualTo(300);
+            assertThat(day.get("activityWorking").get(0).stringValue()).contains("workouts left out");
+        }
+
+        api.post("/api/v1/estimates", user.accessToken(), Map.of("from", from.toString(), "to", to.toString()));
+
+        // The saved estimate is no session: no workout, gym day or active minutes on the gap's days.
+        String window = "&window=range:" + from + ".." + to + "&aggregation=sum";
+        for (String metric : List.of("workouts.count", "gym.days", "activity.activeMinutes")) {
+            JsonNode sum = api.body(api.get("/api/v1/stats?metric=" + metric + window, user.accessToken()));
+            assertThat(sum.get("value").isNull() || sum.get("value").doubleValue() == 0)
+                    .as(metric)
+                    .isTrue();
+        }
+    }
+
+    private static Map<String, Object> activity(LocalDate day, String description, String type, int kcal, int minutes) {
+        return Map.of(
+                "kind",
+                "ACTIVITY",
+                "occurredOn",
+                day.toString(),
+                "description",
+                description,
+                "activity",
+                Map.of("type", type, "activeKcal", kcal, "durationMin", minutes));
+    }
+
     private MvcTestResult saveHistory(TestUser user, String key) {
         return mvc.post()
                 .uri("/api/v1/estimates/history")

@@ -130,7 +130,7 @@ public class BackfillService {
                         EntryKind.ACTIVITY,
                         day.date(),
                         null,
-                        DESCRIPTION + ": usual activity",
+                        DESCRIPTION + ": everyday movement",
                         Provenance.RECONSTRUCTED,
                         null,
                         day.activityWorking(),
@@ -215,7 +215,8 @@ public class BackfillService {
                             result == null || result.bmr() == null
                                     ? null
                                     : result.bmr().estimate(),
-                            result == null ? null : result.balanceSmoothed()));
+                            result == null ? null : result.balanceSmoothed(),
+                            record.movement().sessionsKcal()));
         }
         List<GapEstimator.WeighIn> weighIns = new ArrayList<>();
         LocalDate last = null;
@@ -252,7 +253,7 @@ public class BackfillService {
     /**
      * The day's active kcal from the source the user counts. A day the device or a log has, whose
      * chosen source counts nothing (say, logged only on a day with just the watch), counts 0: it was
-     * recorded, so it isn't given the usual activity.
+     * recorded, so it isn't given the everyday movement.
      */
     static Double activeKcal(DayRecord record, DayInput input, EngineParams params) {
         Double active = input == null ? null : input.activeKcal(params);

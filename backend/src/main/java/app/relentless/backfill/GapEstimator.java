@@ -27,8 +27,9 @@ import java.util.Optional;
  *       blended with the recent smoothed balance: trust = min(1, n ÷ {@code fullTrustDays}), and the
  *       result is capped at ±{@code maxDailyBalance}.
  *   <li>Each day's food is Estimated BMR + that day's activity + the balance, less anything already
- *       logged. Recorded activity is used as it is; a day with none gets the typical activity of the
- *       {@code typicalDays} before the gap.
+ *       logged. Recorded activity is used as it is; a day with none gets the everyday movement of the
+ *       {@code typicalDays} before the gap: their active kcal with every session's burn left out,
+ *       because a session that wasn't recorded isn't assumed (FR-TRN-45).
  *   <li>Macros follow the person's own split over their last {@code typicalDays} logged days before
  *       the gap, scaled so calories follow from the macros exactly as for any food (FR-FOOD-01).
  * </ol>
@@ -89,6 +90,8 @@ public final class GapEstimator {
      * @param steps the day's effective steps, or null
      * @param bmr Estimated BMR that day, or null
      * @param balanceSmoothed the smoothed daily balance that day, or null
+     * @param sessionKcal the burn of the day's sessions (gym sessions, workouts a device recorded and
+     *     workouts logged in chat), or null when there were none
      */
     public record DayFacts(
             Double foodKcal,
@@ -96,7 +99,32 @@ public final class GapEstimator {
             Double activeKcal,
             Double steps,
             Double bmr,
-            Double balanceSmoothed) {}
+            Double balanceSmoothed,
+            Double sessionKcal) {
+
+        /** A day with no sessions. */
+        public DayFacts(
+                Double foodKcal,
+                Nutrition nutrition,
+                Double activeKcal,
+                Double steps,
+                Double bmr,
+                Double balanceSmoothed) {
+            this(foodKcal, nutrition, activeKcal, steps, bmr, balanceSmoothed, null);
+        }
+
+        /**
+         * The day's everyday movement: its active kcal with every session's burn left out, never
+         * below zero, or null when no activity was recorded. A session with no record isn't assumed
+         * on a gap day, so its burn never reaches the everyday movement (FR-BACK-08, FR-TRN-45).
+         */
+        public Double everydayKcal() {
+            if (activeKcal == null) {
+                return null;
+            }
+            return Math.max(0, activeKcal - (sessionKcal == null ? 0 : Math.max(0, sessionKcal)));
+        }
+    }
 
     public record WeighIn(LocalDate date, double kg) {}
 
@@ -279,7 +307,7 @@ public final class GapEstimator {
         boolean capped = Math.abs(blended) > p.maxDailyBalance();
 
         LocalDate typicalFrom = from.minusDays(p.typicalDays());
-        Double typicalActive = mean(in, typicalFrom, before, DayFacts::activeKcal);
+        Double typicalActive = mean(in, typicalFrom, before, DayFacts::everydayKcal);
         Double typicalSteps = mean(in, typicalFrom, before, DayFacts::steps);
         MacroSplit split = split(in, before, p.typicalDays());
 
@@ -344,10 +372,10 @@ public final class GapEstimator {
         if (basis == ActivityBasis.TYPICAL) {
             Integer steps = gap.typicalSteps() == null ? null : (int) Math.round(gap.typicalSteps());
             activity = new Activity(steps, BigDecimal.valueOf(Math.round(active)));
-            activityWorking = List.of("Nothing was recorded this day, so it's your average over the "
+            activityWorking = List.of("Nothing was recorded this day, so it's your everyday movement over the "
                     + p.typicalDays() + " days before the gap: "
                     + (steps == null ? "" : kcal(steps) + " steps and ")
-                    + kcal(active) + " active kcal.");
+                    + kcal(active) + " active kcal, with your workouts left out.");
         }
 
         List<String> working = new ArrayList<>();
@@ -356,7 +384,7 @@ public final class GapEstimator {
         working.add("Burn: resting burn " + kcal(gap.bmr()) + " + activity " + kcal(active) + " kcal ("
                 + switch (basis) {
                     case RECORDED -> "recorded";
-                    case TYPICAL -> "your usual";
+                    case TYPICAL -> "your everyday movement";
                     case NONE -> "none recorded";
                 }
                 + ") = " + kcal(burn) + " kcal.");

@@ -77,7 +77,7 @@ public final class BackfillApi {
      * @param burn Estimated BMR + activity
      * @param targetKcal what the weight change says was eaten
      * @param food the food estimate that will be saved, or null when what's logged covers it
-     * @param activity the usual activity that will be saved, or null
+     * @param activity the everyday movement that will be saved, with no session's burn in it, or null
      * @param working how the food estimate was worked out; saved as the entry's assumptions
      * @param activityWorking how the activity estimate was worked out
      */
