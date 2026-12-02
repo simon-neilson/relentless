@@ -13,8 +13,11 @@ import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/session_icons.dart';
 import 'exercise_library_screen.dart';
 import 'library_providers.dart';
+import 'session_kinds_providers.dart';
+import 'session_type_picker.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
@@ -126,6 +129,10 @@ class _FormState extends ConsumerState<_Form> {
   };
   num _sample = 60;
 
+  /// A new exercise's session type (FR-TRN-39); its sets start out
+  /// recording what the type says. Null for what Train always was.
+  late String? _typeId = _source?.sessionTypeId;
+
   /// For a new exercise, the rule and step follow the equipment until you
   /// choose them yourself.
   /// A copy keeps the rule and step it started with.
@@ -138,6 +145,25 @@ class _FormState extends ConsumerState<_Form> {
     _name.dispose();
     _notes.dispose();
     super.dispose();
+  }
+
+  /// Which of your session types a new exercise belongs to.
+  Widget _typeRow(AppLocalizations l10n) {
+    final kind = kindOf(
+      ref.watch(sessionCategoriesProvider).value ?? const [],
+      _typeId,
+    );
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(sessionIcon(kind?.type.icon ?? kind?.category.icon)),
+      title: Text(l10n.kindsSessionType),
+      subtitle: kind == null ? null : Text(kind.type.name ?? ''),
+      trailing: const Icon(LucideIcons.chevronRight, size: 18),
+      onTap: () async {
+        final picked = await pickSessionType(context, selected: _typeId);
+        if (picked != null && mounted) setState(() => _typeId = picked);
+      },
+    );
   }
 
   Future<void> _save() async {
@@ -182,6 +208,7 @@ class _FormState extends ConsumerState<_Form> {
       'muscles': [
         for (final e in _muscles.entries) {'muscleId': e.key, 'role': e.value},
       ],
+      if (existing == null) 'sessionTypeId': ?_typeId,
       if (existing != null) 'reviewed': true,
       'recalculatePastSets': ?recount,
     };
@@ -405,6 +432,7 @@ class _FormState extends ConsumerState<_Form> {
                 controller: _name,
                 decoration: InputDecoration(labelText: l10n.trainExerciseName),
               ),
+              if (widget.exercise == null) _typeRow(l10n),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _equipment,

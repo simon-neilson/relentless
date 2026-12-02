@@ -23,6 +23,7 @@ import '../log/undo.dart';
 import 'session_review.dart';
 import 'set_edit_sheet.dart';
 import 'set_quantities.dart';
+import 'train_features.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
 
@@ -33,8 +34,9 @@ import 'training_providers.dart';
 /// Opened from Sessions ([fromList], FR-TRN-25), it's where a past session is
 /// looked at and fixed: its sets, and through its log entry its date, time or
 /// the session itself. It closes with [SessionDeleted] when the session goes.
-// INTEGRATION(train): show summary.headline (the type's headline total against
-// last time) and summary.quantities when TrainFeatures.quantities turns on.
+///
+/// A session whose type has a headline total (FR-TRN-40) leads with it, and
+/// is compared with last time on it, instead of on volume.
 class SessionSummaryScreen extends ConsumerWidget {
   const SessionSummaryScreen({
     super.key,
@@ -194,6 +196,34 @@ class _Summary extends ConsumerWidget {
     return lines.join('\n');
   }
 
+  /// Whether [h] beat last time, in the direction its type counts as better.
+  static bool _beats(SummaryHeadline h) {
+    final value = h.value, previous = h.previousValue;
+    if (value == null || previous == null) return false;
+    return switch (h.better) {
+      'LESS' => value < previous,
+      'MORE' => value > previous,
+      _ => false,
+    };
+  }
+
+  /// [h] against last time, in percent; null with nothing to compare.
+  static num? _change(SummaryHeadline h) {
+    final value = h.value, previous = h.previousValue;
+    if (value == null || previous == null || previous == 0) return null;
+    if (h.better != 'MORE' && h.better != 'LESS') return null;
+    return (value - previous) / previous * 100;
+  }
+
+  /// How far toward last time's figure [h] got, 1 when it matched.
+  static double _share(SummaryHeadline h) {
+    final value = h.value ?? 0, previous = h.previousValue ?? 0;
+    if (h.better == 'LESS') {
+      return value <= 0 ? 0 : (previous / value).toDouble();
+    }
+    return previous <= 0 ? 0 : (value / previous).toDouble();
+  }
+
   String _title(AppLocalizations l10n) => workout.weekNo == null
       ? workout.name ?? ''
       : l10n.trainWeekSession(workout.weekNo!, workout.name ?? '');
@@ -206,8 +236,19 @@ class _Summary extends ConsumerWidget {
     final end = (workout.endedAt ?? workout.startedAt!).toLocal();
     final time = DateFormat('h:mm');
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final previous = workout.previousVolume;
-    final beat = workout.beatPrevious == true;
+    final headline = TrainFeatures.quantities ? s.headline : null;
+    final previous = headline == null
+        ? workout.previousVolume
+        : headline.previousValue;
+    final beat = headline == null
+        ? workout.beatPrevious == true
+        : _beats(headline);
+    final percent = headline == null ? s.percentChange : _change(headline);
+    final heroValue = headline == null
+        ? TrainFormat.volume(workout.volume)
+        : TrainFormat.load(headline.value);
+    final heroUnit = headline == null ? l10n.trainKg : headline.unit ?? '';
+    final totals = TrainFeatures.quantities ? s.quantities : null;
     // Finished offline: worked out on the phone until the server has it.
     final onPhone = ref.watch(finishedOnPhoneProvider(workout.id!));
     return Column(
@@ -272,11 +313,11 @@ class _Summary extends ConsumerWidget {
                         Expanded(
                           child: Text.rich(
                             TextSpan(
-                              text: TrainFormat.volume(workout.volume),
+                              text: heroValue,
                               style: TokenText.displayXL.copyWith(fontSize: 40),
                               children: [
                                 TextSpan(
-                                  text: ' ${l10n.trainKg}',
+                                  text: ' $heroUnit',
                                   style: TokenText.body.copyWith(
                                     color: TokenColors.textMuted,
                                   ),
@@ -285,7 +326,7 @@ class _Summary extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        if (s.percentChange != null)
+                        if (percent != null)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -296,7 +337,7 @@ class _Summary extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Text(
-                              TrainFormat.percent(s.percentChange),
+                              TrainFormat.percent(percent),
                               style: TokenText.bodyS.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: TokenColors.textOnGradient,
@@ -308,11 +349,19 @@ class _Summary extends ConsumerWidget {
                     if (previous != null && previous > 0) ...[
                       const SizedBox(height: 10),
                       _TargetBar(
-                        share: ((workout.volume ?? 0) / previous).toDouble(),
+                        share: headline == null
+                            ? ((workout.volume ?? 0) / previous).toDouble()
+                            : _share(headline),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        workout.weekNo != null && workout.weekNo! > 1
+                        headline != null
+                            ? l10n.trainLastTimeHeadline(
+                                headline.name ?? '',
+                                TrainFormat.load(previous),
+                                headline.unit ?? '',
+                              )
+                            : workout.weekNo != null && workout.weekNo! > 1
                             ? l10n.trainLastSessionWeek(
                                 workout.name ?? '',
                                 workout.weekNo! - 1,
@@ -340,6 +389,16 @@ class _Summary extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   _Tile(label: l10n.trainSets, value: '${s.sets ?? 0}'),
+                  if ((totals?.meters ?? 0) > 0) ...[
+                    const SizedBox(width: 8),
+                    _Tile(
+                      label: l10n.trainDistance,
+                      value: TrainFormat.distance(totals!.meters),
+                    ),
+                  ] else if ((totals?.count ?? 0) > 0) ...[
+                    const SizedBox(width: 8),
+                    _Tile(label: l10n.trainCount, value: '${totals!.count}'),
+                  ],
                   const SizedBox(width: 8),
                   _Tile(
                     label: l10n.trainActive,

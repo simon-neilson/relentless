@@ -16,12 +16,14 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/session_icons.dart';
 import '../../ui/stat_line.dart';
 import '../log/day_data.dart';
 import '../log/log_date.dart';
 import '../log/log_settings.dart';
 import '../log/undo.dart';
 import '../profile/profile_setup.dart';
+import 'session_kinds_providers.dart';
 import 'session_range.dart';
 import 'session_summary_screen.dart';
 import 'train_format.dart';
@@ -41,8 +43,8 @@ final sessionsProvider = FutureProvider.autoDispose
       return response.workouts ?? const [];
     }, retry: (_, _) => null);
 
-/// Train → Sessions (FR-TRN-25): your gym sessions filtered by date, each
-/// opening its summary to view and edit it.
+/// Train → Sessions (FR-TRN-25): your sessions filtered by date and
+/// category (FR-TRN-39), each opening its summary to view and edit it.
 class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});
 
@@ -53,6 +55,9 @@ class SessionsScreen extends ConsumerStatefulWidget {
 class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   SessionRange _range = SessionRange.thisMonth;
   DateTimeRange? _picked;
+
+  /// The category shown (FR-TRN-39); null for every one.
+  String? _category;
 
   int get _weekStart {
     final start = ref.watch(profileProvider).value?.weekStart;
@@ -148,6 +153,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     );
     final sessions = ref.watch(sessionsProvider(key));
     final includesToday = days == null || !days.end.isBefore(today);
+    final categories =
+        ref.watch(sessionCategoriesProvider).value ??
+        const <SessionCategoryView>[];
+    final shown = liveCategories(categories);
+    bool inCategory(WorkoutItem s) =>
+        _category == null ||
+        kindOf(categories, s.sessionTypeId)?.category.id == _category;
 
     return ScreenBackground(
       child: Scaffold(
@@ -195,11 +207,40 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                 ),
               ),
             ),
+            if (shown.length > 1) ...[
+              const SizedBox(height: TokenSpace.s8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  children: [
+                    for (final category in [null, ...shown])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: FilterChip(
+                          avatar: category == null
+                              ? null
+                              : Icon(sessionIcon(category.icon), size: 16),
+                          label: Text(
+                            category?.name ?? l10n.kindsAllCategories,
+                          ),
+                          selected: _category == category?.id,
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _category = category?.id),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: TokenSpace.s12),
             ...switch (sessions) {
               AsyncData(:final value) => _list(context, [
                 for (final s in value)
-                  if (s.status?.value != 'ACTIVE' || includesToday) s,
+                  if ((s.status?.value != 'ACTIVE' || includesToday) &&
+                      inCategory(s))
+                    s,
               ], weekStart),
               AsyncError(:final error) => [
                 ErrorMessage(ApiProblem.from(error).message(l10n)),
