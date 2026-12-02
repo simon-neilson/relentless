@@ -11,7 +11,7 @@
 #   headline     the total that targets and "beat last time" use, and whether more or less is better
 #   burnsEnergy, exercise, prompts: left out to follow the category
 
-version: 1
+version: 2
 
 # Every session, template and exercise recorded before categories existed becomes this type.
 existing: strength
@@ -121,6 +121,39 @@ types:
     icon: heart-pulse
     aliases: [physio, physiotherapy, rehab, rehabilitation, therapy_exercises]
     setRecords: [count, time]
+    better: NEITHER
+
+  # Added in version 2 (D48, Simon, 3 December 2026).
+  - key: piano
+    category: music
+    name: Piano
+    icon: piano
+    aliases: [piano, piano_practice]
+    setRecords: [time]
+    better: NEITHER
+
+  - key: guitar
+    category: music
+    name: Guitar
+    icon: guitar
+    aliases: [guitar, guitar_practice]
+    setRecords: [time]
+    better: NEITHER
+
+  - key: drums
+    category: music
+    name: Drums
+    icon: drum
+    aliases: [drums, drumming, drum_practice]
+    setRecords: [time]
+    better: NEITHER
+
+  - key: singing
+    category: music
+    name: Singing
+    icon: mic-vocal
+    aliases: [singing, vocals, voice_practice, singing_practice]
+    setRecords: [time]
     better: NEITHER
 
 # What hubs (Health Connect, Apple Health) send. A session a hub sends is matched to a type by its

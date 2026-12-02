@@ -236,6 +236,17 @@ public final class SessionCatalog {
         return new IllegalStateException("The session starter files " + why);
     }
 
+    /** The icons a category or type may name, from {@code training/session-icons.yml}. */
+    public static List<String> icons() {
+        IconsFile file = read(new ClassPathResource("training/session-icons.yml"), IconsFile.class);
+        if (file.icons() == null || file.icons().isEmpty()) {
+            throw new IllegalStateException("training/session-icons.yml lists no icons");
+        }
+        return List.copyOf(file.icons());
+    }
+
+    record IconsFile(List<String> icons) {}
+
     private static <T> T read(Resource resource, Class<T> type) {
         try (InputStream in = resource.getInputStream()) {
             return YAMLMapper.builder()
