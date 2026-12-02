@@ -1,6 +1,6 @@
 # Test strategy
 
-**Status: proposal, for the owner to agree before anything here is built.** Once agreed, SPEC §5.7, §6.9, §10 and §11.3 are updated to match and this document becomes the reference for how Relentless is tested.
+**Status: agreed on 2 December 2026 (SPEC D40 to D43).** This is the reference for how Relentless is tested. SPEC §5.7, §6.9, §10 and §11.3 summarise it.
 
 This covers every layer: unit, integration, end-to-end, and system verification testing (SVT: load, soak and failure tests). Running through all of it is one rule: **a test run never spends money by accident.** Claude and every other service billed by use sits behind a switch, and the only runs that pay are ones a person starts on purpose, under a cap.
 
@@ -90,7 +90,7 @@ The replay gateways stay as they are. Two additions keep recordings honest:
 
 ### 4.4 Caps on anything that does pay
 
-- **A separate API key for testing**, in its own Anthropic Console workspace with a monthly spend limit (proposed US$10). Evals, the recorder and live canaries use only this key. Prod's key never appears in CI or on a developer machine. *(Needs the owner: decision 3.)*
+- **A separate API key for testing**, in its own Anthropic Console workspace with a monthly spend limit (proposed US$10). Evals, the recorder and live canaries use only this key. Prod's key never appears in CI or on a developer machine. (D42.)
 - **A per-run cap.** The eval runner, the recorder and any live run read `relentless.test.max-spend` (default A$1) and stop as soon as the usage ledger passes it, printing what was spent.
 - **Test users have budgets too.** Generated users get the normal monthly AI budget (FR-SET-04), so a runaway loop pauses itself the same way it would for a real user.
 - **Expected spend:** evals and re-recording a few cents per run; a live canary under A$0.10; cloud SVT under A$0.20 per run in Cloud Run time. Under A$5 a month in all, with a hard stop at the workspace limit.
@@ -168,7 +168,7 @@ The `svt` profile exposes Micrometer's metrics on a separate management port tha
 - **real p95** on Cloud Run and Neon's pooled connection, read from Cloud Run's request metrics rather than the runner (which is far from Sydney)
 - **the 2-instance ceiling** and Neon's connection limit together
 
-Staging holds only synthetic users and can't reach prod's database, keys or buckets. **SVT never runs against prod.** *(Staging needs the owner: decision 2.)*
+Staging holds only synthetic users and can't reach prod's database, keys or buckets. **SVT never runs against prod.** (D41.)
 
 ### 5.6 AI quality and safety (evals)
 
@@ -182,11 +182,11 @@ Unchanged in spirit (§6.9): run by hand before changing a prompt or a task's mo
 
 - Keep the health and web app checks.
 - Add the AI connection check: the existing `AiServiceProbe` reads the model through the Models API, which costs no tokens. A failure there alerts but doesn't roll back.
-- Add a read-only API check with a dedicated synthetic test account (sign in, read Today), so a deploy that breaks sign-in or the database role is caught in minutes. The account is a made-up user in prod with no real data. *(Part of decision 2.)*
+- Add a read-only API check with a dedicated synthetic test account (sign in, read Today), so a deploy that breaks sign-in or the database role is caught in minutes. The account is a made-up user in prod with no real data. (D41.)
 
 ### 5.8 Backups
 
-A backup never restored is a hope. Once a month, the backup job, which already holds the key, restores the newest dump into a throwaway Postgres on the runner, runs Flyway validate and compares table row counts with prod's, then deletes it. It prints counts only, never data. *(Needs the owner: decision 4.)*
+A backup never restored is a hope. Once a month, the backup job, which already holds the key, restores the newest dump into a throwaway Postgres on the runner, runs Flyway validate and compares table row counts with prod's, then deletes it. It prints counts only, never data. (D43.)
 
 ## 6. Where each test runs
 
@@ -214,11 +214,11 @@ Each phase is one pull request, or two, and each stands on its own.
 4. **Cost and AI:** the test key and run caps, the recorder and staleness fingerprints, safety evals.
 5. **Cloud and recovery:** staging and Tier 2, the post-deploy test account, the backup restore. Emulator journeys if the gaps justify them.
 
-## 8. Decisions for the owner
+## 8. Decisions (all agreed, 2 December 2026)
 
-1. **Agree this strategy and build order.** Then phase 1 starts, and SPEC is updated to match.
-2. **A staging environment:** a second Cloud Run service (scale to zero, at most 2 instances) on a Neon branch, synthetic data only, for SVT Tier 2 and the post-deploy test account. About A$0 to A$2 a month. SPEC §10 already plans one before other users join.
-3. **A test-only Anthropic key** in its own Console workspace with a US$10 monthly limit, stored as a GitHub secret for manual workflows and in Secret Manager. Prod's key stays where it is.
-4. **A monthly backup restore** in the backup workflow, printing counts only.
+1. **This strategy and build order** (D40).
+2. **A staging environment:** a second Cloud Run service (scale to zero, at most 2 instances) on a Neon branch, synthetic data only, for SVT Tier 2 and the post-deploy test account. About A$0 to A$2 a month (D41).
+3. **A test-only Anthropic key** in its own Console workspace with a US$10 monthly limit, stored as a GitHub secret for manual workflows and in Secret Manager. Prod's key stays where it is (D42).
+4. **A monthly backup restore** in the backup workflow, printing counts only (D43).
 
 Everything else here (the tools, thresholds, schedules and switches) is a design choice made in this document and can change as the build shows what works.
