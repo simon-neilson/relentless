@@ -1,0 +1,38 @@
+# The end-to-end stack (TEST-STRATEGY §5.4): the API image with the e2e profile and a throwaway
+# Postgres set up like Neon, so row-level security applies. Claude is simulated, sign-in takes
+# made-up tokens, and nothing is kept: the database lives in memory.
+#
+#   docker compose -f web/e2e/compose.yml up -d     (CI builds relentless-api:ci first)
+#   cd web && npm run e2e
+#
+# The passwords are for this throwaway database only.
+
+name: relentless-e2e
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    tmpfs:
+      - /var/lib/postgresql
+    volumes:
+      - ../../backend/docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d relentless']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: ${E2E_IMAGE:-relentless-api:ci}
+    environment:
+      SPRING_PROFILES_ACTIVE: e2e
+      DB_URL_APP: postgres://relentless_app:relentless_app@postgres:5432/relentless
+      DB_URL_MIGRATOR: postgres://relentless_owner:relentless_owner@postgres:5432/relentless
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy

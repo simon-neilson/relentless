@@ -4,6 +4,10 @@
   "@appTitle": {
     "description": "The app's name. Not translated."
   },
+  "simulatedAiBanner": "Simulated AI. The coach's answers here are canned.",
+  "@simulatedAiBanner": {
+    "description": "A strip across the top of every screen in test environments, where Claude isn't called (TEST-STRATEGY §4.2)."
+  },
   "splashSkipHint": "skip the intro",
   "@splashSkipHint": {
     "description": "Screen-reader hint on the splash: tapping anywhere skips it."

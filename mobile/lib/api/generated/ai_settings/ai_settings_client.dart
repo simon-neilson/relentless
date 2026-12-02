@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/ai_models_response.dart' as models show AiModelsResponse;
+import 'models/ai_status.dart' as models show AiStatus;
 import 'models/ai_task_settings.dart' as models show AiTaskSettings;
 import 'models/ai_tasks_response.dart' as models show AiTasksResponse;
 import 'models/json_node.dart' as models show JsonNode;
@@ -45,6 +46,37 @@ class AiSettingsClient {
     return models.AiModelsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Whether Claude is real or simulated here
+  Future<models.AiStatus> getAiStatus({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/ai/status",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AiStatus.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Each AI task's settings
