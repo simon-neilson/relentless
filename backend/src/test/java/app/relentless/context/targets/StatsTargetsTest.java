@@ -21,6 +21,25 @@ class StatsTargetsTest {
     }
 
     @Test
+    void mealsAndMovementAreMeasures() {
+        // FR-GOAL-12: by the prompt's keys, and by plain names typed in.
+        assertThat(StatsTargets.statsMetric("meals")).contains("meals.count");
+        assertThat(StatsTargets.statsMetric("breakfast_days")).contains("meals.breakfast");
+        assertThat(StatsTargets.statsMetric("eat_breakfast")).contains("meals.breakfast");
+        assertThat(StatsTargets.statsMetric("regular_meals")).contains("meals.count");
+        assertThat(StatsTargets.statsMetric("dinner")).contains("meals.dinner");
+        // FR-ACT-06.
+        assertThat(StatsTargets.statsMetric("active_minutes")).contains("activity.activeMinutes");
+        assertThat(StatsTargets.statsMetric("weekly_active_minutes")).contains("activity.activeMinutes");
+        assertThat(StatsTargets.statsMetric("active_hours")).contains("activity.activeHours");
+        assertThat(StatsTargets.statsMetric("longest_still_hours")).contains("activity.longestStillHours");
+        assertThat(StatsTargets.statsMetric("runs")).contains("runs.count");
+        assertThat(StatsTargets.statsMetric("run_km")).contains("runs.distanceKm");
+        assertThat(StatsTargets.statsMetric("longest_run_km")).contains("runs.longestKm");
+        assertThat(StatsTargets.statsMetric("sport_minutes")).contains("sport.minutes");
+    }
+
+    @Test
     void aDeficitIsTheBalanceWithItsSignFlipped() {
         assertThat(StatsTargets.statsMetric("deficit_kcal")).contains("energy.balance");
         assertThat(StatsTargets.statsMetric("daily_deficit")).contains("energy.balance");

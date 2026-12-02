@@ -42,6 +42,37 @@ public class EngineSettings {
         return EngineParams.from(values);
     }
 
+    /** The settings the movement measures read (FR-ACT-06), inside a transaction bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public MovementSettings movement(UUID userId) {
+        Map<String, Object> values = new HashMap<>();
+        for (SettingsApi.SettingValue setting : settings.get(userId).settings()) {
+            if (setting.key().startsWith("activity.")) {
+                values.put(setting.key(), plain(setting.value()));
+            }
+        }
+        return new MovementSettings(
+                whole(values, "activity.activeHourSteps"),
+                whole(values, "activity.wakingFromHour"),
+                whole(values, "activity.wakingToHour"));
+    }
+
+    private static int whole(Map<String, Object> values, String key) {
+        if (!(values.get(key) instanceof Number number)) {
+            throw new IllegalStateException("Missing setting " + key);
+        }
+        return number.intValue();
+    }
+
+    /**
+     * What the movement measures read from settings (FR-ACT-06).
+     *
+     * @param activeHourSteps steps that make an hour active
+     * @param wakingFromHour the waking day's first hour, on a day with no sleep recorded
+     * @param wakingToHour the hour after its last, on a night with no sleep recorded
+     */
+    public record MovementSettings(int activeHourSteps, int wakingFromHour, int wakingToHour) {}
+
     /** Each engine setting's description, from the defaults file, for Show the working. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Map<String, String> descriptions(UUID userId) {

@@ -59,7 +59,20 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("training_sessions", "workouts.count"),
             Map.entry("gym_days", "gym.days"),
             Map.entry("sleep_hours", "sleep.duration"),
-            Map.entry("resting_hr_bpm", "heart.resting"));
+            Map.entry("resting_hr_bpm", "heart.resting"),
+            Map.entry("meals", "meals.count"),
+            Map.entry("breakfast_days", "meals.breakfast"),
+            Map.entry("lunch_days", "meals.lunch"),
+            Map.entry("dinner_days", "meals.dinner"),
+            Map.entry("active_minutes", "activity.activeMinutes"),
+            Map.entry("active_hours", "activity.activeHours"),
+            Map.entry("longest_still_hours", "activity.longestStillHours"),
+            Map.entry("runs", "runs.count"),
+            Map.entry("run_km", "runs.distanceKm"),
+            Map.entry("run_minutes", "runs.minutes"),
+            Map.entry("longest_run_km", "runs.longestKm"),
+            Map.entry("run_pace_min_per_km", "runs.paceMinPerKm"),
+            Map.entry("sport_minutes", "sport.minutes"));
 
     /**
      * Plain names for a metric, as a key made from a typed name reads once {@link #FILLER} words are
@@ -99,13 +112,37 @@ public class StatsTargets implements DerivedTargets {
             Map.entry("training_sessions", "workouts.count"),
             Map.entry("workouts", "workouts.count"),
             Map.entry("gym_days", "gym.days"),
-            Map.entry("training_days", "gym.days"));
+            Map.entry("training_days", "gym.days"),
+            Map.entry("meals", "meals.count"),
+            Map.entry("meal", "meals.count"),
+            Map.entry("regular_meals", "meals.count"),
+            Map.entry("main_meals", "meals.count"),
+            Map.entry("breakfast", "meals.breakfast"),
+            Map.entry("breakfasts", "meals.breakfast"),
+            Map.entry("lunch", "meals.lunch"),
+            Map.entry("lunches", "meals.lunch"),
+            Map.entry("dinner", "meals.dinner"),
+            Map.entry("dinners", "meals.dinner"),
+            Map.entry("active_minutes", "activity.activeMinutes"),
+            Map.entry("activity_minutes", "activity.activeMinutes"),
+            Map.entry("exercise_minutes", "activity.activeMinutes"),
+            Map.entry("active_hours", "activity.activeHours"),
+            Map.entry("runs", "runs.count"),
+            Map.entry("run", "runs.count"),
+            Map.entry("running", "runs.count"),
+            Map.entry("run_distance", "runs.distanceKm"),
+            Map.entry("running_distance", "runs.distanceKm"),
+            Map.entry("longest_run", "runs.longestKm"),
+            Map.entry("run_pace", "runs.paceMinPerKm"),
+            Map.entry("running_pace", "runs.paceMinPerKm"),
+            Map.entry("sport", "sport.minutes"),
+            Map.entry("sport_minutes", "sport.minutes"));
 
     /** Words around a metric's name that don't change what it measures: "daily", "target", "g". */
     private static final Set<String> FILLER = Set.of(
-            "daily", "day", "a", "per", "each", "every", "my", "target", "goal", "total", "intake", "eat", "eaten",
-            "min", "minimum", "max", "maximum", "at", "least", "most", "of", "g", "grams", "gram", "kg", "kgs", "hours",
-            "hrs", "h", "bpm", "count");
+            "daily", "day", "weekly", "week", "a", "per", "each", "every", "my", "target", "goal", "total", "intake",
+            "eat", "eaten", "min", "minimum", "max", "maximum", "at", "least", "most", "of", "g", "grams", "gram", "kg",
+            "kgs", "hours", "hrs", "h", "bpm", "count");
 
     /** Measurement types a {@code <key>_<unit>} metric can name. */
     private static final List<String> UNITS = List.of("_cm", "_mm", "_kg", "_pct", "_bpm", "_mmhg");

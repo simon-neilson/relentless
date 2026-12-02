@@ -29,7 +29,15 @@ class MetricScreen extends ConsumerWidget {
   final String metric;
 
   /// Metrics counted per day, shown as "how often" (FR-TRD-02).
-  static const _counts = {'workouts.count', 'gym.days', 'alcohol.days'};
+  static const _counts = {
+    'workouts.count',
+    'gym.days',
+    'alcohol.days',
+    'runs.count',
+    'meals.breakfast',
+    'meals.lunch',
+    'meals.dinner',
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

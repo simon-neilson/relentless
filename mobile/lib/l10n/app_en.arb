@@ -3005,6 +3005,50 @@
   "@metricDrinking": {
     "description": "How often you drink."
   },
+  "metricMeals": "Meals",
+  "@metricMeals": {
+    "description": "How many of breakfast, lunch and dinner you logged in a day (FR-GOAL-12)."
+  },
+  "metricActiveMinutes": "Active minutes",
+  "@metricActiveMinutes": {
+    "description": "Minutes of workouts and walks (FR-ACT-06)."
+  },
+  "metricActiveHours": "Active hours",
+  "@metricActiveHours": {
+    "description": "Hours of the day with some walking about (FR-ACT-06)."
+  },
+  "metricLongestStill": "Longest without moving",
+  "@metricLongestStill": {
+    "description": "The longest spell in a waking day without moving about (FR-ACT-06)."
+  },
+  "metricRuns": "Runs",
+  "@metricRuns": {
+    "description": "How many runs (FR-ACT-06)."
+  },
+  "metricRunDistance": "Run distance",
+  "@metricRunDistance": {
+    "description": "How far you ran (FR-ACT-06)."
+  },
+  "metricRunTime": "Running time",
+  "@metricRunTime": {
+    "description": "How long you ran for (FR-ACT-06)."
+  },
+  "metricLongestRun": "Longest run",
+  "@metricLongestRun": {
+    "description": "Your longest run's distance (FR-ACT-06)."
+  },
+  "metricRunPace": "Running pace",
+  "@metricRunPace": {
+    "description": "Average running pace, minutes per km (FR-ACT-06)."
+  },
+  "metricSport": "Sport",
+  "@metricSport": {
+    "description": "Minutes of sport, such as soccer (FR-ACT-06)."
+  },
+  "unitPerKm": "/km",
+  "@unitPerKm": {
+    "description": "After a running pace such as 5:42: per kilometre."
+  },
   "metricTrainingVolume": "Training volume",
   "@metricTrainingVolume": {
     "description": "Chart of training volume."
@@ -4888,6 +4932,8 @@
   "@todayMetricsAverage": {"description": "A metric tile's note: the mean over the 7 days to the shown day.", "placeholders": {"value": {"type": "String"}}},
   "todayMetricsPerWeek": "{value} a week",
   "@todayMetricsPerWeek": {"description": "The workouts tile's note: how many a week, over the last 7 days.", "placeholders": {"value": {"type": "String"}}},
+  "todayMetricsActiveWeek": "{value} of {target} a week",
+  "@todayMetricsActiveWeek": {"description": "The active minutes tile's note: minutes over the last 7 days, against the weekly figure (150 by default).", "placeholders": {"value": {"type": "String"}, "target": {"type": "String"}}},
   "editTodayMetrics": "Metrics",
   "@editTodayMetrics": {"description": "Edit Today: the heading over the Metrics card's tiles."},
   "editTodayMetricsHint": "The tiles on the Metrics card, up to {max}. Drag to reorder.",
