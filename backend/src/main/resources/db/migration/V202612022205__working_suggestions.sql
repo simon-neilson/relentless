@@ -18,4 +18,4 @@ create policy working_suggestion_own_rows on working_suggestion
     using (user_id = current_app_user_id())
     with check (user_id = current_app_user_id());
 
-grant select, insert, update, delete on working_suggestion to ${app_role};
+grant select, insert, update on working_suggestion to ${app_role};

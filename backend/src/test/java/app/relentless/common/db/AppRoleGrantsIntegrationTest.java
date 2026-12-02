@@ -108,6 +108,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("admin_grant", Set.of("SELECT")),
             // Use counted per day (FR-ADM-05): added to, never deleted by the app.
             entry("usage_day", NO_DELETE),
+            // Coach suggestions per figure (FR-TRD-10): written over in place; gone with the account.
+            entry("working_suggestion", NO_DELETE),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 
