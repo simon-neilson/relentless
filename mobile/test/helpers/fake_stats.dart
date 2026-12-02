@@ -435,6 +435,55 @@ class FakeStats {
         ],
       },
     },
+    // Active burn as pictures (FR-TRD-06): its sum and last four weeks.
+    if (figure == 'energy.active')
+      'picture': {
+        'terms': [
+          {
+            'label': 'steps',
+            'value': 320,
+            'unit': 'kcal',
+            'role': 'steps',
+            'op': null,
+          },
+          {
+            'label': 'workouts',
+            'value': 300,
+            'unit': 'kcal',
+            'role': 'workouts',
+            'op': '+',
+          },
+          {
+            'label': 'other activities',
+            'value': 100,
+            'unit': 'kcal',
+            'role': 'other',
+            'op': '+',
+          },
+        ],
+        'result': {
+          'label': 'active burn',
+          'value': 720,
+          'unit': 'kcal',
+          'role': 'active',
+          'op': null,
+        },
+        'untrusted': null,
+        'history': [
+          for (var i = 0; i < 28; i++)
+            {
+              'date': DateTime(
+                2026,
+                7,
+                12 + i,
+              ).toIso8601String().substring(0, 10),
+              'value': i % 9 == 4 ? null : 400 + (i * 53 % 420),
+              'logged': i % 9 != 4,
+              'flagged': false,
+            },
+        ],
+        'daysLogged': 25,
+      },
     // Active burn's sources and which counted (FR-TRD-08).
     if (figure == 'energy.active')
       'parts': [

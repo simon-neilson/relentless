@@ -183,6 +183,27 @@ void main() {
   );
 
   testWidgets(
+    'show the working, active burn as pictures, whole sheet',
+    skip: skipGoldens,
+    (tester) async {
+      tester.view.physicalSize = const Size(786, 4000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpApp(
+        overrides: [clockProvider.overrideWithValue(() => monday)],
+      );
+      await tester.skipSplash();
+      await tester.tap(find.text('Active burn'));
+      await tester.settle();
+
+      await expectLater(
+        find.byType(RelentlessApp),
+        matchesGoldenFile('images/show_the_working_active_burn.png'),
+      );
+    },
+  );
+
+  testWidgets(
     'settings preview of a coach suggestion, whole screen',
     skip: skipGoldens,
     (tester) async {

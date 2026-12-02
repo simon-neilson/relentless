@@ -2,6 +2,7 @@
 
 import 'breakdown_part.dart';
 import 'explanation_bmr.dart';
+import 'explanation_picture.dart';
 import 'input_day.dart';
 import 'mix.dart';
 import 'setting_used.dart';
@@ -21,6 +22,7 @@ class Explanation {
     this.notes,
     this.paramsHash,
     this.parts,
+    this.picture,
     this.provenanceMix,
     this.settings,
     this.steps,
@@ -63,6 +65,13 @@ class Explanation {
                 (item) => BreakdownPart.fromJson(item as Map<String, Object?>),
               )
               .toList()
+        : null,
+    picture: json.containsKey("picture")
+        ? json["picture"] == null
+              ? null
+              : ExplanationPicture.fromJson(
+                  json["picture"] as Map<String, Object?>,
+                )
         : null,
     provenanceMix: json.containsKey("provenanceMix")
         ? Mix.fromJson(json["provenanceMix"] as Map<String, Object?>)
@@ -112,6 +121,8 @@ class Explanation {
 
   final List<BreakdownPart>? parts;
 
+  final ExplanationPicture? picture;
+
   final Mix? provenanceMix;
 
   final List<SettingUsed>? settings;
@@ -140,6 +151,7 @@ class Explanation {
     "notes",
     "paramsHash",
     "parts",
+    "picture",
     "provenanceMix",
     "settings",
     "steps",
@@ -168,6 +180,7 @@ class Explanation {
     if (this.paramsHash != null) "paramsHash": this.paramsHash,
     if (this.parts != null)
       "parts": this.parts?.map((item) => item.toJson()).toList(),
+    if (this.picture != null) "picture": this.picture?.toJson(),
     if (this.provenanceMix != null)
       "provenanceMix": this.provenanceMix?.toJson(),
     if (this.settings != null)
