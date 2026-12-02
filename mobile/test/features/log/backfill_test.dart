@@ -123,10 +123,15 @@ void main() {
       find.text('2,000 kcal · P 140 g · C 187 g · F 56 g'),
       findsOneWidget,
     );
-    expect(find.text('Usual: 8,000 steps · 400 kcal'), findsOneWidget);
+    expect(
+      find.text('Everyday movement: 8,000 steps · 400 kcal'),
+      findsOneWidget,
+    );
     expect(find.text('Recorded: 900 kcal'), findsOneWidget);
     expect(
-      find.text('Usual: 8,000 steps · 400 kcal · 1,300 kcal logged'),
+      find.text(
+        'Everyday movement: 8,000 steps · 400 kcal · 1,300 kcal logged',
+      ),
       findsOneWidget,
     );
 

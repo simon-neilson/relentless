@@ -104,6 +104,42 @@ class GapEstimatorTest {
     }
 
     @Test
+    void aGapDayGetsEverydayMovementOnlyWithNoSessionsBurn() {
+        // Made-up figures. Four days a week of sessions burning 500 kcal on top of 400 everyday kcal.
+        for (LocalDate d = FIRST_USE; !d.isAfter(TODAY); d = d.plusDays(1)) {
+            boolean session = d.getDayOfWeek().getValue() <= 4;
+            days.put(
+                    d,
+                    new DayFacts(
+                            1940.0, USUAL, session ? 900.0 : 400.0, 8000.0, 2000.0, -300.0, session ? 500.0 : null));
+        }
+        noFood(nov(20), nov(26)).weigh(nov(19), 100.0).weigh(nov(27), 99.2);
+
+        Gap gap = gaps().getFirst();
+
+        // The usual day is steps and everyday burn only: no session is assumed on a gap day (FR-TRN-45).
+        assertThat(gap.typicalActiveKcal()).isCloseTo(400, within(1e-9));
+        DayEstimate day = gap.days().getFirst();
+        assertThat(day.activityBasis()).isEqualTo(ActivityBasis.TYPICAL);
+        assertThat(day.activity().activeKcal()).isEqualByComparingTo("400");
+        assertThat(day.activity().steps()).isEqualTo(8000);
+        assertThat(day.burn()).isEqualTo(2400);
+        assertThat(day.activityWorking().getFirst())
+                .contains("everyday movement")
+                .contains("workouts left out");
+    }
+
+    @Test
+    void aSessionsBurnLargerThanTheDaysActiveFigureLeavesZeroNotLess() {
+        assertThat(new DayFacts(null, null, 300.0, null, null, null, 450.0).everydayKcal())
+                .isZero();
+        assertThat(new DayFacts(null, null, null, null, null, null, 450.0).everydayKcal())
+                .isNull();
+        assertThat(new DayFacts(null, null, 300.0, null, null, null).everydayKcal())
+                .isEqualTo(300.0);
+    }
+
+    @Test
     void recordedActivityIsKeptAndOnlyTheMissingPartIsEstimated() {
         everyDayLogged().noFood(nov(20), nov(26)).weigh(nov(19), 100.0).weigh(nov(27), 99.2);
         // A gym day the watch recorded, and a day with a little food logged.

@@ -257,7 +257,7 @@ public class EntryTables implements DailyEntries {
         // Workouts a device recorded on its own: their full burn as the device measured it, kept on
         // its record (the total where the device gave one, else its active kcal).
         Query workouts = entityManager.createNativeQuery("""
-                select e.id, e.occurred_on, coalesce(r.total_kcal, r.active_kcal)
+                select e.id, e.occurred_on, coalesce(r.total_kcal, r.active_kcal), e.type
                 from {h-schema}activity_entry e
                 join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
@@ -272,6 +272,9 @@ public class EntryTables implements DailyEntries {
             }
             MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
             day.deviceWorkoutsKcal = sum(day.deviceWorkoutsKcal, number(row[2]));
+            if (!properties.deviceNotWorkoutTypes().contains(row[3].toString())) {
+                day.deviceSessionsKcal = sum(day.deviceSessionsKcal, number(row[2]));
+            }
         }
 
         // Logged workouts: gym sessions from Train and activities of a workout type. The rest of the
@@ -341,10 +344,17 @@ public class EntryTables implements DailyEntries {
         Double distanceKm;
         Double floors;
         Double deviceWorkoutsKcal;
+        Double deviceSessionsKcal;
         Double loggedWorkoutsKcal;
 
         Movement build(Sessions sessions) {
-            return new Movement(distanceKm, floors, deviceWorkoutsKcal, loggedWorkoutsKcal, sessions);
+            return new Movement(
+                    distanceKm,
+                    floors,
+                    deviceWorkoutsKcal,
+                    loggedWorkoutsKcal,
+                    sessions,
+                    sum(deviceSessionsKcal, loggedWorkoutsKcal));
         }
     }
 

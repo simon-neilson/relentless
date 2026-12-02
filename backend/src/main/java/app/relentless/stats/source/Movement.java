@@ -14,11 +14,32 @@ package app.relentless.stats.source;
  *     there were none. The rest of the logged activity is other activity
  * @param sessions the day's sessions as the movement measures count them (FR-ACT-06), or null on a
  *     day with no activity at all, device or logged
+ * @param sessionsKcal the burn of the day's sessions, as {@code workouts.count} counts them: the
+ *     logged workouts, and the workouts a device recorded on its own outside the hubs' not-a-workout
+ *     list. A walk the watch noticed is everyday movement, so it isn't in it. Null when there were
+ *     none (FR-BACK-08, FR-TRN-45)
  */
 public record Movement(
-        Double distanceKm, Double floors, Double deviceWorkoutsKcal, Double loggedWorkoutsKcal, Sessions sessions) {
+        Double distanceKm,
+        Double floors,
+        Double deviceWorkoutsKcal,
+        Double loggedWorkoutsKcal,
+        Sessions sessions,
+        Double sessionsKcal) {
 
-    public static final Movement NONE = new Movement(null, null, null, null, null);
+    public static final Movement NONE = new Movement(null, null, null, null, null, null);
+
+    /** Movement whose device workouts are all sessions. */
+    public Movement(
+            Double distanceKm, Double floors, Double deviceWorkoutsKcal, Double loggedWorkoutsKcal, Sessions sessions) {
+        this(
+                distanceKm,
+                floors,
+                deviceWorkoutsKcal,
+                loggedWorkoutsKcal,
+                sessions,
+                sum(deviceWorkoutsKcal, loggedWorkoutsKcal));
+    }
 
     /** Movement with nothing known about its sessions. */
     public Movement(Double distanceKm, Double floors, Double deviceWorkoutsKcal, Double loggedWorkoutsKcal) {
@@ -28,5 +49,12 @@ public record Movement(
     /** Movement with no logged workouts. */
     public Movement(Double distanceKm, Double floors, Double deviceWorkoutsKcal) {
         this(distanceKm, floors, deviceWorkoutsKcal, null);
+    }
+
+    private static Double sum(Double a, Double b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null ? a : a + b;
     }
 }
