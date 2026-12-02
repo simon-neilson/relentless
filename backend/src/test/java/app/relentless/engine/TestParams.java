@@ -51,6 +51,9 @@ final class TestParams {
         if (node.isNumber()) {
             return node.doubleValue();
         }
+        if (node.isBoolean()) {
+            return node.booleanValue();
+        }
         return node.stringValue();
     }
 }

@@ -11,6 +11,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/section_label.dart';
+import 'bmr_working.dart';
 import 'stats_format.dart';
 
 /// Which figure to explain (FR-TRD-06), as `GET /stats/explain` takes it.
@@ -124,6 +125,7 @@ class WorkingPanel extends ConsumerWidget {
     AppLocalizations l10n,
     Explanation e,
   ) {
+    final pictures = e.bmr != null;
     return [
       Semantics(
         header: true,
@@ -136,22 +138,35 @@ class WorkingPanel extends ConsumerWidget {
           children: [
             if (e.unit != null)
               TextSpan(
-                text: ' ${e.unit}',
+                text: ' ${pictures ? l10n.workingPerDay : e.unit}',
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
           ],
         ),
         style: TokenText.displayXL,
       ),
-      for (final note in e.notes ?? const <String>[]) ...[
-        const SizedBox(height: TokenSpace.s10),
-        _Note(note),
+      // Resting burn is shown as pictures (FR-TRD-06): the sum, what's driving
+      // it, how it got to today's figure and the last 4 weeks. Its notes and
+      // paragraph move into How it's worked out.
+      if (pictures) ...[
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.workingBmrLead,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+        const SizedBox(height: TokenSpace.s14),
+        BmrWorkingView(explanation: e),
+      ] else ...[
+        for (final note in e.notes ?? const <String>[]) ...[
+          const SizedBox(height: TokenSpace.s10),
+          _Note(note),
+        ],
+        // In layers (app review, recommendation 16): one plain sentence, then
+        // the numbers that went in, then how it's worked out for anyone who
+        // wants it.
+        const SizedBox(height: TokenSpace.s14),
+        Text(e.summary ?? '', style: TokenText.body),
       ],
-      // In layers (app review, recommendation 16): one plain sentence, then
-      // the numbers that went in, then how it's worked out for anyone who
-      // wants it.
-      const SizedBox(height: TokenSpace.s14),
-      Text(e.summary ?? '', style: TokenText.body),
       // Today's energy figures show what they're made of (FR-TRD-08): the
       // sources or meals, and which counted. Their numbers stay a layer down.
       if ((e.parts ?? const []).isNotEmpty) ...[
@@ -159,7 +174,7 @@ class WorkingPanel extends ConsumerWidget {
         SectionLabel(l10n.workingBreakdown),
         const SizedBox(height: TokenSpace.s4),
         for (final part in e.parts!) _PartRow(part: part, l10n: l10n),
-      ] else if ((e.steps ?? const []).isNotEmpty) ...[
+      ] else if (!pictures && (e.steps ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
         SectionLabel(l10n.workingYourNumbers),
         const SizedBox(height: TokenSpace.s4),
@@ -186,7 +201,17 @@ class WorkingPanel extends ConsumerWidget {
             size: 18,
             color: TokenColors.textMuted,
           ),
-          children: _details(l10n, e),
+          children: [
+            if (pictures) ...[
+              for (final note in e.notes ?? const <String>[]) ...[
+                const SizedBox(height: TokenSpace.s10),
+                _Note(note),
+              ],
+              const SizedBox(height: TokenSpace.s14),
+              Text(e.summary ?? '', style: TokenText.bodyS),
+            ],
+            ..._details(l10n, e),
+          ],
         ),
       ),
     ];
@@ -335,7 +360,9 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warning = text.startsWith('Low confidence');
+    final warning =
+        text.startsWith('Low confidence') ||
+        text.startsWith("Can't be trusted");
     return Container(
       padding: const EdgeInsets.all(TokenSpace.s12),
       decoration: BoxDecoration(

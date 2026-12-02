@@ -10,6 +10,7 @@ import app.relentless.coach.support.RecordedClaudeGateway;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import com.anthropic.core.ObjectMappers;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,8 @@ import tools.jackson.databind.JsonNode;
 /** Weekly and session reviews, against recorded Claude responses (FR-COACH-03, FR-COACH-04). */
 class ReviewsIntegrationTest extends IntegrationTest {
 
-    private static final String SESSION = "5f0c2a8e-1b7d-4c55-9b0e-0d6f1e6a2c11";
+    /** A session of the user's own, made for each test: only those can be reviewed. */
+    private String session;
 
     @Autowired
     private RecordedClaudeGateway claude;
@@ -35,6 +37,18 @@ class ReviewsIntegrationTest extends IntegrationTest {
     void setUp() {
         claude.reset();
         user = consentedUser(api);
+        session = UUID.randomUUID().toString();
+        assertThat(api.post(
+                        "/api/v1/workouts",
+                        user.accessToken(),
+                        Map.of(
+                                "id",
+                                session,
+                                "name",
+                                "Push",
+                                "startedAt",
+                                Instant.now().toString())))
+                .hasStatus2xxSuccessful();
     }
 
     @AfterEach
@@ -97,23 +111,33 @@ class ReviewsIntegrationTest extends IntegrationTest {
         claude.play("session-review");
 
         JsonNode review = last(events(
-                        api, json, api.post("/api/v1/reviews/sessions/" + SESSION, user.accessToken(), null)))
+                        api, json, api.post("/api/v1/reviews/sessions/" + session, user.accessToken(), null)))
                 .data();
 
         assertThat(review.get("task").stringValue()).isEqualTo("session_review");
-        assertThat(review.get("subjectId").stringValue()).isEqualTo(SESSION);
+        assertThat(review.get("subjectId").stringValue()).isEqualTo(session);
         assertThat(review.get("bodyMd").stringValue()).contains("5,486 kg {{stat:s1}}");
         assertThat(review.get("stats").get(0).get("tool").stringValue()).isEqualTo("get_session");
         JsonNode request = json.readTree(ObjectMappers.jsonMapper()
                 .valueToTree(claude.requests().getFirst()._body())
                 .toString());
         assertThat(request.get("output_config").get("effort").stringValue()).isEqualTo("medium");
-        assertThat(request.get("messages").get(0).get("content").stringValue()).contains(SESSION);
+        assertThat(request.get("messages").get(0).get("content").stringValue()).contains(session);
 
         // Asked again, the same session's review comes back without calling Claude.
-        assertThat(events(api, json, api.post("/api/v1/reviews/sessions/" + SESSION, user.accessToken(), null)))
+        assertThat(events(api, json, api.post("/api/v1/reviews/sessions/" + session, user.accessToken(), null)))
                 .extracting(Event::name)
                 .containsExactly("done");
+    }
+
+    @Test
+    void onlyASessionOfYourOwnCanBeReviewed() {
+        TestUser other = consentedUser(api);
+
+        assertThat(api.post("/api/v1/reviews/sessions/" + session, other.accessToken(), null))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(api.post("/api/v1/reviews/sessions/" + UUID.randomUUID(), user.accessToken(), null))
+                .hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -121,7 +145,7 @@ class ReviewsIntegrationTest extends IntegrationTest {
         claude.play("weekly-review");
         api.post("/api/v1/reviews/weekly", user.accessToken(), null);
         claude.play("session-review");
-        api.post("/api/v1/reviews/sessions/" + SESSION, user.accessToken(), null);
+        api.post("/api/v1/reviews/sessions/" + session, user.accessToken(), null);
 
         JsonNode all = api.body(api.get("/api/v1/reviews", user.accessToken())).get("outputs");
         assertThat(all).hasSize(2);
@@ -134,10 +158,10 @@ class ReviewsIntegrationTest extends IntegrationTest {
         assertThat(api.get("/api/v1/reviews?task=briefing", user.accessToken())).hasStatus(HttpStatus.BAD_REQUEST);
 
         // A session's summary finds its own review, and no other session's.
-        assertThat(api.body(api.get("/api/v1/reviews?sessionId=" + SESSION, user.accessToken()))
+        assertThat(api.body(api.get("/api/v1/reviews?sessionId=" + session, user.accessToken()))
                         .get("outputs"))
                 .singleElement()
-                .satisfies(r -> assertThat(r.get("subjectId").stringValue()).isEqualTo(SESSION));
+                .satisfies(r -> assertThat(r.get("subjectId").stringValue()).isEqualTo(session));
         assertThat(api.body(api.get("/api/v1/reviews?sessionId=" + UUID.randomUUID(), user.accessToken()))
                         .get("outputs"))
                 .isEmpty();

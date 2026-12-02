@@ -91,7 +91,9 @@ class StepsKcalTest {
                             ? null
                             : node.isIntegralNumber()
                                     ? node.intValue()
-                                    : node.isNumber() ? node.doubleValue() : node.stringValue());
+                                    : node.isNumber()
+                                            ? node.doubleValue()
+                                            : node.isBoolean() ? node.booleanValue() : node.stringValue());
         }
         return EngineParams.from(values);
     }

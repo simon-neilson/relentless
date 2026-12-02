@@ -11,6 +11,8 @@ import java.util.Map;
  * defaults of its own, and {@link #from} fails if a key is missing.
  *
  * @param bmrStartKcal the starting BMR estimate, or null when unset (Mifflin–St Jeor is used)
+ * @param bmrHoldToBand hold an observed value outside the plausible band to the band's edge before
+ *     it's blended in (SPEC §5.3)
  */
 public record EngineParams(
         int dayCutoffHour,
@@ -28,6 +30,7 @@ public record EngineParams(
         double bmrPriorFactor,
         double bmrBandLow,
         double bmrBandHigh,
+        boolean bmrHoldToBand,
         int energySmoothingDays,
         ActiveKcalSource activeKcalSource,
         double kcalPerStepPerKg,
@@ -50,6 +53,7 @@ public record EngineParams(
             "bmr.priorFactor",
             "bmr.bandLow",
             "bmr.bandHigh",
+            "bmr.holdToBand",
             "energy.smoothingDays",
             "activity.activeKcalSource",
             "activity.kcalPerStepPerKg",
@@ -91,6 +95,7 @@ public record EngineParams(
                 number(values, "bmr.priorFactor"),
                 number(values, "bmr.bandLow"),
                 number(values, "bmr.bandHigh"),
+                bool(values, "bmr.holdToBand"),
                 integer(values, "energy.smoothingDays"),
                 ActiveKcalSource.fromSetting(text(values, "activity.activeKcalSource")),
                 number(values, "activity.kcalPerStepPerKg"),
@@ -115,6 +120,7 @@ public record EngineParams(
         map.put("bmr.priorFactor", bmrPriorFactor);
         map.put("bmr.bandLow", bmrBandLow);
         map.put("bmr.bandHigh", bmrBandHigh);
+        map.put("bmr.holdToBand", bmrHoldToBand);
         map.put("energy.smoothingDays", energySmoothingDays);
         map.put("activity.activeKcalSource", activeKcalSource.setting());
         map.put("activity.kcalPerStepPerKg", kcalPerStepPerKg);
@@ -140,6 +146,11 @@ public record EngineParams(
 
     private static double number(Map<String, ?> values, String key) {
         return ((Number) required(values, key)).doubleValue();
+    }
+
+    private static boolean bool(Map<String, ?> values, String key) {
+        Object value = required(values, key);
+        return value instanceof Boolean b ? b : Boolean.parseBoolean(value.toString());
     }
 
     private static String text(Map<String, ?> values, String key) {

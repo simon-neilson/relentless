@@ -19,8 +19,8 @@ class SheetSparseLoggingRegressionTest {
     private final EnergyModel model = EnergyModel.standard();
     private final SheetFixture fixture = SheetFixture.load();
     private final EngineParams params = TestParams.with("bmr.startKcal", 2200);
-    /** bmr.minCoverage = 0 trusts whatever was observed, as the sheet did. */
-    private final EngineParams sheetLike = params.with(Map.of("bmr.minCoverage", 0.0));
+    /** bmr.minCoverage = 0 trusts whatever was observed, as the sheet did, and nothing is held. */
+    private final EngineParams sheetLike = params.with(Map.of("bmr.minCoverage", 0.0, "bmr.holdToBand", false));
 
     @Test
     void theFixtureReproducesTheOldCollapseWhenNothingIsBlendedIn() {
@@ -43,8 +43,10 @@ class SheetSparseLoggingRegressionTest {
             BmrPoint bmr = day.bmr();
             assertThat(bmr.coverage()).isLessThan(params.bmrMinCoverage());
             assertThat(bmr.leaningOnPrior()).isTrue();
-            // Inside the plausible band (2,200 × 0.75 = 1,650 and up), so not flagged.
-            assertThat(bmr.lowConfidence()).isFalse();
+            // Inside the plausible band (2,200 × 0.75 = 1,650 and up). A day whose own sum fell
+            // outside it is still flagged, because that sum was held to the band.
+            assertThat(bmr.plausibility()).isEqualTo(BmrPoint.Plausibility.WITHIN_BAND);
+            assertThat(bmr.lowConfidence()).isEqualTo(bmr.held());
             assertThat(bmr.estimate()).isBetween(bmr.bandLow(), bmr.bandHigh());
             assertThat(bmr.estimate()).isGreaterThan(old.on(day.date()).bmr().estimate() + 400);
         }

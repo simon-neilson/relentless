@@ -266,6 +266,114 @@ class FakeStats {
       'Leaning on your starting estimate: only 24% of the window has logged days, under the 70% needed to trust the observed value fully.',
     ],
     'paramsHash': '5f1c0e9a7d2b4c61',
+    // Resting burn's working as values, for its pictures (FR-TRD-06). Made-up
+    // figures: an odd week whose weight jumped, so the sum is held.
+    if (figure == 'bmr.estimate') ...{
+      'label': 'Resting burn',
+      'value': 1630,
+      'window': {
+        'spec': 'last:7@2026-08-08',
+        'from': '2026-08-02',
+        'to': '2026-08-08',
+        'days': 7,
+      },
+      'coverage': 0.6,
+      'daysUsed': 6,
+      'inputs': [
+        for (final (day, intake, active, weighIn, trend, weight) in [
+          (2, 2240, 610, 80.1, 80.3, 1.0),
+          (3, 2510, 380, 81.9, 80.48, 0.5),
+          (4, null, null, null, 80.48, 0.0),
+          (5, 2050, 640, 82.2, 80.65, 1.0),
+          (6, 1980, 470, 81.8, 80.77, 0.5),
+          (7, 2210, 590, 82.1, 80.9, 1.0),
+          (8, 2090, 430, 81.9, 81.0, 0.5),
+        ])
+          {
+            'date': '2026-08-0$day',
+            'status': intake == null ? 'UNLOGGED' : 'CLOSED',
+            'value': null,
+            'intake': intake,
+            'active': active,
+            'weighIn': weighIn,
+            'trend': trend,
+            'weight': weight,
+            'counted': weight > 0,
+            'source': intake == null ? 'nothing logged' : '100% precise',
+          },
+      ],
+      'notes': [
+        "Can't be trusted this week: the sum comes to 240 kcal, below the expected range of 1,500–2,700 kcal, so it's counted as 1,500.",
+      ],
+      'bmr': {
+        'meanIntake': 2180,
+        'meanActive': 520,
+        'trendFrom': '2026-08-01',
+        'trendStart': 79.7,
+        'trendEnd': 81.0,
+        'trendChange': 1.29,
+        'trendSpanDays': 7,
+        'kcalPerKg': 7700,
+        'impliedBalance': 1419,
+        'observed': 241,
+        'observedUsed': 1500,
+        'held': true,
+        'gap': null,
+        'prior': 2000,
+        'priorFromProfile': false,
+        'coverage': 0.6,
+        'minCoverage': 0.7,
+        'lambda': 0.857,
+        'raw': 1571,
+        'previous': 1640,
+        'smoothingBeta': 0.15,
+        'estimate': 1630,
+        'bandLow': 1500,
+        'bandHigh': 2700,
+        'history': [
+          for (var i = 0; i < 28; i++)
+            {
+              'date': ApiDateForTests.day(DateTime(2026, 7, 12 + i)),
+              'estimate': i < 22
+                  ? 1760 + (i % 5) * 12 - i * 2
+                  : 1700 - (i - 22) * 12,
+              'raw': i < 22 ? 1700 + (i * 37 % 160) : 1571,
+              'observed': i < 22 ? 1700 + (i * 37 % 160) : 240 + i * 10,
+              'held': i >= 22,
+            },
+        ],
+        'lookBack': [
+          {
+            'days': 7,
+            'yours': true,
+            'stored': 1419,
+            'sum': 241,
+            'estimate': 1630,
+          },
+          {
+            'days': 14,
+            'yours': false,
+            'stored': 640,
+            'sum': 1020,
+            'estimate': 1690,
+          },
+          {
+            'days': 21,
+            'yours': false,
+            'stored': 410,
+            'sum': 1250,
+            'estimate': 1720,
+          },
+          {
+            'days': 28,
+            'yours': false,
+            'stored': 300,
+            'sum': 1360,
+            'estimate': 1735,
+          },
+        ],
+      },
+    },
     // Active burn's sources and which counted (FR-TRD-08).
     if (figure == 'energy.active')
       'parts': [
@@ -874,3 +982,9 @@ class FakeStats {
 }
 
 typedef ChartResponseJson = Map<String, Object?>;
+
+/// Dates as the API writes them, for fixtures.
+abstract final class ApiDateForTests {
+  static String day(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
