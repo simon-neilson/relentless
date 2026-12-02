@@ -34,9 +34,9 @@ Updated 30 Nov 2026. Milestones are defined in [SPEC §13](docs/SPEC.md).
 | M6 Engine and trends | Done: trend weight, Estimated BMR, energy balance, stats, Show the working, calculation profiles and the Trends screens (#96) |
 | M7 Training | Done: exercise library, blocks, live sessions, reports and offline start (#95) |
 | M8 Coaching | Done: briefing, reviews, Ask, context proposals, evals and the Coach screens (#94) |
-| Integration pass | Done: every seam between milestones wired (#99–#105). The seams left for later are listed in [integration-pass.md](docs/integration-pass.md) § Deferred. |
+| Integration pass | Done: every seam between milestones wired (#99–#105). The seams left for later are listed in [integration-pass.md](docs/history/integration-pass.md) § Deferred. |
 | M9 Polish | Reminders, nightly encrypted backup and the app icon merged. Offline mode, accessibility, performance and the security review are next. |
 
 The phone build is published as `relentless.apk` on the `latest-android` pre-release (see [SETUP.md](docs/SETUP.md)). It's rebuilt from `main` whenever the app changes.
 
-The milestones were built in parallel against stubs for each other's pieces. The integration pass replaced them with the real features; [docs/integration-pass.md](docs/integration-pass.md) lists what was wired and what was deferred, and why.
+The milestones were built in parallel against stubs for each other's pieces. The integration pass replaced them with the real features; [docs/history/integration-pass.md](docs/history/integration-pass.md) lists what was wired and what was deferred, and why.

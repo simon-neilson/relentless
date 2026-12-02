@@ -21,6 +21,7 @@ on:
       - "!mobile/test/**"
       - "!mobile/**/*.md"
       - "tool/build_phone_apk.sh"
+      - "tool/retry_on_download_error.sh"
       - ".github/workflows/android-apk.yml"
   pull_request:
     paths:
@@ -28,6 +29,7 @@ on:
       - "mobile/pubspec.yaml"
       - "mobile/pubspec.lock"
       - "tool/build_phone_apk.sh"
+      - "tool/retry_on_download_error.sh"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
@@ -67,9 +69,15 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+          # The packages bring their own Gradle dependencies (native plugins), so the cache follows
+          # pubspec.lock too. Without it, a hit on an older cache left new dependencies to be fetched
+          # from Maven Central on every build, which rate-limited one on 2 Dec 2026.
           cache-dependency-path: |
             mobile/android/*.gradle.kts
+            mobile/android/app/build.gradle.kts
+            mobile/android/gradle.properties
             mobile/android/gradle/wrapper/gradle-wrapper.properties
+            mobile/pubspec.lock
 
       - uses: subosito/flutter-action@v2
         with:
@@ -86,7 +94,7 @@ jobs:
           keytool -genkeypair -keystore "$RELENTLESS_KEYSTORE_PATH" -storetype PKCS12 \
             -storepass:env RELENTLESS_KEYSTORE_PASSWORD -keypass:env RELENTLESS_KEYSTORE_PASSWORD \
             -alias relentless -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Relentless throwaway"
-          tool/build_phone_apk.sh
+          tool/retry_on_download_error.sh tool/build_phone_apk.sh
 
       - name: Build and publish the release APK
         if: env.PUBLISH == 'true'
@@ -101,7 +109,7 @@ jobs:
           fi
           export RELENTLESS_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RELENTLESS_KEYSTORE_PATH"
-          tool/build_phone_apk.sh --publish
+          tool/retry_on_download_error.sh tool/build_phone_apk.sh --publish
 
       - name: Remove the keystore
         if: always()

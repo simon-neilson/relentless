@@ -55,7 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
  * report with a citation check and a correction round, not a conversation with pausing tools. It
  * shares the rest of the AI core: the budget ({@code ai.BudgetGuard}), the usage ledger, the task
  * settings and the tools ({@link app.relentless.coach.tools.ConnectedTools}). Moving it onto the
- * agent loop is deferred; see docs/integration-pass.md.
+ * agent loop is deferred; see docs/history/integration-pass.md.
  */
 @Component
 public class CoachAgent {

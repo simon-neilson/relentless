@@ -28,7 +28,7 @@ import org.springframework.stereotype.Component;
  * requests small. The stored conversation holds only a placeholder for each photo.
  */
 // Photos are never stored, whatever photos.retention says. Keeping them for 30 days or for good
-// needs Cloud Storage and a bucket lifecycle rule (docs/integration-pass.md, Deferred).
+// needs Cloud Storage and a bucket lifecycle rule (docs/history/integration-pass.md, Deferred).
 @Component
 public class PhotoStore {
 

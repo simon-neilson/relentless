@@ -127,7 +127,7 @@ CI runs these and checks formatting and generated code (`.github/workflows/ci.ym
 
 ## Generated code
 
-All of these are checked in. CI fails if the tokens, strings or API client are out of date.
+The tokens, icons and API client are checked in, and CI fails if they're out of date. The strings aren't checked in: they're generated on every `flutter pub get` and build.
 
 - **Design tokens.** After changing `docs/design/tokens.json`:
 
@@ -143,7 +143,7 @@ All of these are checked in. CI fails if the tokens, strings or API client are o
   tool/gen_icons.sh
   ```
 
-- **Strings.** After changing `lib/l10n/app_en.arb`, run `flutter gen-l10n` (or any `flutter` command that builds).
+- **Strings.** `lib/l10n/app_localizations*.dart` are generated from `lib/l10n/app_en.arb` and ignored by git, so parallel branches only conflict on the `.arb` file. `flutter pub get` and every build write them. After changing the `.arb` file, run `flutter gen-l10n`.
 
 - **API client.** `lib/api/generated/` comes from the backend's committed spec, [`backend/openapi.json`](../backend/openapi.json), by [swagger_parser](https://pub.dev/packages/swagger_parser) (see `swagger_parser.yaml`). It's plain Dio calls and plain model classes, so there's no build_runner step. After the backend's API changes and its spec is updated:
 
