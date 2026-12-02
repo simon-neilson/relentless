@@ -60,10 +60,6 @@ Relentless is run by {{operator}}, who holds your data and is responsible for it
 
 If there's a data breach that could harm you, you'll be told, and so will the Office of the Australian Information Commissioner where the law requires it.
 
-## Questions and complaints
-
-Email simon.neilson@gmail.com about anything in this notice, to ask for your data, or to complain about how it's handled. You'll get an answer within 30 days. If you're not satisfied, you can complain to the Office of the Australian Information Commissioner at oaic.gov.au.
-
 ## Changes
 
 If this notice changes in a way that matters, the app asks you to acknowledge it again.

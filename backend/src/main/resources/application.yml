@@ -124,7 +124,7 @@ relentless:
   consent:
     versions:
       terms: 1
-      # 2: names each connected source and gives a contact (SPEC FR-SRC-05).
+      # 2: names each connected source (SPEC FR-SRC-05) and who runs Relentless.
       privacy: 2
       health-data: 1
       ai-processing: 1
