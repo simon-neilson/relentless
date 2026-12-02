@@ -173,7 +173,14 @@ Relentless is invite-only. Everyone gets their own account, and nobody can see a
    - under **Test users**, press **Add users** and enter the Google email they'll sign in with (up to 100 people).
 2. **Make them an invite code** with the two commands in §4, "Your invite code". Add `--valid-days=14` to the second for longer than 7 days. Each code works once, so make one per person, and send it to them privately.
 3. **Send them the install steps:** §4, "The first time", steps 2 to 6, with the APK link <https://github.com/simon-neilson/relentless/releases/download/latest-android/relentless.apk>. They tap **Get started**, enter the code and continue with the same Google account. The app then takes them through consent, their profile, connecting Health Connect and building their coach.
-4. **The web app** works for them once their account exists: the same Google account at the address in §8. It can't create an account (SPEC FR-WEB-02).
+4. **Once, before the first person joins: say who runs Relentless.** The privacy notice names you and where to send privacy questions. They aren't committed, because the repo is public: they're settings on the Cloud Run service, which later deploys keep. With `gcloud` signed in, paste this with your own name and email in place of the examples:
+
+   ```bash
+   gcloud run services update relentless-api --project relentless-prod-4f56 --region australia-southeast1 --update-env-vars "OPERATOR_NAME=Your Name,PRIVACY_CONTACT_EMAIL=you@example.com"
+   ```
+
+   It takes about a minute and restarts the API. Until it's set, the notice says Relentless is run by the person who invited them.
+5. **The web app** works for them once their account exists: the same Google account at the address in §8. It can't create an account (SPEC FR-WEB-02).
 
 **What their AI costs you.** Every AI call is billed to the one Anthropic key, so you pay for everyone. Each person's spend stops at their own monthly budget (A$80 unless they change it in Settings), and never goes past A$150 whatever they set: that ceiling is `relentless.ai-budget.ceiling-aud` in `backend/src/main/resources/application.yml`. Their usage shows in their own **Usage** screen only. Setting a monthly spend limit on the key in the [Anthropic Console](https://console.anthropic.com/settings/limits) is a backstop for everyone together.
 

@@ -1,0 +1,310 @@
+/* Libraries: a search above one table at a time (WEB.md §1, §5 GlassTable). */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: var(--card-gap);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  flex: 0 1 320px;
+  min-width: 200px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-muted);
+}
+
+.search:focus-within {
+  border-color: var(--color-accent-light);
+}
+
+.search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  outline: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.grow {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+}
+
+.tableScroll {
+  max-height: calc(100vh - 260px);
+  min-height: 160px;
+  overflow: auto;
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg-deep);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.table th,
+.table td {
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-border-glass);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table tbody tr:not(.editing, .editActions):hover {
+  background: var(--color-surface-pill);
+}
+
+.table tbody th {
+  font-weight: 500;
+  white-space: normal;
+  min-width: 160px;
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.headButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.headButton:hover {
+  color: var(--color-text-primary);
+}
+
+.headButton svg {
+  width: 12px;
+  height: 12px;
+}
+
+.num .headButton {
+  justify-content: flex-end;
+}
+
+.nameCell {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+}
+
+.editCell {
+  width: 52px;
+  text-align: right !important;
+}
+
+.editCell button {
+  width: 32px;
+  height: 32px;
+  opacity: 0.6;
+}
+
+.table tr:hover .editCell button,
+.editCell button:focus-visible {
+  opacity: 1;
+}
+
+/* The row being edited: the selected row's tint and left edge. */
+
+.editing,
+.editActions {
+  background: color-mix(in srgb, var(--color-accent-blue) 14%, transparent);
+}
+
+.editing > :first-child,
+.editActions > :first-child {
+  box-shadow: inset 2px 0 0 var(--color-accent-light);
+}
+
+.editing th,
+.editing td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  vertical-align: top;
+  border-bottom: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cellInput {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.cellInput:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-accent-light);
+  border-color: transparent;
+}
+
+select.cellInput {
+  min-width: 96px;
+}
+
+.cellInput[aria-invalid='true'] {
+  border-color: var(--color-status-error);
+}
+
+.numInput {
+  width: 64px;
+  padding: 0 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.actionRow {
+  position: sticky;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 640px;
+  padding: 4px 0 10px;
+}
+
+.problems {
+  color: var(--color-status-error);
+  white-space: normal;
+}
+
+.empty {
+  padding: 16px 10px;
+  margin: 0;
+}
+
+/* A meal opens across the table: its name and when, then what's in it. */
+
+.mealEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+  white-space: normal;
+}
+
+.mealHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: 10px;
+}
+
+.mealItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mealItems li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 34px;
+  gap: 8px;
+  align-items: center;
+}
+
+.mealItems li button {
+  width: 32px;
+  height: 32px;
+}
+
+/* Suggestions: what you log often, each with its save. */
+
+.suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.suggestions li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-glass);
+}
+
+.suggestions li:last-child {
+  border-bottom: 0;
+}
+
+.suggestions li > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--color-accent-light);
+}
+
+.suggestions .grow {
+  display: flex;
+  flex-direction: column;
+}

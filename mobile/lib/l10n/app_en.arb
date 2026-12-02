@@ -327,6 +327,14 @@
     "description": "Opens the full terms or privacy notice from the consent screen."
   },
   "legalNotLoaded": "This document couldn't be opened. Try again.",
+  "legalOperatorFallback": "the person who invited you",
+  "@legalOperatorFallback": {
+    "description": "In the privacy notice, who runs Relentless, when the server hasn't said: 'Relentless is run by the person who invited you'."
+  },
+  "legalContactFallback": "them directly",
+  "@legalContactFallback": {
+    "description": "In the privacy notice, how to reach the operator, when the server has no email: 'contact them directly'."
+  },
   "legalClose": "Close",
   "consentAgree": "Agree and continue",
   "signOut": "Sign out",
@@ -5545,12 +5553,10 @@
   "sourceDisconnectKeep": "Keep what it brought in",
   "sourceDisconnectDelete": "Delete what it brought in",
   "historyFromSource": "From a connected source",
-  "kindsProposalPage": "Sessions from a page: {type}",
+  "kindsProposalPage": "From a page you shared: {type}",
   "@kindsProposalPage": {"placeholders": {"type": {"type": "String"}}},
   "kindsProposalPageSession": "{minutes} min on {day}",
   "@kindsProposalPageSession": {"placeholders": {"minutes": {"type": "int"}, "day": {"type": "String"}}},
-  "kindsProposalPageNote": "Estimated from a page you shared. Accepting saves them, with no calories; any already there aren't added twice.",
-  "sourceSharedPageHow": "Share a screenshot of the page in Log, or paste its text. Your coach shows you the sessions it found in Train, and nothing is saved until you add them.",
   "workingBmrLead": "Worked out from a sum: what you ate, less your activity, less what your weight says was stored. What's left is what your body burned at rest.",
   "workingPerDay": "kcal a day",
   "workingBmrSumHeading": "This week's sum · a day, looking back {days} days",
@@ -5669,5 +5675,9 @@
   "workingSuggestMoves": "Today's figure: {now} → {next}",
   "@workingSuggestMoves": {"placeholders": {"now": {"type": "String"}, "next": {"type": "String"}}},
   "workingSuggestPreview": "Preview",
-  "workingSuggestNotNow": "Not now"
+  "workingSuggestNotNow": "Not now",
+  "kindsProposalPageTotal": "{name}: {value} {unit}, read on {day}",
+  "@kindsProposalPageTotal": {"placeholders": {"name": {"type": "String"}, "value": {"type": "String"}, "unit": {"type": "String"}, "day": {"type": "String"}}},
+  "kindsProposalPageNote": "Estimated from a page you shared. Accepting saves the sessions, with no calories, and each figure as one of the type's totals on the day it was read. Nothing already there is added twice.",
+  "sourceSharedPageHow": "Share a screenshot of the page in Log, or paste its text. Your coach shows you the sessions and figures it found in Train, and nothing is saved until you add them."
 }

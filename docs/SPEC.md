@@ -1357,6 +1357,53 @@ A watch records a run without anyone typing it. Other things people do leave a r
   - **A page you share**: a screenshot or pasted text of a progress or activity page. The coach reads what the page shows: a session where it gives the day and how long it took, and otherwise the type's named totals, such as skills at each mastery level (FR-SRC-04). What it read is marked estimated (P3) and shown to you before anything is saved.
 - **FR-SRC-07** (Later) Sources with an official API, such as WakaTime for coding time and Steam for game time. Each needs registering with the service (a client id and secret, which the owner creates and keeps in Secret Manager) and the terms check (FR-SRC-05).
 
+### 4.22 Admin console
+
+The owner runs Relentless for other people as well, and pays for everyone's AI (§6.8). The admin console shows how the app is used and what its AI costs, across every account, so the owner can see whether people keep using it and what each one costs to serve. It answers two questions above all: are people still checking their goals four weeks after they join, and what does the AI cost per person per month. It shows how much and how often, never what: counts, days, tokens and A$, never a weight, a meal, a goal, a session or a word anyone wrote (D46).
+
+- **FR-ADM-01** (Must) **Who can open it.** Only an account with the admin role.
+  - The role is given and taken away by a command run against the database by the operator, the way invites are minted (ADR 0003). No screen and no API call can give it, including the console itself.
+  - The server checks the role against the database on every admin request, so taking it away works at once. A token's claims alone are never trusted for it.
+  - To anyone without the role, every admin route answers 404, as if it didn't exist. The app and the web show the console's link only to admins, but the server is what enforces it.
+  - There's no signing in as someone else, and no way from the console to open a person's own screens or data.
+- **FR-ADM-02** (Must) **Only counts and costs.** The console never shows, and its API never returns:
+  - entries, amounts, measurements, device readings, trends or any figure from the engine
+  - goals, their names, targets or progress
+  - context sections, conversations, prompts, AI answers or anything a person typed or said
+  - body photos or their figures
+  - the names of a person's session categories, session types or connected sources, which are theirs and can say something about their health (D38): usage is counted by the app's own functions (FR-ADM-04), never by these
+  - email addresses, names, dates of birth or anything else from the profile.
+  Cross-user figures are read through database functions that can only return counts, days, durations, tokens and costs, so even a fault in the console can't read health data. Row-level security stays on everywhere else (§9.3).
+- **FR-ADM-03** (Must) **People by label.** Each account is shown by a label, **Member 1**, **Member 2** and so on in the order they joined, and the admin's own account as **You**. A label never changes and is never reused. With so few people the owner knows who is who; the label keeps names and emails off a screen that may be shared or captured.
+- **FR-ADM-04** (Must) **Functions.** Use and AI cost are both counted against the same list of the app's functions, so the cost of a function sits beside how much it's used. The list is a registry in configuration, like the AI tasks (§6.2), and grows with the app. It starts as:
+  - **Today**, **Log** (typed, spoken and photo input), **Food and drink**, **Activity**, **Measurements**, **Training** (blocks, sessions, reports), **Goals**, **Trends** (with Show the working), **Coach** (briefings, reviews, questions), **Your coach** (context), **Body photos**, **Imports and back-fill**, **Device data**, **Connected sources**, **Settings and account**.
+  - Every API route belongs to exactly one function, and a test fails for a route that has none.
+  - Each function says whether using it counts as the person being **active**. Things that happen without the person, such as a background device sync, a token refresh or a scheduled briefing, are counted but never make a day active.
+- **FR-ADM-05** (Must) **How use is counted.** The server counts, for each account, day and function, how many requests the person made and from which client (`X-Relentless-Client`, §8.5: Android, iPhone or web). That's all it keeps: a count per day, not a record of each request or the time it was made, and nothing about what was sent. It's counted on the server, so it needs no app release and no analytics service, and nothing about use leaves Relentless.
+  - A person's **day** is their own, ending when they say their day ends (§5.1).
+  - An **active day** has at least one request that counts as active.
+  - A **goal check** is an active day on which the person saw their goals' progress, on Today, Trends or a goal of their own, while they had at least one active goal.
+  - (Should) Days before counting began are filled from what the database already holds: the times of saved changes (changesets) and AI calls. These show as **from saved changes**, since they can't show days the person only looked.
+- **FR-ADM-06** (Must) **Overview.** For a period (this week, last 4 weeks, this month, last month, or any range):
+  - **People:** accounts, how many were active in the period, active today, in the last 7 days and in the last 28 days, and stickiness (average daily active people over monthly active people).
+  - **Retention at week 4:** of the people at least four weeks past joining, how many were active in their fourth week, and how many checked their goals in it.
+  - **AI cost:** spent so far this month, the month's projection at the current daily rate, the cost per active person per month, and the most anyone's monthly cost has reached against the operator's ceiling (§6.8).
+  - A chart of active people and AI cost by day across the period.
+- **FR-ADM-07** (Must) **People.** One row per account: label, joined, last active day, active days in the last 7 and 28 days, weeks active since joining, goal checks in the last 28 days, clients used, AI cost this month against their own budget and the ceiling, and whether AI is paused for them (FR-SET-04). Sortable, with a person's row opening their engagement and AI cost on their own, under the same rules (FR-ADM-02).
+- **FR-ADM-08** (Must) **Engagement.**
+  - **By function:** for each function, the people who used it in the period, their requests, the share of active days that used it, and the trend against the previous period.
+  - **Retention by week since joining:** a grid of people down and weeks since joining across (week 1, 2, 3 …), each cell showing active days that week, and whether they checked their goals. Week 4 is marked.
+  - **Clients:** how use splits between Android, iPhone and the web.
+- **FR-ADM-09** (Must) **AI usage.** From the usage ledger (§6.8), for the period, by **function**, by **agent** (the AI task, §6.2: assistant, nutritionist, briefing and the rest), by **model**, by **person** and by **day**, any of them broken down by another (for example function by agent):
+  - calls, input, output, cache read and cache write tokens, A$ cost, cost per call, average and 95th-percentile latency, how often calls escalated (FR-AI-03), how often they stopped on a refusal or an error, and what reusing estimates saved (FR-AI-05)
+  - cost per active person per month, and each person's month against their budget and the ceiling
+  - months back to the start of the ledger (24 months, §9.5), as the usage screen does (FR-AI-05).
+  Every AI call records the function it served when it's made, so the assistant's cost lands on the function the person was using. Calls made before this are given the function their task maps to in the registry.
+- **FR-ADM-10** (Must) **Where it lives.** The console is part of the web client (§4.19) at `/admin`, with its own entry in the sidebar for admins only. It's read-only: it changes nothing about any account. It follows the web's rules: nothing kept in the browser (FR-WEB-11), the lock (FR-WEB-03), every table copyable as CSV (FR-WEB-10).
+- **FR-ADM-11** (Must) **Audited.** Every time the console is opened or a view or period changes, an audit event records who looked at which view (actor `admin`, §9.3). The audit records the view, never the figures shown.
+- **FR-ADM-12** (Must) **Covered by the isolation tests.** The cross-user isolation sweep (§5.7, TEST-STRATEGY.md) includes every admin route: refused to anonymous callers and to signed-in people without the role, and allowed for an admin. A contract test checks that every admin answer holds only the fields the console is allowed (FR-ADM-02), so a new field has to be added to that list on purpose.
+- **FR-ADM-13** (Later) Changes from the console, such as raising a person's budget, pausing their AI or minting an invite, each audited, and a weekly email of the overview to the owner.
+
 ## 5. Calculation engine
 
 All engine code is deterministic Java with unit tests. Parameters come from settings (Appendix B). Every result also reports:
@@ -1939,7 +1986,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 
 | Table | Key columns |
 |---|---|
-| `app_user` | id, email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `app_user` | id, member_no (the admin console's label, FR-ADM-03), email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
 | `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos), version, granted_at, withdrawn_at |
@@ -1976,7 +2023,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `set_entry` | id, session_id, exercise_id, template_exercise_id, set_no, kind (warm-up / working / drop), load_entered, load_counted, bodyweight_used, weight_rule, reps, duration_s, distance_m, count, value (what the exercise's sets record, FR-TRN-40), rpe, suggested_load, completed_at, rest_s_actual (the rest after the set, as its timer was left: FR-TRN-27) |
 | `session_category` | id, user_id (one row per user: the starters are copied on first use, as measurement types are, ADR 0001), key, name, icon, description, burns_energy, exercise (its minutes are active minutes and its burn a workout's), coach_brief (how the coach treats its sessions), prompts (each a line of text and every how many minutes), clinician_plans, archived_at (FR-TRN-39) |
 | `session_type` | id, user_id (one row per user, copied the same way), category_id, key, name, icon, aliases[], set_records[] (the quantities an exercise new to the type starts with), totals (each a name, a unit and how it's reported: sum / latest / best / rate), headline_total, better (more / less / neither), burns_energy, exercise, prompts (each null to follow the category), archived_at (FR-TRN-39) |
-| `session_total` | id, user_id, session_type_id, activity_entry_id (the session's entry, which every session has however it was recorded; null for a figure a source brought with no session behind it, FR-SRC-04), occurred_on, name, value, unit: named totals that a session's sets and entry don't already hold (FR-TRN-40) |
+| `session_total` | id, user_id, session_type_id, activity_entry_id (the session's entry, which every session has however it was recorded; null for a figure a source brought with no session behind it, FR-SRC-04), occurred_on, name, value, unit, source (the registry key of what brought it), provenance: named totals that a session's sets and entry don't already hold (FR-TRN-40). A type's total that a source brings is marked recorded, and is reported from these rows rather than worked out from sessions. A figure read again for the same day replaces the one before |
 | `source_connection` | id, user_id, source, status, token (encrypted), mapping (which of your session types its records become, FR-SRC-01), connected_at, last_synced_at, last_error (FR-SRC-02) |
 | `personal_record` | user_id, exercise_id, kind, value, set_entry_id, achieved_at |
 | `draft`, `draft_item` | id, user_id, origin (backfill / import / photo), status, payload (jsonb) |
@@ -1984,8 +2031,10 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `conversation`, `conversation_message` | task, status; seq, role, content (jsonb, verbatim), model, usage |
 | `coach_output` | id, user_id, task, period_start, period_end, body_md, stats_refs (jsonb) |
 | `setting` | user_id, key, value (jsonb) |
-| `usage_ledger` | user_id, task, model, input / output / cache tokens, est_cost_aud, at |
+| `usage_ledger` | user_id, task, function (FR-ADM-09), model, input / output / cache tokens, est_cost_aud, at |
 | `audit_event` | user_id, actor, action, resource_type, resource_id, at |
+| `usage_day` | user_id, day, function, client, requests (counts only, FR-ADM-05) |
+| `admin_grant` | user_id, granted_at (FR-ADM-01; written only by the operator's command, and removed to take the role away, with both audited) |
 | `changeset` | id, user_id, origin, description, created_at, reverted_at, reverted_by |
 | `entity_revision` | changeset_id, entity_type, entity_id, before (jsonb), after (jsonb) |
 | `override` | id, user_id, date, metric, mode (replace / add / exclude), value, reason, target_record_id |
@@ -2026,6 +2075,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Coach | `GET /briefings/today`, `GET /reviews` |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
+| Admin (§4.22, admins only, 404 to anyone else) | `GET /admin/overview?from&to`, `GET /admin/people?from&to`, `GET /admin/engagement?from&to&by=function\|person\|week\|client`, `GET /admin/retention`, `GET /admin/ai?from&to&by=function\|agent\|model\|person\|day&then=…`. `GET /me/access` says whether the account is an admin, only so the web can show the link. |
 
 - **Which client.** Every request from an app or the web carries `X-Relentless-Client: android/<version>`, `ios/<version>` or `web/<version>`. Usage and Connection health show it, and signed-in devices are labelled by it (FR-WEB-04). It's informational: the server never trusts it for access.
 - **No caching of answers.** Every `/api/v1` answer says `Cache-Control: no-store`, so no browser or proxy keeps health data (FR-WEB-11).
@@ -2101,6 +2151,7 @@ The budget setup has no always-on scheduler.
 | Health: body photos | Processed body photos and their figures (§4.17) | The original is processed in memory and discarded. The processed image and its figures are stored with field-level encryption, like the sensitive class. Every view is audited. Sent to Claude only as processed images, at most two at a time, and only while `bodyPhotos.coachCanSee` is on (D28). |
 | Voice | Speech | Recognised on the phone. Audio is never stored or uploaded; transcripts are kept like any other message. |
 | Operational | Logs, metrics | No health data or prompts |
+| Usage | Counts of requests per person, day and function; the AI usage ledger (FR-ADM-05, §6.8) | Counts, tokens and costs only. Seen by the person (Usage) and by admins in the admin console, by label, never with health data (FR-ADM-02) |
 
 ### 9.3 Controls
 
@@ -2122,7 +2173,8 @@ The budget setup has no always-on scheduler.
   - GCP service accounts with minimal roles
   - GitHub reaches GCP through Workload Identity Federation, so no long-lived keys exist
 - **Secrets** live only in Secret Manager and GitHub encrypted secrets. Never in the repo, logs or chat.
-- **Audit trail** for sensitive reads, exports, deletions, consent changes and admin actions.
+- **Audit trail** for sensitive reads, exports, deletions, consent changes and admin actions, including every view of the admin console (FR-ADM-11).
+- **Admin role** (FR-ADM-01): given only by the operator's command against the database, checked against the database on every admin request, and 404 to anyone without it. Cross-user figures come only from database functions that return counts and costs, so row-level security stays on for everything else.
 - **Repo scanning:** the repo is public, so GitHub's own security features are free: Dependabot alerts and updates, secret scanning with push protection, and CodeQL code scanning. CI also runs gitleaks to catch secrets and SpotBugs with FindSecBugs for security checks.
 - **On the phone:**
   - biometric lock
@@ -2157,7 +2209,7 @@ The budget setup has no always-on scheduler.
 | Raw heart-rate samples | 30 days; daily summaries are kept (a setting) |
 | Conversations | 12 months by default, then summarised and deleted. You choose how long in Settings (`conversations.retentionMonths`). |
 | Exports | Download link valid for 24 hours; file deleted after 7 days |
-| Usage ledger, audit log | 24 months |
+| Usage ledger, usage counts, audit log | 24 months |
 | Backups | 30 days, rolling |
 | Deleted account | Live data removed immediately; gone from backups within 30 days |
 
@@ -2339,6 +2391,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M10 | iPhone (§4.20) | In slices: the iOS shell and an unsigned CI build; Sign in with Apple and Google on iPhone; Apple Health (the hub on the server, the mapping, anchored reads, background delivery); iPhone habits (reminders, rest timer, haptics, covered body photo screens, voice, HEIC); signing and TestFlight | The owner installs from TestFlight, signs in, connects Apple Health, and a week of data matches the Health app under the larger-wins rules. Needs a test iPhone (none yet, 2 Dec 2026): until there is one, only the server slices and the unsigned CI build go ahead |
 | M11 | Web client | §4.19, in slices: the web app's foundation and web sign-in; serving it from Cloud Run; Today with the coach panel; then the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos. Design: [design/WEB.md](design/WEB.md) | Sat at a computer, a block is built, a month of trends read side by side and a draft reviewed, without picking up the phone |
 | M12 | Session categories, types and connected sources (§4.8, §4.21) | In slices: the backfilled estimate's everyday movement (FR-BACK-08); categories and types as data, with every existing session becoming Strength in Workout and no figure changing; energy and counting by category and type; sets that record a time, a distance, a count or a number in the live session; adding a category or a type in the app and through the coach; goals, Trends and Today tiles on any category or type; the timer, intervals and prompts; a clinician's plan; the source registry, sync and status; sources with no official API | A session in each of three categories, one of them added in the app that day, is logged in Train with the right figures and no calories that weren't burned. A missed session shows as missed and counts for nothing. A session a source recorded appears without typing |
+| M13 | Admin console (§4.22) | In slices: the admin role, its guard, audit and isolation tests; the function registry and counting use by day; the function on every AI call; the admin API; the web's Overview and People; Engagement and retention; AI usage | Sat at the web, the owner sees each member's week-4 retention and AI cost per person per month, and no health figure appears anywhere in the console or its API |
 
 ---
 
@@ -2391,6 +2444,8 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D42 | Evals, the recorder and live canaries use a test-only Anthropic key in its own Console workspace with a US$10 monthly limit; prod's key never appears in CI or on a developer machine | A hard ceiling on test spend, and prod's key stays where it is. Your call, 2 December 2026 |
 | D43 | Once a month the backup job restores the newest backup into a throwaway database, validates it and compares row counts, printing counts only | A backup never restored isn't proven. Your call, 2 December 2026 |
 | D44 | A settings change always applies to every past day, and the preview shows that backdating before you apply it. There's no "from today on": a setting has no start date (FR-ENG-02, FR-ENG-03) | Backdating is what the preview is for, the engine already works that way, and switching back to an earlier set (FR-ENG-04) covers a change you regret. Dated settings would make every past figure depend on when things were changed. Your call, 3 December 2026 |
+| D46 | An admin console in the web client shows how the app is used and what its AI costs across every account (§4.22). It's read-only, shows people by label (Member 1, Member 2), and shows only counts, days, tokens and costs, never health data, goals, words or the names of anyone's session types. The admin role is given only by the operator's command against the database, checked on every request, and every view is audited | The commercial evidence is retention (still checking goals at week 4) and AI cost per person per month, and the operator pays for everyone's AI. Counts and costs answer both without anyone's health data being visible to the operator. Your call, 3 December 2026 |
+| D47 | Use is counted on the server, per person, day and function, as a count of requests: no analytics service, no tracking inside the apps, no per-request record (FR-ADM-05) | It needs no app release, works the same for Android, iPhone and the web, keeps everything inside Relentless, and holds the least that answers the question. Your call, 3 December 2026 |
 
 ---
 

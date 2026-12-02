@@ -70,13 +70,13 @@ relentless:
 - **`simulated`** answers every task from a library of canned responses, built from the same recordings the tests replay, with `{{placeholders}}` filled at run time as `RecordedClaude` already does. It implements both gateway interfaces (`ai.ClaudeGateway` and `coach.agent.ClaudeGateway`), so every task, tool loop and stream runs for real except the call itself.
   - **Realistic timing.** Each response waits for a time-to-first-token and then streams at a tokens-per-second rate, both drawn from ranges set in the profile. So load tests exercise threads, SSE connections and timeouts the way real traffic does, without the spend.
   - **Fault injection.** A configured share of calls answers with a 429, a 529, a refusal or a timeout, to prove retries, fallbacks and "nothing half-saved" (§6.6) under load.
-  - **The ledger still runs.** Each simulated call writes a usage ledger row with a cost of 0 and a `simulated` flag, so budget checks (FR-SET-04) are exercised too.
+  - **The ledger still runs.** Each simulated call reports no tokens, so it writes a usage ledger row at no cost, and budget checks (FR-SET-04) are exercised too.
 
 **Guards, so a mistake can't spend or fake anything:**
 
 1. The `prod` profile refuses to start unless the gateway is `anthropic`. A test proves it.
 2. In `simulated` mode no Anthropic client is created at all, so even a stray key does nothing.
-3. Every non-prod profile (`local`, `e2e`, `svt`) defaults to `simulated`. Calling the real API from one of them needs both a key and `relentless.ai.allow-live=true`, and then a run cap applies (§4.4).
+3. Every non-prod profile (`local`, `e2e`, `svt`) sets `simulated`. Calling the real API from one of them means deliberately setting `anthropic` and a development key, and then a run cap applies (§4.4).
 4. The app and web show a "Simulated AI" banner when the server says it's in simulated mode, so a screenshot or demo can never pass off canned coaching as real.
 
 This also gives local development an AI that works without a key, which §10 already promises ("Claude either mocked or called with a development key").
@@ -104,6 +104,7 @@ Where they run: every pull request (as now), and in sessions for the code touche
 Keep doing what works: hand-worked datasets for every formula, jqwik properties, fakes for platform services. Add:
 
 - **A coverage gate.** Add JaCoCo to the backend build and fail CI below 80% line coverage in `engine`, `stats` and `ai`, as NFR-MAINT-01 already asks. Report the rest without gating.
+- **A web coverage floor.** Vitest measures coverage on every run, with floors set just under where the suite stands, so it can only rise. Tests reach the API through `src/test/fakeApi.tsx`, which answers the client's calls from a table of routes and keeps every request to check.
 - **Invariant properties for the principles:**
   - *Only what was done:* for any random sequence of syncs, imports, skipped and missed sessions, the sessions stored equal the sessions recorded by the user or a source. Nothing is filled in (FR-TRN-45).
   - *Sync is idempotent:* replaying any batch, in any order, any number of times, changes nothing after the first (FR-DEV-04).
@@ -208,11 +209,11 @@ Flaky tests are fixed or deleted within a week, never retried until green and ne
 
 Each phase is one pull request, or two, and each stands on its own.
 
-1. **Before the new users join** (week of 7 December): the cross-user and no-token sweeps; the JaCoCo gate; the simulated Claude switch with its prod guard and banner; the free AI probe in the deploy smoke test.
-2. **Journeys:** the `e2e` profile and stack in CI, web Playwright journeys, the app's contract tests, the phone checklist.
+1. **Before the new users join** (week of 7 December): the cross-user and no-token sweeps; the JaCoCo gate; the simulated Claude switch with its prod guard.
+2. **Journeys:** the `e2e` profile and stack in CI, the "Simulated AI" banner (the first place simulated answers can be seen), web Playwright journeys, the app's contract tests, the phone checklist.
 3. **SVT Tier 1:** the synthetic user generator, k6 scripts, the weekly workflow, the soak.
 4. **Cost and AI:** the test key and run caps, the recorder and staleness fingerprints, safety evals.
-5. **Cloud and recovery:** staging and Tier 2, the post-deploy test account, the backup restore. Emulator journeys if the gaps justify them.
+5. **Cloud and recovery:** staging and Tier 2, the post-deploy test account and the AI probe after each deploy (the probe answers only a signed-in caller, so it waits for the test account), the backup restore. Emulator journeys if the gaps justify them.
 
 ## 8. Decisions (all agreed, 2 December 2026)
 

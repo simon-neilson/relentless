@@ -96,6 +96,10 @@ final class SessionHeadlines {
 
     /** One set's amount of a quantity: minutes from its time, kilometres (or metres) from its distance. */
     private static BigDecimal amount(SessionCatalog.Source from, String unit, SetEntry s) {
+        if (from == SessionCatalog.Source.RECORDED) {
+            // A source's figure isn't in any set (FR-SRC-04).
+            return null;
+        }
         if (from == SessionCatalog.Source.MINUTES) {
             return s.getDurationSeconds() == null
                     ? null

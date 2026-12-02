@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
@@ -17,6 +18,32 @@ final legalDocumentProvider = FutureProvider.family<String, ConsentStatusKind>(
     _ => 'assets/legal/privacy.md',
   }),
 );
+
+/// Who runs this server and where privacy questions go, filled into the
+/// privacy notice (SPEC §9.1). Null when it can't be loaded, such as offline:
+/// the notice then points to whoever invited the reader.
+final legalContactProvider = FutureProvider<LegalContactResponse?>((ref) async {
+  try {
+    return await ref.watch(apiProvider).consents.getLegalContact();
+  } on Object {
+    return null;
+  }
+});
+
+/// Fills the operator and contact placeholders in a legal document.
+String fillLegalContact(
+  String text,
+  LegalContactResponse? contact,
+  AppLocalizations l10n,
+) => text
+    .replaceAll(
+      '{{operator}}',
+      contact?.operatorName ?? l10n.legalOperatorFallback,
+    )
+    .replaceAll(
+      '{{contact}}',
+      contact?.privacyEmail ?? l10n.legalContactFallback,
+    );
 
 /// Whether [kind] has a document to read.
 bool hasLegalDocument(ConsentStatusKind? kind) =>
@@ -40,6 +67,9 @@ class _LegalSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final text = ref.watch(legalDocumentProvider(kind));
+    final contact = kind == ConsentStatusKind.privacy
+        ? ref.watch(legalContactProvider).value
+        : null;
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.9,
@@ -54,7 +84,9 @@ class _LegalSheet extends ConsumerWidget {
         ),
         children: [
           switch (text) {
-            AsyncData(:final value) => MarkdownText(value),
+            AsyncData(:final value) => MarkdownText(
+              fillLegalContact(value, contact, l10n),
+            ),
             AsyncError() => Text(l10n.legalNotLoaded),
             _ => const Center(child: CircularProgressIndicator()),
           },

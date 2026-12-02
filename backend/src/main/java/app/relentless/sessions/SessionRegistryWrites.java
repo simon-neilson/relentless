@@ -191,6 +191,27 @@ public class SessionRegistryWrites {
     }
 
     /**
+     * Adds totals a source records (FR-SRC-04) to one of the person's types, after those it has: for
+     * a page that shows a figure the type doesn't hold yet, once the person accepts it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void addTotals(UUID userId, UUID id, List<Total> added) {
+        SessionRegistry.Type type = registries.registry(userId).types().stream()
+                .filter(t -> id.equals(t.id()))
+                .findFirst()
+                .orElseThrow(() -> Problems.notFound("Session type not found."));
+        List<Total> totals = new ArrayList<>(type.totals());
+        for (Total total : added) {
+            if (totals.stream().noneMatch(t -> t.key().equals(total.key()))) {
+                totals.add(total);
+            }
+        }
+        Map<String, Object> set = new LinkedHashMap<>();
+        set.put("totals", new Jsonb(json.writeValueAsString(totals)));
+        update("session_type", userId, id, set, null);
+    }
+
+    /**
      * Checks a type as {@link #createType} would, without saving it: for a proposal, so the coach
      * hears what's wrong while it can still fix it.
      */
@@ -391,11 +412,16 @@ public class SessionRegistryWrites {
                 throw invalid("Each total needs its own name.");
             }
             Report report = parse(Report.class, in.report(), "A total is reported as SUM, LATEST, BEST or RATE.");
-            Source from = parse(Source.class, in.from(), "A total is worked out from MINUTES or DISTANCE.");
+            Source from = parse(
+                    Source.class,
+                    in.from(),
+                    "A total is worked out from MINUTES or DISTANCE, or is RECORDED by a source.");
             Source per = in.per() == null || in.per().isBlank()
                     ? null
                     : parse(Source.class, in.per(), "A rate is per MINUTES or DISTANCE.");
-            if ((report == Report.RATE) != (per != null) || (per != null && per == from)) {
+            if ((report == Report.RATE) != (per != null)
+                    || (per != null && per == from)
+                    || (report == Report.RATE && (from == Source.RECORDED || per == Source.RECORDED))) {
                 throw invalid("A rate, and only a rate, divides one of MINUTES and DISTANCE by the other.");
             }
             totals.add(new Total(

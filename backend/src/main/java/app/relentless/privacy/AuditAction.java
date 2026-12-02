@@ -44,5 +44,11 @@ public enum AuditAction {
     /** A source was disconnected, keeping what it brought in (FR-SRC-02). */
     SOURCE_DISCONNECTED,
     /** A source was disconnected and what it brought in deleted (FR-SRC-02). */
-    SOURCE_DATA_DELETED
+    SOURCE_DATA_DELETED,
+    /** The operator gave an account the admin role (FR-ADM-01). Written by the database command. */
+    ADMIN_GRANTED,
+    /** The operator took the admin role away (FR-ADM-01). Written by the database command. */
+    ADMIN_REVOKED,
+    /** An admin opened a view of the admin console; the view's name, never its figures (FR-ADM-11). */
+    ADMIN_VIEWED
 }

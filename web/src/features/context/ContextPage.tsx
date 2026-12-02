@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NavLink, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AlertTriangle, History, Pencil, Search } from 'lucide-react';
@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
+import { useLeaveGuard } from '../../ui/useLeaveGuard';
 import { StatusChip } from '../../ui/StatusChip';
 import styles from './Context.module.css';
 import {
@@ -300,13 +301,8 @@ function EditView({ section, onDone }: { section: Section; onDone: () => void })
   const [body, setBody] = useState(section.bodyMd ?? '');
   const dirty = title !== (section.title ?? '') || body !== (section.bodyMd ?? '');
 
-  // Closing the tab with unsaved text asks first; nothing is kept in the browser (FR-WEB-11).
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  // Leaving with unsaved text asks first; nothing is kept in the browser (FR-WEB-11).
+  const leave = useLeaveGuard(dirty);
 
   const save = useMutation({
     mutationFn: async () =>
@@ -317,6 +313,7 @@ function EditView({ section, onDone }: { section: Section; onDone: () => void })
         }),
       ),
     onSuccess: async () => {
+      leave.allow();
       await client.invalidateQueries({ queryKey: ['context'] });
       onDone();
     },
@@ -324,6 +321,7 @@ function EditView({ section, onDone }: { section: Section; onDone: () => void })
 
   return (
     <div className={styles.editor}>
+      {leave.prompt}
       <label className={styles.titleField}>
         <span className="label">Title</span>
         <input
@@ -363,7 +361,13 @@ function EditView({ section, onDone }: { section: Section; onDone: () => void })
       <div className={styles.actionBar}>
         {save.isError && <span className={styles.error}>{problemText(save.error)}</span>}
         <span className="caption muted">⌘S or Ctrl S saves</span>
-        <Button variant="ghost" onClick={onDone}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            leave.allow();
+            onDone();
+          }}
+        >
           {dirty ? 'Discard' : 'Back'}
         </Button>
         <Button variant="primary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
