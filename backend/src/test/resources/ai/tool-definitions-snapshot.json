@@ -1,0 +1,1585 @@
+{
+  "add_import_items" : {
+    "description" : "Add the entries you itemised from the imported days to the import's draft, which the person reviews day by day. Give every item its day's date exactly as given. Food and drink need kcal; activities need a type.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "items" : {
+          "description" : "The entries, for any of the days in the batch",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "activeKcal" : {
+                "description" : "For an activity, active calories",
+                "type" : [ "number", "null" ]
+              },
+              "activityType" : {
+                "description" : "For an activity, such as walk or golf",
+                "type" : [ "string", "null" ]
+              },
+              "alcoholStd" : {
+                "description" : "Standard drinks",
+                "type" : [ "number", "null" ]
+              },
+              "assumptions" : {
+                "description" : "What you assumed",
+                "items" : {
+                  "description" : "One assumption",
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "carbsG" : {
+                "description" : "Grams",
+                "type" : [ "number", "null" ]
+              },
+              "confidence" : {
+                "description" : "0 to 1",
+                "type" : "number"
+              },
+              "date" : {
+                "description" : "The day's date, YYYY-MM-DD, as given",
+                "type" : "string"
+              },
+              "description" : {
+                "description" : "Short, such as 'Porridge with banana'",
+                "type" : "string"
+              },
+              "durationMin" : {
+                "description" : "For an activity, minutes",
+                "type" : [ "number", "null" ]
+              },
+              "fatG" : {
+                "description" : "Grams",
+                "type" : [ "number", "null" ]
+              },
+              "fibreG" : {
+                "description" : "Grams",
+                "type" : [ "number", "null" ]
+              },
+              "kcal" : {
+                "description" : "For food, energy",
+                "type" : [ "number", "null" ]
+              },
+              "kind" : {
+                "description" : "What it is",
+                "enum" : [ "food", "activity" ],
+                "type" : "string"
+              },
+              "mealSlot" : {
+                "description" : "For food",
+                "enum" : [ "breakfast", "lunch", "dinner", "snack", "drink", null ],
+                "type" : [ "string", "null" ]
+              },
+              "proteinG" : {
+                "description" : "Grams",
+                "type" : [ "number", "null" ]
+              },
+              "quantity" : {
+                "description" : "For food, how much",
+                "type" : [ "number", "null" ]
+              },
+              "sugarG" : {
+                "description" : "Grams",
+                "type" : [ "number", "null" ]
+              },
+              "time" : {
+                "description" : "HH:MM if the notes say",
+                "type" : [ "string", "null" ]
+              },
+              "unit" : {
+                "description" : "The quantity's unit",
+                "type" : [ "string", "null" ]
+              }
+            },
+            "required" : [ "activeKcal", "activityType", "alcoholStd", "assumptions", "carbsG", "confidence", "date", "description", "durationMin", "fatG", "fibreG", "kcal", "kind", "mealSlot", "proteinG", "quantity", "sugarG", "time", "unit" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [ "items" ],
+      "type" : "object"
+    },
+    "tasks" : [ "import_map" ]
+  },
+  "add_reminder" : {
+    "description" : "Add a reminder of the person's own (\"remind me to do my eye exercises at 6 on weekdays\"): a short name, the days of the week and a time. Tie it to a habit goal, a goal or a session of their training block when the words name one, so tapping it opens that; the result lists the choices if the name doesn't match. They see it and tap to confirm. The built-in morning, evening, measurement and unlogged-day reminders are settings instead (update_settings).",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "days" : {
+          "description" : "The days it comes; all seven for every day",
+          "items" : {
+            "description" : "Day",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ],
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "name" : {
+          "description" : "What the reminder says, short, such as \"Eye exercises\"",
+          "type" : "string"
+        },
+        "tie" : {
+          "description" : "What tapping it opens: a habit to tick, a goal, or a session to start; null for Today",
+          "enum" : [ "habit", "goal", "session", null ],
+          "type" : [ "string", "null" ]
+        },
+        "tieName" : {
+          "description" : "The habit's, goal's or session's name; null with no tie",
+          "type" : [ "string", "null" ]
+        },
+        "time" : {
+          "description" : "When, on the 24-hour clock: HH:MM, such as 18:00",
+          "type" : "string"
+        }
+      },
+      "required" : [ "days", "name", "tie", "tieName", "time" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "ask_user" : {
+    "description" : "Ask the person one quick question, shown with native controls, and wait for the answer. Use it when a detail would change the result materially or a reference is ambiguous, not for details that barely matter. Offer options for choices.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "allowSkip" : {
+          "description" : "Whether the person can skip it",
+          "type" : "boolean"
+        },
+        "max" : {
+          "description" : "For a number or range, the highest value",
+          "type" : [ "number", "null" ]
+        },
+        "min" : {
+          "description" : "For a number or range, the lowest value",
+          "type" : [ "number", "null" ]
+        },
+        "options" : {
+          "description" : "For choices: the quick answers",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "label" : {
+                "description" : "What the person sees",
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "What comes back",
+                "type" : "string"
+              }
+            },
+            "required" : [ "label", "value" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "prompt" : {
+          "description" : "The question, short",
+          "type" : "string"
+        },
+        "type" : {
+          "description" : "The control to show",
+          "enum" : [ "single_choice", "multiple_choice", "number", "range", "date", "date_range", "yes_no", "short_text", "long_text" ],
+          "type" : "string"
+        },
+        "unit" : {
+          "description" : "For a number or range, its unit",
+          "type" : [ "string", "null" ]
+        },
+        "why" : {
+          "description" : "Why you're asking, in a few words",
+          "type" : "string"
+        }
+      },
+      "required" : [ "allowSkip", "max", "min", "options", "prompt", "type", "unit", "why" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "backfill", "import_map", "photo" ]
+  },
+  "compare_sessions" : {
+    "description" : "One session template of the active block (such as Push) compared between two of its weeks: each week's volume and each exercise's sets (weight × reps) and volume, with the change from weekA to weekB. template is the session's name as the block has it.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "template" : {
+          "description" : "The session's name, such as Push",
+          "type" : "string"
+        },
+        "weekA" : {
+          "description" : "The earlier week, from 1",
+          "type" : "integer"
+        },
+        "weekB" : {
+          "description" : "The later week",
+          "type" : "integer"
+        }
+      },
+      "required" : [ "template", "weekA", "weekB" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "delete_entries" : {
+    "description" : "Delete entries (\"remove the beer\"). It's a soft delete the person can undo.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "ids" : {
+          "description" : "Entry ids",
+          "items" : {
+            "description" : "An entry id",
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [ "ids" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "escalate" : {
+    "description" : "Say you aren't confident you can handle this request well. The rest of the turn moves to a stronger model, which continues from here.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "reason" : {
+          "description" : "Why, in a few words",
+          "type" : "string"
+        }
+      },
+      "required" : [ "reason" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "backfill", "import_map", "photo" ]
+  },
+  "get_block_grid" : {
+    "description" : "The training block grid: weeks across, sessions and exercises down, with each cell's sets (weight × reps), volume in kg, the previous same session's volume and the % change, plus week and block totals. block is \"current\" (the active block), \"previous\" (the one it was copied from) or a block id.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "block" : {
+          "description" : "\"current\", \"previous\" or a block id",
+          "type" : "string"
+        }
+      },
+      "required" : [ "block" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_day" : {
+    "description" : "A day's status, totals and entries with their ids, and the watch's sleep, heart rate and steps by hour where they synced (device, null if none). Use it before correcting or deleting entries.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "date" : {
+          "description" : "YYYY-MM-DD",
+          "type" : "string"
+        }
+      },
+      "required" : [ "date" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "backfill", "photo" ]
+  },
+  "get_entries" : {
+    "description" : "Entries dated in a range, with their ids, oldest first. Kinds: food, activity, measurement.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "from" : {
+          "description" : "First day, YYYY-MM-DD",
+          "type" : "string"
+        },
+        "kinds" : {
+          "description" : "Kinds to include; empty for all",
+          "items" : {
+            "description" : "Kind",
+            "enum" : [ "food", "activity", "measurement" ],
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "to" : {
+          "description" : "Last day, YYYY-MM-DD",
+          "type" : "string"
+        }
+      },
+      "required" : [ "from", "kinds", "to" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "backfill", "photo" ]
+  },
+  "get_exercise_history" : {
+    "description" : "One exercise's history: each session's sets, top load, best estimated one-rep max (Epley) and volume, the best sets, standing records, and how many weeks in a row it hasn't improved. exercise is its name or an alias as the user says it, or its id. weeks is how far back to look, ending today.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "exercise" : {
+          "description" : "Name, alias or id",
+          "type" : "string"
+        },
+        "weeks" : {
+          "description" : "Weeks back from today",
+          "type" : "integer"
+        }
+      },
+      "required" : [ "exercise", "weeks" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_goal_progress" : {
+    "description" : "The user's goals, in their priority order, and how each is going on a day, as Today shows them: the figure for the period against the target, the status (DONE, ON_TRACK, BEHIND, OFF_TRACK, TO_GO while the day or week is open, TOO_EARLY, NO_DATA), the pace expected by now, a by-date goal's start, due date and change still needed a week, an ongoing level's change over the last 2 weeks (recentChange: it has no date, so it's on track while heading toward the target), a habit's tick and streak, and the 7 periods before, oldest first. NO_DATA on a level such as weight means no weigh-in in the period. Give date (YYYY-MM-DD), or null for today.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "date" : {
+          "description" : "YYYY-MM-DD; null for today",
+          "type" : [ "string", "null" ]
+        }
+      },
+      "required" : [ "date" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_measurement_types" : {
+    "description" : "The person's measurement types: keys, units, aliases and what each measures. Use it to match words like \"belly\" to a type.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : { },
+      "required" : [ ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_muscle_volume" : {
+    "description" : "Weekly sets and volume (kg) credited to each muscle or muscle group over the last weeks, ending this week. Primary muscles count fully and secondary ones at the user's secondary-muscle weight (normally half). Use it to compare with the priorities in the Training context.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "by" : {
+          "enum" : [ "muscle", "group" ],
+          "type" : "string"
+        },
+        "weeks" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [ "by", "weeks" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_program" : {
+    "description" : "The active training block: its session templates and their exercises, how many weeks it runs, the week it's in, sessions done against those planned, each week's volume, and the next session with the volume to beat. A session with a clinicianPlan is a plan a clinician set: follow it and never propose a change to it. active is false when there's no active block. Takes no input.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : { },
+      "required" : [ ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_session" : {
+    "description" : "A gym session in full: its exercises and sets, volume against the previous same session, pace, personal records and calories. Give id (a session id from another tool) or date (YYYY-MM-DD) and null for the other. A date can have more than one session; all are listed.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "date" : {
+          "description" : "YYYY-MM-DD, or null",
+          "type" : [ "string", "null" ]
+        },
+        "id" : {
+          "description" : "A session id, or null",
+          "type" : [ "string", "null" ]
+        }
+      },
+      "required" : [ "date", "id" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_session_types" : {
+    "description" : "The person's own session categories and types: each type's key, name, category, other words, what its sets record, and whether it burns energy and counts as exercise. Read it before logging a session or proposing a type, since everyone's are different.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : { },
+      "required" : [ ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "photo" ]
+  },
+  "get_stats" : {
+    "description" : "Computes one figure for a metric over a window, such as average protein over the last 7 days or drinking days per week this month. Returns null when there's no data. Always report coverage when it's low.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "aggregation" : {
+          "description" : "How the daily values become one figure",
+          "enum" : [ "sum", "mean", "median", "min", "max", "count", "first", "last", "delta", "perWeek", "slope" ],
+          "type" : "string"
+        },
+        "metric" : {
+          "description" : "The metric, such as intake.kcal, intake.protein, alcohol.days, meals.count, meals.breakfast, activity.steps, activity.activeMinutes, activity.activeHours, activity.longestStillHours, weight.trend, measurement.waist, bmr.estimate, energy.balance or energy.balanceSmoothed. Sessions follow the person's own categories and types: sessions.<category>.count|minutes|days and sessions.<category>.<type>.count|minutes|days|<total>. Asking for one they don't have answers with the list of theirs.",
+          "type" : "string"
+        },
+        "series" : {
+          "description" : "Include the daily values",
+          "type" : "boolean"
+        },
+        "window" : {
+          "description" : "The period: last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+          "type" : "string"
+        }
+      },
+      "required" : [ "aggregation", "metric", "window" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_sync_status" : {
+    "description" : "When each type of watch and phone health data (from Health Connect) last arrived, and whether it is arriving as usual. Use it before concluding that a day had no steps, sleep, exercise or readings: a type that is stale, has an error or is off means the data is missing, not that nothing happened. A stale type the user ignored is a device they aren't using for now: don't nag about it. Takes no input.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : { },
+      "required" : [ ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_trend" : {
+    "description" : "A metric's trend over a window: the latest trend, its change and weekly slope, lows and highs, and the daily values with the trend.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "metric" : {
+          "description" : "The metric, such as weight.trend, measurement.waist or intake.kcal",
+          "type" : "string"
+        },
+        "window" : {
+          "description" : "The period: last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+          "type" : "string"
+        }
+      },
+      "required" : [ "metric", "window" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "get_typical_day" : {
+    "description" : "What a usual day looks like for the person, from their last 60 days of finished, logged days: average energy and alcohol on weekdays and at weekends, and the foods they eat most. Use it to estimate a back-filled period from their own history (\"a usual weekday for you is about 2,300 kcal\").",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : { },
+      "required" : [ ],
+      "type" : "object"
+    },
+    "tasks" : [ "backfill" ]
+  },
+  "handoff" : {
+    "description" : "Hand the person's request to the task that handles it: 'ask' for a real question about their data or progress, 'backfill' for filling in a past period from memory. Pass their request in their own words. Then reply in one line that you're passing it on; for 'ask', the app offers a button that asks the coach (FR-NLI-10).",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "input" : {
+          "description" : "The request, in the person's words",
+          "type" : "string"
+        },
+        "task" : {
+          "description" : "Where it goes",
+          "enum" : [ "ask", "backfill" ],
+          "type" : "string"
+        }
+      },
+      "required" : [ "input", "task" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "log_activity" : {
+    "description" : "Log activities: steps, gym sessions, sport, physical work. Estimate the active calories using the person's context, or pass a library activityItemId and the app uses its typical burn.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "items" : {
+          "description" : "The activities",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "activeKcal" : {
+                "description" : "Estimated active calories; null when activityItemId is set",
+                "type" : [ "number", "null" ]
+              },
+              "activityItemId" : {
+                "description" : "A library activity to log with its typical burn",
+                "type" : [ "string", "null" ]
+              },
+              "assumptions" : {
+                "description" : "What you assumed",
+                "items" : {
+                  "description" : "An assumption",
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "confidence" : {
+                "description" : "0 to 1",
+                "type" : [ "number", "null" ]
+              },
+              "date" : {
+                "description" : "YYYY-MM-DD; null for the current log day",
+                "type" : [ "string", "null" ]
+              },
+              "description" : {
+                "description" : "What it was",
+                "type" : "string"
+              },
+              "distanceKm" : {
+                "description" : "Distance in km",
+                "type" : [ "number", "null" ]
+              },
+              "durationMin" : {
+                "description" : "Minutes",
+                "type" : [ "number", "null" ]
+              },
+              "sessionType" : {
+                "description" : "For a session of one of their types, that type's key from get_session_types; null otherwise",
+                "type" : [ "string", "null" ]
+              },
+              "steps" : {
+                "description" : "Steps, if counted",
+                "type" : [ "integer", "null" ]
+              },
+              "time" : {
+                "description" : "Local start time HH:MM, if known",
+                "type" : [ "string", "null" ]
+              },
+              "type" : {
+                "description" : "A key such as steps, walk, run, gym, golf, gardening",
+                "type" : "string"
+              }
+            },
+            "required" : [ "activeKcal", "activityItemId", "assumptions", "confidence", "date", "description", "distanceKm", "durationMin", "sessionType", "steps", "time", "type" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [ "items" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "log_food" : {
+    "description" : "Log food and drink. Give each item's food and amount; the nutritionist estimates its nutrition, or the app scales an estimate it already has for that food. Give numbers yourself only when they're on a label or the person said them (numbersFrom). For a library food, pass its foodItemId with a quantity. To log a meal template, pass mealTemplateId; to repeat an estimate the person confirmed before, pass cacheId; items may then be empty. phrase is what the person said, so the estimate can be reused next time.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "cacheId" : {
+          "description" : "A confirmed estimate to log again",
+          "type" : [ "string", "null" ]
+        },
+        "items" : {
+          "description" : "The items",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "alcoholStd" : {
+                "description" : "Alcohol, standard drinks, only with numbersFrom",
+                "type" : [ "number", "null" ]
+              },
+              "assumptions" : {
+                "description" : "What you assumed about the food or amount",
+                "items" : {
+                  "description" : "An assumption",
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "carbsG" : {
+                "description" : "Carbohydrate, g, only with numbersFrom",
+                "type" : [ "number", "null" ]
+              },
+              "confidence" : {
+                "description" : "0 to 1, how sure you are of the food and amount",
+                "type" : [ "number", "null" ]
+              },
+              "date" : {
+                "description" : "YYYY-MM-DD; null for the current log day",
+                "type" : [ "string", "null" ]
+              },
+              "description" : {
+                "description" : "What it is and how much, as the person would say it",
+                "type" : "string"
+              },
+              "fatG" : {
+                "description" : "Fat, g, only with numbersFrom",
+                "type" : [ "number", "null" ]
+              },
+              "fibreG" : {
+                "description" : "Fibre, g, only with numbersFrom",
+                "type" : [ "number", "null" ]
+              },
+              "food" : {
+                "description" : "The food itself without the amount, the same words each time, such as \"flat white, full-cream milk\" or a knownFoods name",
+                "type" : "string"
+              },
+              "foodItemId" : {
+                "description" : "A library food to scale instead of estimating",
+                "type" : [ "string", "null" ]
+              },
+              "kcal" : {
+                "description" : "Energy for the amount eaten, only with numbersFrom",
+                "type" : [ "number", "null" ]
+              },
+              "mealSlot" : {
+                "description" : "Meal; null to infer from the time",
+                "enum" : [ "breakfast", "lunch", "dinner", "snack", "drink", null ],
+                "type" : [ "string", "null" ]
+              },
+              "numbersFrom" : {
+                "description" : "Only when you give the numbers: label (read from a nutrition label), person (they said them) or coach (only when told the nutritionist is off). Null for the nutritionist to estimate",
+                "enum" : [ "label", "person", "coach", null ],
+                "type" : [ "string", "null" ]
+              },
+              "proteinG" : {
+                "description" : "Protein, g, only with numbersFrom",
+                "type" : [ "number", "null" ]
+              },
+              "quantity" : {
+                "description" : "How much: grams, millilitres or a count",
+                "type" : [ "number", "null" ]
+              },
+              "sugarG" : {
+                "description" : "Sugar, g, only with numbersFrom",
+                "type" : [ "number", "null" ]
+              },
+              "time" : {
+                "description" : "Local time HH:MM, if known",
+                "type" : [ "string", "null" ]
+              },
+              "unit" : {
+                "description" : "Unit of quantity, such as g, ml, cup, piece",
+                "type" : [ "string", "null" ]
+              }
+            },
+            "required" : [ "alcoholStd", "assumptions", "carbsG", "confidence", "date", "description", "fatG", "fibreG", "food", "foodItemId", "kcal", "mealSlot", "numbersFrom", "proteinG", "quantity", "sugarG", "time", "unit" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "mealTemplateId" : {
+          "description" : "A meal template to log",
+          "type" : [ "string", "null" ]
+        },
+        "phrase" : {
+          "description" : "The person's words for this food",
+          "type" : "string"
+        }
+      },
+      "required" : [ "cacheId", "items", "mealTemplateId", "phrase" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "photo" ]
+  },
+  "log_measurements" : {
+    "description" : "Log measurements exactly as the person gave them. Never estimate or invent a measurement.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "items" : {
+          "description" : "The measurements",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "date" : {
+                "description" : "YYYY-MM-DD; null for the current log day",
+                "type" : [ "string", "null" ]
+              },
+              "note" : {
+                "description" : "Anything worth noting about the reading",
+                "type" : [ "string", "null" ]
+              },
+              "text" : {
+                "description" : "For text types",
+                "type" : [ "string", "null" ]
+              },
+              "time" : {
+                "description" : "Local time HH:MM, if known",
+                "type" : [ "string", "null" ]
+              },
+              "typeKey" : {
+                "description" : "A measurement type key from get_measurement_types",
+                "type" : "string"
+              },
+              "unit" : {
+                "description" : "The unit the person gave, such as lb or in; the app converts",
+                "type" : [ "string", "null" ]
+              },
+              "value" : {
+                "description" : "The value, or the first of a pair (systolic)",
+                "type" : [ "number", "null" ]
+              },
+              "value2" : {
+                "description" : "The second of a pair (diastolic)",
+                "type" : [ "number", "null" ]
+              }
+            },
+            "required" : [ "date", "note", "text", "time", "typeKey", "unit", "value", "value2" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [ "items" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "navigate" : {
+    "description" : "Open a screen in the app, such as a chart for a period or an exercise's history. Params are strings, for example {\"date\": \"2026-11-20\"} or {\"metric\": \"waist\", \"from\": \"2026-03-01\"}.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "params" : {
+          "description" : "Screen parameters",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "name" : {
+                "description" : "Parameter name",
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "Parameter value",
+                "type" : "string"
+              }
+            },
+            "required" : [ "name", "value" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "screen" : {
+          "description" : "The screen",
+          "enum" : [ "today", "day", "log", "train", "trends", "chart", "coach", "history", "drafts", "library", "exercise_history", "measurement_types", "settings", "your_coach", "usage" ],
+          "type" : "string"
+        }
+      },
+      "required" : [ "params", "screen" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "propose_context_edit" : {
+    "description" : "Propose adding to one of the person's context sections, such as a new medication in Health & medical or a trip in Events. It's filed as a suggested edit they accept or reject in Your coach; nothing changes until they do. Write the addition in their words.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "addition" : {
+          "description" : "Markdown to add to the end of the section",
+          "type" : "string"
+        },
+        "reason" : {
+          "description" : "Why, in a few words",
+          "type" : "string"
+        },
+        "sectionType" : {
+          "description" : "The section type, such as events or health_medical",
+          "type" : "string"
+        }
+      },
+      "required" : [ "addition", "reason", "sectionType" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "propose_draft" : {
+    "description" : "Propose entries for the person to review day by day before anything is saved. Give every day in the period. Optionally propose an Events context entry for the period, which they approve separately. Then reply in one line that the draft is ready to review.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "events" : {
+          "description" : "At most one Events context entry",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "body" : {
+                "description" : "How the period should be treated, in the person's words",
+                "type" : "string"
+              },
+              "from" : {
+                "description" : "First day, YYYY-MM-DD",
+                "type" : "string"
+              },
+              "title" : {
+                "description" : "Such as \"Trip to Melbourne\"",
+                "type" : "string"
+              },
+              "to" : {
+                "description" : "Last day, YYYY-MM-DD",
+                "type" : "string"
+              }
+            },
+            "required" : [ "body", "from", "title", "to" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "items" : {
+          "description" : "The proposed entries",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "activeKcal" : {
+                "description" : "For activity, estimated active calories",
+                "type" : [ "number", "null" ]
+              },
+              "activityType" : {
+                "description" : "For activity, a key such as walk or golf",
+                "type" : [ "string", "null" ]
+              },
+              "alcoholStd" : {
+                "description" : "Standard drinks",
+                "type" : [ "number", "null" ]
+              },
+              "assumptions" : {
+                "description" : "What you assumed",
+                "items" : {
+                  "description" : "An assumption",
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "carbsG" : {
+                "description" : "Carbs, g",
+                "type" : [ "number", "null" ]
+              },
+              "confidence" : {
+                "description" : "0 to 1, how sure",
+                "type" : [ "number", "null" ]
+              },
+              "date" : {
+                "description" : "YYYY-MM-DD",
+                "type" : "string"
+              },
+              "description" : {
+                "description" : "What and how much, such as \"Pub dinner: parma and chips\"",
+                "type" : "string"
+              },
+              "durationMin" : {
+                "description" : "For activity, minutes",
+                "type" : [ "number", "null" ]
+              },
+              "fatG" : {
+                "description" : "Fat, g",
+                "type" : [ "number", "null" ]
+              },
+              "foodItemId" : {
+                "description" : "A library food this is, to scale with quantity",
+                "type" : [ "string", "null" ]
+              },
+              "kcal" : {
+                "description" : "For food, the energy eaten",
+                "type" : [ "number", "null" ]
+              },
+              "kind" : {
+                "description" : "What it is",
+                "enum" : [ "food", "activity" ],
+                "type" : "string"
+              },
+              "mealSlot" : {
+                "description" : "For food, the meal",
+                "enum" : [ "breakfast", "lunch", "dinner", "snack", "drink", null ],
+                "type" : [ "string", "null" ]
+              },
+              "proteinG" : {
+                "description" : "Protein, g",
+                "type" : [ "number", "null" ]
+              },
+              "quantity" : {
+                "description" : "With foodItemId, how much in its basis",
+                "type" : [ "number", "null" ]
+              },
+              "time" : {
+                "description" : "Local time HH:MM, if known",
+                "type" : [ "string", "null" ]
+              }
+            },
+            "required" : [ "activeKcal", "activityType", "alcoholStd", "assumptions", "carbsG", "confidence", "date", "description", "durationMin", "fatG", "foodItemId", "kcal", "kind", "mealSlot", "proteinG", "quantity", "time" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "title" : {
+          "description" : "A short title, such as \"Melbourne, 8 to 15 Feb\"",
+          "type" : "string"
+        }
+      },
+      "required" : [ "events", "items", "title" ],
+      "type" : "object"
+    },
+    "tasks" : [ "backfill" ]
+  },
+  "propose_import_mapping" : {
+    "description" : "Store your proposed mapping of the uploaded file's columns onto entries. Name columns by their headers exactly as given. The person checks it before anything is imported.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "activities" : {
+          "description" : "Columns whose mark means an activity happened that day",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "column" : {
+                "description" : "The column's header",
+                "type" : "string"
+              },
+              "type" : {
+                "description" : "The activity type, lower case with underscores, such as workout",
+                "type" : "string"
+              }
+            },
+            "required" : [ "column", "type" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "alcohol" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        },
+        "alcoholAs" : {
+          "description" : "Whether the alcohol column is a mark or a number of standard drinks",
+          "enum" : [ "mark", "std_drinks", null ],
+          "type" : [ "string", "null" ]
+        },
+        "carbsG" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        },
+        "dateColumn" : {
+          "description" : "The column holding each row's date",
+          "type" : "string"
+        },
+        "dateFormat" : {
+          "description" : "The dates' format as a pattern such as d/M/yyyy or yyyy-MM-dd; null to read them day-first",
+          "type" : [ "string", "null" ]
+        },
+        "explanation" : {
+          "description" : "One or two plain sentences for the person on how you read the file",
+          "type" : "string"
+        },
+        "fatG" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        },
+        "fibreG" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        },
+        "kcal" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        },
+        "measurements" : {
+          "description" : "Columns holding measurements",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "column" : {
+                "description" : "The column's header",
+                "type" : "string"
+              },
+              "typeKey" : {
+                "description" : "A measurement type key",
+                "type" : "string"
+              },
+              "unit" : {
+                "description" : "The column's unit if it isn't the type's own",
+                "type" : [ "string", "null" ]
+              }
+            },
+            "required" : [ "column", "typeKey", "unit" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "notes" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        },
+        "proteinG" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        },
+        "provenance" : {
+          "description" : "How the file's numbers were obtained",
+          "enum" : [ "precise", "estimated", "reconstructed" ],
+          "type" : "string"
+        },
+        "sheet" : {
+          "description" : "The sheet to import; null for the selected one",
+          "type" : [ "string", "null" ]
+        },
+        "sugarG" : {
+          "description" : "The column's header exactly as given, or null if there's none",
+          "type" : [ "string", "null" ]
+        }
+      },
+      "required" : [ "activities", "alcohol", "alcoholAs", "carbsG", "dateColumn", "dateFormat", "explanation", "fatG", "fibreG", "kcal", "measurements", "notes", "proteinG", "provenance", "sheet", "sugarG" ],
+      "type" : "object"
+    },
+    "tasks" : [ "import_map" ]
+  },
+  "propose_session_type" : {
+    "description" : "When the person says they did, or want to record, a kind of session none of their types is, propose a type for it: in one of their categories (categoryKey), or with a new category (newCategory) when none fits. Pass the session they said they did, so it's logged when they accept. Nothing is saved until they accept it in Train: tell them so, and log nothing else for it.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "categoryKey" : {
+          "description" : "One of their categories' keys, or null",
+          "type" : [ "string", "null" ]
+        },
+        "newCategory" : {
+          "anyOf" : [ {
+            "additionalProperties" : false,
+            "properties" : {
+              "burnsEnergy" : {
+                "description" : "Whether its sessions add to the day's burn: physical effort only",
+                "type" : "boolean"
+              },
+              "coachBrief" : {
+                "description" : "How the coach treats its sessions, in a sentence or two, from what the person said",
+                "type" : [ "string", "null" ]
+              },
+              "description" : {
+                "description" : "A line on what belongs in it",
+                "type" : [ "string", "null" ]
+              },
+              "exercise" : {
+                "description" : "Whether its sessions count as exercise: active minutes, a workout",
+                "type" : "boolean"
+              },
+              "icon" : {
+                "description" : "An icon for it, or null",
+                "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+                "type" : [ "string", "null" ]
+              },
+              "name" : {
+                "description" : "Its name, in the person's words, such as they'd say it",
+                "type" : "string"
+              }
+            },
+            "required" : [ "burnsEnergy", "coachBrief", "description", "exercise", "icon", "name" ],
+            "type" : "object"
+          }, {
+            "type" : "null"
+          } ]
+        },
+        "reason" : {
+          "description" : "Why, in a sentence, from their words",
+          "type" : "string"
+        },
+        "session" : {
+          "anyOf" : [ {
+            "additionalProperties" : false,
+            "properties" : {
+              "date" : {
+                "description" : "YYYY-MM-DD, the day they did it",
+                "type" : "string"
+              },
+              "distanceKm" : {
+                "description" : "The distance, if they said",
+                "type" : [ "number", "null" ]
+              },
+              "minutes" : {
+                "description" : "How long it took, as they said",
+                "type" : "integer"
+              },
+              "time" : {
+                "description" : "Local time HH:MM, if they said",
+                "type" : [ "string", "null" ]
+              }
+            },
+            "required" : [ "date", "distanceKm", "minutes", "time" ],
+            "type" : "object"
+          }, {
+            "type" : "null"
+          } ],
+          "description" : "The session they said they did, or null if they only want to track it"
+        },
+        "type" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "aliases" : {
+              "description" : "Other words the person uses for it, lower case; none another type has",
+              "items" : {
+                "description" : "A word",
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "better" : {
+              "description" : "Whether more or less of it is better, or neither",
+              "enum" : [ "MORE", "LESS", "NEITHER" ],
+              "type" : "string"
+            },
+            "headlineTotal" : {
+              "description" : "The name of the total it's compared on, or null",
+              "type" : [ "string", "null" ]
+            },
+            "icon" : {
+              "description" : "An icon for it, or null for its category's",
+              "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+              "type" : [ "string", "null" ]
+            },
+            "name" : {
+              "description" : "Its name, in the person's words",
+              "type" : "string"
+            },
+            "setRecords" : {
+              "description" : "What each set of an exercise of it records",
+              "items" : {
+                "description" : "A quantity",
+                "enum" : [ "weight", "reps", "time", "distance", "count", "number", "done" ],
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "totals" : {
+              "description" : "Named totals for a session, if any",
+              "items" : {
+                "additionalProperties" : false,
+                "properties" : {
+                  "better" : {
+                    "description" : "For BEST, which way is best",
+                    "enum" : [ "MORE", "LESS", null ],
+                    "type" : [ "string", "null" ]
+                  },
+                  "from" : {
+                    "description" : "What it's worked out from",
+                    "enum" : [ "MINUTES", "DISTANCE" ],
+                    "type" : "string"
+                  },
+                  "name" : {
+                    "description" : "Its name, such as Distance",
+                    "type" : "string"
+                  },
+                  "per" : {
+                    "description" : "For a RATE only, what it's divided by",
+                    "enum" : [ "MINUTES", "DISTANCE", null ],
+                    "type" : [ "string", "null" ]
+                  },
+                  "report" : {
+                    "description" : "How it's reported over a week",
+                    "enum" : [ "SUM", "LATEST", "BEST", "RATE" ],
+                    "type" : "string"
+                  },
+                  "unit" : {
+                    "description" : "Its unit, such as km or min",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "better", "from", "name", "per", "report", "unit" ],
+                "type" : "object"
+              },
+              "type" : "array"
+            }
+          },
+          "required" : [ "aliases", "better", "headlineTotal", "icon", "name", "setRecords", "totals" ],
+          "type" : "object"
+        }
+      },
+      "required" : [ "categoryKey", "newCategory", "reason", "session", "type" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "propose_sessions_from_page" : {
+    "description" : "When the person shares a progress or activity page (a screenshot or pasted text) from somewhere they do one of their session types, propose the sessions it shows: only those where the page gives the day and how long. A streak, a goal, a schedule or a total such as skills mastered is never a session; say you can't record it yet. Nothing is saved until they accept it in Train: tell them so.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "reason" : {
+          "description" : "What page it was, in a sentence",
+          "type" : "string"
+        },
+        "sessions" : {
+          "description" : "Each session the page shows",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "date" : {
+                "description" : "YYYY-MM-DD, the day it happened",
+                "type" : "string"
+              },
+              "distanceKm" : {
+                "description" : "The distance, if shown",
+                "type" : [ "number", "null" ]
+              },
+              "minutes" : {
+                "description" : "How long it took",
+                "type" : "integer"
+              },
+              "time" : {
+                "description" : "Local time HH:MM, if shown",
+                "type" : [ "string", "null" ]
+              }
+            },
+            "required" : [ "date", "distanceKm", "minutes", "time" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "typeKey" : {
+          "description" : "The key of their session type these sessions are",
+          "type" : "string"
+        }
+      },
+      "required" : [ "reason", "sessions", "typeKey" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "photo" ]
+  },
+  "revert" : {
+    "description" : "Put a day or range of days back exactly as it was at a moment (\"put yesterday back how it was this morning\"). The person sees a preview and taps to confirm.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "at" : {
+          "description" : "The moment to go back to, as an ISO local date-time like 2026-11-28T09:00",
+          "type" : "string"
+        },
+        "from" : {
+          "description" : "First day, YYYY-MM-DD",
+          "type" : "string"
+        },
+        "to" : {
+          "description" : "Last day; null for one day",
+          "type" : [ "string", "null" ]
+        }
+      },
+      "required" : [ "at", "from", "to" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "save_food_to_library" : {
+    "description" : "Save a food the person eats often to their library, with nutrition per 100 g, per 100 ml, per piece or per serving, so it scales next time without estimating.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "alcoholStd" : {
+          "description" : "Standard drinks per basis",
+          "type" : [ "number", "null" ]
+        },
+        "aliases" : {
+          "description" : "Other names for it",
+          "items" : {
+            "description" : "A name",
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "basis" : {
+          "description" : "What the numbers are per",
+          "enum" : [ "per_100g", "per_100ml", "per_piece", "per_serving" ],
+          "type" : "string"
+        },
+        "carbsG" : {
+          "description" : "Carbs per basis",
+          "type" : [ "number", "null" ]
+        },
+        "fatG" : {
+          "description" : "Fat per basis",
+          "type" : [ "number", "null" ]
+        },
+        "fibreG" : {
+          "description" : "Fibre per basis",
+          "type" : [ "number", "null" ]
+        },
+        "fromLabel" : {
+          "description" : "The numbers are from a label, so they're precise",
+          "type" : "boolean"
+        },
+        "kcal" : {
+          "description" : "Energy per basis",
+          "type" : "number"
+        },
+        "name" : {
+          "description" : "Its name",
+          "type" : "string"
+        },
+        "proteinG" : {
+          "description" : "Protein per basis",
+          "type" : [ "number", "null" ]
+        },
+        "servingNote" : {
+          "description" : "What one piece or serving is",
+          "type" : [ "string", "null" ]
+        },
+        "sugarG" : {
+          "description" : "Sugar per basis",
+          "type" : [ "number", "null" ]
+        }
+      },
+      "required" : [ "alcoholStd", "aliases", "basis", "carbsG", "fatG", "fibreG", "fromLabel", "kcal", "name", "proteinG", "servingNote", "sugarG" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "photo" ]
+  },
+  "search_activity_library" : {
+    "description" : "Look up the person's habitual activities and their typical burn. When one matches, log it with its activityItemId instead of estimating.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "query" : {
+          "description" : "Words to look for, such as \"golf\"",
+          "type" : "string"
+        }
+      },
+      "required" : [ "query" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "backfill", "photo" ]
+  },
+  "search_food_library" : {
+    "description" : "Look up the person's own foods, meal templates, estimates they confirmed before and foods the nutritionist has estimated (knownFoods). Use it before logging any food: when a food, meal or confirmed estimate matches, log with its foodItemId, mealTemplateId or cacheId. When a known food matches, log the item with that exact food name and the amount: the app scales its estimate to any amount.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "query" : {
+          "description" : "Words to look for, such as \"flat white\"",
+          "type" : "string"
+        }
+      },
+      "required" : [ "query" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "backfill", "photo" ]
+  },
+  "set_override" : {
+    "description" : "Override device data: add steps the watch missed, replace a wrong total, or exclude a bad reading. Always give the reason.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "date" : {
+          "description" : "YYYY-MM-DD; null for the current log day",
+          "type" : [ "string", "null" ]
+        },
+        "metric" : {
+          "description" : "What it overrides",
+          "enum" : [ "steps", "active_kcal", "measurement" ],
+          "type" : "string"
+        },
+        "mode" : {
+          "description" : "How",
+          "enum" : [ "replace", "add", "exclude" ],
+          "type" : "string"
+        },
+        "reason" : {
+          "description" : "Why, in the person's words",
+          "type" : "string"
+        },
+        "targetEntryId" : {
+          "description" : "For excluding one reading, its entry id",
+          "type" : [ "string", "null" ]
+        },
+        "value" : {
+          "description" : "The replacement or the amount to add; null to exclude",
+          "type" : [ "number", "null" ]
+        }
+      },
+      "required" : [ "date", "metric", "mode", "reason", "targetEntryId", "value" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "tick_habit" : {
+    "description" : "Tick a habit goal off for a day (\"did my stretching\", \"meditated yesterday\"), or untick it. Give the habit's name as the person's goals have it; if the words could be two habits, the result lists them, so ask which.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "date" : {
+          "description" : "YYYY-MM-DD; null for the current log day",
+          "type" : [ "string", "null" ]
+        },
+        "done" : {
+          "description" : "true to tick, false to untick",
+          "type" : "boolean"
+        },
+        "habit" : {
+          "description" : "The habit goal's name, or words for it",
+          "type" : "string"
+        }
+      },
+      "required" : [ "date", "done", "habit" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant", "photo" ]
+  },
+  "undo" : {
+    "description" : "Undo a change: the last one (\"undo that\"), or one by its changesetId. If later changes touched the same entries, it fails; ask the person whether to keep those later changes.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "changesetId" : {
+          "description" : "A changeset id; null for the last change",
+          "type" : [ "string", "null" ]
+        },
+        "keepLaterChanges" : {
+          "description" : "When later changes touched the same entries",
+          "enum" : [ "keep", "discard", null ],
+          "type" : [ "string", "null" ]
+        }
+      },
+      "required" : [ "changesetId", "keepLaterChanges" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "update_entries" : {
+    "description" : "Correct entries (\"actually only 300 g\"), or add more of the same to one (\"20 g more\": give the new total). Only the fields you give change. When a food's amount or what it is changes, leave its nutrition null: the app rescales it, or the nutritionist estimates it again. Give nutrition only when the person states it or it's on a label.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "changes" : {
+          "description" : "One change per entry",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "activeKcal" : {
+                "description" : "New active calories",
+                "type" : [ "number", "null" ]
+              },
+              "alcoholStd" : {
+                "description" : "New standard drinks",
+                "type" : [ "number", "null" ]
+              },
+              "carbsG" : {
+                "description" : "New carbs",
+                "type" : [ "number", "null" ]
+              },
+              "date" : {
+                "description" : "Move it to this day",
+                "type" : [ "string", "null" ]
+              },
+              "description" : {
+                "description" : "New description",
+                "type" : [ "string", "null" ]
+              },
+              "durationMin" : {
+                "description" : "New duration",
+                "type" : [ "number", "null" ]
+              },
+              "fatG" : {
+                "description" : "New fat",
+                "type" : [ "number", "null" ]
+              },
+              "fibreG" : {
+                "description" : "New fibre",
+                "type" : [ "number", "null" ]
+              },
+              "food" : {
+                "description" : "For a food that's now a different food, the food itself without the amount; null otherwise",
+                "type" : [ "string", "null" ]
+              },
+              "id" : {
+                "description" : "The entry's id, from get_day or get_entries",
+                "type" : "string"
+              },
+              "kcal" : {
+                "description" : "New energy",
+                "type" : [ "number", "null" ]
+              },
+              "mealSlot" : {
+                "description" : "New meal",
+                "enum" : [ "breakfast", "lunch", "dinner", "snack", "drink", null ],
+                "type" : [ "string", "null" ]
+              },
+              "proteinG" : {
+                "description" : "New protein",
+                "type" : [ "number", "null" ]
+              },
+              "quantity" : {
+                "description" : "New quantity",
+                "type" : [ "number", "null" ]
+              },
+              "steps" : {
+                "description" : "New steps",
+                "type" : [ "integer", "null" ]
+              },
+              "sugarG" : {
+                "description" : "New sugar",
+                "type" : [ "number", "null" ]
+              },
+              "time" : {
+                "description" : "New local time HH:MM",
+                "type" : [ "string", "null" ]
+              },
+              "unit" : {
+                "description" : "Unit of the new quantity",
+                "type" : [ "string", "null" ]
+              },
+              "value" : {
+                "description" : "New measurement value",
+                "type" : [ "number", "null" ]
+              },
+              "value2" : {
+                "description" : "New second value",
+                "type" : [ "number", "null" ]
+              },
+              "valueUnit" : {
+                "description" : "Unit of the new measurement value",
+                "type" : [ "string", "null" ]
+              }
+            },
+            "required" : [ "activeKcal", "alcoholStd", "carbsG", "date", "description", "durationMin", "fatG", "fibreG", "food", "id", "kcal", "mealSlot", "proteinG", "quantity", "steps", "sugarG", "time", "unit", "value", "value2", "valueUnit" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [ "changes" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  },
+  "update_settings" : {
+    "description" : "Change the person's settings, such as undo.seconds or day.cutoffHour. Reminders are settings too: reminders.<morning|evening|measurements|unlogged>.enabled and .minuteOfDay (minutes after midnight); a reminder of their own is add_reminder. They see the change and tap to confirm. Values are JSON, such as 20, true or \"logged\".",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "changes" : {
+          "description" : "Settings to change",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "key" : {
+                "description" : "Setting key",
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "New value as JSON",
+                "type" : "string"
+              }
+            },
+            "required" : [ "key", "value" ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [ "changes" ],
+      "type" : "object"
+    },
+    "tasks" : [ "assistant" ]
+  }
+}
