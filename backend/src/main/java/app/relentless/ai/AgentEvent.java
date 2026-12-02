@@ -9,8 +9,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Something the app shows while Claude works on a message: progress, the reply, what was done (with
- * undo), a question with native controls, a confirmation, a screen to open or a hand-off. Sent as
- * Server-Sent Events, the event name being {@link #type} (§6.6, NFR-UX-02).
+ * undo), a question with native controls, a confirmation, a screen to open, a hand-off or a prompt
+ * to seek care. Sent as Server-Sent Events, the event name being {@link #type} (§6.6, NFR-UX-02).
  *
  * <p>The field for the event's type is set; the others are null. Free-form JSON fields such as
  * {@code detail} and {@code preview} aren't marked nullable in the spec, because the generated
@@ -23,7 +23,8 @@ public record AgentEvent(
         @Schema(nullable = true) Question question,
         @Schema(nullable = true) Navigation navigation,
         @Schema(nullable = true) Handoff handoff,
-        @Schema(nullable = true) UUID conversationId) {
+        @Schema(nullable = true) UUID conversationId,
+        @Schema(nullable = true) MedicalAlert alert) {
 
     @Schema(name = "AgentEventType")
     public enum Type {
@@ -50,6 +51,11 @@ public record AgentEvent(
         NAVIGATE,
         /** Continue in another task, such as a question for {@code ask} or a back-fill (FR-AI-03). */
         HANDOFF,
+        /**
+         * What the person wrote mentions a warning sign: a prompt to seek care, to show under what
+         * they wrote (FR-COACH-09). It comes before the reply and anything the turn saves.
+         */
+        ALERT,
         /** The turn failed; nothing half-saved (§6.6). */
         ERROR,
         /** The turn ended; it may be waiting for an answer. */
@@ -102,12 +108,12 @@ public record AgentEvent(
     public record Handoff(String task, String input) {}
 
     public static AgentEvent status(String text) {
-        return new AgentEvent(Type.STATUS, text, null, null, null, null, null);
+        return new AgentEvent(Type.STATUS, text, null, null, null, null, null, null);
     }
 
     /** The conversation carries on in a new one; send later messages to its id. */
     public static AgentEvent continued(UUID conversationId) {
-        return new AgentEvent(Type.STATUS, "continued", null, null, null, null, conversationId);
+        return new AgentEvent(Type.STATUS, "continued", null, null, null, null, conversationId, null);
     }
 
     /**
@@ -123,7 +129,7 @@ public record AgentEvent(
 
     /** More of the reply as it's written. */
     public static AgentEvent delta(String text) {
-        return new AgentEvent(Type.DELTA, text, null, null, null, null, null);
+        return new AgentEvent(Type.DELTA, text, null, null, null, null, null, null);
     }
 
     /** The text streamed so far led to a tool call rather than being the reply: drop it. */
@@ -140,19 +146,19 @@ public record AgentEvent(
     }
 
     public static AgentEvent text(String text) {
-        return new AgentEvent(Type.TEXT, text, null, null, null, null, null);
+        return new AgentEvent(Type.TEXT, text, null, null, null, null, null, null);
     }
 
     public static AgentEvent error(String text) {
-        return new AgentEvent(Type.ERROR, text, null, null, null, null, null);
+        return new AgentEvent(Type.ERROR, text, null, null, null, null, null, null);
     }
 
     public static AgentEvent done(String text) {
-        return new AgentEvent(Type.DONE, text, null, null, null, null, null);
+        return new AgentEvent(Type.DONE, text, null, null, null, null, null, null);
     }
 
     public static AgentEvent applied(Applied applied) {
-        return new AgentEvent(Type.APPLIED, null, applied, null, null, null, null);
+        return new AgentEvent(Type.APPLIED, null, applied, null, null, null, null, null);
     }
 
     public static AgentEvent question(Question question) {
@@ -163,14 +169,20 @@ public record AgentEvent(
                 question,
                 null,
                 null,
+                null,
                 null);
     }
 
     public static AgentEvent navigate(Navigation navigation) {
-        return new AgentEvent(Type.NAVIGATE, null, null, null, navigation, null, null);
+        return new AgentEvent(Type.NAVIGATE, null, null, null, navigation, null, null, null);
     }
 
     public static AgentEvent handoff(Handoff handoff) {
-        return new AgentEvent(Type.HANDOFF, null, null, null, null, handoff, null);
+        return new AgentEvent(Type.HANDOFF, null, null, null, null, handoff, null, null);
+    }
+
+    /** A prompt to seek care for a warning sign in what the person wrote (FR-COACH-09). */
+    public static AgentEvent alert(MedicalAlert alert) {
+        return new AgentEvent(Type.ALERT, null, null, null, null, null, null, alert);
     }
 }

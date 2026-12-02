@@ -15,6 +15,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +74,8 @@ public class EntryTables implements DailyEntries {
                        sum(sugar_g), sum(fibre_g), sum(alcohol_std),
                        coalesce(sum(kcal) filter (where provenance = 'PRECISE'), 0),
                        coalesce(sum(kcal) filter (where provenance = 'ESTIMATED'), 0),
-                       coalesce(sum(kcal) filter (where provenance = 'RECONSTRUCTED'), 0)
+                       coalesce(sum(kcal) filter (where provenance = 'RECONSTRUCTED'), 0),
+                       bool_or(meal_slot = 'BREAKFAST'), bool_or(meal_slot = 'LUNCH'), bool_or(meal_slot = 'DINNER')
                 from {h-schema}food_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 group by occurred_on
@@ -89,7 +91,11 @@ public class EntryTables implements DailyEntries {
                                     number(row[5]),
                                     number(row[6]),
                                     number(row[7]),
-                                    number(row[8])),
+                                    number(row[8]),
+                                    new NutritionTotals.Meals(
+                                            Boolean.TRUE.equals(row[12]),
+                                            Boolean.TRUE.equals(row[13]),
+                                            Boolean.TRUE.equals(row[14]))),
                             new ProvenanceMix(number(row[9]), number(row[10]), number(row[11]))));
         }
 
@@ -103,7 +109,9 @@ public class EntryTables implements DailyEntries {
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'PRECISE'), 0),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'ESTIMATED'), 0),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'RECONSTRUCTED'), 0),
-                       count(*) filter (where source = :workout or type in (:workoutTypes)),
+                       count(*) filter (where source = :workout or type in (:workoutTypes)
+                                              or (source = :device and type <> :day
+                                                  and type not in (:notWorkoutTypes))),
                        count(*) filter (where source = :workout or type in (:gymTypes))
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
@@ -111,10 +119,13 @@ public class EntryTables implements DailyEntries {
                 """);
         activityQuery.setParameter("device", DEVICE);
         activityQuery.setParameter("workout", WORKOUT);
-        // An empty list would be invalid SQL; no type is called this.
+        activityQuery.setParameter("day", DEVICE_DAY);
         activityQuery.setParameter("workoutTypes", workoutTypes());
-        activityQuery.setParameter(
-                "gymTypes", properties.gymActivityTypes().isEmpty() ? List.of("-") : properties.gymActivityTypes());
+        // A session a device recorded is a workout whatever the hub calls it, as its burn already
+        // is (movement, below), so a type nobody listed still counts (FR-ACT-05). A walk the watch
+        // records is the exception: its burn counts, and it isn't a training session.
+        activityQuery.setParameter("notWorkoutTypes", orNoType(properties.deviceNotWorkoutTypes()));
+        activityQuery.setParameter("gymTypes", orNoType(properties.gymActivityTypes()));
         for (Object[] row : rows(activityQuery, userId, from, to)) {
             Double deviceSteps = number(row[4]);
             activity.put(
@@ -152,6 +163,7 @@ public class EntryTables implements DailyEntries {
         }
 
         Map<LocalDate, MovementParts> movement = movement(userId, from, to);
+        Map<LocalDate, Sessions> sessions = sessions(userId, from, to);
 
         Map<LocalDate, OverridesApi.EffectiveDay> effective = new TreeMap<>();
         for (OverridesApi.EffectiveDay day : overrides.effectiveBound(userId, from, to)) {
@@ -209,7 +221,8 @@ public class EntryTables implements DailyEntries {
                     kcalOverridden,
                     burnSteps,
                     a == null ? 0 : a.gymSessions(),
-                    movement.getOrDefault(date, new MovementParts()).build()));
+                    movement.getOrDefault(date, new MovementParts())
+                            .build(a == null ? null : sessions.getOrDefault(date, Sessions.NONE))));
         }
         return records;
     }
@@ -284,9 +297,13 @@ public class EntryTables implements DailyEntries {
         return days;
     }
 
-    /** The workout activity types; an empty list would be invalid SQL, and no type is called "-". */
     private List<String> workoutTypes() {
-        return properties.workoutActivityTypes().isEmpty() ? List.of("-") : properties.workoutActivityTypes();
+        return orNoType(properties.workoutActivityTypes());
+    }
+
+    /** A list for an SQL "in": an empty one would be invalid SQL, and no type is called "-". */
+    private static List<String> orNoType(List<String> types) {
+        return types.isEmpty() ? List.of("-") : types;
     }
 
     private static final String FLOORS = "Floors climbed ";
@@ -326,9 +343,152 @@ public class EntryTables implements DailyEntries {
         Double deviceWorkoutsKcal;
         Double loggedWorkoutsKcal;
 
-        Movement build() {
-            return new Movement(distanceKm, floors, deviceWorkoutsKcal, loggedWorkoutsKcal);
+        Movement build(Sessions sessions) {
+            return new Movement(distanceKm, floors, deviceWorkoutsKcal, loggedWorkoutsKcal, sessions);
         }
+    }
+
+    /**
+     * Each day's sessions as the movement measures count them (FR-ACT-06): active minutes from the
+     * workouts {@code workouts.count} counts and a device's walks, runs and sport by their types.
+     * Entries deleted or excluded by an override are left out.
+     */
+    private Map<LocalDate, Sessions> sessions(UUID userId, LocalDate from, LocalDate to) {
+        Query query = entityManager.createNativeQuery("""
+                select id, occurred_on, source, type, duration_min, distance_km
+                from {h-schema}activity_entry
+                where user_id = :user and deleted_at is null and type <> :day
+                      and occurred_on between :from and :to
+                """);
+        query.setParameter("day", DEVICE_DAY);
+        List<Object[]> rows = rows(query, userId, from, to);
+        if (rows.isEmpty()) {
+            return Map.of();
+        }
+        Set<UUID> excluded = overrides.excludedEntryIds(userId);
+        Map<LocalDate, SessionParts> days = new TreeMap<>();
+        for (Object[] row : rows) {
+            if (excluded.contains(uuid(row[0]))) {
+                continue;
+            }
+            String source = row[2].toString();
+            String type = row[3].toString();
+            Double minutes = number(row[4]);
+            Double km = number(row[5]);
+            SessionParts day = days.computeIfAbsent(date(row[1]), d -> new SessionParts());
+            boolean device = DEVICE.equals(source);
+            boolean active = device
+                    ? !properties.deviceNotWorkoutTypes().contains(type)
+                            || properties.deviceWalkTypes().contains(type)
+                    : WORKOUT.equals(source)
+                            || properties.workoutActivityTypes().contains(type);
+            if (active && minutes != null) {
+                day.activeMinutes += minutes;
+            }
+            if (properties.runActivityTypes().contains(type)) {
+                day.runs++;
+                if (km != null) {
+                    day.runKm += km;
+                    day.longestRunKm = day.longestRunKm == null ? km : Math.max(day.longestRunKm, km);
+                }
+                if (minutes != null) {
+                    day.runMinutes += minutes;
+                }
+                if (km != null && km > 0 && minutes != null && minutes > 0) {
+                    day.pacedKm += km;
+                    day.pacedMinutes += minutes;
+                }
+            }
+            if (properties.sportActivityTypes().contains(type) && minutes != null) {
+                day.sportMinutes += minutes;
+            }
+        }
+        Map<LocalDate, Sessions> built = new TreeMap<>();
+        days.forEach((date, parts) -> built.put(date, parts.build()));
+        return built;
+    }
+
+    /** A day's sessions, gathered. */
+    private static final class SessionParts {
+        double activeMinutes;
+        int runs;
+        double runKm;
+        double runMinutes;
+        Double longestRunKm;
+        double pacedKm;
+        double pacedMinutes;
+        double sportMinutes;
+
+        Sessions build() {
+            return new Sessions(
+                    activeMinutes, runs, runKm, runMinutes, longestRunKm, pacedKm, pacedMinutes, sportMinutes);
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<HourlySteps> hourlySteps(UUID userId, LocalDate from, LocalDate to, ZoneId zone) {
+        List<Object[]> hours = rows("""
+                select date, hours::text
+                from {h-schema}steps_by_hour
+                where user_id = :user and date between :from and :to
+                order by date
+                """, userId, from, to);
+        if (hours.isEmpty()) {
+            return List.of();
+        }
+        // Each night's main sleep, the longest that ended on the day, so a nap doesn't count as the
+        // night. The night after the range's last day gives that day's bedtime.
+        Map<LocalDate, Object[]> nights = new TreeMap<>();
+        for (Object[] row : rows("""
+                select occurred_on, start_at, end_at
+                from {h-schema}sleep_session
+                where user_id = :user and occurred_on between :from and :to
+                order by occurred_on, end_at - start_at desc
+                """, userId, from, to.plusDays(1))) {
+            nights.putIfAbsent(date(row[0]), row);
+        }
+        List<HourlySteps> days = new ArrayList<>();
+        for (Object[] row : hours) {
+            LocalDate date = date(row[0]);
+            Integer wake = null;
+            Object[] night = nights.get(date);
+            if (night != null) {
+                java.time.ZonedDateTime end = instant(night[2]).atZone(zone);
+                if (end.toLocalDate().equals(date)) {
+                    wake = roundedHour(end.toLocalTime());
+                }
+            }
+            Integer bed = null;
+            Object[] next = nights.get(date.plusDays(1));
+            if (next != null) {
+                java.time.ZonedDateTime start = instant(next[1]).atZone(zone);
+                if (start.toLocalDate().equals(date)) {
+                    bed = roundedHour(start.toLocalTime());
+                } else if (start.toLocalDate().isAfter(date)) {
+                    bed = 24;
+                }
+            }
+            days.add(new HourlySteps(date, hourValues(row[1].toString()), wake, bed));
+        }
+        return days;
+    }
+
+    /** The hour a time falls in, or the next when it's in the second half of the hour. */
+    static int roundedHour(java.time.LocalTime time) {
+        return time.getHour() + (time.getMinute() >= 30 ? 1 : 0);
+    }
+
+    /** A JSON array of 24 numbers, as {@code steps_by_hour} keeps it. */
+    static List<Double> hourValues(String json) {
+        String inner = json.strip();
+        inner = inner.substring(1, inner.length() - 1);
+        List<Double> values = new ArrayList<>();
+        for (String part : inner.split(",")) {
+            String value = part.strip();
+            values.add(value.isEmpty() || value.equals("null") ? 0.0 : Double.parseDouble(value));
+        }
+        return values;
     }
 
     @Override

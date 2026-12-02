@@ -1,6 +1,7 @@
 package app.relentless.stats.source;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,5 +30,13 @@ public interface DailyEntries {
     /** The day's food and activity entries one by one, for the energy breakdowns (FR-TRD-08). */
     default DayItems items(UUID userId, LocalDate date) {
         return DayItems.NONE;
+    }
+
+    /**
+     * The days in the range that have the devices' steps hour by hour, with the sleep around them,
+     * for the movement measures (FR-ACT-06). {@code zone} places the sleep in the day.
+     */
+    default List<HourlySteps> hourlySteps(UUID userId, LocalDate from, LocalDate to, ZoneId zone) {
+        return List.of();
     }
 }

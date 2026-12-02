@@ -79,6 +79,48 @@ List<TodayMetric> todayMetricCatalog(
     label: l10n.metricWorkouts,
     group: MetricGroup.activity,
   ),
+  (
+    metric: 'activity.activeMinutes',
+    label: l10n.metricActiveMinutes,
+    group: MetricGroup.activity,
+  ),
+  (
+    metric: 'activity.activeHours',
+    label: l10n.metricActiveHours,
+    group: MetricGroup.activity,
+  ),
+  (
+    metric: 'activity.longestStillHours',
+    label: l10n.metricLongestStill,
+    group: MetricGroup.activity,
+  ),
+  (metric: 'runs.count', label: l10n.metricRuns, group: MetricGroup.activity),
+  (
+    metric: 'runs.distanceKm',
+    label: l10n.metricRunDistance,
+    group: MetricGroup.activity,
+  ),
+  (
+    metric: 'runs.minutes',
+    label: l10n.metricRunTime,
+    group: MetricGroup.activity,
+  ),
+  (
+    metric: 'runs.longestKm',
+    label: l10n.metricLongestRun,
+    group: MetricGroup.activity,
+  ),
+  (
+    metric: 'runs.paceMinPerKm',
+    label: l10n.metricRunPace,
+    group: MetricGroup.activity,
+  ),
+  (
+    metric: 'sport.minutes',
+    label: l10n.metricSport,
+    group: MetricGroup.activity,
+  ),
+  (metric: 'meals.count', label: l10n.metricMeals, group: MetricGroup.food),
   (metric: 'intake.kcal', label: l10n.metricIntake, group: MetricGroup.food),
   (metric: 'intake.protein', label: l10n.protein, group: MetricGroup.food),
   (metric: 'intake.carbs', label: l10n.carbs, group: MetricGroup.food),
@@ -151,6 +193,28 @@ final dayTilesProvider = StreamProvider.autoDispose
       );
     }, retry: (_, _) => null);
 
+/// `activity.weeklyActiveMinutes`'s default in the backend's
+/// settings/defaults.yml: the adult guideline of 150 minutes a week.
+const defaultWeeklyActiveMinutes = 150;
+
+/// The week's active minutes the Active minutes tile is shown against
+/// (`activity.weeklyActiveMinutes`, FR-ACT-06). Until the settings load, or
+/// offline, it's the published default.
+final weeklyActiveMinutesProvider = FutureProvider<int>((ref) async {
+  try {
+    final response = await ref.watch(apiProvider).settings.getSettings();
+    for (final setting in response.settings ?? const []) {
+      if (setting.key == 'activity.weeklyActiveMinutes' &&
+          setting.value is num) {
+        return (setting.value! as num).toInt();
+      }
+    }
+  } on Object {
+    // Fall through to the default.
+  }
+  return defaultWeeklyActiveMinutes;
+}, retry: (_, _) => null);
+
 /// A tile's figure in its unit's form: hours as "7 h 15 m", whole numbers
 /// for counts, kcal, grams, minutes and heart rates, one decimal place for
 /// measurements and drinks. The unit to show after it, if any.
@@ -162,6 +226,10 @@ final dayTilesProvider = StreamProvider.autoDispose
 ) {
   if (value == null) return (value: StatsFormat.missing, unit: null);
   if (unit == 'h') return (value: hoursAndMinutes(value), unit: null);
+  if (unit == 'min/km') {
+    return (value: StatsFormat.pace(value), unit: l10n.unitPerKm);
+  }
+  if (unit == 'km') return (value: StatsFormat.oneDp(value), unit: unit);
   if (metric.startsWith('measurement.')) {
     return (value: StatsFormat.oneDp(value), unit: unit);
   }
@@ -211,6 +279,9 @@ class MetricsCard extends ConsumerWidget {
       for (final m in todayMetricCatalog(l10n, const [])) m.metric: m.label,
     };
     final on = ApiDate.parse(date);
+    final weeklyActiveMinutes =
+        ref.watch(weeklyActiveMinutesProvider).value ??
+        defaultWeeklyActiveMinutes;
 
     Widget tile(String metric) {
       final t = byMetric[metric];
@@ -222,9 +293,15 @@ class MetricsCard extends ConsumerWidget {
       final String? note = switch (metric) {
         'activity.steps' when refreshingSteps => l10n.stepsRefreshing,
         _ when trendFigure != null => l10n.trendNote(trendFigure),
-        'workouts.count' when t?.average7 != null => l10n.todayMetricsPerWeek(
-          StatsFormat.oneDp(t!.average7! * 7),
-        ),
+        'workouts.count' || 'runs.count' when t?.average7 != null =>
+          l10n.todayMetricsPerWeek(StatsFormat.oneDp(t!.average7! * 7)),
+        // The week's active minutes against the guideline's 150, or
+        // the user's own figure (FR-ACT-06).
+        'activity.activeMinutes' when t?.average7 != null =>
+          l10n.todayMetricsActiveWeek(
+            StatsFormat.whole(t!.average7! * 7),
+            StatsFormat.whole(weeklyActiveMinutes),
+          ),
         _ when !isMeasurement && t?.average7 != null =>
           l10n.todayMetricsAverage(
             tileFigure(l10n, metric, t!.average7, t.unit).value,

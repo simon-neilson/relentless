@@ -142,11 +142,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: tab.path,
                     builder: (_, state) => switch (tab) {
-                      AppTab.today => const TodayScreen(),
+                      AppTab.today => TodayScreen(
+                        openGoal: state.uri.queryParameters['goal'],
+                      ),
                       AppTab.log => LogScreen(
                         start: state.uri.queryParameters['start'],
+                        habitGoal: state.uri.queryParameters['goal'],
+                        habitName: state.uri.queryParameters['name'],
                       ),
-                      AppTab.train => const TrainScreen(),
+                      AppTab.train => TrainScreen(
+                        offerSession: state.uri.queryParameters['session'],
+                        offerName: state.uri.queryParameters['name'],
+                      ),
                       AppTab.trends => const TrendsScreen(),
                       _ => PlaceholderTab(tab: tab),
                     },

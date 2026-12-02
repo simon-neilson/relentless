@@ -298,6 +298,53 @@ class AgentLoopIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aWarningSignTypedInLogGetsAPromptToSeekCareAndIsStillLogged() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        claude.enqueue("log_tool_use", "logged_reply");
+        String said = "A flat white. Copped an elbow at soccer and I've had a headache since";
+
+        JsonNode events = send(user, conversation, said).get("events");
+
+        // The prompt comes first, and what they asked for is still done (FR-COACH-09).
+        assertThat(types(events)).containsExactly("ALERT", "APPLIED", "TEXT", "DONE");
+        JsonNode alert = events.get(0).get("alert");
+        assertThat(alert.get("level").stringValue()).isEqualTo("URGENT");
+        assertThat(alert.get("signs").stringValue()).isEqualTo("a knock to the head with symptoms");
+        assertThat(alert.get("advice").stringValue()).isNotBlank();
+        assertThat(alert.get("careLine").stringValue()).contains("000");
+        // Claude is told the prompt is showing, so its reply fits it.
+        String now = body(claude.requests().get(0))
+                .get("messages")
+                .get(1)
+                .get("content")
+                .toString();
+        assertThat(now).contains("possible warning sign (a knock to the head with symptoms)");
+        // Opened again, the chat still shows it with what they said.
+        assertThat(chat(user)).first().isEqualTo("person: " + said + " ALERT");
+    }
+
+    @Test
+    void aWarningSignInATypedAnswerGetsThePromptToo() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        claude.enqueue("ask_portion");
+        assertThat(types(send(user, conversation, "steak for dinner").get("events")))
+                .containsExactly("QUESTION", "DONE");
+        claude.enqueue("log_steak", "steak_reply");
+
+        MvcTestResult answered = api.post(
+                "/api/v1/conversations/" + conversation + "/answers",
+                user.accessToken(),
+                Map.of("toolUseId", "toolu_test_ask", "value", "About 400 g. I fainted at the gym before it"));
+
+        assertThat(answered).as(api.text(answered)).hasStatusOk();
+        JsonNode events = api.body(answered).get("events");
+        assertThat(types(events)).containsExactly("ALERT", "APPLIED", "TEXT", "DONE");
+        assertThat(events.get(0).get("alert").get("signs").stringValue()).isEqualTo("fainting");
+    }
+
+    @Test
     void aQuestionPausesTheLoopAndTheAnswerContinuesIt() {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user);

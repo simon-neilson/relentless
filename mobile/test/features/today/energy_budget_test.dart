@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/today/budget_card.dart';
 import 'package:relentless/features/today/energy_budget.dart';
+import 'package:relentless/features/today/holding_steady.dart';
 import 'package:relentless/l10n/app_localizations.dart';
 import 'package:relentless/theme/tokens.g.dart';
 
@@ -97,6 +98,127 @@ void main() {
         ]),
         isNull,
       );
+    });
+  });
+
+  group('Holding steady (NFR-UX-12)', () {
+    const zero = [
+      TargetView(
+        name: 'Daily deficit',
+        metric: 'energy.balance',
+        comparator: 'about',
+        value: 0,
+        unit: 'kcal',
+      ),
+    ];
+    GoalProgress weightGoal({
+      String comparator = 'EQUAL',
+      String cadence = 'ONGOING',
+      num target = 80,
+      num? targetHigh,
+      num? start,
+    }) => GoalProgress.fromJson({
+      'id': 'g1',
+      'kind': 'MEASURED',
+      'metric': 'weight.trend',
+      'comparator': comparator,
+      'cadence': cadence,
+      'target': target,
+      'targetHigh': ?targetHigh,
+      'start': ?start,
+    });
+
+    test('holds for a target deficit of zero, not for any other', () {
+      expect(isHoldingSteady(day(targets: zero)), isTrue);
+      expect(isHoldingSteady(day()), isFalse);
+      expect(isHoldingSteady(day(targets: const [])), isFalse);
+    });
+
+    test('holds for a weight to hold, unless a target deficit says not', () {
+      final hold = [weightGoal()];
+      expect(isHoldingSteady(day(targets: const []), goals: hold), isTrue);
+      expect(isHoldingSteady(day(), goals: hold), isFalse);
+      expect(
+        holdsWeight([weightGoal(comparator: 'BETWEEN', targetHigh: 82)]),
+        isTrue,
+      );
+      // A weight to reach by a date is a loss, unless it started inside it.
+      expect(holdsWeight([weightGoal(cadence: 'BY_DATE', start: 90)]), isFalse);
+      expect(
+        holdsWeight([weightGoal(cadence: 'BY_DATE', start: 80.4)]),
+        isTrue,
+      );
+      expect(holdsWeight([weightGoal(comparator: 'AT_MOST')]), isFalse);
+    });
+
+    test('says how far over or under level, never a deficit', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(levelInWords(l10n, -320), '320 kcal under level');
+      expect(levelInWords(l10n, 150), '150 kcal over level');
+      expect(levelInWords(l10n, 0.3), 'level');
+    });
+
+    Future<void> pump(WidgetTester tester, DayResponse day, bool partial) =>
+        tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: BudgetCard(day: day, partial: partial, holding: true),
+            ),
+          ),
+        );
+
+    testWidgets('reads as holding steady with the same sums', (tester) async {
+      await pump(tester, day(targets: zero), true);
+
+      expect(find.text('1,300'), findsOneWidget);
+      expect(find.text('On track'), findsOneWidget);
+      expect(
+        find.text(
+          'Holding steady · on course to finish 1,300 kcal under level',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a little over, and a past day against level', (tester) async {
+      await pump(tester, day(targets: zero, eaten: 2900), false);
+
+      expect(find.text('kcal over budget'), findsOneWidget);
+      expect(find.text('A little over'), findsOneWidget);
+      expect(
+        find.text('Holding steady · the day finished 100 kcal over level'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeps a calorie limit, in words of level', (tester) async {
+      await pump(
+        tester,
+        day(
+          eaten: 2800,
+          targets: const [
+            TargetView(
+              name: 'Calories',
+              metric: 'intake.kcal',
+              comparator: 'atMost',
+              value: 2600,
+              unit: 'kcal',
+            ),
+          ],
+        ),
+        true,
+      );
+
+      expect(
+        find.text('Your daily limit is 2,600 kcal · on course to finish level'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('budgetCard')));
+      await tester.pumpAndSettle();
+      expect(find.text('Your limit under your burn'), findsOneWidget);
+      expect(find.text('Deficit your limit leaves'), findsNothing);
     });
   });
 

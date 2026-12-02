@@ -37,6 +37,10 @@ abstract final class DeviceKeys {
   /// after a timezone change, say.
   static const reminderPlan = 'reminders.plan';
 
+  /// A copy of the user's own reminders and quiet hours, as the API gave
+  /// them, so Settings opens with them offline (FR-NOT-03, FR-NOT-04).
+  static const ownReminders = 'reminders.own';
+
   /// The app has asked for permission to show notifications once already.
   static const notificationsAsked = 'reminders.notificationsAsked';
 
@@ -105,6 +109,7 @@ abstract final class DeviceKeys {
     trainingPreview,
     reminderSettings,
     reminderPlan,
+    ownReminders,
     notificationsAsked,
     healthConnectConnected,
     hcBackgroundWarningOff,

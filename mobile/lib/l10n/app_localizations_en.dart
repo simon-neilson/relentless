@@ -716,7 +716,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderLockScreenDetailsBody =>
-      'Let reminders say what they\'re about, such as which measurement is due. Off keeps health details out of notifications.';
+      'Let reminders say what they\'re about, such as which measurement is due, even on the lock screen. Off keeps health details out of notifications, and your own reminders\' names off the lock screen.';
 
   @override
   String get reminderNotificationsOff => 'Notifications are off';
@@ -817,6 +817,174 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderUnloggedChannel => 'Days with nothing logged';
+
+  @override
+  String get reminderOwnChannel => 'Your reminders';
+
+  @override
+  String get reminderOwnBody => 'A reminder you set.';
+
+  @override
+  String get reminderOwnHabitBody => 'Tap to tick it off.';
+
+  @override
+  String get reminderOwnSessionBody => 'Tap to start the session.';
+
+  @override
+  String get reminderOwnGoalBody => 'Tap to see how it\'s going.';
+
+  @override
+  String get reminderHeldChannel => 'Held in quiet hours';
+
+  @override
+  String get reminderHeldTitle => 'Quiet hours are over';
+
+  @override
+  String reminderHeldBody(String names) {
+    return 'While it was quiet: $names.';
+  }
+
+  @override
+  String get reminderOwnTitle => 'Your reminders';
+
+  @override
+  String get reminderOwnEmpty =>
+      'Add your own, such as eye exercises at 6 pm on weekdays. You can also ask in Log: \"remind me to stretch at 7\".';
+
+  @override
+  String get reminderOwnAdd => 'Add a reminder';
+
+  @override
+  String reminderOwnFull(int count) {
+    return '$count is the most. Remove one to add another.';
+  }
+
+  @override
+  String reminderOwnWhen(String days, String time) {
+    return '$days at $time';
+  }
+
+  @override
+  String reminderOwnOpens(String name) {
+    return 'Opens $name';
+  }
+
+  @override
+  String get reminderOwnNew => 'New reminder';
+
+  @override
+  String get reminderOwnEdit => 'Edit reminder';
+
+  @override
+  String get reminderOwnName => 'What to remind you of';
+
+  @override
+  String get reminderOwnDays => 'Days';
+
+  @override
+  String get reminderOwnTimeHelp => 'Remind me at';
+
+  @override
+  String get reminderOwnOpensLabel => 'Tapping it opens';
+
+  @override
+  String get reminderOwnOpensToday => 'Today';
+
+  @override
+  String get reminderOwnPickTitle => 'What should it open?';
+
+  @override
+  String get reminderOwnPickHabits => 'A habit, ready to tick';
+
+  @override
+  String get reminderOwnPickGoals => 'A goal on Today';
+
+  @override
+  String get reminderOwnPickSessions => 'A session to start';
+
+  @override
+  String get reminderOwnPickNone =>
+      'Nothing to link yet. Habits and goals come from Your coach, and sessions from your training block.';
+
+  @override
+  String get reminderOwnSkips => 'Not sent on a day it\'s already done.';
+
+  @override
+  String get reminderOwnSave => 'Save';
+
+  @override
+  String get reminderOwnDelete => 'Remove reminder';
+
+  @override
+  String get reminderOwnNeedsName => 'Give it a name.';
+
+  @override
+  String get reminderOwnNeedsDay => 'Pick at least one day.';
+
+  @override
+  String get reminderEveryDay => 'Every day';
+
+  @override
+  String get reminderWeekdays => 'Weekdays';
+
+  @override
+  String get reminderWeekends => 'Weekends';
+
+  @override
+  String get reminderQuietTitle => 'Quiet hours';
+
+  @override
+  String get reminderQuietIntro =>
+      'No reminder arrives in quiet hours. Anything due waits until they end, then comes as one notification. The rest timer still sounds.';
+
+  @override
+  String get reminderQuietAdd => 'Add quiet hours';
+
+  @override
+  String reminderQuietRange(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String get reminderQuietOvernight => 'Ends the next day';
+
+  @override
+  String get reminderQuietFrom => 'From';
+
+  @override
+  String get reminderQuietTo => 'To';
+
+  @override
+  String get reminderQuietFromHelp => 'Quiet from';
+
+  @override
+  String get reminderQuietToHelp => 'Quiet until';
+
+  @override
+  String get reminderQuietDelete => 'Remove quiet hours';
+
+  @override
+  String get reminderQuietSameTime =>
+      'It has to end at a different time from when it starts.';
+
+  @override
+  String get logHabitReady => 'Tick it off for today?';
+
+  @override
+  String get logHabitTick => 'Tick it off';
+
+  @override
+  String logHabitTicked(String name) {
+    return 'Ticked $name for today.';
+  }
+
+  @override
+  String trainStartFromReminder(String session) {
+    return 'Ready for $session?';
+  }
+
+  @override
+  String get trainNotNow => 'Not now';
 
   @override
   String get settingsTour => 'Take the tour again';
@@ -5036,6 +5204,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metricDrinking => 'Drinking days';
 
   @override
+  String get metricMeals => 'Meals';
+
+  @override
+  String get metricActiveMinutes => 'Active minutes';
+
+  @override
+  String get metricActiveHours => 'Active hours';
+
+  @override
+  String get metricLongestStill => 'Longest without moving';
+
+  @override
+  String get metricRuns => 'Runs';
+
+  @override
+  String get metricRunDistance => 'Run distance';
+
+  @override
+  String get metricRunTime => 'Running time';
+
+  @override
+  String get metricLongestRun => 'Longest run';
+
+  @override
+  String get metricRunPace => 'Running pace';
+
+  @override
+  String get metricSport => 'Sport';
+
+  @override
+  String get unitPerKm => '/km';
+
+  @override
   String get metricTrainingVolume => 'Training volume';
 
   @override
@@ -7545,6 +7746,69 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your budget rises as you move: it counts your active burn so far, from steps, workouts and your watch.';
 
   @override
+  String get holdLevel => 'level';
+
+  @override
+  String holdOverLevelAmount(String amount) {
+    return '$amount kcal over level';
+  }
+
+  @override
+  String holdUnderLevelAmount(String amount) {
+    return '$amount kcal under level';
+  }
+
+  @override
+  String get holdOverLevel => 'over level';
+
+  @override
+  String get holdUnderLevel => 'under level';
+
+  @override
+  String get budgetHolding => 'Holding steady';
+
+  @override
+  String budgetOnCourseLevel(String level) {
+    return 'on course to finish $level';
+  }
+
+  @override
+  String budgetDayLevel(String level) {
+    return 'the day finished $level';
+  }
+
+  @override
+  String get budgetHoldingBehind => 'A little over';
+
+  @override
+  String get budgetHoldingNote =>
+      'You\'re holding steady, so your budget is the day\'s whole burn.';
+
+  @override
+  String get budgetLimitBelowBurn => 'Your limit under your burn';
+
+  @override
+  String get balanceUnderLevelCaption => 'kcal under level';
+
+  @override
+  String get balanceOverLevelCaption => 'kcal over level';
+
+  @override
+  String get balanceUnderLevelSoFar => 'kcal under level so far';
+
+  @override
+  String get balanceOverLevelSoFar => 'kcal over level so far';
+
+  @override
+  String get balanceLevelCaption => 'kcal, level';
+
+  @override
+  String get balanceLevelSoFar => 'kcal, level so far';
+
+  @override
+  String get smoothedLevelLine => '14-day average: level';
+
+  @override
   String get budgetNoTarget =>
       'Set a target deficit with your coach to see how many calories are left in today\'s budget.';
 
@@ -7765,6 +8029,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String todayMetricsActiveWeek(String value, String target) {
+    return '$value of $target a week';
+  }
+
+  @override
   String get editTodayMetrics => 'Metrics';
 
   @override
@@ -7868,15 +8137,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachLineLoading => 'Checking for today\'s briefing…';
 
   @override
+  String get coachLineHeading => 'Today\'s briefing';
+
+  @override
+  String get coachLineAlertHeading => 'A health note for you';
+
+  @override
   String get coachLineOpen =>
-      'Today\'s briefing is ready to write. Open Coach to read it.';
+      'Not written yet. Your coach writes it when you open Coach.';
 
   @override
   String get coachLineAlert =>
-      'Your coach has a health note for you today. Open Coach to read it.';
+      'Your coach has spotted something worth a look today.';
 
   @override
-  String get coachLinePaused => 'Your coach is paused. Open Coach to see why.';
+  String get coachLinePaused => 'Your coach is paused for now.';
+
+  @override
+  String get coachLineWritten => 'Your coach has written today\'s briefing.';
+
+  @override
+  String get coachLineRead => 'Read today\'s briefing';
+
+  @override
+  String get coachLineReadAlert => 'Read it in Coach';
+
+  @override
+  String get coachLineGoToCoach => 'Open Coach';
+
+  @override
+  String get coachLinePausedWhy => 'See why in Coach';
+
+  @override
+  String get coachLineUnavailable =>
+      'Couldn\'t check for today\'s briefing just now.';
 
   @override
   String get vitalsResting => 'Resting heart rate';

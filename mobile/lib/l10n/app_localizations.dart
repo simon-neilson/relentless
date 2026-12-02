@@ -1262,7 +1262,7 @@ abstract class AppLocalizations {
   /// No description provided for @reminderLockScreenDetailsBody.
   ///
   /// In en, this message translates to:
-  /// **'Let reminders say what they\'re about, such as which measurement is due. Off keeps health details out of notifications.'**
+  /// **'Let reminders say what they\'re about, such as which measurement is due, even on the lock screen. Off keeps health details out of notifications, and your own reminders\' names off the lock screen.'**
   String get reminderLockScreenDetailsBody;
 
   /// No description provided for @reminderNotificationsOff.
@@ -1426,6 +1426,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Days with nothing logged'**
   String get reminderUnloggedChannel;
+
+  /// No description provided for @reminderOwnChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminders'**
+  String get reminderOwnChannel;
+
+  /// No description provided for @reminderOwnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder you set.'**
+  String get reminderOwnBody;
+
+  /// No description provided for @reminderOwnHabitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to tick it off.'**
+  String get reminderOwnHabitBody;
+
+  /// No description provided for @reminderOwnSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to start the session.'**
+  String get reminderOwnSessionBody;
+
+  /// No description provided for @reminderOwnGoalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see how it\'s going.'**
+  String get reminderOwnGoalBody;
+
+  /// No description provided for @reminderHeldChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Held in quiet hours'**
+  String get reminderHeldChannel;
+
+  /// No description provided for @reminderHeldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours are over'**
+  String get reminderHeldTitle;
+
+  /// One notification for every reminder that came due in quiet hours (FR-NOT-04). Hidden on a locked screen unless the user allows details.
+  ///
+  /// In en, this message translates to:
+  /// **'While it was quiet: {names}.'**
+  String reminderHeldBody(String names);
+
+  /// No description provided for @reminderOwnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminders'**
+  String get reminderOwnTitle;
+
+  /// No description provided for @reminderOwnEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own, such as eye exercises at 6 pm on weekdays. You can also ask in Log: \"remind me to stretch at 7\".'**
+  String get reminderOwnEmpty;
+
+  /// No description provided for @reminderOwnAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a reminder'**
+  String get reminderOwnAdd;
+
+  /// No description provided for @reminderOwnFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} is the most. Remove one to add another.'**
+  String reminderOwnFull(int count);
+
+  /// No description provided for @reminderOwnWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} at {time}'**
+  String reminderOwnWhen(String days, String time);
+
+  /// No description provided for @reminderOwnOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens {name}'**
+  String reminderOwnOpens(String name);
+
+  /// No description provided for @reminderOwnNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New reminder'**
+  String get reminderOwnNew;
+
+  /// No description provided for @reminderOwnEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit reminder'**
+  String get reminderOwnEdit;
+
+  /// No description provided for @reminderOwnName.
+  ///
+  /// In en, this message translates to:
+  /// **'What to remind you of'**
+  String get reminderOwnName;
+
+  /// No description provided for @reminderOwnDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get reminderOwnDays;
+
+  /// No description provided for @reminderOwnTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me at'**
+  String get reminderOwnTimeHelp;
+
+  /// No description provided for @reminderOwnOpensLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tapping it opens'**
+  String get reminderOwnOpensLabel;
+
+  /// No description provided for @reminderOwnOpensToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get reminderOwnOpensToday;
+
+  /// No description provided for @reminderOwnPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should it open?'**
+  String get reminderOwnPickTitle;
+
+  /// No description provided for @reminderOwnPickHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'A habit, ready to tick'**
+  String get reminderOwnPickHabits;
+
+  /// No description provided for @reminderOwnPickGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'A goal on Today'**
+  String get reminderOwnPickGoals;
+
+  /// No description provided for @reminderOwnPickSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'A session to start'**
+  String get reminderOwnPickSessions;
+
+  /// No description provided for @reminderOwnPickNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to link yet. Habits and goals come from Your coach, and sessions from your training block.'**
+  String get reminderOwnPickNone;
+
+  /// No description provided for @reminderOwnSkips.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent on a day it\'s already done.'**
+  String get reminderOwnSkips;
+
+  /// No description provided for @reminderOwnSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get reminderOwnSave;
+
+  /// No description provided for @reminderOwnDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove reminder'**
+  String get reminderOwnDelete;
+
+  /// No description provided for @reminderOwnNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name.'**
+  String get reminderOwnNeedsName;
+
+  /// No description provided for @reminderOwnNeedsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one day.'**
+  String get reminderOwnNeedsDay;
+
+  /// No description provided for @reminderEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get reminderEveryDay;
+
+  /// No description provided for @reminderWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get reminderWeekdays;
+
+  /// No description provided for @reminderWeekends.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends'**
+  String get reminderWeekends;
+
+  /// No description provided for @reminderQuietTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get reminderQuietTitle;
+
+  /// No description provided for @reminderQuietIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder arrives in quiet hours. Anything due waits until they end, then comes as one notification. The rest timer still sounds.'**
+  String get reminderQuietIntro;
+
+  /// No description provided for @reminderQuietAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add quiet hours'**
+  String get reminderQuietAdd;
+
+  /// No description provided for @reminderQuietRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String reminderQuietRange(String start, String end);
+
+  /// No description provided for @reminderQuietOvernight.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends the next day'**
+  String get reminderQuietOvernight;
+
+  /// No description provided for @reminderQuietFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get reminderQuietFrom;
+
+  /// No description provided for @reminderQuietTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get reminderQuietTo;
+
+  /// No description provided for @reminderQuietFromHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet from'**
+  String get reminderQuietFromHelp;
+
+  /// No description provided for @reminderQuietToHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet until'**
+  String get reminderQuietToHelp;
+
+  /// No description provided for @reminderQuietDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove quiet hours'**
+  String get reminderQuietDelete;
+
+  /// No description provided for @reminderQuietSameTime.
+  ///
+  /// In en, this message translates to:
+  /// **'It has to end at a different time from when it starts.'**
+  String get reminderQuietSameTime;
+
+  /// No description provided for @logHabitReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick it off for today?'**
+  String get logHabitReady;
+
+  /// No description provided for @logHabitTick.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick it off'**
+  String get logHabitTick;
+
+  /// No description provided for @logHabitTicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked {name} for today.'**
+  String logHabitTicked(String name);
+
+  /// No description provided for @trainStartFromReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for {session}?'**
+  String trainStartFromReminder(String session);
+
+  /// No description provided for @trainNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get trainNotNow;
 
   /// No description provided for @settingsTour.
   ///
@@ -8302,6 +8602,72 @@ abstract class AppLocalizations {
   /// **'Drinking days'**
   String get metricDrinking;
 
+  /// How many of breakfast, lunch and dinner you logged in a day (FR-GOAL-12).
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get metricMeals;
+
+  /// Minutes of workouts and walks (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Active minutes'**
+  String get metricActiveMinutes;
+
+  /// Hours of the day with some walking about (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Active hours'**
+  String get metricActiveHours;
+
+  /// The longest spell in a waking day without moving about (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Longest without moving'**
+  String get metricLongestStill;
+
+  /// How many runs (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Runs'**
+  String get metricRuns;
+
+  /// How far you ran (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Run distance'**
+  String get metricRunDistance;
+
+  /// How long you ran for (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Running time'**
+  String get metricRunTime;
+
+  /// Your longest run's distance (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Longest run'**
+  String get metricLongestRun;
+
+  /// Average running pace, minutes per km (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Running pace'**
+  String get metricRunPace;
+
+  /// Minutes of sport, such as soccer (FR-ACT-06).
+  ///
+  /// In en, this message translates to:
+  /// **'Sport'**
+  String get metricSport;
+
+  /// After a running pace such as 5:42: per kilometre.
+  ///
+  /// In en, this message translates to:
+  /// **'/km'**
+  String get unitPerKm;
+
   /// Chart of training volume.
   ///
   /// In en, this message translates to:
@@ -12249,6 +12615,114 @@ abstract class AppLocalizations {
   /// **'Your budget rises as you move: it counts your active burn so far, from steps, workouts and your watch.'**
   String get budgetRisesNote;
 
+  /// Holding steady (NFR-UX-12): a balance of zero, to the nearest kcal, for someone holding their weight.
+  ///
+  /// In en, this message translates to:
+  /// **'level'**
+  String get holdLevel;
+
+  /// Holding steady (NFR-UX-12): a surplus, as a number without a sign. Never called a surplus or a deficit for someone holding their weight.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kcal over level'**
+  String holdOverLevelAmount(String amount);
+
+  /// Holding steady (NFR-UX-12): a deficit, as a number without a sign. Never called a deficit for someone holding their weight.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kcal under level'**
+  String holdUnderLevelAmount(String amount);
+
+  /// Holding steady: which way the energy balance goes, for the energy ring's screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'over level'**
+  String get holdOverLevel;
+
+  /// Holding steady: which way the energy balance goes, for the energy ring's screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'under level'**
+  String get holdUnderLevel;
+
+  /// Budget card, in place of a target deficit of zero or for a goal to hold a weight (NFR-UX-12).
+  ///
+  /// In en, this message translates to:
+  /// **'Holding steady'**
+  String get budgetHolding;
+
+  /// Budget card on an open day, holding steady: where the day ends if nothing more is eaten. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'on course to finish {level}'**
+  String budgetOnCourseLevel(String level);
+
+  /// Budget card on a past day, holding steady: where the day ended. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'the day finished {level}'**
+  String budgetDayLevel(String level);
+
+  /// Budget card status while holding steady: over the budget, but by less than a tenth of the day's burn.
+  ///
+  /// In en, this message translates to:
+  /// **'A little over'**
+  String get budgetHoldingBehind;
+
+  /// Budget card breakdown, holding steady with a target deficit of zero: why no deficit is taken off.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re holding steady, so your budget is the day\'s whole burn.'**
+  String get budgetHoldingNote;
+
+  /// Budget card breakdown with a daily limit, holding steady: how far the limit sits under the burn. Not called a deficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your limit under your burn'**
+  String get budgetLimitBelowBurn;
+
+  /// Under the balance in the energy ring, holding steady, in deficit (NFR-UX-12).
+  ///
+  /// In en, this message translates to:
+  /// **'kcal under level'**
+  String get balanceUnderLevelCaption;
+
+  /// Under the balance in the energy ring, holding steady, in surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal over level'**
+  String get balanceOverLevelCaption;
+
+  /// Under the balance in the energy ring, holding steady, while the day is still open, in deficit.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal under level so far'**
+  String get balanceUnderLevelSoFar;
+
+  /// Under the balance in the energy ring, holding steady, while the day is still open, in surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal over level so far'**
+  String get balanceOverLevelSoFar;
+
+  /// Under a balance of zero in the energy ring, holding steady.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal, level'**
+  String get balanceLevelCaption;
+
+  /// Under a balance of zero in the energy ring, holding steady, while the day is still open.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal, level so far'**
+  String get balanceLevelSoFar;
+
+  /// The smoothed balance on Today's energy card, holding steady, when it is zero to the nearest kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'14-day average: level'**
+  String get smoothedLevelLine;
+
   /// Budget card with no target deficit or calorie limit.
   ///
   /// In en, this message translates to:
@@ -12603,6 +13077,12 @@ abstract class AppLocalizations {
   /// **'{value} a week'**
   String todayMetricsPerWeek(String value);
 
+  /// The active minutes tile's note: minutes over the last 7 days, against the weekly figure (150 by default).
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of {target} a week'**
+  String todayMetricsActiveWeek(String value, String target);
+
   /// Edit Today: the heading over the Metrics card's tiles.
   ///
   /// In en, this message translates to:
@@ -12795,23 +13275,71 @@ abstract class AppLocalizations {
   /// **'Checking for today\'s briefing…'**
   String get coachLineLoading;
 
+  /// No description provided for @coachLineHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s briefing'**
+  String get coachLineHeading;
+
+  /// No description provided for @coachLineAlertHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'A health note for you'**
+  String get coachLineAlertHeading;
+
   /// No description provided for @coachLineOpen.
   ///
   /// In en, this message translates to:
-  /// **'Today\'s briefing is ready to write. Open Coach to read it.'**
+  /// **'Not written yet. Your coach writes it when you open Coach.'**
   String get coachLineOpen;
 
   /// No description provided for @coachLineAlert.
   ///
   /// In en, this message translates to:
-  /// **'Your coach has a health note for you today. Open Coach to read it.'**
+  /// **'Your coach has spotted something worth a look today.'**
   String get coachLineAlert;
 
   /// No description provided for @coachLinePaused.
   ///
   /// In en, this message translates to:
-  /// **'Your coach is paused. Open Coach to see why.'**
+  /// **'Your coach is paused for now.'**
   String get coachLinePaused;
+
+  /// No description provided for @coachLineWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach has written today\'s briefing.'**
+  String get coachLineWritten;
+
+  /// No description provided for @coachLineRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read today\'s briefing'**
+  String get coachLineRead;
+
+  /// No description provided for @coachLineReadAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it in Coach'**
+  String get coachLineReadAlert;
+
+  /// No description provided for @coachLineGoToCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Coach'**
+  String get coachLineGoToCoach;
+
+  /// No description provided for @coachLinePausedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'See why in Coach'**
+  String get coachLinePausedWhy;
+
+  /// No description provided for @coachLineUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for today\'s briefing just now.'**
+  String get coachLineUnavailable;
 
   /// No description provided for @vitalsResting.
   ///

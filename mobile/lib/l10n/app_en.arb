@@ -360,7 +360,7 @@
   "reminderMorningTimeHelp": "Morning briefing reminder",
   "reminderEveningTimeHelp": "Evening nudge",
   "reminderLockScreenDetails": "Details on the lock screen",
-  "reminderLockScreenDetailsBody": "Let reminders say what they're about, such as which measurement is due. Off keeps health details out of notifications.",
+  "reminderLockScreenDetailsBody": "Let reminders say what they're about, such as which measurement is due, even on the lock screen. Off keeps health details out of notifications, and your own reminders' names off the lock screen.",
   "reminderNotificationsOff": "Notifications are off",
   "reminderNotificationsOffBody": "Reminders can't show until you allow notifications for Relentless.",
   "reminderNotificationsAllow": "Allow",
@@ -411,6 +411,66 @@
     "placeholders": {"days": {"type": "int"}}
   },
   "reminderUnloggedChannel": "Days with nothing logged",
+  "reminderOwnChannel": "Your reminders",
+  "reminderOwnBody": "A reminder you set.",
+  "reminderOwnHabitBody": "Tap to tick it off.",
+  "reminderOwnSessionBody": "Tap to start the session.",
+  "reminderOwnGoalBody": "Tap to see how it's going.",
+  "reminderHeldChannel": "Held in quiet hours",
+  "reminderHeldTitle": "Quiet hours are over",
+  "reminderHeldBody": "While it was quiet: {names}.",
+  "@reminderHeldBody": {
+    "description": "One notification for every reminder that came due in quiet hours (FR-NOT-04). Hidden on a locked screen unless the user allows details.",
+    "placeholders": {"names": {"type": "String", "example": "Eye exercises, Read"}}
+  },
+  "reminderOwnTitle": "Your reminders",
+  "reminderOwnEmpty": "Add your own, such as eye exercises at 6 pm on weekdays. You can also ask in Log: \"remind me to stretch at 7\".",
+  "reminderOwnAdd": "Add a reminder",
+  "reminderOwnFull": "{count} is the most. Remove one to add another.",
+  "@reminderOwnFull": {"placeholders": {"count": {"type": "int"}}},
+  "reminderOwnWhen": "{days} at {time}",
+  "@reminderOwnWhen": {"placeholders": {"days": {"type": "String", "example": "Weekdays"}, "time": {"type": "String", "example": "6:00 pm"}}},
+  "reminderOwnOpens": "Opens {name}",
+  "@reminderOwnOpens": {"placeholders": {"name": {"type": "String", "example": "Stretch every day"}}},
+  "reminderOwnNew": "New reminder",
+  "reminderOwnEdit": "Edit reminder",
+  "reminderOwnName": "What to remind you of",
+  "reminderOwnDays": "Days",
+  "reminderOwnTimeHelp": "Remind me at",
+  "reminderOwnOpensLabel": "Tapping it opens",
+  "reminderOwnOpensToday": "Today",
+  "reminderOwnPickTitle": "What should it open?",
+  "reminderOwnPickHabits": "A habit, ready to tick",
+  "reminderOwnPickGoals": "A goal on Today",
+  "reminderOwnPickSessions": "A session to start",
+  "reminderOwnPickNone": "Nothing to link yet. Habits and goals come from Your coach, and sessions from your training block.",
+  "reminderOwnSkips": "Not sent on a day it's already done.",
+  "reminderOwnSave": "Save",
+  "reminderOwnDelete": "Remove reminder",
+  "reminderOwnNeedsName": "Give it a name.",
+  "reminderOwnNeedsDay": "Pick at least one day.",
+  "reminderEveryDay": "Every day",
+  "reminderWeekdays": "Weekdays",
+  "reminderWeekends": "Weekends",
+  "reminderQuietTitle": "Quiet hours",
+  "reminderQuietIntro": "No reminder arrives in quiet hours. Anything due waits until they end, then comes as one notification. The rest timer still sounds.",
+  "reminderQuietAdd": "Add quiet hours",
+  "reminderQuietRange": "{start} to {end}",
+  "@reminderQuietRange": {"placeholders": {"start": {"type": "String", "example": "10:00 pm"}, "end": {"type": "String", "example": "7:00 am"}}},
+  "reminderQuietOvernight": "Ends the next day",
+  "reminderQuietFrom": "From",
+  "reminderQuietTo": "To",
+  "reminderQuietFromHelp": "Quiet from",
+  "reminderQuietToHelp": "Quiet until",
+  "reminderQuietDelete": "Remove quiet hours",
+  "reminderQuietSameTime": "It has to end at a different time from when it starts.",
+  "logHabitReady": "Tick it off for today?",
+  "logHabitTick": "Tick it off",
+  "logHabitTicked": "Ticked {name} for today.",
+  "@logHabitTicked": {"placeholders": {"name": {"type": "String", "example": "Stretch every day"}}},
+  "trainStartFromReminder": "Ready for {session}?",
+  "@trainStartFromReminder": {"placeholders": {"session": {"type": "String", "example": "Push"}}},
+  "trainNotNow": "Not now",
   "settingsTour": "Take the tour again",
   "settingsAccount": "Account",
   "settingsSecurity": "Security",
@@ -3005,6 +3065,50 @@
   "@metricDrinking": {
     "description": "How often you drink."
   },
+  "metricMeals": "Meals",
+  "@metricMeals": {
+    "description": "How many of breakfast, lunch and dinner you logged in a day (FR-GOAL-12)."
+  },
+  "metricActiveMinutes": "Active minutes",
+  "@metricActiveMinutes": {
+    "description": "Minutes of workouts and walks (FR-ACT-06)."
+  },
+  "metricActiveHours": "Active hours",
+  "@metricActiveHours": {
+    "description": "Hours of the day with some walking about (FR-ACT-06)."
+  },
+  "metricLongestStill": "Longest without moving",
+  "@metricLongestStill": {
+    "description": "The longest spell in a waking day without moving about (FR-ACT-06)."
+  },
+  "metricRuns": "Runs",
+  "@metricRuns": {
+    "description": "How many runs (FR-ACT-06)."
+  },
+  "metricRunDistance": "Run distance",
+  "@metricRunDistance": {
+    "description": "How far you ran (FR-ACT-06)."
+  },
+  "metricRunTime": "Running time",
+  "@metricRunTime": {
+    "description": "How long you ran for (FR-ACT-06)."
+  },
+  "metricLongestRun": "Longest run",
+  "@metricLongestRun": {
+    "description": "Your longest run's distance (FR-ACT-06)."
+  },
+  "metricRunPace": "Running pace",
+  "@metricRunPace": {
+    "description": "Average running pace, minutes per km (FR-ACT-06)."
+  },
+  "metricSport": "Sport",
+  "@metricSport": {
+    "description": "Minutes of sport, such as soccer (FR-ACT-06)."
+  },
+  "unitPerKm": "/km",
+  "@unitPerKm": {
+    "description": "After a running pace such as 5:42: per kilometre."
+  },
   "metricTrainingVolume": "Training volume",
   "@metricTrainingVolume": {
     "description": "Chart of training volume."
@@ -4443,6 +4547,98 @@
   "@budgetRisesNote": {
     "description": "Budget card breakdown on an open day."
   },
+  "holdLevel": "level",
+  "@holdLevel": {
+    "description": "Holding steady (NFR-UX-12): a balance of zero, to the nearest kcal, for someone holding their weight."
+  },
+  "holdOverLevelAmount": "{amount} kcal over level",
+  "@holdOverLevelAmount": {
+    "description": "Holding steady (NFR-UX-12): a surplus, as a number without a sign. Never called a surplus or a deficit for someone holding their weight.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "holdUnderLevelAmount": "{amount} kcal under level",
+  "@holdUnderLevelAmount": {
+    "description": "Holding steady (NFR-UX-12): a deficit, as a number without a sign. Never called a deficit for someone holding their weight.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "holdOverLevel": "over level",
+  "@holdOverLevel": {
+    "description": "Holding steady: which way the energy balance goes, for the energy ring's screen-reader label."
+  },
+  "holdUnderLevel": "under level",
+  "@holdUnderLevel": {
+    "description": "Holding steady: which way the energy balance goes, for the energy ring's screen-reader label."
+  },
+  "budgetHolding": "Holding steady",
+  "@budgetHolding": {
+    "description": "Budget card, in place of a target deficit of zero or for a goal to hold a weight (NFR-UX-12)."
+  },
+  "budgetOnCourseLevel": "on course to finish {level}",
+  "@budgetOnCourseLevel": {
+    "description": "Budget card on an open day, holding steady: where the day ends if nothing more is eaten. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDayLevel": "the day finished {level}",
+  "@budgetDayLevel": {
+    "description": "Budget card on a past day, holding steady: where the day ended. level is holdLevel, holdOverLevelAmount or holdUnderLevelAmount.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHoldingBehind": "A little over",
+  "@budgetHoldingBehind": {
+    "description": "Budget card status while holding steady: over the budget, but by less than a tenth of the day's burn."
+  },
+  "budgetHoldingNote": "You're holding steady, so your budget is the day's whole burn.",
+  "@budgetHoldingNote": {
+    "description": "Budget card breakdown, holding steady with a target deficit of zero: why no deficit is taken off."
+  },
+  "budgetLimitBelowBurn": "Your limit under your burn",
+  "@budgetLimitBelowBurn": {
+    "description": "Budget card breakdown with a daily limit, holding steady: how far the limit sits under the burn. Not called a deficit."
+  },
+  "balanceUnderLevelCaption": "kcal under level",
+  "@balanceUnderLevelCaption": {
+    "description": "Under the balance in the energy ring, holding steady, in deficit (NFR-UX-12)."
+  },
+  "balanceOverLevelCaption": "kcal over level",
+  "@balanceOverLevelCaption": {
+    "description": "Under the balance in the energy ring, holding steady, in surplus."
+  },
+  "balanceUnderLevelSoFar": "kcal under level so far",
+  "@balanceUnderLevelSoFar": {
+    "description": "Under the balance in the energy ring, holding steady, while the day is still open, in deficit."
+  },
+  "balanceOverLevelSoFar": "kcal over level so far",
+  "@balanceOverLevelSoFar": {
+    "description": "Under the balance in the energy ring, holding steady, while the day is still open, in surplus."
+  },
+  "balanceLevelCaption": "kcal, level",
+  "@balanceLevelCaption": {
+    "description": "Under a balance of zero in the energy ring, holding steady."
+  },
+  "balanceLevelSoFar": "kcal, level so far",
+  "@balanceLevelSoFar": {
+    "description": "Under a balance of zero in the energy ring, holding steady, while the day is still open."
+  },
+  "smoothedLevelLine": "14-day average: level",
+  "@smoothedLevelLine": {
+    "description": "The smoothed balance on Today's energy card, holding steady, when it is zero to the nearest kcal."
+  },
   "budgetNoTarget": "Set a target deficit with your coach to see how many calories are left in today's budget.",
   "@budgetNoTarget": {
     "description": "Budget card with no target deficit or calorie limit."
@@ -4796,6 +4992,8 @@
   "@todayMetricsAverage": {"description": "A metric tile's note: the mean over the 7 days to the shown day.", "placeholders": {"value": {"type": "String"}}},
   "todayMetricsPerWeek": "{value} a week",
   "@todayMetricsPerWeek": {"description": "The workouts tile's note: how many a week, over the last 7 days.", "placeholders": {"value": {"type": "String"}}},
+  "todayMetricsActiveWeek": "{value} of {target} a week",
+  "@todayMetricsActiveWeek": {"description": "The active minutes tile's note: minutes over the last 7 days, against the weekly figure (150 by default).", "placeholders": {"value": {"type": "String"}, "target": {"type": "String"}}},
   "editTodayMetrics": "Metrics",
   "@editTodayMetrics": {"description": "Edit Today: the heading over the Metrics card's tiles."},
   "editTodayMetricsHint": "The tiles on the Metrics card, up to {max}. Drag to reorder.",
@@ -4832,9 +5030,17 @@
   "stdDrinks": "std drinks",
   "coachLineTitle": "Your coach",
   "coachLineLoading": "Checking for today's briefing…",
-  "coachLineOpen": "Today's briefing is ready to write. Open Coach to read it.",
-  "coachLineAlert": "Your coach has a health note for you today. Open Coach to read it.",
-  "coachLinePaused": "Your coach is paused. Open Coach to see why.",
+  "coachLineHeading": "Today's briefing",
+  "coachLineAlertHeading": "A health note for you",
+  "coachLineOpen": "Not written yet. Your coach writes it when you open Coach.",
+  "coachLineAlert": "Your coach has spotted something worth a look today.",
+  "coachLinePaused": "Your coach is paused for now.",
+  "coachLineWritten": "Your coach has written today's briefing.",
+  "coachLineRead": "Read today's briefing",
+  "coachLineReadAlert": "Read it in Coach",
+  "coachLineGoToCoach": "Open Coach",
+  "coachLinePausedWhy": "See why in Coach",
+  "coachLineUnavailable": "Couldn't check for today's briefing just now.",
   "vitalsResting": "Resting heart rate",
   "bpm": "bpm",
   "@bpm": {"description": "Beats per minute, after a heart rate."},

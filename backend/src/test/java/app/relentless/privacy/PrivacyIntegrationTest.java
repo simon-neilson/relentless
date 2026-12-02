@@ -49,6 +49,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "goals",
                         "logging",
                         "bodyPhotos",
+                        "reminders",
                         "library",
                         "imports",
                         "history",

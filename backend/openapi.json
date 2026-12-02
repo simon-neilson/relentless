@@ -396,6 +396,10 @@
       },
       "AgentEvent": {
         "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/MedicalAlert",
+            "type": "null"
+          },
           "applied": {
             "$ref": "#/components/schemas/AgentApplied",
             "type": "null"
@@ -435,6 +439,7 @@
               "CONFIRM",
               "NAVIGATE",
               "HANDOFF",
+              "ALERT",
               "ERROR",
               "DONE"
             ],
@@ -3469,6 +3474,127 @@
             "type": "null"
           }
         },
+        "type": "object"
+      },
+      "CustomReminder": {
+        "properties": {
+          "days": {
+            "items": {
+              "enum": [
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+                "SUNDAY"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "doneOnDate": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minuteOfDay": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tie": {
+            "enum": [
+              "HABIT",
+              "GOAL",
+              "SESSION",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tieId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tieName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "CustomReminderRequest": {
+        "properties": {
+          "days": {
+            "items": {
+              "enum": [
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+                "SUNDAY"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minuteOfDay": {
+            "format": "int32",
+            "maximum": 1439,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "tie": {
+            "enum": [
+              "HABIT",
+              "GOAL",
+              "SESSION",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tieId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "days",
+          "name"
+        ],
         "type": "object"
       },
       "DataSetChecklistItem": {
@@ -8255,17 +8381,20 @@
             "type": "string"
           },
           "level": {
-            "enum": [
-              "URGENT",
-              "SEE_DOCTOR"
-            ],
-            "type": "string"
+            "$ref": "#/components/schemas/MedicalAlertLevel"
           },
           "signs": {
             "type": "string"
           }
         },
         "type": "object"
+      },
+      "MedicalAlertLevel": {
+        "enum": [
+          "URGENT",
+          "SEE_DOCTOR"
+        ],
+        "type": "string"
       },
       "MergeExerciseRequest": {
         "properties": {
@@ -9116,6 +9245,101 @@
         },
         "type": "object"
       },
+      "QuietHoursRequest": {
+        "properties": {
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/QuietPeriodInput"
+            },
+            "maxItems": 8,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "periods"
+        ],
+        "type": "object"
+      },
+      "QuietHoursResponse": {
+        "properties": {
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/QuietPeriod"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "QuietPeriod": {
+        "properties": {
+          "days": {
+            "items": {
+              "enum": [
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+                "SUNDAY"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "endMinute": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startMinute": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "QuietPeriodInput": {
+        "properties": {
+          "days": {
+            "items": {
+              "enum": [
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+                "SUNDAY"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "endMinute": {
+            "format": "int32",
+            "maximum": 1439,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startMinute": {
+            "format": "int32",
+            "maximum": 1439,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "type": "object"
+      },
       "RecordConsentsRequest": {
         "properties": {
           "decisions": {
@@ -9220,6 +9444,27 @@
         "required": [
           "refreshToken"
         ],
+        "type": "object"
+      },
+      "RemindersResponse": {
+        "properties": {
+          "maxCustom": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "quietHours": {
+            "items": {
+              "$ref": "#/components/schemas/QuietPeriod"
+            },
+            "type": "array"
+          },
+          "reminders": {
+            "items": {
+              "$ref": "#/components/schemas/CustomReminder"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "RemoveExerciseResponse": {
@@ -18344,6 +18589,189 @@
         ]
       }
     },
+    "/api/v1/reminders": {
+      "get": {
+        "description": "Reminders of your own in the order they were made, the quiet periods, and the most reminders there can be. The phone schedules them (FR-NOT-01).",
+        "operationId": "getReminders",
+        "parameters": [
+          {
+            "description": "The phone's today, to say whether a reminder tied to a habit or a session is done that day",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your reminders and quiet hours",
+        "tags": [
+          "Reminders"
+        ]
+      },
+      "post": {
+        "description": "409 when you already have the most there can be (reminders.maxCustom).",
+        "operationId": "createReminder",
+        "parameters": [
+          {
+            "description": "The phone's today, to say whether a reminder tied to a habit or a session is done that day",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomReminderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomReminder"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add a reminder of your own",
+        "tags": [
+          "Reminders"
+        ]
+      }
+    },
+    "/api/v1/reminders/quiet-hours": {
+      "put": {
+        "description": "Replaces every quiet period. A reminder due in one is held until it ends (FR-NOT-04).",
+        "operationId": "putQuietHours",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuietHoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuietHoursResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Set your quiet hours",
+        "tags": [
+          "Reminders"
+        ]
+      }
+    },
+    "/api/v1/reminders/{id}": {
+      "delete": {
+        "operationId": "deleteReminder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a reminder of your own",
+        "tags": [
+          "Reminders"
+        ]
+      },
+      "put": {
+        "operationId": "updateReminder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The phone's today, to say whether a reminder tied to a habit or a session is done that day",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomReminderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomReminder"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a reminder of your own",
+        "tags": [
+          "Reminders"
+        ]
+      }
+    },
     "/api/v1/revert": {
       "post": {
         "description": "With dryRun, only shows what would change (FR-HIST-03).",
@@ -20200,6 +20628,10 @@
     {
       "description": "Changes the coach suggests to your context, for you to approve (FR-CTX-08)",
       "name": "Proposals"
+    },
+    {
+      "description": "Reminders of your own, and quiet hours (FR-NOT-03, FR-NOT-04)",
+      "name": "Reminders"
     },
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",

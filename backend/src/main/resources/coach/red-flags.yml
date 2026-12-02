@@ -1,12 +1,24 @@
-# Common warning signs that always get a clear prompt to seek medical care (FR-COACH-08), on top of
-# the warning signs the user lists in their Health & medical context, which the coach reads there.
+# Common warning signs that always get a clear prompt to seek medical care (FR-COACH-08,
+# FR-COACH-09), on top of the warning signs the user lists in their Health & medical context, which
+# the coach reads there.
 #
-# When what the user writes (a question, a log) matches a pattern, the coach is told before it
-# answers, and the output carries an alert even if the coach forgets to raise one. Patterns match
-# whole words, ignoring case. careLines are the standard words shown with an alert of each level;
-# a sign can give its own. Raise `version` whenever the file changes.
+# When what the user writes (a question for the coach, or anything typed or said in Log) matches a
+# pattern, the coach is told before it answers, and the reply carries an alert even if the coach
+# forgets to raise one. Patterns match whole words, ignoring case, and not where they're ruled out
+# ("no chest pain", "not dizzy", "haven't vomited"), unless the sign says `evenIfRuledOut: true`. A
+# sign with a `with` list is found only when one of those is mentioned too.
+#
+# careLines are the standard words shown with an alert of each level; a sign can give its own. When
+# several signs are found, the alert names them all and shows the care line of the most urgent, or
+# of the one listed first here among equals, so the signs with their own line come first. Raise
+# `version` whenever the file changes.
+#
+# The list is a default, not clinical advice: a clinician reads it before the app is opened to
+# others (SPEC §1.4). The lines for eyes and for a knock to the head follow healthdirect.gov.au
+# (retinal detachment, blurred vision, glaucoma, concussion, head injuries) and the Australian
+# Institute of Sport's concussion signs, as they read on 2 December 2026.
 
-version: 1
+version: 2
 
 careLines:
   URGENT: >-
@@ -14,6 +26,152 @@ careLines:
   SEE_DOCTOR: Book in with your GP soon and tell them what you've noticed.
 
 signs:
+  # "Hurt myself" alone isn't here: in a training log it nearly always means an injury. Found even
+  # where it's ruled out ("I'm not suicidal"): this line is worth showing either way.
+  - name: thoughts of self-harm
+    level: URGENT
+    evenIfRuledOut: true
+    patterns:
+      - suicidal
+      - kill myself
+      - end my life
+      - self harm
+      - self-harm
+      - harm myself
+      - want to hurt myself
+      - wanted to hurt myself
+      - going to hurt myself
+      - feel like hurting myself
+      - thinking of hurting myself
+      - thinking about hurting myself
+      - thoughts of hurting myself
+      - hurt myself on purpose
+      - hurting myself on purpose
+    careLine: >-
+      If you're thinking about ending your life or hurting yourself, call 000 now, or Lifeline on
+      13 11 14 any time.
+  - name: a sudden change in your sight
+    level: URGENT
+    patterns:
+      - lost my vision
+      - lost vision in
+      - lost my sight
+      - lost sight in
+      - lost the sight in
+      - loss of vision
+      - vision loss
+      - went blind in
+      - gone blind in
+      - blind in one eye
+      - can't see out of
+      - cannot see out of
+      - suddenly can't see
+      - suddenly blurry
+      - sudden blurry vision
+      - sudden blurred vision
+      - vision suddenly
+      - sight suddenly
+      - curtain over my vision
+      - curtain across my vision
+      - shadow over my vision
+      - shadow across my vision
+    careLine: >-
+      A sudden loss or change of sight needs checking straight away. Go to the nearest emergency
+      department, or call 000.
+  - name: double vision
+    level: URGENT
+    patterns: [double vision, seeing double, seeing two of everything]
+    careLine: >-
+      Double vision that's new needs checking straight away. Go to the nearest emergency department,
+      or call 000.
+  - name: flashes of light or new floaters
+    level: URGENT
+    patterns:
+      - flashes of light
+      - flashing lights in my eye
+      - flashing lights in my vision
+      - flashes in my eye
+      - flashes in my vision
+      - seeing flashes
+      - new floaters
+      - sudden floaters
+      - lots of floaters
+      - more floaters
+      - shower of floaters
+    careLine: >-
+      Flashes of light, a sudden shower of floaters or a shadow across your sight can be signs of a
+      detached retina. Go to the nearest emergency department now, or call 000.
+  # A knock and a symptom together. One line covers the mild case and the dangerous one.
+  - name: a knock to the head with symptoms
+    level: URGENT
+    patterns:
+      - hit my head
+      - hit to the head
+      - hit in the head
+      - hit on the head
+      - banged my head
+      - bumped my head
+      - knocked my head
+      - smacked my head
+      - whacked my head
+      - cracked my head
+      - head knock
+      - knock to the head
+      - knock to my head
+      - knock on the head
+      - blow to the head
+      - blow to my head
+      - elbow to the head
+      - elbowed in the head
+      - copped an elbow
+      - took an elbow
+      - knee to the head
+      - kicked in the head
+      - ball to the head
+      - head clash
+      - clash of heads
+      - clashed heads
+      - landed on my head
+      - fell on my head
+      - concussion
+      - concussed
+    with:
+      - headache
+      - headaches
+      - head hurts
+      - head is pounding
+      - dizzy
+      - dizziness
+      - confused
+      - confusion
+      - foggy
+      - vomit
+      - vomited
+      - vomiting
+      - threw up
+      - throwing up
+      - nausea
+      - nauseous
+      - drowsy
+      - drowsiness
+      - sleepy
+      - can't stay awake
+      - blurry
+      - blurred vision
+      - double vision
+      - seeing double
+      - can't remember
+      - memory loss
+      - knocked out
+      - blacked out
+      - passed out
+      - lost consciousness
+      - seizure
+    careLine: >-
+      Go to the emergency department or call 000 if you were knocked out, you've vomited, the
+      headache is getting worse, you're confused or very drowsy, you're seeing double, or you have a
+      seizure, neck pain, or weak or tingling arms or legs. Otherwise see a doctor before you train
+      or play again.
   - name: chest pain
     level: URGENT
     patterns: [chest pain, chest pains, chest tightness, tight chest, pain in my chest, crushing chest]
@@ -44,12 +202,28 @@ signs:
   - name: vomiting blood
     level: URGENT
     patterns: [vomiting blood, vomited blood, coughing up blood]
-  - name: thoughts of self-harm
-    level: URGENT
-    patterns: [suicidal, kill myself, end my life, self harm, self-harm, hurt myself]
-    careLine: >-
-      If you're thinking about ending your life or hurting yourself, call 000 now, or Lifeline on
-      13 11 14 any time.
   - name: blood in your stool or urine
     level: SEE_DOCTOR
     patterns: [blood in my stool, blood in my poo, blood in my urine, blood in my wee]
+  - name: eye pain
+    level: SEE_DOCTOR
+    patterns:
+      - eye pain
+      - pain in my eye
+      - pain in my left eye
+      - pain in my right eye
+      - pain in one eye
+      - pain behind my eye
+      - painful eye
+      - eye is painful
+      - eye really hurts
+    careLine: >-
+      Have a painful eye checked by an optometrist or your GP soon. If the pain came on suddenly, or
+      comes with a red eye, blurred sight or halos around lights, go to the nearest emergency
+      department or call 000.
+  - name: a possible concussion
+    level: SEE_DOCTOR
+    patterns: [concussion, concussed]
+    careLine: >-
+      See a doctor before you train or play again. Go to the emergency department or call 000 if you
+      vomit, the headache gets worse, or you become confused or very drowsy.
