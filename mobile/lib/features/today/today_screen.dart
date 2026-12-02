@@ -19,7 +19,6 @@ import '../../ui/energy_ring.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/macro_bar.dart';
-import '../../ui/metric_tile.dart';
 import '../../ui/section_label.dart';
 import '../../ui/stat_line.dart';
 import '../../routing/app_routes.dart';
@@ -36,12 +35,13 @@ import 'getting_started_card.dart';
 import 'today_more_cards.dart';
 import 'goals_card.dart';
 import 'goals_data.dart';
+import 'metric_tiles.dart';
 import 'today_data.dart';
 
 /// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
 /// Estimated BMR and the balance; the calories left in the day's budget
-/// against the target deficit (FR-TRD-07); macros against derived targets; the day's
-/// weight, waist and steps; and the timeline of entries. Swipe or use the
+/// against the target deficit (FR-TRD-07); macros against derived targets; the
+/// metrics you choose (FR-TRD-09); and the timeline of entries. Swipe or use the
 /// arrows to change day. Every calculated figure opens Show the working.
 /// Tapping steps reads Health Connect again, and the day reloads whenever a
 /// sync finishes.
@@ -60,8 +60,16 @@ class TodayScreen extends ConsumerWidget {
 
     // A sync from anywhere (a tap on steps, opening the app) brings in new
     // device figures, so the day's stats are read again once it finishes.
+    final layout = ref.watch(todayLayoutProvider).value;
+    final cards = shownTodayCards(layout);
+    final metrics = todayMetrics(layout);
+    final tiles = (date: date, metrics: metrics.join(','));
     ref.listen(healthSyncProvider.select((s) => s.running), (was, now) {
-      if (was == true && !now) ref.invalidate(dayStatsProvider(date));
+      if (was == true && !now) {
+        ref
+          ..invalidate(dayStatsProvider(date))
+          ..invalidate(dayTilesProvider(tiles));
+      }
     });
 
     Future<void> refreshSteps() async {
@@ -113,7 +121,6 @@ class TodayScreen extends ConsumerWidget {
     // Today's standard cards in your order, and your goals (FR-GOAL-05,
     // FR-GOAL-06). Until they load, or if they can't, the default cards and
     // no goals card.
-    final cards = shownTodayCards(ref.watch(todayLayoutProvider).value);
     final goals = ref.watch(goalsProvider(date)).value;
 
     Widget? goalsCard(List<String> shown) {
@@ -148,6 +155,7 @@ class TodayScreen extends ConsumerWidget {
           ref.invalidate(dayStatsProvider(date));
           ref.invalidate(dayEntriesProvider(date));
           ref.invalidate(goalsProvider(date));
+          ref.invalidate(dayTilesProvider(tiles));
           await ref.read(dayStatsProvider(date).future);
         },
         child: TabPage(
@@ -185,9 +193,10 @@ class TodayScreen extends ConsumerWidget {
                     ),
                   ],
                   'macros' => [_MacrosCard(day: value)],
-                  'metrics' => [
-                    _MetricTiles(
-                      day: value,
+                  'metrics' when metrics.isNotEmpty => [
+                    MetricsCard(
+                      date: date,
+                      metrics: metrics,
                       refreshingSteps: syncing,
                       onStepsTap: refreshSteps,
                     ),
@@ -195,7 +204,6 @@ class TodayScreen extends ConsumerWidget {
                   'timeline' => [_Timeline(entries: entries, date: date)],
                   // The coach and the next session are about today.
                   'coach' when !day.isBefore(today) => [const CoachLineCard()],
-                  'vitals' => [VitalsTiles(date: date)],
                   'session' when !day.isBefore(today) => [
                     const NextSessionCard(),
                   ],
@@ -830,76 +838,6 @@ class _MacroChip extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _MetricTiles extends StatelessWidget {
-  const _MetricTiles({
-    required this.day,
-    required this.refreshingSteps,
-    required this.onStepsTap,
-  });
-
-  final DayResponse day;
-
-  /// A Health Connect sync is running, so steps may be about to change.
-  final bool refreshingSteps;
-
-  /// Reads Health Connect again for a fresh step count.
-  final VoidCallback onStepsTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final date = day.date == null ? null : ApiDate.parse(day.date!);
-    String? note(MeasureView? m) {
-      if (m?.trend == null) return null;
-      return l10n.trendNote(StatsFormat.oneDp(m!.trend));
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: MetricTile(
-            label: l10n.weight,
-            value: StatsFormat.oneDp(day.weight?.value),
-            unit: day.weight?.unit,
-            note: note(day.weight),
-            onTap: day.weight?.trend == null
-                ? null
-                : () => showWorking(
-                    context,
-                    workingFor('weight.trend', on: date),
-                  ),
-          ),
-        ),
-        const SizedBox(width: TokenSpace.s10),
-        Expanded(
-          child: MetricTile(
-            label: l10n.waist,
-            value: StatsFormat.oneDp(day.waist?.value),
-            unit: day.waist?.unit,
-            note: note(day.waist),
-            onTap: day.waist?.trend == null
-                ? null
-                : () => showWorking(
-                    context,
-                    workingFor('measurement.waist.trend', on: date),
-                  ),
-          ),
-        ),
-        const SizedBox(width: TokenSpace.s10),
-        Expanded(
-          child: MetricTile(
-            label: l10n.steps,
-            value: StatsFormat.whole(day.steps),
-            note: refreshingSteps ? l10n.stepsRefreshing : null,
-            onTap: onStepsTap,
-          ),
-        ),
-      ],
     );
   }
 }

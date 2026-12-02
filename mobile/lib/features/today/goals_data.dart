@@ -4,6 +4,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/view_cache.dart';
 import '../log/day_data.dart';
+import 'metric_tiles.dart';
 
 /// Your goals and how each is going on a day (FR-GOAL-04). Reloads when an
 /// entry is saved, edited or undone, or a habit is ticked, and opens on the
@@ -46,7 +47,6 @@ const defaultTodayCards = [
   'energy',
   'macros',
   'metrics',
-  'vitals',
   'session',
   'timeline',
 ];
@@ -109,16 +109,25 @@ Future<void> tickHabit(
   ref.read(goalsChangedProvider.notifier).changed();
 }
 
-/// Saves the goals' order and which show, and the standard cards' layout.
+/// The Metrics card's tiles in order (FR-TRD-09): the saved ones, or the
+/// defaults until the layout loads or if it can't.
+List<String> todayMetrics(TodayLayout? layout) =>
+    layout?.metrics ?? defaultTodayMetrics;
+
+/// Saves the goals' order and which show, the standard cards' layout and
+/// the Metrics card's tiles.
 Future<void> saveTodayLayout(
   WidgetRef ref, {
   required List<GoalPlace> goals,
   required List<TodayCard> cards,
+  required List<String> metrics,
 }) async {
   final api = ref.read(apiProvider).goals;
   if (goals.isNotEmpty) {
     await api.putGoalsOrder(body: PlaceGoalsRequest(goals: goals));
   }
-  await api.putTodayLayout(body: TodayLayout(cards: cards));
+  await api.putTodayLayout(
+    body: TodayLayout(cards: cards, metrics: metrics),
+  );
   ref.read(goalsChangedProvider.notifier).changed();
 }

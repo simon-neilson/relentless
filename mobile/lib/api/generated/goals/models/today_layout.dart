@@ -5,6 +5,7 @@ import 'today_card.dart';
 class TodayLayout {
   const TodayLayout({
     required this.cards,
+    this.metrics,
     this.additionalProperties = const {},
   });
 
@@ -12,6 +13,13 @@ class TodayLayout {
     cards: (json["cards"] as List<Object?>)
         .map((item) => TodayCard.fromJson(item as Map<String, Object?>))
         .toList(),
+    metrics: json.containsKey("metrics")
+        ? json["metrics"] == null
+              ? null
+              : (json["metrics"] as List<Object?>)
+                    .map((item) => item as String)
+                    .toList()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -20,7 +28,9 @@ class TodayLayout {
 
   final List<TodayCard> cards;
 
-  static const _knownKeys = <String>{"cards"};
+  final List<String>? metrics;
+
+  static const _knownKeys = <String>{"cards", "metrics"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -28,5 +38,7 @@ class TodayLayout {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "cards": this.cards.map((item) => item.toJson()).toList(),
+    if (this.metrics != null)
+      "metrics": this.metrics?.map((item) => item).toList(),
   };
 }

@@ -12561,10 +12561,10 @@ abstract class AppLocalizations {
   /// **'Protein'**
   String get todayCardMacros;
 
-  /// Edit Today: the metric tiles.
+  /// Edit Today and Today: the card of metric tiles you choose (FR-TRD-09).
   ///
   /// In en, this message translates to:
-  /// **'Weight, waist and steps'**
+  /// **'Metrics'**
   String get todayCardMetrics;
 
   /// Edit Today: the day's entries.
@@ -12579,17 +12579,209 @@ abstract class AppLocalizations {
   /// **'A line from your coach'**
   String get todayCardCoach;
 
-  /// No description provided for @todayCardVitals.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep and resting heart rate'**
-  String get todayCardVitals;
-
   /// No description provided for @todayCardSession.
   ///
   /// In en, this message translates to:
   /// **'Next gym session'**
   String get todayCardSession;
+
+  /// Tooltip on the Metrics card's edit button on Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose metrics'**
+  String get todayMetricsEdit;
+
+  /// A metric tile's note: the mean over the 7 days to the shown day.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day avg {value}'**
+  String todayMetricsAverage(String value);
+
+  /// The workouts tile's note: how many a week, over the last 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} a week'**
+  String todayMetricsPerWeek(String value);
+
+  /// Edit Today: the heading over the Metrics card's tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Metrics'**
+  String get editTodayMetrics;
+
+  /// No description provided for @editTodayMetricsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The tiles on the Metrics card, up to {max}. Drag to reorder.'**
+  String editTodayMetricsHint(int max);
+
+  /// No description provided for @editTodayMetricsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No metrics, so the card is hidden. Add one to show it.'**
+  String get editTodayMetricsEmpty;
+
+  /// No description provided for @editTodayAddMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a metric'**
+  String get editTodayAddMetric;
+
+  /// Screen reader label and tooltip for a tile's remove button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String editTodayRemoveMetric(String name);
+
+  /// No description provided for @editTodayMetricsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The card holds {max}. Remove one to add another.'**
+  String editTodayMetricsFull(int max);
+
+  /// No description provided for @addMetricTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a metric'**
+  String get addMetricTitle;
+
+  /// No description provided for @addMetricNoRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent data'**
+  String get addMetricNoRecent;
+
+  /// No description provided for @addMetricNoRecentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the last 30 days yet'**
+  String get addMetricNoRecentNote;
+
+  /// No description provided for @addMetricNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Every metric is already on the card.'**
+  String get addMetricNone;
+
+  /// No description provided for @metricGroupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body'**
+  String get metricGroupBody;
+
+  /// No description provided for @metricGroupActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get metricGroupActivity;
+
+  /// No description provided for @metricGroupFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink'**
+  String get metricGroupFood;
+
+  /// No description provided for @metricGroupEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get metricGroupEnergy;
+
+  /// No description provided for @metricGroupSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get metricGroupSleep;
+
+  /// No description provided for @metricGroupHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get metricGroupHeart;
+
+  /// No description provided for @metricActiveBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Active burn'**
+  String get metricActiveBurn;
+
+  /// No description provided for @metricSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar'**
+  String get metricSugar;
+
+  /// No description provided for @metricAlcohol.
+  ///
+  /// In en, this message translates to:
+  /// **'Alcohol'**
+  String get metricAlcohol;
+
+  /// No description provided for @metricRestingBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting burn'**
+  String get metricRestingBurn;
+
+  /// No description provided for @metricEnergyOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy out'**
+  String get metricEnergyOut;
+
+  /// No description provided for @metricTimeInBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in bed'**
+  String get metricTimeInBed;
+
+  /// No description provided for @metricDeepSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep sleep'**
+  String get metricDeepSleep;
+
+  /// No description provided for @metricLightSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Light sleep'**
+  String get metricLightSleep;
+
+  /// No description provided for @metricRemSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'REM sleep'**
+  String get metricRemSleep;
+
+  /// No description provided for @metricAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Awake'**
+  String get metricAwake;
+
+  /// No description provided for @metricHeartAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Average heart rate'**
+  String get metricHeartAvg;
+
+  /// No description provided for @metricHeartMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest heart rate'**
+  String get metricHeartMin;
+
+  /// No description provided for @metricHeartMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest heart rate'**
+  String get metricHeartMax;
+
+  /// No description provided for @stdDrinks.
+  ///
+  /// In en, this message translates to:
+  /// **'std drinks'**
+  String get stdDrinks;
 
   /// No description provided for @coachLineTitle.
   ///
@@ -12620,18 +12812,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your coach is paused. Open Coach to see why.'**
   String get coachLinePaused;
-
-  /// No description provided for @vitalsSleep.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep'**
-  String get vitalsSleep;
-
-  /// No description provided for @vitalsSleepNote.
-  ///
-  /// In en, this message translates to:
-  /// **'last night'**
-  String get vitalsSleepNote;
 
   /// No description provided for @vitalsResting.
   ///

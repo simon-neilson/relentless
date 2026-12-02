@@ -130,22 +130,67 @@ class GoalsIntegrationTest extends IntegrationTest {
     @Test
     void todaysLayoutStartsWithTheDefaultsAndIsSaved() {
         TestUser user = consentedUser(api);
-        JsonNode layout =
-                api.body(api.get("/api/v1/today/layout", user.accessToken())).get("cards");
-        assertThat(layout.findValuesAsString("key"))
-                .containsExactly("budget", "coach", "energy", "macros", "metrics", "vitals", "session", "timeline");
+        JsonNode body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        assertThat(body.get("cards").findValuesAsString("key"))
+                .containsExactly("budget", "coach", "energy", "macros", "metrics", "session", "timeline");
+        assertThat(strings(body.get("metrics")))
+                .containsExactly(
+                        "measurement.weight", "measurement.waist", "activity.steps", "sleep.duration", "heart.resting");
 
         MvcTestResult saved = api.put(
                 "/api/v1/today/layout",
                 user.accessToken(),
                 Map.of(
                         "cards",
-                        List.of(Map.of("key", "timeline", "shown", true), Map.of("key", "metrics", "shown", false))));
+                        List.of(Map.of("key", "timeline", "shown", true), Map.of("key", "metrics", "shown", false)),
+                        "metrics",
+                        List.of("sleep.duration", "intake.protein", "sleep.duration")));
         assertThat(saved).hasStatusOk();
-        layout = api.body(api.get("/api/v1/today/layout", user.accessToken())).get("cards");
+        body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        JsonNode layout = body.get("cards");
         assertThat(layout.findValuesAsString("key"))
-                .containsExactly("timeline", "metrics", "budget", "coach", "energy", "macros", "vitals", "session");
+                .containsExactly("timeline", "metrics", "budget", "coach", "energy", "macros", "session");
         assertThat(layout.get(1).get("shown").booleanValue()).isFalse();
+        assertThat(strings(body.get("metrics"))).containsExactly("sleep.duration", "intake.protein");
+
+        // A save from an app that doesn't send tiles keeps them.
+        assertThat(api.put(
+                        "/api/v1/today/layout",
+                        user.accessToken(),
+                        Map.of("cards", List.of(Map.of("key", "metrics", "shown", true)))))
+                .hasStatusOk();
+        body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        assertThat(strings(body.get("metrics"))).containsExactly("sleep.duration", "intake.protein");
+    }
+
+    @Test
+    void anOldLayoutWithTheSleepCardHiddenKeepsWeightWaistAndSteps() {
+        TestUser user = consentedUser(api);
+        assertThat(api.put(
+                        "/api/v1/today/layout",
+                        user.accessToken(),
+                        Map.of("cards", List.of(Map.of("key", "vitals", "shown", false)))))
+                .hasStatusOk();
+        JsonNode body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
+        assertThat(body.get("cards").findValuesAsString("key")).doesNotContain("vitals");
+        assertThat(strings(body.get("metrics")))
+                .containsExactly("measurement.weight", "measurement.waist", "activity.steps");
+    }
+
+    @Test
+    void tooManyTilesAreRefused() {
+        TestUser user = consentedUser(api);
+        List<String> tiles = java.util.stream.IntStream.range(0, 13)
+                .mapToObj(i -> "measurement.m" + i)
+                .toList();
+        assertThat(api.put("/api/v1/today/layout", user.accessToken(), Map.of("cards", List.of(), "metrics", tiles)))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private static List<String> strings(JsonNode array) {
+        List<String> out = new java.util.ArrayList<>();
+        array.forEach(n -> out.add(n.asString()));
+        return out;
     }
 
     @Test

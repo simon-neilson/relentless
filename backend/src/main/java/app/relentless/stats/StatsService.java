@@ -14,6 +14,8 @@ import app.relentless.stats.StatsApi.ChartDay;
 import app.relentless.stats.StatsApi.ChartResponse;
 import app.relentless.stats.StatsApi.ChartSummary;
 import app.relentless.stats.StatsApi.DayResponse;
+import app.relentless.stats.StatsApi.DayTile;
+import app.relentless.stats.StatsApi.DayTiles;
 import app.relentless.stats.StatsApi.MeasureView;
 import app.relentless.stats.StatsApi.MetricDays;
 import app.relentless.stats.StatsApi.MetricsWithData;
@@ -47,6 +49,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class StatsService {
+
+    /** The most tiles one request reads (FR-TRD-09 allows 12 on Today). */
+    static final int MAX_TILES = 20;
 
     /** The most metrics one with-data request checks. */
     static final int MAX_METRICS = 60;
@@ -115,6 +120,54 @@ public class StatsService {
     public DayResponse day(UUID userId, LocalDate date) {
         rowLevelSecurity.bindUser(userId);
         return day(loader.load(userId), date);
+    }
+
+    /** Today's metric tiles for a day, from one snapshot (FR-TRD-09). */
+    @Transactional(readOnly = true)
+    public DayTiles tiles(UUID userId, LocalDate date, List<String> wanted) {
+        rowLevelSecurity.bindUser(userId);
+        return tiles(loader.load(userId), date, wanted);
+    }
+
+    DayTiles tiles(Snapshot snapshot, LocalDate date, List<String> wanted) {
+        List<DayTile> tiles = new ArrayList<>();
+        for (String metric : wanted.stream().distinct().limit(MAX_TILES).toList()) {
+            if (!Metrics.isKnown(metric) || Metrics.isTrend(metric)) {
+                continue;
+            }
+            MetricSeries day = metrics.series(metric, snapshot, date, date);
+            var key = Metrics.measurementKey(metric);
+            if (key.isPresent()) {
+                MeasureView m = measure(snapshot, key.get(), date);
+                tiles.add(new DayTile(
+                        metric,
+                        day.label(),
+                        m.unit() != null ? m.unit() : day.unit(),
+                        m.value(),
+                        false,
+                        m.readOn(),
+                        m.trend(),
+                        null));
+                continue;
+            }
+            DailyValue value = day.values().stream()
+                    .filter(v -> v.date().equals(date))
+                    .reduce((a, b) -> b)
+                    .orElse(null);
+            ResolvedWindow week = new ResolvedWindow("last:7@" + date, date.minusDays(6), date);
+            Double average = Aggregation.MEAN.apply(
+                    metrics.series(metric, snapshot, week.from(), week.to()).complete(), week);
+            tiles.add(new DayTile(
+                    metric,
+                    day.label(),
+                    day.unit(),
+                    value == null ? null : round(value.value()),
+                    value != null && value.partial(),
+                    null,
+                    null,
+                    average == null ? null : round(average)));
+        }
+        return new DayTiles(date, tiles);
     }
 
     @Transactional(readOnly = true)
