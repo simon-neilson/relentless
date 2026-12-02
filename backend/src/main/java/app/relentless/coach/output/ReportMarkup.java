@@ -19,6 +19,9 @@ import java.util.regex.Pattern;
  *   <li>{@code {{ctx:nutrition}}} cites a figure quoted from a context section.
  *   <li>{@code {{chart:body-energy from=2026-11-01 to=2026-11-28}}}, on a line of its own, embeds a
  *       live chart (FR-COACH-01, FR-COACH-04).
+ *   <li>{@code {{preview:bmr.windowDays=21|Days it looks back|7}}}, on a line of its own, is a
+ *       Preview button for a setting change the coach offers about a Show the working figure, with the
+ *       setting's plain name and its value now (FR-TRD-11).
  * </ul>
  *
  * <p>A figure is a number about the user's data. Dates, times, years, list numbering, headings,
@@ -29,6 +32,7 @@ public final class ReportMarkup {
     static final Pattern STAT = Pattern.compile("\\{\\{stat:([a-z0-9,\\s]+)}}");
     static final Pattern CTX = Pattern.compile("\\{\\{ctx:([a-z0-9_]+)}}");
     static final Pattern CHART = Pattern.compile("\\{\\{chart:([a-z0-9-]{1,40})([^{}\\n]{0,120})}}");
+    static final Pattern PREVIEW = Pattern.compile("[ \\t]*\\{\\{preview:[^{}\\n]*}}[ \\t]*\\n?");
     private static final Pattern ANY_MARKER = Pattern.compile("\\{\\{[^{}]*}}");
     private static final Pattern NUMBER = Pattern.compile("(?<![\\p{L}\\p{N}.,])[-−+]?\\d[\\d,]*(?:\\.\\d+)?");
 
@@ -87,6 +91,26 @@ public final class ReportMarkup {
             charts.add(new EmbeddedChart(m.group(1), param(m.group(2), "from"), param(m.group(2), "to")));
         }
         return charts;
+    }
+
+    /** The marker for a Preview button that changes one setting (FR-TRD-11). */
+    public static String previewMarker(String key, String value, String name, String current) {
+        return "{{preview:" + key + "=" + value + "|" + name.replaceAll("[{}|\\n]", " ") + "|" + current + "}}";
+    }
+
+    /**
+     * The text without any Preview marker the run didn't issue, so a button only ever offers a change
+     * that was checked against the figure's card and the setting's range.
+     */
+    public static String keepPreviews(String text, Set<String> issued) {
+        Matcher m = PREVIEW.matcher(text);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String marker = m.group().strip();
+            m.appendReplacement(out, Matcher.quoteReplacement(issued.contains(marker) ? m.group() : ""));
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 
     /** The marker for a chart, for the pipeline to embed one the text left out. */

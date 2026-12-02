@@ -13,6 +13,7 @@ import '../../ui/error_message.dart';
 import '../../ui/section_label.dart';
 import 'bmr_working.dart';
 import 'stats_format.dart';
+import 'working_ask.dart';
 import 'working_suggestions.dart';
 
 /// Which figure to explain (FR-TRD-06), as `GET /stats/explain` takes it.
@@ -71,8 +72,15 @@ Future<void> showWorking(BuildContext context, WorkingQuery query) {
       initialChildSize: 0.85,
       maxChildSize: 0.95,
       minChildSize: 0.4,
-      builder: (context, controller) =>
-          WorkingPanel(query: query, controller: controller),
+      builder: (context, controller) => Column(
+        children: [
+          Expanded(
+            child: WorkingPanel(query: query, controller: controller),
+          ),
+          // Every sheet with its own working can be asked about (FR-TRD-11).
+          if (query.figure != 'aggregate') AskAboutFigureBar(query: query),
+        ],
+      ),
     ),
   );
 }

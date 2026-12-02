@@ -5,7 +5,8 @@ enum CoachOutputSummaryTask {
   weeklyReview("weekly_review"),
   sessionReview("session_review"),
   ask("ask"),
-  postLogFeedback("post_log_feedback");
+  postLogFeedback("post_log_feedback"),
+  workingAsk("working_ask");
 
   const CoachOutputSummaryTask(this.value);
 

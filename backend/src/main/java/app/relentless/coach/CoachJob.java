@@ -90,6 +90,22 @@ public record CoachJob(
         return new CoachJob(CoachTask.ASK, today, today, thread, question, question, followUpOf);
     }
 
+    /**
+     * A question about one Show the working figure (FR-TRD-11), on its own or following up an earlier
+     * answer about it. The message names the figure and its day for the coach to fetch the working.
+     *
+     * @param figure the figure, as the sheet names it, such as {@code bmr.estimate}
+     * @param date the day the sheet shows
+     * @param thread the first answer of the conversation, or null for a new one
+     * @param followUpOf the answer being followed up, or null
+     */
+    public static CoachJob workingQuestion(
+            String figure, LocalDate date, String question, UUID thread, UUID followUpOf) {
+        String message = "<working_figure figure=\"" + PromptAssembler.escape(figure) + "\" date=\"" + date + "\"/>\n\n"
+                + question;
+        return new CoachJob(CoachTask.WORKING_ASK, date, date, thread, question, message, followUpOf);
+    }
+
     /** A short reaction to something just logged (FR-COACH-02). */
     public static CoachJob postLogFeedback(String logged, LocalDate day) {
         return new CoachJob(

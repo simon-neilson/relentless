@@ -20,9 +20,13 @@ import 'coach_markdown.dart';
 /// text and its charts, then a button listing where its figures come from
 /// (FR-COACH-06).
 class CoachOutputView extends StatelessWidget {
-  const CoachOutputView({super.key, required this.output});
+  const CoachOutputView({super.key, required this.output, this.previewBuilder});
 
   final CoachOutput output;
+
+  /// Draws a setting change the coach offers (FR-TRD-11); without it, none
+  /// are shown.
+  final Widget Function(PreviewMarker preview)? previewBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +43,7 @@ class CoachOutputView extends StatelessWidget {
         CoachMarkdown(
           output.bodyMd ?? '',
           chartBuilder: (chart) => ChartEmbed(chart: chart),
+          previewBuilder: previewBuilder,
         ),
         if ((output.proposals ?? const []).isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s8),

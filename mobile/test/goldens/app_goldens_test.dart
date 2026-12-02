@@ -8,6 +8,7 @@ import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 
+import '../features/coaching/coach_fixtures.dart' show coachOutput, sse;
 import '../features/log/log_test_helpers.dart';
 import '../helpers/app_harness.dart';
 import '../helpers/fake_backend.dart';
@@ -213,6 +214,47 @@ void main() {
       await expectLater(
         find.byType(RelentlessApp),
         matchesGoldenFile('images/settings_preview_suggestion.png'),
+      );
+    },
+  );
+
+  testWidgets(
+    'ask about this figure, with an answer and a preview button',
+    skip: skipGoldens,
+    (tester) async {
+      tester.view.physicalSize = const Size(786, 2400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final backend = await tester.pumpApp(
+        overrides: [clockProvider.overrideWithValue(() => monday)],
+      );
+      backend.handlers['POST /api/v1/stats/working/questions'] = (_) => sse([
+        (
+          'done',
+          coachOutput(
+            task: 'working_ask',
+            question: 'What would make it steadier?',
+            body:
+                'It looks back only 7 days {{stat:s1}}, so one jump in your '
+                'smoothed weight moves it a lot. Looking back 3 weeks would '
+                'spread that jump over more days.\n\n'
+                "> It can't tell water from fat, so it can't say how much of "
+                'that jump was water.\n\n'
+                '{{preview:bmr.windowDays=21|Days it looks back|7}}',
+          ),
+        ),
+      ]);
+      await tester.skipSplash();
+      await tester.tap(find.text('Resting burn'));
+      await tester.settle();
+      await tester.tap(find.text('Ask about this figure'));
+      await tester.settle();
+      await tester.tap(find.text('What would make it steadier?'));
+      await tester.settle();
+
+      await expectLater(
+        find.byType(RelentlessApp),
+        matchesGoldenFile('images/working_ask.png'),
       );
     },
   );

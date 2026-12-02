@@ -69,7 +69,6 @@ class _SumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final sum = b.observed;
-    final stored = b.impliedBalance ?? 0;
     final side = _side(b);
     return GlassCard(
       child: Column(
@@ -83,32 +82,7 @@ class _SumCard extends StatelessWidget {
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             )
           else ...[
-            _TermRow(
-              terms: [
-                _Term(
-                  _kcal(b.meanIntake),
-                  l10n.workingTermEaten,
-                  TokenColors.entryIn,
-                ),
-                _Term(
-                  _kcal(b.meanActive),
-                  l10n.workingTermActivity,
-                  TokenColors.entryOut,
-                ),
-                _Term(
-                  _kcal(stored.abs()),
-                  stored >= 0 ? l10n.workingTermStored : l10n.workingTermLost,
-                  TokenColors.chartWeight,
-                ),
-              ],
-              operators: ['−', stored >= 0 ? '−' : '+'],
-              result: _Term(
-                _kcal(sum),
-                l10n.workingTermResting,
-                side == 0 ? TokenColors.accentLight : TokenColors.statusWarning,
-              ),
-              warning: side != 0,
-            ),
+            BmrEquation(b: b),
             const SizedBox(height: TokenSpace.s14),
             _SumBar(b: b),
             const SizedBox(height: TokenSpace.s10),
@@ -123,6 +97,45 @@ class _SumCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// This week's sum as tiles: eaten − activity − stored = resting burn. Shown
+/// on the sheet and at the top of Ask about this figure (FR-TRD-11).
+class BmrEquation extends StatelessWidget {
+  const BmrEquation({super.key, required this.b});
+
+  final ExplanationBmr b;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final sum = b.observed;
+    if (sum == null) return const SizedBox.shrink();
+    final stored = b.impliedBalance ?? 0;
+    final side = _side(b);
+    return _TermRow(
+      terms: [
+        _Term(_kcal(b.meanIntake), l10n.workingTermEaten, TokenColors.entryIn),
+        _Term(
+          _kcal(b.meanActive),
+          l10n.workingTermActivity,
+          TokenColors.entryOut,
+        ),
+        _Term(
+          _kcal(stored.abs()),
+          stored >= 0 ? l10n.workingTermStored : l10n.workingTermLost,
+          TokenColors.chartWeight,
+        ),
+      ],
+      operators: ['−', stored >= 0 ? '−' : '+'],
+      result: _Term(
+        _kcal(sum),
+        l10n.workingTermResting,
+        side == 0 ? TokenColors.accentLight : TokenColors.statusWarning,
+      ),
+      warning: side != 0,
     );
   }
 }

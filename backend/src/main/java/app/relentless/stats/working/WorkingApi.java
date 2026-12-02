@@ -62,6 +62,18 @@ public final class WorkingApi {
             @Schema(nullable = true) Double figureNow,
             @Schema(nullable = true) Double figureWith) {}
 
+    /**
+     * A question about one figure on a Show the working sheet (FR-TRD-11).
+     *
+     * @param date the day the sheet shows; today when null
+     * @param followUpOf an earlier answer about the same figure, to carry on that conversation
+     */
+    public record WorkingQuestionRequest(
+            @NotBlank @Size(max = 80) String figure,
+            @Schema(nullable = true) LocalDate date,
+            @NotBlank @Size(max = 2000) String question,
+            @Schema(nullable = true) java.util.UUID followUpOf) {}
+
     /** Not now: hides a suggestion until the figure's data or settings change. */
     public record DismissSuggestionRequest(
             @NotBlank @Size(max = 80) String figure,

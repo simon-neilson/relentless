@@ -175,7 +175,8 @@ public class CoachService {
                                 ReportMarkup.citationProblems(text, refs::contains, system.contextTypes()::contains)),
                 listener);
 
-        String body = result.text();
+        // Only a Preview button the run's own tool checked is kept (FR-TRD-11).
+        String body = ReportMarkup.keepPreviews(result.text(), result.notes().previews());
         if (settings.requiredChart() != null) {
             CoachTaskSettings.RequiredChart chart = settings.requiredChart();
             body = ReportMarkup.ensureChart(

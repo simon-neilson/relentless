@@ -93,6 +93,23 @@ class CoachStreams {
     data: {'question': question, 'followUpOf': followUpOf},
   );
 
+  /// A question about one figure on a Show the working sheet, or a follow-up
+  /// to an earlier answer about it (FR-TRD-11).
+  Stream<CoachEvent> askAboutWorking({
+    required String figure,
+    String? date,
+    required String question,
+    String? followUpOf,
+  }) => _post(
+    '/api/v1/stats/working/questions',
+    data: {
+      'figure': figure,
+      'date': date,
+      'question': question,
+      'followUpOf': followUpOf,
+    },
+  );
+
   Stream<CoachEvent> _post(
     String path, {
     Map<String, Object?>? query,

@@ -5927,5 +5927,19 @@
   "devicesHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
   "@devicesHoursAgo": {"placeholders": {"count": {"type": "int"}}},
   "devicesDaysAgo": "{count, plural, =1{yesterday} other{{count} days ago}}",
-  "@devicesDaysAgo": {"placeholders": {"count": {"type": "int"}}}
+  "@devicesDaysAgo": {"placeholders": {"count": {"type": "int"}}},
+  "workingAskBar": "Ask about this figure",
+  "@workingAskBar": {"description": "The bar pinned at the bottom of a Show the working sheet (FR-TRD-11)"},
+  "workingAskTitle": "Ask about this figure",
+  "workingAskHint": "Ask anything about this figure",
+  "workingAskWhy": "Why is it this number today?",
+  "workingAskSteadier": "What would make it steadier?",
+  "workingAskCantTell": "What can't this figure tell me?",
+  "workingAskBounds": "Your coach answers from this working and what the calculation can and can't do. A change is only ever previewed, never made for you.",
+  "workingAskPreview": "Preview: {setting} {value}",
+  "@workingAskPreview": {
+    "description": "A setting change the coach offers, opening the preview",
+    "placeholders": {"setting": {"type": "String"}, "value": {"type": "String"}}
+  },
+  "coachTaskWorkingAsk": "Questions about one figure on a Show the working sheet"
 }

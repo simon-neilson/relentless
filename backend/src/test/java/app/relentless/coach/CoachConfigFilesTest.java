@@ -25,6 +25,19 @@ class CoachConfigFilesTest {
     }
 
     @Test
+    void askingAboutAFigureStartsFromItsWorkingAndCanOnlyOfferAPreview() {
+        CoachTaskSettings task = new CoachTasks().get(CoachTask.WORKING_ASK);
+
+        assertThat(task.tools())
+                .startsWith("get_working", "offer_setting_preview")
+                .contains("raise_medical_alert");
+        assertThat(task.tools()).doesNotContain("log_session", "propose_context_edit", "propose_targets");
+        assertThat(task.maxCorrections()).isZero();
+        assertThat(new CoachInstructions().forTask(CoachTask.WORKING_ASK))
+                .contains("get_working", "offer_setting_preview", "never apply");
+    }
+
+    @Test
     void theWeeklyReviewAlwaysEmbedsTheBodyAndEnergyChart() {
         assertThat(new CoachTasks().get(CoachTask.WEEKLY_REVIEW).requiredChart())
                 .isEqualTo(new CoachTaskSettings.RequiredChart("body-energy", 28));

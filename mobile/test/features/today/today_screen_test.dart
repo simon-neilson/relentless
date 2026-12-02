@@ -17,6 +17,7 @@ import 'package:relentless/features/today/today_screen.dart';
 import 'package:relentless/features/stats/show_working.dart';
 
 import '../../helpers/app_harness.dart';
+import '../coaching/coach_fixtures.dart' show coachOutput, sse;
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_health_sync.dart';
 
@@ -437,6 +438,60 @@ void main() {
       final saved = backend.sentTo('POST /api/v1/calc-profiles').single;
       expect((saved.body! as Map)['changes'], {'bmr.windowDays': 21});
       expect(find.text('PREVIEW'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'asking about a figure answers within its bounds and offers a preview',
+    (tester) async {
+      final backend = await pumpToday(tester);
+      backend.handlers['POST /api/v1/stats/working/questions'] = (_) => sse([
+        (
+          'done',
+          coachOutput(
+            task: 'working_ask',
+            question: 'What would make it steadier?',
+            body:
+                'It looks back only a week, so one jump moves it a lot.\n\n'
+                "> It can't tell water from fat.\n\n"
+                '{{preview:bmr.windowDays=21|Days it looks back|7}}',
+          ),
+        ),
+      ]);
+      await tester.tap(find.text('Resting burn'));
+      await tester.settle();
+
+      // Pinned at the bottom of the sheet (FR-TRD-11).
+      await tester.tap(find.text('Ask about this figure'));
+      await tester.settle();
+      expect(find.text("What can't this figure tell me?"), findsOneWidget);
+      expect(find.textContaining('never made for you'), findsOneWidget);
+
+      await tester.tap(find.text('What would make it steadier?'));
+      await tester.settle();
+      final asked = backend.sentTo('POST /api/v1/stats/working/questions');
+      expect(asked.single.options.data, {
+        'figure': 'bmr.estimate',
+        'date': '2026-08-08',
+        'question': 'What would make it steadier?',
+        'followUpOf': null,
+      });
+      expect(
+        find.text('It looks back only a week, so one jump moves it a lot.'),
+        findsOneWidget,
+      );
+      expect(find.text("It can't tell water from fat."), findsOneWidget);
+
+      await centre(tester, find.text('Preview: Days it looks back 21 days'));
+      await tester.tap(find.text('Preview: Days it looks back 21 days'));
+      await tester.settle();
+      expect(find.text('PREVIEW'), findsOneWidget);
+      expect(
+        find.text('7 days → 21 days · suggested by your coach'),
+        findsOneWidget,
+      );
+      // Nothing is saved until Apply.
+      expect(backend.sentTo('POST /api/v1/calc-profiles'), isEmpty);
     },
   );
 

@@ -3373,6 +3373,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stats/working/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask about one figure on a Show the working sheet, streamed
+         * @description Answered from the figure's working, its settings' ranges and its calculation card, so the coach never claims more than the calculation can do (FR-TRD-11). A setting change comes as a Preview button, never applied. Give followUpOf to carry on from an earlier answer about the same figure. Streams like POST /coach/questions.
+         */
+        post: operations["askAboutWorking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats/working/suggestions": {
         parameters: {
             query?: never;
@@ -5087,7 +5107,7 @@ export interface components {
             /** Format: uuid */
             subjectId?: string | null;
             /** @enum {string} */
-            task?: "briefing" | "weekly_review" | "session_review" | "ask" | "post_log_feedback";
+            task?: "briefing" | "weekly_review" | "session_review" | "ask" | "post_log_feedback" | "working_ask";
             uncitedFigures?: string[];
         };
         CoachOutputSummary: {
@@ -5103,7 +5123,7 @@ export interface components {
             /** Format: uuid */
             subjectId?: string | null;
             /** @enum {string} */
-            task?: "briefing" | "weekly_review" | "session_review" | "ask" | "post_log_feedback";
+            task?: "briefing" | "weekly_review" | "session_review" | "ask" | "post_log_feedback" | "working_ask";
             title?: string;
         };
         CoachOutputsResponse: {
@@ -8353,6 +8373,14 @@ export interface components {
             spec?: string;
             /** Format: date */
             to?: string;
+        };
+        WorkingQuestionRequest: {
+            /** Format: date */
+            date?: string | null;
+            figure: string;
+            /** Format: uuid */
+            followUpOf?: string | null;
+            question: string;
         };
         WorkingSuggestion: {
             current?: unknown;
@@ -13671,6 +13699,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Explanation"];
+                };
+            };
+        };
+    };
+    askAboutWorking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkingQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
         };

@@ -152,3 +152,11 @@ tasks:
     escalation: null
     maxOutputTokens: 4096
     timeoutSeconds: 90
+
+  - key: working_ask
+    description: Questions about one figure on a Show the working sheet
+    model: claude-opus-5-5
+    effort: medium
+    escalation: null
+    maxOutputTokens: 8000
+    timeoutSeconds: 120

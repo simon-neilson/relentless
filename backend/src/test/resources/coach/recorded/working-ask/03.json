@@ -1,0 +1,6 @@
+{
+  "id": "msg_rec_wa_03", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+  "content": [{"type": "text", "text": "It looks back only a week, so one jump in your smoothed weight moves it a lot {{stat:s1}}.\n\n> It can't tell water from fat, so it can't say how much of that jump was water.\n\nLooking back three weeks would steady it.\n\n{{preview:bmr.windowDays=21|Days it looks back|7}}\n{{preview:bmr.windowDays=2}}"}],
+  "stop_reason": "end_turn", "stop_sequence": null,
+  "usage": {"input_tokens": 1200, "output_tokens": 90, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 5000}
+}
