@@ -1,0 +1,41 @@
+.command {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  width: min(360px, 32vw);
+  padding: 0 8px 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-muted);
+  cursor: text;
+  text-align: left;
+}
+
+.command:hover {
+  border-color: var(--color-accent-light);
+}
+
+.command svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.hint {
+  flex: 1;
+}
+
+@media (max-width: 899px) {
+  .command {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .hint,
+  .command kbd {
+    display: none;
+  }
+}

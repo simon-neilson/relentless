@@ -1,0 +1,509 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { ArrowRight, Check, CircleAlert, CircleCheck, Sparkles, TriangleAlert } from 'lucide-react';
+import { api } from '../../api/client';
+import type { DayResponse, DayTile, GoalProgress, TodayBriefing } from '../../api/types';
+import { formatClock } from '../../lib/dates';
+import { hoursAndMinutes, MISSING, oneDp, pace, whole } from '../../lib/format';
+import { usePanel } from '../../shell/panel';
+import { Bar } from '../../ui/Bar';
+import { GlassCard } from '../../ui/GlassCard';
+import { StatusChip, type Tone } from '../../ui/StatusChip';
+import { CoachMarkdown } from '../coach/CoachMarkdown';
+import { digest } from '../coach/markdown';
+import { energyBudget, levelInWords, type EnergyBudget } from './budget';
+import { dayKeys } from './data';
+import { Ring } from './Ring';
+import styles from './Today.module.css';
+
+// ---- Goals ---------------------------------------------------------------------------------
+
+const GOAL_STATUS: Record<string, string> = {
+  DONE: 'Done',
+  ON_TRACK: 'On track',
+  BEHIND: 'Behind',
+  OFF_TRACK: 'Off track',
+  TO_GO: 'To go',
+  TOO_EARLY: 'Too early',
+  NO_DATA: 'No data',
+};
+
+function goalTone(status: string | undefined): Tone {
+  if (status === 'DONE' || status === 'ON_TRACK') return 'good';
+  if (status === 'BEHIND' || status === 'OFF_TRACK') return 'warn';
+  return 'muted';
+}
+
+/** Your goals (FR-GOAL-04, FR-GOAL-05): each with its figure, progress and status. */
+export function GoalsCard({ goals, date }: { goals: GoalProgress[]; date: string }) {
+  return (
+    <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="goals-title">
+      <header className={styles.cardHead}>
+        <h2 id="goals-title">Your goals</h2>
+        <span className="muted">{goals.length === 1 ? '1 goal' : `${goals.length} goals`}</span>
+      </header>
+      {goals.length === 0 ? (
+        <p className="muted">Your goals show here once you’ve set them with your coach.</p>
+      ) : (
+        <ul className={styles.goals}>
+          {goals.map((goal) => (
+            <GoalRow key={goal.id} goal={goal} date={date} />
+          ))}
+        </ul>
+      )}
+    </GlassCard>
+  );
+}
+
+function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
+  const tone = goalTone(goal.status);
+  const status = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  return (
+    <li className={styles.goal}>
+      {goal.kind === 'HABIT' && goal.id && (
+        <HabitTick id={goal.id} date={date} ticked={!!goal.ticked} name={goal.name ?? ''} />
+      )}
+      <div className={styles.goalText}>
+        <p className={styles.goalName}>{goal.name}</p>
+        {goal.summary && <p className="muted">{goal.summary}</p>}
+      </div>
+      <div className={styles.goalBar}>
+        <Bar
+          value={goal.progress ?? 0}
+          tone={tone === 'warn' ? 'warn' : 'brand'}
+          severity={goal.severity ?? 0}
+          label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
+        />
+      </div>
+      <StatusChip tone={tone} severity={goal.severity ?? 0}>
+        {status}
+      </StatusChip>
+    </li>
+  );
+}
+
+function HabitTick({ id, date, ticked, name }: { id: string; date: string; ticked: boolean; name: string }) {
+  const client = useQueryClient();
+  const tick = useMutation({
+    mutationFn: async (on: boolean) => {
+      const params = { params: { path: { id, date } } };
+      const result = on
+        ? await api.PUT('/api/v1/goals/{id}/ticks/{date}', params)
+        : await api.DELETE('/api/v1/goals/{id}/ticks/{date}', params);
+      if (!result.response.ok) throw new Error(String(result.response.status));
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: dayKeys.goals(date) }),
+  });
+  const on = tick.isPending ? !!tick.variables : ticked;
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      aria-label={`${name}: done ${on ? '' : 'not '}today`}
+      className={styles.tick}
+      onClick={() => tick.mutate(!on)}
+    >
+      {on && <Check aria-hidden />}
+    </button>
+  );
+}
+
+// ---- Calories left -------------------------------------------------------------------------
+
+/** Calories left in today's budget (FR-TRD-07), worded for holding steady (NFR-UX-12). */
+export function BudgetCard({ day, holding }: { day: DayResponse; holding: boolean }) {
+  if (day.out == null) return null;
+  const budget = energyBudget(day);
+  const partial = !!day.partial;
+  if (!budget) {
+    return (
+      <GlassCard className={styles.card} aria-label="Calories left">
+        <p className="label">Calories left</p>
+        <p className="muted">
+          Set a target deficit with your coach to see how many calories are left in today’s budget.
+        </p>
+      </GlassCard>
+    );
+  }
+  const left = budget.left;
+  const tone: Tone = budget.status === 'onTrack' ? 'good' : 'warn';
+  const status =
+    budget.status === 'onTrack'
+      ? 'On track'
+      : budget.status === 'behind'
+        ? holding
+          ? 'A little over'
+          : 'Behind target'
+        : 'Over budget';
+  const icon =
+    budget.status === 'onTrack' ? (
+      <CircleCheck aria-hidden />
+    ) : budget.status === 'behind' ? (
+      <TriangleAlert aria-hidden />
+    ) : (
+      <CircleAlert aria-hidden />
+    );
+  const unit = left < 0 ? 'kcal over budget' : partial ? 'kcal left' : 'kcal under budget';
+  const target =
+    budget.basis === 'intakeLimit'
+      ? `Your daily limit is ${whole(budget.budget)} kcal`
+      : holding
+        ? 'Holding steady'
+        : `Target deficit ${whole(budget.targetDeficit)} kcal`;
+  return (
+    <GlassCard className={styles.card} aria-labelledby="budget-title">
+      <header className={styles.cardHead}>
+        <h2 id="budget-title" className="label">
+          Calories left
+        </h2>
+        <StatusChip tone={tone} severity={budget.severity} icon={icon}>
+          {status}
+        </StatusChip>
+      </header>
+      <p
+        className={styles.bigFigure}
+        data-tone={tone}
+        style={{ '--severity': String(budget.severity) } as React.CSSProperties}
+      >
+        <span className={styles.bigValue}>{whole(Math.abs(left))}</span> <span>{unit}</span>
+      </p>
+      <BudgetBar budget={budget} tone={tone} />
+      <p>
+        Budget {whole(budget.budget)} kcal · eaten {whole(budget.eaten)} kcal
+      </p>
+      <p className="muted">
+        {target} · {deficitWords(budget, holding, partial)}
+      </p>
+    </GlassCard>
+  );
+}
+
+function deficitWords(budget: EnergyBudget, holding: boolean, partial: boolean): string {
+  const deficit = budget.deficit;
+  if (holding) {
+    const level = levelInWords(-deficit);
+    return partial ? `on course to finish ${level}` : `the day finished ${level}`;
+  }
+  if (partial) {
+    return deficit >= 0
+      ? `on course for a ${whole(deficit)} kcal deficit`
+      : `on course for a ${whole(-deficit)} kcal surplus`;
+  }
+  return deficit >= 0
+    ? `the day’s deficit was ${whole(deficit)} kcal`
+    : `the day’s surplus was ${whole(-deficit)} kcal`;
+}
+
+function BudgetBar({ budget, tone }: { budget: EnergyBudget; tone: Tone }) {
+  const full = Math.max(budget.budget, budget.eaten, 1);
+  const eaten = Math.min(1, Math.max(0, budget.eaten / full));
+  const mark = Math.min(1, Math.max(0, budget.budget / full));
+  const over = budget.eaten > budget.budget && budget.budget > 0;
+  return (
+    <div
+      className={styles.budgetBar}
+      role="img"
+      aria-label={`Eaten ${whole(budget.eaten)} of a ${whole(budget.budget)} kcal budget`}
+      style={
+        {
+          '--eaten': `${eaten * 100}%`,
+          '--mark': `${mark * 100}%`,
+          '--severity': String(budget.severity),
+        } as React.CSSProperties
+      }
+      data-tone={tone}
+    >
+      {over && <span className={styles.budgetMark} />}
+    </div>
+  );
+}
+
+// ---- Energy ring ----------------------------------------------------------------------------
+
+interface EnergyProps {
+  day: DayResponse;
+  /** The share of the day gone, for an open day: only that much of the resting burn counts yet. */
+  share: number;
+  holding: boolean;
+}
+
+/** The day's energy (FR-TRD-01): the balance so far in the ring, then what went in and out. */
+export function EnergyCard({ day, share, holding }: EnergyProps) {
+  const partial = !!day.partial;
+  const bmr = day.estimatedBmr;
+  const fullBmr = bmr?.value ?? null;
+  const notYet = fullBmr == null ? 0 : fullBmr * (1 - share);
+  const intake = day.intake?.kcal ?? null;
+  const out = day.out == null ? null : day.out - notYet;
+  const balance = day.balance == null ? null : day.balance + notYet;
+  const bmrSoFar = fullBmr == null ? null : fullBmr * share;
+  const fraction = intake == null || out == null || out <= 0 ? 0 : intake / out;
+
+  let bmrNote: string | null = null;
+  if (bmr?.lowConfidence) bmrNote = 'Low confidence';
+  else if (bmr?.leaningOnPrior) bmrNote = 'Leaning on your starting estimate';
+  if (share < 1 && fullBmr != null) {
+    const ofDay = `so far, of ${whole(fullBmr)} today`;
+    bmrNote = bmrNote ? `${ofDay} · ${bmrNote}` : ofDay;
+  }
+
+  const caption = ringCaption(balance, partial, holding);
+  const label =
+    balance == null
+      ? 'No balance yet'
+      : `${whole(Math.abs(balance))} kcal ${caption.replace(/^kcal,? ?/, '')}`;
+  const parts = day.activeParts;
+  return (
+    <GlassCard className={styles.card} aria-label="Energy">
+      <div className={styles.energy}>
+        <Ring
+          fraction={fraction}
+          value={whole(balance == null ? null : Math.abs(balance))}
+          caption={caption}
+          label={label}
+        />
+        <dl className={styles.statLines}>
+          <StatLine label="Eaten" value={whole(intake)} />
+          <StatLine label="Active burn" value={whole(day.activeKcal)} />
+          <StatLine
+            label="Resting burn"
+            value={whole(bmrSoFar)}
+            note={bmrNote}
+            warning={!!bmr?.lowConfidence}
+          />
+        </dl>
+      </div>
+      {parts && (
+        <dl className={styles.parts}>
+          <StatLine label="Steps burn" value={whole(parts.stepsKcal)} />
+          <StatLine label="Workouts" value={whole(parts.workoutsKcal)} />
+          <StatLine label="Other" value={whole(parts.otherKcal)} />
+        </dl>
+      )}
+    </GlassCard>
+  );
+}
+
+function ringCaption(balance: number | null, partial: boolean, holding: boolean): string {
+  if (balance == null) return partial ? 'kcal so far' : 'kcal balance';
+  const level = Math.round(balance) === 0;
+  if (holding) {
+    if (level) return partial ? 'kcal, level so far' : 'kcal, level';
+    if (balance > 0) return partial ? 'kcal over level so far' : 'kcal over level';
+    return partial ? 'kcal under level so far' : 'kcal under level';
+  }
+  if (balance > 0) return partial ? 'kcal surplus so far' : 'kcal surplus';
+  return partial ? 'kcal deficit so far' : 'kcal deficit';
+}
+
+function StatLine({
+  label,
+  value,
+  note,
+  warning,
+}: {
+  label: string;
+  value: string;
+  note?: string | null;
+  warning?: boolean;
+}) {
+  return (
+    <div className={styles.statLine}>
+      <dt className="muted">{label}</dt>
+      <dd>
+        <span className={styles.statValue}>{value}</span> <span className="muted">kcal</span>
+        {note && <span className={`${styles.statNote} ${warning ? styles.warning : ''}`}>{note}</span>}
+      </dd>
+    </div>
+  );
+}
+
+// ---- Macros ---------------------------------------------------------------------------------
+
+const MACROS: { label: string; key: 'proteinG' | 'carbsG' | 'fatG' | 'fibreG'; metric: string }[] = [
+  { label: 'Protein', key: 'proteinG', metric: 'intake.protein' },
+  { label: 'Carbs', key: 'carbsG', metric: 'intake.carbs' },
+  { label: 'Fat', key: 'fatG', metric: 'intake.fat' },
+  { label: 'Fibre', key: 'fibreG', metric: 'intake.fibre' },
+];
+
+/** Protein against its target, with carbs, fat and fibre (the phone's macros card, opened out). */
+export function MacrosCard({ day }: { day: DayResponse }) {
+  const target = (metric: string) => day.targets?.find((t) => t.metric === metric)?.value ?? null;
+  return (
+    <GlassCard className={styles.card} aria-labelledby="macros-title">
+      <h2 id="macros-title" className="label">
+        Macros
+      </h2>
+      <ul className={styles.macros}>
+        {MACROS.map(({ label, key, metric }) => {
+          const value = day.intake?.[key] ?? null;
+          const goal = target(metric);
+          const over = goal != null && value != null && value > goal && metric !== 'intake.fibre';
+          return (
+            <li key={key} className={styles.macro}>
+              <div className={styles.macroHead}>
+                <span>{label}</span>
+                <span>
+                  <strong>{whole(value)} g</strong>
+                  {goal != null && <span className="muted"> of {whole(goal)} g</span>}
+                </span>
+              </div>
+              <Bar
+                value={goal ? (value ?? 0) / goal : 0}
+                tone={over ? 'warn' : 'brand'}
+                label={
+                  goal != null
+                    ? `${label}: ${whole(value)} g of ${whole(goal)} g target`
+                    : `${label}: ${whole(value)} g eaten`
+                }
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </GlassCard>
+  );
+}
+
+// ---- Coach ----------------------------------------------------------------------------------
+
+/**
+ * A line from your coach (SPEC §7.4): the briefing's lead line and the parts it covers. Reading it
+ * never starts a briefing, so Today costs nothing; the coach panel writes it.
+ */
+export function CoachCard({ briefing, failed }: { briefing: TodayBriefing | undefined; failed: boolean }) {
+  const panel = usePanel();
+  const output = briefing?.briefing;
+  const ready = output?.status === 'READY';
+  const alert = ready && (output?.alerts?.length ?? 0) > 0;
+  const { headline, topics } = ready && !alert ? digest(output?.bodyMd) : { headline: null, topics: [] };
+  let note: string | null = null;
+  let action = 'Open the coach';
+  if (!briefing)
+    note = failed ? 'Couldn’t check for today’s briefing just now.' : 'Checking for today’s briefing…';
+  else if (alert) {
+    note = 'Your coach has spotted something worth a look today.';
+    action = 'Read it in the coach panel';
+  } else if (ready) {
+    if (!headline) note = 'Your coach has written today’s briefing.';
+    action = 'Read today’s briefing';
+  } else if (briefing.availability !== 'AVAILABLE') {
+    note = 'Your coach is paused for now.';
+    action = 'See why';
+  } else note = 'Not written yet. Your coach writes it when you open the coach panel.';
+
+  return (
+    <GlassCard className={styles.card} aria-labelledby="coach-card-title">
+      <header className={styles.coachHead}>
+        <span className={`${styles.coachBadge} ${alert ? styles.alertBadge : ''}`} aria-hidden>
+          {alert ? <TriangleAlert /> : <Sparkles />}
+        </span>
+        <div className={styles.grow}>
+          <p className="label">Your coach</p>
+          <h2 id="coach-card-title">{alert ? 'A health note for you' : 'Today’s briefing'}</h2>
+        </div>
+        {ready && output?.finishedAt && (
+          <span className="muted caption">{formatClock(output.finishedAt)}</span>
+        )}
+      </header>
+      {headline ? (
+        <p className={styles.callout}>
+          <CoachMarkdown source={headline} inline />
+        </p>
+      ) : (
+        <p className="muted">{note}</p>
+      )}
+      {topics.length > 0 && (
+        <ul className={styles.topics} aria-label="What the briefing covers">
+          {topics.map((topic) => (
+            <li key={topic}>{topic}</li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        className={`${styles.cardLink} ${alert ? styles.alertLink : ''}`}
+        onClick={() => panel.show('coach')}
+      >
+        {action} <ArrowRight aria-hidden />
+      </button>
+    </GlassCard>
+  );
+}
+
+// ---- Metrics --------------------------------------------------------------------------------
+
+/** A tile's figure in the unit people read it in (the phone's tileFigure). */
+export function tileFigure(
+  metric: string,
+  value: number | null | undefined,
+  unit: string | null | undefined,
+) {
+  if (value == null) return { value: MISSING, unit: null };
+  if (unit === 'h') return { value: hoursAndMinutes(value), unit: null };
+  if (unit === 'min/km') return { value: pace(value), unit: '/km' };
+  if (unit === 'km') return { value: oneDp(value), unit };
+  if (metric.startsWith('measurement.')) return { value: oneDp(value), unit: unit ?? null };
+  switch (unit) {
+    case 'steps':
+    case 'workouts':
+      return { value: whole(value), unit: null };
+    case 'std drinks':
+      return { value: oneDp(value), unit: 'std drinks' };
+    default:
+      return { value: whole(value), unit: unit ?? null };
+  }
+}
+
+function tileNote(tile: DayTile): string | null {
+  const metric = tile.metric ?? '';
+  const measurement = metric.startsWith('measurement.');
+  if (measurement && tile.trend != null) return `trend ${oneDp(tile.trend)}`;
+  if ((metric === 'workouts.count' || metric === 'runs.count') && tile.average7 != null) {
+    return `${oneDp(tile.average7 * 7)} a week`;
+  }
+  if (metric === 'activity.activeMinutes' && tile.average7 != null)
+    return `${whole(tile.average7 * 7)} a week`;
+  if (!measurement && tile.average7 != null)
+    return `7-day avg ${tileFigure(metric, tile.average7, tile.unit).value}`;
+  return null;
+}
+
+/** Your metrics (FR-TRD-09): the day's figure for each chosen metric. */
+export function MetricsCard({ tiles, loading }: { tiles: DayTile[]; loading: boolean }) {
+  return (
+    <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="metrics-title">
+      <h2 id="metrics-title">Your metrics</h2>
+      {loading && tiles.length === 0 ? (
+        <p className="muted">Loading…</p>
+      ) : (
+        <ul className={styles.tiles}>
+          {tiles.map((tile) => {
+            const figure = tileFigure(tile.metric ?? '', tile.value, tile.unit);
+            const note = tileNote(tile);
+            return (
+              <li key={tile.metric} className={styles.tile}>
+                <p className="label">{tile.label}</p>
+                <p className={styles.tileFigure}>
+                  {figure.value}
+                  {figure.unit && <span className={styles.tileUnit}> {figure.unit}</span>}
+                </p>
+                {note && <p className="muted caption">{note}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </GlassCard>
+  );
+}
+
+// ---- Things that stay on the phone ----------------------------------------------------------
+
+/** The next gym session lives in Train, which the web doesn't have yet. */
+export function SessionCard() {
+  // INTEGRATION(M11): show the next session and link to /train once the Train slice lands.
+  return null;
+}

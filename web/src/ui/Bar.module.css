@@ -1,0 +1,31 @@
+.track {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-track);
+  overflow: hidden;
+}
+
+.track::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  border-radius: inherit;
+}
+
+.brand::after {
+  background: var(--gradient-brand);
+}
+
+.good::after {
+  background: var(--color-status-good);
+}
+
+.warn::after {
+  background: color-mix(
+    in oklab,
+    var(--color-status-behind),
+    var(--color-status-error) calc(var(--severity) * 100%)
+  );
+}
