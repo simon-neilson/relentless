@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../core/build_info.dart';
 import '../core/sync/connection.dart';
 import '../features/auth/session.dart';
 import '../features/auth/token_store.dart';
@@ -49,6 +51,18 @@ final securedOptions = Options(
   },
 );
 
+/// Sent with every request, so the server can say which client was used
+/// (SPEC §8.5). Informational only: the server never trusts it for access.
+const clientHeader = 'X-Relentless-Client';
+
+/// `android/<version>` or `ios/<version>`.
+String clientId({TargetPlatform? platform}) {
+  final os = (platform ?? defaultTargetPlatform) == TargetPlatform.iOS
+      ? 'ios'
+      : 'android';
+  return '$os/${BuildInfo.version.isEmpty ? 'dev' : BuildInfo.version}';
+}
+
 /// Sets up Dio for the API. Tests pass a fake [adapter] in place of the network.
 Dio buildDio({
   required TokenStore tokens,
@@ -60,6 +74,7 @@ Dio buildDio({
       baseUrl: ApiConfig.baseUrl,
       connectTimeout: ApiConfig.connectTimeout,
       receiveTimeout: ApiConfig.receiveTimeout,
+      headers: {clientHeader: clientId()},
     ),
   );
   if (adapter != null) dio.httpClientAdapter = adapter;
