@@ -7,6 +7,17 @@ import { oneDp, whole } from '../../lib/format';
 import {
   ACTIVITY_BASES,
   activityDraft,
+  EQUIPMENT,
+  equipmentLabel,
+  exerciseDraft,
+  exerciseInput,
+  musclesLabel,
+  recordsLabel,
+  restLabel,
+  useExercises,
+  type Exercise,
+  type ExerciseDraft,
+  type ExerciseInput,
   activityInput,
   basisLabel,
   FOOD_BASES,
@@ -554,6 +565,173 @@ export function MealsTable({
       start={start}
       onStarted={onStarted}
       fileName="relentless-meals"
+    />
+  );
+}
+
+// --- Exercises ---
+
+const EXERCISE_COLUMNS: Column<Exercise>[] = [
+  {
+    key: 'name',
+    label: 'Exercise',
+    sort: (e) => e.name,
+    cell: (e) => (
+      <span className={styles.nameCell}>
+        {e.name}
+        {(e.aliases ?? []).length > 0 && <span className="caption muted">{e.aliases!.join(', ')}</span>}
+      </span>
+    ),
+    text: (e) => e.name ?? '',
+  },
+  {
+    key: 'equipment',
+    label: 'Equipment',
+    sort: (e) => equipmentLabel(e.equipment),
+    cell: (e) => equipmentLabel(e.equipment),
+    text: (e) => equipmentLabel(e.equipment),
+  },
+  {
+    key: 'muscles',
+    label: 'Muscles',
+    sort: (e) => musclesLabel(e).primary || null,
+    cell: (e) => {
+      const { primary, secondary } = musclesLabel(e);
+      return (
+        <span className={styles.nameCell}>
+          {primary || <span className="muted">Not set</span>}
+          {secondary && <span className="caption muted">{secondary}</span>}
+        </span>
+      );
+    },
+    text: (e) => [musclesLabel(e).primary, musclesLabel(e).secondary].filter(Boolean).join('; '),
+  },
+  {
+    key: 'records',
+    label: 'Records',
+    cell: (e) => <span className="muted">{recordsLabel(e.records, e.unit)}</span>,
+    text: (e) => recordsLabel(e.records, e.unit),
+  },
+  {
+    key: 'defaultRestSeconds',
+    label: 'Rest',
+    unit: 'seconds',
+    numeric: true,
+    sort: (e) => e.defaultRestSeconds,
+    cell: (e) => restLabel(e.defaultRestSeconds),
+    text: (e) => plain(e.defaultRestSeconds),
+  },
+  {
+    key: 'weightStep',
+    label: 'Step',
+    numeric: true,
+    sort: (e) => e.weightStep,
+    cell: (e) =>
+      (e.records ?? []).includes('WEIGHT') ? oneDp(e.weightStep) : <span className="muted">–</span>,
+    text: (e) => plain(e.weightStep),
+  },
+];
+
+function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft> & { row?: Exercise }) {
+  const { primary, secondary } = musclesLabel(row ?? {});
+  const weighted = (row?.records ?? ['WEIGHT']).includes('WEIGHT');
+  return (
+    <>
+      <th scope="row">
+        <Field
+          aria-label="Name"
+          value={draft.name}
+          maxLength={80}
+          invalid={!!problems.name}
+          autoFocus
+          onChange={(e) => set({ name: e.target.value })}
+        />
+      </th>
+      <td>
+        <select
+          className={styles.cellInput}
+          aria-label="Equipment"
+          value={draft.equipment}
+          onChange={(e) => set({ equipment: e.target.value as ExerciseDraft['equipment'] })}
+        >
+          {EQUIPMENT.map((e) => (
+            <option key={e.value} value={e.value}>
+              {e.label}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td>
+        <span className="muted">{[primary, secondary].filter(Boolean).join('; ') || 'Not set'}</span>
+      </td>
+      <td>
+        <span className="muted">{recordsLabel(row?.records, row?.unit)}</span>
+      </td>
+      <td>
+        <Field
+          aria-label="Rest, seconds"
+          inputMode="numeric"
+          value={draft.rest}
+          invalid={!!problems.rest}
+          onChange={(e) => set({ rest: e.target.value })}
+        />
+      </td>
+      <td>
+        {weighted ? (
+          <Field
+            aria-label="Weight step"
+            inputMode="decimal"
+            value={draft.step}
+            invalid={!!problems.step}
+            onChange={(e) => set({ step: e.target.value })}
+          />
+        ) : (
+          <span className="muted">–</span>
+        )}
+      </td>
+    </>
+  );
+}
+
+/**
+ * Your exercises (FR-TRN-02): name, equipment, rest and the weight step edited in place. The
+ * muscles, the weight rule and what a set records stay as they are; new exercises are added
+ * where their muscles are picked, in the app or the block builder.
+ */
+export function ExercisesTable({ search }: { search: string }) {
+  const exercises = useExercises();
+  const byId = new Map((exercises.data ?? []).map((e) => [e.id!, e]));
+  return (
+    <LibraryTable<Exercise, ExerciseDraft & { id?: string }, ExerciseInput>
+      title="Exercises"
+      noun="exercise"
+      rows={exercises.data}
+      pending={exercises.isPending}
+      failed={exercises.isError}
+      empty="No exercises yet. They’re added as you build a block or log a session."
+      search={search}
+      matches={(e, s) =>
+        matches(s, e.name, [...(e.aliases ?? []), ...(e.muscles ?? []).map((m) => m.name ?? '')])
+      }
+      columns={EXERCISE_COLUMNS}
+      defaultSort={{ column: 'name', descending: false }}
+      id={(e) => e.id!}
+      name={(e) => e.name ?? 'this exercise'}
+      toDraft={(e) => ({ ...exerciseDraft(e), id: e?.id })}
+      check={(draft, e) => exerciseInput(draft, e)}
+      save={async (body, id) =>
+        data(await api.PATCH('/api/v1/exercises/{id}', { params: { path: { id: id! } }, body }))
+      }
+      archive={async (id) => {
+        const { error, response } = await api.DELETE('/api/v1/exercises/{id}', { params: { path: { id } } });
+        if (!response.ok) throw new ApiError(response.status, error);
+      }}
+      editor={(props) => (
+        <ExerciseEditor {...props} row={props.draft.id ? byId.get(props.draft.id) : undefined} />
+      )}
+      fileName="relentless-exercises"
+      note="rest in seconds"
+      noAdd
     />
   );
 }

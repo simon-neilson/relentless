@@ -61,6 +61,8 @@ interface Props<T, D, I> {
   fileName: string;
   /** A line after the count, such as what the numbers are per. */
   note?: string;
+  /** Leave out Add, for a library whose new rows are made elsewhere. */
+  noAdd?: boolean;
 }
 
 type Editing<T, D> = { id: string | null; row?: T; draft: D; initial: string };
@@ -114,6 +116,7 @@ export function LibraryTable<T, D, I>(props: Props<T, D, I>) {
       leave.allow();
       setEditing(null);
       await client.invalidateQueries({ queryKey: libraryKeys.all });
+      await client.invalidateQueries({ queryKey: ['train', 'exercises'] });
     },
   });
 
@@ -124,6 +127,7 @@ export function LibraryTable<T, D, I>(props: Props<T, D, I>) {
       setEditing(null);
       setArchiving(null);
       await client.invalidateQueries({ queryKey: libraryKeys.all });
+      await client.invalidateQueries({ queryKey: ['train', 'exercises'] });
     },
   });
 
@@ -239,14 +243,16 @@ export function LibraryTable<T, D, I>(props: Props<T, D, I>) {
           {props.note && ` · ${props.note}`}
         </p>
         <TableActions text={text} fileName={props.fileName} />
-        <Button
-          variant="primary"
-          icon={<Plus aria-hidden />}
-          disabled={editing != null}
-          onClick={() => open(undefined, props.toDraft())}
-        >
-          Add {/^[aeiou]/.test(noun) ? 'an' : 'a'} {noun}
-        </Button>
+        {!props.noAdd && (
+          <Button
+            variant="primary"
+            icon={<Plus aria-hidden />}
+            disabled={editing != null}
+            onClick={() => open(undefined, props.toDraft())}
+          >
+            Add {/^[aeiou]/.test(noun) ? 'an' : 'a'} {noun}
+          </Button>
+        )}
       </header>
       {props.failed ? (
         <p className="muted">Your {plural} couldn’t load.</p>

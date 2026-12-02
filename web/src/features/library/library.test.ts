@@ -11,6 +11,11 @@ import {
   suggestedFood,
   typeKey,
   typeLabel,
+  exerciseDraft,
+  exerciseInput,
+  musclesLabel,
+  recordsLabel,
+  restLabel,
 } from './data';
 
 describe('library drafts', () => {
@@ -93,5 +98,47 @@ describe('library drafts', () => {
     const rows = [{ v: 2 }, { v: null }, { v: 5 }];
     expect(sortBy(rows, (r) => r.v, false).map((r) => r.v)).toEqual([2, 5, null]);
     expect(sortBy(rows, (r) => r.v, true).map((r) => r.v)).toEqual([5, 2, null]);
+  });
+});
+
+describe('exercises', () => {
+  it('reads rest, records and muscles', () => {
+    expect(restLabel(45)).toBe('45 s');
+    expect(restLabel(120)).toBe('2 min');
+    expect(restLabel(150)).toBe('2:30');
+    expect(recordsLabel(['WEIGHT', 'REPS'])).toBe('weight × reps');
+    expect(recordsLabel(['NUMBER'], 'laps')).toBe('laps');
+    expect(
+      musclesLabel({
+        muscles: [
+          { name: 'Quads', role: 'PRIMARY' },
+          { name: 'Glutes', role: 'SECONDARY' },
+        ],
+      }),
+    ).toEqual({ primary: 'Quads', secondary: 'Glutes' });
+  });
+
+  it('checks an edit and sends only what changed', () => {
+    const exercise = {
+      id: 'e1',
+      name: 'Row',
+      equipment: 'CABLE',
+      defaultRestSeconds: 90,
+      weightStep: 5,
+      records: ['WEIGHT', 'REPS'],
+    } as const;
+    const draft = exerciseDraft({ ...exercise, records: [...exercise.records] });
+    expect(exerciseInput({ ...draft, step: '2.5' }, { ...exercise, records: [...exercise.records] })).toEqual(
+      {
+        ok: true,
+        input: { weightStep: 2.5 },
+      },
+    );
+    const bad = exerciseInput(
+      { ...draft, name: ' ', rest: '1000' },
+      { ...exercise, records: [...exercise.records] },
+    );
+    expect(bad.ok).toBe(false);
+    expect(!bad.ok && Object.keys(bad.problems)).toEqual(['name', 'rest']);
   });
 });
