@@ -10,6 +10,7 @@
 # Then it checks:
 #   backend: compile, then SpotBugs with FindSecBugs (the analysis CI's `verify` runs)
 #   app:     generated design tokens, strings and API client are up to date, then flutter analyze
+#   web:     npm run check in web/ (types, lint, format, tests), once web/ exists
 #
 # It runs no tests: run the ones your change touches yourself, and leave the full suites to CI.
 # Heavy steps go through tool/heavy.sh, so parallel sessions on one machine share it politely.
@@ -37,15 +38,18 @@ esac
 # The same split as CI's "Work out what changed": committed and uncommitted changes against main.
 backend=$all
 mobile=$all
+web=$all
 if [[ "$all" == false ]]; then
   base="$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)"
   files="$( (git diff --name-only "$base"; git ls-files --others --exclude-standard) | sort -u)"
   if grep -qE '^backend/' <<<"$files"; then backend=true; fi
   if grep -qE '^(mobile/|docs/design/|backend/openapi\.json$)' <<<"$files"; then mobile=true; fi
+  if grep -qE '^(web/|docs/design/|backend/openapi\.json$)' <<<"$files"; then web=true; fi
 fi
+[[ -f web/package.json ]] || web=false
 
-if [[ "$backend" == false && "$mobile" == false ]]; then
-  echo "Nothing to check: no backend or app changes against origin/main."
+if [[ "$backend" == false && "$mobile" == false && "$web" == false ]]; then
+  echo "Nothing to check: no backend, app or web changes against origin/main."
   exit 0
 fi
 
@@ -87,6 +91,11 @@ if [[ "$mobile" == true ]]; then
       } &&
       "$heavy" flutter analyze
   ) || failed+=("app (see above)")
+fi
+
+if [[ "$web" == true ]]; then
+  echo "== Web: npm run check"
+  (cd web && npm run check) || failed+=("web (see above)")
 fi
 
 if ((${#failed[@]})); then

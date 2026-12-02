@@ -6,6 +6,7 @@
 | Machine-readable tokens | [tokens.json](tokens.json): the Flutter theme is generated from it |
 | Reference screens | Design canvas, row A: Splash, Today, Log by voice, Trends |
 | Spec | [SPEC.md §7](../SPEC.md) |
+| Web | [WEB.md](WEB.md): the web client's layouts, navigation and components, on top of this system (proposed 2 Dec 2026) |
 
 **The idea:** deep midnight blue, frosted glass, and one signature blue-to-white gradient that carries the brand and the data. Everything else stays calm and dark, so the gradient and the numbers stand out.
 

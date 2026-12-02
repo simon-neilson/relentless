@@ -161,13 +161,15 @@ jobs:
         run: flutter analyze
 
       # Unit, widget and golden tests. Goldens are rendered on Linux, so on a macOS runner (fonts
-      # render differently) they're skipped and only the other tests run.
+      # render differently) they're skipped and only the other tests run. One test file per core:
+      # Flutter's default leaves two cores idle, and using all four took the suite from 272 to 185
+      # seconds on a 4-core machine (2 Dec 2026).
       - name: Test
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            flutter test
+            flutter test --concurrency="$(nproc)"
           else
-            flutter test $(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
+            flutter test --concurrency="$(sysctl -n hw.ncpu)" $(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
           fi
 
       # When a golden differs, keep the diffs and a fresh set rendered here, ready to review

@@ -155,6 +155,13 @@ The yearly fee starts when you join, and TestFlight needs an iPhone, so these st
 
 Until these are done, the iPhone build is checked on every pull request but nothing is signed or uploaded, and the API answers Sign in with Apple with 503.
 
+## 8. Web sign-in (once, about 2 minutes, when the web client is built)
+
+Only needed once the web client (SPEC §4.19, M11) is being built; nothing to do before then. The web uses the same **Relentless API** web client from §6, so there's no new client or variable.
+
+1. Open [Clients](https://console.cloud.google.com/auth/clients?project=relentless-prod-4f56) and open **Relentless API**.
+2. Under **Authorized JavaScript origins**, add the API's address (the `https://relentless-api-….run.app` one the app uses), and `http://localhost:8080` for running it locally. Save. Google can take a few minutes to apply it.
+
 ## What I set up
 
 - **Tools.** Everything installed and checked with `flutter doctor`.
