@@ -130,6 +130,11 @@ relentless:
       # Asked before the first body photo, not at onboarding (SPEC §4.17 FR-PHOTO-01).
       body-photos: 1
 
+  # The most any user's monthly AI budget (FR-SET-04) can be, in A$, whatever they set (SPEC §6.8).
+  # The server's owner pays for everyone's AI; this stops one account running up the bill.
+  ai-budget:
+    ceiling-aud: ${AI_BUDGET_CEILING_AUD:150}
+
   # Field encryption for sensitive health data (SPEC §9.2). On Cloud Run the Cloud KMS key
   # named here wraps each user's data key. Local development and tests set local-secret
   # instead (see application-local.yml).

@@ -73,6 +73,15 @@ class UsageIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theOperatorsCeilingCapsABudgetSetAboveIt() {
+        TestUser user = api.registerUser();
+        setBudget(user, "1000");
+
+        // application.yml caps every user's budget at A$150 (SPEC §6.8).
+        assertThat(budget.status(user.id()).limitAud()).isEqualByComparingTo("150");
+    }
+
+    @Test
     void aZeroBudgetPausesAiStraightAway() {
         TestUser user = api.registerUser();
         setBudget(user, "0");
