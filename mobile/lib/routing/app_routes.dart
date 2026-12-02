@@ -182,6 +182,9 @@ abstract final class AppRoutes {
   /// Connection health: the server, what's behind it, and sync (FR-SET-05).
   static const connectionHealth = '/settings/connection-health';
 
+  /// The phones and browsers signed in to the account (FR-WEB-04).
+  static const signedInDevices = '/settings/devices';
+
   /// The M2 Health Connect probe (SPEC §4.14).
   static const healthConnectProbe = '/health-connect-probe';
 
