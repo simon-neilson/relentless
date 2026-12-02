@@ -11,6 +11,7 @@ import 'package:relentless/app.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/core/view_cache.dart';
 import 'package:relentless/features/log/log_queue.dart';
+import 'package:relentless/features/startup/splash_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
 import 'package:relentless/core/device_timezone.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
@@ -183,7 +184,13 @@ extension AppHarness on WidgetTester {
   Future<void> skipSplash() async {
     // Let start-up finish: it talks to the fake backend.
     await pump();
-    await tapAt(view.physicalSize.center(Offset.zero) / view.devicePixelRatio);
+    // Only while it shows: the splash never replays, and a stray tap would
+    // land on whatever card sits in the middle of the screen.
+    if (any(find.byType(SplashScreen))) {
+      await tapAt(
+        view.physicalSize.center(Offset.zero) / view.devicePixelRatio,
+      );
+    }
     await settle();
   }
 

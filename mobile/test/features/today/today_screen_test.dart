@@ -34,6 +34,16 @@ Future<void> showSteps(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// Scrolls the protein bar into view, under the cards above it.
+Future<void> showProtein(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.byKey(const ValueKey('proteinBar')),
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pump();
+}
+
 /// Today (FR-TRD-01), laid out like the design canvas, with made-up figures.
 void main() {
   final monday = DateTime(2026, 6, 15, 10);
@@ -58,7 +68,13 @@ void main() {
           'briefing': {
             'id': 'b1',
             'status': 'READY',
-            'bodyMd': '## Today\n\n**Good start.** Keep protein high tonight.',
+            'finishedAt': '2026-06-15T00:00:00Z',
+            // The coach's usual shape: a goals table first (FR-COACH-06).
+            'bodyMd':
+                '## 🎯 Goals\n\n| Goal | Now | Status |\n|---|---|---|\n'
+                '| Train 4 days | 2 of 4 {{stat:s1}} | 🟡 Close |\n\n'
+                '**Good start.** Keep protein high tonight.\n\n'
+                '## 🏋️ Training\n\nPush day.',
           },
         });
     backend.handlers['GET /api/v1/training/next'] = (_) =>
@@ -75,7 +91,16 @@ void main() {
     final ring = tester.getTopLeft(find.text('kcal surplus so far'));
     expect(left.dy, lessThan(coach.dy));
     expect(coach.dy, lessThan(ring.dy));
-    expect(find.text('Good start.'), findsOneWidget);
+    // It leads with words, never the table's header row or a marker.
+    expect(
+      find.textContaining('Good start. Keep protein high tonight.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('| Goal'), findsNothing);
+    expect(find.textContaining('{{'), findsNothing);
+    expect(find.text('Goals'), findsOneWidget);
+    expect(find.text('Training'), findsOneWidget);
+    expect(find.text("Read today's briefing"), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byType(NextSessionCard),
@@ -88,12 +113,7 @@ void main() {
     await tester.settle();
   });
 
-  test('a briefing line is its first sentence, in plain words', () {
-    expect(
-      firstSentence('## Today\n\n**Good start.** Keep it up.'),
-      'Good start.',
-    );
-    expect(firstSentence('- [Weight](stat:1) is down'), 'Weight is down');
+  test('hours and minutes', () {
     expect(hoursAndMinutes(7.25), '7 h 15 m');
   });
 
@@ -236,6 +256,7 @@ void main() {
     tester,
   ) async {
     await pumpToday(tester);
+    await showProtein(tester);
 
     expect(find.text('190 g of 160 g', findRichText: true), findsOneWidget);
     expect(find.text('114 g'), findsOneWidget);
@@ -256,6 +277,7 @@ void main() {
       'left', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpToday(tester);
+    await showProtein(tester);
 
     expect(find.text('So far'), findsNothing);
     expect(
