@@ -248,7 +248,9 @@ public class Explainer {
                     dayResult == null ? null : r(dayResult.trendWeight()),
                     r(w),
                     w > 0,
-                    input == null ? "nothing logged" : source(input.dayMix())));
+                    input == null
+                            ? "nothing logged"
+                            : input.intake() == null ? "no food logged" : source(input.dayMix())));
         }
 
         List<String> notes = new ArrayList<>();
@@ -827,7 +829,9 @@ public class Explainer {
                     dr == null ? null : r(dr.trendWeight()),
                     input == null ? 0 : r(input.weight(p)),
                     counted,
-                    input == null ? "nothing logged" : source(input.dayMix())));
+                    input == null
+                            ? "nothing logged"
+                            : input.intake() == null ? "no food logged" : source(input.dayMix())));
         }
         Double value = result == null ? null : r(result.balanceSmoothed());
         String worked = used.isEmpty()

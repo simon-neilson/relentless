@@ -229,6 +229,59 @@ class WindowedBmrTest {
     }
 
     @Test
+    void daysWithOnlyTheWatchsDataDontCount() {
+        // Two weeks of watch data with no food logged, then a week logged in full. Only the logged
+        // week is observed: the watch-only days add nothing to coverage and aren't read as 0 eaten,
+        // which would have pulled B_obs far below the band.
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 1; n <= 14; n++) {
+            days.add(Days.deviceOnly(n, 700));
+        }
+        for (int n = 15; n <= 21; n++) {
+            days.add(closed(n, 2300, 700));
+        }
+        BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 98.8), PARAMS);
+
+        assertThat(point.daysUsed()).isEqualTo(7);
+        assertThat(point.coverage()).isCloseTo(7.0 / 21, within(1e-9));
+        assertThat(point.meanIntake()).isCloseTo(2300, within(1e-9));
+        assertThat(point.meanActive()).isCloseTo(700, within(1e-9));
+        assertThat(point.observed()).isCloseTo(2040, within(1e-9));
+        assertThat(point.held()).isFalse();
+        assertThat(point.lambda()).isCloseTo((7.0 / 21) / 0.7, within(1e-9));
+    }
+
+    @Test
+    void aWindowOfOnlyWatchDataLeansWhollyOnThePrior() {
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 1; n <= 21; n++) {
+            days.add(Days.deviceOnly(n, 700));
+        }
+        BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 98.8), PARAMS);
+
+        assertThat(point.daysUsed()).isZero();
+        assertThat(point.coverage()).isZero();
+        assertThat(point.gap()).isEqualTo(Gap.NO_COMPLETE_DAYS);
+        assertThat(point.observed()).isNull();
+        assertThat(point.held()).isFalse();
+        assertThat(point.raw()).isEqualTo(2200);
+        assertThat(point.lowConfidence()).isFalse();
+    }
+
+    @Test
+    void aDayClosedByHandWithNothingLoggedCountsAsZero() {
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 1; n <= 20; n++) {
+            days.add(closed(n, 2300, 700));
+        }
+        days.add(Days.fasting(21, 700));
+        BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 98.8), PARAMS);
+
+        assertThat(point.daysUsed()).isEqualTo(21);
+        assertThat(point.meanIntake()).isCloseTo(2300.0 * 20 / 21, within(1e-9));
+    }
+
+    @Test
     void nothingAtAllGivesNoEstimate() {
         BmrPoint point = pointOn(day(21), List.of(), new TreeMap<>(), TestParams.defaults());
 

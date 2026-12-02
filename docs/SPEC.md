@@ -1463,6 +1463,7 @@ All engine code is deterministic Java with unit tests. Parameters come from sett
   - The user can close it ("done for today").
   - Otherwise it closes automatically after the cut-off hour the next day.
   - Open days are left out of the expenditure model.
+- **A day has an intake only when food was logged, or the user closed it by hand.** A day the user closed with nothing logged is a fasting day: 0 kcal eaten. A day with no food that closed on its own, such as one with only a watch's steps and burn, has no intake: it never reads as 0 eaten, and it's left out of the coverage of Estimated BMR (§5.3), the balance and the smoothed deficit (§5.4), and the `intake.*` stats (§5.5), as an unlogged day is (3 Dec 2026).
 
 ### 5.2 Trend weight
 
