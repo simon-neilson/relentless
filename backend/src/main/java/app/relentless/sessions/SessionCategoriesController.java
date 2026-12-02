@@ -1,8 +1,10 @@
 package app.relentless.sessions;
 
 import app.relentless.common.web.CurrentUser;
+import app.relentless.sessions.SessionCategoriesApi.ArrangeSessionMenuRequest;
 import app.relentless.sessions.SessionCategoriesApi.SessionCategoriesResponse;
 import app.relentless.sessions.SessionCategoriesApi.SessionCategoryInput;
+import app.relentless.sessions.SessionCategoriesApi.SessionMenuView;
 import app.relentless.sessions.SessionCategoriesApi.SessionProposalView;
 import app.relentless.sessions.SessionCategoriesApi.SessionProposalsResponse;
 import app.relentless.sessions.SessionCategoriesApi.SessionTypeInput;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,12 +31,37 @@ class SessionCategoriesController {
     private final SessionRegistryService registry;
     private final SessionRegistryWrites writes;
     private final SessionProposals proposals;
+    private final SessionMenu menu;
 
     SessionCategoriesController(
-            SessionRegistryService registry, SessionRegistryWrites writes, SessionProposals proposals) {
+            SessionRegistryService registry,
+            SessionRegistryWrites writes,
+            SessionProposals proposals,
+            SessionMenu menu) {
         this.registry = registry;
         this.writes = writes;
         this.proposals = proposals;
+        this.menu = menu;
+    }
+
+    @GetMapping("/menu")
+    @Operation(
+            operationId = "getSessionMenu",
+            summary = "Your categories in the menu, and your main type",
+            description = "In order (FR-TRN-46). Until you arrange it, it's the categories you've had a"
+                    + " session in over the last 90 days, the busiest first. A new account's is empty.")
+    SessionMenuView menu(CurrentUser user) {
+        return menu.menu(user.id());
+    }
+
+    @PutMapping("/menu")
+    @Operation(
+            operationId = "arrangeSessionMenu",
+            summary = "Arrange the menu",
+            description = "The whole menu, in order, with each category's main type. A category left out"
+                    + " is taken out of the menu.")
+    SessionMenuView arrange(CurrentUser user, @Valid @RequestBody ArrangeSessionMenuRequest body) {
+        return menu.arrange(user.id(), body);
     }
 
     @GetMapping

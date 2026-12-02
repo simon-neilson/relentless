@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -48,11 +49,17 @@ public class SessionRegistryWrites {
     private final EntityManager entityManager;
     private final SessionRegistryService registries;
     private final JsonMapper json;
+    private final ObjectProvider<SessionMenu> menu;
 
-    SessionRegistryWrites(EntityManager entityManager, SessionRegistryService registries, JsonMapper json) {
+    SessionRegistryWrites(
+            EntityManager entityManager,
+            SessionRegistryService registries,
+            JsonMapper json,
+            ObjectProvider<SessionMenu> menu) {
         this.entityManager = entityManager;
         this.registries = registries;
         this.json = json;
+        this.menu = menu;
     }
 
     /** Adds a category, and returns its id. */
@@ -137,6 +144,9 @@ public class SessionRegistryWrites {
                 "exercise", in.exercise() == null ? "" : in.exercise().toString());
         insert.setParameter("prompts", in.prompts() == null ? "" : prompts(in.prompts()));
         insert.executeUpdate();
+        entityManager.flush();
+        // A category you add a type to joins your menu (FR-TRN-46).
+        menu.getObject().typeAdded(userId, categoryId);
         return id;
     }
 
