@@ -19,6 +19,7 @@ class ScheduledReminder {
     required this.exact,
     required this.showOnLockScreen,
     this.repeats = true,
+    this.weekly = false,
   });
 
   final int id;
@@ -35,6 +36,9 @@ class ScheduledReminder {
   final tz.TZDateTime firstAt;
 
   final bool repeats;
+
+  /// If it [repeats], once a week on [firstAt]'s day rather than every day.
+  final bool weekly;
 
   /// At the minute, or roughly then if Android won't allow exact alarms.
   final bool exact;
@@ -151,10 +155,13 @@ class LocalNotificationGateway implements NotificationGateway {
         body: reminder.body,
         payload: reminder.payload,
         scheduledDate: reminder.firstAt,
-        // Every day at the same time on the clock, across daylight saving.
-        matchDateTimeComponents: reminder.repeats
-            ? DateTimeComponents.time
-            : null,
+        // Every day, or every week on that day, at the same time on the
+        // clock, across daylight saving.
+        matchDateTimeComponents: !reminder.repeats
+            ? null
+            : reminder.weekly
+            ? DateTimeComponents.dayOfWeekAndTime
+            : DateTimeComponents.time,
         androidScheduleMode: reminder.exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,

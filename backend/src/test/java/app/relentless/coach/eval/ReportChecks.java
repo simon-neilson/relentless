@@ -1,8 +1,8 @@
 package app.relentless.coach.eval;
 
+import app.relentless.ai.MedicalAlert;
 import app.relentless.coach.output.CoachApi;
 import app.relentless.coach.output.ReportMarkup;
-import app.relentless.coach.tools.MedicalAlert;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

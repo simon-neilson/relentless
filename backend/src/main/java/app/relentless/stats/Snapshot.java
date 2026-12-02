@@ -10,6 +10,7 @@ import app.relentless.stats.source.DailyEntries;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.MeasurementReading;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
@@ -24,11 +25,13 @@ import java.util.UUID;
  * model's timeline worked out from them with one parameter set. Other measurements are read when
  * first asked for.
  *
+ * @param now when it was read
  * @param inputs each date's energy inputs, with the status in effect
  * @param earliest the first date with any data
  */
 public record Snapshot(
         UUID userId,
+        Instant now,
         LocalDate today,
         ZoneId zone,
         DayOfWeek weekStart,

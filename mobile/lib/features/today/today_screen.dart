@@ -35,6 +35,7 @@ import 'getting_started_card.dart';
 import 'today_more_cards.dart';
 import 'goals_card.dart';
 import 'goals_data.dart';
+import 'holding_steady.dart';
 import 'metric_tiles.dart';
 import 'today_data.dart';
 
@@ -46,7 +47,11 @@ import 'today_data.dart';
 /// Tapping steps reads Health Connect again, and the day reloads whenever a
 /// sync finishes.
 class TodayScreen extends ConsumerWidget {
-  const TodayScreen({super.key});
+  const TodayScreen({super.key, this.openGoal});
+
+  /// A goal whose detail starts open: a reminder tied to it was tapped
+  /// (FR-NOT-03).
+  final String? openGoal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -134,7 +139,7 @@ class TodayScreen extends ConsumerWidget {
       ];
       // Every goal hidden or covered: nothing to add.
       if (list.isEmpty && (goals.goals?.isNotEmpty ?? false)) return null;
-      return GoalsCard(goals: list, date: date);
+      return GoalsCard(goals: list, date: date, openGoal: openGoal);
     }
 
     void go(int days) {
@@ -180,6 +185,7 @@ class TodayScreen extends ConsumerWidget {
                       day: value,
                       date: day,
                       hero: cards.firstOrNull == 'energy',
+                      holding: isHoldingSteady(value, goals: goals?.goals),
                     ),
                     if (ref.watch(logQueueProvider).items.length
                         case final waiting when waiting > 0)
@@ -190,6 +196,7 @@ class TodayScreen extends ConsumerWidget {
                       day: value,
                       partial: value.partial ?? false,
                       hero: cards.firstOrNull == 'budget',
+                      holding: isHoldingSteady(value, goals: goals?.goals),
                     ),
                   ],
                   'macros' => [_MacrosCard(day: value)],
@@ -400,6 +407,7 @@ class _EnergyCard extends ConsumerWidget {
     required this.day,
     required this.date,
     required this.hero,
+    required this.holding,
   });
 
   final DayResponse day;
@@ -407,6 +415,10 @@ class _EnergyCard extends ConsumerWidget {
 
   /// The first card on Today.
   final bool hero;
+
+  /// Holding steady (NFR-UX-12): the balance reads as over or under level,
+  /// not as a deficit or a surplus.
+  final bool holding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -455,6 +467,16 @@ class _EnergyCard extends ConsumerWidget {
                 caption: switch ((balance, partial)) {
                   (null, true) => l10n.balanceSoFar,
                   (null, false) => l10n.balanceCaption,
+                  (final b?, true) when holding && b.round() == 0 =>
+                    l10n.balanceLevelSoFar,
+                  (final b?, true) when holding && b > 0 =>
+                    l10n.balanceOverLevelSoFar,
+                  (_, true) when holding => l10n.balanceUnderLevelSoFar,
+                  (final b?, false) when holding && b.round() == 0 =>
+                    l10n.balanceLevelCaption,
+                  (final b?, false) when holding && b > 0 =>
+                    l10n.balanceOverLevelCaption,
+                  (_, false) when holding => l10n.balanceUnderLevelCaption,
                   (final b?, true) when b > 0 => l10n.balanceSurplusSoFar,
                   (_, true) => l10n.balanceDeficitSoFar,
                   (final b?, false) when b > 0 => l10n.balanceSurplusCaption,
@@ -464,7 +486,14 @@ class _EnergyCard extends ConsumerWidget {
                     ? l10n.balanceNone
                     : l10n.balanceSemantics(
                         StatsFormat.whole(balance.abs()),
-                        balance <= 0 ? l10n.deficit : l10n.surplus,
+                        switch (balance) {
+                          _ when holding && balance.round() == 0 =>
+                            l10n.holdLevel,
+                          _ when holding && balance > 0 => l10n.holdOverLevel,
+                          _ when holding => l10n.holdUnderLevel,
+                          _ when balance <= 0 => l10n.deficit,
+                          _ => l10n.surplus,
+                        },
                       ),
                 onTap: balance == null
                     ? null
@@ -561,9 +590,16 @@ class _EnergyCard extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          l10n.smoothedDeficitLine(
-                            balanceInWords(l10n, day.balanceSmoothed),
-                          ),
+                          switch (day.balanceSmoothed) {
+                            final b? when holding && b.round() == 0 =>
+                              l10n.smoothedLevelLine,
+                            final b when holding => l10n.smoothedDeficitLine(
+                              levelInWords(l10n, b),
+                            ),
+                            final b => l10n.smoothedDeficitLine(
+                              balanceInWords(l10n, b),
+                            ),
+                          },
                           style: TokenText.bodyS.copyWith(
                             color: TokenColors.textMuted,
                           ),

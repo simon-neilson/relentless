@@ -333,21 +333,38 @@ class CoachBubble extends StatelessWidget {
 
 /// A gradient disc with a spark: the coach (DESIGN.md §6, CoachCard).
 class CoachBadge extends StatelessWidget {
-  const CoachBadge({super.key, this.icon = LucideIcons.sparkles});
+  const CoachBadge({
+    super.key,
+    this.icon = LucideIcons.sparkles,
+    this.size = 28,
+    this.colour,
+  });
 
   final IconData icon;
+
+  /// The disc's width; the icon is a little over half of it.
+  final double size;
+
+  /// A solid fill in place of the brand gradient, such as `status.warning`
+  /// for a health note.
+  final Color? colour;
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: Container(
-        width: 28,
-        height: 28,
-        decoration: const BoxDecoration(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: TokenGradients.brand,
+          color: colour,
+          gradient: colour == null ? TokenGradients.brand : null,
         ),
-        child: Icon(icon, size: 16, color: TokenColors.textOnGradient),
+        child: Icon(
+          icon,
+          size: (size * 4 / 7).roundToDouble(),
+          color: TokenColors.textOnGradient,
+        ),
       ),
     );
   }

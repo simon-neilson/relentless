@@ -1,7 +1,7 @@
 package app.relentless.coach.output;
 
+import app.relentless.ai.MedicalAlert;
 import app.relentless.coach.CoachTask;
-import app.relentless.coach.tools.MedicalAlert;
 import app.relentless.coach.tools.StatRef;
 import app.relentless.common.crypto.FieldCipher;
 import app.relentless.common.db.RowLevelSecurity;

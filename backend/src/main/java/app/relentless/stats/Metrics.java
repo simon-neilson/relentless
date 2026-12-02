@@ -10,9 +10,12 @@ import app.relentless.engine.ProvenanceMix;
 import app.relentless.engine.Reading;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayRecord;
+import app.relentless.stats.source.HourlySteps;
 import app.relentless.stats.source.MetricInfo;
 import app.relentless.stats.source.MetricProvider;
 import app.relentless.stats.source.NutritionTotals;
+import app.relentless.stats.source.NutritionTotals.Meals;
+import app.relentless.stats.source.Sessions;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -67,6 +70,19 @@ public class Metrics {
             "activity.steps",
             "workouts.count",
             "gym.days",
+            "meals.count",
+            "meals.breakfast",
+            "meals.lunch",
+            "meals.dinner",
+            "activity.activeMinutes",
+            "activity.activeHours",
+            "activity.longestStillHours",
+            "runs.count",
+            "runs.distanceKm",
+            "runs.minutes",
+            "runs.longestKm",
+            "runs.paceMinPerKm",
+            "sport.minutes",
             "weight.trend",
             "bmr.estimate",
             "bmr.raw",
@@ -76,10 +92,12 @@ public class Metrics {
 
     private final List<MetricProvider> providers;
     private final EnergyModel model;
+    private final EngineSettings settings;
 
-    Metrics(List<MetricProvider> providers, EnergyModel model) {
+    Metrics(List<MetricProvider> providers, EnergyModel model, EngineSettings settings) {
         this.providers = providers;
         this.model = model;
+        this.settings = settings;
     }
 
     /** Whether a metric name is one the service understands, available yet or not. */
@@ -182,6 +200,38 @@ public class Metrics {
                             return input != null && input.status().isComplete() ? Double.valueOf(0) : null;
                         },
                         (r, value) -> value > 0);
+            // Meals (FR-GOAL-12): which of breakfast, lunch and dinner have an entry. A day with no
+            // food logged has no value, so a day that wasn't logged isn't a day of skipped meals.
+            case "meals.count" -> meals(metric, "Meals", "meals", snapshot, from, to, Meals::count);
+            case "meals.breakfast" ->
+                meals(metric, "Breakfast", "days", snapshot, from, to, m -> m.breakfast() ? 1 : 0);
+            case "meals.lunch" -> meals(metric, "Lunch", "days", snapshot, from, to, m -> m.lunch() ? 1 : 0);
+            case "meals.dinner" -> meals(metric, "Dinner", "days", snapshot, from, to, m -> m.dinner() ? 1 : 0);
+            // Movement (FR-ACT-06), from the day's sessions: a value on a day with any activity,
+            // device or logged, and none on a day with no activity at all.
+            case "activity.activeMinutes" ->
+                sessions(metric, "Active minutes", "min", true, snapshot, from, to, Sessions::activeMinutes);
+            case "runs.count" -> sessions(metric, "Runs", "runs", true, snapshot, from, to, x -> (double) x.runs());
+            case "runs.distanceKm" -> sessions(metric, "Run distance", "km", true, snapshot, from, to, Sessions::runKm);
+            case "runs.minutes" ->
+                sessions(metric, "Running time", "min", true, snapshot, from, to, Sessions::runMinutes);
+            case "runs.longestKm" ->
+                sessions(metric, "Longest run", "km", false, snapshot, from, to, Sessions::longestRunKm);
+            case "runs.paceMinPerKm" ->
+                sessions(metric, "Running pace", "min/km", false, snapshot, from, to, Sessions::paceMinPerKm);
+            case "sport.minutes" -> sessions(metric, "Sport", "min", true, snapshot, from, to, Sessions::sportMinutes);
+            // Movement from the steps hour by hour: no value on a day without them.
+            case "activity.activeHours" ->
+                hourly(metric, "Active hours", "hours", true, snapshot, from, to, (day, hours, s) ->
+                        (double) MovementMeasures.activeHours(day.steps(), s.activeHourSteps(), hours.upTo()));
+            case "activity.longestStillHours" ->
+                hourly(metric, "Longest without moving", "h", false, snapshot, from, to, (day, hours, s) -> {
+                    int wake = day.wakeHour() != null ? day.wakeHour() : s.wakingFromHour();
+                    int bed = day.bedHour() != null ? day.bedHour() : s.wakingToHour();
+                    Integer still = MovementMeasures.longestStill(
+                            day.steps(), s.activeHourSteps(), wake, Math.min(bed, hours.completed()));
+                    return still == null ? null : still.doubleValue();
+                });
             case "bmr.estimate" ->
                 engine(
                         metric,
@@ -228,13 +278,29 @@ public class Metrics {
             LocalDate from,
             LocalDate to,
             Function<NutritionTotals, Double> read) {
+        return intake(metric, label, unit, snapshot, from, to, read, true);
+    }
+
+    /**
+     * As above; with {@code zeroWhenNone} false, a complete day with no food logged has no value
+     * rather than 0.
+     */
+    private MetricSeries intake(
+            String metric,
+            String label,
+            String unit,
+            Snapshot snapshot,
+            LocalDate from,
+            LocalDate to,
+            Function<NutritionTotals, Double> read,
+            boolean zeroWhenNone) {
         List<DailyValue> values = new ArrayList<>();
         Map<LocalDate, Double> weights = new LinkedHashMap<>();
         for (DayInput input : snapshot.inputs().subMap(from, true, to, true).values()) {
             DayRecord record = snapshot.records().get(input.date());
             Double value = record.nutrition() == null ? null : read.apply(record.nutrition());
             boolean complete = input.status().isComplete();
-            if (value == null && complete) {
+            if (value == null && complete && zeroWhenNone) {
                 value = 0.0;
             }
             if (value == null) {
@@ -247,6 +313,80 @@ public class Metrics {
             }
         }
         return new MetricSeries(metric, label, unit, true, true, values, weights);
+    }
+
+    /** Which of a day's main meals were logged, day by day; no value on a day with no food logged. */
+    private MetricSeries meals(
+            String metric,
+            String label,
+            String unit,
+            Snapshot snapshot,
+            LocalDate from,
+            LocalDate to,
+            java.util.function.ToIntFunction<Meals> read) {
+        return intake(metric, label, unit, snapshot, from, to, n -> (double) read.applyAsInt(n.meals()), false);
+    }
+
+    /** One of the day's session figures, on a day with any activity. */
+    private MetricSeries sessions(
+            String metric,
+            String label,
+            String unit,
+            boolean additive,
+            Snapshot snapshot,
+            LocalDate from,
+            LocalDate to,
+            Function<Sessions, Double> read) {
+        return fromRecords(metric, label, unit, additive, snapshot, from, to, (r, input) -> {
+            Sessions sessions = r.movement().sessions();
+            return sessions == null ? null : read.apply(sessions);
+        });
+    }
+
+    /** How much of a day has gone: every hour of a past day, and those up to now of today. */
+    private record Hours(int completed, int upTo) {}
+
+    private interface HourReader {
+        Double read(HourlySteps day, Hours hours, EngineSettings.MovementSettings settings);
+    }
+
+    /** A figure from the day's steps hour by hour (FR-ACT-06); today's counts the hours so far. */
+    private MetricSeries hourly(
+            String metric,
+            String label,
+            String unit,
+            boolean additive,
+            Snapshot snapshot,
+            LocalDate from,
+            LocalDate to,
+            HourReader reader) {
+        List<DailyValue> values = new ArrayList<>();
+        Map<LocalDate, Double> weights = new LinkedHashMap<>();
+        LocalDate last = to.isAfter(snapshot.today()) ? snapshot.today() : to;
+        if (!last.isBefore(from)) {
+            EngineSettings.MovementSettings movement = settings.movement(snapshot.userId());
+            java.time.LocalDateTime now = snapshot.now().atZone(snapshot.zone()).toLocalDateTime();
+            for (HourlySteps day : snapshot.entries().hourlySteps(snapshot.userId(), from, last, snapshot.zone())) {
+                Hours hours;
+                if (now.toLocalDate().isAfter(day.date())) {
+                    hours = new Hours(24, 24);
+                } else if (now.toLocalDate().equals(day.date())) {
+                    hours = new Hours(now.getHour(), now.getHour() + 1);
+                } else {
+                    continue;
+                }
+                Double value = reader.read(day, hours, movement);
+                if (value == null) {
+                    continue;
+                }
+                boolean partial = snapshot.status(day.date()) == DayStatus.OPEN;
+                values.add(new DailyValue(day.date(), value, ProvenanceMix.of(Provenance.PRECISE, 1), false, partial));
+                if (!partial) {
+                    weights.put(day.date(), Provenance.PRECISE.weight(snapshot.params()));
+                }
+            }
+        }
+        return new MetricSeries(metric, label, unit, additive, true, values, weights);
     }
 
     private interface RecordReader {

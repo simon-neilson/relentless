@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/device_store.dart';
+import 'package:relentless/features/reminders/notification_gateway.dart';
 import 'package:relentless/features/reminders/reminder_facts.dart';
+import 'package:relentless/features/reminders/reminder_plan.dart';
 import 'package:relentless/features/reminders/reminder_scheduler.dart';
 import 'package:relentless/features/reminders/reminder_settings.dart';
 import 'package:relentless/features/reminders/reminder_spec.dart';
@@ -288,4 +291,131 @@ void main() {
     expect(first.location, tz.UTC);
     expect(first.isAtSameMomentAs(DateTime(2026, 11, 30, 20, 30)), isTrue);
   });
+
+  group('days of the week and quiet hours (FR-NOT-03, FR-NOT-04)', () {
+    final sydney = tz.getLocation('Australia/Sydney');
+
+    ReminderSpec own(
+      int minute, {
+      Set<int> days = const {},
+      bool skipToday = false,
+    }) => ReminderSpec(
+      kind: ReminderKind.custom,
+      minuteOfDay: minute,
+      days: days,
+      title: 'Eye exercises',
+      body: 'A reminder you set.',
+      channelName: 'Your reminders',
+      showOnLockScreen: false,
+      route: '/today',
+      skipToday: skipToday,
+    );
+
+    test('one on some days comes once a week on each', () async {
+      // Monday 30 November, 10:00 am.
+      await scheduler().apply([
+        own(18 * 60, days: {1, 3}),
+      ]);
+
+      final monday = gateway.scheduled[9181]!;
+      expect(monday.weekly, isTrue);
+      expect(monday.firstAt, tz.TZDateTime(sydney, 2026, 11, 30, 18));
+      expect(monday.payload, 'route:/today');
+      expect(monday.channelId, 'reminders.custom');
+      expect(
+        gateway.scheduled[9183]!.firstAt,
+        tz.TZDateTime(sydney, 2026, 12, 2, 18),
+      );
+    });
+
+    test('done today: the next one is next week', () async {
+      await scheduler().apply([
+        own(18 * 60, days: {1}, skipToday: true),
+      ]);
+
+      expect(
+        gateway.scheduled[9181]!.firstAt,
+        tz.TZDateTime(sydney, 2026, 12, 7, 18),
+      );
+    });
+
+    test('a one-off in quiet hours waits until they end', () async {
+      final once = buildReminderSpecs(
+        const ReminderSettings(morningEnabled: false, eveningEnabled: false),
+        l10n,
+        facts: const ReminderFacts(unloggedDays: 2),
+      );
+      await scheduler().apply(
+        once,
+        quiet: const [
+          QuietSpan(days: {1, 2, 3, 4, 5}, startMinute: 540, endMinute: 1020),
+        ],
+      );
+
+      expect(
+        gateway.scheduled[9104]!.firstAt,
+        tz.TZDateTime(sydney, 2026, 11, 30, 17),
+      );
+    });
+
+    test('quiet hours are kept on the phone, for setting them again', () async {
+      await scheduler().apply(
+        [own(8 * 60)],
+        quiet: const [
+          QuietSpan(
+            days: {1, 2, 3, 4, 5, 6, 7},
+            startMinute: 1320,
+            endMinute: 510,
+          ),
+        ],
+      );
+      expect(gateway.scheduled.keys, [9260]);
+
+      gateway.scheduled.clear();
+      zone = 'Australia/Perth';
+      expect(await scheduler().rescheduleIfStale(), isTrue);
+
+      final perth = tz.getLocation('Australia/Perth');
+      expect(gateway.scheduled.keys, [9260]);
+      expect(gateway.scheduled[9260]!.firstAt.location, perth);
+      expect(
+        (
+          gateway.scheduled[9260]!.firstAt.hour,
+          gateway.scheduled[9260]!.firstAt.minute,
+        ),
+        (8, 30),
+      );
+    });
+
+    test('what an older version set is cancelled by its ids', () async {
+      await store.setString(
+        DeviceKeys.reminderPlan,
+        jsonEncode({
+          'specs': [for (final spec in both) spec.toJson()],
+          'timezone': 'Australia/Sydney',
+          'exact': false,
+        }),
+      );
+      gateway.scheduled[morning] = _placeholder(morning);
+      gateway.scheduled[evening] = _placeholder(evening);
+
+      await scheduler().apply([
+        own(8 * 60, days: {2}),
+      ]);
+
+      expect(gateway.scheduled.keys, [9182]);
+    });
+  });
 }
+
+ScheduledReminder _placeholder(int id) => ScheduledReminder(
+  id: id,
+  channelId: 'old',
+  channelName: 'old',
+  title: '',
+  body: '',
+  payload: '',
+  firstAt: tz.TZDateTime.utc(2026),
+  exact: false,
+  showOnLockScreen: false,
+);

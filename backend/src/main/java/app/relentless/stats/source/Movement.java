@@ -12,10 +12,18 @@ package app.relentless.stats.source;
  * @param loggedWorkoutsKcal the kcal of the day's logged workouts: gym sessions from Train, and
  *     logged activities of a workout type ({@code relentless.stats.workout-activity-types}); null when
  *     there were none. The rest of the logged activity is other activity
+ * @param sessions the day's sessions as the movement measures count them (FR-ACT-06), or null on a
+ *     day with no activity at all, device or logged
  */
-public record Movement(Double distanceKm, Double floors, Double deviceWorkoutsKcal, Double loggedWorkoutsKcal) {
+public record Movement(
+        Double distanceKm, Double floors, Double deviceWorkoutsKcal, Double loggedWorkoutsKcal, Sessions sessions) {
 
-    public static final Movement NONE = new Movement(null, null, null, null);
+    public static final Movement NONE = new Movement(null, null, null, null, null);
+
+    /** Movement with nothing known about its sessions. */
+    public Movement(Double distanceKm, Double floors, Double deviceWorkoutsKcal, Double loggedWorkoutsKcal) {
+        this(distanceKm, floors, deviceWorkoutsKcal, loggedWorkoutsKcal, null);
+    }
 
     /** Movement with no logged workouts. */
     public Movement(Double distanceKm, Double floors, Double deviceWorkoutsKcal) {

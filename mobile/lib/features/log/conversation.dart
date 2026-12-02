@@ -373,12 +373,17 @@ class CoachEvent {
     this.handoffTask,
     this.handoffInput,
     this.conversationId,
+    this.alert,
   });
 
   factory CoachEvent.fromJson(Map<String, Object?> json) => CoachEvent(
     type: CoachEventType.from(json['type']),
     text: json['text'] as String?,
     conversationId: json['conversationId'] as String?,
+    alert: switch (json['alert']) {
+      final Map<String, Object?> alert => _careAlert(alert),
+      _ => null,
+    },
     applied: switch (json['applied']) {
       final Map<String, Object?> applied => CoachApplied.fromJson(applied),
       _ => null,
@@ -415,6 +420,29 @@ class CoachEvent {
 
   /// On a STATUS of `continued`: the new conversation the chat moved to.
   final String? conversationId;
+
+  /// On an ALERT: the prompt to seek medical care, for a warning sign in what
+  /// the person wrote (FR-COACH-09).
+  final MedicalAlert? alert;
+}
+
+/// A prompt to seek medical care, read so that it always shows: a field this
+/// version of the app can't read is left out, and a level it doesn't know is
+/// shown as urgent, the safer of the two.
+MedicalAlert _careAlert(Map<String, Object?> json) {
+  String? words(String field) => switch (json[field]) {
+    final String value => value,
+    _ => null,
+  };
+  return MedicalAlert(
+    level: MedicalAlertLevel.values.firstWhere(
+      (level) => level.value == json['level'],
+      orElse: () => MedicalAlertLevel.urgent,
+    ),
+    signs: words('signs'),
+    advice: words('advice'),
+    careLine: words('careLine'),
+  );
 }
 
 enum CoachEventType {
@@ -428,6 +456,10 @@ enum CoachEventType {
   confirm,
   navigate,
   handoff,
+
+  /// A warning sign in what the person wrote: a prompt to seek medical care
+  /// (FR-COACH-09). It comes before the reply and anything the turn saves.
+  alert,
   error,
   done,
 

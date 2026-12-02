@@ -35,11 +35,15 @@ class FakeLogBackend {
       'POST $_conversation/messages': (request) {
         final body = request.body! as Json;
         final text = body['text']! as String;
-        messages.add({'from': 'person', 'text': text});
-        return _turn(
-          onMessage(text, body['screen'] as Json?),
-          request: request,
-        );
+        final said = <String, Object?>{'from': 'person', 'text': text};
+        messages.add(said);
+        final events = onMessage(text, body['screen'] as Json?);
+        // A prompt to seek care is kept with what the person said.
+        said['events'] = [
+          for (final event in events)
+            if (event['type'] == 'ALERT') event,
+        ];
+        return _turn(events, request: request);
       },
       'POST $_conversation/answers': (request) {
         final body = request.body! as Json;
@@ -310,6 +314,23 @@ class FakeLogBackend {
   static Json reset() => {'type': 'STATUS', 'text': 'reset'};
 
   static Json error(String text) => {'type': 'ERROR', 'text': text};
+
+  /// A prompt to seek medical care, for [signs] in what was written
+  /// (FR-COACH-09). The API sends it before the reply and anything saved.
+  static Json alert(
+    String signs, {
+    String level = 'URGENT',
+    String careLine = 'Call 000 or go to the nearest emergency department.',
+  }) => {
+    'type': 'ALERT',
+    'alert': {
+      'level': level,
+      'signs': signs,
+      'advice':
+          'Please get this checked rather than waiting to see if it passes.',
+      'careLine': careLine,
+    },
+  };
 
   static Json navigate(
     String screen, [

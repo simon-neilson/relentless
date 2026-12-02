@@ -114,6 +114,10 @@ class FakeStats {
     'sleep.deep': ('Deep sleep', 'min', 72, null, 64),
     'heart.resting': ('Resting heart rate', 'bpm', 52, null, 54),
     'workouts.count': ('Workouts', 'workouts', 1, null, 0.57),
+    'activity.activeMinutes': ('Active minutes', 'min', 45, null, 18),
+    'runs.distanceKm': ('Run distance', 'km', 5.4, null, 1.2),
+    'runs.paceMinPerKm': ('Running pace', 'min/km', 5.7, null, 5.9),
+    'meals.count': ('Meals', 'meals', 2, null, 2.6),
   };
 
   /// What `GET /days/{date}` answers: the day's entries.

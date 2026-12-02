@@ -90,6 +90,32 @@ void main() {
     expect(find.byType(MetricScreen), findsOneWidget);
   });
 
+  testWidgets('movement and meals tiles show in their own forms', (
+    tester,
+  ) async {
+    await pumpToday(
+      tester,
+      metrics: [
+        'activity.activeMinutes',
+        'runs.distanceKm',
+        'runs.paceMinPerKm',
+        'meals.count',
+      ],
+    );
+    await showCard(tester);
+
+    // Active minutes against the week's 150 (FR-ACT-06): 18 a day is 126.
+    expect(find.text('45 min', findRichText: true), findsOneWidget);
+    expect(find.text('126 of 150 a week'), findsOneWidget);
+    // A distance to one decimal place, and a pace in minutes and seconds.
+    expect(find.text('5.4 km', findRichText: true), findsOneWidget);
+    expect(find.text('5:42 /km', findRichText: true), findsOneWidget);
+    // Meals (FR-GOAL-12).
+    expect(find.text('2 meals', findRichText: true), findsOneWidget);
+    // Let the cards scrolled into view finish loading.
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('with no tiles the card is not shown', (tester) async {
     await pumpToday(tester, metrics: const []);
     await tester.scrollUntilVisible(

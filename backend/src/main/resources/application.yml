@@ -133,6 +133,18 @@ relentless:
     # of these types, is a gym day. Two on one day count once.
     gym-activity-types: [gym, weights, strength, strength_training, weightlifting, traditional_strength_training,
                          functional_strength_training]
+    # The movement measures (FR-ACT-06). Active minutes are the minutes of the sessions that count
+    # as workouts, and of a device's walks of these types, which don't.
+    device-walk-types: [walking, walking_treadmill, wheelchair_walk_pace]
+    # Runs (runs.count, runs.distanceKm, runs.minutes, runs.longestKm, runs.paceMinPerKm), from a
+    # device or typed in chat.
+    run-activity-types: [run, running, running_treadmill, jog, jogging, trail_running, treadmill_run]
+    # Sport (sport.minutes): games and matches, from a device or typed in chat.
+    sport-activity-types: [sport, soccer, football, futsal, australian_football, american_football, rugby,
+                           touch_football, basketball, netball, cricket, hockey, ice_hockey, field_hockey,
+                           roller_hockey, tennis, squash, badminton, table_tennis, pickleball, racquetball,
+                           volleyball, beach_volleyball, handball, baseball, softball, golf, water_polo,
+                           frisbee_disc, ultimate_frisbee, lacrosse, polo]
 
   # Temporary testing tool (feedback item O3): save your profile data set to a file and load it
   # into another account, at /api/v1/me/dataset. Set false, or DATASET_TOOL_ENABLED=false, to turn

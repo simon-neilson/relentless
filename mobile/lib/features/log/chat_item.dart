@@ -7,6 +7,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../coaching/coach_output_view.dart';
 import 'chat_widgets.dart';
 import 'day_data.dart';
 import 'draft_review_sheet.dart';
@@ -78,6 +79,7 @@ class ChatItemTile extends ConsumerWidget {
         onRemove: () => chat.removeQueued(item),
       ),
       CoachSaid(:final text) => CoachBubble(text: text),
+      CareAlert(:final alert) => MedicalAlertCard(alert: alert),
       ProcessedEntry() => _ProcessedTile(
         item: item,
         onEdit: (entry) => _edit(context, ref, entry),

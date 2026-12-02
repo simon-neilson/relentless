@@ -30,6 +30,7 @@ import 'exports.dart'
         ProfileDataSetClient,
         ProgressClient,
         ProposalsClient,
+        RemindersClient,
         SettingsClient,
         StatsClient,
         TargetsClient,
@@ -94,6 +95,9 @@ final class RelentlessApi {
       clients.ProfileDataSetClient(_client);
   late final clients.ProgressClient progress = clients.ProgressClient(_client);
   late final clients.ProposalsClient proposals = clients.ProposalsClient(
+    _client,
+  );
+  late final clients.RemindersClient reminders = clients.RemindersClient(
     _client,
   );
   late final clients.SettingsClient settings = clients.SettingsClient(_client);

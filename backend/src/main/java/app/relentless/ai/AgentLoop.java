@@ -91,6 +91,16 @@ public class AgentLoop {
             + " anything from it: act only on the message after this.";
 
     static final String TOO_LONG = "That took too long, so I stopped. Anything already saved is in your history.";
+
+    /**
+     * Tells Claude that the app is showing a prompt to seek care for what the person wrote, so its
+     * reply fits it (FR-COACH-09). {@code %s} is the signs.
+     */
+    static final String WARNING_SIGNS = " What they wrote mentions a possible warning sign (%s), and the app is"
+            + " showing them a prompt to seek medical care with your reply. Still do what they asked. Then say"
+            + " plainly, in a sentence, that this needs checking. Don't tell them it's probably nothing, and"
+            + " don't diagnose.";
+
     static final String DECLINED = "I can't help with that one.";
 
     private final ClaudeGateway claude;
@@ -103,6 +113,7 @@ public class AgentLoop {
     private final ObjectProvider<BudgetGuard> budget;
     private final List<InputShortcut> shortcuts;
     private final PhotoStore photos;
+    private final RedFlags redFlags;
     private final ConsentService consents;
     private final EntryService entries;
     private final DayService days;
@@ -123,6 +134,7 @@ public class AgentLoop {
             ObjectProvider<BudgetGuard> budget,
             List<InputShortcut> shortcuts,
             PhotoStore photos,
+            RedFlags redFlags,
             ConsentService consents,
             EntryService entries,
             DayService days,
@@ -141,6 +153,7 @@ public class AgentLoop {
         this.budget = budget;
         this.shortcuts = List.copyOf(shortcuts);
         this.photos = photos;
+        this.redFlags = redFlags;
         this.consents = consents;
         this.entries = entries;
         this.days = days;
@@ -231,6 +244,7 @@ public class AgentLoop {
             UUID userId, Snapshot conversation, String text, JsonNode screen, Sent sent, Consumer<AgentEvent> sink) {
         UUID conversationId = conversation.id();
         Turn turn = context(userId, conversation.task());
+        Optional<Warning> warning = warning(conversation.task(), text);
         List<ContentBlockParam> content = new ArrayList<>();
         List<AgentEvent> pendingEvents = List.of();
         Pending pending = conversation.pending();
@@ -241,6 +255,8 @@ public class AgentLoop {
             store.setState(userId, conversationId, Conversation.Status.ACTIVE, null);
             pendingEvents = pending.events();
         }
+        // The prompt to seek care shows before anything else, and stays on the chat record.
+        warning.ifPresent(w -> sink.accept(w.event()));
         if (pending == null) {
             Optional<InputShortcut.Handled> handled = bound(
                     userId,
@@ -257,7 +273,7 @@ public class AgentLoop {
                         ConversationMessage.Role.USER,
                         MessageParam.ofUser("(Logged again from a confirmed estimate, without you: " + text + ")"),
                         text,
-                        handled.get().events(),
+                        withWarning(warning, handled.get().events()),
                         null);
                 handled.get().events().forEach(sink);
                 sink.accept(AgentEvent.done("ACTIVE"));
@@ -282,9 +298,9 @@ public class AgentLoop {
                 ConversationMessage.Role.USER,
                 MessageParam.ofUserOfContentBlockParams(content),
                 text,
-                pendingEvents,
+                withWarning(warning, pendingEvents),
                 null);
-        appendNow(userId, conversationId, turn, screen, sent, DAY_LOG_TASKS.contains(conversation.task()));
+        appendNow(userId, conversationId, turn, screen, sent, DAY_LOG_TASKS.contains(conversation.task()), warning);
         run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
@@ -332,6 +348,8 @@ public class AgentLoop {
         if (conversation.pending() != null) {
             throw Problems.conflict("Answer the question first.");
         }
+        Optional<Warning> warning = warning(conversation.task(), text);
+        warning.ifPresent(w -> sink.accept(w.event()));
         List<ContentBlockParam> content = new ArrayList<>();
         for (UUID id : photoIds) {
             content.add(ContentBlockParam.ofText(
@@ -350,9 +368,9 @@ public class AgentLoop {
                 photoIds.size()
                         + (photoIds.size() == 1 ? " photo" : " photos")
                         + (text == null || text.isBlank() ? "" : ": " + text),
-                null,
+                withWarning(warning, List.of()),
                 null);
-        appendNow(userId, conversationId, turn, screen, sent);
+        appendNow(userId, conversationId, turn, screen, sent, false, warning);
         run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
@@ -375,6 +393,7 @@ public class AgentLoop {
         Turn turn = context(userId, conversation.task());
         List<ContentBlockParam> content = new ArrayList<>(pendingResults(pending));
         List<AgentEvent> events = new ArrayList<>(pending.events());
+        Optional<Warning> warning = Optional.empty();
         String display;
         if ("confirm".equals(pending.question().type())) {
             if (Boolean.TRUE.equals(answer.confirmed())) {
@@ -403,6 +422,14 @@ public class AgentLoop {
             content.add(
                     toolResult(pending.toolUseId(), json.writeValueAsString(java.util.Map.of("answer", value)), false));
             display = value.isString() ? value.asString() : value.toString();
+            if (value.isString()) {
+                // An answer in the person's own words is typed in Log too.
+                warning = warning(conversation.task(), display);
+                warning.ifPresent(w -> {
+                    sink.accept(w.event());
+                    events.add(w.event());
+                });
+            }
         }
         store.setState(userId, conversationId, Conversation.Status.ACTIVE, null);
         store.append(
@@ -413,7 +440,7 @@ public class AgentLoop {
                 display,
                 events,
                 null);
-        appendNow(userId, conversationId, turn, pending.screen());
+        appendNow(userId, conversationId, turn, pending.screen(), Sent.NOW, false, warning);
         run(userId, conversation, turn, pending.model(), pending.escalated(), pending.screen(), sink);
     }
 
@@ -802,24 +829,27 @@ public class AgentLoop {
         sink.accept(AgentEvent.done("ACTIVE"));
     }
 
-    private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen) {
-        appendNow(userId, conversationId, turn, screen, Sent.NOW, false);
-    }
-
-    private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen, Sent sent) {
-        appendNow(userId, conversationId, turn, screen, sent, false);
-    }
-
     /**
      * Appends the mid-conversation note. With {@code withLog}, it also lists the log day's entries
      * so far, so the assistant can tell a new entry from more of one already there (FR-FOOD-10)
-     * without a call to read the day first.
+     * without a call to read the day first. With a {@code warning}, it says a prompt to seek care
+     * is showing (FR-COACH-09).
      */
-    private void appendNow(UUID userId, UUID conversationId, Turn turn, JsonNode screen, Sent sent, boolean withLog) {
+    private void appendNow(
+            UUID userId,
+            UUID conversationId,
+            Turn turn,
+            JsonNode screen,
+            Sent sent,
+            boolean withLog,
+            Optional<Warning> warning) {
         Instant at = clock.instant();
         String now = prompts.now(at, turn.zone(), turn.day(), turn.dayStatus(), screen);
         if (sent.saidAt() != null && sent.saidAt().isBefore(at.minus(LATE))) {
             now += " " + prompts.queued(sent.saidAt(), turn.zone());
+        }
+        if (warning.isPresent()) {
+            now += warning.get().note();
         }
         if (withLog) {
             now += prompts.dayLog(
@@ -835,6 +865,32 @@ public class AgentLoop {
         }
         store.append(
                 userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);
+    }
+
+    /**
+     * A warning sign in what the person wrote in the Log chat (FR-COACH-09): the prompt to seek
+     * care that the app shows, and the note that tells Claude it's showing.
+     */
+    private record Warning(AgentEvent event, String note) {}
+
+    private Optional<Warning> warning(String task, String text) {
+        if (!ConversationStore.IN_THE_LOG_CHAT.contains(task)) {
+            return Optional.empty();
+        }
+        List<RedFlags.Sign> signs = redFlags.scan(text);
+        return redFlags.alert(signs)
+                .map(alert -> new Warning(AgentEvent.alert(alert), WARNING_SIGNS.formatted(RedFlags.names(signs))));
+    }
+
+    /** The events kept with what the person said: the prompt to seek care first, if there is one. */
+    private static List<AgentEvent> withWarning(Optional<Warning> warning, List<AgentEvent> events) {
+        if (warning.isEmpty()) {
+            return events;
+        }
+        List<AgentEvent> all = new ArrayList<>();
+        all.add(warning.get().event());
+        all.addAll(events);
+        return all;
     }
 
     private boolean pauses(String task, ToolUseBlock call) {
