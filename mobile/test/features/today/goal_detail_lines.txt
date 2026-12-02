@@ -1,0 +1,94 @@
+== by a date, behind
+Target
+90 cm by 1 Sep · Due 1 Sep
+Started
+1 May · 100.0 cm
+Pace line today
+96.0 cm · 1.0 cm behind
+Needed from here
+−0.5 cm a week
+Last 3 weeks
+Edit goal
+See in Trends
+spoken: Target
+spoken: 90 cm by 1 Sep · Due 1 Sep
+spoken: Started
+spoken: 1 May · 100.0 cm
+spoken: Pace line today
+spoken: 96.0 cm · 1.0 cm behind
+spoken: Needed from here
+spoken: −0.5 cm a week
+spoken: 1 of 3 on track
+spoken: Edit goal
+spoken: See in Trends
+== by a date, ahead, gaining
+Target
+Lift 120 kg
+Started
+1 May · 100.0 kg
+Pace line today
+110.0 kg · 2.0 kg ahead
+spoken: Target
+spoken: Lift 120 kg
+spoken: Started
+spoken: 1 May · 100.0 kg
+spoken: Pace line today
+spoken: 110.0 kg · 2.0 kg ahead
+== by a date, exactly on the pace line
+Started
+– · 90.0 kg
+Pace line today
+85.0 kg
+spoken: Started
+spoken: – · 90.0 kg
+spoken: Pace line today
+spoken: 85.0 kg
+== ongoing, heading the wrong way
+Target
+keep going down
+Started
+1 Apr · 90.0 kg
+Last 2 weeks
++0.4 kg
+No date set, so it's judged by which way it's heading. Give it a date in Edit goal to judge it by pace.
+Last 2 weeks
+See in Trends
+spoken: Target
+spoken: keep going down
+spoken: Started
+spoken: 1 Apr · 90.0 kg
+spoken: Last 2 weeks
+spoken: +0.4 kg
+spoken: No date set, so it's judged by which way it's heading. Give it a date in Edit goal to judge it by pace.
+spoken: 1 of 2 on track
+spoken: See in Trends
+== ongoing, heading the right way, no start
+Last 2 weeks
+−0.6 kg
+spoken: Last 2 weeks
+spoken: −0.6 kg
+== weekly, measured
+Period
+15 Jun – 21 Jun
+Pace so far
+30,000 steps
+Last 4 weeks
+spoken: Period
+spoken: 15 Jun – 21 Jun
+spoken: Pace so far
+spoken: 30,000 steps
+spoken: 3 of 4 on track
+== weekly, a habit
+Period
+15 Jun – 21 Jun
+spoken: Period
+spoken: 15 Jun – 21 Jun
+== daily
+Target
+at least 150 g a day
+Last 7 days
+See in Trends
+spoken: Target
+spoken: at least 150 g a day
+spoken: 6 of 7 on track
+spoken: See in Trends
