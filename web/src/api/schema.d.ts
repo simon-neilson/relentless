@@ -2208,6 +2208,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/{id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A sheet's rows, each with the source reference its draft items carry
+         * @description The mapped sheet unless ?sheet= names another. At most the first 5,000 rows.
+         */
+        get: operations["getImportRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/{id}/run": {
         parameters: {
             query?: never;
@@ -5970,6 +5990,18 @@ export interface components {
         ImportSession: {
             exercises: string[];
             name: string;
+        };
+        ImportSheetRow: {
+            cells?: string[];
+            /** Format: int32 */
+            number?: number;
+            sourceRef?: string | null;
+        };
+        ImportSheetRows: {
+            headers?: string[];
+            more?: boolean;
+            rows?: components["schemas"]["ImportSheetRow"][];
+            sheet?: string;
         };
         ImportSummary: {
             /** Format: date-time */
@@ -11293,6 +11325,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportView"];
+                };
+            };
+        };
+    };
+    getImportRows: {
+        parameters: {
+            query?: {
+                /** @description The sheet, by name; the mapped sheet when left out */
+                sheet?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportSheetRows"];
                 };
             };
         };

@@ -84,6 +84,20 @@ class ImportsController {
         return imports.get(user.id(), id);
     }
 
+    @GetMapping("/{id}/rows")
+    @Operation(
+            operationId = "getImportRows",
+            summary = "A sheet's rows, each with the source reference its draft items carry",
+            description = "The mapped sheet unless ?sheet= names another. At most the first 5,000 rows.")
+    ImportsApi.ImportSheetRows rows(
+            CurrentUser user,
+            @PathVariable UUID id,
+            @Parameter(description = "The sheet, by name; the mapped sheet when left out")
+                    @RequestParam(name = "sheet", required = false)
+                    String sheet) {
+        return imports.sheetRows(user.id(), id, sheet);
+    }
+
     @PostMapping("/{id}/propose-mapping")
     @Operation(
             operationId = "proposeImportMapping",
