@@ -5797,5 +5797,63 @@
   "menuHideCard": "Hide",
   "@menuHideCard": {
     "description": "Hides the Add what you do card."
+  },
+  "setupKindsTitle": "What do you do?",
+  "@setupKindsTitle": {
+    "description": "Onboarding step: the session types you do."
+  },
+  "setupKindsIntro": "Tick what you do and want to record. The first you tick is your main one. Nothing is ticked for you, and you can change it all later in Settings → Menu.",
+  "@setupKindsIntro": {
+    "description": "Under What do you do?"
+  },
+  "setupKindsMainChip": "{type} · Main",
+  "@setupKindsMainChip": {
+    "description": "A ticked type chip that is the main type.",
+    "placeholders": {
+      "type": {"type": "String"}
+    }
+  },
+  "setupKindsYourOwn": "Your own",
+  "@setupKindsYourOwn": {
+    "description": "Chip to add a type of your own to a category."
+  },
+  "setupKindsSomethingElse": "Something else",
+  "@setupKindsSomethingElse": {
+    "description": "Chip to add a category of your own."
+  },
+  "setupKindsOwnIn": "Your own in {category}",
+  "@setupKindsOwnIn": {
+    "description": "Title of the sheet naming a new type.",
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "setupKindsName": "Name",
+  "@setupKindsName": {
+    "description": "Label of the name field for a new type or category."
+  },
+  "setupKindsAdd": "Add",
+  "@setupKindsAdd": {
+    "description": "Adds the named type or category."
+  },
+  "setupKindsMainNote": "A new session from its button starts as this type.",
+  "@setupKindsMainNote": {
+    "description": "Under the main type in setup."
+  },
+  "setupKindsChangeMain": "Change",
+  "@setupKindsChangeMain": {
+    "description": "Changes which ticked type is the main one."
+  },
+  "setupKindsChooseMain": "Your main type",
+  "@setupKindsChooseMain": {
+    "description": "Title of the sheet choosing the main type."
+  },
+  "setupKindsContinue": "Continue",
+  "@setupKindsContinue": {
+    "description": "Saves what you do and goes on."
+  },
+  "setupKindsNone": "None of these for now",
+  "@setupKindsNone": {
+    "description": "Goes on with nothing in the menu."
   }
 }

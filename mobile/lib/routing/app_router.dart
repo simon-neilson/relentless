@@ -46,6 +46,7 @@ import '../features/settings/menu_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/setup/setup_coach_screen.dart';
+import '../features/setup/setup_kinds_screen.dart';
 import '../features/setup/setup_step.dart';
 import '../features/shell/app_tab.dart';
 import '../features/shell/placeholder_tab.dart';
@@ -124,6 +125,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.profileSetup,
         pageBuilder: (_, state) =>
             _fadeIn(state, const ProfileDetailsScreen(onboarding: true)),
+      ),
+      GoRoute(
+        path: AppRoutes.setupKinds,
+        pageBuilder: (_, state) => _fadeIn(state, const SetupKindsScreen()),
       ),
       GoRoute(
         path: AppRoutes.setupDevices,
@@ -448,6 +453,7 @@ String? _redirect(Ref ref, String location) {
 
   if (ref.read(setupStepProvider) case final step?) {
     final route = switch (step) {
+      SetupStep.kinds => AppRoutes.setupKinds,
       SetupStep.devices => AppRoutes.setupDevices,
       SetupStep.coach => AppRoutes.setupCoach,
     };

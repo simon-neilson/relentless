@@ -2,35 +2,102 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coach/interview_screen.dart';
 import 'package:relentless/features/health_connect/sync/health_connect_screen.dart';
+import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/setup/setup_coach_screen.dart';
+import 'package:relentless/features/setup/setup_kinds_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 import 'package:relentless/features/today/getting_started_card.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
 
 void main() {
   /// Signs in someone new and skips the Quick profile.
-  Future<void> pastQuickProfile(WidgetTester tester) async {
+  Future<FakeBackend> pastQuickProfile(WidgetTester tester) async {
     tester.usePhoneScreen();
-    await tester.pumpApp(profileComplete: false);
+    final backend = FakeBackend(profileComplete: false)
+      ..menu = {'categories': <Object?>[], 'arranged': false};
+    await tester.pumpApp(backend: backend, profileComplete: false);
     await tester.skipSplash();
     await tester.tapText('Skip for now');
+    return backend;
   }
 
-  group("onboarding's last steps (SPEC §7.4 steps 6 and 7)", () {
+  /// Goes past What do you do? with nothing chosen.
+  Future<void> pastKinds(WidgetTester tester) async {
+    await tester.tapText('None of these for now');
+  }
+
+  test('the main type comes first, then categories in the order ticked', () {
+    SessionCategoryView category(String id, List<String> types) =>
+        SessionCategoryView(
+          id: id,
+          types: [for (final t in types) SessionTypeView(id: t)],
+        );
+    final categories = [
+      category('a', ['a1', 'a2']),
+      category('b', ['b1']),
+      category('c', ['c1']),
+    ];
+    List<Object?> menu(List<String> ticked, String? main) => [
+      for (final e in menuFromTicks(categories, ticked, main))
+        (e.categoryId, e.mainTypeId),
+    ];
+
+    expect(menu(['a2', 'b1', 'a1'], 'a2'), [('a', 'a2'), ('b', 'b1')]);
+    expect(menu(['a2', 'b1', 'a1'], 'a1'), [('a', 'a1'), ('b', 'b1')]);
+    expect(menu(['a2', 'c1', 'b1'], 'b1'), [
+      ('b', 'b1'),
+      ('a', 'a2'),
+      ('c', 'c1'),
+    ]);
+    expect(menu([], null), isEmpty);
+  });
+
+  group("onboarding's last steps (SPEC §7.4)", () {
+    testWidgets('What do you do? ticks nothing for you, and what you tick is '
+        'the menu, the first ticked its main type', (tester) async {
+      final backend = await pastQuickProfile(tester);
+
+      expect(find.byType(SetupKindsScreen), findsOneWidget);
+      expect(find.byTooltip('Back'), findsNothing);
+      expect(find.text('Strength'), findsOneWidget);
+      expect(find.text('Strength · Main'), findsNothing);
+
+      await tester.tapText('Strength');
+      expect(find.text('Strength · Main'), findsOneWidget);
+      await tester.tapText('Continue');
+
+      final sent =
+          backend.sentTo('PUT /api/v1/session-categories/menu').single.body!
+              as Map;
+      expect(sent['categories'], [
+        {'categoryId': 'cat-workout', 'mainTypeId': 'type-strength'},
+      ]);
+      expect(find.byType(HealthConnectScreen), findsOneWidget);
+    });
+
     testWidgets('devices, then Build your coach, then Getting started', (
       tester,
     ) async {
-      await pastQuickProfile(tester);
+      final backend = await pastQuickProfile(tester);
+      await pastKinds(tester);
+      // None of these for now leaves the menu empty, not following what's
+      // done.
+      expect(
+        (backend.sentTo('PUT /api/v1/session-categories/menu').single.body!
+            as Map)['categories'],
+        isEmpty,
+      );
 
-      // Step 6: connect the watch and phone, with no way back.
+      // Connect the watch and phone, with no way back.
       expect(find.byType(HealthConnectScreen), findsOneWidget);
       expect(find.text('Connect your watch and phone'), findsOneWidget);
       expect(find.byTooltip('Back'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('setupDevicesNext')));
       await tester.settle();
 
-      // Step 7: one thing to start with.
+      // Then one thing to start with.
       expect(find.byType(SetupCoachScreen), findsOneWidget);
       expect(find.text('Start with your goals'), findsOneWidget);
       await tester.tapText("I'll do it later");
@@ -48,6 +115,7 @@ void main() {
       tester,
     ) async {
       await pastQuickProfile(tester);
+      await pastKinds(tester);
       await tester.tap(find.byKey(const ValueKey('setupDevicesNext')));
       await tester.settle();
 
