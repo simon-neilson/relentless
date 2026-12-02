@@ -21,6 +21,7 @@ const LibrariesPage = lazy(() => import('./features/library/LibrariesPage'));
 const ImportsPage = lazy(() => import('./features/imports/ImportsPage'));
 const DraftReviewPage = lazy(() => import('./features/imports/DraftReviewPage'));
 const ImportPage = lazy(() => import('./features/imports/ImportPage'));
+const AdminPage = lazy(() => import('./features/admin/AdminPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -72,6 +73,7 @@ const router = createBrowserRouter([
               { path: 'you/imports/:importId', element: <ImportPage /> },
               { path: 'you/history', element: <HistoryPage /> },
               { path: 'you/settings', element: <SettingsPage /> },
+              { path: 'admin', element: <AdminPage /> },
               { path: '*', element: <NotFound /> },
             ],
           },

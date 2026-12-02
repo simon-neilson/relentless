@@ -192,4 +192,51 @@ describe('the Libraries screen', () => {
       provenance: 'ESTIMATED',
     });
   });
+
+  it('edits an exercise in place, sending only what changed', async () => {
+    await open('/you/libraries?tab=exercises', {
+      'GET /api/v1/exercises': () => ({
+        exercises: [
+          {
+            id: 'e1',
+            name: 'Test press',
+            equipment: 'DUMBBELL',
+            defaultRestSeconds: 90,
+            weightStep: 2,
+            records: ['WEIGHT', 'REPS'],
+            aliases: ['db press'],
+            muscles: [
+              { name: 'Mid chest', role: 'PRIMARY' },
+              { name: 'Triceps', role: 'SECONDARY' },
+            ],
+          },
+          {
+            id: 'e2',
+            name: 'Test plank',
+            equipment: 'BODYWEIGHT',
+            defaultRestSeconds: 60,
+            records: ['TIME'],
+          },
+        ],
+      }),
+      'PATCH /api/v1/exercises/:id': (call) => ({ id: call.params.id, ...(call.body as object) }),
+    });
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('Test press')).toBeInTheDocument();
+    expect(screen.getByText('1:30')).toBeInTheDocument();
+    expect(screen.getByText('weight × reps')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add an exercise/ })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Search exercises'), 'triceps');
+    expect(screen.queryByText('Test plank')).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search exercises'));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Test press' }));
+    const rest = screen.getByLabelText('Rest, seconds');
+    await user.clear(rest);
+    await user.type(rest, '120{Enter}');
+
+    await waitFor(() => expect(server.to('PATCH /api/v1/exercises/e1')).toHaveLength(1));
+    expect(server.to('PATCH /api/v1/exercises/e1')[0]!.body).toEqual({ defaultRestSeconds: 120 });
+  });
 });

@@ -1,0 +1,254 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, describe, expect, it } from 'vitest';
+import { PanelProvider } from '../../shell/panel';
+import { signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
+import AdminPage from './AdminPage';
+import { sinceText } from './AdminViews';
+import { aud, latency, periodOf, share, tableText, tokens } from './data';
+
+// The admin console against a fake API: made-up labels and figures, never anyone's own.
+const overview = {
+  from: '2026-11-05',
+  to: '2026-12-02',
+  people: 4,
+  activeInPeriod: 4,
+  activeToday: 3,
+  active7: 4,
+  active28: 4,
+  stickinessPercent: 74,
+  retention: { eligible: 3, activeWeek4: 3, goalCheckWeek4: 2 },
+  ai: {
+    monthToDateAud: 7,
+    projectedMonthAud: 43,
+    costPerActivePersonMonthAud: 10.7,
+    highestPersonMonthAud: 2.1,
+    ceilingAud: 150,
+  },
+  days: [
+    { day: '2026-12-01', activePeople: 3, aiCostAud: 1.2 },
+    { day: '2026-12-02', activePeople: 4, aiCostAud: 0.8 },
+  ],
+};
+const people = {
+  people: [
+    {
+      key: 'you',
+      label: 'You',
+      joinedOn: '2026-11-02',
+      lastActiveDay: null,
+      activeDays7: 7,
+      activeDays28: 26,
+      weeksActive: 5,
+      goalChecks28: 25,
+      clients: ['android', 'web'],
+      aiMonthAud: 2.1,
+      budgetAud: 150,
+      aiPaused: false,
+    },
+    {
+      key: 'member-3',
+      label: 'Member 3',
+      joinedOn: '2026-11-10',
+      lastActiveDay: '2026-12-01',
+      activeDays7: 4,
+      activeDays28: 13,
+      weeksActive: 3,
+      goalChecks28: 12,
+      clients: ['ios'],
+      aiMonthAud: 9,
+      budgetAud: 10,
+      aiPaused: false,
+    },
+  ],
+};
+const retention = {
+  rows: [
+    {
+      key: 'you',
+      label: 'You',
+      joinedOn: '2026-11-02',
+      weeks: [
+        { week: 1, activeDays: 6, goalCheck: false, fromSavedChanges: true },
+        { week: 2, activeDays: 7, goalCheck: true, fromSavedChanges: false },
+      ],
+    },
+  ],
+};
+const engagement = {
+  from: '2026-11-05',
+  to: '2026-12-02',
+  functions: [
+    {
+      key: 'log',
+      label: 'Log',
+      people: 4,
+      requests: 1200,
+      activeDaySharePercent: 90,
+      previousRequests: 1000,
+    },
+    {
+      key: 'trends',
+      label: 'Trends',
+      people: 2,
+      requests: 40,
+      activeDaySharePercent: 20,
+      previousRequests: 0,
+    },
+  ],
+  clients: [{ key: 'android', people: 4, requests: 1100 }],
+};
+const figures = {
+  calls: 10,
+  inputTokens: 5_400_000,
+  outputTokens: 666_000,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  costAud: 1.5,
+  costPerCallAud: 0.15,
+  meanLatencyMs: 900,
+  p95LatencyMs: 7800,
+  escalated: 1,
+  refused: 0,
+  estimatesReused: 2,
+};
+const ai = {
+  from: '2026-11-05',
+  to: '2026-12-02',
+  by: 'function',
+  then: 'agent',
+  total: figures,
+  people: 2,
+  costPerPersonMonthAud: 0.8,
+  groups: [
+    {
+      key: 'log',
+      label: 'Log',
+      figures,
+      groups: [{ key: 'assistant', label: 'assistant', figures, groups: [] }],
+    },
+  ],
+};
+
+let server: FakeApi;
+afterEach(() => server.restore());
+
+async function open(path = '/admin', admin = true, routes: Record<string, Handler> = {}) {
+  server = await signedInApi({
+    'GET /api/v1/me/access': () => ({ admin }),
+    'GET /api/v1/admin/overview': () => overview,
+    'GET /api/v1/admin/people': () => people,
+    'GET /api/v1/admin/retention': () => retention,
+    'GET /api/v1/admin/engagement': () => engagement,
+    'GET /api/v1/admin/ai': () => ai,
+    ...routes,
+  });
+  const router = createMemoryRouter([{ path: '/admin', element: <AdminPage /> }], { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={testClient()}>
+      <PanelProvider>
+        <RouterProvider router={router} />
+      </PanelProvider>
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe('AdminPage', () => {
+  it('is not there for someone without the role, and asks for nothing else', async () => {
+    await open('/admin', false);
+    expect(await screen.findByText(/nothing at this address/)).toBeInTheDocument();
+    expect(server.calls.filter((c) => c.path.startsWith('/api/v1/admin'))).toHaveLength(0);
+  });
+
+  it('shows the overview: tiles, the chart, retention and people', async () => {
+    await open();
+    expect(await screen.findByText('4 of 4')).toBeInTheDocument();
+    expect(screen.getByText('74%')).toBeInTheDocument();
+    expect(screen.getByText('3 of 3 active')).toBeInTheDocument();
+    expect(screen.getByText('A$10.70 / mo')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /over 2 days/ })).toBeInTheDocument();
+    expect(server.to('GET /api/v1/admin/overview')[0]?.query.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const member = await screen.findByRole('row', { name: /Member 3/ });
+    expect(within(member).getByText(/A\$9\.00 of A\$10\.00/)).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^You 2 Nov Never/ })).toBeInTheDocument();
+    expect(await screen.findByLabelText('saw their goals')).toBeInTheDocument();
+  });
+
+  it('keeps the view and period in the address', async () => {
+    const router = await open();
+    await screen.findByText('4 of 4');
+    await userEvent.click(screen.getByRole('radio', { name: 'Engagement' }));
+    expect(await screen.findByRole('row', { name: /Log 4 1,200/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Trends .* new/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Android 4 1,100/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'This month' }));
+    await waitFor(() => expect(router.state.location.search).toContain('period=month'));
+    expect(router.state.location.search).toContain('view=engagement');
+    const firstOfMonth = server.to('GET /api/v1/admin/engagement').at(-1)?.query.get('from');
+    expect(firstOfMonth).toMatch(/-01$/);
+  });
+
+  it('groups AI use by one dimension and splits it by another', async () => {
+    await open('/admin?view=ai&then=agent');
+    expect(await screen.findByRole('row', { name: /^assistant 10/ })).toBeInTheDocument();
+    expect(server.to('GET /api/v1/admin/ai')[0]?.query.get('then')).toBe('agent');
+    expect(screen.getAllByText('5.4M').length).toBeGreaterThan(0);
+
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Group by' })).getByRole('radio', { name: 'Model' }),
+    );
+    await waitFor(() => expect(server.to('GET /api/v1/admin/ai').at(-1)?.query.get('by')).toBe('model'));
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Then by' })).getByRole('radio', { name: 'None' }),
+    );
+    await waitFor(() => expect(server.to('GET /api/v1/admin/ai').at(-1)?.query.get('then')).toBeNull());
+  });
+
+  it('shows the People view on its own', async () => {
+    await open('/admin?view=people');
+    expect(await screen.findByRole('row', { name: /Member 3/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Period' })).not.toBeInTheDocument();
+  });
+});
+
+describe('admin formats', () => {
+  it('works out the preset periods', () => {
+    const wed = new Date(2026, 11, 2, 15);
+    expect(periodOf('week', wed)).toEqual({ from: '2026-11-30', to: '2026-12-02' });
+    expect(periodOf('4weeks', wed)).toEqual({ from: '2026-11-05', to: '2026-12-02' });
+    expect(periodOf('month', wed)).toEqual({ from: '2026-12-01', to: '2026-12-02' });
+    expect(periodOf('lastmonth', wed)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+  });
+
+  it('writes money, tokens, shares and latency', () => {
+    expect(aud(1.5)).toBe('A$1.50');
+    expect(aud(0.027)).toBe('A$0.027');
+    expect(aud(null)).toBe('–');
+    expect(tokens(666_000)).toBe('666K');
+    expect(share(1, 4)).toBe('25.0%');
+    expect(share(1, 0)).toBe('–');
+    expect(latency(400)).toBe('400 ms');
+    expect(latency(7800)).toBe('7.8 s');
+    expect(sinceText('2026-12-01', new Date(2026, 11, 2))).toBe('Yesterday');
+    expect(sinceText('2026-11-28', new Date(2026, 11, 2))).toBe('4 days ago');
+    expect(sinceText('2026-12-02', new Date(2026, 11, 2))).toBe('Today');
+  });
+
+  it('quotes CSV cells that need it', () => {
+    expect(
+      tableText(
+        [
+          ['a', 'b,c'],
+          [1, 'say "hi"'],
+        ],
+        ',',
+      ),
+    ).toBe('a,"b,c"\n1,"say ""hi"""');
+    expect(tableText([['a', 'b,c']], '\t')).toBe('a\tb,c');
+  });
+});
