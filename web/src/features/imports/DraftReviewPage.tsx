@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Check, Pencil } from 'lucide-react';
 import { api, ApiError, data } from '../../api/client';
@@ -28,6 +28,8 @@ import {
   STATUS,
   tick,
   useDraft,
+  useRequestProgress,
+  progressText,
   useSheetRows,
   withAmount,
   type BulkEdit,
@@ -155,15 +157,7 @@ export default function DraftReviewPage() {
     },
   });
 
-  const progress = useQuery({
-    queryKey: ['progress', token],
-    enabled: token != null,
-    refetchInterval: 500,
-    retry: false,
-    gcTime: 0,
-    queryFn: async () =>
-      data(await api.GET('/api/v1/progress/{token}', { params: { path: { token: token! } } })),
-  });
+  const progress = useRequestProgress(token);
 
   const onTick = (id: string, event: MouseEvent) => {
     setTicked((current) => tick(current, shownIds, id, anchor, event.shiftKey));
@@ -380,9 +374,7 @@ function SaveProgress({ progress }: { progress: RequestProgress | undefined }) {
         value={total ? (progress?.done ?? 0) : undefined}
         aria-label="Saving"
       />
-      <span className="muted">
-        {total ? `Saving entries, ${whole(progress?.done ?? 0)} of ${whole(total)}` : 'Saving entries…'}
-      </span>
+      <span className="muted">{progressText(progress, 'Saving entries…')}</span>
     </span>
   );
 }

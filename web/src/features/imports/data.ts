@@ -223,3 +223,111 @@ export function draftDay(iso: string | undefined, now: Date = new Date()): strin
   if (Number.isNaN(day.getTime())) return iso;
   return (day.getFullYear() === now.getFullYear() ? sameYear : otherYear).format(day).replace(',', '');
 }
+
+// --- One import: its columns, how its days come in, and its run (FR-BACK-06). ---
+
+export type ImportView = Schemas['ImportView'];
+export type ImportMapping = Schemas['ImportMapping'];
+export type ImportMode = NonNullable<ImportView['mode']>;
+export type MeasurementType = Schemas['MeasurementTypeView'];
+
+export const importKey = (id: string) => ['imports', id] as const;
+
+/** An import, checked every few seconds while Claude itemises it in the background. */
+export function useImport(id: string) {
+  return useQuery({
+    queryKey: importKey(id),
+    queryFn: async () => data(await api.GET('/api/v1/imports/{id}', { params: { path: { id } } })),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'QUEUED' || status === 'RUNNING' ? 3000 : false;
+    },
+  });
+}
+
+export function useMeasurementTypes() {
+  return useQuery({
+    queryKey: ['measurement-types'],
+    queryFn: async () =>
+      (data(await api.GET('/api/v1/measurement-types')).types ?? []).filter((t) => t.archivedAt == null),
+  });
+}
+
+/** Sends a file to be read: the server parses it and keeps only its rows. */
+export async function uploadImport(file: File, progress: string): Promise<ImportView> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return data(
+    await api.POST('/api/v1/imports', {
+      params: { query: { progress } },
+      body: form as unknown as { file: string },
+      bodySerializer: (body) => body as unknown as FormData,
+    }),
+  );
+}
+
+/** Whether a mapping can make daily totals, and whether it has notes for Claude to itemise. */
+export function modesFor(mapping: ImportMapping): { totals: boolean; itemised: boolean } {
+  return {
+    totals:
+      mapping.kcal != null ||
+      (mapping.measurements ?? []).length > 0 ||
+      (mapping.activities ?? []).length > 0,
+    itemised: mapping.notes != null,
+  };
+}
+
+/** The mode to send with a mapping: the one chosen while it still applies, else one that does. */
+export function modeFor(current: ImportMode | null | undefined, mapping: ImportMapping): ImportMode {
+  const { totals, itemised } = modesFor(mapping);
+  if (current === 'ITEMISED' && itemised) return 'ITEMISED';
+  if (current === 'DAILY_TOTALS' && totals) return 'DAILY_TOTALS';
+  return totals || !itemised ? 'DAILY_TOTALS' : 'ITEMISED';
+}
+
+/** What itemising would cost, in words; null without an estimate. */
+export function costText(estimate: ImportView['estimate']): string | null {
+  if (!estimate || !estimate.days || estimate.costAud == null) return null;
+  return estimate.costAud < 0.01
+    ? 'under 1c'
+    : new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(estimate.costAud);
+}
+
+export const STAGE: Record<string, string> = {
+  READING_FILE: 'Reading the file',
+  FINDING_DAYS: 'Finding the days',
+  SAVING_IMPORT: 'Keeping its rows',
+  READING_ROWS: 'Reading the rows',
+  CHECKING_LOGGED: 'Checking what’s already logged',
+  BUILDING_DRAFT: 'Building the draft',
+  FITTING_ENTRIES: 'Fitting the entries',
+  SAVING_DRAFT: 'Saving the draft',
+  SAVING_ENTRIES: 'Saving entries',
+  FINISHING: 'Finishing',
+};
+
+export const PROVENANCE_CHOICES: { value: NonNullable<ImportMapping['provenance']>; label: string }[] = [
+  { value: 'PRECISE', label: 'Precise: weighed or from labels' },
+  { value: 'ESTIMATED', label: 'Estimated at the time' },
+  { value: 'RECONSTRUCTED', label: 'Filled in later from memory' },
+];
+
+/** How far a request has got, followed by the token sent with it, while it runs. */
+export function useRequestProgress(token: string | null) {
+  return useQuery({
+    queryKey: ['progress', token],
+    enabled: token != null,
+    refetchInterval: 500,
+    retry: false,
+    gcTime: 0,
+    queryFn: async () =>
+      data(await api.GET('/api/v1/progress/{token}', { params: { path: { token: token! } } })),
+  });
+}
+
+/** A request's progress in words: its stage, and how many of how many when it counts. */
+export function progressText(progress: RequestProgress | undefined, waiting: string): string {
+  if (!progress?.stage) return waiting;
+  const stage = STAGE[progress.stage] ?? waiting;
+  return progress.total ? `${stage}, ${progress.done ?? 0} of ${progress.total}` : `${stage}…`;
+}

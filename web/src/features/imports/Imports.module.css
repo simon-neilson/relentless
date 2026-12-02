@@ -387,3 +387,193 @@ a.listLink:hover {
 .error {
   color: var(--color-status-error);
 }
+
+/* The drop zone: dashed like an estimate, filled while a file is over it (WEB.md §5 DropZone). */
+
+.dropZone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 1100px;
+  margin-bottom: var(--card-gap);
+  padding: 22px 20px;
+  border-radius: var(--radius-card);
+  border: 1.5px dashed var(--color-border-glass);
+}
+
+.dropZone[data-over] {
+  border-color: var(--color-accent-light);
+  background: color-mix(in srgb, var(--color-accent-blue) 10%, transparent);
+}
+
+.dropZone > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--color-accent-light);
+}
+
+.dropZone > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.linkButton {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* One import: what it's up to, its columns and mode on the left; its first rows on the right. */
+
+.importLayout {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@container (min-width: 1000px) {
+  .importLayout {
+    grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr);
+  }
+}
+
+.importSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+  min-width: 0;
+}
+
+.statusLine {
+  display: flex;
+  gap: 8px;
+}
+
+.note {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+
+.note svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.primaryLink {
+  align-self: flex-start;
+  padding: 9px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-brand, var(--color-accent-blue));
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-glass);
+  cursor: pointer;
+}
+
+.mode span {
+  display: flex;
+  flex-direction: column;
+}
+
+.mode[data-disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mode input {
+  margin-top: 4px;
+  accent-color: var(--color-accent-blue);
+}
+
+.summary {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.summary div {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.mappingForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mappingForm p {
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldPair,
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.columnRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) 34px;
+  gap: 8px;
+  align-items: center;
+}
+
+.columnRow:has(> :nth-child(3):last-child) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+}
+
+.columnRow button {
+  width: 32px;
+  height: 32px;
+}
