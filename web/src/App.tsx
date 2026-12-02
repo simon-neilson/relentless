@@ -5,6 +5,7 @@ import { AuthGate } from './auth/AuthGate';
 import { ApiError } from './api/client';
 import { Shell } from './shell/Shell';
 import { NotFound } from './shell/NotFound';
+import { ScreenError } from './shell/ScreenError';
 import { PanelProvider } from './shell/panel';
 
 const TodayPage = lazy(() => import('./features/today/TodayPage'));
@@ -15,6 +16,7 @@ const ContextPage = lazy(() => import('./features/context/ContextPage'));
 const HistoryPage = lazy(() => import('./features/history/HistoryPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const BodyPhotosPage = lazy(() => import('./features/photos/BodyPhotosPage'));
+const LibrariesPage = lazy(() => import('./features/library/LibrariesPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -43,17 +45,24 @@ const router = createBrowserRouter([
       {
         element: <Shell />,
         children: [
-          { index: true, element: <TodayPage /> },
-          { path: 'train', element: <TrainPage /> },
-          { path: 'train/blocks/new', element: <BlockBuilderPage /> },
-          { path: 'train/blocks/:id/edit', element: <BlockBuilderPage /> },
-          { path: 'trends', element: <TrendsPage /> },
-          { path: 'trends/photos', element: <BodyPhotosPage /> },
-          { path: 'you/coach', element: <ContextPage /> },
-          { path: 'you/coach/:sectionId', element: <ContextPage /> },
-          { path: 'you/history', element: <HistoryPage /> },
-          { path: 'you/settings', element: <SettingsPage /> },
-          { path: '*', element: <NotFound /> },
+          {
+            // A screen that fails shows why inside the shell.
+            errorElement: <ScreenError />,
+            children: [
+              { index: true, element: <TodayPage /> },
+              { path: 'train', element: <TrainPage /> },
+              { path: 'train/blocks/new', element: <BlockBuilderPage /> },
+              { path: 'train/blocks/:id/edit', element: <BlockBuilderPage /> },
+              { path: 'trends', element: <TrendsPage /> },
+              { path: 'trends/photos', element: <BodyPhotosPage /> },
+              { path: 'you/coach', element: <ContextPage /> },
+              { path: 'you/coach/:sectionId', element: <ContextPage /> },
+              { path: 'you/libraries', element: <LibrariesPage /> },
+              { path: 'you/history', element: <HistoryPage /> },
+              { path: 'you/settings', element: <SettingsPage /> },
+              { path: '*', element: <NotFound /> },
+            ],
+          },
         ],
       },
     ],
