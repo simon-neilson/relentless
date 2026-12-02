@@ -373,6 +373,102 @@ void main() {
     expect(find.textContaining('B_raw = 0.34 × 1,030'), findsOneWidget);
   });
 
+  testWidgets(
+    'the coach suggests a change, previews it with past days, and applies it',
+    (tester) async {
+      final backend = await pumpToday(tester);
+      await tester.tap(find.text('Resting burn'));
+      await tester.settle();
+      final sheet = find
+          .descendant(
+            of: find.byType(WorkingPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+
+      // Nothing is asked for until the card is opened (FR-TRD-10).
+      await tester.scrollUntilVisible(
+        find.text('See what your coach suggests'),
+        300,
+        scrollable: sheet,
+      );
+      expect(backend.sentTo('GET /api/v1/stats/working/suggestions'), isEmpty);
+      await centre(tester, find.text('See what your coach suggests'));
+      await tester.tap(find.text('See what your coach suggests'));
+      await tester.settle();
+      expect(find.text('Days it looks back'), findsOneWidget);
+      expect(find.text('7 days → 21 days'), findsOneWidget);
+      expect(find.text("Today's figure: 1,630 → 1,880"), findsOneWidget);
+      expect(
+        find.text(
+          'Two of the days it looks back over were logged only in part.',
+        ),
+        findsOneWidget,
+      );
+
+      await centre(tester, find.text('Preview'));
+      await tester.tap(find.text('Preview'));
+      await tester.settle();
+      expect(find.text('PREVIEW'), findsOneWidget);
+      expect(
+        find.text('7 days → 21 days · suggested by your coach'),
+        findsOneWidget,
+      );
+      expect(find.text('Calories left today: 250 kcal more'), findsOneWidget);
+      expect(find.text('PAST DAYS, RECALCULATED'), findsOneWidget);
+      final preview = backend.sentTo('POST /api/v1/calc-profiles/preview').last;
+      expect((preview.body! as Map)['figure'], 'bmr.estimate');
+      expect((preview.body! as Map)['changes'], {'bmr.windowDays': 21});
+      // Nothing is saved until Apply.
+      expect(backend.sentTo('POST /api/v1/calc-profiles'), isEmpty);
+
+      await tester.tap(find.text('1 year'));
+      await tester.settle();
+      expect(
+        (backend.sentTo('POST /api/v1/calc-profiles/preview').last.body!
+            as Map)['window'],
+        'last:365',
+      );
+      await tester.scrollUntilVisible(find.text('Days on budget'), 200);
+      expect(find.text('Days on budget'), findsOneWidget);
+
+      await tester.tap(find.text('Apply'));
+      await tester.settle();
+      final saved = backend.sentTo('POST /api/v1/calc-profiles').single;
+      expect((saved.body! as Map)['changes'], {'bmr.windowDays': 21});
+      expect(find.text('PREVIEW'), findsNothing);
+    },
+  );
+
+  testWidgets('Not now hides a suggestion', (tester) async {
+    final backend = await pumpToday(tester);
+    await tester.tap(find.text('Resting burn'));
+    await tester.settle();
+    final sheet = find
+        .descendant(
+          of: find.byType(WorkingPanel),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('See what your coach suggests'),
+      300,
+      scrollable: sheet,
+    );
+    await centre(tester, find.text('See what your coach suggests'));
+    await tester.tap(find.text('See what your coach suggests'));
+    await tester.settle();
+    await centre(tester, find.text('Not now'));
+    await tester.tap(find.text('Not now'));
+    await tester.settle();
+
+    expect(
+      backend.sentTo('POST /api/v1/stats/working/suggestions/dismiss'),
+      hasLength(1),
+    );
+    expect(find.text('7 days → 21 days'), findsNothing);
+  });
+
   testWidgets('Active burn shows what it is made of', (tester) async {
     await pumpToday(tester);
 
@@ -717,4 +813,11 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
   });
+}
+
+/// Scrolls [finder] to the middle of its scroll view, clear of the sheet's
+/// edge, before a tap.
+Future<void> centre(WidgetTester tester, Finder finder) async {
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
 }

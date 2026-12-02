@@ -170,10 +170,49 @@ void main() {
       await tester.skipSplash();
       await tester.tap(find.text('Resting burn'));
       await tester.settle();
+      // With the coach's suggestions opened (FR-TRD-10).
+      await tester.tap(find.text('See what your coach suggests'));
+      await tester.settle();
 
       await expectLater(
         find.byType(RelentlessApp),
         matchesGoldenFile('images/show_the_working_resting_burn.png'),
+      );
+    },
+  );
+
+  testWidgets(
+    'settings preview of a coach suggestion, whole screen',
+    skip: skipGoldens,
+    (tester) async {
+      // Tall, so Today, past days and what moves show in one image (FR-ENG-02).
+      tester.view.physicalSize = const Size(786, 3600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpApp(
+        overrides: [clockProvider.overrideWithValue(() => monday)],
+      );
+      await tester.skipSplash();
+      await tester.tap(find.text('Resting burn'));
+      await tester.settle();
+      for (final text in ['See what your coach suggests', 'Preview']) {
+        await tester.scrollUntilVisible(
+          find.text(text),
+          400,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await Scrollable.ensureVisible(
+          tester.element(find.text(text)),
+          alignment: 0.5,
+        );
+        await tester.settle();
+        await tester.tap(find.text(text));
+        await tester.settle();
+      }
+
+      await expectLater(
+        find.byType(RelentlessApp),
+        matchesGoldenFile('images/settings_preview_suggestion.png'),
       );
     },
   );

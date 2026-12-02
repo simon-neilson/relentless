@@ -13,6 +13,7 @@ import '../../ui/error_message.dart';
 import '../../ui/section_label.dart';
 import 'bmr_working.dart';
 import 'stats_format.dart';
+import 'working_suggestions.dart';
 
 /// Which figure to explain (FR-TRD-06), as `GET /stats/explain` takes it.
 ///
@@ -156,6 +157,8 @@ class WorkingPanel extends ConsumerWidget {
         ),
         const SizedBox(height: TokenSpace.s14),
         BmrWorkingView(explanation: e),
+        const SizedBox(height: TokenLayout.cardGap),
+        CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
       ] else ...[
         for (final note in e.notes ?? const <String>[]) ...[
           const SizedBox(height: TokenSpace.s10),
