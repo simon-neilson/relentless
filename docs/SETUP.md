@@ -176,7 +176,7 @@ Relentless is invite-only. Everyone gets their own account, and nobody can see a
 4. **Once, before the first person joins: say who runs Relentless.** The privacy notice names you and where to send privacy questions. They aren't committed, because the repo is public: they're settings on the Cloud Run service, which later deploys keep. With `gcloud` signed in, paste this with your own name and email in place of the examples:
 
    ```bash
-   gcloud run services update relentless-api --project=relentless-prod-4f56 --region=australia-southeast1 --update-env-vars="OPERATOR_NAME=Your Name,PRIVACY_CONTACT_EMAIL=you@example.com"
+   gcloud run services update relentless-api --project relentless-prod-4f56 --region australia-southeast1 --update-env-vars "OPERATOR_NAME=Your Name,PRIVACY_CONTACT_EMAIL=you@example.com"
    ```
 
    It takes about a minute and restarts the API. Until it's set, the notice says Relentless is run by the person who invited them.
