@@ -779,22 +779,38 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Left axis:** weight and waist, each as daily points plus a trend line, and a weight goal line.
   - **Right axis:** the daily calorie deficit (faint) and the smoothed deficit; Estimated BMR (smoothed) and the starting BMR line; target lines from derived targets, such as the target deficit.
   - **Starts simple.** It opens with weight only, and the weight goal as a dashed line when there is one (a derived target on `weight.trend`). Waist, balance and resting burn are a tap away on the legend, and the kcal axis shows only when one of them is on (app review, recommendation 16).
-- **FR-TRD-06** (Must) Show the working. Tapping any calculated figure (Estimated BMR, the smoothed deficit, trend weight, a weekly average) opens a panel with:
-  - the formula, filled in with the actual numbers
-  - the window used, and how much data was behind it
-  - which days and sources went in
-  - the settings applied
-  - a plain-English explanation
+- **FR-TRD-06** (Must) Show the working. Tapping any calculated figure (Estimated BMR, the day's balance, active burn, eaten, the smoothed deficit, trend weight, a weekly average) opens a sheet that shows how it was worked out as pictures first and words second (Simon, 2 Dec 2026). Every figure's sheet has the same parts, in this order:
+  1. **The figure** and one plain sentence on what it is.
+  2. **The equation.** The figure's accounting equation as a row of terms with their values and colours, and a bar showing how they combine. Each figure has its own: resting burn is eaten − activity − stored as weight = resting burn, a day over the window (§5.3); the day's balance is eaten − resting burn − active burn; active burn is steps + workouts + other activities (§5.4); eaten is the meals added up; the smoothed deficit is the average of the days' balances; trend weight is yesterday's trend + α × (today's weigh-in − yesterday's trend) (§5.2); an aggregate is its days combined. When the equation gives something the calculation won't trust, the sheet says so beside it (for resting burn, a value outside the plausible range).
+  3. **What's driving it.** The inputs and settings that move the result most, biggest first, each with a small chart and a label for how much it matters. Coverage is always one of them: which days are logged, filled in later or missing. A setting that drives the result, such as the window, shows a what-if: the same figure worked out with other values of that setting.
+  4. **How it got to today's figure,** where the equation isn't the end: for resting burn, held to the range, blended with the starting estimate, then smoothed from yesterday's estimate, as points on one scale.
+  5. **The last 4 weeks** of the figure, with the days it was flagged marked.
+  6. **Coach suggests** (FR-TRD-10), and **Ask about this figure** pinned at the bottom of the sheet (FR-TRD-11).
+  7. **How it's worked out,** folded until tapped: the formula filled in with the actual numbers, the window and how much data was behind it, the days and sources that went in, the settings applied, and the plain-English explanation.
 
-  For Estimated BMR, the panel also shows when the estimate is leaning on the starting estimate because data was sparse (§5.3).
+  **Plain words** (Simon, 3 Dec 2026). The sheet, the suggestions and the coach's answers use everyday words, never the engine's terms. The settings' own names appear only in How it's worked out and in Calculations. For example:
 
-  The panel is in layers, so it never jumps from a number straight to a formula (app review, recommendation 16): first the figure and one plain sentence on what it is, then **Your numbers** (the values that went in), then **How it's worked out**, folded until tapped, with the formula, the window, the days and sources, and the settings.
+  | Engine term | On the sheet |
+  |---|---|
+  | window, `bmr.windowDays` | how far back it looks: "looks back 7 days" |
+  | coverage | days logged: "6 of 7 days logged" |
+  | trend weight | smoothed weight |
+  | ΔT, implied balance | weight change; "stored as weight" or "lost from weight" a day |
+  | observed value, `B_obs` | this week's sum |
+  | prior, starting estimate | your starting figure |
+  | plausible band | the expected range |
+  | λ, blending | mixed with your starting figure: "91% this week, 9% starting figure" |
+  | β, smoothing | how fast it moves: "moves 15% of the way each day" |
+  | provenance, reconstructed | logged, filled in later |
+  | low confidence | "can't be trusted this week", with the reason |
+
+  The charts use the figure's real days. Where a figure has only some of these parts (eaten has no drivers beyond its meals, a weekly average no smoothing), the others are left out, not shown empty. For Estimated BMR the sheet also shows when the estimate is leaning on the starting estimate because data was sparse, and when the week's value was held to the plausible range (§5.3).
 - **FR-TRD-07** (Must) Calories left. Today shows how many calories are left in the day's budget, and the target deficit (§5.4).
   - The target deficit is a confirmed derived target (FR-CTX-06), such as "a deficit of at least 500 kcal a day" (`deficit_kcal`). With no target deficit, a daily calorie limit (`energy_kcal` at most) is the budget. With neither, Today asks you to set a target with your coach.
   - The status is green when you're on track or better: eaten no more than the budget. Over the budget, it runs from orange to red as the overshoot eats into the target deficit, and is fully red once the deficit has gone. Each status has an icon and words too: On track, Behind target, Over budget.
   - It also shows the budget, what's been eaten, and the deficit you're on course for if you eat nothing more. Tapping it opens the sum.
   - On an open day the budget counts the whole day's Estimated BMR and the active burn so far, so it rises as you move.
-- **FR-TRD-08** (Must) What Today's energy figures are made of. Each figure on Today's energy card opens Show the working (FR-TRD-06), and its plain sentence is followed by **What it's made of** in place of Your numbers:
+- **FR-TRD-08** (Must) What Today's energy figures are made of. Each figure on Today's energy card opens Show the working (FR-TRD-06), whose equation is **what it's made of**:
   - **The four categories** (Simon, 1 Dec 2026). A day's burn is shared out between exactly four: **Resting burn** (BMR), **Steps**, **Workouts** and **Other activities**. The balance's working lists Resting burn and Active burn, with Active burn's three under it, and they add up to the figures.
   - **Active burn:** its three categories with their kcal, adding up to the figure (§5.4, FR-DEV-06): **Steps** (all the day's steps, the distance or steps rate, the bodyweight and the floors); **Workouts**, each gym session (the coach's total and what the devices measured, the larger counting, §5.6) and each workout a device recorded on its own; **Other activities**, each other logged activity, plus "More your devices saw" when the devices' all-day figure goes past the rest, the difference being movement nothing else records, such as housework. With another `activity.activeKcalSource`, the sources are listed and marked counted or not as before. An override shows as set by hand.
   - **Eaten:** meal by meal, each with its kcal and macros, then each entry in it with its own.
@@ -808,6 +824,18 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Adding and removing.** In Edit Today (FR-GOAL-06), the Metrics card lists its tiles with drag handles and a remove button, and **Add a metric** opens a list to pick from. The card's header has an edit button that opens the same place. Up to 12 tiles. With none, the card isn't shown. Changes are saved as they're made, to the account, with the rest of the layout.
   - **Goals.** A tile is a plain figure. A goal on the same metric keeps its row in Your goals (FR-GOAL-05).
   - **Later, for a young person** (FR-YP-05, if confirmed): young-person mode can take metrics out of the list, such as the day's balance, and set its own defaults.
+
+- **FR-TRD-10** (Must) Coach suggestions on a working sheet (Simon, 2 Dec 2026). A **Coach suggests** card on every Show the working sheet (FR-TRD-06) offers changes to the settings behind the figure, written by the `working_suggest` task (§6.2).
+  - **What a suggestion is.** One setting change, from its value now to a new one inside the setting's allowed range (Appendix B), with the reason in a sentence or two, using the user's own figures, and **Preview** and **Not now**. Up to three, most useful first. A suggestion never applies itself.
+  - **Not a setting.** When the cause is the data rather than a setting, such as days logged only in part, the card says so in a note with no button.
+  - **Nothing to suggest** is a fine answer, and the card says the settings look right for the data.
+  - **Cost.** Suggestions are written when the card is opened, not every time the sheet is, and kept until the figure's data or settings change. Not now hides a suggestion until they do.
+  - **Preview** opens the settings preview (FR-ENG-02) with the change filled in.
+- **FR-TRD-11** (Must) Ask about this figure (Simon, 2 Dec 2026). Every Show the working sheet has an **Ask about this figure** bar pinned at the bottom. It opens a conversation about that figure with the `working_ask` task (§6.2), with the figure and its equation shown at the top and a few suggested questions.
+  - **What the coach knows.** The figure's working (every value on the sheet and its days), the settings it uses with their allowed ranges, and the figure's **calculation card**: a fixed, versioned description of what the calculation uses, what it ignores and what it can't tell, kept in the repo for each figure. For resting burn: it uses eaten, activity and weigh-ins only; it can't tell water from fat, measure metabolism or body composition, or know about medicines, sleep or heart rate; settings move only within their ranges.
+  - **Within those bounds.** The coach never suggests the calculation can do something its card says it can't, or that a setting can go outside its range. When asked for one of those, it says plainly that it can't and why, and offers what it can, marked as a limit so it stands out. It doesn't guess figures: every number comes from the working or an engine tool (FR-COACH-06).
+  - **Changes go through the preview.** It can offer a setting change as a button that opens the preview (FR-ENG-02), never apply one.
+  - Medical questions follow the rules for qualified medical opinion (FR-COACH-08), and other questions are passed to the coach's normal Ask.
 
 ### 4.11 Reminders
 
@@ -1404,6 +1432,8 @@ B(d)      = B(d−1) + β · (B_raw(d) − B(d−1))                β = bmr.smo
   - Show the working (FR-TRD-06) makes this visible.
 - **Sparse data.** When coverage is low, `B_raw` leans towards the starting estimate instead of collapsing. This fixes the August dip to around 1,000 kcal in the old chart.
 - **Plausibility.** If `B` leaves the band `prior × [bmr.bandLow 0.75, bmr.bandHigh 1.35]`, it's flagged `lowConfidence` with a reason, but not clamped. Claude is told, and explains it.
+- **An odd week.** With `bmr.holdToBand` on (the default), a day's `B_obs` outside the band is held to the band's edge before it's blended: `B_used = min(max(B_obs, prior × bandLow), prior × bandHigh)`, and `B_raw = λ · B_used + (1 − λ) · prior`. The day is flagged `lowConfidence`, saying what drove it: a weight change too fast to be tissue (likely water, salt, a different scale or time of day, or few weigh-ins) or logging that doesn't add up. `B` itself is still never clamped. This stops one week from dragging the estimate, and every budget built on it, towards nonsense: a 7-day window with a 1.4 kg water swing reads as a surplus of about 1,500 kcal a day and a resting burn near zero (2 Dec 2026).
+- **A change of definition.** If the weight's definition changes inside the window (FR-MEAS-05), the trend starts again there, so `ΔT` is measured from the change rather than across it.
 - **Method.** `bmr.method` chooses the method. The default is `windowed`, shown above. More methods can be added and compared (§5.8).
 
 ### 5.4 Daily energy balance
@@ -1502,7 +1532,11 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 ### 5.8 Tuning and recalculation
 
 - **FR-ENG-01** (Must) Every parameter in Appendix B can be changed in the app under **Advanced → Calculations**, each with a plain description.
-- **FR-ENG-02** (Must) Preview before applying. Changing a parameter or method redraws the body and energy chart with the old and new values side by side, for any period, before you save.
+- **FR-ENG-02** (Must) Preview before applying. Changing a parameter or method opens a preview before you save, from Calculations, a coach suggestion (FR-TRD-10) or the coach on a working sheet (FR-TRD-11). It shows:
+  - **Today:** the figure now and with the change, the week's equation redone, and what it does to today's calories left.
+  - **Past days, recalculated:** a change applies to every day back to the first (FR-ENG-03), so the preview draws the figure now and with the change over 4 weeks, 3 months, 1 year or all, and the body and energy chart with the old and new values side by side.
+  - **What moves** over the period: the figure's average, its day-to-day swing, the days flagged, the average daily balance and the days on budget, before and after.
+  - **Apply,** with a line that you can switch back to an earlier set (FR-ENG-04). Coach reports already written keep the figures they used.
 - **FR-ENG-03** (Must) Derived values (trends, Estimated BMR, smoothed deficit) are recalculated from raw entries whenever parameters, entries or overrides change, back to the earliest affected day. No derived value is ever typed in by hand.
 - **FR-ENG-04** (Must) Every calculated result and coach report records the parameter set it used. You can switch back to an earlier set.
 - **FR-ENG-05** (Should) New calculation methods are added as Java strategy classes behind a stable interface, chosen by a setting. That way methods can be compared in the preview without touching the rest of the app.
@@ -1539,6 +1573,8 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | `body_photo_analysis` | Compares two processed body photos of the same pose for fat and muscle by region, a body-fat range for each and a verdict, with the figures and nearby weight and waist (FR-PHOTO-12). Never the originals. | Opus 5.5 / medium | None |
 | `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
 | `ask` | Questions | Opus 5.5 / medium | All |
+| `working_suggest` | Suggested setting changes for a Show the working figure, each inside its allowed range (FR-TRD-10) | Opus 5.5 / medium | Profile, Goals & phases, Logging style |
+| `working_ask` | Questions about one Show the working figure, bounded by its working, its settings' ranges and its calculation card (FR-TRD-11) | Opus 5.5 / medium | Profile, Goals & phases, Health & medical |
 | `block_interview` | The block interview's assumptions and questions (FR-TRN-33) | Sonnet 5.5 / medium → Opus 5.5 | Training, Goals & phases, Health & medical, Events, Profile |
 | `block_draft` | Drafts the block, and each refinement of it (FR-TRN-34 to FR-TRN-36) | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Events, Profile |
 
@@ -2352,6 +2388,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D38 | Sessions are organised as category, session type and session, and all three are data, not code. A category (Workout, Learning and Therapy to start) says how its sessions behave: whether they burn energy, whether they count as exercise and how the coach treats them. A type says what is recorded. You or the coach add categories and types in the app with no release, and no code names a particular one (FR-TRN-39 to FR-TRN-45). Weight training becomes one type of Workout. It widens D19 and D20, which stay true for strength (ADR 0008) | The kinds of session keep growing, and the examples so far (a gym session, a run, eye exercises, study) are only examples of categories that will grow too. A new kind shouldn't need a release (P1). Your call, 2 December 2026 |
 | D39 | Connected sources record sessions you did, the way a watch records a run: on the rules device data follows (FR-DEV-06), and only by a route the service allows, which is its official API, the phone's own records, a file you export or a page you share. Never another service's password, no scraping, and never a session that wasn't done (§4.21, FR-TRN-45, ADR 0008). It widens D11 beyond health hubs | A study session should be recorded the way a watch records a run, without typing, without breaking a service's terms and without holding its password. Your call, 2 December 2026 |
 | D40 | Figures that need a scan can be estimated from tape measurements by published equations held as data, starting with visceral fat area (Samouda 2013) and waist-to-height ratio. An estimate always shows its error band, never becomes a measurement, and needs inputs measured at its source's sites (FR-MEAS-06 to FR-MEAS-08) | You already track visceral fat with this equation in your sheet. It's a peer-reviewed tape-only estimate checked against CT scans, but one reading can be off by about ±110 cm² for a man, so the range and the trend matter more than one figure. Your call, 2 December 2026 |
+| D41 | A settings change always applies to every past day, and the preview shows that backdating before you apply it. There's no "from today on": a setting has no start date (FR-ENG-02, FR-ENG-03) | Backdating is what the preview is for, the engine already works that way, and switching back to an earlier set (FR-ENG-04) covers a change you regret. Dated settings would make every past figure depend on when things were changed. Your call, 3 December 2026 |
 
 | D40 | Testing follows [TEST-STRATEGY.md](TEST-STRATEGY.md): unit, integration, contract, end-to-end and system verification layers, with Claude simulated behind one switch (`relentless.ai.gateway`) everywhere but prod, which refuses to start with it. Only runs started by hand call Claude, under caps | Test runs never spend money by accident, and load tests still exercise the real AI loop. Your call, 2 December 2026 |
 | D41 | A staging environment: a second Cloud Run service on a Neon branch, synthetic data only, simulated Claude, for short cloud system verification runs and a post-deploy check. Never load-test prod | Cold starts and real latency can only be measured on Cloud Run and Neon. About A$0–2 a month. Your call, 2 December 2026 |
@@ -2468,7 +2505,8 @@ These are starter templates and are editable configuration. ● marks core items
 | `bmr.smoothingBeta` | 0.15 | Smoothing for Estimated BMR |
 | `bmr.startKcal` | (unset) | Your starting BMR estimate, e.g. 2200, also drawn as the Start BMR line |
 | `bmr.priorFactor` | 1.0 | Multiplier on Mifflin–St Jeor when no starting estimate is set |
-| `bmr.bandLow` / `bmr.bandHigh` | 0.75 / 1.35 | Plausible band relative to the starting estimate (values outside are flagged, not clamped) |
+| `bmr.bandLow` / `bmr.bandHigh` | 0.75 / 1.35 | Plausible band relative to the starting estimate (an estimate outside is flagged, not clamped) |
+| `bmr.holdToBand` | true | Hold a day's observed value to the plausible band before it's blended in (§5.3) |
 | `energy.smoothingDays` | 14 | Window for the smoothed deficit |
 | `training.e1rmMaxReps` | 12 | Highest rep count used for estimated one-rep max |
 | `training.progression` | `doubleProgression` | Method for suggested next-set weights (§5.6) |
