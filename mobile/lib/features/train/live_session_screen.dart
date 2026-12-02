@@ -80,6 +80,18 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     super.dispose();
   }
 
+  /// Finish pressed on a timed set's notification: logs the set, or saves
+  /// it when it was logged already, as the dock's button would.
+  void _timerFinished() {
+    final controller = ref.read(liveSessionProvider.notifier);
+    if (!controller.ready) return;
+    if (ref.read(liveSessionProvider).editingDone) {
+      _save();
+    } else {
+      _complete();
+    }
+  }
+
   void _complete() {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(liveSessionProvider.notifier);
@@ -225,7 +237,11 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                 ? Text(state.error!.message(l10n))
                 : const CircularProgressIndicator(),
           )
-        : _Overview(state: state, celebrate: _celebrate);
+        : _Overview(
+            state: state,
+            celebrate: _celebrate,
+            onTimerFinish: _timerFinished,
+          );
 
     final controller = ref.read(liveSessionProvider.notifier);
     final setNo = state.currentSetNo;
@@ -391,10 +407,17 @@ class _Header extends StatelessWidget {
 }
 
 class _Overview extends ConsumerWidget {
-  const _Overview({required this.state, required this.celebrate});
+  const _Overview({
+    required this.state,
+    required this.celebrate,
+    required this.onTimerFinish,
+  });
 
   final LiveSessionState state;
   final bool celebrate;
+
+  /// Logs the open set, when its timer is finished from the notification.
+  final VoidCallback onTimerFinish;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -418,7 +441,11 @@ class _Overview extends ConsumerWidget {
         _ExerciseChips(exercises: exercises, selected: index),
         const SizedBox(height: 10),
         if (exercises.isNotEmpty)
-          _ExerciseCard(state: state, exercise: exercises[index])
+          _ExerciseCard(
+            state: state,
+            exercise: exercises[index],
+            onTimerFinish: onTimerFinish,
+          )
         else
           const _FirstExercise(),
         if (next != null) ...[
@@ -876,10 +903,15 @@ class _FirstExercise extends ConsumerWidget {
 /// The current exercise: every set beside last week's, the current one
 /// expanded with steppers (FR-TRN-08).
 class _ExerciseCard extends ConsumerWidget {
-  const _ExerciseCard({required this.state, required this.exercise});
+  const _ExerciseCard({
+    required this.state,
+    required this.exercise,
+    required this.onTimerFinish,
+  });
 
   final LiveSessionState state;
   final ExerciseView exercise;
+  final VoidCallback onTimerFinish;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1004,7 +1036,13 @@ class _ExerciseCard extends ConsumerWidget {
           const SizedBox(height: 4),
           for (final s in sets) ...[
             if (s.setNo == current)
-              _CurrentSet(state: state, exercise: exercise, set: s, rule: rule)
+              _CurrentSet(
+                state: state,
+                exercise: exercise,
+                set: s,
+                rule: rule,
+                onTimerFinish: onTimerFinish,
+              )
             else
               _SetRow(
                 exercise: exercise,
@@ -1192,12 +1230,14 @@ class _CurrentSet extends ConsumerWidget {
     required this.exercise,
     required this.set,
     required this.rule,
+    required this.onTimerFinish,
   });
 
   final LiveSessionState state;
   final ExerciseView exercise;
   final SetView set;
   final WeightRule rule;
+  final VoidCallback onTimerFinish;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1309,6 +1349,8 @@ class _CurrentSet extends ConsumerWidget {
               ],
             ),
           QuantityControls(
+            // A fresh timer for each set.
+            key: ValueKey(('timer', exercise.id, set.setNo)),
             quantities: quantities,
             seconds: state.draftSeconds,
             meters: state.draftMeters,
@@ -1321,6 +1363,15 @@ class _CurrentSet extends ConsumerWidget {
             onMeters: controller.setMeters,
             onCount: controller.setCount,
             onValue: controller.setValue,
+            timerWords: (
+              title: exercise.name ?? l10n.trainTime,
+              body: l10n.trainSetN(set.setNo ?? 1),
+              pause: l10n.trainTimerPauseShort,
+              resume: l10n.trainTimerResume,
+              finish: l10n.trainTimerFinish,
+              timeUp: l10n.trainTimerTimeUp,
+            ),
+            onTimerFinish: onTimerFinish,
           ),
           if (BeatLastTime.forSet(
                 exercise: exercise,

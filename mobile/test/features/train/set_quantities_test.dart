@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
@@ -7,6 +8,7 @@ import 'package:relentless/features/train/overview_math.dart';
 import 'package:relentless/features/train/quantity_controls.dart';
 import 'package:relentless/features/train/rest_alerts.dart';
 import 'package:relentless/features/train/set_quantities.dart';
+import 'package:relentless/features/train/set_timer_notice.dart';
 import 'package:relentless/features/train/train_features.dart';
 import 'package:relentless/l10n/app_localizations.dart';
 import 'package:relentless/theme/app_theme.dart';
@@ -15,6 +17,7 @@ import 'package:relentless/ui/screen_background.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_rest_alerts.dart';
+import '../../helpers/fake_set_timer_notice.dart';
 import '../../helpers/fake_training.dart';
 import '../../helpers/goldens.dart';
 
@@ -45,15 +48,18 @@ Map<String, Object?> _recording(List<String> records, {String? unit}) {
   return view;
 }
 
-Widget _app(Widget child) => MaterialApp(
-  debugShowCheckedModeBanner: false,
-  theme: AppTheme.dark(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(
-    body: ScreenBackground(
-      child: SafeArea(
-        child: Padding(padding: const EdgeInsets.all(20), child: child),
+Widget _app(Widget child) => ProviderScope(
+  overrides: [setTimerNoticeProvider.overrideWithValue(FakeSetTimerNotice())],
+  child: MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.dark(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: ScreenBackground(
+        child: SafeArea(
+          child: Padding(padding: const EdgeInsets.all(20), child: child),
+        ),
       ),
     ),
   ),
@@ -178,6 +184,58 @@ void main() {
     expect(sent['durationSeconds'], 45);
     expect(sent.containsKey('loadEntered'), isFalse);
     expect(sent.containsKey('reps'), isFalse);
+    await tester.pump(const Duration(seconds: 200));
+  });
+
+  testWidgets('a timed set keeps time on the clock and can be finished '
+      'from the notification bar (FR-TRN-42)', (tester) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend()..serveTraining(workout: _recording(['TIME']));
+    final notice = FakeSetTimerNotice();
+    var now = DateTime.utc(2026, 11, 29, 7, 20);
+    await tester.pumpApp(
+      backend: backend,
+      setTimer: notice,
+      overrides: [
+        restAlertsProvider.overrideWithValue(FakeRestAlerts()),
+        clockProvider.overrideWithValue(() => now),
+      ],
+    );
+    await tester.skipSplash();
+    await tester.tap(find.text('Train').last);
+    await tester.settle();
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    await tester.tap(find.byTooltip('Start the timer'));
+    await tester.pump();
+    expect(notice.shown.last.since, now);
+    expect(notice.shown.last.title, isNotEmpty);
+
+    // The phone slept for 75 seconds: one tick catches up on the clock.
+    now = now.add(const Duration(seconds: 75));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1:15'), findsOneWidget);
+
+    notice.press(SetTimerAction.pause);
+    await tester.pump();
+    expect(notice.shown.last.since, isNull);
+    expect(notice.shown.last.seconds, 75);
+    now = now.add(const Duration(seconds: 30));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1:15'), findsOneWidget);
+
+    notice.press(SetTimerAction.finish);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final sent =
+        backend.requests
+                .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
+                .single
+                .body!
+            as Map;
+    expect(sent['durationSeconds'], 75);
+    expect(notice.cleared, greaterThan(0));
     await tester.pump(const Duration(seconds: 200));
   });
 

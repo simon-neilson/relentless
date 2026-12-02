@@ -20,7 +20,9 @@ import 'exercise_picker.dart';
 import 'library_providers.dart';
 import 'session_kinds_providers.dart';
 import 'session_type_picker.dart';
+import 'set_quantities.dart';
 import 'stepper_field.dart';
+import 'train_format.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
 
@@ -39,6 +41,10 @@ class _Item {
     this.startLoad,
     this.superset = false,
     this.notes = '',
+    this.records = const {SetQuantity.weight, SetQuantity.reps},
+    this.targetSeconds,
+    this.targetMeters,
+    this.targetCount,
   });
 
   final String? id;
@@ -58,6 +64,21 @@ class _Item {
   final bool superset;
   final String notes;
 
+  /// What the exercise's sets record (FR-TRN-40).
+  final Set<SetQuantity> records;
+
+  /// What each set aims for, where the exercise records a time, a distance
+  /// or a count. With the sets as rounds and the rest between them, these
+  /// make intervals: 1 minute on, 90 seconds off, eight times (FR-TRN-42).
+  int? targetSeconds;
+  num? targetMeters;
+  int? targetCount;
+
+  bool get weightAndReps => isWeightAndReps(records);
+
+  /// The most sets: 6 of weight and reps (D19), 30 rounds otherwise.
+  int get maxSets => weightAndReps ? 6 : 30;
+
   /// The same place in the session, with sets, reps and rest kept, now
   /// planned for [exercise].
   _Item withExercise(ExerciseItem exercise) => _Item(
@@ -73,6 +94,10 @@ class _Item {
     startLoad: startLoad,
     superset: superset,
     notes: notes,
+    records: _recordsOf(exercise),
+    targetSeconds: targetSeconds,
+    targetMeters: targetMeters,
+    targetCount: targetCount,
   );
 
   /// The same exercise and settings, as a new item.
@@ -88,6 +113,10 @@ class _Item {
     startLoad: startLoad,
     superset: superset,
     notes: notes,
+    records: records,
+    targetSeconds: targetSeconds,
+    targetMeters: targetMeters,
+    targetCount: targetCount,
   );
 
   Map<String, Object?> toJson() => {
@@ -100,8 +129,17 @@ class _Item {
     'startLoad': ?startLoad,
     if (superset) 'supersetWithNext': true,
     if (notes.isNotEmpty) 'notes': notes,
+    if (records.contains(SetQuantity.time)) 'targetSeconds': ?targetSeconds,
+    if (records.contains(SetQuantity.distance)) 'targetMeters': ?targetMeters,
+    if (records.contains(SetQuantity.count)) 'targetCount': ?targetCount,
   };
 }
+
+/// What [exercise]'s sets record, from the library.
+Set<SetQuantity> _recordsOf(ExerciseItem? exercise) => quantitiesNamed([
+  for (final r in exercise?.records ?? const <ExerciseItemRecordsItem>[])
+    r.value,
+]);
 
 class _Session {
   _Session({this.id, required this.name, this.typeId, List<_Item>? items})
@@ -265,6 +303,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 startLoad: e.startLoad,
                 superset: e.supersetWithNext ?? false,
                 notes: e.notes ?? '',
+                records: _recordsOf(library[e.exerciseId]),
+                targetSeconds: e.targetSeconds,
+                targetMeters: e.targetMeters,
+                targetCount: e.targetCount,
               ),
           ],
         ),
@@ -493,6 +535,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           name: picked.name ?? '',
           rule: WeightRule.parse(picked.weightRule?.value),
           defaultRest: picked.defaultRestSeconds ?? 90,
+          records: _recordsOf(picked),
         ),
       );
       _expanded = _sessions[_selected].items.length - 1;
@@ -1288,12 +1331,7 @@ class _ItemCard extends StatelessWidget {
                                   ? l10n.trainCountsAs(
                                       item.rule.title(l10n).toLowerCase(),
                                     )
-                                  : l10n.trainItemSummary(
-                                      item.sets,
-                                      item.repMin,
-                                      item.repMax,
-                                      rest,
-                                    ),
+                                  : _summary(l10n, item, rest),
                               style: muted,
                             ),
                           ],
@@ -1306,7 +1344,9 @@ class _ItemCard extends StatelessWidget {
               if (expanded) ...[
                 const SizedBox(height: 8),
                 _Labelled(
-                  label: l10n.trainSetsRange,
+                  label: item.weightAndReps
+                      ? l10n.trainSetsRange
+                      : l10n.trainRoundsRange,
                   child: StepperField(
                     value: '${item.sets}',
                     unit: l10n.trainSetsUnit,
@@ -1315,70 +1355,73 @@ class _ItemCard extends StatelessWidget {
                     decreaseLabel: l10n.trainFewerSets,
                     increaseLabel: l10n.trainMoreSets,
                     onStep: (d) {
-                      item.sets = (item.sets + d).clamp(1, 6);
+                      item.sets = (item.sets + d).clamp(1, item.maxSets);
                       onChanged();
                     },
                     onTyped: (n) {
-                      item.sets = n.round().clamp(1, 6);
+                      item.sets = n.round().clamp(1, item.maxSets);
                       onChanged();
                     },
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Labelled(
-                        label: l10n.trainRepsFrom,
-                        child: StepperField(
-                          value: '${item.repMin}',
-                          unit: l10n.trainReps,
-                          decimal: false,
-                          semanticsLabel: l10n.trainRepsFrom,
-                          decreaseLabel: l10n.trainFewerReps,
-                          increaseLabel: l10n.trainMoreReps,
-                          onStep: (d) {
-                            item.repMin = (item.repMin + d).clamp(
-                              1,
-                              item.repMax,
-                            );
-                            onChanged();
-                          },
-                          onTyped: (n) {
-                            item.repMin = n.round().clamp(1, item.repMax);
-                            onChanged();
-                          },
+                ..._targets(l10n, item, onChanged),
+                if (item.records.contains(SetQuantity.reps))
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Labelled(
+                          label: l10n.trainRepsFrom,
+                          child: StepperField(
+                            value: '${item.repMin}',
+                            unit: l10n.trainReps,
+                            decimal: false,
+                            semanticsLabel: l10n.trainRepsFrom,
+                            decreaseLabel: l10n.trainFewerReps,
+                            increaseLabel: l10n.trainMoreReps,
+                            onStep: (d) {
+                              item.repMin = (item.repMin + d).clamp(
+                                1,
+                                item.repMax,
+                              );
+                              onChanged();
+                            },
+                            onTyped: (n) {
+                              item.repMin = n.round().clamp(1, item.repMax);
+                              onChanged();
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _Labelled(
-                        label: l10n.trainRepsTo,
-                        child: StepperField(
-                          value: '${item.repMax}',
-                          unit: l10n.trainReps,
-                          decimal: false,
-                          semanticsLabel: l10n.trainRepsTo,
-                          decreaseLabel: l10n.trainFewerReps,
-                          increaseLabel: l10n.trainMoreReps,
-                          onStep: (d) {
-                            item.repMax = (item.repMax + d).clamp(
-                              item.repMin,
-                              100,
-                            );
-                            onChanged();
-                          },
-                          onTyped: (n) {
-                            item.repMax = n.round().clamp(item.repMin, 100);
-                            onChanged();
-                          },
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _Labelled(
+                          label: l10n.trainRepsTo,
+                          child: StepperField(
+                            value: '${item.repMax}',
+                            unit: l10n.trainReps,
+                            decimal: false,
+                            semanticsLabel: l10n.trainRepsTo,
+                            decreaseLabel: l10n.trainFewerReps,
+                            increaseLabel: l10n.trainMoreReps,
+                            onStep: (d) {
+                              item.repMax = (item.repMax + d).clamp(
+                                item.repMin,
+                                100,
+                              );
+                              onChanged();
+                            },
+                            onTyped: (n) {
+                              item.repMax = n.round().clamp(item.repMin, 100);
+                              onChanged();
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+                    ],
+                  ),
+                if (item.records.contains(SetQuantity.reps))
+                  const SizedBox(height: 8),
                 _Labelled(
                   label: l10n.trainRest,
                   child: StepperField(
@@ -1424,6 +1467,111 @@ class _ItemCard extends StatelessWidget {
     );
   }
 }
+
+/// "3 sets · 8–12 reps · rest 90 s", or for rounds of a time, a distance
+/// or a count, "8 × 1:00 · rest 90 s".
+String _summary(AppLocalizations l10n, _Item item, int rest) {
+  if (item.records.contains(SetQuantity.reps)) {
+    return l10n.trainItemSummary(item.sets, item.repMin, item.repMax, rest);
+  }
+  final each = [
+    if (item.records.contains(SetQuantity.distance) &&
+        item.targetMeters != null)
+      TrainFormat.distance(item.targetMeters),
+    if (item.records.contains(SetQuantity.time) && item.targetSeconds != null)
+      TrainFormat.clock(Duration(seconds: item.targetSeconds!)),
+    if (item.records.contains(SetQuantity.count) && item.targetCount != null)
+      '${item.targetCount}',
+  ];
+  return each.isEmpty
+      ? l10n.trainRoundsSummaryPlain(item.sets, rest)
+      : l10n.trainRoundsSummary(item.sets, each.join(' · '), rest);
+}
+
+/// What each set aims for, for an exercise that records a time, a distance
+/// or a count (FR-TRN-42). Left empty, the set runs as long as you go.
+List<Widget> _targets(
+  AppLocalizations l10n,
+  _Item item,
+  VoidCallback onChanged,
+) => [
+  if (item.records.contains(SetQuantity.time)) ...[
+    _Labelled(
+      label: l10n.trainEachTime,
+      child: StepperField(
+        value: item.targetSeconds == null
+            ? '–'
+            : TrainFormat.clock(Duration(seconds: item.targetSeconds!)),
+        unit: l10n.trainSeconds15,
+        decimal: false,
+        semanticsLabel: l10n.trainEachTime,
+        decreaseLabel: l10n.trainLessTime,
+        increaseLabel: l10n.trainMoreTime,
+        onStep: (d) {
+          final now = item.targetSeconds ?? 60;
+          item.targetSeconds = (item.targetSeconds == null ? now : now + d * 15)
+              .clamp(15, 86400);
+          onChanged();
+        },
+        onTyped: (n) {
+          item.targetSeconds = n.round() <= 0
+              ? null
+              : n.round().clamp(1, 86400);
+          onChanged();
+        },
+      ),
+    ),
+    const SizedBox(height: 8),
+  ],
+  if (item.records.contains(SetQuantity.distance)) ...[
+    _Labelled(
+      label: l10n.trainEachDistance,
+      child: StepperField(
+        value: item.targetMeters == null
+            ? '–'
+            : '${item.targetMeters!.round()}',
+        unit: l10n.trainMetres,
+        decimal: false,
+        semanticsLabel: l10n.trainEachDistance,
+        decreaseLabel: l10n.trainDecreaseDistance,
+        increaseLabel: l10n.trainIncreaseDistance,
+        onStep: (d) {
+          final now = item.targetMeters ?? 400;
+          item.targetMeters = (item.targetMeters == null ? now : now + d * 100)
+              .clamp(100, 1000000);
+          onChanged();
+        },
+        onTyped: (n) {
+          item.targetMeters = n <= 0 ? null : n.clamp(1, 1000000);
+          onChanged();
+        },
+      ),
+    ),
+    const SizedBox(height: 8),
+  ],
+  if (item.records.contains(SetQuantity.count)) ...[
+    _Labelled(
+      label: l10n.trainEachCount,
+      child: StepperField(
+        value: '${item.targetCount ?? '–'}',
+        unit: l10n.trainCount,
+        decimal: false,
+        semanticsLabel: l10n.trainEachCount,
+        decreaseLabel: l10n.trainDecreaseCount,
+        increaseLabel: l10n.trainIncreaseCount,
+        onStep: (d) {
+          item.targetCount = ((item.targetCount ?? 0) + d).clamp(1, 100000);
+          onChanged();
+        },
+        onTyped: (n) {
+          item.targetCount = n.round() <= 0 ? null : n.round().clamp(1, 100000);
+          onChanged();
+        },
+      ),
+    ),
+    const SizedBox(height: 8),
+  ],
+];
 
 class _Labelled extends StatelessWidget {
   const _Labelled({required this.label, required this.child});
