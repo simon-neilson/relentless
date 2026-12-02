@@ -12843,7 +12843,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "operationId": "logout_1",
+        "operationId": "logout",
         "requestBody": {
           "content": {
             "application/json": {
@@ -12869,7 +12869,7 @@
     "/api/v1/auth/refresh": {
       "post": {
         "description": "Each refresh token works once.",
-        "operationId": "refresh_1",
+        "operationId": "refresh",
         "requestBody": {
           "content": {
             "application/json": {
@@ -12902,7 +12902,7 @@
     "/api/v1/auth/web/google": {
       "post": {
         "description": "Only an existing account can sign in on the web: a Google account with no Relentless account gets 403 and is told to start in the app. The refresh token is set as an HttpOnly cookie; the access token is in the body.",
-        "operationId": "signIn",
+        "operationId": "webSignIn",
         "parameters": [
           {
             "description": "web/<version>",
@@ -12945,7 +12945,7 @@
     },
     "/api/v1/auth/web/logout": {
       "post": {
-        "operationId": "logout",
+        "operationId": "webLogout",
         "parameters": [
           {
             "description": "web/<version>",
@@ -12972,7 +12972,7 @@
     "/api/v1/auth/web/refresh": {
       "post": {
         "description": "Swaps the refresh cookie for a new one and returns a new access token. 401 when there's no session, and the page shows sign-in.",
-        "operationId": "refresh",
+        "operationId": "webRefresh",
         "parameters": [
           {
             "description": "web/<version>",

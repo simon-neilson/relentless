@@ -90,7 +90,7 @@ class WebAuthController {
             description = "Only an existing account can sign in on the web: a Google account with no Relentless"
                     + " account gets 403 and is told to start in the app. The refresh token is set as an HttpOnly"
                     + " cookie; the access token is in the body.")
-    WebAccessToken signIn(
+    WebAccessToken webSignIn(
             @Parameter(description = "web/<version>") @RequestHeader(CLIENT_HEADER) String client,
             @Valid @RequestBody WebSignInRequest request,
             HttpServletRequest http,
@@ -107,7 +107,7 @@ class WebAuthController {
             summary = "Renew the web session",
             description = "Swaps the refresh cookie for a new one and returns a new access token. 401 when there's"
                     + " no session, and the page shows sign-in.")
-    WebAccessToken refresh(
+    WebAccessToken webRefresh(
             @Parameter(description = "web/<version>") @RequestHeader(CLIENT_HEADER) String client,
             @Parameter(hidden = true) @CookieValue(name = COOKIE, required = false) String refreshToken,
             HttpServletResponse response) {
@@ -128,7 +128,7 @@ class WebAuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Sign out of the web client, ending its session and clearing the cookie")
-    void logout(
+    void webLogout(
             @Parameter(description = "web/<version>") @RequestHeader(CLIENT_HEADER) String client,
             @Parameter(hidden = true) @CookieValue(name = COOKIE, required = false) String refreshToken,
             HttpServletResponse response) {

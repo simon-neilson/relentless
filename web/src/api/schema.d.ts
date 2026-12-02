@@ -129,7 +129,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Sign out, ending the session the refresh token belongs to */
-        post: operations["logout_1"];
+        post: operations["logout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -149,7 +149,7 @@ export interface paths {
          * Swap a refresh token for new tokens
          * @description Each refresh token works once.
          */
-        post: operations["refresh_1"];
+        post: operations["refresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -169,7 +169,7 @@ export interface paths {
          * Sign in to the web client with Google
          * @description Only an existing account can sign in on the web: a Google account with no Relentless account gets 403 and is told to start in the app. The refresh token is set as an HttpOnly cookie; the access token is in the body.
          */
-        post: operations["signIn"];
+        post: operations["webSignIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -186,7 +186,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Sign out of the web client, ending its session and clearing the cookie */
-        post: operations["logout"];
+        post: operations["webLogout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -206,7 +206,7 @@ export interface paths {
          * Renew the web session
          * @description Swaps the refresh cookie for a new one and returns a new access token. 401 when there's no session, and the page shows sign-in.
          */
-        post: operations["refresh"];
+        post: operations["webRefresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7208,7 +7208,7 @@ export interface operations {
             };
         };
     };
-    logout_1: {
+    logout: {
         parameters: {
             query?: never;
             header?: never;
@@ -7230,7 +7230,7 @@ export interface operations {
             };
         };
     };
-    refresh_1: {
+    refresh: {
         parameters: {
             query?: never;
             header?: never;
@@ -7254,7 +7254,7 @@ export interface operations {
             };
         };
     };
-    signIn: {
+    webSignIn: {
         parameters: {
             query?: never;
             header: {
@@ -7281,7 +7281,7 @@ export interface operations {
             };
         };
     };
-    logout: {
+    webLogout: {
         parameters: {
             query?: never;
             header: {
@@ -7302,7 +7302,7 @@ export interface operations {
             };
         };
     };
-    refresh: {
+    webRefresh: {
         parameters: {
             query?: never;
             header: {
