@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
+import 'own_reminders.dart';
 import 'reminder_facts.dart';
 import 'reminder_settings.dart';
 
@@ -17,12 +18,15 @@ enum ReminderKind {
   measurements(notificationId: 9103, needsFacts: true),
 
   /// Recent days with nothing logged (FR-BACK-07). Shown once, not daily.
-  unlogged(notificationId: 9104, needsFacts: true);
+  unlogged(notificationId: 9104, needsFacts: true),
+
+  /// One of the user's own (FR-NOT-03). Its payload is where it opens.
+  custom(notificationId: 9100);
 
   const ReminderKind({required this.notificationId, this.needsFacts = false});
 
-  /// Reminders keep to the ids 9100–9999, so other features' notifications
-  /// (the rest timer, say) can't collide with them or be cancelled by them.
+  /// Its notification's id when it comes every day: 9101 to 9104. On some
+  /// days of the week, it has a block of ids instead ([plannedId]).
   final int notificationId;
 
   /// Whether it depends on [ReminderFacts], which need the API.
@@ -35,6 +39,7 @@ enum ReminderKind {
     ReminderKind.evening => AppRoutes.log,
     ReminderKind.measurements => AppRoutes.logStart(LogStart.measurement),
     ReminderKind.unlogged => AppRoutes.logStart(LogStart.backfill),
+    ReminderKind.custom => AppRoutes.today,
   };
 
   /// The kind a notification's payload names, or null if it isn't one of ours.
@@ -44,6 +49,19 @@ enum ReminderKind {
     }
     return null;
   }
+}
+
+/// A payload that opens [route]: a reminder of the user's own.
+String routePayload(String route) => '$_routePrefix$route';
+
+const _routePrefix = 'route:';
+
+/// Where tapping a reminder with [payload] goes, or null if it isn't ours.
+String? reminderRoute(String? payload) {
+  if (payload != null && payload.startsWith('$_routePrefix/')) {
+    return payload.substring(_routePrefix.length);
+  }
+  return ReminderKind.fromPayload(payload)?.route;
 }
 
 /// One reminder to schedule: what it says and when, on the phone's own clock.
@@ -61,6 +79,10 @@ class ReminderSpec {
     required this.showOnLockScreen,
     this.repeats = true,
     this.skipToday = false,
+    this.days = const {},
+    this.slot = 0,
+    this.route,
+    this.label,
   });
 
   /// Null when the stored JSON isn't a reminder this version knows.
@@ -88,6 +110,13 @@ class ReminderSpec {
       showOnLockScreen: json['showOnLockScreen'] == true,
       repeats: json['repeats'] != false,
       skipToday: json['skipToday'] == true,
+      days: {
+        for (final day in json['days'] as List? ?? const [])
+          if (day is int && day >= 1 && day <= 7) day,
+      },
+      slot: json['slot'] as int? ?? 0,
+      route: json['route'] as String?,
+      label: json['label'] as String?,
     );
   }
 
@@ -112,7 +141,33 @@ class ReminderSpec {
   /// already done.
   final bool skipToday;
 
+  /// The ISO weekdays it comes on, Monday 1 to Sunday 7. Empty for every day.
+  final Set<int> days;
+
+  /// Which of the user's own it is, from 0, for its notification ids.
+  final int slot;
+
+  /// Where tapping it goes, for one of the user's own.
+  final String? route;
+
+  /// What it's called where quiet hours list what they held.
+  final String? label;
+
+  /// The days it comes on, Monday first.
+  List<int> get everyDay =>
+      days.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : (days.toList()..sort());
+
+  /// Its notification's id when it comes every day, for a built-in one.
   int get id => kind.notificationId;
+
+  /// What tapping it hands back.
+  String get payload => route == null ? kind.name : routePayload(route!);
+
+  /// Android's channel for it: one for each built-in reminder, one for all
+  /// the user's own.
+  String get channelKey => kind.name;
+
+  String get heldLabel => label ?? channelName;
 
   Map<String, Object?> toJson() => {
     'kind': kind.name,
@@ -123,6 +178,10 @@ class ReminderSpec {
     'showOnLockScreen': showOnLockScreen,
     'repeats': repeats,
     'skipToday': skipToday,
+    'days': days.toList()..sort(),
+    'slot': slot,
+    'route': route,
+    'label': label,
   };
 
   @override
@@ -133,7 +192,13 @@ class ReminderSpec {
       other.title == title &&
       other.body == body &&
       other.channelName == channelName &&
-      other.showOnLockScreen == showOnLockScreen;
+      other.showOnLockScreen == showOnLockScreen &&
+      other.repeats == repeats &&
+      other.skipToday == skipToday &&
+      setEquals(other.days, days) &&
+      other.slot == slot &&
+      other.route == route &&
+      other.label == label;
 
   @override
   int get hashCode => Object.hash(
@@ -143,6 +208,12 @@ class ReminderSpec {
     body,
     channelName,
     showOnLockScreen,
+    repeats,
+    skipToday,
+    Object.hashAllUnordered(days),
+    slot,
+    route,
+    label,
   );
 
   @override
@@ -157,10 +228,17 @@ class ReminderSpec {
 /// With [ReminderSettings.lockScreenDetails] off, the text never says anything
 /// about the user's health, such as which measurements are due, and Android is
 /// told to hide it on a locked screen as well (FR-NOT-02).
+///
+/// The user's [own] reminders come after the built-in ones (FR-NOT-03). Their
+/// name is their title, and Android hides it on a locked screen unless
+/// [ReminderSettings.lockScreenDetails] is on. One tied to a habit or a
+/// session skips [today] if that's already ticked or done.
 List<ReminderSpec> buildReminderSpecs(
   ReminderSettings settings,
   AppLocalizations l10n, {
   ReminderFacts? facts,
+  OwnReminders? own,
+  String? today,
 }) {
   final details = settings.lockScreenDetails;
   return [
@@ -210,5 +288,44 @@ List<ReminderSpec> buildReminderSpecs(
         showOnLockScreen: details,
         repeats: false,
       ),
+    if (own != null)
+      for (final (slot, reminder) in own.reminders.indexed)
+        if (reminder.days.isNotEmpty)
+          ReminderSpec(
+            kind: ReminderKind.custom,
+            slot: slot,
+            minuteOfDay: reminder.minuteOfDay,
+            days: reminder.days.length == 7 ? const {} : reminder.days,
+            title: reminder.name,
+            body: switch (reminder.tied ? reminder.tie : null) {
+              OwnReminderTie.habit => l10n.reminderOwnHabitBody,
+              OwnReminderTie.session => l10n.reminderOwnSessionBody,
+              OwnReminderTie.goal => l10n.reminderOwnGoalBody,
+              null => l10n.reminderOwnBody,
+            },
+            channelName: l10n.reminderOwnChannel,
+            showOnLockScreen: details,
+            route: ownReminderRoute(reminder),
+            label: reminder.name,
+            skipToday: reminder.done && today != null && own.date == today,
+          ),
   ];
+}
+
+/// Where tapping one of the user's own reminders goes: Log with the habit
+/// ready to tick, the session in Train, or the goal on Today. Tied to
+/// nothing, or to something that's gone, it opens Today.
+String ownReminderRoute(OwnReminder reminder) {
+  if (!reminder.tied) return AppRoutes.today;
+  return switch (reminder.tie!) {
+    OwnReminderTie.habit => AppRoutes.logHabit(
+      reminder.tieId!,
+      reminder.tieName!,
+    ),
+    OwnReminderTie.session => AppRoutes.trainStartSession(
+      reminder.tieId!,
+      reminder.tieName!,
+    ),
+    OwnReminderTie.goal => AppRoutes.todayGoal(reminder.tieId!),
+  };
 }

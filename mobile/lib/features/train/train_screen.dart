@@ -18,6 +18,7 @@ import '../../ui/gradient_text.dart';
 import '../../ui/section_label.dart';
 import '../../ui/term_help.dart';
 import '../../ui/bottom_insets.dart';
+import '../reminders/reminder_offer.dart';
 import '../shell/tab_page.dart';
 import 'block_grid_screen.dart';
 import 'live_session.dart';
@@ -28,7 +29,38 @@ import 'training_providers.dart';
 /// The Train tab (SPEC §7.4): the next session with its volume to beat, or the
 /// session under way, then everything else training has.
 class TrainScreen extends ConsumerWidget {
-  const TrainScreen({super.key});
+  const TrainScreen({super.key, this.offerSession, this.offerName});
+
+  /// A session of the block to offer to start, and its name: a reminder tied
+  /// to it was tapped (FR-NOT-03).
+  final String? offerSession;
+  final String? offerName;
+
+  /// The screens that have made their offer: each route builds a new one.
+  static final _offered = Expando<bool>();
+
+  /// Offers to start [offerSession], once, then goes back to the plain tab
+  /// so the next reminder offers it again.
+  Future<void> _offer(BuildContext context, WidgetRef ref) async {
+    final id = offerSession;
+    if (id == null) return;
+    final l10n = AppLocalizations.of(context);
+    final name = offerName ?? '';
+    context.go(AppRoutes.train);
+    final active = ref.read(nextSessionProvider).value?.activeWorkoutId;
+    if (active != null) {
+      // A session is already under way: that's where to go.
+      unawaited(context.push(AppRoutes.trainSession(active)));
+      return;
+    }
+    final start = await showReminderOffer(
+      context,
+      title: l10n.trainStartFromReminder(name),
+      body: l10n.reminderOwnSessionBody,
+      action: l10n.trainStart(name),
+    );
+    if (start && context.mounted) await _start(context, ref, id, null);
+  }
 
   /// Starts the next block as a copy of this one (FR-TRN-06), and opens it.
   Future<void> _copy(
@@ -102,6 +134,12 @@ class TrainScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final next = ref.watch(nextSessionProvider);
+    if (offerSession != null && _offered[this] != true) {
+      _offered[this] = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) unawaited(_offer(context, ref));
+      });
+    }
     ref.listen(trainingSettingsProvider, (_, settings) {
       if (settings case AsyncData(:final value)) {
         ref.read(restSoundProvider.notifier).set(value.sound);

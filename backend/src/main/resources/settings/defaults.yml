@@ -124,6 +124,15 @@ settings:
       Let reminders say what they are about, such as which measurement is due. Off keeps health
       details out of notifications, so nothing shows on the lock screen (FR-NOT-02)
 
+  - key: reminders.maxCustom
+    type: integer
+    default: 8
+    min: 0
+    max: 8
+    description: >-
+      Most reminders of your own (FR-NOT-03). Each can come on all seven days, so 8 keeps an iPhone
+      inside its 64 waiting notifications (FR-IOS-05)
+
   # --- Engine (Appendix B) ---
 
   - key: day.cutoffHour

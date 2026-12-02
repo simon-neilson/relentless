@@ -12,10 +12,14 @@ import '../auth/session.dart';
 import '../consent/consents_complete.dart';
 import '../lock/app_lock.dart';
 import '../log/day_data.dart';
+import '../log/log_date.dart';
+import '../today/goals_data.dart';
 import '../profile/profile_setup.dart';
 import 'notification_gateway.dart';
+import 'own_reminders.dart';
 import 'reminder_facts.dart';
 import 'reminder_scheduler.dart';
+import 'reminder_plan.dart';
 import 'reminder_settings.dart';
 import 'reminder_spec.dart';
 
@@ -87,7 +91,10 @@ class Reminders {
         if (_started) refresh().ignore();
       })
       ..listen(reminderSettingsProvider, (_, _) => _reapply().ignore())
-      ..listen(entriesChangedProvider, (_, _) => entriesChanged().ignore());
+      ..listen(ownRemindersProvider, (_, _) => _ownChanged().ignore())
+      ..listen(entriesChangedProvider, (_, _) => entriesChanged().ignore())
+      // A habit ticked on Today skips its reminder for the rest of the day.
+      ..listen(goalsChangedProvider, (_, _) => entriesChanged().ignore());
     _lifecycle = AppLifecycleListener(onResume: _resumed);
   }
 
@@ -105,7 +112,7 @@ class Reminders {
   bool _started = false;
 
   /// What this run of the app last scheduled, to skip a change that isn't one.
-  List<ReminderSpec>? _applied;
+  (List<ReminderSpec>, List<QuietSpan>)? _applied;
 
   /// What the measurement and unlogged-day reminders were last worked out
   /// from, and when. Null until the API has answered in this run of the app.
@@ -133,7 +140,7 @@ class Reminders {
     if (!_active) {
       await ready;
       await _scheduler.clear();
-      _applied = const [];
+      _applied = (const [], const []);
       return;
     }
     try {
@@ -151,6 +158,8 @@ class Reminders {
   /// moves that reminder to tomorrow, and a back-filled day stops the
   /// unlogged-day prompt. It runs whenever [entriesChangedProvider] counts a
   /// change, which a log, an undo, a revert and a committed back-fill all do.
+  /// The user's own reminders are fetched again too: a habit ticked or a
+  /// session finished skips today's, and one made by asking in Log is new.
   Future<void> entriesChanged() => _enqueue(() async {
     if (!_active) return;
     await _loadFacts();
@@ -161,7 +170,7 @@ class Reminders {
   Future<String?> launchRoute() async {
     await ready;
     try {
-      return ReminderKind.fromPayload(await _gateway.launchPayload())?.route;
+      return reminderRoute(await _gateway.launchPayload());
     } on Object {
       return null;
     }
@@ -186,9 +195,21 @@ class Reminders {
     await _apply();
   });
 
+  /// The user's own reminders or quiet hours changed, in Settings or by a
+  /// fetch: they're already loaded, so just scheduled again.
+  Future<void> _ownChanged() => _enqueue(() async {
+    if (!_active) return;
+    await _apply();
+  });
+
   /// Leaves [_facts] as they were if the API can't be reached.
   Future<void> _loadFacts() async {
     final now = _ref.read(clockProvider)();
+    try {
+      await _ref.read(ownRemindersProvider.notifier).sync();
+    } on Object {
+      // Offline: the phone's copy will do.
+    }
     try {
       _facts = await _ref
           .read(reminderFactsSourceProvider)
@@ -209,11 +230,15 @@ class Reminders {
 
   Future<void> _apply() async {
     final settings = _ref.read(reminderSettingsProvider);
+    final own = _ref.read(ownRemindersProvider);
+    final l10n = _ref.read(reminderStringsProvider);
     final facts = _facts;
     final specs = buildReminderSpecs(
       settings,
-      _ref.read(reminderStringsProvider),
+      l10n,
       facts: facts,
+      own: own,
+      today: isoDate(todayBy(_ref.read(clockProvider))),
     );
     if (facts == null) {
       // Never heard from the API in this run: keep the measurement and
@@ -223,10 +248,24 @@ class Reminders {
           if (spec.kind.needsFacts && _stillOn(spec.kind, settings)) spec,
       ]);
     }
-    if (listEquals(specs, _applied)) return;
+    final quiet = own.quietHours;
+    final applied = _applied;
+    if (applied != null &&
+        listEquals(specs, applied.$1) &&
+        listEquals(quiet, applied.$2)) {
+      return;
+    }
     await ready;
-    await _scheduler.apply(specs);
-    _applied = specs;
+    await _scheduler.apply(
+      specs,
+      quiet: quiet,
+      held: (
+        title: l10n.reminderHeldTitle,
+        body: (labels) => l10n.reminderHeldBody(labels.join(', ')),
+        channelName: l10n.reminderHeldChannel,
+      ),
+    );
+    _applied = (specs, quiet);
   }
 
   /// Reminders are on by default, and from Android 13 nothing shows until the
@@ -235,7 +274,10 @@ class Reminders {
   Future<void> _askOnce() async {
     final store = _ref.read(deviceStoreProvider);
     if (store.getBool(DeviceKeys.notificationsAsked) ?? false) return;
-    if (!_ref.read(reminderSettingsProvider).anyEnabled) return;
+    if (!_ref.read(reminderSettingsProvider).anyEnabled &&
+        _ref.read(ownRemindersProvider).reminders.isEmpty) {
+      return;
+    }
     if (await _gateway.notificationsAllowed()) return;
     if (_ref.read(appLockProvider)) {
       // Not over the lock screen: Android's prompt would dismiss the
@@ -257,6 +299,7 @@ class Reminders {
         ReminderKind.evening => settings.eveningEnabled,
         ReminderKind.measurements => settings.measurementsEnabled,
         ReminderKind.unlogged => settings.unloggedEnabled,
+        ReminderKind.custom => false,
       };
 
   void _resumed() {
@@ -276,7 +319,7 @@ class Reminders {
   }
 
   void _opened(String? payload) {
-    final route = ReminderKind.fromPayload(payload)?.route;
+    final route = reminderRoute(payload);
     if (route != null) _ref.read(routerProvider).go(route);
   }
 

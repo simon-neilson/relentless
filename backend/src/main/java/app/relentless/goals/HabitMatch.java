@@ -11,7 +11,7 @@ import java.util.Set;
  * tick_habit} (FR-GOAL-07). An exact name wins; otherwise every habit that shares a word with them,
  * by its stem, so the coach can ask when there's more than one.
  */
-final class HabitMatch {
+public final class HabitMatch {
 
     private static final Set<String> FILLER = Set.of(
             "a",
@@ -51,7 +51,7 @@ final class HabitMatch {
 
     private HabitMatch() {}
 
-    static List<TargetService.Goal> find(String words, List<TargetService.Goal> habits) {
+    public static List<TargetService.Goal> find(String words, List<TargetService.Goal> habits) {
         String asked = words.toLowerCase(Locale.ROOT).trim();
         List<TargetService.Goal> exact = habits.stream()
                 .filter(h -> h.target().name().toLowerCase(Locale.ROOT).trim().equals(asked))

@@ -46,7 +46,11 @@ import 'today_data.dart';
 /// Tapping steps reads Health Connect again, and the day reloads whenever a
 /// sync finishes.
 class TodayScreen extends ConsumerWidget {
-  const TodayScreen({super.key});
+  const TodayScreen({super.key, this.openGoal});
+
+  /// A goal whose detail starts open: a reminder tied to it was tapped
+  /// (FR-NOT-03).
+  final String? openGoal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -134,7 +138,7 @@ class TodayScreen extends ConsumerWidget {
       ];
       // Every goal hidden or covered: nothing to add.
       if (list.isEmpty && (goals.goals?.isNotEmpty ?? false)) return null;
-      return GoalsCard(goals: list, date: date);
+      return GoalsCard(goals: list, date: date, openGoal: openGoal);
     }
 
     void go(int days) {

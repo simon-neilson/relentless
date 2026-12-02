@@ -87,6 +87,24 @@ abstract final class AppRoutes {
   /// composer for today's measurements, [LogStart.backfill] starts a
   /// back-fill of the recent unlogged days.
   static String logStart(String start) => '$log?start=$start';
+
+  /// The Log tab with a habit goal ready to tick: tapping a reminder tied to
+  /// it (FR-NOT-03).
+  static String logHabit(String goalId, String name) => Uri(
+    path: log,
+    queryParameters: {'start': LogStart.habit, 'goal': goalId, 'name': name},
+  ).toString();
+
+  /// The Train tab offering to start a session of the block: tapping a
+  /// reminder tied to it (FR-NOT-03).
+  static String trainStartSession(String sessionTemplateId, String name) => Uri(
+    path: train,
+    queryParameters: {'session': sessionTemplateId, 'name': name},
+  ).toString();
+
+  /// Today with a goal's detail open: tapping a reminder tied to it.
+  static String todayGoal(String goalId) =>
+      Uri(path: today, queryParameters: {'goal': goalId}).toString();
   static String logDayHistory(String date) => '/log/day/$date/history';
 
   /// Drafts to review before saving: back-fills and imports (FR-BACK-03).
@@ -170,4 +188,7 @@ abstract final class AppRoutes {
 abstract final class LogStart {
   static const measurement = 'measurement';
   static const backfill = 'backfill';
+
+  /// A habit to tick, from a reminder of the user's own (FR-NOT-03).
+  static const habit = 'habit';
 }

@@ -22,9 +22,17 @@ import 'goals_data.dart';
 /// row opens how it's going: when it started, the pace, what's still needed,
 /// the last 7 periods, and the goal's chart in Trends.
 class GoalsCard extends StatelessWidget {
-  const GoalsCard({super.key, required this.goals, required this.date});
+  const GoalsCard({
+    super.key,
+    required this.goals,
+    required this.date,
+    this.openGoal,
+  });
 
   final List<GoalProgress> goals;
+
+  /// The goal whose detail starts open, if any.
+  final String? openGoal;
 
   /// The day shown, as the API writes it.
   final String date;
@@ -81,7 +89,12 @@ class GoalsCard extends StatelessWidget {
           ],
           for (final goal in goals) ...[
             const SizedBox(height: TokenSpace.s12),
-            GoalRow(key: ValueKey('goal-${goal.id}'), goal: goal, date: date),
+            GoalRow(
+              key: ValueKey('goal-${goal.id}'),
+              goal: goal,
+              date: date,
+              initiallyOpen: goal.id != null && goal.id == openGoal,
+            ),
           ],
         ],
       ),
@@ -180,17 +193,31 @@ double? paceShare(GoalProgress goal) {
 
 /// One goal, compact, opening to its detail on a tap.
 class GoalRow extends ConsumerStatefulWidget {
-  const GoalRow({super.key, required this.goal, required this.date});
+  const GoalRow({
+    super.key,
+    required this.goal,
+    required this.date,
+    this.initiallyOpen = false,
+  });
 
   final GoalProgress goal;
   final String date;
+
+  /// Opens with its detail showing.
+  final bool initiallyOpen;
 
   @override
   ConsumerState<GoalRow> createState() => _GoalRowState();
 }
 
 class _GoalRowState extends ConsumerState<GoalRow> {
-  bool _open = false;
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  void didUpdateWidget(GoalRow old) {
+    super.didUpdateWidget(old);
+    if (widget.initiallyOpen && !old.initiallyOpen) _open = true;
+  }
 
   /// The tick as it is until the server's answer comes back.
   bool? _ticking;
