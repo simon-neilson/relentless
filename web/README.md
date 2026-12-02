@@ -26,6 +26,20 @@ The deploy workflow builds `web/` in its own job and the API's image carries the
 
 `npm run check` runs what CI runs: tokens, type check, ESLint, Prettier and Vitest. Run it before pushing.
 
+## Browser journeys
+
+`e2e/` holds Playwright journeys that run in a real browser against the end-to-end stack: the API with the `e2e` profile, a throwaway Postgres and simulated Claude (TEST-STRATEGY §5.4). CI's `image` job runs them against the image it builds, with `e2e/compose.yml`. To run them locally, build the web app and the API jar, start the local database (backend README), then:
+
+```bash
+RELENTLESS_WEB_DIR=$PWD/dist java -jar ../backend/target/relentless-api.jar --spring.profiles.active=e2e
+```
+
+```bash
+npm run e2e
+```
+
+Each journey makes an account of its own, so they run in any order and in parallel.
+
 ## Generated code
 
 - `src/styles/tokens.css` comes from `docs/design/tokens.json` (`npm run tokens`). It isn't committed; `dev`, `build` and `check` make it.

@@ -125,7 +125,7 @@ Keep the shared Postgres 18 container and the restricted role. Add:
 ### 5.3 Contract tests
 
 - Keep the OpenAPI diff and the generated-client checks.
-- **The app's client against the real API.** A small set of Dart tests uses the generated Dio client, with Flutter's test HTTP blocking turned off, against the API running in Docker in CI: sign in, log an entry, read today's stats, sync a batch. They run without an emulator, so they fit in the pull request run when `backend/` or the client changes. That proves the app and the API agree on the wire, not just on paper.
+- **The app's client against the real API.** A small set of Dart tests uses the generated Dio client, with Flutter's test HTTP blocking turned off, against the API running in Docker in CI: sign in, log an entry, read today's stats, sync a batch. They run without an emulator, so they fit in the pull request run when `backend/` or the client changes. That proves the app and the API agree on the wire, not just on paper. Built in `mobile/contract_test/`, kept out of `test/` because Flutter's test binding blocks real HTTP; CI's `image` job runs them after the web journeys.
 
 ### 5.4 End-to-end
 
@@ -144,7 +144,7 @@ Keep the shared Postgres 18 container and the restricted role. Add:
 
   Built so far (`web/e2e/`): sign in and reach every area, then sign out (1); a change undone from History; a question to the coach answered in the side panel; a Settings change saved to the account. The others follow as their screens settle.
 - **App journeys on an emulator** (later, optional). Flutter `integration_test` on an Android emulator on `ubuntu-latest`, nightly only. Slow and flakier, so it comes after the contract tests and only if they leave gaps. Never on the owner's Mac.
-- **What can't be automated** (Health Connect on a real watch, the camera, notifications, voice) stays on a short **phone checklist** per area, run on the APK when that area changes. That's the "checked on the phone" step in the definition of done (§11.5), written down so it's the same each time.
+- **What can't be automated** (Health Connect on a real watch, the camera, notifications, voice) stays on a short **phone checklist** per area ([PHONE-CHECKLIST.md](PHONE-CHECKLIST.md)), run on the APK when that area changes. That's the "checked on the phone" step in the definition of done (§11.5), written down so it's the same each time.
 
 ### 5.5 System verification testing (SVT)
 

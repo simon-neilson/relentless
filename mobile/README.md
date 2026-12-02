@@ -124,6 +124,13 @@ CI runs these and checks formatting and generated code (`.github/workflows/ci.ym
   ```bash
   cp /tmp/goldens/goldens/images/*.png test/goldens/images/
   ```
+- **Contract tests** in `contract_test/` run the generated client against the real API in the end-to-end stack (TEST-STRATEGY §5.3), so they're kept out of `test/`, where Flutter blocks real HTTP. CI runs them in the `image` job. Locally, start the API with the e2e profile (web/README.md, "Browser journeys"), then:
+
+  ```bash
+  E2E_BASE_URL=http://localhost:8080 flutter test contract_test
+  ```
+
+- **What only a phone can check** (Health Connect, camera, notifications, voice) is on the phone checklist, [docs/PHONE-CHECKLIST.md](../docs/PHONE-CHECKLIST.md).
 
 ## Generated code
 
