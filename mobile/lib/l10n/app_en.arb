@@ -5859,5 +5859,29 @@
   "setupKindsNone": "None of these for now",
   "@setupKindsNone": {
     "description": "Goes on with nothing in the menu."
-  }
+  },
+  "devicesTitle": "Signed-in devices",
+  "devicesSettingsSubtitle": "Phones and browsers signed in to your account",
+  "devicesIntro": "Every phone and browser signed in to your account. Sign out any you don't recognise or no longer use.",
+  "devicesThisOne": "This one",
+  "devicesSignOutOne": "Sign out {device}",
+  "@devicesSignOutOne": {"placeholders": {"device": {"type": "String"}}},
+  "devicesSignOutOthers": "Sign out everywhere else",
+  "devicesSignOutOthersTitle": "{count, plural, =1{Sign out the other device?} other{Sign out the other {count} devices?}}",
+  "@devicesSignOutOthersTitle": {"placeholders": {"count": {"type": "int"}}},
+  "devicesSignOutOthersBody": "They'll need to sign in again. This phone stays signed in.",
+  "devicesSignOutConfirm": "Sign them out",
+  "devicesSignedOut": "{count, plural, =1{Signed out} other{Signed out {count} devices}}",
+  "@devicesSignedOut": {"placeholders": {"count": {"type": "int"}}},
+  "devicesSignedIn": "Signed in {date}",
+  "@devicesSignedIn": {"placeholders": {"date": {"type": "String"}}},
+  "devicesUsed": "used {when}",
+  "@devicesUsed": {"placeholders": {"when": {"type": "String"}}},
+  "devicesJustNow": "just now",
+  "devicesMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@devicesMinutesAgo": {"placeholders": {"count": {"type": "int"}}},
+  "devicesHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@devicesHoursAgo": {"placeholders": {"count": {"type": "int"}}},
+  "devicesDaysAgo": "{count, plural, =1{yesterday} other{{count} days ago}}",
+  "@devicesDaysAgo": {"placeholders": {"count": {"type": "int"}}}
 }

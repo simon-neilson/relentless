@@ -27,8 +27,8 @@ final _canLockProvider = FutureProvider.autoDispose<bool>(
 );
 
 /// Settings (FR-SET-01). For now: the app lock, reminders, the rest timer's
-/// vibration, Health Connect, connection health (FR-SET-05), the tour replay
-/// and signing out.
+/// vibration, Health Connect, connection health (FR-SET-05), signed-in
+/// devices (FR-WEB-04), the tour replay and signing out.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -189,6 +189,14 @@ class SettingsScreen extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
+                  ListTile(
+                    leading: const Icon(LucideIcons.monitorSmartphone),
+                    title: Text(l10n.devicesTitle),
+                    subtitle: Text(l10n.devicesSettingsSubtitle),
+                    trailing: const Icon(LucideIcons.chevronRight),
+                    onTap: () => context.push(AppRoutes.signedInDevices),
+                  ),
+                  const Divider(height: 1),
                   ListTile(
                     leading: const Icon(LucideIcons.map),
                     title: Text(l10n.settingsTour),
