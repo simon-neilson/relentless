@@ -1,6 +1,6 @@
 # iPhone support: design
 
-- Status: proposed, 2 December 2026. Nothing here is built yet. It waits on the owner's yes to D32 to D34 (SPEC §14).
+- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). Nothing is built yet. There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one.
 - Spec: §4.20 (FR-IOS-01 to FR-IOS-11), FR-DEV-11, FR-DEV-12, FR-ACC-01, FR-PHOTO-09, §8.2, §8.4, §8.5, §11.3, §11.4, §12, M10 in §13.
 - Shared with the web client: one API. The web client's design adds `X-Relentless-Client` and `/me/sessions` (§8.5); the iPhone app sends `ios/<version>` and lists its sessions there. Neither client has an endpoint of its own except sign-in.
 

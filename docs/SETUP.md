@@ -118,9 +118,11 @@ The next merge to `main` passes it to Cloud Run as `GOOGLE_OAUTH_CLIENT_ID` and 
 
 An account made before Google sign-in keeps everything. The first time you open a build with Google sign-in, it asks you to link your Google account once (or signing in with Google using the same email links it). After that the password no longer works.
 
-## 7. iPhone (only once you've said yes to D32 to D34, about 45 minutes plus Apple's wait)
+## 7. iPhone (once there's an iPhone to test on, about 45 minutes plus Apple's wait)
 
 Relentless on iPhone (SPEC §4.20) needs an Apple Developer account, two keys and one more Google client. Apple's keys are downloaded once and can't be downloaded again, so keep the files until the commands below have stored them, then delete them.
+
+The yearly fee starts when you join, and TestFlight needs an iPhone, so these steps wait until there's one to test on (agreed 2 Dec 2026).
 
 1. **Join the Apple Developer Program** at [developer.apple.com/programs/enroll](https://developer.apple.com/programs/enroll/) with your Apple ID (two-factor on), as an **individual**. It's US$99 a year. Apple usually approves it within two days. As an individual, the App Store lists your legal name as the seller, but nothing is public until the App Store (R3); TestFlight shows nothing publicly.
 2. **Register the app.** In [Identifiers](https://developer.apple.com/account/resources/identifiers/list), press **+**, choose **App IDs → App**, describe it as **Relentless**, with the explicit bundle ID `app.relentless`. Tick **HealthKit** (and its **Background Delivery**), **Sign in with Apple** and **Time Sensitive Notifications**. Register it.
