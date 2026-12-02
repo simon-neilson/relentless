@@ -6,6 +6,7 @@ class ActivityFields {
     this.activityItemId,
     this.distanceKm,
     this.durationMin,
+    this.sessionTypeId,
     this.steps,
     this.type,
     this.additionalProperties = const {},
@@ -24,6 +25,9 @@ class ActivityFields {
     durationMin: json.containsKey("durationMin")
         ? json["durationMin"] as num?
         : null,
+    sessionTypeId: json.containsKey("sessionTypeId")
+        ? json["sessionTypeId"] as String?
+        : null,
     steps: json.containsKey("steps") ? json["steps"] as int? : null,
     type: json.containsKey("type") ? json["type"] as String? : null,
     additionalProperties: {
@@ -40,6 +44,8 @@ class ActivityFields {
 
   final num? durationMin;
 
+  final String? sessionTypeId;
+
   final int? steps;
 
   final String? type;
@@ -49,6 +55,7 @@ class ActivityFields {
     "activityItemId",
     "distanceKm",
     "durationMin",
+    "sessionTypeId",
     "steps",
     "type",
   };
@@ -62,6 +69,7 @@ class ActivityFields {
     if (this.activityItemId != null) "activityItemId": this.activityItemId,
     if (this.distanceKm != null) "distanceKm": this.distanceKm,
     if (this.durationMin != null) "durationMin": this.durationMin,
+    if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     if (this.steps != null) "steps": this.steps,
     if (this.type != null) "type": this.type,
   };

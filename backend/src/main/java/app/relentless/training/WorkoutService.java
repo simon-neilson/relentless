@@ -260,6 +260,9 @@ public class WorkoutService {
                 ? request.name().strip()
                 : template.getName();
         WorkoutSession session = new WorkoutSession(id, userId, name, startedAt, calendar.dateOf(userId, startedAt));
+        // Its type: the one picked, its template's, or what Train always was (FR-TRN-39).
+        session.setSessionTypeId(
+                energy.typeFor(userId, request.sessionTypeId(), template == null ? null : template.getSessionTypeId()));
         if (template != null) {
             Integer week = request.weekNo();
             if (week == null) {
@@ -347,6 +350,13 @@ public class WorkoutService {
         if (request.notes() != null) {
             session.setNotes(request.notes().strip());
         }
+        boolean retyped =
+                request.sessionTypeId() != null && !request.sessionTypeId().equals(session.getSessionTypeId());
+        if (retyped) {
+            // Its energy and counting follow the new type: its day is worked out again (FR-TRN-41).
+            session.setSessionTypeId(energy.typeFor(userId, request.sessionTypeId(), null));
+            session.markKcalStale();
+        }
         Instant movedFrom = null;
         if (request.startedAt() != null || request.endedAt() != null) {
             Instant start = request.startedAt() == null ? session.getStartedAt() : request.startedAt();
@@ -374,6 +384,9 @@ public class WorkoutService {
                 // Later sessions' previous session and records depend on this one's time, and
                 // its activity entry carries its day and length (FR-TRN-14).
                 refreshFrom(userId, movedFrom);
+                recordCalories(userId, session);
+            } else if (retyped) {
+                refresh(userId, session);
                 recordCalories(userId, session);
             } else {
                 refresh(userId, session);
@@ -944,7 +957,7 @@ public class WorkoutService {
                 library.observeMatching(
                         userId,
                         session.getName(),
-                        TrainingActivities.GYM,
+                        typeKey(userId, session),
                         BigDecimal.valueOf(fromWatch),
                         BigDecimal.valueOf(minutes),
                         true);
@@ -984,6 +997,7 @@ public class WorkoutService {
                         userId,
                         new TrainingActivities.SessionActivity(
                                 session.getId(),
+                                typeKey(userId, session),
                                 session.getOccurredOn(),
                                 session.getStartedAt(),
                                 (int) minutes,
@@ -1226,6 +1240,7 @@ public class WorkoutService {
                 session.getBlockId(),
                 session.getWeekNo(),
                 session.getSessionTemplateId(),
+                session.getSessionTypeId(),
                 session.getStatus(),
                 session.getStartedAt(),
                 session.getEndedAt(),
@@ -1240,6 +1255,14 @@ public class WorkoutService {
                 setsPlanned,
                 cards,
                 session.isFinished() ? summary(userId, session, cards, previousVolume, volume, library) : null);
+    }
+
+    /**
+     * The activity word the session's entry carries: its type's key (FR-TRN-39). A word nothing
+     * means only when the person has no types at all, and then it's no session's word.
+     */
+    private String typeKey(UUID userId, WorkoutSession session) {
+        return energy.type(userId, session).map(SessionRegistry.Type::key).orElse("session");
     }
 
     /** Each exercise's learned step, sets and rests (FR-TRN-27), from sessions before this one. */
@@ -1490,7 +1513,8 @@ public class WorkoutService {
                 s.getEndedAt(),
                 TrainingMaths.kg(s.getVolume()),
                 TrainingMaths.kg(s.getPreviousVolume()),
-                s.getActiveKcal());
+                s.getActiveKcal(),
+                s.getSessionTypeId());
     }
 
     private static void renumber(List<WorkoutExercise> list) {

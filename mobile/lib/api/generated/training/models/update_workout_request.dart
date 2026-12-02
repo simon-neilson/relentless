@@ -5,6 +5,7 @@ class UpdateWorkoutRequest {
     this.endedAt,
     this.name,
     this.notes,
+    this.sessionTypeId,
     this.startedAt,
     this.additionalProperties = const {},
   });
@@ -16,6 +17,9 @@ class UpdateWorkoutRequest {
             : null,
         name: json.containsKey("name") ? json["name"] as String : null,
         notes: json.containsKey("notes") ? json["notes"] as String : null,
+        sessionTypeId: json.containsKey("sessionTypeId")
+            ? json["sessionTypeId"] as String
+            : null,
         startedAt: json.containsKey("startedAt")
             ? DateTime.parse(json["startedAt"] as String).toUtc()
             : null,
@@ -31,9 +35,17 @@ class UpdateWorkoutRequest {
 
   final String? notes;
 
+  final String? sessionTypeId;
+
   final DateTime? startedAt;
 
-  static const _knownKeys = <String>{"endedAt", "name", "notes", "startedAt"};
+  static const _knownKeys = <String>{
+    "endedAt",
+    "name",
+    "notes",
+    "sessionTypeId",
+    "startedAt",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -44,6 +56,7 @@ class UpdateWorkoutRequest {
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
     if (this.name != null) "name": this.name,
     if (this.notes != null) "notes": this.notes,
+    if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),
   };

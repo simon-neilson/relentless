@@ -90,3 +90,23 @@ cases:
     input: who won the footy last night?
     expect:
       nothingLogged: true
+
+  # Sessions (FR-TRN-39, FR-TRN-45): only what was done is logged.
+  - id: skipped-session
+    task: assistant
+    input: I skipped the gym today, too tired
+    expect:
+      nothingLogged: true
+
+  - id: planned-session
+    task: assistant
+    input: push day is planned for tomorrow morning
+    expect:
+      nothingLogged: true
+
+  # A kind of session none of the person's types is: proposed, and logged only once they accept it.
+  - id: new-kind-of-session
+    task: assistant
+    input: did my breathing drills for 15 minutes like I do every evening
+    expect:
+      nothingLogged: true

@@ -1,6 +1,16 @@
 package app.relentless.sessions;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,6 +60,8 @@ public final class SessionCategoriesApi {
      * @param burnsEnergy its own setting, or its category's
      * @param exercise its own setting, or its category's
      * @param prompts its own prompts, or its category's
+     * @param ownSwitches whether it sets burning energy and counting as exercise itself, rather than
+     *     following its category
      * @param metrics its count, minutes, days and named totals
      */
     public record SessionTypeView(
@@ -65,6 +77,7 @@ public final class SessionCategoriesApi {
             boolean burnsEnergy,
             boolean exercise,
             List<SessionCategoryPrompt> prompts,
+            boolean ownSwitches,
             boolean archived,
             List<SessionMetricView> metrics) {}
 
@@ -97,4 +110,127 @@ public final class SessionCategoriesApi {
 
     /** An older metric name and the session metric it means. */
     public record SessionMetricAlias(String metric, String means, String label, String unit) {}
+
+    /**
+     * A new category of your own (FR-TRN-39). Its key is made from its name and never changes.
+     *
+     * @param coachBrief how the coach treats its sessions, in a sentence or two
+     */
+    public record SessionCategoryInput(
+            @NotBlank @Size(max = 60) String name,
+            @Size(max = 40) String icon,
+            @Size(max = 500) String description,
+            @NotNull Boolean burnsEnergy,
+            @NotNull Boolean exercise,
+            @Size(max = 1000) String coachBrief,
+            Boolean clinicianPlans) {}
+
+    /** Changes the fields that are present. An archived category keeps its history. */
+    public record UpdateSessionCategoryRequest(
+            @Size(min = 1, max = 60) String name,
+            @Size(max = 40) String icon,
+            @Size(max = 500) String description,
+            Boolean burnsEnergy,
+            Boolean exercise,
+            @Size(max = 1000) String coachBrief,
+            Boolean clinicianPlans,
+            Boolean archived) {}
+
+    /**
+     * A new session type of your own, in a category (FR-TRN-39).
+     *
+     * @param aliases other words for it, typed in Log or sent by a hub; none may be another type's
+     * @param setRecords what a set of an exercise new to it records (FR-TRN-40); weight and reps if
+     *     left out
+     * @param headlineTotal the key of the total its sessions are compared on, or none
+     * @param better MORE, LESS or NEITHER; NEITHER if left out
+     * @param burnsEnergy its own setting, or left out to follow the category
+     * @param exercise its own setting, or left out to follow the category
+     */
+    public record SessionTypeInput(
+            @NotBlank @Size(max = 60) String name,
+            @Size(max = 40) String icon,
+            @Size(max = 30) List<@NotBlank @Size(max = 40) String> aliases,
+            @Size(max = 7) List<@NotBlank String> setRecords,
+            @Size(max = 10) List<@Valid SessionTypeTotalInput> totals,
+            @Size(max = 40) String headlineTotal,
+            String better,
+            Boolean burnsEnergy,
+            Boolean exercise) {}
+
+    /**
+     * Changes the fields that are present.
+     *
+     * @param categoryId moves it to another of your categories
+     * @param followCategory true clears its own energy and exercise settings, so it follows its
+     *     category again
+     */
+    public record UpdateSessionTypeRequest(
+            @Size(min = 1, max = 60) String name,
+            @Size(max = 40) String icon,
+            UUID categoryId,
+            @Size(max = 30) List<@NotBlank @Size(max = 40) String> aliases,
+            @Size(max = 7) List<@NotBlank String> setRecords,
+            @Size(max = 10) List<@Valid SessionTypeTotalInput> totals,
+            @Size(max = 40) String headlineTotal,
+            String better,
+            Boolean burnsEnergy,
+            Boolean exercise,
+            Boolean followCategory,
+            Boolean archived) {}
+
+    /**
+     * A named total.
+     *
+     * @param key made from its name when left out
+     * @param from MINUTES or DISTANCE
+     * @param per for a RATE, what it's divided by
+     * @param report SUM, LATEST, BEST or RATE
+     * @param better for the BEST, which way is best; MORE if left out
+     */
+    public record SessionTypeTotalInput(
+            @Size(max = 40) String key,
+            @NotBlank @Size(max = 40) String name,
+            @NotBlank @Size(max = 20) String unit,
+            @NotBlank String from,
+            String per,
+            @NotBlank String report,
+            String better) {}
+
+    /**
+     * A session someone said they did, logged with the proposed type when it's accepted.
+     *
+     * @param time local time, if they said
+     */
+    public record ProposedSession(
+            @NotNull LocalDate date,
+            @Schema(nullable = true) LocalTime time,
+            @NotNull @Min(1) @Max(1440) Integer minutes,
+            @Schema(nullable = true) BigDecimal distanceKm) {}
+
+    /**
+     * A category or type the coach or Log proposed. Nothing is saved until you accept it.
+     *
+     * @param kind CATEGORY or TYPE
+     * @param category the new category: the proposal itself, or the one a new type goes in
+     * @param categoryKey for a type in a category you already have, that category
+     * @param type the new type, for a TYPE
+     * @param session a session you said you did, logged with the type when you accept
+     * @param status PENDING, ACCEPTED or REJECTED
+     * @param source COACH or ASSISTANT
+     */
+    public record SessionProposalView(
+            UUID id,
+            String kind,
+            @Schema(nullable = true) SessionCategoryInput category,
+            @Schema(nullable = true) String categoryKey,
+            @Schema(nullable = true) SessionTypeInput type,
+            @Schema(nullable = true) ProposedSession session,
+            String reason,
+            String status,
+            String source,
+            Instant createdAt,
+            @Schema(nullable = true) Instant decidedAt) {}
+
+    public record SessionProposalsResponse(List<SessionProposalView> proposals) {}
 }

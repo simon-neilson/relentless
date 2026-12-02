@@ -38,6 +38,7 @@ public class BlockService {
     static final int MAX_WEIGHT_SETS = 6;
 
     private final BlockRepository blocks;
+    private final SessionEnergy energy;
     private final ExerciseService exercises;
     private final SplitTemplates templates;
     private final UserCalendar calendar;
@@ -52,7 +53,9 @@ public class BlockService {
             UserCalendar calendar,
             RowLevelSecurity rowLevelSecurity,
             ConsentService consents,
-            Clock clock) {
+            Clock clock,
+            SessionEnergy energy) {
+        this.energy = energy;
         this.blocks = blocks;
         this.exercises = exercises;
         this.templates = templates;
@@ -136,6 +139,7 @@ public class BlockService {
         for (SessionTemplate s : source.getSessions()) {
             SessionTemplate session = new SessionTemplate(UUID.randomUUID(), userId);
             session.set(s.getOrd(), s.getName());
+            session.setSessionTypeId(s.getSessionTypeId());
             for (TemplateExercise e : s.getExercises()) {
                 TemplateExercise item = new TemplateExercise(UUID.randomUUID(), userId);
                 item.set(
@@ -305,6 +309,9 @@ public class BlockService {
                             ? existingSessions.get(input.id())
                             : new SessionTemplate(UUID.randomUUID(), userId);
             session.set(ord++, input.name().strip());
+            if (input.sessionTypeId() != null || session.getSessionTypeId() == null) {
+                session.setSessionTypeId(energy.typeFor(userId, input.sessionTypeId(), null));
+            }
             List<TemplateExercise> items = new java.util.ArrayList<>();
             int itemOrd = 0;
             for (BlockApi.TemplateExerciseInput e :
@@ -365,6 +372,7 @@ public class BlockService {
                                 s.getId(),
                                 s.getOrd(),
                                 s.getName(),
+                                s.getSessionTypeId(),
                                 s.getExercises().stream()
                                         .map(e -> item(e, library.get(e.getExerciseId())))
                                         .toList()))

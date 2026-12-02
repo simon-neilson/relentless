@@ -17,7 +17,7 @@
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 6
+version: 7
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:
@@ -38,6 +38,31 @@ toolSets:
     - propose_targets
     - raise_medical_alert
     - get_goal_progress
+    - get_session_types
+    - propose_session_category
+    - propose_session_type
+  # The coach answering a question can also log a session the person says they did.
+  coach_ask:
+    - get_stats
+    - get_trend
+    - get_day
+    - get_entries
+    - get_program
+    - get_session
+    - compare_sessions
+    - get_exercise_history
+    - get_sync_status
+    - get_body_photos
+    - view_body_photos
+    - analyse_body_photos
+    - propose_context_edit
+    - propose_targets
+    - raise_medical_alert
+    - get_goal_progress
+    - get_session_types
+    - propose_session_category
+    - propose_session_type
+    - log_session
 
 tasks:
   - key: briefing
@@ -81,7 +106,7 @@ tasks:
     timeoutSeconds: 180
     maxToolRounds: 12
     maxCorrections: 0
-    toolSet: coach
+    toolSet: coach_ask
 
   # FR-COACH-02. Not in §6.2's table: it borrows the ask task's context scope, so it hears the
   # Coach persona and Reports sections, and runs at low effort because it should be quick.

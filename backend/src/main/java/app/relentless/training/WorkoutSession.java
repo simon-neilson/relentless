@@ -54,8 +54,7 @@ public class WorkoutSession extends AbstractEntity {
     private UUID activityEntryId;
 
     /** Its session type, or null for the type every Train session has been so far (FR-TRN-39). */
-    // INTEGRATION(M12): Train sets the session's type from its template or the person's pick (slice 4).
-    @Column(insertable = false, updatable = false)
+    /** Its session type (FR-TRN-39): from its template, the person's pick, or what Train always was. */
     private UUID sessionTypeId;
 
     /**
@@ -203,6 +202,10 @@ public class WorkoutSession extends AbstractEntity {
 
     public UUID getSessionTypeId() {
         return sessionTypeId;
+    }
+
+    void setSessionTypeId(UUID sessionTypeId) {
+        this.sessionTypeId = sessionTypeId;
     }
 
     public String getNotes() {

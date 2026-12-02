@@ -49,13 +49,13 @@ class LoggedTrainingActivities implements TrainingActivities {
                 : Provenance.ESTIMATED;
         List<String> notes = activity.source() == null ? List.of() : List.of(note(activity.source(), activity.basis()));
         ActivityFields fields = new ActivityFields(
-                GYM,
+                activity.typeKey(),
                 BigDecimal.valueOf(activity.durationMinutes()),
                 null,
                 activity.distanceKm(),
                 activity.activeKcal() == null ? null : BigDecimal.valueOf(activity.activeKcal()),
                 null);
-        ChangeMeta meta = ChangeMeta.of(ChangeOrigin.WORKOUT).withDescription("Gym session: " + activity.description());
+        ChangeMeta meta = ChangeMeta.of(ChangeOrigin.WORKOUT).withDescription("Session: " + activity.description());
         Optional<WorkoutSession> session = sessions.findByIdAndUserId(activity.sessionId(), userId);
         // The entry is the session's type, so it counts and burns as the session does (FR-TRN-41).
         UUID sessionType = session.map(WorkoutSession::getSessionTypeId).orElse(null);
@@ -108,7 +108,7 @@ class LoggedTrainingActivities implements TrainingActivities {
             entries.deleteBound(
                     userId,
                     List.of(activityEntryId),
-                    ChangeMeta.of(ChangeOrigin.WORKOUT).withDescription("Gym session discarded"));
+                    ChangeMeta.of(ChangeOrigin.WORKOUT).withDescription("Session discarded"));
         }
     }
 

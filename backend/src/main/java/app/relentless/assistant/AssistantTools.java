@@ -46,6 +46,8 @@ import app.relentless.logging.OverrideService;
 import app.relentless.logging.OverridesApi;
 import app.relentless.logging.Provenance;
 import app.relentless.nutrition.Nutritionist;
+import app.relentless.sessions.SessionRegistry;
+import app.relentless.sessions.SessionRegistryService;
 import app.relentless.settings.SettingsService;
 import app.relentless.sync.DeviceSummaryService;
 import java.math.BigDecimal;
@@ -65,6 +67,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -94,6 +97,7 @@ class AssistantTools {
             DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag("en-AU"));
 
     private final EntryService entries;
+    private final SessionRegistryService sessionTypes;
     private final DayService days;
     private final LibraryService library;
     private final EstimateCache cache;
@@ -128,7 +132,9 @@ class AssistantTools {
             TurnWords turnWords,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
-            JsonMapper json) {
+            JsonMapper json,
+            SessionRegistryService sessionTypes) {
+        this.sessionTypes = sessionTypes;
         this.entries = entries;
         this.days = days;
         this.library = library;
@@ -759,6 +765,23 @@ class AssistantTools {
         return all.stream().limit(10).toList();
     }
 
+    /** The id of the person's session type with this key, or a problem Claude can fix. */
+    private UUID sessionType(UUID userId, String key) {
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        sessionTypes.seed(userId);
+        return sessionTypes
+                .registry(userId)
+                .type(key.strip())
+                .filter(t -> !t.archived() && !t.category().archived() && t.id() != null)
+                .map(SessionRegistry.Type::id)
+                .orElseThrow(() -> Problems.of(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        "That's none of their session types' keys. Call get_session_types, or log it as plain"
+                                + " activity."));
+    }
+
     /** Runs work in its own transaction bound to the user, for a tool's preparation. */
     private <T> T bound(UUID userId, java.util.function.Supplier<T> work) {
         return transactions.execute(status -> {
@@ -774,6 +797,10 @@ class AssistantTools {
                         prop("date", nullableString("YYYY-MM-DD; null for the current log day")),
                         prop("time", nullableString("Local start time HH:MM, if known")),
                         prop("type", string("A key such as steps, walk, run, gym, golf, gardening")),
+                        prop(
+                                "sessionType",
+                                nullableString("For a session of one of their types, that type's key from"
+                                        + " get_session_types; null otherwise")),
                         prop("description", string("What it was")),
                         prop("durationMin", nullableNumber("Minutes")),
                         prop("steps", nullableInteger("Steps, if counted")),
@@ -788,6 +815,7 @@ class AssistantTools {
                         "date",
                         "time",
                         "type",
+                        "sessionType",
                         "description",
                         "durationMin",
                         "steps",
@@ -833,7 +861,8 @@ class AssistantTools {
                                         Inputs.integer(item2, "steps"),
                                         Inputs.number(item2, "distanceKm"),
                                         Inputs.number(item2, "activeKcal"),
-                                        null),
+                                        null,
+                                        sessionType(call.userId(), Inputs.text(item2, "sessionType"))),
                                 null));
                     }
                     return logged(call, entries.logBound(call.userId(), inputs, meta(call)), "entries_logged")

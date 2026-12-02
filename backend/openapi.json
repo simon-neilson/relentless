@@ -91,6 +91,13 @@
               "null"
             ]
           },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "steps": {
             "format": "int32",
             "maximum": 300000,
@@ -9348,6 +9355,38 @@
         },
         "type": "object"
       },
+      "ProposedSession": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "distanceKm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "minutes": {
+            "format": "int32",
+            "maximum": 1440,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "time": {
+            "format": "time-local",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "minutes"
+        ],
+        "type": "object"
+      },
       "QuestionRequest": {
         "properties": {
           "followUpOf": {
@@ -10203,6 +10242,45 @@
         },
         "type": "object"
       },
+      "SessionCategoryInput": {
+        "properties": {
+          "burnsEnergy": {
+            "type": "boolean"
+          },
+          "clinicianPlans": {
+            "type": "boolean"
+          },
+          "coachBrief": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "exercise": {
+            "type": "boolean"
+          },
+          "icon": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "burnsEnergy",
+          "exercise",
+          "name"
+        ],
+        "type": "object"
+      },
       "SessionCategoryPrompt": {
         "properties": {
           "everyMinutes": {
@@ -10316,6 +10394,10 @@
             "maxLength": 40,
             "minLength": 0,
             "type": "string"
+          },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [
@@ -10341,6 +10423,13 @@
           "ord": {
             "format": "int32",
             "type": "integer"
+          },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -10375,6 +10464,67 @@
           },
           "unit": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SessionProposalView": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/SessionCategoryInput",
+            "type": "null"
+          },
+          "categoryKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "session": {
+            "$ref": "#/components/schemas/ProposedSession",
+            "type": "null"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SessionTypeInput",
+            "type": "null"
+          }
+        },
+        "type": "object"
+      },
+      "SessionProposalsResponse": {
+        "properties": {
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/SessionProposalView"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -10458,6 +10608,65 @@
         },
         "type": "object"
       },
+      "SessionTypeInput": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "better": {
+            "type": "string"
+          },
+          "burnsEnergy": {
+            "type": "boolean"
+          },
+          "exercise": {
+            "type": "boolean"
+          },
+          "headlineTotal": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "setRecords": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 7,
+            "minItems": 0,
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/SessionTypeTotalInput"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "SessionTypeTotal": {
         "properties": {
           "better": {
@@ -10485,6 +10694,46 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "SessionTypeTotalInput": {
+        "properties": {
+          "better": {
+            "type": "string"
+          },
+          "from": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "per": {
+            "type": "string"
+          },
+          "report": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "name",
+          "report",
+          "unit"
+        ],
         "type": "object"
       },
       "SessionTypeView": {
@@ -10534,6 +10783,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "ownSwitches": {
+            "type": "boolean"
           },
           "prompts": {
             "items": {
@@ -11102,6 +11354,10 @@
             "type": "string"
           },
           "sessionTemplateId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sessionTypeId": {
             "format": "uuid",
             "type": "string"
           },
@@ -12629,6 +12885,109 @@
         ],
         "type": "object"
       },
+      "UpdateSessionCategoryRequest": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "burnsEnergy": {
+            "type": "boolean"
+          },
+          "clinicianPlans": {
+            "type": "boolean"
+          },
+          "coachBrief": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "exercise": {
+            "type": "boolean"
+          },
+          "icon": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSessionTypeRequest": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 0,
+            "type": "array"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "better": {
+            "type": "string"
+          },
+          "burnsEnergy": {
+            "type": "boolean"
+          },
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "exercise": {
+            "type": "boolean"
+          },
+          "followCategory": {
+            "type": "boolean"
+          },
+          "headlineTotal": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "setRecords": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 7,
+            "minItems": 0,
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/SessionTypeTotalInput"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "UpdateSetRequest": {
         "properties": {
           "bodyweightKg": {
@@ -12820,6 +13179,10 @@
           "notes": {
             "maxLength": 1000,
             "minLength": 0,
+            "type": "string"
+          },
+          "sessionTypeId": {
+            "format": "uuid",
             "type": "string"
           },
           "startedAt": {
@@ -13059,6 +13422,13 @@
               "null"
             ]
           },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "startedAt": {
             "format": "date-time",
             "type": "string"
@@ -13142,6 +13512,13 @@
             ]
           },
           "sessionTemplateId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sessionTypeId": {
             "format": "uuid",
             "type": [
               "string",
@@ -19699,6 +20076,253 @@
           }
         },
         "summary": "Your session categories and types",
+        "tags": [
+          "Session categories"
+        ]
+      },
+      "post": {
+        "description": "Its key is made from its name and never changes. Answers with all your categories.",
+        "operationId": "createSessionCategory",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCategoriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a category",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-categories/proposals": {
+      "get": {
+        "description": "Those waiting for your answer. Nothing is saved until you accept one.",
+        "operationId": "getSessionProposals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionProposalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Categories and types the coach proposed",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-categories/proposals/{proposalId}/accept": {
+      "post": {
+        "description": "Adds it, and logs the session you said you did with it, if it carries one.",
+        "operationId": "acceptSessionProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionProposalView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Accept a proposed category or type",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-categories/proposals/{proposalId}/reject": {
+      "post": {
+        "description": "Nothing is saved.",
+        "operationId": "rejectSessionProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionProposalView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reject a proposed category or type",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-categories/types/{typeId}": {
+      "patch": {
+        "description": "Changes the fields that are present. An archived type keeps its history.",
+        "operationId": "updateSessionType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "typeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCategoriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Rename, edit, move, archive or bring back a session type",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-categories/{categoryId}": {
+      "patch": {
+        "description": "Changes the fields that are present. An archived category keeps its history, and changing whether it burns energy works the affected days out again.",
+        "operationId": "updateSessionCategory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionCategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCategoriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Rename, edit, archive or bring back a category",
+        "tags": [
+          "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-categories/{categoryId}/types": {
+      "post": {
+        "description": "None of its other words may already mean another of your types (409).",
+        "operationId": "createSessionType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "categoryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionTypeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCategoriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a session type to a category",
         "tags": [
           "Session categories"
         ]

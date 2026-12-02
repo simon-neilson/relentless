@@ -2804,7 +2804,131 @@ export interface paths {
          */
         get: operations["getSessionCategories"];
         put?: never;
+        /**
+         * Add a category
+         * @description Its key is made from its name and never changes. Answers with all your categories.
+         */
+        post: operations["createSessionCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session-categories/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Categories and types the coach proposed
+         * @description Those waiting for your answer. Nothing is saved until you accept one.
+         */
+        get: operations["getSessionProposals"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session-categories/proposals/{proposalId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a proposed category or type
+         * @description Adds it, and logs the session you said you did with it, if it carries one.
+         */
+        post: operations["acceptSessionProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session-categories/proposals/{proposalId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a proposed category or type
+         * @description Nothing is saved.
+         */
+        post: operations["rejectSessionProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session-categories/types/{typeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, edit, move, archive or bring back a session type
+         * @description Changes the fields that are present. An archived type keeps its history.
+         */
+        patch: operations["updateSessionType"];
+        trace?: never;
+    };
+    "/api/v1/session-categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, edit, archive or bring back a category
+         * @description Changes the fields that are present. An archived category keeps its history, and changing whether it burns energy works the affected days out again.
+         */
+        patch: operations["updateSessionCategory"];
+        trace?: never;
+    };
+    "/api/v1/session-categories/{categoryId}/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a session type to a category
+         * @description None of its other words may already mean another of your types (409).
+         */
+        post: operations["createSessionType"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3491,6 +3615,8 @@ export interface components {
             activityItemId?: string | null;
             distanceKm?: number | null;
             durationMin?: number | null;
+            /** Format: uuid */
+            sessionTypeId?: string | null;
             /** Format: int32 */
             steps?: number | null;
             type?: string | null;
@@ -6088,6 +6214,15 @@ export interface components {
             /** @enum {string} */
             status?: "NOT_COVERED" | "COVERED" | "PARTIAL" | "SKIPPED" | "NOT_RELEVANT";
         };
+        ProposedSession: {
+            /** Format: date */
+            date: string;
+            distanceKm?: number | null;
+            /** Format: int32 */
+            minutes: number;
+            /** Format: time-local */
+            time?: string | null;
+        };
         QuestionRequest: {
             /** Format: uuid */
             followUpOf?: string | null;
@@ -6325,6 +6460,15 @@ export interface components {
             categories?: components["schemas"]["SessionCategoryView"][];
             olderMetrics?: components["schemas"]["SessionMetricAlias"][];
         };
+        SessionCategoryInput: {
+            burnsEnergy: boolean;
+            clinicianPlans?: boolean;
+            coachBrief?: string;
+            description?: string;
+            exercise: boolean;
+            icon?: string;
+            name: string;
+        };
         SessionCategoryPrompt: {
             /** Format: int32 */
             everyMinutes?: number;
@@ -6359,6 +6503,8 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name: string;
+            /** Format: uuid */
+            sessionTypeId?: string;
         };
         SessionItem: {
             exercises?: components["schemas"]["TemplateExerciseItem"][];
@@ -6367,6 +6513,8 @@ export interface components {
             name?: string;
             /** Format: int32 */
             ord?: number;
+            /** Format: uuid */
+            sessionTypeId?: string | null;
         };
         SessionMetricAlias: {
             label?: string;
@@ -6379,6 +6527,25 @@ export interface components {
             label?: string;
             metric?: string;
             unit?: string;
+        };
+        SessionProposalView: {
+            category?: components["schemas"]["SessionCategoryInput"];
+            categoryKey?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            reason?: string;
+            session?: components["schemas"]["ProposedSession"];
+            source?: string;
+            status?: string;
+            type?: components["schemas"]["SessionTypeInput"];
+        };
+        SessionProposalsResponse: {
+            proposals?: components["schemas"]["SessionProposalView"][];
         };
         SessionReport: {
             /** Format: uuid */
@@ -6404,6 +6571,17 @@ export interface components {
             name?: string;
             weeks?: components["schemas"]["SeriesWeek"][];
         };
+        SessionTypeInput: {
+            aliases?: string[];
+            better?: string;
+            burnsEnergy?: boolean;
+            exercise?: boolean;
+            headlineTotal?: string;
+            icon?: string;
+            name: string;
+            setRecords?: string[];
+            totals?: components["schemas"]["SessionTypeTotalInput"][];
+        };
         SessionTypeTotal: {
             better?: string;
             from?: string;
@@ -6412,6 +6590,15 @@ export interface components {
             per?: string | null;
             report?: string;
             unit?: string;
+        };
+        SessionTypeTotalInput: {
+            better?: string;
+            from: string;
+            key?: string;
+            name: string;
+            per?: string;
+            report: string;
+            unit: string;
         };
         SessionTypeView: {
             aliases?: string[];
@@ -6426,6 +6613,7 @@ export interface components {
             key?: string;
             metrics?: components["schemas"]["SessionMetricView"][];
             name?: string;
+            ownSwitches?: boolean;
             prompts?: components["schemas"]["SessionCategoryPrompt"][];
             setRecords?: string[];
             totals?: components["schemas"]["SessionTypeTotal"][];
@@ -6600,6 +6788,8 @@ export interface components {
             name?: string;
             /** Format: uuid */
             sessionTemplateId?: string;
+            /** Format: uuid */
+            sessionTypeId?: string;
             /** Format: date-time */
             startedAt?: string;
             /** Format: int32 */
@@ -7031,6 +7221,31 @@ export interface components {
             title?: string;
             validity?: components["schemas"]["Validity"];
         };
+        UpdateSessionCategoryRequest: {
+            archived?: boolean;
+            burnsEnergy?: boolean;
+            clinicianPlans?: boolean;
+            coachBrief?: string;
+            description?: string;
+            exercise?: boolean;
+            icon?: string;
+            name?: string;
+        };
+        UpdateSessionTypeRequest: {
+            aliases?: string[];
+            archived?: boolean;
+            better?: string;
+            burnsEnergy?: boolean;
+            /** Format: uuid */
+            categoryId?: string;
+            exercise?: boolean;
+            followCategory?: boolean;
+            headlineTotal?: string;
+            icon?: string;
+            name?: string;
+            setRecords?: string[];
+            totals?: components["schemas"]["SessionTypeTotalInput"][];
+        };
         UpdateSetRequest: {
             bodyweightKg?: number;
             /** Format: int32 */
@@ -7087,6 +7302,8 @@ export interface components {
             endedAt?: string;
             name?: string;
             notes?: string;
+            /** Format: uuid */
+            sessionTypeId?: string;
             /** Format: date-time */
             startedAt?: string;
         };
@@ -7162,6 +7379,8 @@ export interface components {
             /** Format: date */
             occurredOn?: string;
             previousVolume?: number | null;
+            /** Format: uuid */
+            sessionTypeId?: string | null;
             /** Format: date-time */
             startedAt?: string;
             /** @enum {string} */
@@ -7189,6 +7408,8 @@ export interface components {
             previousVolume?: number | null;
             /** Format: uuid */
             sessionTemplateId?: string | null;
+            /** Format: uuid */
+            sessionTypeId?: string | null;
             /** Format: int32 */
             setsDone?: number;
             /** Format: int32 */
@@ -11659,6 +11880,172 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCategoriesResponse"];
+                };
+            };
+        };
+    };
+    createSessionCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCategoriesResponse"];
+                };
+            };
+        };
+    };
+    getSessionProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionProposalsResponse"];
+                };
+            };
+        };
+    };
+    acceptSessionProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionProposalView"];
+                };
+            };
+        };
+    };
+    rejectSessionProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionProposalView"];
+                };
+            };
+        };
+    };
+    updateSessionType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                typeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSessionTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCategoriesResponse"];
+                };
+            };
+        };
+    };
+    updateSessionCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSessionCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCategoriesResponse"];
+                };
+            };
+        };
+    };
+    createSessionType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionTypeInput"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

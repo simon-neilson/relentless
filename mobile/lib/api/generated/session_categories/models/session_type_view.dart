@@ -17,6 +17,7 @@ class SessionTypeView {
     this.key,
     this.metrics,
     this.name,
+    this.ownSwitches,
     this.prompts,
     this.setRecords,
     this.totals,
@@ -52,6 +53,9 @@ class SessionTypeView {
               .toList()
         : null,
     name: json.containsKey("name") ? json["name"] as String : null,
+    ownSwitches: json.containsKey("ownSwitches")
+        ? json["ownSwitches"] as bool
+        : null,
     prompts: json.containsKey("prompts")
         ? (json["prompts"] as List<Object?>)
               .map(
@@ -102,6 +106,8 @@ class SessionTypeView {
 
   final String? name;
 
+  final bool? ownSwitches;
+
   final List<SessionCategoryPrompt>? prompts;
 
   final List<String>? setRecords;
@@ -120,6 +126,7 @@ class SessionTypeView {
     "key",
     "metrics",
     "name",
+    "ownSwitches",
     "prompts",
     "setRecords",
     "totals",
@@ -143,6 +150,7 @@ class SessionTypeView {
     if (this.metrics != null)
       "metrics": this.metrics?.map((item) => item.toJson()).toList(),
     if (this.name != null) "name": this.name,
+    if (this.ownSwitches != null) "ownSwitches": this.ownSwitches,
     if (this.prompts != null)
       "prompts": this.prompts?.map((item) => item.toJson()).toList(),
     if (this.setRecords != null)

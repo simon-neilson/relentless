@@ -259,7 +259,9 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         assertThat(entry.get("source").stringValue()).isEqualTo("WORKOUT");
         assertThat(entry.get("provenance").stringValue()).isEqualTo("ESTIMATED");
         assertThat(entry.get("description").stringValue()).isEqualTo("Push · Week 3");
-        assertThat(entry.get("activity").get("type").stringValue()).isEqualTo("gym");
+        // Its word is its session type's key: everything in Train so far is the starter type (FR-TRN-39).
+        assertThat(entry.get("activity").get("type").stringValue())
+                .isEqualTo(app.relentless.sessions.SessionCatalog.starter().existing());
         assertThat(entry.get("activity").get("durationMin").intValue()).isEqualTo(58);
         assertThat(entry.get("activity").get("activeKcal").intValue()).isEqualTo(348);
         // And the day's energy balance counts it.

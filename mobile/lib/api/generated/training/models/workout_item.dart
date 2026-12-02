@@ -10,6 +10,7 @@ class WorkoutItem {
     this.name,
     this.occurredOn,
     this.previousVolume,
+    this.sessionTypeId,
     this.startedAt,
     this.status,
     this.volume,
@@ -33,6 +34,9 @@ class WorkoutItem {
         : null,
     previousVolume: json.containsKey("previousVolume")
         ? json["previousVolume"] as num?
+        : null,
+    sessionTypeId: json.containsKey("sessionTypeId")
+        ? json["sessionTypeId"] as String?
         : null,
     startedAt: json.containsKey("startedAt")
         ? DateTime.parse(json["startedAt"] as String).toUtc()
@@ -60,6 +64,8 @@ class WorkoutItem {
 
   final num? previousVolume;
 
+  final String? sessionTypeId;
+
   final DateTime? startedAt;
 
   final WorkoutItemStatus? status;
@@ -75,6 +81,7 @@ class WorkoutItem {
     "name",
     "occurredOn",
     "previousVolume",
+    "sessionTypeId",
     "startedAt",
     "status",
     "volume",
@@ -93,6 +100,7 @@ class WorkoutItem {
     if (this.name != null) "name": this.name,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
+    if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),
     if (this.status != null) "status": this.status?.toJson(),

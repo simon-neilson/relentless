@@ -1,0 +1,422 @@
+package app.relentless.sessions;
+
+import app.relentless.common.web.Problems;
+import app.relentless.sessions.SessionCatalog.Better;
+import app.relentless.sessions.SessionCatalog.Report;
+import app.relentless.sessions.SessionCatalog.SetRecord;
+import app.relentless.sessions.SessionCatalog.Source;
+import app.relentless.sessions.SessionCatalog.Total;
+import app.relentless.sessions.SessionCategoriesApi.SessionCategoryInput;
+import app.relentless.sessions.SessionCategoriesApi.SessionTypeInput;
+import app.relentless.sessions.SessionCategoriesApi.SessionTypeTotalInput;
+import app.relentless.sessions.SessionCategoriesApi.UpdateSessionCategoryRequest;
+import app.relentless.sessions.SessionCategoriesApi.UpdateSessionTypeRequest;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Adds, edits and archives a person's own categories and types (FR-TRN-39). A key is made from the
+ * name and never changes, so renaming keeps every figure. Nothing is deleted: one with history is
+ * archived and keeps it.
+ *
+ * <p>Every method runs in the caller's transaction, bound to the user. Problem details never echo
+ * what the person typed.
+ */
+@Service
+public class SessionRegistryWrites {
+
+    /** No type's id, for "every other type" when there's no type yet. */
+    private static final UUID NO_TYPE = new UUID(0, 0);
+
+    private final EntityManager entityManager;
+    private final SessionRegistryService registries;
+    private final JsonMapper json;
+
+    SessionRegistryWrites(EntityManager entityManager, SessionRegistryService registries, JsonMapper json) {
+        this.entityManager = entityManager;
+        this.registries = registries;
+        this.json = json;
+    }
+
+    /** Adds a category, and returns its id. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID createCategory(UUID userId, SessionCategoryInput in) {
+        registries.seed(userId);
+        UUID id = UUID.randomUUID();
+        Query insert = entityManager.createNativeQuery("""
+                insert into {h-schema}session_category (id, user_id, key, name, icon, description, burns_energy,
+                    exercise, coach_brief, clinician_plans)
+                values (:id, :user, :key, :name, :icon, :description, :burns, :exercise, :brief, :clinician)
+                """);
+        insert.setParameter("id", id);
+        insert.setParameter("user", userId);
+        insert.setParameter("key", freeKey("session_category", userId, in.name()));
+        insert.setParameter("name", in.name().strip());
+        insert.setParameter("icon", text(in.icon()));
+        insert.setParameter("description", text(in.description()));
+        insert.setParameter("burns", in.burnsEnergy());
+        insert.setParameter("exercise", in.exercise());
+        insert.setParameter("brief", text(in.coachBrief()));
+        insert.setParameter("clinician", Boolean.TRUE.equals(in.clinicianPlans()));
+        insert.executeUpdate();
+        return id;
+    }
+
+    /** Changes what's present in {@code in}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void updateCategory(UUID userId, UUID id, UpdateSessionCategoryRequest in) {
+        registries.seed(userId);
+        if (!exists("session_category", userId, id)) {
+            throw Problems.notFound("Session category not found.");
+        }
+        Map<String, Object> set = new LinkedHashMap<>();
+        put(set, "name", in.name() == null ? null : in.name().strip());
+        put(set, "icon", in.icon());
+        put(set, "description", in.description());
+        put(set, "burns_energy", in.burnsEnergy());
+        put(set, "exercise", in.exercise());
+        put(set, "coach_brief", in.coachBrief() == null ? null : in.coachBrief().strip());
+        put(set, "clinician_plans", in.clinicianPlans());
+        update("session_category", userId, id, set, in.archived());
+    }
+
+    /** Adds a type to one of the person's categories, and returns its id. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID createType(UUID userId, UUID categoryId, SessionTypeInput in) {
+        registries.seed(userId);
+        liveCategory(userId, categoryId);
+        List<Total> totals = totals(in.totals());
+        String headline = headline(in.headlineTotal(), totals);
+        List<String> aliases = aliases(userId, null, in.aliases());
+        UUID id = UUID.randomUUID();
+        Query insert = entityManager.createNativeQuery("""
+                insert into {h-schema}session_type (id, user_id, category_id, key, name, icon, aliases, set_records,
+                    totals, headline_total, better, burns_energy, exercise)
+                values (:id, :user, :category, :key, :name, nullif(:icon, ''), string_to_array(:aliases, ','),
+                    string_to_array(:records, ','), cast(:totals as jsonb), nullif(:headline, ''), :better,
+                    case :burns when 'true' then true when 'false' then false end,
+                    case :exercise when 'true' then true when 'false' then false end)
+                """);
+        insert.setParameter("id", id);
+        insert.setParameter("user", userId);
+        insert.setParameter("category", categoryId);
+        insert.setParameter("key", freeKey("session_type", userId, in.name()));
+        insert.setParameter("name", in.name().strip());
+        insert.setParameter("icon", text(in.icon()));
+        insert.setParameter("aliases", String.join(",", aliases));
+        insert.setParameter("records", String.join(",", records(in.setRecords())));
+        insert.setParameter("totals", json.writeValueAsString(totals));
+        insert.setParameter("headline", headline == null ? "" : headline);
+        insert.setParameter("better", better(in.better(), Better.NEITHER).name());
+        insert.setParameter(
+                "burns", in.burnsEnergy() == null ? "" : in.burnsEnergy().toString());
+        insert.setParameter(
+                "exercise", in.exercise() == null ? "" : in.exercise().toString());
+        insert.executeUpdate();
+        return id;
+    }
+
+    /** Changes what's present in {@code in}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void updateType(UUID userId, UUID id, UpdateSessionTypeRequest in) {
+        registries.seed(userId);
+        SessionRegistry.Type type = registries.registry(userId).types().stream()
+                .filter(t -> id.equals(t.id()))
+                .findFirst()
+                .orElseThrow(() -> Problems.notFound("Session type not found."));
+        Map<String, Object> set = new LinkedHashMap<>();
+        put(set, "name", in.name() == null ? null : in.name().strip());
+        put(set, "icon", in.icon());
+        if (in.categoryId() != null) {
+            liveCategory(userId, in.categoryId());
+            put(set, "category_id", in.categoryId());
+        }
+        if (in.aliases() != null) {
+            put(set, "aliases", aliases(userId, id, in.aliases()).toArray(String[]::new));
+        }
+        if (in.setRecords() != null) {
+            put(set, "set_records", records(in.setRecords()).toArray(String[]::new));
+        }
+        List<Total> totals = in.totals() == null ? type.totals() : totals(in.totals());
+        if (in.totals() != null) {
+            set.put("totals", new Jsonb(json.writeValueAsString(totals)));
+        }
+        if (in.headlineTotal() != null) {
+            set.put("headline_total", new Nullable(headline(in.headlineTotal(), totals)));
+        } else if (in.totals() != null
+                && type.headline() != null
+                && totals.stream().noneMatch(t -> t.key().equals(type.headline()))) {
+            // Its headline total went with the totals.
+            set.put("headline_total", new Nullable(null));
+        }
+        if (in.better() != null) {
+            put(set, "better", better(in.better(), Better.NEITHER).name());
+        }
+        if (Boolean.TRUE.equals(in.followCategory())) {
+            set.put("burns_energy", new Nullable(null));
+            set.put("exercise", new Nullable(null));
+        } else {
+            put(set, "burns_energy", in.burnsEnergy());
+            put(set, "exercise", in.exercise());
+        }
+        update("session_type", userId, id, set, in.archived());
+    }
+
+    /**
+     * Checks a type as {@link #createType} would, without saving it: for a proposal, so the coach
+     * hears what's wrong while it can still fix it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void check(UUID userId, SessionTypeInput in) {
+        if (in.name() == null || in.name().isBlank() || in.name().strip().length() > 60) {
+            throw invalid("A session type needs a name of up to 60 characters.");
+        }
+        headline(in.headlineTotal(), totals(in.totals()));
+        records(in.setRecords());
+        better(in.better(), Better.NEITHER);
+        aliases(userId, null, in.aliases());
+    }
+
+    /** The person's live category with this id, or a problem. */
+    private void liveCategory(UUID userId, UUID categoryId) {
+        Query q = entityManager.createNativeQuery("""
+                select archived_at is not null from {h-schema}session_category where id = :id and user_id = :user
+                """);
+        q.setParameter("id", categoryId);
+        q.setParameter("user", userId);
+        List<?> found = q.getResultList();
+        if (found.isEmpty()) {
+            throw Problems.notFound("Session category not found.");
+        }
+        if (Boolean.TRUE.equals(found.getFirst())) {
+            throw invalid("That category is archived. Bring it back first.");
+        }
+    }
+
+    private boolean exists(String table, UUID userId, UUID id) {
+        Query q = entityManager.createNativeQuery(
+                "select count(*) from {h-schema}" + table + " where id = :id and user_id = :user");
+        q.setParameter("id", id);
+        q.setParameter("user", userId);
+        return ((Number) q.getSingleResult()).intValue() > 0;
+    }
+
+    /** Updates the columns in {@code set}, and archives or brings back when {@code archived} is set. */
+    private void update(String table, UUID userId, UUID id, Map<String, Object> set, Boolean archived) {
+        List<String> assignments = new ArrayList<>();
+        Map<String, Object> params = new LinkedHashMap<>();
+        int n = 0;
+        for (Map.Entry<String, Object> e : set.entrySet()) {
+            String param = "p" + n++;
+            Object value = e.getValue();
+            switch (value) {
+                case Nullable nullable when nullable.value() == null -> assignments.add(e.getKey() + " = null");
+                case Nullable nullable -> {
+                    assignments.add(e.getKey() + " = :" + param);
+                    params.put(param, nullable.value());
+                }
+                case Jsonb jsonb -> {
+                    assignments.add(e.getKey() + " = cast(:" + param + " as jsonb)");
+                    params.put(param, jsonb.value());
+                }
+                case String[] words -> {
+                    assignments.add(e.getKey() + " = string_to_array(:" + param + ", ',')");
+                    params.put(param, String.join(",", words));
+                }
+                default -> {
+                    assignments.add(e.getKey() + " = :" + param);
+                    params.put(param, value);
+                }
+            }
+        }
+        if (archived != null) {
+            assignments.add(archived ? "archived_at = coalesce(archived_at, now())" : "archived_at = null");
+        }
+        assignments.add("updated_at = now()");
+        Query q = entityManager.createNativeQuery("update {h-schema}" + table + " set " + String.join(", ", assignments)
+                + " where id = :id and user_id = :user");
+        params.forEach(q::setParameter);
+        q.setParameter("id", id);
+        q.setParameter("user", userId);
+        q.executeUpdate();
+    }
+
+    private static void put(Map<String, Object> set, String column, Object value) {
+        if (value != null) {
+            set.put(column, value instanceof String s ? s.strip() : value);
+        }
+    }
+
+    /** A value to set that may be null. */
+    private record Nullable(Object value) {}
+
+    /** A JSON value to set. */
+    private record Jsonb(String value) {}
+
+    /**
+     * A key made from {@code name} that none of the person's rows in {@code table} has, archived ones
+     * included: {@code eye_exercises}, then {@code eye_exercises_2}.
+     */
+    private String freeKey(String table, UUID userId, String name) {
+        String base = slug(name);
+        Query q = entityManager.createNativeQuery(
+                "select key from {h-schema}" + table + " where user_id = :user and key like :prefix");
+        q.setParameter("user", userId);
+        q.setParameter("prefix", base + "%");
+        Set<String> taken = new HashSet<>();
+        for (Object key : q.getResultList()) {
+            taken.add((String) key);
+        }
+        if (!taken.contains(base)) {
+            return base;
+        }
+        for (int i = 2; ; i++) {
+            String suffix = "_" + i;
+            String key = base.substring(0, Math.min(base.length(), 40 - suffix.length())) + suffix;
+            if (!taken.contains(key)) {
+                return key;
+            }
+        }
+    }
+
+    /** A key's form of a name: lower case letters, digits and underscores, starting with a letter. */
+    static String slug(String name) {
+        String plain = Normalizer.normalize(name == null ? "" : name, Normalizer.Form.NFKD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_")
+                .replaceAll("^_+|_+$", "");
+        if (plain.isEmpty() || !Character.isLetter(plain.charAt(0))) {
+            plain = "s_" + plain;
+        }
+        plain = plain.length() > 40 ? plain.substring(0, 40).replaceAll("_+$", "") : plain;
+        return plain;
+    }
+
+    /** The words, cleaned, refused when one already means another of the person's live types. */
+    private List<String> aliases(UUID userId, UUID self, List<String> words) {
+        if (words == null) {
+            return List.of();
+        }
+        Set<String> clean = new LinkedHashSet<>();
+        for (String w : words) {
+            String word = w.strip().toLowerCase(Locale.ROOT);
+            if (word.isEmpty() || word.contains(",")) {
+                throw invalid("Other words can't be empty or hold a comma.");
+            }
+            clean.add(word);
+        }
+        if (clean.isEmpty()) {
+            return List.of();
+        }
+        Query q = entityManager.createNativeQuery("""
+                select count(*) from {h-schema}session_type
+                where user_id = :user and archived_at is null and id <> :self
+                  and aliases && string_to_array(:words, ',')
+                """);
+        q.setParameter("user", userId);
+        q.setParameter("self", self == null ? NO_TYPE : self);
+        q.setParameter("words", String.join(",", clean));
+        if (((Number) q.getSingleResult()).intValue() > 0) {
+            throw Problems.conflict("One of those words already means another of your session types.");
+        }
+        return List.copyOf(clean);
+    }
+
+    private static List<String> records(List<String> names) {
+        if (names == null) {
+            return List.of();
+        }
+        Set<String> out = new LinkedHashSet<>();
+        for (String name : names) {
+            SetRecord record = SetRecord.parse(name.strip())
+                    .orElseThrow(() -> invalid("A set records weight, reps, time, distance, count, number or done."));
+            out.add(record.name().toLowerCase(Locale.ROOT));
+        }
+        if (out.contains("done") && out.size() > 1) {
+            throw invalid("A set that records only that it was done records nothing else.");
+        }
+        return List.copyOf(out);
+    }
+
+    private static List<Total> totals(List<SessionTypeTotalInput> inputs) {
+        if (inputs == null) {
+            return List.of();
+        }
+        List<Total> totals = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
+        for (SessionTypeTotalInput in : inputs) {
+            String key = in.key() == null || in.key().isBlank()
+                    ? slug(in.name())
+                    : in.key().strip();
+            if (!SessionCatalog.KEY.matcher(key).matches() || SessionCatalog.MEASURES.contains(key)) {
+                throw invalid("A total's key is lower case letters, digits and underscores, and not a measure.");
+            }
+            if (!keys.add(key)) {
+                throw invalid("Each total needs its own name.");
+            }
+            Report report = parse(Report.class, in.report(), "A total is reported as SUM, LATEST, BEST or RATE.");
+            Source from = parse(Source.class, in.from(), "A total is worked out from MINUTES or DISTANCE.");
+            Source per = in.per() == null || in.per().isBlank()
+                    ? null
+                    : parse(Source.class, in.per(), "A rate is per MINUTES or DISTANCE.");
+            if ((report == Report.RATE) != (per != null) || (per != null && per == from)) {
+                throw invalid("A rate, and only a rate, divides one of MINUTES and DISTANCE by the other.");
+            }
+            totals.add(new Total(
+                    key, in.name().strip(), in.unit().strip(), from, per, report, better(in.better(), Better.MORE)));
+        }
+        return totals;
+    }
+
+    private static String headline(String key, List<Total> totals) {
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        Optional<Total> found =
+                totals.stream().filter(t -> t.key().equals(key.strip())).findFirst();
+        return found.map(Total::key).orElseThrow(() -> invalid("The headline total must be one of its totals."));
+    }
+
+    private static Better better(String value, Better otherwise) {
+        return value == null || value.isBlank()
+                ? otherwise
+                : parse(Better.class, value, "Better is MORE, LESS or NEITHER.");
+    }
+
+    private static <E extends Enum<E>> E parse(Class<E> type, String value, String problem) {
+        if (value == null) {
+            throw invalid(problem);
+        }
+        try {
+            return Enum.valueOf(type, value.strip().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw invalid(problem);
+        }
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value.strip();
+    }
+
+    private static ErrorResponseException invalid(String detail) {
+        return Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, detail);
+    }
+}
