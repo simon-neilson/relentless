@@ -5111,6 +5111,26 @@
         },
         "type": "object"
       },
+      "DismissSuggestionRequest": {
+        "properties": {
+          "figure": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "value": {}
+        },
+        "required": [
+          "figure",
+          "key"
+        ],
+        "type": "object"
+      },
       "DraftCommitRequest": {
         "properties": {
           "dates": {
@@ -6865,6 +6885,85 @@
         "required": [
           "logged"
         ],
+        "type": "object"
+      },
+      "FigurePreview": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/FigurePreviewDay"
+            },
+            "type": "array"
+          },
+          "figure": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewMove"
+            },
+            "type": "array"
+          },
+          "now": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "proposed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "workingNow": {
+            "$ref": "#/components/schemas/Explanation"
+          },
+          "workingProposed": {
+            "$ref": "#/components/schemas/Explanation"
+          }
+        },
+        "type": "object"
+      },
+      "FigurePreviewDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "flaggedNow": {
+            "type": "boolean"
+          },
+          "flaggedProposed": {
+            "type": "boolean"
+          },
+          "now": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "proposed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "FinishWorkoutRequest": {
@@ -10315,11 +10414,51 @@
         },
         "type": "object"
       },
+      "PreviewMove": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "now": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "proposed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PreviewRequest": {
         "properties": {
           "changes": {
             "additionalProperties": {},
             "type": "object"
+          },
+          "date": {
+            "description": "The figure's day; today when null",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "figure": {
+            "description": "A figure from Show the working, such as bmr.estimate, to preview",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "window": {
             "type": "string"
@@ -10334,6 +10473,10 @@
         "properties": {
           "current": {
             "$ref": "#/components/schemas/ChartResponse"
+          },
+          "figure": {
+            "$ref": "#/components/schemas/FigurePreview",
+            "type": "null"
           },
           "proposed": {
             "$ref": "#/components/schemas/ChartResponse"
@@ -15053,6 +15196,82 @@
           "to": {
             "format": "date",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkingSuggestion": {
+        "properties": {
+          "current": {},
+          "figureNow": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "figureWith": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "value": {}
+        },
+        "type": "object"
+      },
+      "WorkingSuggestions": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "figure": {
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "settingsLookRight": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "READY",
+              "OFF",
+              "PAUSED",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkingSuggestion"
+            },
+            "type": "array"
+          },
+          "writtenAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -22932,6 +23151,71 @@
           }
         },
         "summary": "Show the working for a calculated figure",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/working/suggestions": {
+      "get": {
+        "description": "Written when first asked for and kept until the figure's data, settings or day change (FR-TRD-10). Can take a few seconds when they're being written. Never applies anything.",
+        "operationId": "getWorkingSuggestions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "figure",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkingSuggestions"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The coach's suggested setting changes for a Show the working figure",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/working/suggestions/dismiss": {
+      "post": {
+        "operationId": "dismissWorkingSuggestion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissSuggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Not now: hide a suggestion until the figure's data or settings change",
         "tags": [
           "Stats"
         ]

@@ -9,10 +9,13 @@ import app.relentless.settings.SettingsChangedEvent;
 import app.relentless.settings.SettingsService;
 import app.relentless.stats.EngineSettings;
 import app.relentless.stats.InvalidWindowException;
+import app.relentless.stats.ResolvedWindow;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
+import app.relentless.stats.StatsApi;
 import app.relentless.stats.StatsService;
 import app.relentless.stats.Window;
+import app.relentless.stats.calc.CalcProfileApi.FigurePreview;
 import app.relentless.stats.calc.CalcProfileApi.PreviewRequest;
 import app.relentless.stats.calc.CalcProfileApi.PreviewResponse;
 import app.relentless.stats.calc.CalcProfileApi.Profile;
@@ -55,6 +58,7 @@ public class CalcProfileService {
     private final EngineSettings engineSettings;
     private final SnapshotLoader loader;
     private final StatsService stats;
+    private final FigurePreviews figures;
     private final RowLevelSecurity rowLevelSecurity;
     private final JsonMapper json;
     private final Clock clock;
@@ -66,6 +70,7 @@ public class CalcProfileService {
             EngineSettings engineSettings,
             SnapshotLoader loader,
             StatsService stats,
+            FigurePreviews figures,
             RowLevelSecurity rowLevelSecurity,
             JsonMapper json,
             Clock clock) {
@@ -75,6 +80,7 @@ public class CalcProfileService {
         this.engineSettings = engineSettings;
         this.loader = loader;
         this.stats = stats;
+        this.figures = figures;
         this.rowLevelSecurity = rowLevelSecurity;
         this.json = json;
         this.clock = clock;
@@ -157,9 +163,13 @@ public class CalcProfileService {
         } catch (IllegalArgumentException e) {
             throw new InvalidWindowException(e.getMessage());
         }
-        return new PreviewResponse(
-                stats.bodyEnergy(current, current.resolve(window)),
-                stats.bodyEnergy(proposed, proposed.resolve(window)));
+        ResolvedWindow resolved = current.resolve(window);
+        StatsApi.ChartResponse before = stats.bodyEnergy(current, resolved);
+        StatsApi.ChartResponse after = stats.bodyEnergy(proposed, proposed.resolve(window));
+        FigurePreview figure = request.figure() == null
+                ? null
+                : figures.preview(userId, request.figure(), request.date(), current, proposed, resolved, before, after);
+        return new PreviewResponse(before, after, figure);
     }
 
     /** Records the set now in effect whenever an engine setting changes (FR-ENG-04). */

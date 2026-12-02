@@ -123,4 +123,58 @@ void main() {
     expect(keys.single, isNotNull);
     expect((sent.last.body! as Map)['time'], isNotNull);
   });
+
+  testWidgets('a waiting message the server refuses shows as failed', (
+    tester,
+  ) async {
+    final log = await openLog(tester);
+    final reconnect = dropMessages(log.backend);
+    await tester.say('1 latte');
+    reconnect();
+    log.backend.handlers[_messages] = (_) =>
+        FakeBackend.problem(422, 'That message is not valid.');
+
+    await tester.tap(find.text('Offline · 1 on phone'));
+    await tester.settle();
+    await tester.tap(find.text('Sync now'));
+    await tester.settle();
+
+    // Refused for good on the first try: off the phone, with Try again.
+    expect(log.backend.sentTo(_messages), hasLength(2));
+    expect(find.textContaining('on phone'), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('a waiting message the server fails waits, three tries at most', (
+    tester,
+  ) async {
+    final log = await openLog(tester);
+    final reconnect = dropMessages(log.backend);
+    await tester.say('1 latte');
+    reconnect();
+    log.backend.handlers[_messages] = (_) =>
+        FakeBackend.problem(503, 'Down for a moment.');
+    final tries = log.backend.sentTo(_messages).length;
+
+    Future<void> sync() async {
+      // Offline until the first try reaches the server, then syncing.
+      await tester.tap(
+        find.textContaining(RegExp(r'^(Offline · 1 on phone|Syncing 1)$')),
+      );
+      await tester.settle();
+      await tester.tap(find.text('Sync now'));
+      await tester.settle();
+    }
+
+    await sync();
+    expect(log.backend.sentTo(_messages), hasLength(tries + 1));
+    expect(find.textContaining('on phone'), findsWidgets);
+    expect(find.text('Try again'), findsNothing);
+
+    await sync();
+    await sync();
+    expect(log.backend.sentTo(_messages), hasLength(tries + 3));
+    expect(find.textContaining('on phone'), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
+  });
 }

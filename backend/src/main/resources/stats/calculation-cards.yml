@@ -1,0 +1,130 @@
+# What each Show the working figure's calculation uses, ignores and can't tell (SPEC FR-TRD-11).
+# The coach on a working sheet is bounded by its figure's card: it never says the calculation can do
+# something a card says it can't. Plain words, as the sheet uses (FR-TRD-06). Raise `version` when a
+# card changes, so answers can be traced to the card they used.
+#
+# Loaded and checked at start-up by CalculationCards: every figure in Explainer.FIGURES needs a card.
+
+version: 1
+
+# Each setting a card uses, named in plain words as the sheets name it.
+settingNames:
+  bmr.windowDays: Days it looks back
+  bmr.kcalPerKg: Calories in a kg of weight
+  bmr.minCoverage: Days logged it needs to trust the sum
+  bmr.smoothingBeta: How fast it moves each day
+  bmr.startKcal: Your starting figure
+  bmr.priorFactor: Starting figure from your height and weight, scaled by
+  bmr.bandLow: Bottom of the expected range
+  bmr.bandHigh: Top of the expected range
+  bmr.holdToBand: Hold an odd week to the expected range
+  bmr.weightEstimated: How much estimated days count
+  bmr.weightReconstructed: How much days filled in later count
+  activity.activeKcalSource: How active burn is counted
+  activity.kcalPerStepPerKg: Calories a step burns, per kg
+  activity.kcalPerKmPerKg: Calories a km walked burns, per kg
+  energy.smoothingDays: Days the smoothed deficit looks back
+  trend.method: How weight is smoothed
+  trend.weightAlpha: How fast smoothed weight follows a weigh-in
+  trend.windowDays: Days smoothed weight looks back
+
+cards:
+  - figure: bmr.estimate
+    name: Resting burn
+    what: >-
+      The calories your body burns at rest in a day, worked out from what you ate, what you burned
+      moving and what your smoothed weight did over the days it looks back.
+    uses:
+      - What you logged eating, each day it looks back over
+      - Your active burn on those days, from steps, sessions and devices
+      - Your smoothed weight at the start and end of those days, at 7,700 kcal a kg unless set otherwise
+      - Your starting figure (set by you, or worked out from your height, weight, age and sex)
+    ignores:
+      - Days not logged, which count as missing, never as zero
+      - Medicines, sleep, heart rate, stress or illness
+      - Body composition (fat, muscle, water) and body photos
+    cantTell:
+      - Water from fat in a weight change; a quick rise or fall is usually water, salt or a different scale
+      - Your metabolism directly; it only infers resting burn from the sum
+      - Whether a day's logging was complete, beyond the days you marked
+    settings: [bmr.windowDays, bmr.kcalPerKg, bmr.minCoverage, bmr.smoothingBeta, bmr.startKcal,
+      bmr.priorFactor, bmr.bandLow, bmr.bandHigh, bmr.holdToBand, bmr.weightEstimated,
+      bmr.weightReconstructed]
+
+  - figure: energy.balance
+    name: Daily balance
+    what: >-
+      What you ate less what you burned that day: resting burn plus active burn. Negative is a deficit.
+    uses:
+      - What you logged eating that day
+      - That day's resting burn and active burn
+    ignores:
+      - Anything not logged that day
+      - Medicines, sleep, heart rate or stress
+    cantTell:
+      - Whether a day's logging was complete
+      - How much of a weight change that day was water
+    settings: [activity.activeKcalSource, activity.kcalPerStepPerKg, activity.kcalPerKmPerKg]
+
+  - figure: energy.balanceSmoothed
+    name: Smoothed deficit
+    what: The average of your daily balance over the days it looks back.
+    uses:
+      - Your daily balance on the days it looks back over
+    ignores:
+      - Days not logged
+    cantTell:
+      - Whether a day's logging was complete
+    settings: [energy.smoothingDays]
+
+  - figure: energy.active
+    name: Active burn
+    what: >-
+      The calories you burned moving: steps, sessions, logged activities and what your devices
+      recorded, worked out as your active burn setting says.
+    uses:
+      - Steps, distance and floors from your devices
+      - Sessions and activities you logged
+      - Workouts and all-day figures your devices recorded
+      - Your weight, to turn steps into calories
+    ignores:
+      - Heart rate, beyond what a device's own figure includes
+      - Activity no device or log recorded
+    cantTell:
+      - How accurate a device's own calorie figure is
+      - Effort beyond what a device or log gives
+    settings: [activity.activeKcalSource, activity.kcalPerStepPerKg, activity.kcalPerKmPerKg]
+
+  - figure: energy.intake
+    name: Eaten
+    what: The calories in everything you logged eating that day.
+    uses:
+      - Foods, drinks and meals you logged, with their amounts
+    ignores:
+      - Anything not logged
+    cantTell:
+      - Whether a day's logging was complete or a portion was right
+    settings: []
+
+  - figure: weight.trend
+    name: Smoothed weight
+    what: Your weigh-ins smoothed so a day's ups and downs don't hide the direction.
+    uses:
+      - Your weigh-ins, from you or your devices
+    ignores:
+      - Days with no weigh-in, which it carries across
+    cantTell:
+      - Water from fat or muscle
+      - Why a weigh-in jumped (time of day, a different scale, salt)
+    settings: [trend.method, trend.weightAlpha, trend.windowDays]
+
+  - figure: aggregate
+    name: Totals and averages
+    what: A total, average or other figure over the days chosen, from each day's value.
+    uses:
+      - Each day's value over the days chosen
+    ignores:
+      - Days with no value, which are left out rather than counted as zero
+    cantTell:
+      - Whether a day's logging was complete
+    settings: []

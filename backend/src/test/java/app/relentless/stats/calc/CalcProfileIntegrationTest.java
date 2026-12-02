@@ -99,6 +99,40 @@ class CalcProfileIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aFigurePreviewRedoesItsWorkingAndSaysWhatMoves() {
+        TestUser user = api.registerUser();
+        entries.loadSheetFixture(user.id());
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2200, "bmr.windowDays", 7));
+
+        JsonNode preview = api.body(api.post(
+                "/api/v1/calc-profiles/preview",
+                user.accessToken(),
+                Map.of(
+                        "changes", Map.of("bmr.windowDays", 21),
+                        "window", "range:2026-07-12..2026-08-08",
+                        "figure", "bmr.estimate",
+                        "date", "2026-08-08")));
+
+        JsonNode figure = preview.get("figure");
+        assertThat(figure.get("figure").stringValue()).isEqualTo("bmr.estimate");
+        assertThat(figure.get("date").stringValue()).isEqualTo("2026-08-08");
+        assertThat(figure.get("workingNow").get("bmr").get("estimate").doubleValue())
+                .isCloseTo(figure.get("now").doubleValue(), org.assertj.core.data.Offset.offset(1.0));
+        assertThat(figure.get("workingProposed").get("bmr").get("estimate").doubleValue())
+                .isCloseTo(figure.get("proposed").doubleValue(), org.assertj.core.data.Offset.offset(1.0));
+        // The preview skips the look-back reruns.
+        assertThat(figure.get("workingNow").get("bmr").get("lookBack")).isEmpty();
+        assertThat(figure.get("days")).isNotEmpty().hasSizeLessThanOrEqualTo(28);
+        assertThat(figure.get("moves").findValuesAsString("key"))
+                .containsExactly("average", "swing", "flagged", "balance", "onBudget");
+        assertThat(setting(user, "bmr.windowDays").get("value").intValue()).isEqualTo(7);
+        // Without a figure, none comes back.
+        JsonNode plain = api.body(api.post(
+                "/api/v1/calc-profiles/preview", user.accessToken(), Map.of("changes", Map.of("bmr.windowDays", 21))));
+        assertThat(plain.get("figure").isNull()).isTrue();
+    }
+
+    @Test
     void aNullInThePreviewTriesTheDefault() {
         TestUser user = api.registerUser();
         api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.windowDays", 28));
