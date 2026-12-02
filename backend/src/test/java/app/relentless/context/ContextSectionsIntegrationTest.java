@@ -42,7 +42,14 @@ class ContextSectionsIntegrationTest extends IntegrationTest {
         assertThat(health.get("validTo").isNull()).isTrue();
         assertThat(health.get("updatedAt").isNull()).isFalse();
         assertThat(health.get("taskScope").valueStream().map(JsonNode::stringValue))
-                .containsExactly("assistant", "context_extract", "briefing", "session_review", "weekly_review", "ask");
+                .containsExactly(
+                        "assistant",
+                        "context_extract",
+                        "briefing",
+                        "session_review",
+                        "weekly_review",
+                        "ask",
+                        "working_ask");
     }
 
     @Test
