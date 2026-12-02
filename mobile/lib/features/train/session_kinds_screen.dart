@@ -16,6 +16,7 @@ import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../../ui/session_icons.dart';
+import '../shell/session_menu.dart';
 import 'session_kinds_providers.dart';
 import 'set_quantities.dart';
 
@@ -36,9 +37,11 @@ class SessionKindsScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await call(ref.read(apiProvider).sessionCategories);
+      // Adding a type puts its category in the menu (FR-TRN-46).
       ref
         ..invalidate(sessionCatalogProvider)
-        ..invalidate(sessionProposalsProvider);
+        ..invalidate(sessionProposalsProvider)
+        ..invalidate(sessionMenuProvider);
       messenger.showSnackBar(SnackBar(content: Text(done)));
       return true;
     } on Object catch (error) {

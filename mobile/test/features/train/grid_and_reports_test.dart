@@ -19,7 +19,7 @@ void main() {
       ..serveReports();
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
-    await tester.tap(find.text('Train').last);
+    await tester.tap(find.text('Workout').last);
     await tester.settle();
     return backend;
   }

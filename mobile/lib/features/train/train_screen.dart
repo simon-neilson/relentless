@@ -19,15 +19,21 @@ import '../../ui/section_label.dart';
 import '../../ui/term_help.dart';
 import '../../ui/bottom_insets.dart';
 import '../reminders/reminder_offer.dart';
+import '../shell/session_menu.dart';
 import '../shell/tab_page.dart';
 import 'block_grid_screen.dart';
 import 'live_session.dart';
 import 'rest_timer.dart';
+import 'session_kinds_providers.dart';
+import 'session_type_picker.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
 
-/// The Train tab (SPEC §7.4): the next session with its volume to beat, or the
-/// session under way, then everything else training has.
+/// A session category's screen (SPEC §7.4, FR-TRN-46), opened from its
+/// button in the bar: the next session with its volume to beat, or the
+/// session under way, then everything else training has. The block parts
+/// show where the category's types record weight and reps; a quick session
+/// starts as the category's main type.
 class TrainScreen extends ConsumerWidget {
   const TrainScreen({super.key, this.offerSession, this.offerName});
 
@@ -112,15 +118,21 @@ class TrainScreen extends ConsumerWidget {
     }
   }
 
-  /// A workout with no plan, in one tap (FR-TRN-28).
-  Future<void> _startFree(BuildContext context, WidgetRef ref) async {
+  /// A session with no plan, in one tap (FR-TRN-28): of the type [typeId]
+  /// and called [name] when there is one, else a workout.
+  Future<void> _startFree(
+    BuildContext context,
+    WidgetRef ref, {
+    String? name,
+    String? typeId,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
       final id = await ref
           .read(liveSessionProvider.notifier)
-          .startFree(l10n.trainQuickWorkoutName);
+          .startFree(name ?? l10n.trainQuickWorkoutName, sessionTypeId: typeId);
       ref.invalidate(nextSessionProvider);
       unawaited(router.push(AppRoutes.trainSession(id)));
     } on Object catch (error) {
@@ -146,9 +158,74 @@ class TrainScreen extends ConsumerWidget {
       }
     });
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    final item = ref.watch(shownMenuItemProvider);
+    final catalog = ref.watch(sessionCategoriesProvider).value;
+    final category = catalog
+        ?.where((c) => c.id == item?.categoryId)
+        .firstOrNull;
+    // Blocks, the grid and reports are for types whose exercises record
+    // weight and reps. Until the category is known, they show as before.
+    final blocks =
+        category == null ||
+        (category.types ?? const <SessionTypeView>[]).any(
+          (t) =>
+              t.archived != true &&
+              (t.setRecords ?? const []).contains('WEIGHT') &&
+              (t.setRecords ?? const []).contains('REPS'),
+        );
+    final under = next.value?.activeWorkoutId;
+
+    if (!blocks) {
+      return TabPage(
+        title: item?.name ?? l10n.tabTrain,
+        children: [
+          if (under != null)
+            GlassCard(
+              hero: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionLabel(l10n.trainUnderWay),
+                  const SizedBox(height: TokenSpace.s8),
+                  Text(l10n.trainUnderWayBody, style: muted),
+                  const SizedBox(height: TokenSpace.s16),
+                  GradientButton(
+                    label: l10n.trainResume,
+                    onPressed: () =>
+                        context.push(AppRoutes.trainSession(under)),
+                  ),
+                ],
+              ),
+            )
+          else
+            _StartSession(
+              item: item!,
+              onStart: (typeId, name) =>
+                  _startFree(context, ref, name: name, typeId: typeId),
+            ),
+          GlassCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                _Link(
+                  LucideIcons.calendarDays,
+                  l10n.trainSessions,
+                  () => context.push(AppRoutes.trainSessions),
+                ),
+                _Link(
+                  LucideIcons.shapes,
+                  l10n.kindsTitle,
+                  () => context.push(AppRoutes.trainKinds),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
 
     return TabPage(
-      title: l10n.tabTrain,
+      title: item?.name ?? l10n.tabTrain,
       children: [
         switch (next) {
           AsyncData(:final value) when value.activeWorkoutId != null =>
@@ -331,7 +408,12 @@ class TrainScreen extends ConsumerWidget {
                 const SizedBox(height: TokenSpace.s12),
                 OutlinedButton.icon(
                   key: const ValueKey('trainQuickWorkout'),
-                  onPressed: () => _startFree(context, ref),
+                  onPressed: () => _startFree(
+                    context,
+                    ref,
+                    name: item?.mainTypeName,
+                    typeId: item?.mainTypeId,
+                  ),
                   icon: const Icon(LucideIcons.play, size: 16),
                   label: Text(l10n.trainQuickWorkoutStart),
                 ),
@@ -397,6 +479,66 @@ class TrainScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Start a session (FR-TRN-46): one of the category's main type, or another
+/// type picked first. With no type in the category yet, where to add one.
+class _StartSession extends ConsumerWidget {
+  const _StartSession({required this.item, required this.onStart});
+
+  final SessionMenuItem item;
+  final void Function(String typeId, String name) onStart;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    final mainId = item.mainTypeId;
+    final mainName = item.mainTypeName ?? '';
+    return GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.menuStartSession),
+          const SizedBox(height: TokenSpace.s8),
+          if (mainId == null) ...[
+            Text(l10n.menuNoTypes(item.name ?? ''), style: muted),
+            const SizedBox(height: TokenSpace.s16),
+            GradientButton(
+              label: l10n.menuAddType,
+              onPressed: () => context.push(AppRoutes.trainKinds),
+            ),
+          ] else ...[
+            Text(l10n.menuStartSessionBody(mainName), style: muted),
+            const SizedBox(height: TokenSpace.s16),
+            GradientButton(
+              key: const ValueKey('menuStartMain'),
+              label: l10n.trainStart(mainName),
+              onPressed: () => onStart(mainId, mainName),
+            ),
+            Center(
+              child: TextButton(
+                onPressed: () async {
+                  final picked = await pickSessionType(
+                    context,
+                    selected: mainId,
+                  );
+                  if (picked == null || !context.mounted) return;
+                  final kind = kindOf(
+                    ref.read(sessionCategoriesProvider).value ?? const [],
+                    picked,
+                  );
+                  onStart(picked, kind?.type.name ?? mainName);
+                },
+                child: Text(l10n.menuPickType),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

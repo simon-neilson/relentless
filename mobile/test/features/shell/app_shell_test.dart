@@ -10,7 +10,7 @@ void main() {
     await tester.pumpApp();
     await tester.skipSplash();
 
-    final labels = ['Today', 'Log', 'Train', 'Trends', 'Coach'];
+    final labels = ['Today', 'Log', 'Workout', 'Trends', 'Coach'];
     for (final (index, label) in labels.indexed) {
       expect(
         find.bySemanticsLabel('$label, tab ${index + 1} of 5'),

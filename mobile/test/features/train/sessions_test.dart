@@ -162,7 +162,7 @@ void main() {
         overrides: [clockProvider.overrideWithValue(_now)],
       );
       await tester.skipSplash();
-      await tester.tap(find.text('Train').last);
+      await tester.tap(find.text('Workout').last);
       await tester.settle();
       await tester.tapText('Sessions');
       expect(find.byType(SessionsScreen), findsOneWidget);

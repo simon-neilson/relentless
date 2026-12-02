@@ -79,6 +79,14 @@ class FakeBackend implements HttpClientAdapter {
     handlers.addAll({
       'GET /api/v1/session-categories': (_) =>
           json(200, starterSessionCatalog()),
+      'GET /api/v1/session-categories/menu': (_) => json(200, menu),
+      'PUT /api/v1/session-categories/menu': (request) {
+        menu = arrangedMenu(
+          (request.body! as Map)['categories'] as List,
+          starterSessionCatalog(),
+        );
+        return json(200, menu);
+      },
       'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
       'GET /api/v1/context/coverage': (_) => json(200, _coverage()),
       'POST /api/v1/context/sections': (request) {
@@ -439,6 +447,60 @@ class FakeBackend implements HttpClientAdapter {
       '${day.year}-${day.month.toString().padLeft(2, '0')}-'
       '${day.day.toString().padLeft(2, '0')}';
   late Map<String, Object?> _settings;
+
+  /// The menu of session categories (FR-TRN-46): the starter category, as
+  /// for someone who has had sessions in it lately.
+  Map<String, Object?> menu = {
+    'categories': [
+      {
+        'categoryId': 'cat-workout',
+        'key': 'workout',
+        'name': 'Workout',
+        'icon': 'activity',
+        'mainTypeId': 'type-strength',
+        'mainTypeName': 'Strength',
+      },
+    ],
+    'arranged': false,
+    'mainTypeId': 'type-strength',
+  };
+
+  /// The menu set to [entries], in order, from the categories in [catalog],
+  /// as the server answers it.
+  static Map<String, Object?> arrangedMenu(
+    List<Object?> entries,
+    Map<String, Object?> catalog,
+  ) {
+    final categories = (catalog['categories']! as List)
+        .cast<Map<String, Object?>>();
+    final items = [
+      for (final entry in entries.cast<Map<String, Object?>>())
+        () {
+          final category = categories.firstWhere(
+            (c) => c['id'] == entry['categoryId'],
+          );
+          final types = (category['types']! as List)
+              .cast<Map<String, Object?>>();
+          final main =
+              types.where((t) => t['id'] == entry['mainTypeId']).firstOrNull ??
+              types.firstOrNull;
+          return <String, Object?>{
+            'categoryId': category['id'],
+            'key': category['key'],
+            'name': category['name'],
+            'icon': category['icon'],
+            'mainTypeId': main?['id'],
+            'mainTypeName': main?['name'],
+          };
+        }(),
+    ];
+    return {
+      'categories': items,
+      'arranged': true,
+      'mainTypeId': items.firstOrNull?['mainTypeId'],
+    };
+  }
+
   final _history = <String, List<Map<String, Object?>>>{};
   int _issued = 0;
 

@@ -31,6 +31,7 @@ import '../stats/show_working.dart';
 import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import 'budget_card.dart';
+import 'add_what_you_do_card.dart';
 import 'getting_started_card.dart';
 import 'today_more_cards.dart';
 import 'goals_card.dart';
@@ -177,6 +178,8 @@ class TodayScreen extends ConsumerWidget {
               // Only for someone new, until they're set up.
               if (!day.isBefore(today) && ref.watch(gettingStartedProvider))
                 const GettingStartedCard(),
+              if (!day.isBefore(today) && ref.watch(showAddWhatYouDoProvider))
+                const AddWhatYouDoCard(),
               ?goalsCard(cards),
               for (final key in cards)
                 ...switch (key) {

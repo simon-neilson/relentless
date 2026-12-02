@@ -153,7 +153,7 @@ void main() {
       ],
     );
     await tester.skipSplash();
-    await tester.tap(find.text('Train').last);
+    await tester.tap(find.text('Workout').last);
     await tester.settle();
     await tester.tap(find.text('Start Push'));
     await tester.settle();
@@ -202,7 +202,7 @@ void main() {
       ],
     );
     await tester.skipSplash();
-    await tester.tap(find.text('Train').last);
+    await tester.tap(find.text('Workout').last);
     await tester.settle();
     await tester.tap(find.text('Start Push'));
     await tester.settle();

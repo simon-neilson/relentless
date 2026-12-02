@@ -149,6 +149,10 @@ abstract final class AppRoutes {
   static const usage = '/profile/usage';
   static const settings = '/settings';
 
+  /// Settings → Menu: your session categories in the bottom bar
+  /// (FR-TRN-46).
+  static const settingsMenu = '/settings/menu';
+
   /// Advanced → Calculations (SPEC §5.8).
   static const calculations = '/settings/calculations';
 

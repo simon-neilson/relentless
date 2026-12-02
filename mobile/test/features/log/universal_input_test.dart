@@ -35,7 +35,7 @@ void main() {
       await tester.settle();
       expect(find.byTooltip('Tell the coach'), findsNothing);
 
-      await tester.tap(find.bySemanticsLabel('Train, tab 3 of 5'));
+      await tester.tap(find.bySemanticsLabel('Workout, tab 3 of 5'));
       await tester.settle();
       expect(find.byTooltip('Tell the coach'), findsOneWidget);
     });
