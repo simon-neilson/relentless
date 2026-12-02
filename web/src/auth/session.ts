@@ -1,0 +1,183 @@
+// The web session (FR-WEB-02, FR-WEB-03, SPEC §8.8).
+//
+// The refresh token lives only in an HttpOnly cookie this code can never read. The access token is
+// held here, in memory, and never written anywhere. Tabs share one session: whichever tab renews
+// does it inside a Web Lock, so two tabs never spend the same cookie at once, and it tells the
+// others the new token over a BroadcastChannel. Signing out, or the idle lock, reaches every tab
+// the same way.
+
+import { CLIENT_ID } from '../lib/client-id';
+
+export type SessionStatus = 'checking' | 'signedOut' | 'signedIn';
+export type SignedOutReason = 'signedOut' | 'locked' | 'expired' | undefined;
+
+interface State {
+  status: SessionStatus;
+  reason: SignedOutReason;
+}
+
+interface AccessToken {
+  accessToken: string;
+  expiresIn: number;
+}
+
+type Message =
+  { type: 'token'; token: string; expiresAt: number } | { type: 'signedOut'; reason: SignedOutReason };
+
+/** A Google account with no Relentless account: it has to be set up in the app first. */
+export class NoAccountError extends Error {}
+/** Google sign-in isn't configured on the server yet (ADR 0003). */
+export class SignInUnavailableError extends Error {}
+
+const REFRESH_MARGIN_MS = 30_000;
+const AUTH = '/api/v1/auth/web';
+
+let token: string | undefined;
+let expiresAt = 0;
+let state: State = { status: 'checking', reason: undefined };
+let inFlight: Promise<string | undefined> | undefined;
+const listeners = new Set<() => void>();
+
+const channel: BroadcastChannel | undefined =
+  typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('relentless-session');
+
+channel?.addEventListener('message', (event: MessageEvent<Message>) => {
+  const message = event.data;
+  if (message.type === 'token') {
+    token = message.token;
+    expiresAt = message.expiresAt;
+    setState({ status: 'signedIn', reason: undefined });
+  } else {
+    clear(message.reason);
+  }
+});
+
+function setState(next: State) {
+  if (next.status === state.status && next.reason === state.reason) return;
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+function clear(reason: SignedOutReason) {
+  token = undefined;
+  expiresAt = 0;
+  setState({ status: 'signedOut', reason });
+}
+
+function accept(body: AccessToken, broadcast: boolean) {
+  token = body.accessToken;
+  expiresAt = Date.now() + body.expiresIn * 1000;
+  if (broadcast) channel?.postMessage({ type: 'token', token, expiresAt } satisfies Message);
+  setState({ status: 'signedIn', reason: undefined });
+}
+
+function post(path: string, body?: unknown): Promise<Response> {
+  return fetch(AUTH + path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'X-Relentless-Client': CLIENT_ID,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+async function withLock<T>(work: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    return navigator.locks.request('relentless-refresh', work);
+  }
+  return work();
+}
+
+async function renew(rejected?: string): Promise<string | undefined> {
+  return withLock(async () => {
+    // Another tab may have renewed while this one waited for the lock.
+    if (token && token !== rejected && expiresAt - Date.now() > REFRESH_MARGIN_MS) return token;
+    let response: Response;
+    try {
+      response = await post('/refresh');
+    } catch {
+      // Offline or the server is unreachable: keep what we have (FR-WEB-12).
+      return token;
+    }
+    if (response.ok) {
+      accept((await response.json()) as AccessToken, true);
+      return token;
+    }
+    if (response.status === 401 || response.status === 403) {
+      const wasSignedIn = state.status === 'signedIn';
+      clear(wasSignedIn ? 'expired' : undefined);
+    }
+    return undefined;
+  });
+}
+
+export const session = {
+  subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+
+  getState(): State {
+    return state;
+  },
+
+  /** Picks up an existing session from the cookie, if there is one. */
+  async restore(): Promise<void> {
+    await this.refresh();
+    if (state.status === 'checking') setState({ status: 'signedOut', reason: undefined });
+  },
+
+  /**
+   * Renews the access token. Concurrent callers share one request. `rejected` is a token the server
+   * just refused, which is renewed even if it hasn't run out.
+   */
+  refresh(rejected?: string): Promise<string | undefined> {
+    inFlight ??= renew(rejected).finally(() => {
+      inFlight = undefined;
+    });
+    return inFlight;
+  },
+
+  /** A current access token, renewed first if it's about to run out. */
+  async accessToken(): Promise<string | undefined> {
+    if (token && expiresAt - Date.now() > REFRESH_MARGIN_MS) return token;
+    if (state.status !== 'signedIn') return undefined;
+    return this.refresh();
+  },
+
+  async signIn(idToken: string, sharedComputer: boolean): Promise<void> {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const response = await post('/google', { idToken, timezone, sharedComputer });
+    if (response.status === 403) throw new NoAccountError();
+    if (response.status === 503) throw new SignInUnavailableError();
+    if (!response.ok) throw new Error(`Sign-in failed (${response.status})`);
+    accept((await response.json()) as AccessToken, true);
+  },
+
+  /** Ends the session everywhere: this tab, other tabs and on the server. */
+  async signOut(reason: SignedOutReason = 'signedOut'): Promise<void> {
+    clear(reason);
+    channel?.postMessage({ type: 'signedOut', reason } satisfies Message);
+    try {
+      await post('/logout');
+    } catch {
+      // The cookie expires on its own; the server ends unused sessions.
+    }
+  },
+
+  /** The server refused the access token even after renewing: the session is over. */
+  expired(): void {
+    clear('expired');
+  },
+};
+
+/** For tests only: back to a fresh page load. */
+export function resetSessionForTests(): void {
+  token = undefined;
+  expiresAt = 0;
+  inFlight = undefined;
+  state = { status: 'checking', reason: undefined };
+  listeners.clear();
+}

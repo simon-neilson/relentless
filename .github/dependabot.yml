@@ -39,6 +39,16 @@ updates:
     labels: [type:chore, area:mobile]
     open-pull-requests-limit: 5
 
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    labels: [type:chore, area:web]
+    open-pull-requests-limit: 5
+    groups:
+      dev:
+        dependency-type: development
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

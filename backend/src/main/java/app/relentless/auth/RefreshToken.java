@@ -29,14 +29,27 @@ class RefreshToken extends AbstractEntity {
 
     private Instant revokedAt;
 
+    @Column(nullable = false)
+    private String client = SessionKind.APP.client();
+
+    @Column(nullable = false)
+    private boolean browserSession;
+
     protected RefreshToken() {}
 
-    RefreshToken(UUID id, UUID userId, byte[] tokenHash, UUID familyId, Instant expiresAt) {
+    RefreshToken(UUID id, UUID userId, byte[] tokenHash, UUID familyId, Instant expiresAt, SessionKind kind) {
         super(id);
         this.userId = userId;
         this.tokenHash = tokenHash.clone();
         this.familyId = familyId;
         this.expiresAt = expiresAt;
+        this.client = kind.client();
+        this.browserSession = kind.browserSession();
+    }
+
+    /** What the session is for: the phone app, or the web client and how its cookie is kept. */
+    SessionKind kind() {
+        return new SessionKind(client, browserSession);
     }
 
     UUID getUserId() {
