@@ -2,6 +2,7 @@
 
 import 'muscle_assignment.dart';
 import 'update_exercise_request_equipment.dart';
+import 'update_exercise_request_records_item.dart';
 import 'update_exercise_request_weight_rule.dart';
 
 class UpdateExerciseRequest {
@@ -14,53 +15,60 @@ class UpdateExerciseRequest {
     this.name,
     this.notes,
     this.recalculatePastSets,
+    this.records,
     this.reviewed,
+    this.unit,
     this.weightRule,
     this.weightStep,
     this.additionalProperties = const {},
   });
 
-  factory UpdateExerciseRequest.fromJson(Map<String, Object?> json) =>
-      UpdateExerciseRequest(
-        aliases: json.containsKey("aliases")
-            ? (json["aliases"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num : null,
-        defaultRestSeconds: json.containsKey("defaultRestSeconds")
-            ? json["defaultRestSeconds"] as int
-            : null,
-        equipment: json.containsKey("equipment")
-            ? UpdateExerciseRequestEquipment.fromJson(json["equipment"])
-            : null,
-        muscles: json.containsKey("muscles")
-            ? (json["muscles"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        MuscleAssignment.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        notes: json.containsKey("notes") ? json["notes"] as String : null,
-        recalculatePastSets: json.containsKey("recalculatePastSets")
-            ? json["recalculatePastSets"] as bool
-            : null,
-        reviewed: json.containsKey("reviewed")
-            ? json["reviewed"] as bool
-            : null,
-        weightRule: json.containsKey("weightRule")
-            ? UpdateExerciseRequestWeightRule.fromJson(json["weightRule"])
-            : null,
-        weightStep: json.containsKey("weightStep")
-            ? json["weightStep"] as num
-            : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory UpdateExerciseRequest.fromJson(
+    Map<String, Object?> json,
+  ) => UpdateExerciseRequest(
+    aliases: json.containsKey("aliases")
+        ? (json["aliases"] as List<Object?>)
+              .map((item) => item as String)
+              .toList()
+        : null,
+    baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num : null,
+    defaultRestSeconds: json.containsKey("defaultRestSeconds")
+        ? json["defaultRestSeconds"] as int
+        : null,
+    equipment: json.containsKey("equipment")
+        ? UpdateExerciseRequestEquipment.fromJson(json["equipment"])
+        : null,
+    muscles: json.containsKey("muscles")
+        ? (json["muscles"] as List<Object?>)
+              .map(
+                (item) =>
+                    MuscleAssignment.fromJson(item as Map<String, Object?>),
+              )
+              .toList()
+        : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    notes: json.containsKey("notes") ? json["notes"] as String : null,
+    recalculatePastSets: json.containsKey("recalculatePastSets")
+        ? json["recalculatePastSets"] as bool
+        : null,
+    records: json.containsKey("records")
+        ? (json["records"] as List<Object?>)
+              .map((item) => UpdateExerciseRequestRecordsItem.fromJson(item))
+              .toList()
+        : null,
+    reviewed: json.containsKey("reviewed") ? json["reviewed"] as bool : null,
+    unit: json.containsKey("unit") ? json["unit"] as String : null,
+    weightRule: json.containsKey("weightRule")
+        ? UpdateExerciseRequestWeightRule.fromJson(json["weightRule"])
+        : null,
+    weightStep: json.containsKey("weightStep")
+        ? json["weightStep"] as num
+        : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
   final List<String>? aliases;
 
@@ -78,7 +86,11 @@ class UpdateExerciseRequest {
 
   final bool? recalculatePastSets;
 
+  final List<UpdateExerciseRequestRecordsItem>? records;
+
   final bool? reviewed;
+
+  final String? unit;
 
   final UpdateExerciseRequestWeightRule? weightRule;
 
@@ -93,7 +105,9 @@ class UpdateExerciseRequest {
     "name",
     "notes",
     "recalculatePastSets",
+    "records",
     "reviewed",
+    "unit",
     "weightRule",
     "weightStep",
   };
@@ -115,7 +129,10 @@ class UpdateExerciseRequest {
     if (this.notes != null) "notes": this.notes,
     if (this.recalculatePastSets != null)
       "recalculatePastSets": this.recalculatePastSets,
+    if (this.records != null)
+      "records": this.records?.map((item) => item.toJson()).toList(),
     if (this.reviewed != null) "reviewed": this.reviewed,
+    if (this.unit != null) "unit": this.unit,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
   };

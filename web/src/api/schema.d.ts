@@ -4477,6 +4477,10 @@ export interface components {
             muscles?: components["schemas"]["MuscleAssignment"][];
             name: string;
             notes?: string;
+            records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            /** Format: uuid */
+            sessionTypeId?: string;
+            unit?: string;
             /** @enum {string} */
             weightRule: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep: number;
@@ -4977,7 +4981,11 @@ export interface components {
             muscles?: components["schemas"]["ExerciseMuscleItem"][];
             name?: string;
             notes?: string;
+            records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             reviewed?: boolean;
+            /** Format: uuid */
+            sessionTypeId?: string | null;
+            unit?: string | null;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
@@ -5072,6 +5080,7 @@ export interface components {
             /** Format: int32 */
             plannedSets?: number;
             previousVolume?: number | null;
+            records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             /** Format: int32 */
             repMax?: number;
             /** Format: int32 */
@@ -5083,6 +5092,12 @@ export interface components {
             setsDone?: number;
             supersetWithNext?: boolean;
             swapped?: boolean;
+            /** Format: int32 */
+            targetCount?: number | null;
+            targetMeters?: number | null;
+            /** Format: int32 */
+            targetSeconds?: number | null;
+            unit?: string | null;
             unplanned?: boolean;
             volume?: number;
             /** @enum {string} */
@@ -5617,14 +5632,20 @@ export interface components {
         };
         JsonNode: unknown;
         LastSet: {
+            /** Format: int32 */
+            count?: number | null;
+            distanceMeters?: number | null;
+            /** Format: int32 */
+            durationSeconds?: number | null;
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
-            loadCounted?: number;
-            loadEntered?: number;
+            loadCounted?: number | null;
+            loadEntered?: number | null;
             /** Format: int32 */
-            reps?: number;
+            reps?: number | null;
             /** Format: int32 */
             setNo?: number;
+            value?: number | null;
         };
         LogActivityRequest: {
             durationMin?: number | null;
@@ -5659,19 +5680,25 @@ export interface components {
             bodyweightKg?: number;
             /** Format: date-time */
             completedAt?: string;
+            /** Format: int32 */
+            count?: number;
+            distanceMeters?: number;
+            /** Format: int32 */
+            durationSeconds?: number;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
-            loadEntered: number;
+            loadEntered?: number;
             notes?: string;
             /** Format: int32 */
-            reps: number;
+            reps?: number;
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
             /** Format: int32 */
             setNo: number;
+            value?: number;
             /** Format: uuid */
             workoutExerciseId: string;
         };
@@ -6319,6 +6346,14 @@ export interface components {
             prompts?: components["schemas"]["SessionCategoryPrompt"][];
             types?: components["schemas"]["SessionTypeView"][];
         };
+        SessionHeadline: {
+            better?: string;
+            key?: string;
+            name?: string;
+            previousValue?: number | null;
+            unit?: string;
+            value?: number;
+        };
         SessionInput: {
             exercises?: components["schemas"]["TemplateExerciseInput"][];
             /** Format: uuid */
@@ -6410,11 +6445,23 @@ export interface components {
         SetSuggestionsResponse: {
             suggestions?: components["schemas"]["SetSuggestion"][];
         };
+        SetTotals: {
+            /** Format: int32 */
+            count?: number;
+            meters?: number;
+            /** Format: int32 */
+            seconds?: number;
+        };
         SetView: {
             bodyweightUsed?: number | null;
             /** Format: date-time */
             completedAt?: string | null;
+            /** Format: int32 */
+            count?: number | null;
+            distanceMeters?: number | null;
             done?: boolean;
+            /** Format: int32 */
+            durationSeconds?: number | null;
             /** Format: uuid */
             id?: string | null;
             /** @enum {string|null} */
@@ -6431,6 +6478,7 @@ export interface components {
             /** Format: int32 */
             setNo?: number;
             suggestion?: components["schemas"]["SuggestionView"];
+            value?: number | null;
             volumeChange?: number | null;
         };
         SettingUsed: {
@@ -6630,10 +6678,12 @@ export interface components {
             byExercise?: components["schemas"]["ExerciseTotal"][];
             /** Format: int64 */
             durationMinutes?: number;
+            headline?: components["schemas"]["SessionHeadline"];
             /** @enum {string|null} */
             kcalSource?: "WATCH" | "COACH" | "LEARNED" | "DEFAULT" | null;
             /** Format: double */
             percentChange?: number | null;
+            quantities?: components["schemas"]["SetTotals"];
             records?: components["schemas"]["RecordView"][];
             /** Format: int32 */
             sets?: number;
@@ -6778,6 +6828,11 @@ export interface components {
             sets: number;
             startLoad?: number;
             supersetWithNext?: boolean;
+            /** Format: int32 */
+            targetCount?: number;
+            targetMeters?: number;
+            /** Format: int32 */
+            targetSeconds?: number;
         };
         TemplateExerciseItem: {
             /** Format: uuid */
@@ -6799,6 +6854,11 @@ export interface components {
             sets?: number;
             startLoad?: number | null;
             supersetWithNext?: boolean;
+            /** Format: int32 */
+            targetCount?: number | null;
+            targetMeters?: number | null;
+            /** Format: int32 */
+            targetSeconds?: number | null;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
@@ -6933,7 +6993,9 @@ export interface components {
             name?: string;
             notes?: string;
             recalculatePastSets?: boolean;
+            records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             reviewed?: boolean;
+            unit?: string;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
@@ -6971,6 +7033,11 @@ export interface components {
         };
         UpdateSetRequest: {
             bodyweightKg?: number;
+            /** Format: int32 */
+            count?: number;
+            distanceMeters?: number;
+            /** Format: int32 */
+            durationSeconds?: number;
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
@@ -6980,6 +7047,7 @@ export interface components {
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
+            value?: number;
         };
         UpdateSyncTypeRequest: {
             enabled?: boolean;

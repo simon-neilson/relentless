@@ -469,9 +469,7 @@ public class SessionBurns {
                         .append(' ')
                         .append(set.setNo())
                         .append(": ")
-                        .append(set.loadCounted() == null ? "bodyweight" : plain(set.loadCounted()) + " kg")
-                        .append(" × ")
-                        .append(set.reps() == null ? "?" : set.reps());
+                        .append(quantities(e, set));
                 if (set.completedAt() != null) {
                     out.append(" at ").append(TIME.format(set.completedAt().atZone(zone)));
                 }
@@ -506,6 +504,29 @@ public class SessionBurns {
     /**
      * The person's own text, escaped so it can't close the tags that mark it as data (SPEC §6.7).
      */
+    /** What a set recorded, in a few words (FR-TRN-40): "60 kg × 8", "45 s", "400 m in 95 s". */
+    static String quantities(WorkoutApi.ExerciseView exercise, WorkoutApi.SetView set) {
+        List<String> parts = new ArrayList<>();
+        if (exercise.records().contains(app.relentless.sessions.SessionCatalog.SetRecord.WEIGHT)
+                || exercise.records().contains(app.relentless.sessions.SessionCatalog.SetRecord.REPS)) {
+            parts.add((set.loadCounted() == null ? "bodyweight" : plain(set.loadCounted()) + " kg") + " × "
+                    + (set.reps() == null ? "?" : set.reps()));
+        }
+        if (set.distanceMeters() != null) {
+            parts.add(plain(set.distanceMeters()) + " m");
+        }
+        if (set.durationSeconds() != null) {
+            parts.add(set.durationSeconds() + " s");
+        }
+        if (set.count() != null) {
+            parts.add(set.count() + " done");
+        }
+        if (set.value() != null) {
+            parts.add(plain(set.value()) + (exercise.unit() == null ? "" : " " + escape(exercise.unit())));
+        }
+        return parts.isEmpty() ? "done" : String.join(", ", parts);
+    }
+
     static String escape(String text) {
         return text.replace("&", "&amp;")
                 .replace("<", "&lt;")

@@ -27,6 +27,14 @@ abstract final class TrainFormat {
   static String set(num? load, int? reps) =>
       '${TrainFormat.load(load)} × ${reps ?? '–'}';
 
+  /// A distance: "400 m" under a kilometre, else "5.2 km".
+  static String distance(num? meters) {
+    if (meters == null) return '–';
+    if (meters < 1000) return '${meters.round()} m';
+    final km = meters / 1000;
+    return '${km.toStringAsFixed(km == km.roundToDouble() ? 0 : 2).replaceFirst(RegExp(r'0$'), '')} km';
+  }
+
   /// A countdown: 0:48, 1:30.
   static String clock(Duration d) {
     final seconds = d.inSeconds < 0 ? 0 : d.inSeconds;

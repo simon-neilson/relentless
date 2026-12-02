@@ -172,7 +172,10 @@ class HistoryImportService {
                 e.weightStep() == null ? DEFAULT_STEP : e.weightStep(),
                 null,
                 e.notes(),
-                assigned);
+                assigned,
+                SetRecords.WEIGHT_AND_REPS,
+                null,
+                null);
     }
 
     // --- Checking and planning ---

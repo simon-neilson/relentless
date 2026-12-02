@@ -92,7 +92,7 @@ class LearnedDefaults {
         List<BigDecimal> loads = new ArrayList<>();
         for (List<SetEntry> occurrence : oldestFirst) {
             for (SetEntry s : occurrence) {
-                if (s.getKind() == SetKind.WORKING && s.getLoadEntered() != null) {
+                if (s.getKind() == SetKind.WORKING && s.loadEnteredOrNull() != null) {
                     loads.add(s.getLoadEntered());
                 }
             }

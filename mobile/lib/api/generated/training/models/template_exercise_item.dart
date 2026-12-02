@@ -16,6 +16,9 @@ class TemplateExerciseItem {
     this.sets,
     this.startLoad,
     this.supersetWithNext,
+    this.targetCount,
+    this.targetMeters,
+    this.targetSeconds,
     this.weightRule,
     this.weightStep,
     this.additionalProperties = const {},
@@ -46,6 +49,15 @@ class TemplateExerciseItem {
             : null,
         supersetWithNext: json.containsKey("supersetWithNext")
             ? json["supersetWithNext"] as bool
+            : null,
+        targetCount: json.containsKey("targetCount")
+            ? json["targetCount"] as int?
+            : null,
+        targetMeters: json.containsKey("targetMeters")
+            ? json["targetMeters"] as num?
+            : null,
+        targetSeconds: json.containsKey("targetSeconds")
+            ? json["targetSeconds"] as int?
             : null,
         weightRule: json.containsKey("weightRule")
             ? TemplateExerciseItemWeightRule.fromJson(json["weightRule"])
@@ -83,6 +95,12 @@ class TemplateExerciseItem {
 
   final bool? supersetWithNext;
 
+  final int? targetCount;
+
+  final num? targetMeters;
+
+  final int? targetSeconds;
+
   final TemplateExerciseItemWeightRule? weightRule;
 
   final num? weightStep;
@@ -100,6 +118,9 @@ class TemplateExerciseItem {
     "sets",
     "startLoad",
     "supersetWithNext",
+    "targetCount",
+    "targetMeters",
+    "targetSeconds",
     "weightRule",
     "weightStep",
   };
@@ -122,6 +143,9 @@ class TemplateExerciseItem {
     if (this.startLoad != null) "startLoad": this.startLoad,
     if (this.supersetWithNext != null)
       "supersetWithNext": this.supersetWithNext,
+    if (this.targetCount != null) "targetCount": this.targetCount,
+    if (this.targetMeters != null) "targetMeters": this.targetMeters,
+    if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
   };

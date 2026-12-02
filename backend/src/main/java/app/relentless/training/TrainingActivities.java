@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -37,6 +38,7 @@ public interface TrainingActivities {
      * @param activeKcal null when its type burns no energy (FR-TRN-41)
      * @param source {@code WATCH} when the kcal are the watch's, else an estimate; null with no kcal
      * @param basis how the coach arrived at its estimate, in a sentence; null for other sources
+     * @param distanceKm the distance its sets recorded, or null (FR-TRN-40)
      */
     record SessionActivity(
             UUID sessionId,
@@ -46,5 +48,6 @@ public interface TrainingActivities {
             String description,
             Integer activeKcal,
             KcalSource source,
-            String basis) {}
+            String basis,
+            BigDecimal distanceKm) {}
 }

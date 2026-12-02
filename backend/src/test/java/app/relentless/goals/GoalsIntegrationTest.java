@@ -268,6 +268,8 @@ class GoalsIntegrationTest extends IntegrationTest {
 
     /** Test users are on Sydney time. */
     private static String today(TestUser user) {
-        return LocalDate.now(ZoneId.of(TestApi.TIMEZONE)).toString();
+        // The log day, as the server works it out: before the day's cut-off hour it's still yesterday.
+        return app.relentless.engine.DayRules.today(java.time.Instant.now(), ZoneId.of(TestApi.TIMEZONE), 3)
+                .toString();
     }
 }

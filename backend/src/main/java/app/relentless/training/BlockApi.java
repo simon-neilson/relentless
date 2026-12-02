@@ -61,7 +61,10 @@ public final class BlockApi {
             boolean restIsDefault,
             @Schema(nullable = true) BigDecimal startLoad,
             boolean supersetWithNext,
-            String notes) {}
+            String notes,
+            @Schema(nullable = true) Integer targetSeconds,
+            @Schema(nullable = true) BigDecimal targetMeters,
+            @Schema(nullable = true) Integer targetCount) {}
 
     /**
      * A whole block, as the builder saves it. On an edit, sessions and exercises that carry the id
@@ -86,17 +89,25 @@ public final class BlockApi {
             @NotBlank @Size(max = 40) String name,
             @Size(max = 30) List<@Valid TemplateExerciseInput> exercises) {}
 
-    /** @param restSeconds leave out to use the exercise's default rest */
+    /**
+     * @param restSeconds leave out to use the exercise's default rest
+     * @param sets 1 to 6 for an exercise of weight and reps (D19), up to 30 otherwise (FR-TRN-40)
+     * @param targetSeconds what each set aims for, where the exercise records a time; likewise
+     *     targetMeters for a distance and targetCount for a count
+     */
     public record TemplateExerciseInput(
             UUID id,
             @NotNull UUID exerciseId,
-            @NotNull @Min(1) @Max(6) Integer sets,
+            @NotNull @Min(1) @Max(30) Integer sets,
             @NotNull @Min(1) @Max(100) Integer repMin,
             @NotNull @Min(1) @Max(100) Integer repMax,
             @Min(0) @Max(900) Integer restSeconds,
             @DecimalMin("0") @DecimalMax("9999") BigDecimal startLoad,
             Boolean supersetWithNext,
-            @Size(max = 300) String notes) {}
+            @Size(max = 300) String notes,
+            @Min(1) @Max(86400) Integer targetSeconds,
+            @DecimalMin("0.1") @DecimalMax("1000000") BigDecimal targetMeters,
+            @Min(1) @Max(100000) Integer targetCount) {}
 
     /** A copy of a block to start the next one (FR-TRN-06). Leave the name out to reuse it. */
     public record CopyBlockRequest(@Size(max = 60) String name, LocalDate startDate) {}

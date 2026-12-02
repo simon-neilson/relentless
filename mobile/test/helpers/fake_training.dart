@@ -155,8 +155,11 @@ Map<String, Object?> pushWeek3() {
 extension FakeTraining on FakeBackend {
   /// Serves the next session, starting it, and the live session. Logged sets
   /// are applied as the server would.
-  Map<String, Object?> serveTraining({bool underWay = false}) {
-    var view = pushWeek3();
+  Map<String, Object?> serveTraining({
+    bool underWay = false,
+    Map<String, Object?>? workout,
+  }) {
+    var view = workout ?? pushWeek3();
     handlers['GET /api/v1/training/next'] = (_) => FakeBackend.json(200, {
       'blockId': 'block-1',
       'blockName': 'Block 4',
@@ -183,8 +186,12 @@ extension FakeTraining on FakeBackend {
         entryId: body['workoutExerciseId'] as String,
         setNo: body['setNo'] as int,
         setId: body['id'] as String,
-        entered: body['loadEntered'] as num,
-        reps: body['reps'] as int,
+        entered: body['loadEntered'] as num?,
+        reps: body['reps'] as int?,
+        seconds: body['durationSeconds'] as int?,
+        meters: body['distanceMeters'] as num?,
+        count: body['count'] as int?,
+        value: body['value'] as num?,
         kind: body['kind'] as String,
         rest: body['restSecondsActual'] as int?,
         at: DateTime.parse(body['completedAt'] as String),
@@ -205,8 +212,8 @@ extension FakeTraining on FakeBackend {
               entryId: e['id'] as String,
               setNo: s['setNo'] as int,
               setId: id,
-              entered: body['loadEntered'] as num,
-              reps: body['reps'] as int,
+              entered: body['loadEntered'] as num?,
+              reps: body['reps'] as int?,
               kind: body['kind'] as String,
               rest:
                   body['restSecondsActual'] as int? ?? s['restSeconds'] as int?,

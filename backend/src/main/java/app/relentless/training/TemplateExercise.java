@@ -44,6 +44,15 @@ public class TemplateExercise extends AbstractEntity {
     @Column(nullable = false)
     private String notes = "";
 
+    /** What each set aims for, where its exercise records a time, a distance or a count (FR-TRN-40). */
+    @Column(name = "duration_s")
+    private Integer durationSeconds;
+
+    @Column(name = "distance_m")
+    private BigDecimal distanceMeters;
+
+    private Integer count;
+
     protected TemplateExercise() {}
 
     TemplateExercise(UUID id, UUID userId) {
@@ -94,6 +103,24 @@ public class TemplateExercise extends AbstractEntity {
 
     public String getNotes() {
         return notes;
+    }
+
+    public Integer getDurationSeconds() {
+        return durationSeconds;
+    }
+
+    public BigDecimal getDistanceMeters() {
+        return distanceMeters;
+    }
+
+    public Integer getCount() {
+        return count;
+    }
+
+    void target(Integer durationSeconds, BigDecimal distanceMeters, Integer count) {
+        this.durationSeconds = durationSeconds;
+        this.distanceMeters = distanceMeters;
+        this.count = count;
     }
 
     void set(

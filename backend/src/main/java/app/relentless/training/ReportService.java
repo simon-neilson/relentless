@@ -246,8 +246,9 @@ public class ReportService {
         rowLevelSecurity.bindUser(userId);
         Exercise exercise = exercises.load(userId, exerciseId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
+        // The reports cover weight and reps (FR-TRN-40).
         List<SetEntry> all = sets.findByUserIdAndExerciseId(userId, exerciseId).stream()
-                .filter(s -> s.getKind().counts())
+                .filter(s -> s.getKind().counts() && s.isWeightAndReps())
                 .toList();
         Map<UUID, WorkoutSession> byId = history.sessionsById(
                 userId, all.stream().map(SetEntry::getSessionId).collect(Collectors.toSet()));
@@ -398,7 +399,8 @@ public class ReportService {
                     continue;
                 }
                 for (SetEntry set : e.getValue()) {
-                    if (!set.getKind().counts()) {
+                    // The muscle map covers sets of weight and reps (FR-TRN-40).
+                    if (!set.getKind().counts() || !set.isWeightAndReps()) {
                         continue;
                     }
                     MuscleAttribution.credit(
@@ -563,7 +565,9 @@ public class ReportService {
     }
 
     private static List<ReportApi.GridSet> gridSets(List<SetEntry> of) {
+        // The block grid covers sets of weight and reps (FR-TRN-40).
         return of.stream()
+                .filter(SetEntry::isWeightAndReps)
                 .map(s -> new ReportApi.GridSet(s.getLoadEntered(), s.getReps(), s.getKind()))
                 .toList();
     }

@@ -52,7 +52,7 @@ class LoggedTrainingActivities implements TrainingActivities {
                 GYM,
                 BigDecimal.valueOf(activity.durationMinutes()),
                 null,
-                null,
+                activity.distanceKm(),
                 activity.activeKcal() == null ? null : BigDecimal.valueOf(activity.activeKcal()),
                 null);
         ChangeMeta meta = ChangeMeta.of(ChangeOrigin.WORKOUT).withDescription("Gym session: " + activity.description());

@@ -6,6 +6,8 @@ import static app.relentless.training.TrainingProblems.problem;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
+import app.relentless.sessions.SessionRegistry;
+import app.relentless.sessions.SessionRegistryService;
 import app.relentless.settings.SettingsService;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -56,6 +58,7 @@ public class ExerciseService {
     private final SettingsService settings;
     private final TransactionTemplate transactions;
     private final Clock clock;
+    private final SessionRegistryService registries;
 
     ExerciseService(
             ExerciseRepository exercises,
@@ -68,7 +71,8 @@ public class ExerciseService {
             ConsentService consents,
             SettingsService settings,
             TransactionTemplate transactions,
-            Clock clock) {
+            Clock clock,
+            SessionRegistryService registries) {
         this.exercises = exercises;
         this.muscles = muscles;
         this.groups = groups;
@@ -80,6 +84,7 @@ public class ExerciseService {
         this.settings = settings;
         this.transactions = transactions;
         this.clock = clock;
+        this.registries = registries;
     }
 
     // --- Muscles (FR-TRN-03) ---
@@ -179,6 +184,20 @@ public class ExerciseService {
         exercise.setNotes(request.notes() == null ? "" : request.notes().strip());
         exercise.setMuscles(assignments(userId, request.muscles(), lookup));
         exercise.setReviewed(true);
+        // A new exercise starts from its session type's quantities, and can be changed (FR-TRN-40).
+        SessionRegistry registry = registries.registry(userId);
+        Optional<SessionRegistry.Type> type = registry.resolve(request.sessionTypeId(), null, false, true);
+        if (request.sessionTypeId() != null
+                && type.map(t -> !request.sessionTypeId().equals(t.id())).orElse(true)) {
+            throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "No such session type.");
+        }
+        exercise.setSessionTypeId(request.sessionTypeId());
+        exercise.setRecords(
+                request.records() != null
+                        ? request.records()
+                        : SetRecords.parse(
+                                type.map(SessionRegistry.Type::setRecords).orElse(List.of())),
+                cleanUnit(request.unit()));
         requireUniqueName(userId, exercise.getName(), null);
         return toApi(exercises.saveAndFlush(exercise), lookup);
     }
@@ -218,6 +237,11 @@ public class ExerciseService {
         }
         if (request.muscles() != null) {
             exercise.setMuscles(assignments(userId, request.muscles(), lookup));
+        }
+        if (request.records() != null || request.unit() != null) {
+            exercise.setRecords(
+                    request.records() != null ? request.records() : exercise.getRecords(),
+                    request.unit() != null ? cleanUnit(request.unit()) : exercise.getUnit());
         }
         if (request.reviewed() != null) {
             exercise.setReviewed(request.reviewed());
@@ -567,7 +591,14 @@ public class ExerciseService {
                 items,
                 e.getArchivedAt(),
                 e.getMergedIntoId(),
-                e.getCatalogKey());
+                e.getCatalogKey(),
+                e.getRecords(),
+                e.getUnit(),
+                e.getSessionTypeId());
+    }
+
+    private static String cleanUnit(String unit) {
+        return unit == null || unit.isBlank() ? null : unit.strip();
     }
 
     // --- Dumbbell pairs and two-sided exercises (FR-TRN-22) ---
