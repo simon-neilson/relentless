@@ -6040,6 +6040,7 @@ export interface components {
             notes?: string[];
             paramsHash?: string;
             parts?: components["schemas"]["BreakdownPart"][];
+            picture?: components["schemas"]["FigurePicture"];
             provenanceMix?: components["schemas"]["Mix"];
             settings?: components["schemas"]["SettingUsed"][];
             steps?: components["schemas"]["Step"][];
@@ -6063,6 +6064,14 @@ export interface components {
             /** Format: date */
             date?: string | null;
             logged: string;
+        };
+        FigurePicture: {
+            /** Format: int32 */
+            daysLogged?: number;
+            history?: components["schemas"]["HistoryDay"][];
+            result?: components["schemas"]["Term"];
+            terms?: components["schemas"]["Term"][];
+            untrusted?: string | null;
         };
         FigurePreview: {
             /** Format: date */
@@ -6324,6 +6333,14 @@ export interface components {
             changeset?: components["schemas"]["ChangesetView"];
             conflicts?: components["schemas"]["EntityChange"][];
             dryRun?: boolean;
+        };
+        HistoryDay: {
+            /** Format: date */
+            date?: string;
+            flagged?: boolean;
+            logged?: boolean;
+            /** Format: double */
+            value?: number | null;
         };
         HistoryImportBlock: {
             name: string;
@@ -8056,6 +8073,14 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+        };
+        Term: {
+            label?: string;
+            op?: string | null;
+            role?: string;
+            unit?: string | null;
+            /** Format: double */
+            value?: number | null;
         };
         TodayBriefing: {
             /** @enum {string} */

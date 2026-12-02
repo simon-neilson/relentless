@@ -115,22 +115,26 @@ class BmrEquation extends StatelessWidget {
     if (sum == null) return const SizedBox.shrink();
     final stored = b.impliedBalance ?? 0;
     final side = _side(b);
-    return _TermRow(
+    return EquationRow(
       terms: [
-        _Term(_kcal(b.meanIntake), l10n.workingTermEaten, TokenColors.entryIn),
-        _Term(
+        EquationTerm(
+          _kcal(b.meanIntake),
+          l10n.workingTermEaten,
+          TokenColors.entryIn,
+        ),
+        EquationTerm(
           _kcal(b.meanActive),
           l10n.workingTermActivity,
           TokenColors.entryOut,
         ),
-        _Term(
+        EquationTerm(
           _kcal(stored.abs()),
           stored >= 0 ? l10n.workingTermStored : l10n.workingTermLost,
           TokenColors.chartWeight,
         ),
       ],
       operators: ['−', stored >= 0 ? '−' : '+'],
-      result: _Term(
+      result: EquationTerm(
         _kcal(sum),
         l10n.workingTermResting,
         side == 0 ? TokenColors.accentLight : TokenColors.statusWarning,
@@ -140,26 +144,28 @@ class BmrEquation extends StatelessWidget {
   }
 }
 
-class _Term {
-  const _Term(this.value, this.label, this.color);
+/// One tile of an [EquationRow]: its value, its label and its colour.
+class EquationTerm {
+  const EquationTerm(this.value, this.label, this.color);
 
   final String value;
   final String label;
   final Color color;
 }
 
-/// The equation as tiles: eaten − activity − stored = resting burn.
-class _TermRow extends StatelessWidget {
-  const _TermRow({
+/// An equation as tiles, such as eaten − activity − stored = resting burn.
+class EquationRow extends StatelessWidget {
+  const EquationRow({
+    super.key,
     required this.terms,
     required this.operators,
     required this.result,
     required this.warning,
   });
 
-  final List<_Term> terms;
+  final List<EquationTerm> terms;
   final List<String> operators;
-  final _Term result;
+  final EquationTerm result;
   final bool warning;
 
   @override
@@ -219,7 +225,7 @@ class _TermTile extends StatelessWidget {
     this.warning = false,
   });
 
-  final _Term term;
+  final EquationTerm term;
   final bool filled;
   final bool warning;
 

@@ -140,7 +140,7 @@ public class Explainer {
             LocalDate day,
             Map<String, String> descriptions,
             boolean withLookBack) {
-        return switch (figure) {
+        Explanation e = switch (figure) {
             case "bmr.estimate", "bmr.raw" -> bmr(userId, snapshot, day, descriptions, withLookBack);
             case "energy.balance" -> balance(snapshot, day, descriptions);
             case "energy.balanceSmoothed" -> smoothed(snapshot, day, descriptions);
@@ -157,6 +157,8 @@ public class Explainer {
                 throw new InvalidWindowException("Can't explain " + figure + "; use one of " + FIGURES);
             }
         };
+        ExplainApi.FigurePicture picture = WorkingPictures.of(metrics, snapshot, e);
+        return picture == null ? e : e.withPicture(picture);
     }
 
     private Explanation bmr(

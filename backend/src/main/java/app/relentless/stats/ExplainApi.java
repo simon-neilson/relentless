@@ -42,10 +42,80 @@ public final class ExplainApi {
             List<String> notes,
             String paramsHash,
             List<BreakdownPart> parts,
-            @Schema(nullable = true) BmrWorking bmr) {
+            @Schema(nullable = true) BmrWorking bmr,
+            @Schema(nullable = true) FigurePicture picture) {
 
         public Explanation {
             parts = parts == null ? List.of() : List.copyOf(parts);
+        }
+
+        /** Resting burn, with its own working and no picture. */
+        public Explanation(
+                String figure,
+                String label,
+                LocalDate date,
+                Double value,
+                String unit,
+                String formula,
+                String worked,
+                List<Step> steps,
+                StatsApi.WindowView window,
+                double coverage,
+                StatsApi.Mix provenanceMix,
+                int daysUsed,
+                List<InputDay> inputs,
+                List<SettingUsed> settings,
+                String summary,
+                List<String> notes,
+                String paramsHash,
+                List<BreakdownPart> parts,
+                BmrWorking bmr) {
+            this(
+                    figure,
+                    label,
+                    date,
+                    value,
+                    unit,
+                    formula,
+                    worked,
+                    steps,
+                    window,
+                    coverage,
+                    provenanceMix,
+                    daysUsed,
+                    inputs,
+                    settings,
+                    summary,
+                    notes,
+                    paramsHash,
+                    parts,
+                    bmr,
+                    null);
+        }
+
+        /** The same explanation with its picture. */
+        public Explanation withPicture(FigurePicture picture) {
+            return new Explanation(
+                    figure,
+                    label,
+                    date,
+                    value,
+                    unit,
+                    formula,
+                    worked,
+                    steps,
+                    window,
+                    coverage,
+                    provenanceMix,
+                    daysUsed,
+                    inputs,
+                    settings,
+                    summary,
+                    notes,
+                    paramsHash,
+                    parts,
+                    bmr,
+                    picture);
         }
 
         /** A figure with a breakdown and no resting-burn working. */
@@ -130,6 +200,49 @@ public final class ExplainApi {
                     List.of());
         }
     }
+
+    /**
+     * A figure's working as pictures (FR-TRD-06), for every figure but resting burn, which has
+     * {@link BmrWorking}: its equation as terms, and its last four weeks.
+     *
+     * @param terms the equation's terms in order; the first has no operator
+     * @param result what they come to
+     * @param untrusted why the result can't be trusted, in plain words; null when it can
+     * @param history the figure day by day over the last four weeks, oldest first
+     * @param daysLogged of the days in {@code history}, how many were logged in full (for smoothed
+     *     weight: how many had a weigh-in)
+     */
+    public record FigurePicture(
+            List<Term> terms,
+            Term result,
+            @Schema(nullable = true) String untrusted,
+            List<HistoryDay> history,
+            int daysLogged) {}
+
+    /**
+     * One term of a figure's equation.
+     *
+     * @param op how it joins the terms before it: {@code +}, {@code −} or {@code ÷}; null for the
+     *     first
+     * @param role what it is, for its colour: eaten, resting, active, steps, workouts, other, meal,
+     *     balance, weight, count
+     */
+    public record Term(
+            String label,
+            @Schema(nullable = true) Double value,
+            @Schema(nullable = true) String unit,
+            String role,
+            @Schema(nullable = true) String op) {}
+
+    /**
+     * The figure on one day.
+     *
+     * @param logged the day was logged in full (for smoothed weight: it had a weigh-in)
+     * @param flagged the figure that day can't be trusted, such as a balance on a resting burn
+     *     that couldn't be
+     */
+    public record HistoryDay(
+            LocalDate date, @Schema(nullable = true) Double value, boolean logged, boolean flagged) {}
 
     /**
      * Resting burn's working (SPEC §5.3) as values, so the app can draw each step: what was logged,

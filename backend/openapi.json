@@ -6812,6 +6812,10 @@
             },
             "type": "array"
           },
+          "picture": {
+            "$ref": "#/components/schemas/FigurePicture",
+            "type": "null"
+          },
           "provenanceMix": {
             "$ref": "#/components/schemas/Mix"
           },
@@ -6887,6 +6891,36 @@
         "required": [
           "logged"
         ],
+        "type": "object"
+      },
+      "FigurePicture": {
+        "properties": {
+          "daysLogged": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryDay"
+            },
+            "type": "array"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Term"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "type": "array"
+          },
+          "untrusted": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "FigurePreview": {
@@ -7875,6 +7909,28 @@
           },
           "dryRun": {
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "HistoryDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "flagged": {
+            "type": "boolean"
+          },
+          "logged": {
+            "type": "boolean"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -14014,6 +14070,36 @@
           },
           "weightStep": {
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Term": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "op": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"

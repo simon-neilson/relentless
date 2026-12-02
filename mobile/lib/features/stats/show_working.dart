@@ -12,6 +12,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/section_label.dart';
 import 'bmr_working.dart';
+import 'figure_working.dart';
 import 'stats_format.dart';
 import 'working_ask.dart';
 import 'working_suggestions.dart';
@@ -167,6 +168,20 @@ class WorkingPanel extends ConsumerWidget {
         BmrWorkingView(explanation: e),
         const SizedBox(height: TokenLayout.cardGap),
         CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
+      ] else if (e.picture case final picture?) ...[
+        // Every other figure as pictures too (FR-TRD-06): its equation and
+        // its last four weeks; the paragraph moves into How it's worked out.
+        const SizedBox(height: TokenSpace.s14),
+        FigureWorkingView(explanation: e, picture: picture),
+        // Suggestions only where the figure has settings to change.
+        if ((e.settings ?? const []).isNotEmpty) ...[
+          const SizedBox(height: TokenLayout.cardGap),
+          CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
+        ],
+        for (final note in e.notes ?? const <String>[]) ...[
+          const SizedBox(height: TokenSpace.s10),
+          _Note(note),
+        ],
       ] else ...[
         for (final note in e.notes ?? const <String>[]) ...[
           const SizedBox(height: TokenSpace.s10),
@@ -213,11 +228,12 @@ class WorkingPanel extends ConsumerWidget {
             color: TokenColors.textMuted,
           ),
           children: [
-            if (pictures) ...[
+            if (pictures)
               for (final note in e.notes ?? const <String>[]) ...[
                 const SizedBox(height: TokenSpace.s10),
                 _Note(note),
               ],
+            if (pictures || e.picture != null) ...[
               const SizedBox(height: TokenSpace.s14),
               Text(e.summary ?? '', style: TokenText.bodyS),
             ],

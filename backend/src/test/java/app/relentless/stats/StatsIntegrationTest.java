@@ -190,6 +190,25 @@ class StatsIntegrationTest extends IntegrationTest {
 
         JsonNode balance = get("/api/v1/stats/explain?figure=energy.balance&date=2026-03-15");
         assertThat(balance.get("formula").stringValue()).isEqualTo("balance = intake − (B + active)");
+
+        // As pictures (FR-TRD-06): the equation as terms, and the last four weeks.
+        JsonNode picture = balance.get("picture");
+        assertThat(picture.get("terms").findValuesAsString("role")).containsExactly("eaten", "resting", "active");
+        assertThat(picture.get("terms").get(0).get("op").isNull()).isTrue();
+        assertThat(picture.get("terms").get(1).get("op").stringValue()).isEqualTo("−");
+        double sum = picture.get("terms").get(0).get("value").doubleValue()
+                - picture.get("terms").get(1).get("value").doubleValue()
+                - picture.get("terms").get(2).get("value").doubleValue();
+        assertThat(Math.abs(sum)).isCloseTo(picture.get("result").get("value").doubleValue(), within(1.5));
+        assertThat(picture.get("history")).hasSize(28);
+        assertThat(picture.get("history").get(27).get("date").stringValue()).isEqualTo("2026-03-15");
+        assertThat(smoothed.get("picture").get("terms").get(1).get("op").stringValue())
+                .isEqualTo("÷");
+        assertThat(trend.get("picture").get("result").get("role").stringValue()).isEqualTo("weight");
+        assertThat(get("/api/v1/stats/explain?figure=bmr.estimate&date=2026-08-08")
+                        .get("picture")
+                        .isNull())
+                .isTrue();
     }
 
     @Test

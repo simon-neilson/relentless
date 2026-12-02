@@ -5941,5 +5941,13 @@
     "description": "A setting change the coach offers, opening the preview",
     "placeholders": {"setting": {"type": "String"}, "value": {"type": "String"}}
   },
-  "coachTaskWorkingAsk": "Questions about one figure on a Show the working sheet"
+  "coachTaskWorkingAsk": "Questions about one figure on a Show the working sheet",
+  "workingSumTitle": "The sum",
+  "@workingSumTitle": {"description": "Heading of a figure's equation on Show the working (FR-TRD-06)"},
+  "workingHistoryLogged": "{logged} of {days} days logged.",
+  "@workingHistoryLogged": {"placeholders": {"logged": {"type": "int"}, "days": {"type": "int"}}},
+  "workingHistoryWeighed": "Weighed in on {logged} of {days} days.",
+  "@workingHistoryWeighed": {"placeholders": {"logged": {"type": "int"}, "days": {"type": "int"}}},
+  "workingHistoryFlagged": "{count, plural, =1{1 day can't be trusted, in amber.} other{{count} days can't be trusted, in amber.}}",
+  "@workingHistoryFlagged": {"placeholders": {"count": {"type": "int"}}}
 }

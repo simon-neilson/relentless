@@ -531,10 +531,27 @@ void main() {
     await tester.settle();
 
     expect(find.byType(WorkingPanel), findsOneWidget);
+    // As pictures first (FR-TRD-06): the sum and the last four weeks.
+    expect(find.text('THE SUM'), findsOneWidget);
+    expect(find.text('workouts'), findsOneWidget);
+    expect(find.text('720'), findsOneWidget);
+    final sheet = find
+        .descendant(
+          of: find.byType(WorkingPanel),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('25 of 28 days logged.'),
+      200,
+      scrollable: sheet,
+    );
+    expect(find.text('LAST 4 WEEKS'), findsOneWidget);
+    // Then what it's made of, with the sources and which counted.
+    await tester.scrollUntilVisible(find.text('Push'), 200, scrollable: sheet);
     expect(find.text("WHAT IT'S MADE OF"), findsOneWidget);
     expect(find.text('Steps'), findsWidgets);
     expect(find.text('Not counted'), findsOneWidget);
-    expect(find.text('Push'), findsOneWidget);
     expect(
       find.text("Coach's estimate 300, watch 250: the larger counts"),
       findsOneWidget,
@@ -557,6 +574,16 @@ void main() {
 
     await tester.tap(find.text('Workouts'));
     await tester.settle();
+    await tester.scrollUntilVisible(
+      find.text("WHAT IT'S MADE OF"),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(WorkingPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text("WHAT IT'S MADE OF"), findsOneWidget);
   });
 
