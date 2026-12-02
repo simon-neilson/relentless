@@ -118,7 +118,8 @@ public class SnapshotLoader {
                 inputs,
                 timeline,
                 entries,
-                cache);
+                cache,
+                entries.sessionRegistry(userId));
     }
 
     private static DayInput toInput(DayRecord record, DayStatus status, Double stepsKcal) {

@@ -3,10 +3,13 @@ package app.relentless.stats;
 import app.relentless.engine.DayStatus;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
+import app.relentless.sessions.SessionCatalog;
 import app.relentless.stats.source.DailyEntries;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.MeasurementReading;
+import app.relentless.stats.source.Movement;
 import app.relentless.stats.source.NutritionTotals;
+import app.relentless.stats.source.Sessions;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,6 +29,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * data is kept apart.
  */
 public class FakeEntries implements DailyEntries {
+
+    private static final Movement SESSION = new Movement(
+            null,
+            null,
+            null,
+            null,
+            new Sessions(0, Map.of(SessionCatalog.starter().existing(), Sessions.Tally.NONE.plus(null, null))));
 
     private final Map<UUID, List<DayRecord>> days = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, List<MeasurementReading>>> readings = new ConcurrentHashMap<>();
@@ -64,7 +74,11 @@ public class FakeEntries implements DailyEntries {
                         // The sheet's active kcal already hold its walking, so no steps: they'd only
                         // matter where they came to more than the device's figure.
                         null,
-                        date.getDayOfWeek().getValue() <= 3 ? 1 : 0));
+                        0,
+                        false,
+                        null,
+                        // A session on Monday to Wednesday, of the type everything so far is.
+                        date.getDayOfWeek().getValue() <= 3 ? SESSION : Movement.NONE));
                 if (!c[5].isEmpty()) {
                     weight.add(reading(date, Double.parseDouble(c[5])));
                 }

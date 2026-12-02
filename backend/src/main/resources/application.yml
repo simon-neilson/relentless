@@ -103,52 +103,6 @@ relentless:
       client-ids: ${GOOGLE_OAUTH_CLIENT_ID:}
       jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
 
-  # The calculation engine's reading of logged activity (SPEC §5.5, FR-ACT-05). Three things count
-  # towards workouts.count: any entry from a logged gym session, an activity logged in chat whose
-  # type is on the first list, and every exercise session a device recorded unless its type is on
-  # the second. A device's sessions come in as the hub's name in snake case, such as running,
-  # soccer or strength_training, and "other" for one the hub has no name for.
-  stats:
-    # Typed in chat, the type is the assistant's own word, so the list holds the everyday words,
-    # the hubs' names for the same things and the common sports. Anything else typed in chat
-    # (a walk, gardening, moving furniture) is activity that isn't a workout.
-    workout-activity-types: [gym, workout, strength, weights, hiit, class, sport, crossfit, cardio, calisthenics,
-                             strength_training, weightlifting, traditional_strength_training,
-                             functional_strength_training, core_training, cross_training, mixed_cardio,
-                             high_intensity_interval_training, pilates, yoga, barre,
-                             run, running, running_treadmill, jog, jogging, cycle, cycling, biking,
-                             biking_stationary, ride, spin, swim, swimming, swimming_pool, swimming_open_water,
-                             rowing, rowing_machine, hike, hiking, elliptical, stair_climbing,
-                             stair_climbing_machine, step_training, jump_rope, skipping, dance, dancing,
-                             cardio_dance, climbing, rock_climbing, skiing, snowboarding, skating, ice_skating,
-                             surfing, paddling, paddle_sports, kayaking,
-                             soccer, football, futsal, australian_football, american_football, rugby,
-                             touch_football, basketball, netball, cricket, hockey, tennis, squash, badminton,
-                             table_tennis, pickleball, racquetball, volleyball, handball, baseball, softball,
-                             golf, boxing, kickboxing, martial_arts, wrestling, gymnastics, water_polo,
-                             track_and_field]
-    # A device's session of one of these types isn't a training session: the watch records a walk
-    # on its own several times a day, and Apple Health's warm-ups, cool-downs and mind-and-body
-    # sessions aren't workouts. They still count through steps and active burn.
-    device-not-workout-types: [walking, walking_treadmill, wheelchair_walk_pace, guided_breathing, mind_and_body,
-                               cooldown, preparation_and_recovery]
-    # Gym attendance (gym.days, FR-TRN-29): a day with a logged gym session, or an activity of one
-    # of these types, is a gym day. Two on one day count once.
-    gym-activity-types: [gym, weights, strength, strength_training, weightlifting, traditional_strength_training,
-                         functional_strength_training]
-    # The movement measures (FR-ACT-06). Active minutes are the minutes of the sessions that count
-    # as workouts, and of a device's walks of these types, which don't.
-    device-walk-types: [walking, walking_treadmill, wheelchair_walk_pace]
-    # Runs (runs.count, runs.distanceKm, runs.minutes, runs.longestKm, runs.paceMinPerKm), from a
-    # device or typed in chat.
-    run-activity-types: [run, running, running_treadmill, jog, jogging, trail_running, treadmill_run]
-    # Sport (sport.minutes): games and matches, from a device or typed in chat.
-    sport-activity-types: [sport, soccer, football, futsal, australian_football, american_football, rugby,
-                           touch_football, basketball, netball, cricket, hockey, ice_hockey, field_hockey,
-                           roller_hockey, tennis, squash, badminton, table_tennis, pickleball, racquetball,
-                           volleyball, beach_volleyball, handball, baseball, softball, golf, water_polo,
-                           frisbee_disc, ultimate_frisbee, lacrosse, polo]
-
   # Temporary testing tool (feedback item O3): save your profile data set to a file and load it
   # into another account, at /api/v1/me/dataset. Set false, or DATASET_TOOL_ENABLED=false, to turn
   # it off; the endpoints are then not there at all. Removal steps: backend/README.md.

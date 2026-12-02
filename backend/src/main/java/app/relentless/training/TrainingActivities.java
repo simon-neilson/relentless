@@ -14,7 +14,11 @@ import java.util.UUID;
  */
 public interface TrainingActivities {
 
-    /** The activity type a gym session is logged as. */
+    /**
+     * The activity word a Train session's entry carries. It's one of the starter type's other words,
+     * and an entry from Train with no type of its own is the type everything so far is anyway.
+     */
+    // INTEGRATION(M12): Train writes its session's session_type_id on the entry instead (slice 4).
     String GYM = "gym";
 
     /**

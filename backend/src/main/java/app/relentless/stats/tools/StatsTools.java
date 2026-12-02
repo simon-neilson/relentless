@@ -41,9 +41,11 @@ public class StatsTools {
                 "metric",
                 "The metric, such as intake.kcal, intake.protein, alcohol.days, meals.count, meals.breakfast,"
                         + " activity.steps, activity.activeMinutes, activity.activeHours,"
-                        + " activity.longestStillHours, workouts.count, gym.days, runs.count, runs.distanceKm,"
-                        + " sport.minutes, weight.trend, measurement.waist, bmr.estimate, energy.balance or"
-                        + " energy.balanceSmoothed");
+                        + " activity.longestStillHours, weight.trend, measurement.waist, bmr.estimate, energy.balance"
+                        + " or energy.balanceSmoothed. Sessions follow the person's own categories and types:"
+                        + " sessions.<category>.count|minutes|days and"
+                        + " sessions.<category>.<type>.count|minutes|days|<total>. Asking for one they don't have"
+                        + " answers with the list of theirs.");
         string(properties, "window", "The period: " + WINDOW);
         ObjectNode aggregation = string(properties, "aggregation", "How the daily values become one figure");
         aggregation

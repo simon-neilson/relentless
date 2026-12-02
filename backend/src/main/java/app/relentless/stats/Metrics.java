@@ -8,6 +8,11 @@ import app.relentless.engine.EngineParams;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
 import app.relentless.engine.Reading;
+import app.relentless.sessions.SessionCatalog;
+import app.relentless.sessions.SessionCatalog.Report;
+import app.relentless.sessions.SessionCatalog.Total;
+import app.relentless.sessions.SessionRegistry;
+import app.relentless.sessions.SessionRegistry.SessionMetric;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.HourlySteps;
@@ -40,6 +45,7 @@ public class Metrics {
 
     private static final Pattern MEASUREMENT = Pattern.compile("measurement\\.([a-z][a-zA-Z0-9_]{0,39})(\\.trend)?");
     private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.");
+    private static final Pattern SESSIONS = Pattern.compile("sessions(\\.[a-z][a-z0-9_]{0,39}){2,3}");
 
     private static final Map<String, Nutrient> NUTRIENTS = new LinkedHashMap<>();
 
@@ -68,8 +74,6 @@ public class Metrics {
             "energy.workouts",
             "energy.other",
             "activity.steps",
-            "workouts.count",
-            "gym.days",
             "meals.count",
             "meals.breakfast",
             "meals.lunch",
@@ -77,12 +81,6 @@ public class Metrics {
             "activity.activeMinutes",
             "activity.activeHours",
             "activity.longestStillHours",
-            "runs.count",
-            "runs.distanceKm",
-            "runs.minutes",
-            "runs.longestKm",
-            "runs.paceMinPerKm",
-            "sport.minutes",
             "weight.trend",
             "bmr.estimate",
             "bmr.raw",
@@ -100,11 +98,31 @@ public class Metrics {
         this.settings = settings;
     }
 
-    /** Whether a metric name is one the service understands, available yet or not. */
+    /**
+     * Whether a metric name is one the service understands, available yet or not. A session metric
+     * ({@code sessions.<category>[.<type>].<figure>}, FR-TRN-39) has the right shape here; whether
+     * the person has that category or type is {@link #isKnown(String, Snapshot)}.
+     */
     public static boolean isKnown(String metric) {
         return NAMED.contains(metric)
                 || MEASUREMENT.matcher(metric).matches()
+                || SESSIONS.matcher(metric).matches()
+                || SessionCatalog.starter().metricName(metric).isPresent()
                 || PROVIDED_PREFIXES.stream().anyMatch(metric::startsWith);
+    }
+
+    /** Whether the metric is known, and a session metric is one of this person's. */
+    public static boolean isKnown(String metric, Snapshot snapshot) {
+        if (snapshot.sessions().metric(metric).isPresent()) {
+            return true;
+        }
+        return isKnown(metric) && !isSession(metric);
+    }
+
+    /** Whether the name is a session metric's, by its shape or as an older name for one. */
+    public static boolean isSession(String metric) {
+        return SESSIONS.matcher(metric).matches()
+                || SessionCatalog.starter().metricName(metric).isPresent();
     }
 
     /** Whether the metric is a trend line rather than raw daily values. */
@@ -167,39 +185,6 @@ public class Metrics {
                 category(metric, "Other activities burn", snapshot, from, to, EnergyParts.Categories::other);
             case "activity.steps" ->
                 fromRecords(metric, "Steps", "steps", true, snapshot, from, to, (r, input) -> r.steps());
-            case "workouts.count" ->
-                fromRecords(
-                        metric,
-                        "Workouts",
-                        "workouts",
-                        true,
-                        snapshot,
-                        from,
-                        to,
-                        (r, input) -> r.workouts() > 0
-                                        || (input != null && input.status().isComplete())
-                                ? (double) r.workouts()
-                                : null);
-            // Gym attendance (FR-TRN-29): 1 on a day with a gym session, however many, so a session
-            // logged in Train and the watch's workout for it count once. A day with a session is
-            // settled even while it's open, since it can't count more than once, so today's session
-            // shows on the attendance chart straight away rather than after the day closes.
-            case "gym.days" ->
-                fromRecords(
-                        metric,
-                        "Gym days",
-                        "days",
-                        true,
-                        snapshot,
-                        from,
-                        to,
-                        (r, input) -> {
-                            if (r.gymSessions() > 0) {
-                                return 1.0;
-                            }
-                            return input != null && input.status().isComplete() ? Double.valueOf(0) : null;
-                        },
-                        (r, value) -> value > 0);
             // Meals (FR-GOAL-12): which of breakfast, lunch and dinner have an entry. A day with no
             // food logged has no value, so a day that wasn't logged isn't a day of skipped meals.
             case "meals.count" -> meals(metric, "Meals", "meals", snapshot, from, to, Meals::count);
@@ -211,15 +196,6 @@ public class Metrics {
             // device or logged, and none on a day with no activity at all.
             case "activity.activeMinutes" ->
                 sessions(metric, "Active minutes", "min", true, snapshot, from, to, Sessions::activeMinutes);
-            case "runs.count" -> sessions(metric, "Runs", "runs", true, snapshot, from, to, x -> (double) x.runs());
-            case "runs.distanceKm" -> sessions(metric, "Run distance", "km", true, snapshot, from, to, Sessions::runKm);
-            case "runs.minutes" ->
-                sessions(metric, "Running time", "min", true, snapshot, from, to, Sessions::runMinutes);
-            case "runs.longestKm" ->
-                sessions(metric, "Longest run", "km", false, snapshot, from, to, Sessions::longestRunKm);
-            case "runs.paceMinPerKm" ->
-                sessions(metric, "Running pace", "min/km", false, snapshot, from, to, Sessions::paceMinPerKm);
-            case "sport.minutes" -> sessions(metric, "Sport", "min", true, snapshot, from, to, Sessions::sportMinutes);
             // Movement from the steps hour by hour: no value on a day without them.
             case "activity.activeHours" ->
                 hourly(metric, "Active hours", "hours", true, snapshot, from, to, (day, hours, s) ->
@@ -258,6 +234,14 @@ public class Metrics {
             case "energy.balanceSmoothed" ->
                 engine(metric, "Smoothed deficit", "kcal", false, snapshot, from, to, DayResult::balanceSmoothed);
             default -> {
+                Optional<SessionMetric> session = snapshot.sessions().metric(metric);
+                if (session.isPresent()) {
+                    yield session(session.get(), snapshot, from, to);
+                }
+                if (isSession(metric)) {
+                    // Not one of this person's categories or types, or one they no longer have.
+                    yield new MetricSeries(metric, metric, null, true, false, List.of(), Map.of());
+                }
                 Optional<String> key = measurementKey(metric);
                 if (key.isPresent()) {
                     yield isTrend(metric)
@@ -325,6 +309,85 @@ public class Metrics {
             LocalDate to,
             java.util.function.ToIntFunction<Meals> read) {
         return intake(metric, label, unit, snapshot, from, to, n -> (double) read.applyAsInt(n.meals()), false);
+    }
+
+    /**
+     * A session metric (FR-TRN-39): a category's or a type's count, minutes or days, or a type's
+     * named total, from the day's sessions. A count, minutes, days or summed total is 0 on a complete
+     * day with none; the best, the latest and a rate have a value only on a day with one.
+     */
+    private MetricSeries session(SessionMetric m, Snapshot snapshot, LocalDate from, LocalDate to) {
+        SessionRegistry registry = snapshot.sessions();
+        List<String> typeKeys = m.type() != null
+                ? List.of(m.type().key())
+                : registry.typesIn(m.category()).stream()
+                        .map(SessionRegistry.Type::key)
+                        .toList();
+        Function<DayRecord, Sessions.Tally> tally = r -> {
+            Sessions sessions = r.movement().sessions();
+            Sessions.Tally t = Sessions.Tally.NONE;
+            if (sessions != null) {
+                for (String key : typeKeys) {
+                    t = t.plus(sessions.of(key));
+                }
+            }
+            return t;
+        };
+        if (m.measure() != null) {
+            boolean days = m.measure().equals(SessionRegistry.DAYS);
+            return fromRecords(
+                    m.name(),
+                    m.label(),
+                    m.unit(),
+                    true,
+                    snapshot,
+                    from,
+                    to,
+                    (r, input) -> {
+                        Sessions.Tally t = tally.apply(r);
+                        if (t.count() > 0) {
+                            return switch (m.measure()) {
+                                case SessionRegistry.COUNT -> (double) t.count();
+                                case SessionRegistry.MINUTES -> t.minutes();
+                                default -> 1.0;
+                            };
+                        }
+                        return input != null && input.status().isComplete() ? Double.valueOf(0) : null;
+                    },
+                    // A day with a session counts once however many, so it's settled while open.
+                    (r, value) -> days && value > 0);
+        }
+        Total total = m.total();
+        return fromRecords(m.name(), m.label(), m.unit(), m.additive(), snapshot, from, to, (r, input) -> {
+            Sessions.Tally t = tally.apply(r);
+            if (t.count() == 0) {
+                return total.report() == Report.SUM
+                                && input != null
+                                && input.status().isComplete()
+                        ? Double.valueOf(0)
+                        : null;
+            }
+            boolean distance = total.from() == SessionCatalog.Source.DISTANCE;
+            return switch (total.report()) {
+                case SUM -> distance ? t.km() : t.minutes();
+                case LATEST -> distance ? t.lastKm() : t.lastMinutes();
+                case BEST ->
+                    total.better() == SessionCatalog.Better.LESS
+                            ? (distance ? t.shortestKm() : t.shortestMinutes())
+                            : (distance ? t.longestKm() : t.longestMinutes());
+                case RATE -> rate(t, total);
+            };
+        });
+    }
+
+    /** A rate over the sessions with both figures: one summed over the other summed. */
+    private static Double rate(Sessions.Tally t, Total total) {
+        if (t.pairedKm() <= 0 || t.pairedMinutes() <= 0 || total.from() == total.per()) {
+            return null;
+        }
+        return total.from() == SessionCatalog.Source.MINUTES
+                ? t.pairedMinutes() / t.pairedKm()
+                : t.pairedKm() / t.pairedMinutes();
     }
 
     /** One of the day's session figures, on a day with any activity. */

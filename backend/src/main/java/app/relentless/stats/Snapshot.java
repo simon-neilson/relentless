@@ -6,6 +6,7 @@ import app.relentless.engine.DayStatus;
 import app.relentless.engine.EngineParams;
 import app.relentless.engine.Reading;
 import app.relentless.engine.Timeline;
+import app.relentless.sessions.SessionRegistry;
 import app.relentless.stats.source.DailyEntries;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.MeasurementReading;
@@ -28,6 +29,7 @@ import java.util.UUID;
  * @param now when it was read
  * @param inputs each date's energy inputs, with the status in effect
  * @param earliest the first date with any data
+ * @param sessions the person's session categories and types (FR-TRN-39)
  */
 public record Snapshot(
         UUID userId,
@@ -42,7 +44,8 @@ public record Snapshot(
         NavigableMap<LocalDate, DayInput> inputs,
         Timeline timeline,
         DailyEntries entries,
-        Map<String, List<MeasurementReading>> measurementCache) {
+        Map<String, List<MeasurementReading>> measurementCache,
+        SessionRegistry sessions) {
 
     public ResolvedWindow resolve(Window window) {
         return window.resolve(today, weekStart, earliest);

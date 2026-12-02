@@ -1,5 +1,7 @@
 package app.relentless.stats.source;
 
+import app.relentless.sessions.SessionCatalog;
+import app.relentless.sessions.SessionRegistry;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -38,5 +40,13 @@ public interface DailyEntries {
      */
     default List<HourlySteps> hourlySteps(UUID userId, LocalDate from, LocalDate to, ZoneId zone) {
         return List.of();
+    }
+
+    /**
+     * The person's session categories and types (FR-TRN-39), which say what each entry is. The
+     * starters as they'd be copied, unless the implementation reads the person's own.
+     */
+    default SessionRegistry sessionRegistry(UUID userId) {
+        return SessionRegistry.of(SessionCatalog.starter());
     }
 }

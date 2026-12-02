@@ -4,6 +4,8 @@ import app.relentless.history.ChangeOrigin;
 import app.relentless.logging.ChangeMeta;
 import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryService;
+import app.relentless.sessions.SessionCatalog;
+import app.relentless.sessions.SessionRegistryService;
 import app.relentless.training.WatchSessions;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -31,10 +33,18 @@ class WatchWorkoutLinks implements WatchSessions {
 
     private final ExternalRefRepository refs;
     private final EntryService entries;
+    private final SessionRegistryService registries;
+    private final SessionCatalog catalog;
 
-    WatchWorkoutLinks(ExternalRefRepository refs, EntryService entries) {
+    WatchWorkoutLinks(
+            ExternalRefRepository refs,
+            EntryService entries,
+            SessionRegistryService registries,
+            SessionCatalog catalog) {
         this.refs = refs;
         this.entries = entries;
+        this.registries = registries;
+        this.catalog = catalog;
     }
 
     @Override
@@ -95,15 +105,23 @@ class WatchWorkoutLinks implements WatchSessions {
                 .min(Instant::compareTo);
     }
 
-    /** Whether a watch session's entry is weights: Health Connect's strength training or weightlifting. */
+    /**
+     * Whether a watch session's entry is the same session type as Train's sessions: the type
+     * everything recorded in Train so far is, by the person's own types' other words (FR-TRN-39).
+     */
     private boolean strength(UUID userId, UUID entryId) {
         try {
             EntriesApi.Entry entry = entries.getBound(userId, entryId);
             if (entry.deleted() || entry.activity() == null || entry.activity().type() == null) {
                 return false;
             }
-            String type = entry.activity().type();
-            return type.contains("strength") || type.contains("weight");
+            String trainType = catalog.existing();
+            return trainType != null
+                    && registries
+                            .registry(userId)
+                            .resolve(null, entry.activity().type(), true, false)
+                            .map(t -> t.key().equals(trainType))
+                            .orElse(false);
         } catch (ErrorResponseException e) {
             return false;
         }

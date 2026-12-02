@@ -35,7 +35,7 @@ class StepsKcalTest {
         assertThat(kcal(record(DAY, 10_000.0), new TreeMap<>())).isNull();
         // A logged activity's steps (a backfilled day's, say) come with their own kcal.
         DayRecord loggedOnly =
-                new DayRecord(DAY, DayStatus.CLOSED, 1, null, null, 300.0, null, null, 6_000.0, 0, 0, false, null);
+                new DayRecord(DAY, DayStatus.CLOSED, 1, null, null, 300.0, null, null, 6_000.0, 0, false, null);
         assertThat(kcal(loggedOnly, weighIns)).isNull();
     }
 
@@ -72,12 +72,11 @@ class StepsKcalTest {
     }
 
     private static DayRecord withMovement(Double steps, Movement movement) {
-        return new DayRecord(
-                DAY, DayStatus.CLOSED, 1, null, null, null, null, null, steps, 0, 0, false, steps, 0, movement);
+        return new DayRecord(DAY, DayStatus.CLOSED, 1, null, null, null, null, null, steps, 0, false, steps, movement);
     }
 
     private static DayRecord record(LocalDate date, Double steps) {
-        return new DayRecord(date, DayStatus.CLOSED, 1, null, null, null, null, null, steps, 0);
+        return new DayRecord(date, DayStatus.CLOSED, 1, null, null, null, null, null, steps);
     }
 
     static EngineParams params() {

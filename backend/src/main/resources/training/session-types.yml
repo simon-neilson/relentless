@@ -1,0 +1,183 @@
+# The starter session types (SPEC FR-TRN-39, D38), copied to each person on first use with the
+# categories in session-categories.yml. A type says what is recorded. All of them are general: a
+# subject, a site or one person's routine is a type the person adds, never a starter.
+#
+#   aliases      the other words for it: an activity typed in Log, loaded from a file or sent by a
+#                hub is a session of this type when its word is one of them. Unique across types.
+#   setRecords   what a set of an exercise new to the type records (FR-TRN-40): weight, reps, time,
+#                distance, count, number, done
+#   totals       named totals worked out from each session: from its minutes or its distance,
+#                reported over time as a sum, the latest, the best, or a rate (from per per)
+#   headline     the total that targets and "beat last time" use, and whether more or less is better
+#   burnsEnergy, exercise, prompts: left out to follow the category
+
+version: 1
+
+# Every session, template and exercise recorded before categories existed becomes this type.
+existing: strength
+
+types:
+  - key: strength
+    category: workout
+    name: Strength
+    icon: dumbbell
+    aliases: [gym, weights, strength, strength_training, weightlifting, traditional_strength_training,
+              functional_strength_training]
+    setRecords: [weight, reps]
+    better: MORE
+
+  - key: run
+    category: workout
+    name: Run
+    icon: footprints
+    aliases: [run, running, running_treadmill, jog, jogging, trail_running, treadmill_run]
+    setRecords: [distance, time]
+    totals:
+      - key: distance_km
+        name: Distance
+        unit: km
+        from: distance
+        report: SUM
+      - key: longest_km
+        name: Longest
+        unit: km
+        from: distance
+        report: BEST
+      - key: pace_min_per_km
+        name: Pace
+        unit: min/km
+        from: minutes
+        per: distance
+        report: RATE
+        better: LESS
+    headline: distance_km
+    better: MORE
+
+  - key: ride
+    category: workout
+    name: Ride
+    icon: bike
+    aliases: [cycle, cycling, biking, biking_stationary, ride, spin]
+    setRecords: [distance, time]
+    totals:
+      - key: distance_km
+        name: Distance
+        unit: km
+        from: distance
+        report: SUM
+    headline: distance_km
+    better: MORE
+
+  - key: swim
+    category: workout
+    name: Swim
+    icon: waves
+    aliases: [swim, swimming, swimming_pool, swimming_open_water]
+    setRecords: [distance, time]
+    totals:
+      - key: distance_km
+        name: Distance
+        unit: km
+        from: distance
+        report: SUM
+    headline: distance_km
+    better: MORE
+
+  - key: sport
+    category: workout
+    name: Sport
+    icon: trophy
+    aliases: [sport, soccer, football, futsal, australian_football, american_football, rugby, touch_football,
+              basketball, netball, cricket, hockey, ice_hockey, field_hockey, roller_hockey, tennis, squash,
+              badminton, table_tennis, pickleball, racquetball, volleyball, beach_volleyball, handball,
+              baseball, softball, golf, water_polo, frisbee_disc, ultimate_frisbee, lacrosse, polo]
+    setRecords: [time]
+    better: NEITHER
+
+  - key: other_workout
+    category: workout
+    name: Other workout
+    icon: activity
+    aliases: [workout, hiit, class, crossfit, cardio, calisthenics, core_training, cross_training, mixed_cardio,
+              high_intensity_interval_training, pilates, yoga, barre, rowing, rowing_machine, hike, hiking,
+              elliptical, stair_climbing, stair_climbing_machine, step_training, jump_rope, skipping, dance,
+              dancing, cardio_dance, climbing, rock_climbing, skiing, snowboarding, skating, ice_skating, surfing,
+              paddling, paddle_sports, kayaking, boxing, kickboxing, martial_arts, wrestling, gymnastics,
+              track_and_field]
+    setRecords: [time]
+    better: NEITHER
+
+  - key: study
+    category: learning
+    name: Study
+    icon: book-open
+    aliases: [study, studying, revision, homework, lesson, course]
+    setRecords: [time]
+    better: NEITHER
+
+  - key: therapy_exercises
+    category: therapy
+    name: Therapy exercises
+    icon: heart-pulse
+    aliases: [physio, physiotherapy, rehab, rehabilitation, therapy_exercises]
+    setRecords: [count, time]
+    better: NEITHER
+
+# What hubs (Health Connect, Apple Health) send. A session a hub sends is matched to a type by its
+# word; the few kinds that aren't sessions are listed here, and anything else nobody has mapped is
+# the fallback type, so a kind the app has never seen still counts.
+hubs:
+  # A walk the watch noticed, a breathing exercise, a warm-up or cool-down: still counted through
+  # steps and active burn, but not a session.
+  notSessions: [walking, walking_treadmill, wheelchair_walk_pace, guided_breathing, mind_and_body, cooldown,
+                preparation_and_recovery]
+  # Of those, the ones whose minutes are still active minutes (FR-ACT-06): the walks.
+  activeMinutes: [walking, walking_treadmill, wheelchair_walk_pace]
+  fallback: other_workout
+
+# Older metric names, kept for the same figures (SPEC §5.5): goals, Today's tiles and the coach
+# may use them. `words` are the target names an extracted goal may use for one.
+metrics:
+  - name: workouts.count
+    metric: sessions.workout.count
+    label: Workouts
+    unit: workouts
+    words: [training_sessions, workouts]
+  - name: gym.days
+    metric: sessions.workout.strength.days
+    label: Gym days
+    unit: days
+    words: [gym_days, training_days]
+  - name: runs.count
+    metric: sessions.workout.run.count
+    label: Runs
+    unit: runs
+    words: [runs, run, running]
+  - name: runs.distanceKm
+    metric: sessions.workout.run.distance_km
+    label: Run distance
+    unit: km
+    words: [run_km, run_distance, running_distance]
+  - name: runs.minutes
+    metric: sessions.workout.run.minutes
+    label: Running time
+    unit: min
+    words: [run_minutes]
+  - name: runs.longestKm
+    metric: sessions.workout.run.longest_km
+    label: Longest run
+    unit: km
+    words: [longest_run_km, longest_run]
+  - name: runs.paceMinPerKm
+    metric: sessions.workout.run.pace_min_per_km
+    label: Running pace
+    unit: min/km
+    words: [run_pace_min_per_km, run_pace, running_pace]
+  - name: sport.minutes
+    metric: sessions.workout.sport.minutes
+    label: Sport
+    unit: min
+    words: [sport_minutes, sport]
+
+# Which sessions the attendance figures and card show by default (FR-TRN-29, FR-TRN-44).
+attendance: sessions.workout.strength.days

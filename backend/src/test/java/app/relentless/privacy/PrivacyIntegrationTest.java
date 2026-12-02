@@ -54,6 +54,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "imports",
                         "history",
                         "calcProfiles",
+                        "sessionCategories",
                         "exercises",
                         "trainingBlocks",
                         "trainingSessions",
