@@ -19,7 +19,7 @@ final class StatLabels {
         } else if (window != null && window.isString() && !window.stringValue().isBlank()) {
             parts.add(spec(window.stringValue()));
         }
-        for (String key : List.of("date", "template", "exercise", "id")) {
+        for (String key : List.of("figure", "date", "template", "exercise", "id")) {
             addText(parts, input, key);
         }
         return parts.isEmpty() ? tool : String.join(" · ", parts);

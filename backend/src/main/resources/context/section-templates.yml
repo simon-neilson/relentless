@@ -9,7 +9,7 @@
 # section is empty), tasks (keys from the `tasks` list) and optionally sensitive: true, which
 # stores the section's text with field-level encryption (SPEC §9.2).
 
-version: 8
+version: 9
 
 # The AI tasks of SPEC §6.2.
 tasks:
@@ -30,23 +30,24 @@ tasks:
   - block_interview
   - block_draft
   - working_suggest
+  - working_ask
 
 sections:
   - type: profile
     title: Profile
     covers: Age, build, background, lifestyle, work pattern
-    tasks: [assistant, interview, context_extract, briefing, weekly_review, ask, working_suggest]
+    tasks: [assistant, interview, context_extract, briefing, weekly_review, ask, working_suggest, working_ask]
 
   - type: goals_phases
     title: Goals & phases
     covers: Targets, dates, priorities, why they matter, phase definitions
-    tasks: [context_extract, briefing, session_review, weekly_review, ask, working_suggest]
+    tasks: [context_extract, briefing, session_review, weekly_review, ask, working_suggest, working_ask]
 
   - type: health_medical
     title: Health & medical
     covers: Conditions, medications and timing, clearances, injuries, warning signs
     sensitive: true
-    tasks: [assistant, context_extract, briefing, session_review, weekly_review, ask]
+    tasks: [assistant, context_extract, briefing, session_review, weekly_review, ask, working_ask]
 
   - type: training
     title: Training

@@ -121,4 +121,14 @@ class ReportMarkupTest {
         assertThat(CoachOutputStore.title("**Down 0.6 kg** {{stat:s1}} this week."))
                 .isEqualTo("Down 0.6 kg this week.");
     }
+
+    @Test
+    void onlyPreviewButtonsTheRunCheckedAreKept() {
+        String text =
+                "Looking back longer would steady it.\n\n{{preview:bmr.windowDays=21}}\n{{preview:bmr.windowDays=2}}\nDone.";
+
+        assertThat(ReportMarkup.keepPreviews(text, Set.of("{{preview:bmr.windowDays=21}}")))
+                .isEqualTo("Looking back longer would steady it.\n\n{{preview:bmr.windowDays=21}}\nDone.");
+        assertThat(ReportMarkup.uncitedFigures("{{preview:bmr.windowDays=21}}")).isEmpty();
+    }
 }

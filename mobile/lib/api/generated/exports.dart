@@ -532,6 +532,7 @@ export 'stats/models/point.dart';
 export 'stats/models/stat_response.dart';
 export 'stats/models/trend_point.dart';
 export 'stats/models/trend_response.dart';
+export 'stats/models/working_question_request.dart';
 export 'stats/models/working_suggestion.dart';
 export 'stats/models/working_suggestions.dart';
 export 'stats/models/working_suggestions_status.dart';

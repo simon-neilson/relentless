@@ -3,7 +3,14 @@
 import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart'
-    show Dio, Options, ResponseType, CancelToken, ListParam, ListFormat;
+    show
+        Dio,
+        Options,
+        ResponseType,
+        ResponseBody,
+        CancelToken,
+        ListParam,
+        ListFormat;
 
 import '../calculations/models/chart_response.dart'
     as models
@@ -19,12 +26,73 @@ import 'models/estimates_response.dart' as models show EstimatesResponse;
 import 'models/metrics_with_data.dart' as models show MetricsWithData;
 import 'models/stat_response.dart' as models show StatResponse;
 import 'models/trend_response.dart' as models show TrendResponse;
+import 'models/working_question_request.dart'
+    as models
+    show WorkingQuestionRequest;
 import 'models/working_suggestions.dart' as models show WorkingSuggestions;
 
 class StatsClient {
   StatsClient(this._transport);
 
   final Dio _transport;
+
+  static Stream<Map<String, Object?>> _readEvents(
+    Stream<List<int>> bytes,
+  ) async* {
+    final lines = const convert.LineSplitter().bind(
+      const convert.Utf8Decoder(allowMalformed: true).bind(bytes),
+    );
+    final data = <String>[];
+    String? id;
+    int? retry;
+    String? event;
+    await for (final line in lines) {
+      if (line.isEmpty) {
+        if (data.isNotEmpty) {
+          yield {
+            'data': data.join('\n'),
+            'event': event == null || event.isEmpty ? 'message' : event,
+            if (id != null) 'id': id,
+            if (retry != null) 'retry': retry,
+          };
+        }
+        data.clear();
+        event = null;
+        continue;
+      }
+      final colon = line.indexOf(':');
+      final key = colon < 0 ? line : line.substring(0, colon);
+      var value = colon < 0 ? '' : line.substring(colon + 1);
+      if (value.startsWith(' ')) value = value.substring(1);
+      switch (key) {
+        case 'data':
+          data.add(value);
+        case 'event':
+          event = value;
+        case 'id':
+          if (!value.contains('\u0000')) id = value;
+        case 'retry':
+          if (RegExp(r'^\d+$').hasMatch(value))
+            retry = int.tryParse(value) ?? retry;
+      }
+    }
+  }
+
+  static Stream<T> _cancelStream<T>(Stream<T> source, void Function() cancel) {
+    return Stream<T>.multi((output) {
+      final subscription = source.listen(
+        output.addSync,
+        onError: output.addErrorSync,
+        onDone: output.closeSync,
+      );
+      output.onPause = subscription.pause;
+      output.onResume = subscription.resume;
+      output.onCancel = () {
+        cancel();
+        return subscription.cancel();
+      };
+    });
+  }
 
   /// One figure for a metric over a window
   ///
@@ -202,6 +270,54 @@ class StatsClient {
       cancelToken: cancelToken,
     );
     return models.Explanation.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Ask about one figure on a Show the working sheet, streamed
+  ///
+  /// Answered from the figure's working, its settings' ranges and its calculation card, so the coach never claims more than the calculation can do (FR-TRD-11). A setting change comes as a Preview button, never applied. Give followUpOf to carry on from an earlier answer about the same figure. Streams like POST /coach/questions.
+  Stream<Map<String, Object?>> postStatsWorkingQuestions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.WorkingQuestionRequest body,
+  }) {
+    final _cancelToken = CancelToken();
+    if (cancelToken?.isCancelled ?? false)
+      _cancelToken.cancel(cancelToken!.cancelError);
+    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
+    return _cancelStream(() async* {
+      final _options = (options ?? Options()).copyWith(
+        method: "POST",
+        responseType: ResponseType.stream,
+        extra: {...?options?.extra, ...extra},
+        contentType: "application/json",
+        headers: {
+          for (final entry
+              in (options?.headers ?? const <String, Object?>{}).entries)
+            if (entry.key.toLowerCase() != 'content-type')
+              entry.key: entry.value,
+          'Accept': "text/event-stream",
+        },
+        validateStatus: (status) => status != null && (status == 200),
+      );
+      final response = await _transport.request<dynamic>(
+        "/api/v1/stats/working/questions",
+        options: _options,
+        data: convert.jsonEncode(body),
+        cancelToken: _cancelToken,
+      );
+      yield* _readEvents((response.data as ResponseBody).stream);
+    }(), _cancelToken.cancel);
   }
 
   /// The coach's suggested setting changes for a Show the working figure

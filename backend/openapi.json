@@ -3483,7 +3483,8 @@
               "weekly_review",
               "session_review",
               "ask",
-              "post_log_feedback"
+              "post_log_feedback",
+              "working_ask"
             ],
             "type": "string"
           },
@@ -3530,7 +3531,8 @@
               "weekly_review",
               "session_review",
               "ask",
-              "post_log_feedback"
+              "post_log_feedback",
+              "working_ask"
             ],
             "type": "string"
           },
@@ -15113,6 +15115,39 @@
         },
         "type": "object"
       },
+      "WorkingQuestionRequest": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "figure": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "followUpOf": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "figure",
+          "question"
+        ],
+        "type": "object"
+      },
       "WorkingSuggestion": {
         "properties": {
           "current": {},
@@ -23012,6 +23047,38 @@
           }
         },
         "summary": "Show the working for a calculated figure",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/working/questions": {
+      "post": {
+        "description": "Answered from the figure's working, its settings' ranges and its calculation card, so the coach never claims more than the calculation can do (FR-TRD-11). A setting change comes as a Preview button, never applied. Give followUpOf to carry on from an earlier answer about the same figure. Streams like POST /coach/questions.",
+        "operationId": "askAboutWorking",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkingQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ask about one figure on a Show the working sheet, streamed",
         "tags": [
           "Stats"
         ]

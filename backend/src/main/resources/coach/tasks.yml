@@ -17,7 +17,7 @@
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 7
+version: 8
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:
@@ -119,3 +119,22 @@ tasks:
     maxToolRounds: 4
     maxCorrections: 0
     toolSet: coach
+
+  # FR-TRD-11. Questions about one Show the working figure: its working comes from get_working,
+  # so every figure in the answer is citable, and a setting change is offered only through
+  # offer_setting_preview, which checks it against the figure's card and the setting's range.
+  - key: working_ask
+    model: claude-opus-5-5
+    effort: medium
+    contextScope: working_ask
+    maxOutputTokens: 8000
+    timeoutSeconds: 120
+    maxToolRounds: 8
+    maxCorrections: 0
+    tools:
+      - get_working
+      - offer_setting_preview
+      - get_stats
+      - get_trend
+      - get_day
+      - raise_medical_alert

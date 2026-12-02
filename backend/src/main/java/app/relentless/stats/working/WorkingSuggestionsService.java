@@ -371,7 +371,7 @@ public class WorkingSuggestionsService {
         return text.toString();
     }
 
-    private static String range(SettingDefinition definition) {
+    static String range(SettingDefinition definition) {
         return switch (definition.type()) {
             case BOOLEAN -> "true or false";
             case CHOICE -> "one of " + String.join(", ", definition.choices());
@@ -465,7 +465,7 @@ public class WorkingSuggestionsService {
         }
     }
 
-    private static Object plain(JsonNode node) {
+    static Object plain(JsonNode node) {
         if (node.isNull()) {
             return null;
         }
@@ -481,7 +481,7 @@ public class WorkingSuggestionsService {
         return node.stringValue();
     }
 
-    private static boolean same(Object a, Object b) {
+    static boolean same(Object a, Object b) {
         if (a instanceof Number x && b instanceof Number y) {
             return Math.abs(x.doubleValue() - y.doubleValue()) < 1e-9;
         }

@@ -14,7 +14,9 @@ public enum CoachTask {
     /** An answer to a question (FR-COACH-05). */
     ASK("ask"),
     /** A short reaction after a log (FR-COACH-02). */
-    POST_LOG_FEEDBACK("post_log_feedback");
+    POST_LOG_FEEDBACK("post_log_feedback"),
+    /** An answer about one Show the working figure (FR-TRD-11). */
+    WORKING_ASK("working_ask");
 
     private final String key;
 
