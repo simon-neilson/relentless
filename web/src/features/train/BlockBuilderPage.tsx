@@ -18,6 +18,7 @@ import type { BlockItem } from '../../api/types';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { IconButton } from '../../ui/IconButton';
+import { useLeaveGuard } from '../../ui/useLeaveGuard';
 import { Page } from '../../ui/Page';
 import {
   EQUIPMENT,
@@ -78,13 +79,8 @@ export default function BlockBuilderPage() {
     dispatch({ type: 'load', state: fromBlock(sourceBlock, byId, !id) });
   }, [source, sourceBlock, library.data, byId, id]);
 
-  // Leaving the tab with changes asks first; nothing is kept in the browser (FR-WEB-11).
-  useEffect(() => {
-    if (!state.dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [state.dirty]);
+  // Leaving with changes asks first; nothing is kept in the browser (FR-WEB-11).
+  const leave = useLeaveGuard(state.dirty);
 
   const running = allBlocks.find((b) => b.status === 'ACTIVE' && b.id !== state.blockId);
   const save = useMutation({
@@ -96,6 +92,7 @@ export default function BlockBuilderPage() {
     },
     onSuccess: async (saved) => {
       dispatch({ type: 'saved' });
+      leave.allow();
       await client.invalidateQueries({ queryKey: ['train'] });
       void navigate(`/train?block=${saved.id}`);
     },
@@ -197,10 +194,17 @@ export default function BlockBuilderPage() {
               Add a session
             </Button>
           </div>
+          {leave.prompt}
           <div className={styles.actionBar}>
             {save.isError && <span className={styles.error}>{problemText(save.error)}</span>}
             <span className="muted">{state.dirty ? 'Not saved yet' : 'No changes'}</span>
-            <Button variant="ghost" onClick={() => void navigate('/train')}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                leave.allow();
+                void navigate('/train');
+              }}
+            >
               {state.dirty ? 'Discard' : 'Back'}
             </Button>
             <Button variant="primary" disabled={save.isPending || !state.dirty} onClick={() => save.mutate()}>
