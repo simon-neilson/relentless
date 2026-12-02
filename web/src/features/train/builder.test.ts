@@ -255,6 +255,27 @@ describe('the block builder', () => {
   });
 });
 
+describe('loading, saving and removing a row', () => {
+  it('takes a loaded block as it is, marks a save clean, and a removed row dirty', () => {
+    const loaded = fromBlock(saved, library);
+    const state = run(emptyState(), { type: 'load', state: loaded });
+    expect(state).toEqual(loaded);
+    expect(state.dirty).toBe(false);
+
+    const session = first(state);
+    const removed = run(state, { type: 'remove', session: session.key, item: session.items[0]!.key });
+    expect(first(removed).items.map((i) => i.exerciseId)).toEqual(
+      session.items.slice(1).map((i) => i.exerciseId),
+    );
+    expect(removed.dirty).toBe(true);
+
+    expect(run(removed, { type: 'saved' }).dirty).toBe(false);
+    // Removing a row that isn't there changes nothing.
+    const missing = run(state, { type: 'remove', session: session.key, item: 'none' });
+    expect(first(missing).items).toEqual(session.items);
+  });
+});
+
 describe('the library', () => {
   it('lists exercises under their primary muscle group, filtered by search, group and equipment', () => {
     expect(libraryGroups([curl, row, bench], '', null, null).map((g) => g.group)).toEqual([
