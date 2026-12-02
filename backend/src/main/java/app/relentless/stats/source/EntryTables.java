@@ -103,7 +103,9 @@ public class EntryTables implements DailyEntries {
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'PRECISE'), 0),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'ESTIMATED'), 0),
                        coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'RECONSTRUCTED'), 0),
-                       count(*) filter (where source = :workout or type in (:workoutTypes)),
+                       count(*) filter (where source = :workout or type in (:workoutTypes)
+                                              or (source = :device and type <> :day
+                                                  and type not in (:notWorkoutTypes))),
                        count(*) filter (where source = :workout or type in (:gymTypes))
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
@@ -111,10 +113,13 @@ public class EntryTables implements DailyEntries {
                 """);
         activityQuery.setParameter("device", DEVICE);
         activityQuery.setParameter("workout", WORKOUT);
-        // An empty list would be invalid SQL; no type is called this.
+        activityQuery.setParameter("day", DEVICE_DAY);
         activityQuery.setParameter("workoutTypes", workoutTypes());
-        activityQuery.setParameter(
-                "gymTypes", properties.gymActivityTypes().isEmpty() ? List.of("-") : properties.gymActivityTypes());
+        // A session a device recorded is a workout whatever the hub calls it, as its burn already
+        // is (movement, below), so a type nobody listed still counts (FR-ACT-05). A walk the watch
+        // records is the exception: its burn counts, and it isn't a training session.
+        activityQuery.setParameter("notWorkoutTypes", orNoType(properties.deviceNotWorkoutTypes()));
+        activityQuery.setParameter("gymTypes", orNoType(properties.gymActivityTypes()));
         for (Object[] row : rows(activityQuery, userId, from, to)) {
             Double deviceSteps = number(row[4]);
             activity.put(
@@ -284,9 +289,13 @@ public class EntryTables implements DailyEntries {
         return days;
     }
 
-    /** The workout activity types; an empty list would be invalid SQL, and no type is called "-". */
     private List<String> workoutTypes() {
-        return properties.workoutActivityTypes().isEmpty() ? List.of("-") : properties.workoutActivityTypes();
+        return orNoType(properties.workoutActivityTypes());
+    }
+
+    /** A list for an SQL "in": an empty one would be invalid SQL, and no type is called "-". */
+    private static List<String> orNoType(List<String> types) {
+        return types.isEmpty() ? List.of("-") : types;
     }
 
     private static final String FLOORS = "Floors climbed ";

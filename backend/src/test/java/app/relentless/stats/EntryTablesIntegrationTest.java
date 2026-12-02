@@ -100,6 +100,51 @@ class EntryTablesIntegrationTest extends IntegrationTest {
                 .isEqualTo(1);
     }
 
+    @Test
+    void aWorkoutTheWatchRecordedCountsWhateverItIsCalled() {
+        // FR-ACT-05. D1: the watch's run, beside its totals for the day. D2: a game of soccer, and a
+        // walk the watch recorded on its own. D3: a session of a type nobody has listed.
+        deviceDay(D1);
+        watchWorkout(D1, "running");
+        watchWorkout(D2, "soccer");
+        watchWorkout(D2, "walking");
+        watchWorkout(D3, "underwater_hockey");
+
+        String window = "&window=range:" + D1 + ".." + D3;
+        // The run, the game and the unlisted session. Not the walk, and not the day's totals.
+        JsonNode workouts = get("/api/v1/stats?metric=workouts.count" + window + "&aggregation=sum");
+        assertThat(workouts.get("value").doubleValue()).isEqualTo(3);
+        // None of them is the gym.
+        JsonNode gymDays = get("/api/v1/stats?metric=gym.days" + window + "&aggregation=sum");
+        assertThat(gymDays.get("value").doubleValue()).isEqualTo(0);
+    }
+
+    @Test
+    void aGameTypedInChatCountsAsTheWatchsDoes() {
+        // Soccer and a run by the hub's name are workouts when typed too. Gardening is activity
+        // that isn't one.
+        log(
+                activity(D1, "soccer", 500, null),
+                activity(D1, "gardening", 200, null),
+                activity(D2, "running", 300, null));
+
+        JsonNode workouts =
+                get("/api/v1/stats?metric=workouts.count&window=range:" + D1 + ".." + D2 + "&aggregation=sum");
+        assertThat(workouts.get("value").doubleValue()).isEqualTo(2);
+    }
+
+    /** The device's totals for a day, which are never a workout. */
+    private void deviceDay(LocalDate on) {
+        ownerJdbc()
+                .update(
+                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
+                                + " active_kcal, source, provenance, confidence) values (?, ?, ?, 'device_day',"
+                                + " 'Watch', 6000, 400, 'HEALTH_CONNECT', 'PRECISE', 1)",
+                        UUID.randomUUID(),
+                        user.id(),
+                        on);
+    }
+
     private void watchWorkout(LocalDate on, String type) {
         ownerJdbc()
                 .update(
