@@ -10,8 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /** The function registry (FR-ADM-04): every API route belongs to exactly one function. */
 class FunctionRegistryTest {
@@ -33,6 +35,38 @@ class FunctionRegistryTest {
             }
         }
         assertThat(missing).as("routes with no function in usage/functions.yml").isEmpty();
+    }
+
+    @Test
+    void everyAiAgentServesAFunction() throws Exception {
+        List<String> missing = new ArrayList<>();
+        for (String resource : List.of("ai/tasks.yml", "coach/tasks.yml")) {
+            JsonNode tasks = YAMLMapper.builder()
+                    .build()
+                    .readTree(new ClassPathResource(resource).getInputStream())
+                    .get("tasks");
+            for (JsonNode task : tasks) {
+                String key = task.get("key").stringValue();
+                if (registry.forAgent(key).isEmpty()) {
+                    missing.add(resource + ": " + key);
+                }
+            }
+        }
+        assertThat(missing).as("agents with no function in usage/functions.yml").isEmpty();
+    }
+
+    @Test
+    void anAiCallTakesTheFunctionOfTheRequestItWasMadeIn() {
+        AiFunctions functions = new AiFunctions(registry);
+        assertThat(functions.of("assistant")).isEqualTo("log");
+        assertThat(functions.of("briefing")).isEqualTo("coach");
+        assertThat(functions.of("not_an_agent")).isNull();
+        CurrentFunction.set("trends");
+        try {
+            assertThat(functions.of("ask")).isEqualTo("trends");
+        } finally {
+            CurrentFunction.clear();
+        }
     }
 
     @Test

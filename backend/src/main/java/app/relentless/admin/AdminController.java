@@ -2,6 +2,10 @@ package app.relentless.admin;
 
 import app.relentless.admin.AdminApi.AdminAccessResponse;
 import app.relentless.admin.AdminApi.AdminAiUsageResponse;
+import app.relentless.admin.AdminApi.AdminEngagementResponse;
+import app.relentless.admin.AdminApi.AdminOverviewResponse;
+import app.relentless.admin.AdminApi.AdminPeopleResponse;
+import app.relentless.admin.AdminApi.AdminRetentionResponse;
 import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -22,10 +26,66 @@ class AdminController {
 
     private final AdminAccess access;
     private final AdminAiUsage aiUsage;
+    private final AdminEngagement engagement;
 
-    AdminController(AdminAccess access, AdminAiUsage aiUsage) {
+    AdminController(AdminAccess access, AdminAiUsage aiUsage, AdminEngagement engagement) {
         this.access = access;
         this.aiUsage = aiUsage;
+        this.engagement = engagement;
+    }
+
+    @GetMapping("/api/v1/admin/overview")
+    @Operation(
+            operationId = "getAdminOverview",
+            summary = "The admin console at a glance",
+            description = "People and how many are active, stickiness, retention at week 4, AI cost this month and"
+                    + " per active person, and each day's active people and AI cost. Admins only (FR-ADM-06).")
+    AdminOverviewResponse overview(
+            CurrentUser user,
+            @Parameter(description = "The first day, in your timezone; 28 days before `to` if left out")
+                    @RequestParam(required = false)
+                    LocalDate from,
+            @Parameter(description = "The last day, in your timezone; today if left out")
+                    @RequestParam(required = false)
+                    LocalDate to) {
+        return engagement.overview(user.id(), from, to);
+    }
+
+    @GetMapping("/api/v1/admin/people")
+    @Operation(
+            operationId = "getAdminPeople",
+            summary = "Every account, by label",
+            description = "Joined, last active, active days, weeks active, goal checks, clients, and this month's AI"
+                    + " against their budget. Never a name, an email or a health figure. Admins only (FR-ADM-07).")
+    AdminPeopleResponse people(CurrentUser user) {
+        return engagement.people(user.id());
+    }
+
+    @GetMapping("/api/v1/admin/engagement")
+    @Operation(
+            operationId = "getAdminEngagement",
+            summary = "Use by function and client",
+            description = "For each of the app's functions: people, requests, its share of active days, and the"
+                    + " previous period's requests. Admins only (FR-ADM-08).")
+    AdminEngagementResponse engagement(
+            CurrentUser user,
+            @Parameter(description = "The first day, in your timezone; 28 days before `to` if left out")
+                    @RequestParam(required = false)
+                    LocalDate from,
+            @Parameter(description = "The last day, in your timezone; today if left out")
+                    @RequestParam(required = false)
+                    LocalDate to) {
+        return engagement.engagement(user.id(), from, to);
+    }
+
+    @GetMapping("/api/v1/admin/retention")
+    @Operation(
+            operationId = "getAdminRetention",
+            summary = "Each person's weeks since joining",
+            description = "Active days and whether they checked their goals, week by week from the day they joined, up"
+                    + " to 26 weeks. Admins only (FR-ADM-08).")
+    AdminRetentionResponse retention(CurrentUser user) {
+        return engagement.retention(user.id());
     }
 
     @GetMapping("/api/v1/me/access")
@@ -42,8 +102,8 @@ class AdminController {
     @Operation(
             operationId = "getAdminAiUsage",
             summary = "AI use across every account",
-            description = "Calls, tokens, cost, latency, escalations and refusals for the period, grouped by agent,"
-                    + " model, person or day, and optionally split again. People are labelled, never named"
+            description = "Calls, tokens, cost, latency, escalations and refusals for the period, grouped by function,"
+                    + " agent, model, person or day, and optionally split again. People are labelled, never named"
                     + " (FR-ADM-03). Admins only.")
     AdminAiUsageResponse ai(
             CurrentUser user,
@@ -55,12 +115,12 @@ class AdminController {
                     LocalDate to,
             @Parameter(
                             description = "What to group by",
-                            schema = @Schema(allowableValues = {"agent", "model", "person", "day"}))
-                    @RequestParam(defaultValue = "agent")
+                            schema = @Schema(allowableValues = {"function", "agent", "model", "person", "day"}))
+                    @RequestParam(defaultValue = "function")
                     String by,
             @Parameter(
                             description = "What to split each group by",
-                            schema = @Schema(allowableValues = {"agent", "model", "person", "day"}))
+                            schema = @Schema(allowableValues = {"function", "agent", "model", "person", "day"}))
                     @RequestParam(required = false)
                     String then) {
         return aiUsage.usage(

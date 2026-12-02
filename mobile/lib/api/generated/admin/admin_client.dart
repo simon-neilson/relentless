@@ -6,6 +6,16 @@ import 'models/admin_access_response.dart' as models show AdminAccessResponse;
 import 'models/admin_ai_usage_response.dart'
     as models
     show AdminAiUsageResponse;
+import 'models/admin_engagement_response.dart'
+    as models
+    show AdminEngagementResponse;
+import 'models/admin_overview_response.dart'
+    as models
+    show AdminOverviewResponse;
+import 'models/admin_people_response.dart' as models show AdminPeopleResponse;
+import 'models/admin_retention_response.dart'
+    as models
+    show AdminRetentionResponse;
 import 'models/get_api_v1_admin_ai_by.dart' as models show GetApiV1AdminAiBy;
 import 'models/get_api_v1_admin_ai_then.dart'
     as models
@@ -18,7 +28,7 @@ class AdminClient {
 
   /// AI use across every account
   ///
-  /// Calls, tokens, cost, latency, escalations and refusals for the period, grouped by agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.
+  /// Calls, tokens, cost, latency, escalations and refusals for the period, grouped by function, agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.
   Future<models.AdminAiUsageResponse> getAdminAi({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -65,6 +75,166 @@ class AdminClient {
       cancelToken: cancelToken,
     );
     return models.AdminAiUsageResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Use by function and client
+  ///
+  /// For each of the app's functions: people, requests, its share of active days, and the previous period's requests. Admins only (FR-ADM-08).
+  Future<models.AdminEngagementResponse> getAdminEngagement({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The first day, in your timezone; 28 days before `to` if left out
+    String? from,
+
+    /// The last day, in your timezone; today if left out
+    String? to,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/engagement",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (from != null) "from": from,
+        if (to != null) "to": to,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AdminEngagementResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// The admin console at a glance
+  ///
+  /// People and how many are active, stickiness, retention at week 4, AI cost this month and per active person, and each day's active people and AI cost. Admins only (FR-ADM-06).
+  Future<models.AdminOverviewResponse> getAdminOverview({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The first day, in your timezone; 28 days before `to` if left out
+    String? from,
+
+    /// The last day, in your timezone; today if left out
+    String? to,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/overview",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (from != null) "from": from,
+        if (to != null) "to": to,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AdminOverviewResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Every account, by label
+  ///
+  /// Joined, last active, active days, weeks active, goal checks, clients, and this month's AI against their budget. Never a name, an email or a health figure. Admins only (FR-ADM-07).
+  Future<models.AdminPeopleResponse> getAdminPeople({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/people",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AdminPeopleResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Each person's weeks since joining
+  ///
+  /// Active days and whether they checked their goals, week by week from the day they joined, up to 26 weeks. Admins only (FR-ADM-08).
+  Future<models.AdminRetentionResponse> getAdminRetention({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/retention",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AdminRetentionResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

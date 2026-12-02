@@ -463,6 +463,29 @@
         },
         "type": "object"
       },
+      "AdminAiSummary": {
+        "properties": {
+          "ceilingAud": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "costPerActivePersonMonthAud": {
+            "type": "number"
+          },
+          "highestPersonMonthAud": {
+            "type": "number"
+          },
+          "monthToDateAud": {
+            "type": "number"
+          },
+          "projectedMonthAud": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "AdminAiUsageResponse": {
         "properties": {
           "by": {
@@ -497,6 +520,271 @@
           },
           "total": {
             "$ref": "#/components/schemas/AdminAiFigures"
+          }
+        },
+        "type": "object"
+      },
+      "AdminClientUse": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "people": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "requests": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminDay": {
+        "properties": {
+          "activePeople": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "aiCostAud": {
+            "type": "number"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminEngagementResponse": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/AdminClientUse"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "functions": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFunctionUse"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminFunctionUse": {
+        "properties": {
+          "activeDaySharePercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "people": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "previousRequests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "requests": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminOverviewResponse": {
+        "properties": {
+          "active28": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "active7": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "activeInPeriod": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "activeToday": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ai": {
+            "$ref": "#/components/schemas/AdminAiSummary"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDay"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "people": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/AdminRetentionSummary"
+          },
+          "stickinessPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPeopleResponse": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPerson"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPerson": {
+        "properties": {
+          "activeDays28": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "activeDays7": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "aiMonthAud": {
+            "type": "number"
+          },
+          "aiPaused": {
+            "type": "boolean"
+          },
+          "budgetAud": {
+            "type": "number"
+          },
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "goalChecks28": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "joinedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastActiveDay": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "weeksActive": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminRetentionResponse": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRetentionRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AdminRetentionRow": {
+        "properties": {
+          "joinedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRetentionWeek"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AdminRetentionSummary": {
+        "properties": {
+          "activeWeek4": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "eligible": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "goalCheckWeek4": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminRetentionWeek": {
+        "properties": {
+          "activeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fromSavedChanges": {
+            "type": "boolean"
+          },
+          "goalCheck": {
+            "type": "boolean"
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -14881,7 +15169,7 @@
   "paths": {
     "/api/v1/admin/ai": {
       "get": {
-        "description": "Calls, tokens, cost, latency, escalations and refusals for the period, grouped by agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.",
+        "description": "Calls, tokens, cost, latency, escalations and refusals for the period, grouped by function, agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.",
         "operationId": "getAdminAiUsage",
         "parameters": [
           {
@@ -14911,6 +15199,7 @@
             "required": false,
             "schema": {
               "enum": [
+                "function",
                 "agent",
                 "model",
                 "person",
@@ -14926,6 +15215,7 @@
             "required": false,
             "schema": {
               "enum": [
+                "function",
                 "agent",
                 "model",
                 "person",
@@ -14948,6 +15238,138 @@
           }
         },
         "summary": "AI use across every account",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/engagement": {
+      "get": {
+        "description": "For each of the app's functions: people, requests, its share of active days, and the previous period's requests. Admins only (FR-ADM-08).",
+        "operationId": "getAdminEngagement",
+        "parameters": [
+          {
+            "description": "The first day, in your timezone; 28 days before `to` if left out",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day, in your timezone; today if left out",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEngagementResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Use by function and client",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "description": "People and how many are active, stickiness, retention at week 4, AI cost this month and per active person, and each day's active people and AI cost. Admins only (FR-ADM-06).",
+        "operationId": "getAdminOverview",
+        "parameters": [
+          {
+            "description": "The first day, in your timezone; 28 days before `to` if left out",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day, in your timezone; today if left out",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The admin console at a glance",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/people": {
+      "get": {
+        "description": "Joined, last active, active days, weeks active, goal checks, clients, and this month's AI against their budget. Never a name, an email or a health figure. Admins only (FR-ADM-07).",
+        "operationId": "getAdminPeople",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPeopleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every account, by label",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/retention": {
+      "get": {
+        "description": "Active days and whether they checked their goals, week by week from the day they joined, up to 26 weeks. Admins only (FR-ADM-08).",
+        "operationId": "getAdminRetention",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRetentionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each person's weeks since joining",
         "tags": [
           "Admin"
         ]

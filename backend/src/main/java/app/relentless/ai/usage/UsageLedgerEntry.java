@@ -19,6 +19,10 @@ class UsageLedgerEntry extends AbstractEntity {
     @Column(nullable = false)
     private String task;
 
+    /** The function the call served (FR-ADM-09), or null for an agent the registry doesn't know. */
+    @Column(name = "function")
+    private String function;
+
     @Column(nullable = false)
     private String model;
 
@@ -55,10 +59,11 @@ class UsageLedgerEntry extends AbstractEntity {
 
     protected UsageLedgerEntry() {}
 
-    UsageLedgerEntry(UUID id, UsageRecord r, BigDecimal costAud, Instant at) {
+    UsageLedgerEntry(UUID id, UsageRecord r, String function, BigDecimal costAud, Instant at) {
         super(id);
         this.userId = r.userId();
         this.task = r.task();
+        this.function = function;
         this.model = r.model();
         this.conversationId = r.conversationId();
         this.inputTokens = r.inputTokens();

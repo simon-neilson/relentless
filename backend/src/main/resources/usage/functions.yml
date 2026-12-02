@@ -90,3 +90,28 @@ routes:
   - { route: "/api/v1/usage", function: settings }
   - { route: "/api/v1/health", function: settings }
   - { route: "/api/v1/legal/**", function: settings }
+
+# The function each AI agent (task, SPEC §6.2) serves when a call isn't made inside a request that
+# names one: a scheduled briefing, or a call on a background thread. A call made inside a request
+# takes that request's function, so the assistant's cost lands on what the person was using
+# (FR-ADM-09). FunctionRegistryTest fails for a task with no entry here.
+agents:
+  assistant: log
+  photo: log
+  nutritionist: log
+  post_log_feedback: log
+  backfill: imports
+  import_map: imports
+  interview: your_coach
+  context_extract: your_coach
+  briefing: coach
+  weekly_review: coach
+  ask: coach
+  session_review: training
+  session_burn: training
+  block_interview: training
+  block_draft: training
+  body_photo_check: body_photos
+  body_photo_analysis: body_photos
+  working_suggest: trends
+  working_ask: trends

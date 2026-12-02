@@ -74,7 +74,7 @@ class CataloguesTest {
 
     @Test
     void callsAreCostedInAustralianDollarsFromTheCatalogue() {
-        var ledger = new app.relentless.ai.usage.UsageLedger(null, null, models, null, null);
+        var ledger = new app.relentless.ai.usage.UsageLedger(null, null, models, null, null, null);
 
         // A million input tokens on Haiku is US$0.10; on Opus, a million output tokens is US$20.
         assertThat(ledger.costAud(usage("claude-haiku-5-5", 1_000_000, 0, 0, 0)))

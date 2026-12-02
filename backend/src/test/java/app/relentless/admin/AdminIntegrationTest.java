@@ -66,7 +66,49 @@ class AdminIntegrationTest extends IntegrationTest {
             "p95LatencyMs",
             "escalated",
             "refused",
-            "estimatesReused");
+            "estimatesReused",
+            // Overview (FR-ADM-06).
+            "activeInPeriod",
+            "activeToday",
+            "active7",
+            "active28",
+            "stickinessPercent",
+            "retention",
+            "eligible",
+            "activeWeek4",
+            "goalCheckWeek4",
+            "ai",
+            "monthToDateAud",
+            "projectedMonthAud",
+            "costPerActivePersonMonthAud",
+            "highestPersonMonthAud",
+            "ceilingAud",
+            "days",
+            "day",
+            "activePeople",
+            "aiCostAud",
+            // People (FR-ADM-07).
+            "joinedOn",
+            "lastActiveDay",
+            "activeDays7",
+            "activeDays28",
+            "weeksActive",
+            "goalChecks28",
+            "clients",
+            "aiMonthAud",
+            "budgetAud",
+            "aiPaused",
+            // Engagement and retention (FR-ADM-08).
+            "functions",
+            "requests",
+            "activeDaySharePercent",
+            "previousRequests",
+            "rows",
+            "weeks",
+            "week",
+            "activeDays",
+            "goalCheck",
+            "fromSavedChanges");
 
     private final List<String> granted = new ArrayList<>();
 
@@ -172,6 +214,12 @@ class AdminIntegrationTest extends IntegrationTest {
         assistant.get("groups").forEach(g -> labels.add(g.get("label").stringValue()));
         assertThat(labels).containsExactly("Member " + memberNo, "You");
 
+        JsonNode byFunction = api.body(api.get("/api/v1/admin/ai?" + PERIOD + "&by=function", admin.accessToken()));
+        assertThat(byFunction.get("groups")).hasSize(1);
+        assertThat(byFunction.get("groups").get(0).get("label").stringValue()).isEqualTo("Log");
+        assertThat(byFunction.get("groups").get(0).get("figures").get("calls").asLong())
+                .isEqualTo(4);
+
         String text = body.toString();
         assertThat(UUID_TEXT.matcher(text).find()).as("no ids").isFalse();
         assertThat(text).doesNotContain(admin.email()).doesNotContain(member.email());
@@ -235,13 +283,14 @@ class AdminIntegrationTest extends IntegrationTest {
             String at) {
         ownerJdbc()
                 .update(
-                        "insert into app.usage_ledger (id, user_id, task, model, input_tokens, output_tokens,"
+                        "insert into app.usage_ledger (id, user_id, task, function, model, input_tokens, output_tokens,"
                                 + " cache_read_tokens, cache_write_tokens, est_cost_aud, latency_ms, escalated,"
                                 + " estimates_reused, stop_reason, at)"
-                                + " values (?, ?, ?, ?, 100, 20, 0, 0, ?, ?, ?, 0, ?, ?)",
+                                + " values (?, ?, ?, ?, ?, 100, 20, 0, 0, ?, ?, ?, 0, ?, ?)",
                         UUID.randomUUID(),
                         user.id(),
                         task,
+                        task.equals("ask") ? "coach" : "log",
                         model,
                         new BigDecimal(costAud),
                         latencyMs,
