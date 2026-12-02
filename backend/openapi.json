@@ -7846,6 +7846,23 @@
         },
         "type": "object"
       },
+      "LegalContactResponse": {
+        "properties": {
+          "operatorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "privacyEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "LogActivityRequest": {
         "properties": {
           "durationMin": {
@@ -19063,6 +19080,28 @@
         "summary": "Run the import into a draft",
         "tags": [
           "Imports"
+        ]
+      }
+    },
+    "/api/v1/legal/contact": {
+      "get": {
+        "description": "Only for signed-in users. Either can be null when the server hasn't set it.",
+        "operationId": "getLegalContact",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalContactResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Who runs Relentless and where privacy questions go",
+        "tags": [
+          "Consents"
         ]
       }
     },

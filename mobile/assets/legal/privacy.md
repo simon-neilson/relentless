@@ -47,6 +47,10 @@ From Profile → Data & privacy you can:
 - withdraw a consent
 - delete your account
 
+## Who runs Relentless
+
+Relentless is run by {{operator}}, who holds your data and is responsible for it. For a question about your privacy, a request about your data, or a complaint, contact {{contact}}. If you're not happy with the answer, you can complain to the Office of the Australian Information Commissioner (oaic.gov.au).
+
 ## If something goes wrong
 
 If there's a data breach that could harm you, you'll be told, and so will the Office of the Australian Information Commissioner where the law requires it.

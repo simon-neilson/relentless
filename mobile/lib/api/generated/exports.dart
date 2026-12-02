@@ -97,6 +97,7 @@ export 'consents/models/consent_decision_kind.dart';
 export 'consents/models/consent_status.dart';
 export 'consents/models/consent_status_kind.dart';
 export 'consents/models/consents_response.dart';
+export 'consents/models/legal_contact_response.dart';
 export 'consents/models/record_consents_request.dart';
 export 'context/context_client.dart';
 export 'context/models/add_coverage_item_request.dart';
