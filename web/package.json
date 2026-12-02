@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Relentless on the web: the desk companion to the app (SPEC §4.19).",
+  "description": "Relentless on the web: the desk companion to the app (SPEC \u00a74.19).",
   "engines": {
     "node": ">=22"
   },
@@ -17,7 +17,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "check": "npm run tokens && npm run typecheck && npm run lint && npm run format:check && npm run test"
   },
   "dependencies": {
@@ -48,6 +48,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
