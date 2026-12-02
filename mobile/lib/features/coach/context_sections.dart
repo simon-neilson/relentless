@@ -43,6 +43,7 @@ const coachTasks = [
   'weekly_review',
   'ask',
   'working_suggest',
+  'working_ask',
 ];
 
 /// What the app calls an AI task of SPEC §6.2. A key this build doesn't know
@@ -63,5 +64,6 @@ String taskLabel(AppLocalizations l10n, String task) => switch (task) {
   'weekly_review' => l10n.coachTaskWeeklyReview,
   'ask' => l10n.coachTaskAsk,
   'working_suggest' => l10n.coachTaskWorkingSuggest,
+  'working_ask' => l10n.coachTaskWorkingAsk,
   _ => task,
 };

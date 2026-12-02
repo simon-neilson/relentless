@@ -60,7 +60,9 @@ class WorkingAskIntegrationTest extends IntegrationTest {
         assertThat(answer.get("task").stringValue()).isEqualTo("working_ask");
         String body = answer.get("bodyMd").stringValue();
         // The change the tool checked is kept as a Preview button; one the coach wrote itself isn't.
-        assertThat(body).contains("{{preview:bmr.windowDays=21}}").doesNotContain("bmr.windowDays=2}}");
+        assertThat(body)
+                .contains("{{preview:bmr.windowDays=21|Days it looks back|7}}")
+                .doesNotContain("bmr.windowDays=2}}");
         assertThat(answer.get("stats"))
                 .singleElement()
                 .satisfies(ref -> assertThat(ref.get("tool").stringValue()).isEqualTo("get_working"));

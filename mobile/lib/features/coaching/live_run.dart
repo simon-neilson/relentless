@@ -7,6 +7,7 @@ import 'coach_markdown.dart';
 import 'coach_output_view.dart';
 import 'coach_stream.dart';
 
+export 'coach_markdown.dart' show PreviewMarker;
 export 'coach_stream.dart' show CoachRun, coachStreamsProvider, follow;
 
 /// A coaching run as it happens: the text streaming in (NFR-UX-02), then the
@@ -17,6 +18,7 @@ class LiveRun extends StatefulWidget {
     required this.run,
     required this.onRetry,
     this.onFinished,
+    this.previewBuilder,
   });
 
   final Stream<CoachRun> run;
@@ -24,6 +26,9 @@ class LiveRun extends StatefulWidget {
 
   /// Called once, when the output is written.
   final VoidCallback? onFinished;
+
+  /// Draws a setting change the coach offers, once the answer is written.
+  final Widget Function(PreviewMarker preview)? previewBuilder;
 
   @override
   State<LiveRun> createState() => _LiveRunState();
@@ -49,7 +54,10 @@ class _LiveRunState extends State<LiveRun> {
               (_) => widget.onFinished?.call(),
             );
           }
-          return CoachOutputView(output: output);
+          return CoachOutputView(
+            output: output,
+            previewBuilder: widget.previewBuilder,
+          );
         }
         if (run.failure != null || run.problem != null) {
           return Column(

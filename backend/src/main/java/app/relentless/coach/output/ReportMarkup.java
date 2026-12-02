@@ -19,8 +19,9 @@ import java.util.regex.Pattern;
  *   <li>{@code {{ctx:nutrition}}} cites a figure quoted from a context section.
  *   <li>{@code {{chart:body-energy from=2026-11-01 to=2026-11-28}}}, on a line of its own, embeds a
  *       live chart (FR-COACH-01, FR-COACH-04).
- *   <li>{@code {{preview:bmr.windowDays=21}}}, on a line of its own, is a Preview button for a
- *       setting change the coach offers about a Show the working figure (FR-TRD-11).
+ *   <li>{@code {{preview:bmr.windowDays=21|Days it looks back|7}}}, on a line of its own, is a
+ *       Preview button for a setting change the coach offers about a Show the working figure, with the
+ *       setting's plain name and its value now (FR-TRD-11).
  * </ul>
  *
  * <p>A figure is a number about the user's data. Dates, times, years, list numbering, headings,
@@ -93,8 +94,8 @@ public final class ReportMarkup {
     }
 
     /** The marker for a Preview button that changes one setting (FR-TRD-11). */
-    public static String previewMarker(String key, String value) {
-        return "{{preview:" + key + "=" + value + "}}";
+    public static String previewMarker(String key, String value, String name, String current) {
+        return "{{preview:" + key + "=" + value + "|" + name.replaceAll("[{}|\\n]", " ") + "|" + current + "}}";
     }
 
     /**

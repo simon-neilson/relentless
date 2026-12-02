@@ -115,7 +115,8 @@ class OfferSettingPreviewTool implements CoachTool {
         if (call.notes().previews().size() >= MAX_PER_ANSWER) {
             return error("Offer at most " + MAX_PER_ANSWER + " changes in one answer.");
         }
-        String marker = ReportMarkup.previewMarker(key, String.valueOf(plain));
+        String marker =
+                ReportMarkup.previewMarker(key, String.valueOf(plain), cards.settingName(key), String.valueOf(current));
         call.notes().addPreview(marker);
         return ToolResult.ok(json.createObjectNode()
                 .put("marker", marker)

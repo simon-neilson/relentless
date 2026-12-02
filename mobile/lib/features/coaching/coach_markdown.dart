@@ -11,6 +11,29 @@ class ChartMarker {
   final String? to;
 }
 
+/// A setting change the coach offers about a figure, from a
+/// `{{preview:key=value|Plain name|current}}` line (FR-TRD-11). The backend keeps only
+/// changes it checked against the figure's card and the setting's range.
+class PreviewMarker {
+  const PreviewMarker(this.key, this.value, this.name, this.current);
+  final String key;
+
+  /// A number, true or false, or a choice.
+  final Object value;
+  final String name;
+
+  /// The setting's value now; null when it's unset.
+  final Object? current;
+
+  static Object? _current(String text) => text == 'null' ? null : _value(text);
+
+  static Object _value(String text) {
+    if (text == 'true') return true;
+    if (text == 'false') return false;
+    return int.tryParse(text) ?? double.tryParse(text) ?? text;
+  }
+}
+
 /// Coaching text as formatted Markdown, laid out for reading on a phone
 /// (SPEC FR-COACH-01, FR-COACH-06):
 ///
@@ -21,13 +44,26 @@ class ChartMarker {
 ///   status column as a coloured chip ("🔴 Way behind");
 /// - the `{{stat:…}}` and `{{ctx:…}}` markers are left out of the text: where
 ///   a figure comes from is listed under the output instead;
-/// - a `{{chart:…}}` line becomes the chart [chartBuilder] draws.
+/// - a `{{chart:…}}` line becomes the chart [chartBuilder] draws;
+/// - a `{{preview:…}}` line becomes the button [previewBuilder] draws, or
+///   nothing where there's no builder.
 class CoachMarkdown extends StatelessWidget {
-  const CoachMarkdown(this.source, {super.key, required this.chartBuilder});
+  const CoachMarkdown(
+    this.source, {
+    super.key,
+    required this.chartBuilder,
+    this.previewBuilder,
+  });
 
   final String source;
 
   final Widget Function(ChartMarker chart) chartBuilder;
+
+  final Widget Function(PreviewMarker preview)? previewBuilder;
+
+  static final _previewLine = RegExp(
+    r'^\s*\{\{preview:([a-zA-Z0-9_.]+)=([^|{}\n]+)\|([^|{}\n]*)\|([^|{}\n]*)\}\}\s*$',
+  );
 
   static final _chartLine = RegExp(
     r'^\s*\{\{chart:([a-z0-9-]+)([^{}\n]*)\}\}\s*$',
@@ -62,6 +98,19 @@ class CoachMarkdown extends StatelessWidget {
     }
 
     for (final line in source.split('\n')) {
+      final preview = _previewLine.firstMatch(line);
+      if (preview != null) {
+        endRun();
+        parts.add(
+          PreviewMarker(
+            preview.group(1)!,
+            PreviewMarker._value(preview.group(2)!.trim()),
+            preview.group(3)!.trim(),
+            PreviewMarker._current(preview.group(4)!.trim()),
+          ),
+        );
+        continue;
+      }
       final chart = _chartLine.firstMatch(line);
       if (chart == null) {
         run.add(line);
@@ -79,7 +128,10 @@ class CoachMarkdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = parts(withoutReferences(source));
+    final all = [
+      for (final part in parts(withoutReferences(source)))
+        if (part is! PreviewMarker || previewBuilder != null) part,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -87,6 +139,8 @@ class CoachMarkdown extends StatelessWidget {
           if (index > 0) const SizedBox(height: TokenSpace.s12),
           if (part is ChartMarker)
             chartBuilder(part)
+          else if (part is PreviewMarker)
+            previewBuilder!(part)
           else
             _Renderer.document(part as String),
         ],

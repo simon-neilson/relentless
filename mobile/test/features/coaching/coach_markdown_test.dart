@@ -27,6 +27,23 @@ void main() {
     );
   });
 
+  test('a preview line becomes a setting change, with its value typed', () {
+    final parts = CoachMarkdown.parts(
+      'Looking back longer would steady it.\n'
+      '{{preview:bmr.windowDays=21|Days it looks back|7}}\n'
+      '{{preview:bmr.holdToBand=false|Hold to the expected range|true}}',
+    );
+
+    expect(parts.first, 'Looking back longer would steady it.');
+    final days = parts[1] as PreviewMarker;
+    expect(
+      (days.key, days.value, days.name, days.current),
+      ('bmr.windowDays', 21, 'Days it looks back', 7),
+    );
+    final hold = parts[2] as PreviewMarker;
+    expect((hold.value, hold.current), (false, true));
+  });
+
   test('a status cell is read by its emoji, or else its words', () {
     expect(CoachStatus.of('✅ Met'), CoachStatus.good);
     expect(CoachStatus.of('🟡 One push'), CoachStatus.close);
