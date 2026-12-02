@@ -14,6 +14,7 @@ const TrainPage = lazy(() => import('./features/train/TrainPage'));
 const BlockBuilderPage = lazy(() => import('./features/train/BlockBuilderPage'));
 const ContextPage = lazy(() => import('./features/context/ContextPage'));
 const HistoryPage = lazy(() => import('./features/history/HistoryPage'));
+const CoachPage = lazy(() => import('./features/coach/CoachPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const BodyPhotosPage = lazy(() => import('./features/photos/BodyPhotosPage'));
 const LibrariesPage = lazy(() => import('./features/library/LibrariesPage'));
@@ -57,6 +58,11 @@ const router = createBrowserRouter([
               { path: 'train/blocks/new', element: <BlockBuilderPage /> },
               { path: 'train/blocks/:id/edit', element: <BlockBuilderPage /> },
               { path: 'trends', element: <TrendsPage /> },
+              { path: 'coach', element: <CoachPage /> },
+              { path: 'coach/ask', element: <CoachPage /> },
+              { path: 'coach/weekly', element: <CoachPage /> },
+              { path: 'coach/suggestions', element: <CoachPage /> },
+              { path: 'coach/:kind/:id', element: <CoachPage /> },
               { path: 'trends/photos', element: <BodyPhotosPage /> },
               { path: 'you/coach', element: <ContextPage /> },
               { path: 'you/coach/:sectionId', element: <ContextPage /> },

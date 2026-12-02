@@ -262,6 +262,8 @@ export function pathFor(screen: string, params: Record<string, string>): string 
     case 'trends':
     case 'chart':
       return '/trends';
+    case 'coach':
+      return '/coach';
     case 'history':
       return '/you/history';
     case 'drafts':

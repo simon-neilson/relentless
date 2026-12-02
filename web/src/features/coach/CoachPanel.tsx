@@ -27,7 +27,7 @@ export default function CoachPanel() {
   );
 }
 
-function Briefing() {
+export function Briefing() {
   const client = useQueryClient();
   const today = useTodaysBriefing();
   const { run, start } = useCoachRun(() => void client.invalidateQueries({ queryKey: briefingKey }));
@@ -209,7 +209,7 @@ function Answer({
   );
 }
 
-function RunView({ run }: { run: CoachRun }) {
+export function RunView({ run }: { run: CoachRun }) {
   if (run.problem) return <p className="muted">{problemInWords(run.problem)}</p>;
   if (run.failure) return <p className="muted">Your coach couldn’t finish this. Try again.</p>;
   return (
@@ -220,7 +220,7 @@ function RunView({ run }: { run: CoachRun }) {
   );
 }
 
-function Output({ output }: { output: CoachOutput }) {
+export function Output({ output }: { output: CoachOutput }) {
   return (
     <div>
       {(output.alerts ?? []).map((alert, index) => (
