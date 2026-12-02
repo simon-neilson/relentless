@@ -118,6 +118,41 @@ The next merge to `main` passes it to Cloud Run as `GOOGLE_OAUTH_CLIENT_ID` and 
 
 An account made before Google sign-in keeps everything. The first time you open a build with Google sign-in, it asks you to link your Google account once (or signing in with Google using the same email links it). After that the password no longer works.
 
+## 7. iPhone (only once you've said yes to D32 to D34, about 45 minutes plus Apple's wait)
+
+Relentless on iPhone (SPEC §4.20) needs an Apple Developer account, two keys and one more Google client. Apple's keys are downloaded once and can't be downloaded again, so keep the files until the commands below have stored them, then delete them.
+
+1. **Join the Apple Developer Program** at [developer.apple.com/programs/enroll](https://developer.apple.com/programs/enroll/) with your Apple ID (two-factor on), as an **individual**. It's US$99 a year. Apple usually approves it within two days. As an individual, the App Store lists your legal name as the seller, but nothing is public until the App Store (R3); TestFlight shows nothing publicly.
+2. **Register the app.** In [Identifiers](https://developer.apple.com/account/resources/identifiers/list), press **+**, choose **App IDs → App**, describe it as **Relentless**, with the explicit bundle ID `app.relentless`. Tick **HealthKit** (and its **Background Delivery**), **Sign in with Apple** and **Time Sensitive Notifications**. Register it.
+3. **Create the app in App Store Connect.** In [Apps](https://appstoreconnect.apple.com/apps), press **+ → New App**: iOS, name **Relentless** (if it's taken, **Relentless: AI Health Coach**), primary language English (Australia), bundle ID `app.relentless`, SKU `relentless`, full access.
+4. **The key CI uploads builds with.** In [Users and Access → Integrations → App Store Connect API](https://appstoreconnect.apple.com/access/integrations/api), under **Team Keys**, press **+**, name it **Relentless CI**, access **App Manager**. Download the `.p8` file, and note the **Key ID** and the **Issuer ID** shown above the list. Your **Team ID** is in [Membership details](https://developer.apple.com/account#MembershipDetailsCard). Then, in the folder with the file:
+
+   ```bash
+   gh secret set APP_STORE_CONNECT_KEY_P8 --repo simon-neilson/relentless < AuthKey_KEYID.p8
+   gh variable set APP_STORE_CONNECT_KEY_ID --repo simon-neilson/relentless --body "KEYID"
+   gh variable set APP_STORE_CONNECT_ISSUER_ID --repo simon-neilson/relentless --body "ISSUER-ID"
+   gh variable set APPLE_TEAM_ID --repo simon-neilson/relentless --body "TEAMID"
+   rm AuthKey_KEYID.p8
+   ```
+
+5. **The key the server talks to Apple with** (for Sign in with Apple). In [Keys](https://developer.apple.com/account/resources/authkeys/list), press **+**, name it **Relentless sign-in**, tick **Sign in with Apple**, press **Configure** and choose the `app.relentless` App ID. Register, download the `.p8` and note its Key ID. Then:
+
+   ```bash
+   gcloud secrets create apple-siwa-key --data-file=AuthKey_SIWAKEYID.p8 --project=relentless-prod-4f56
+   gh variable set APPLE_SIWA_KEY_ID --repo simon-neilson/relentless --body "SIWAKEYID"
+   rm AuthKey_SIWAKEYID.p8
+   ```
+
+6. **Google sign-in on iPhone.** In [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients?project=relentless-prod-4f56), press **Create client**, choose **iOS**, name it **Relentless iPhone**, bundle ID `app.relentless`, and create it. It isn't a secret:
+
+   ```bash
+   gh variable set GOOGLE_OAUTH_IOS_CLIENT_ID --repo simon-neilson/relentless --body "PASTE-THE-IOS-CLIENT-ID"
+   ```
+
+7. **TestFlight.** Install **TestFlight** from the App Store on your iPhone. In App Store Connect, open Relentless → **TestFlight → Internal Testing**, press **+**, make a group called **Owner** and add yourself. Each merge to `main` then arrives in TestFlight about 30 minutes later.
+
+Until these are done, the iPhone build is checked on every pull request but nothing is signed or uploaded, and the API answers Sign in with Apple with 503.
+
 ## What I set up
 
 - **Tools.** Everything installed and checked with `flutter doctor`.
