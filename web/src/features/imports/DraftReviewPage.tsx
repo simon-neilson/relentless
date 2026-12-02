@@ -519,7 +519,7 @@ function DraftTable(props: TableProps) {
   const { days, shown, ticked, focus } = props;
   const focused = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
-    focused.current?.scrollIntoView({ block: 'nearest' });
+    focused.current?.scrollIntoView?.({ block: 'nearest' });
   }, [focus]);
   const visibleDays = days.filter((day) => (day.items ?? []).some((i) => shown.has(i.id!)));
   if (visibleDays.length === 0) return <p className="muted">Nothing here with these filters.</p>;
@@ -728,7 +728,7 @@ function FilePane({
   const sheet = useSheetRows(importId, null);
   const focused = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
-    focused.current?.scrollIntoView({ block: 'nearest' });
+    focused.current?.scrollIntoView?.({ block: 'nearest' });
   }, [focusRef]);
   const s = sheet.data;
   return (
