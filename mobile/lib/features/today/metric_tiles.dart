@@ -1,0 +1,438 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../api/api_providers.dart';
+import '../../api/generated/relentless_api.dart';
+import '../../core/view_cache.dart';
+import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
+import '../../theme/tokens.g.dart';
+import '../../ui/metric_tile.dart';
+import '../../ui/section_label.dart';
+import '../health_connect/sync/device_data_changed.dart';
+import '../log/day_data.dart';
+import '../stats/show_working.dart';
+import '../stats/stats_format.dart';
+import '../trends/trends_data.dart';
+import 'today_more_cards.dart';
+
+/// The groups the metrics that can go on Today are listed in (FR-TRD-09).
+enum MetricGroup { body, activity, food, energy, sleep, heart }
+
+/// A metric Today's Metrics card can show: the stats metric, its name and
+/// its group.
+typedef TodayMetric = ({String metric, String label, MetricGroup group});
+
+/// The most tiles the Metrics card holds, as the server's TodayLayouts.
+const maxTodayMetrics = 12;
+
+/// The tiles before any are chosen: the five Today showed before
+/// (FR-TRD-09). The same as the server's TodayLayouts defaults.
+const defaultTodayMetrics = [
+  'measurement.weight',
+  'measurement.waist',
+  'activity.steps',
+  'sleep.duration',
+  'heart.resting',
+];
+
+String metricGroupName(AppLocalizations l10n, MetricGroup group) =>
+    switch (group) {
+      MetricGroup.body => l10n.metricGroupBody,
+      MetricGroup.activity => l10n.metricGroupActivity,
+      MetricGroup.food => l10n.metricGroupFood,
+      MetricGroup.energy => l10n.metricGroupEnergy,
+      MetricGroup.sleep => l10n.metricGroupSleep,
+      MetricGroup.heart => l10n.metricGroupHeart,
+    };
+
+/// Every metric that can be added, in its group's order (FR-TRD-09): the
+/// figures the stats service has for a day (SPEC §5.5), with every
+/// measurement type in use under Body.
+List<TodayMetric> todayMetricCatalog(
+  AppLocalizations l10n,
+  List<MeasurementTypeView> types,
+) => [
+  (metric: 'measurement.weight', label: l10n.weight, group: MetricGroup.body),
+  (metric: 'measurement.waist', label: l10n.waist, group: MetricGroup.body),
+  for (final type in types)
+    if (type.key != null &&
+        type.key != 'weight' &&
+        type.key != 'waist' &&
+        type.archivedAt == null &&
+        type.valueKind != MeasurementTypeViewValueKind.text)
+      (
+        metric: 'measurement.${type.key}',
+        label: type.label ?? type.key!,
+        group: MetricGroup.body,
+      ),
+  (metric: 'activity.steps', label: l10n.steps, group: MetricGroup.activity),
+  (
+    metric: 'activity.activeKcal',
+    label: l10n.metricActiveBurn,
+    group: MetricGroup.activity,
+  ),
+  (
+    metric: 'workouts.count',
+    label: l10n.metricWorkouts,
+    group: MetricGroup.activity,
+  ),
+  (metric: 'intake.kcal', label: l10n.metricIntake, group: MetricGroup.food),
+  (metric: 'intake.protein', label: l10n.protein, group: MetricGroup.food),
+  (metric: 'intake.carbs', label: l10n.carbs, group: MetricGroup.food),
+  (metric: 'intake.fat', label: l10n.fat, group: MetricGroup.food),
+  (metric: 'intake.fibre', label: l10n.fibre, group: MetricGroup.food),
+  (metric: 'intake.sugar', label: l10n.metricSugar, group: MetricGroup.food),
+  (
+    metric: 'alcohol.stdDrinks',
+    label: l10n.metricAlcohol,
+    group: MetricGroup.food,
+  ),
+  (
+    metric: 'bmr.estimate',
+    label: l10n.metricRestingBurn,
+    group: MetricGroup.energy,
+  ),
+  (
+    metric: 'energy.out',
+    label: l10n.metricEnergyOut,
+    group: MetricGroup.energy,
+  ),
+  (
+    metric: 'energy.balance',
+    label: l10n.metricBalance,
+    group: MetricGroup.energy,
+  ),
+  (metric: 'sleep.duration', label: l10n.metricSleep, group: MetricGroup.sleep),
+  (
+    metric: 'sleep.inBed',
+    label: l10n.metricTimeInBed,
+    group: MetricGroup.sleep,
+  ),
+  (metric: 'sleep.deep', label: l10n.metricDeepSleep, group: MetricGroup.sleep),
+  (
+    metric: 'sleep.light',
+    label: l10n.metricLightSleep,
+    group: MetricGroup.sleep,
+  ),
+  (metric: 'sleep.rem', label: l10n.metricRemSleep, group: MetricGroup.sleep),
+  (metric: 'sleep.awake', label: l10n.metricAwake, group: MetricGroup.sleep),
+  (
+    metric: 'heart.resting',
+    label: l10n.vitalsResting,
+    group: MetricGroup.heart,
+  ),
+  (metric: 'heart.avg', label: l10n.metricHeartAvg, group: MetricGroup.heart),
+  (metric: 'heart.min', label: l10n.metricHeartMin, group: MetricGroup.heart),
+  (metric: 'heart.max', label: l10n.metricHeartMax, group: MetricGroup.heart),
+];
+
+/// The figures for a day's tiles, in one call (FR-TRD-09). The metrics are
+/// joined with commas, so the key compares by value. Reloads when an entry
+/// changes or a sync brings in device data, and opens on the copy kept on
+/// the phone (NFR-UX-04).
+final dayTilesProvider = StreamProvider.autoDispose
+    .family<DayTiles, ({String date, String metrics})>((ref, query) {
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(deviceDataChangedProvider);
+      final stats = ref.watch(apiProvider).stats;
+      return cachedThenFresh(
+        ref,
+        'today.tiles.${query.date}.${query.metrics}',
+        fetch: () => stats.getStatsDaysByDateTiles(
+          date: query.date,
+          metrics: query.metrics.split(','),
+        ),
+        encode: (value) => value.toJson(),
+        decode: (json) => DayTiles.fromJson((json! as Map).cast()),
+      );
+    }, retry: (_, _) => null);
+
+/// A tile's figure in its unit's form: hours as "7 h 15 m", whole numbers
+/// for counts, kcal, grams, minutes and heart rates, one decimal place for
+/// measurements and drinks. The unit to show after it, if any.
+({String value, String? unit}) tileFigure(
+  AppLocalizations l10n,
+  String metric,
+  num? value,
+  String? unit,
+) {
+  if (value == null) return (value: StatsFormat.missing, unit: null);
+  if (unit == 'h') return (value: hoursAndMinutes(value), unit: null);
+  if (metric.startsWith('measurement.')) {
+    return (value: StatsFormat.oneDp(value), unit: unit);
+  }
+  return switch (unit) {
+    'steps' || 'workouts' => (value: StatsFormat.whole(value), unit: null),
+    'std drinks' => (value: StatsFormat.oneDp(value), unit: l10n.stdDrinks),
+    'bpm' => (value: StatsFormat.whole(value), unit: l10n.bpm),
+    _ => (value: StatsFormat.whole(value), unit: unit),
+  };
+}
+
+/// Today's Metrics card (FR-TRD-09): the tiles you chose, three to a row,
+/// each with the day's figure and, muted, a measurement's trend or the
+/// 7-day average. A measurement opens Show the working for its trend, steps
+/// reads Health Connect again, and the rest open their chart.
+class MetricsCard extends ConsumerWidget {
+  const MetricsCard({
+    super.key,
+    required this.date,
+    required this.metrics,
+    required this.refreshingSteps,
+    required this.onStepsTap,
+  });
+
+  /// The day, as the API writes it.
+  final String date;
+
+  /// The tiles, in order.
+  final List<String> metrics;
+
+  /// A Health Connect sync is running, so steps may be about to change.
+  final bool refreshingSteps;
+
+  /// Reads Health Connect again for a fresh step count.
+  final VoidCallback onStepsTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final tiles = ref
+        .watch(dayTilesProvider((date: date, metrics: metrics.join(','))))
+        .value;
+    final byMetric = {
+      for (final tile in tiles?.tiles ?? const <DayTile>[]) tile.metric: tile,
+    };
+    final names = {
+      for (final m in todayMetricCatalog(l10n, const [])) m.metric: m.label,
+    };
+    final on = ApiDate.parse(date);
+
+    Widget tile(String metric) {
+      final t = byMetric[metric];
+      final figure = tileFigure(l10n, metric, t?.value, t?.unit);
+      final isMeasurement = metric.startsWith('measurement.');
+      final trendFigure = isMeasurement && t?.trend != null
+          ? StatsFormat.oneDp(t!.trend)
+          : null;
+      final String? note = switch (metric) {
+        'activity.steps' when refreshingSteps => l10n.stepsRefreshing,
+        _ when trendFigure != null => l10n.trendNote(trendFigure),
+        'workouts.count' when t?.average7 != null => l10n.todayMetricsPerWeek(
+          StatsFormat.oneDp(t!.average7! * 7),
+        ),
+        _ when !isMeasurement && t?.average7 != null =>
+          l10n.todayMetricsAverage(
+            tileFigure(l10n, metric, t!.average7, t.unit).value,
+          ),
+        _ => null,
+      };
+      final VoidCallback? onTap = switch (metric) {
+        'activity.steps' => onStepsTap,
+        _ when isMeasurement =>
+          t?.trend == null
+              ? null
+              : () => showWorking(
+                  context,
+                  workingFor(
+                    metric == 'measurement.weight'
+                        ? 'weight.trend'
+                        : '$metric.trend',
+                    on: on,
+                  ),
+                ),
+        _ => () => context.push(AppRoutes.trendsMetric(metric)),
+      };
+      return MetricTile(
+        key: ValueKey('tile-$metric'),
+        label: names[metric] ?? t?.label ?? metric,
+        value: figure.value,
+        unit: figure.unit,
+        note: note,
+        onTap: onTap,
+      );
+    }
+
+    final rows = <Widget>[];
+    for (var i = 0; i < metrics.length; i += 3) {
+      final row = metrics.skip(i).take(3).toList();
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: TokenSpace.s10));
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var j = 0; j < 3; j++) ...[
+                if (j > 0) const SizedBox(width: TokenSpace.s10),
+                Expanded(
+                  child: j < row.length ? tile(row[j]) : const SizedBox(),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      key: const ValueKey('metricsCard'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const SizedBox(width: TokenSpace.s4),
+            Expanded(child: SectionLabel(l10n.todayCardMetrics)),
+            IconButton(
+              key: const ValueKey('editMetrics'),
+              tooltip: l10n.todayMetricsEdit,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(
+                LucideIcons.slidersHorizontal,
+                size: 16,
+                color: TokenColors.textMuted,
+              ),
+              onPressed: () => context.push(AppRoutes.editTodayMetrics),
+            ),
+          ],
+        ),
+        ...rows,
+      ],
+    );
+  }
+}
+
+/// The list Add a metric opens (FR-TRD-09): every metric not on the card
+/// yet, by group, those with data in the last 30 days first and the rest
+/// under No recent data. Picking one closes it with that metric.
+class AddMetricSheet extends ConsumerWidget {
+  const AddMetricSheet({super.key, required this.chosen});
+
+  /// The metrics already on the card, left out of the list.
+  final List<String> chosen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final types = ref.watch(measurementTypesProvider).value ?? const [];
+    final candidates = [
+      for (final m in todayMetricCatalog(l10n, types))
+        if (!chosen.contains(m.metric)) m,
+    ];
+    // Which have data lately; if that can't be checked, all of them are
+    // listed as having it, so a failed check never buries one.
+    final withData = ref.watch(
+      metricsWithDataProvider((
+        metrics: [for (final m in candidates) m.metric].join(','),
+        window: 'last:30',
+      )),
+    );
+    final recent = switch (withData) {
+      AsyncValue(:final value?) => value.keys.toSet(),
+      AsyncError() => {for (final m in candidates) m.metric},
+      _ => null,
+    };
+
+    Widget row(TodayMetric m, {required bool quiet}) => ListTile(
+      key: ValueKey('pickMetric-${m.metric}'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        m.label,
+        style: TokenText.body.copyWith(
+          color: quiet ? TokenColors.textMuted : null,
+        ),
+      ),
+      subtitle: quiet
+          ? Text(
+              l10n.addMetricNoRecentNote,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            )
+          : null,
+      trailing: const Icon(
+        LucideIcons.plus,
+        size: 18,
+        color: TokenColors.accentLight,
+      ),
+      onTap: () => Navigator.of(context).pop(m.metric),
+    );
+
+    final children = <Widget>[];
+    if (recent != null) {
+      for (final group in MetricGroup.values) {
+        final inGroup = [
+          for (final m in candidates)
+            if (m.group == group && recent.contains(m.metric)) m,
+        ];
+        if (inGroup.isEmpty) continue;
+        children
+          ..add(const SizedBox(height: TokenSpace.s12))
+          ..add(SectionLabel(metricGroupName(l10n, group)))
+          ..addAll([for (final m in inGroup) row(m, quiet: false)]);
+      }
+      final quiet = [
+        for (final m in candidates)
+          if (!recent.contains(m.metric)) m,
+      ];
+      if (quiet.isNotEmpty) {
+        children
+          ..add(const SizedBox(height: TokenSpace.s16))
+          ..add(SectionLabel(l10n.addMetricNoRecent))
+          ..addAll([for (final m in quiet) row(m, quiet: true)]);
+      }
+      if (candidates.isEmpty) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s12),
+            child: Text(
+              l10n.addMetricNone,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
+        );
+      }
+    }
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              TokenLayout.screenPaddingX,
+              TokenSpace.s16,
+              TokenLayout.screenPaddingX,
+              0,
+            ),
+            child: Text(l10n.addMetricTitle, style: TokenText.displayM),
+          ),
+          if (recent == null)
+            const Padding(
+              padding: EdgeInsets.all(TokenSpace.s24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else
+            Flexible(
+              child: ListView(
+                key: const ValueKey('addMetricList'),
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(
+                  TokenLayout.screenPaddingX,
+                  0,
+                  TokenLayout.screenPaddingX,
+                  TokenSpace.s16,
+                ),
+                children: children,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -73,6 +73,9 @@ abstract final class AppRoutes {
   /// (FR-GOAL-06).
   static const editToday = '$today/edit';
 
+  /// Edit Today, opened at the Metrics card's tiles (FR-TRD-09).
+  static const editTodayMetrics = '$editToday?at=metrics';
+
   /// One metric's chart, under Trends (FR-TRD-02).
   static String trendsMetric(String metric) => '$trends/metric/$metric';
 

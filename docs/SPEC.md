@@ -30,22 +30,22 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 - **G5** A polished, fast-feeling app that's a pleasure to use.
 - **G6** Running cost of about A$20–40 a month for one user on the budget hosting setup.
 - **G7** Handle health data to the standard expected of a health app, ready for more users.
-- **G8** Pull watch and phone health data in automatically through Health Connect, so most activity and vitals need no typing.
+- **G8** Pull watch and phone health data in automatically through Health Connect on Android and Apple Health on iPhone, so most activity and vitals need no typing.
 
 ### 1.3 Not in v1
 
 - Acting as a doctor. The coach may give a properly qualified medical opinion (FR-COACH-08). It never gives a definitive diagnosis, never changes medication, and defers to your treating clinicians.
-- An iOS build. The architecture keeps it possible.
+- Shipping on iPhone. It's designed and agreed (§4.20, D32) and built as milestone M10. The server side can be built now; the on-phone slices wait until there's an iPhone to test on. Until then the app ships on Android only.
 - Social features, sharing, leaderboards.
 - Our own nutrition database. Claude estimates a food once, and your personal library and the estimate cache reuse those numbers for repeat foods and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04). Barcode scanning, later, looks products up in a free open service rather than a database we build (FR-FOOD-08).
 - Shaping the data model around the legacy Google Sheets. The app starts clean. The back-load feature can still read and interpret your old Diet sheet and gym grid if you choose to load them (FR-BACK-06).
-- Cloud health connectors such as the Google Health API, which covers Fitbit and Pixel devices (Later). In v1, device data comes through Android Health Connect (§4.14).
+- Cloud health connectors such as the Google Health API, which covers Fitbit and Pixel devices (Later). In v1, device data comes through Android Health Connect, and through Apple Health on iPhone once M10 is built (§4.14).
 
 ### 1.4 Users and rollout
 
 - **R1** One user (you) at launch. Registration is invite-only.
 - **R2** Multi-user architecture from day one: per-user data isolation, registration, consent, per-user context and per-user cost limits.
-- **R3** Opening the app to others needs a privacy policy, a legal check (§9.1) and Google Play internal-testing distribution.
+- **R3** Opening the app to others needs a privacy policy, a legal check (§9.1) and Google Play internal-testing distribution, and on iPhone TestFlight external testing or the App Store (FR-IOS-10).
 
 ---
 
@@ -95,7 +95,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 
 ### 4.1 Accounts and onboarding
 
-- **FR-ACC-01** (Must) Sign-in is with Google only: the app gets a Google ID token from Android's Credential Manager and the API verifies it. Registration needs an invite code. An account made before Google sign-in keeps all its data and is linked to a Google account once, while signed in or at its first Google sign-in with the same verified email; linking ends its password (ADR 0003).
+- **FR-ACC-01** (Must) Sign-in is with Google: the app gets a Google ID token from Android's Credential Manager (on iPhone, Google's sign-in SDK) and the API verifies it. On iPhone, Sign in with Apple is offered beside it (FR-IOS-02, D33). Registration needs an invite code. An account made before Google sign-in keeps all its data and is linked to a Google account once, while signed in or at its first Google sign-in with the same verified email; linking ends its password (ADR 0003).
 - **FR-ACC-02** (Must) Sign-in issues a short-lived access token and a rotating refresh token. Sign-out revokes them. Signing in is a one-time thing: a session lasts a year since the phone last renewed it, the app and its background sync share it, and if it ever ends the app signs back in with the same Google account without asking. The app lock (FR-ACC-07) is what guards an open phone.
 - **FR-ACC-03** (Must) First-run consent covers four things:
   - acceptance of the terms (versioned)
@@ -746,11 +746,13 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
 - **FR-SET-06** (Must) **Show advanced tools**, a switch under Settings → Advanced, off by default and remembered on the phone. Off, the owner's tools stay out of the way: Calculations (FR-SET-02), Usage (FR-SET-04), the Health Connect probe, the testing tools, and model names and the database's timing in Connection health. The budget warnings and the pause at 100% still show. Sign-in with an old password (ADR 0003) is offered only once Google sign-in finds no account.
 - **FR-SET-07** (Must) The full Terms of use and Privacy notice are bundled with the app and can be read from the consent screen before agreeing, and again from Data & privacy (FR-ACC-03, §9.4).
 
-### 4.14 Device health data (Health Connect)
+### 4.14 Device health data (Health Connect and Apple Health)
 
 On Android, **Health Connect** is Google's on-device hub for health data. The Galaxy Watch syncs to Samsung Health, and Samsung Health shares with Health Connect, so the app reads Galaxy Watch data from Health Connect on the phone.
 
 Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it doesn't apply to a Galaxy Watch. It's a possible later connector (FR-DEV-10).
+
+On iPhone, **Apple Health** (HealthKit) is the same kind of hub: the Apple Watch writes to it directly, and other watches, rings and scales (Garmin, Oura, Withings and so on) write to it through their own apps. A Galaxy Watch doesn't pair with an iPhone. Health Connect and Apple Health are the two **hubs**. Everything in this section applies to both, read on the phone, unless FR-DEV-11 says otherwise; the iPhone's own differences are in §4.20.
 
 - **FR-DEV-01** (Must) Connecting.
   - You connect Health Connect during onboarding or from settings.
@@ -836,6 +838,33 @@ Google's cloud **Google Health API** only covers Fitbit and Pixel devices, so it
 - **FR-DEV-10** (Later) Other connectors through the same registry:
   - **Google Health API**, for Fitbit and Pixel devices. It's a cloud API whose scopes Google classes as restricted, and it needs Google's verification beyond test users.
   - **Samsung Health Data SDK**, for types Samsung doesn't share with Health Connect. It needs Samsung partner approval before release.
+
+- **FR-DEV-11** (Must, with M10) Apple Health. The registry (FR-DEV-02) gives each type its Apple Health type beside its Health Connect one. The defaults and rules are the same; where Apple Health differs:
+
+| Registry type | Apple Health type | Difference |
+|---|---|---|
+| Steps | Step count | None. The iPhone and the Apple Watch both count steps, as two apps (see below) |
+| Exercise session | Workout | Apple gives a workout's active energy, not its total. Its heart rate summary is read from the heart rate samples in its time |
+| Total calories burned | Active energy + resting energy, from the same app | Apple Health has no total type |
+| Active calories burned | Active energy | Apple Watch shares it, unlike Samsung Health, so no total-minus-basal step is needed |
+| Distance | Walking + running distance | Cycling and swimming distance are left out, so the stride check in Steps as calories (FR-DEV-06) still fits |
+| Floors climbed | Flights climbed | None |
+| Heart rate, resting heart rate | Heart rate, resting heart rate | None |
+| Heart rate variability | HRV (SDNN) | Apple measures SDNN, Health Connect RMSSD. They're different measures, so Apple's is its own measurement type, `heartRateVariabilitySdnn`, never merged or compared with RMSSD |
+| Blood pressure | Blood pressure (systolic and diastolic together) | None |
+| Oxygen saturation, body fat | Blood oxygen, body fat percentage | Apple stores a fraction; it's turned into a percentage |
+| Sleep session, with stages | Sleep analysis | Apple Health has no sessions, only stage samples. A session is one app's samples with no gap over 30 minutes. Core sleep is stored as light |
+| Weight, lean body mass | Body mass, lean body mass | None |
+| Basal metabolic rate | Resting energy, a whole day's total | Complete days only (yesterday and before), as kcal a day |
+| Waist circumference (new) | Waist circumference | **On, if shared.** Health Connect has no such type. A logged or imported waist still wins over it near a body photo (FR-PHOTO-08) |
+| Respiratory rate, body temperature, VO2 max, blood glucose, hydration | The same, hydration as dietary water | Off, as on Android |
+| Nutrition | Not imported | As on Android |
+
+  - **An app** is the source that wrote the record (its bundle ID). Apple's own sources are one per device, so the iPhone and the Apple Watch are two apps, as Samsung Health and the phone's step counter are on Android. **A device** is the model Apple reports ("Watch", "iPhone"), shown as Apple Watch or iPhone, **never the device's own name**, which people usually set to their name ("Jane's Apple Watch").
+  - **Daily totals.** As FR-DEV-06: each app's records are totalled on their own and the largest wins. On iPhone, Apple Health's own combined total, which merges the iPhone and the Watch without counting twice (by the order set in Health's Data Sources), is one more candidate, and the larger still wins (Simon, 2 Dec 2026). Without it, a day the Watch was off for an hour would count fewer steps than the Health app shows.
+  - **Reading changes.** Apple Health gives each type an anchor, kept on the server as that type's change token, so each sync reads only what was added or deleted since. Deletions in Health carry through (FR-DEV-04). There's no history permission: the first connection reads `sync.historyDays` back (default 365) straight away.
+  - **Permissions can't be read back.** iOS never tells an app whether it may read a type: a type it isn't allowed looks the same as one with no data. So on iPhone the connect screen and sync status say what arrived, not what was granted (FR-IOS-03), and the probe's "Granted, but no records" doesn't exist. Quiet types (FR-DEV-07) work as before, because they learn from the data itself.
+- **FR-DEV-12** (Must, with M10) More than one phone. One account can sync from an Android phone and an iPhone, or from two phones of one kind, and the rules of FR-DEV-06 hold across them: their apps compete like any other apps, the larger wins, and nothing is added up. Record ids are kept per hub, since an Apple Health id and a Health Connect id never match. Each hub has its own change tokens and sync state, so the two never reset each other. Sync status lists every source from either hub (FR-DEV-07), and disconnecting one hub (FR-DEV-08) offers to delete only what came from it.
 
 **What the M2 probe found** (29 Nov 2026: a Galaxy S23 Ultra on Android 17, with a Galaxy Watch through Samsung Health). The defaults above follow from it.
 
@@ -971,7 +1000,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - When the photo trend and the logs disagree beyond the photos' uncertainty, for example a steady logged deficit while the waist and hips hold steady over four weeks, or the scale rising while every photo figure falls, the coach treats the photos as reality and says which numbers it doubts and why (missed logging, under-estimated portions, water weight). When the photos aren't clear enough to judge, it says so rather than guessing.
 - **FR-PHOTO-09** (Must) Who and what can see them.
   - Only you, in the app. Opening a processed image is a sensitive read and goes in the audit log (§9.3).
-  - Screenshots and the app switcher preview are blocked on every body photo screen.
+  - Screenshots and the app switcher preview are blocked on every body photo screen. iOS doesn't let an app block screenshots, so on iPhone these screens are covered in the app switcher and blanked while the screen is recorded, mirrored or shared, and the consent and guide say screenshots can't be prevented there (FR-IOS-06).
   - Processed images never appear on Today, in notifications or in the welcome tour, and never leave the server except to you and, when allowed, to the coach (FR-PHOTO-08).
   - The data export (FR-DATA-01) includes each processed image as a PNG, with its figures.
 - **FR-PHOTO-11** (Must) Several at once from the gallery, pose found for you (Simon, 30 Nov 2026).
@@ -1094,6 +1123,51 @@ The phone is where things happen: a meal, a set, a weigh-in, the watch syncing. 
 | NFR-WEB-01 | The page is usable within 3 s of opening on a home connection once the server is warm (a cold server adds its few seconds, NFR-PERF-03). The download stays under 4 MB compressed on first visit and is cached by the browser after that. |
 | NFR-WEB-02 | Scrolling, panels and charts run at 60 fps on a typical laptop. A table of a year of days stays smooth. |
 | NFR-WEB-03 | Accessibility as on the phone (NFR-UX-05), plus: every action by keyboard, a visible focus ring, screen-reader labels through Flutter's semantics, and layouts that hold at 200% browser zoom. |
+
+### 4.20 iPhone
+
+Relentless runs on iPhone as the same Flutter app, against the same API, with the same features, design and data rules (D32). This section lists only what's different on iPhone. It's built as milestone M10 (§13), whose on-phone slices wait for a test iPhone (2 Dec 2026: none yet); the design behind it is in [design/IPHONE.md](design/IPHONE.md).
+
+- **FR-IOS-01** (Must) One app, one account, one API.
+  - iPhone only (no iPad), iOS 17 or later, bundle ID `app.relentless` (D17).
+  - Everything in §4 works on iPhone unless this section says otherwise. The data lives on the server, so one account used on an Android phone and an iPhone shows the same everywhere.
+  - Every request says it comes from the iPhone app (`X-Relentless-Client: ios/<version>`, §8.5), so Usage and Connection health can tell the clients apart.
+- **FR-IOS-02** (Must) Sign-in: Google and Apple (D33).
+  - **Google** works as on Android. The app uses Google's sign-in SDK with an iOS OAuth client, and asks for an ID token for the same server client ID, so the API's check is unchanged (ADR 0003).
+  - **Sign in with Apple** sits beside it, because the App Store requires an option like it wherever Google sign-in is offered (guideline 4.8). The API checks Apple's ID token: Apple's signature from its published keys, issuer `https://appleid.apple.com`, audience `app.relentless`, not expired, and the nonce the app sent. The account is found by Apple's `sub`, never by email.
+  - A new account still needs an invite code. A first Apple sign-in whose verified email matches an existing account links to it, as with Google. Apple's private relay addresses (`…@privaterelay.appleid.com`) never match, so that account links from **Settings → Sign-in methods** while signed in, which links Apple or Google to the account in use. An account can have both. A Google or Apple account linked to one Relentless account can't be linked to another.
+  - Android offers Google only, so an account with only Apple linked is asked, on Android, to link Google from the iPhone first. Apple sign-in on Android is Later.
+  - Apple gives the person's name only at the first sign-in. It's offered as the preferred name (FR-ACC-04) and not kept otherwise.
+  - Deleting the account (FR-DATA-03) asks for a fresh Google or Apple sign-in, and revokes Apple's tokens with Apple, as Apple requires. Signed-in devices are listed and can be signed out one by one (FR-WEB-04, `/me/sessions`, §8.5).
+- **FR-IOS-03** (Must) Connecting Apple Health (FR-DEV-01, FR-DEV-11).
+  - The app explains each type and why, then shows Apple Health's own permission sheet for the enabled types only.
+  - iOS never tells an app whether it may read a type, so after the sheet the screen shows what it found for each type: **Data found** or **Nothing yet**. A type with nothing says: "If you have this in the Health app, allow it: Health → your picture → Apps → Relentless." The app can open the Health app, but not Relentless's page in it, so the steps are written out.
+  - Sync status and Connection health (FR-DEV-07, FR-SET-05) say "Apple Health" where Android says "Health Connect", and drop the rows that are Android's: installed, history permission, background permission.
+- **FR-IOS-04** (Must) Syncing on iPhone (FR-DEV-03).
+  - The app syncs when it opens, as on Android, reading only what changed since the last sync.
+  - **In the background, iOS decides when.** Apple Health wakes the app when new data of a synced type arrives (at most hourly for steps and some other types), and iOS also gives the app an occasional refresh of its own choosing. A run has about 30 seconds: it sends what changed, and anything left waits for the next run or the next open.
+  - **Nothing syncs while the phone is locked**, because iOS encrypts Health data then; in Low Power Mode; or after the app has been swiped away, until it's opened again. Connection health says "iOS decides when data comes in the background; it always comes in when you open the app", as a fact, not a fault.
+  - The first connection reads `sync.historyDays` back (default 365) in the foreground, with the progress bar of NFR-UX-11, since a background run is too short for it.
+- **FR-IOS-05** (Must) Reminders and the rest timer (§4.11, FR-TRN-10).
+  - Reminders are local notifications, as on Android. iOS asks for permission when the first reminder is switched on, not at launch.
+  - Reminders keep to the local time wherever the phone is: a 7:00 am reminder fires at 7:00 am after a flight, with nothing to reset.
+  - iOS keeps at most 64 waiting notifications per app. A repeating reminder is one; prompts for unlogged days are scheduled a week ahead and topped up each time the app opens.
+  - With the app open, the rest timer plays its chosen buzz pattern through the iPhone's haptics, with sound if chosen. With the phone locked, "rest done" is a **time-sensitive** notification with sound, so it gets through Focus if allowed, but iOS plays its own vibration, not the pattern. Rest alerts in Settings says so on iPhone.
+- **FR-IOS-06** (Must) Camera, photos and body photos (§4.4, §4.17).
+  - The camera and the gallery work as on Android. The gallery is Apple's photo picker, which needs no photo library permission: only the photos chosen are shared with the app. The camera asks for permission on first use, with the reason.
+  - iPhone photos are often HEIC. They're turned into JPEG on the phone first, keeping the date taken for FR-PHOTO-03, and then resized and stripped of EXIF and location as usual.
+  - Body photo processing, pose detection and measuring are on the server, so nothing about them changes.
+  - iOS doesn't let an app block screenshots (FR-PHOTO-09). On iPhone, body photo screens are covered when the app goes to the app switcher, and blanked while the screen is recorded, mirrored or shared. The body photo consent (FR-PHOTO-01) and the guide say screenshots can't be blocked on iPhone.
+- **FR-IOS-07** (Must) Voice (§4.16, D16). Speech is recognised by Apple's on-device recogniser in Australian English, and never sent to Apple's servers. If the phone can't recognise English on the device, voice says so and typing still works. The microphone and speech recognition permissions are each asked on first use.
+- **FR-IOS-08** (Must) The same design, with iPhone habits.
+  - Midnight Glass on both platforms, with the same tokens and components (D18). No iOS-styled restyle.
+  - iPhone conventions where they're expected: swipe from the left edge to go back wherever Android's back works (the tour included), iOS's scroll bounce, Face ID for the app lock (FR-ACC-07), the iPhone's launch screen handing over to the splash (NFR-UX-07), and the app icon without transparency (DESIGN §9).
+  - The home indicator and the Dynamic Island are kept clear by the same safe-area and bottom-inset primitives as Android's bars (DESIGN §3). The build label stays.
+- **FR-IOS-09** (Must) Sign-in kept safe on the phone. Tokens are kept in the Keychain, readable after the phone's first unlock (for background sync), on this device only: never in iCloud Keychain or a backup restored to another phone. iOS keeps Keychain items when an app is deleted, so the first launch after installing clears any left over, and a reinstall starts signed out, as on Android.
+- **FR-IOS-10** (Must) Getting it onto iPhones (D34).
+  - **While Relentless is invite-only**, builds go to **TestFlight** internal testing: each merge to `main` builds the app and uploads it, and testers install it from the TestFlight app. Internal builds need no App Review, and each lasts 90 days.
+  - **Before others join** (R3), App Store release (or TestFlight external testing, which has a lighter review) needs: the privacy policy's URL; the App Privacy details (health and fitness, photos, user content, email and user ID, all linked to the user, none used for tracking); the Apple Health permission texts; Sign in with Apple; deleting the account in the app (FR-DATA-03, already built); asking before sending personal data to a third-party AI (FR-ACC-03, already built, guideline 5.1.2); never using Health data for advertising or storing it in iCloud (guideline 5.1.3); a review account with made-up data and an invite code; and the declarations that it isn't a medical device and uses only standard encryption.
+- **FR-IOS-11** (Later) An Apple Watch app, widgets, a Live Activity counting down the rest timer on the lock screen, Siri shortcuts, iPad.
 
 ## 5. Calculation engine
 
@@ -1445,7 +1519,7 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
 ### 7.2 Splash screen
 
 - **NFR-UX-07** (Must) An awesome splash screen on cold start, lasting roughly 1–1.5 s.
-  - Android's system splash (a deep midnight background with the app icon) hands over seamlessly to an animated Flutter splash.
+  - Android's system splash (a deep midnight background with the app icon), or the iPhone's launch screen made the same way, hands over seamlessly to an animated Flutter splash.
   - The animation is a blue-to-white gradient light sweep, or bloom, that resolves into the logo and wordmark, with a subtle haptic tick.
   - It plays while the app loads cached data and wakes the API, so it covers the cold start instead of adding to the wait.
   - A tap skips it. It doesn't replay when you come back to the app from the background.
@@ -1588,6 +1662,7 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
  Galaxy Watch ─► Samsung Health ─► Health Connect (on the phone)
                                           │ read on the phone
  Galaxy phone ── Flutter app ◄────────────┘
+ Apple Watch ─► Apple Health (on the iPhone) ─► Flutter app on iPhone (M10, §4.20)
         │  HTTPS: JSON + SSE streaming, JWT auth
         │                                    Browser ── Flutter web client (§4.19)
         ▼                                       │  same origin: the page and /api/v1
@@ -1615,6 +1690,12 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
   - background sync runs through Android's WorkManager
   - records are batched and uploaded to the backend
 - **Builds:** debug builds install over USB or wireless ADB. Release APKs are attached to GitHub Releases.
+- **iPhone (M10, §4.20):** the same code in `mobile/`, with an `ios/` folder beside `android/`. Platform code sits behind the same Dart interfaces the tests already fake (`HealthSyncSource`, `BackgroundSyncScheduler`, `RestAlerts` and the secure-window and vibration channels), so features stay shared and only those implementations differ.
+  - **Apple Health:** the `health` plugin reads records and per-app totals; a small Swift module adds what it lacks on iOS, through a platform channel: anchored queries (the change tokens) and background delivery.
+  - **Background sync:** Apple Health's background delivery wakes the app, and a headless Flutter isolate runs the same sync as WorkManager does on Android; `workmanager`'s iOS side adds the occasional app refresh.
+  - **Sign-in:** `google_sign_in` (iOS client ID, the same server client ID) and Sign in with Apple through Apple's own sheet.
+  - **Other Swift:** the rest-timer buzz through Core Haptics, and covering body photo screens in the app switcher and while the screen is captured.
+  - **Builds:** TestFlight, built and uploaded by CI (§11.4).
 
 ### 8.3 Backend (Spring)
 
@@ -1655,7 +1736,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 
 | Table | Key columns |
 |---|---|
-| `app_user` | id, email, google_subject, password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `app_user` | id, email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
 | `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos), version, granted_at, withdrawn_at |
@@ -1680,8 +1761,8 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `sleep_session` | id, user_id, start_at, end_at, stages (jsonb), source, external_id |
 | `hr_daily` | user_id, date, min, avg, max, resting, samples_count |
 | `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
-| `external_ref` | user_id, source, external_id, entity_type, entity_id, version: the dedupe key for synced records |
-| `health_sync_state` | user_id, record_type, last_synced_at, change_token, last_error |
+| `external_ref` | user_id, source (the hub: `health_connect` or `healthkit`), external_id, entity_type, entity_id, version: the dedupe key for synced records |
+| `health_sync_state` | user_id, hub, record_type, last_synced_at, change_token, last_error (one row per hub, FR-DEV-12) |
 | `exercise` | id, user_id, name, aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, weight_step, default_rest_s, notes, archived_at, catalog_key (the starter exercise it came from or matches) |
 | `muscle_group`, `muscle` | id, user_id (null = system), name; muscle.group_id |
 | `exercise_muscle` | exercise_id, muscle_id, role (primary / secondary) |
@@ -1717,7 +1798,7 @@ REST under `/api/v1`, documented with OpenAPI.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` |
+| Auth | `POST /auth/google`, `GET` / `POST /auth/google/link`, `POST /auth/apple`, `GET` / `POST /auth/apple/link` (FR-IOS-02), `POST /auth/login` (unlinked accounts only), `POST /auth/refresh`, `POST /auth/logout` |
 | Auth for the web (FR-WEB-02) | `POST /auth/web/google` {idToken, sharedComputer} (the access token in the body, the refresh token as an `HttpOnly` cookie), `POST /auth/web/refresh`, `POST /auth/web/logout`. Each needs the `X-Relentless-Client: web/…` header, which a cross-site form can't send. |
 | Me | `GET` / `PATCH /me`, `GET` / `POST /me/consents`, `POST /me/export`, `GET /me/export/{id}`, `DELETE /me`, `GET /me/sessions` and `DELETE /me/sessions/{id}` (signed-in devices, FR-WEB-04) |
 | Context | `GET` / `POST /context/sections`, `GET` / `PATCH` / `DELETE /context/sections/{id}`, `GET /context/sections/{id}/versions`, `POST /context/uploads`, `GET /context/coverage`, `GET` / `POST` / `PATCH /context/targets` |
@@ -1729,7 +1810,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
 | Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
-| Device sync | `POST /sync/health-connect` (batches of records from the phone, idempotent), `GET /sync/status`, `DELETE /sync/health-connect` (delete imported data) |
+| Device sync | `POST /sync/{hub}` (batches of records from the phone, idempotent; `hub` is `health-connect` or `healthkit`, with the same body), `GET /sync/status` (every hub), `DELETE /sync/{hub}` (delete what that hub imported) |
 | History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
 | Overrides | `GET` / `POST` / `DELETE /overrides` |
 | Calculations | `GET /stats/explain` (Show the working), `GET` / `POST /calc-profiles`, `POST /calc-profiles/preview` |
@@ -1789,6 +1870,10 @@ The budget setup has no always-on scheduler.
   - the health apps declaration
   - the Data safety form
   - the Health Connect permissions policy: request only what's used, explain why, and never sell the data or use it for advertising
+- **Apple**, once on iPhone (FR-IOS-10):
+  - the App Store Review Guidelines: 4.8 (Sign in with Apple beside Google), 5.1.1 (deleting the account in the app), 5.1.2 (asking before personal data goes to a third-party AI) and 5.1.3 (Health data only for health and fitness, never for advertising, never in iCloud)
+  - the HealthKit terms of the Apple Developer Program License Agreement: Health data goes to others, such as Anthropic, only with the user's express consent and to provide the health and fitness service (FR-ACC-03 covers it)
+  - the App Privacy details on the App Store, kept true to §9.2
 - **Anthropic Usage Policy:** health use needs safeguards:
   - disclose that the app uses AI
   - qualify medical opinion (FR-COACH-08)
@@ -1817,6 +1902,7 @@ The budget setup has no always-on scheduler.
   - integration tests prove that cross-user access fails
 - **Authentication:**
   - Sign in with Google: ID tokens checked for Google's signature, issuer, our client ID and expiry
+  - Sign in with Apple (iPhone): ID tokens checked for Apple's signature, issuer, our bundle ID, expiry and nonce; Apple's refresh token is kept encrypted only to revoke it when the account is deleted, and the key that talks to Apple lives in Secret Manager
   - Argon2id hashing for the passwords of accounts not yet linked to Google
   - 15-minute JWTs, with rotating refresh tokens that detect reuse (a retry within 2 minutes of a swap, while the session is live, is not reuse)
   - rate-limited login
@@ -1831,7 +1917,7 @@ The budget setup has no always-on scheduler.
 - **On the phone:**
   - biometric lock
   - encrypted local cache
-  - tokens in secure storage
+  - tokens in secure storage (Android Keystore; on iPhone the Keychain, this device only, FR-IOS-09)
   - optional screenshot blocking on sensitive screens
   - nothing sensitive on the lock screen
 - **Minimal data to Claude:** only in-scope context and what tools return. No email or IDs.
@@ -1969,6 +2055,7 @@ relentless/
   - `flutter analyze`
   - `flutter test`, covering unit, widget and golden tests
   - a debug APK build
+  - from M10, an unsigned iPhone build on GitHub's hosted macOS runner (D34), so a change that breaks iOS fails the pull request
   - a web build (`flutter build web --wasm`), so nothing phone-only slips into code the web compiles (§8.8)
 - **Security:** gitleaks secret scan, SpotBugs with FindSecBugs, CodeQL, and Dependabot.
 
@@ -1982,6 +2069,7 @@ relentless/
   5. a smoke test checks the deployment, and that `/` serves the web client
   - Since the web client ships in the API's image, a merge that changes the app's code (`mobile/lib`, `mobile/web`) deploys too.
 - **Tag `vX.Y.Z`:** a signed release APK is attached to a GitHub Release, ready to install on the phone.
+- **iPhone (from M10, D34):** each merge to `main` also builds the app on GitHub's hosted macOS runner, signs it through an App Store Connect API key (Xcode's cloud-managed signing, so no certificate files are kept), and uploads it to TestFlight with the run number as its build number. The upload runs only on `main`, never for a pull request, so a fork's code never reaches the key.
 
 ### 11.5 Definition of done
 
@@ -2010,6 +2098,8 @@ Running every task on Opus 5.5 would put the Claude line at about A$40–55. The
 
 A one-off cost comes later: a Google Play developer account (US$25), when other users join.
 
+**iPhone (M10).** The Apple Developer Program is US$99 a year (about A$155, so about A$13 a month), needed for TestFlight, Apple Health and Sign in with Apple. GitHub's hosted macOS runners are free for a public repo (they'd be charged by the minute on a private one). The server costs nothing more, and an iPhone user costs the same in Claude as an Android one. Testing needs a real iPhone on iOS 17 or later; Apple Health data, the camera and Sign in with Apple can't be tested properly in the simulator.
+
 ---
 
 ## 13. Delivery plan
@@ -2028,6 +2118,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M7 | Training | Exercise library (a starter library plus your log), muscles, block builder, live session logging (steppers, previous, suggested weights, auto rest timer, beat-last-volume), summary and PRs, calorie integration, block grid, reports by exercise, muscle and group | A full session logged one-handed, with the rest timer and volume target working, and a block's totals matching your spreadsheet's method |
 | M8 | Coaching | Briefing, weekly review, ask, post-log feedback, budgets and usage | The daily briefing follows your Reports context |
 | M9 | Polish and hardening | Reminders, offline, accessibility, performance, security review | Everyday use with the old system switched off |
+| M10 | iPhone (§4.20) | In slices: the iOS shell and an unsigned CI build; Sign in with Apple and Google on iPhone; Apple Health (the hub on the server, the mapping, anchored reads, background delivery); iPhone habits (reminders, rest timer, haptics, covered body photo screens, voice, HEIC); signing and TestFlight | The owner installs from TestFlight, signs in, connects Apple Health, and a week of data matches the Health app under the larger-wins rules. Needs a test iPhone (none yet, 2 Dec 2026): until there is one, only the server slices and the unsigned CI build go ahead |
 | M11 | Web client | §4.19, in slices: the web build and responsive shell with sign-in, signed-in devices and serving from Cloud Run (every phone screen usable on the web); then the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos. Design: [design/WEB.md](design/WEB.md) | Sat at a computer, a block is built, a month of trends read side by side and a draft reviewed, without picking up the phone |
 
 ---
@@ -2067,6 +2158,9 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D29 | Body photo figures are relative first (fractions of your height in the same photo, compared photo to photo with ±), and tape measurements taken near a photo calibrate them into centimetres | Comparing like with like is where photos are accurate; tape gives the centimetres meaning. Your call, 30 November 2026 |
 | D30 | Goals drive Today, Trends and the coach's reports. Every goal is measured or a habit, and the coach turns vague goals into one of the two, with the user's agreement (§4.18) | A goal the app can't measure can't be shown or coached against; goals the user sets make the app personal. Your call, 30 November 2026 |
 | D31 | The coach can build a block from a short interview: it states what it already knows from goals, context and history, asks at most a few questions, each with a default, and never asks sets, reps or rest. The draft is reviewed, optionally refined, and opened in the builder, where nothing is saved until you save it. It's the first way in to a new block. The questions run on Sonnet 5.5 and the drafting on Opus 5.5, both settings (§6.2) | Building every session by hand is slow, and most of it follows from what the app knows. Your call, 1 December 2026 |
+| D32 | Relentless comes to iPhone as the same Flutter app and API, iPhone only on iOS 17 or later, with Apple Health read on the phone as a second hub beside Health Connect and the same data rules across both (§4.20, FR-DEV-11, FR-DEV-12). Built as M10, whose on-phone slices wait for a test iPhone | The audience includes people whose watch, ring or scales feed Apple Health. Flutter (D1) keeps one codebase, and the API is shared with the web client. Your call, 2 December 2026 |
+| D33 | On iPhone, Sign in with Apple sits beside Google, with the same invite and linking rules as Google (ADR 0003) | The App Store requires it where Google sign-in is offered (guideline 4.8), and iPhone users expect it. Your call, 2 December 2026 |
+| D34 | iPhone builds go to TestFlight (internal testing) while Relentless is invite-only, built and uploaded by GitHub Actions on GitHub's hosted macOS runner and signed through an App Store Connect API key. The App Store only when others join (R3) | An iPhone can't install an app file the way Android installs an APK. Hosted runners are free on a public repo and keep the owner's Mac out of the loop. Your call, 2 December 2026 |
 | D35 | The web client is the Flutter app built for the web, from the same code, not a separate web stack. It's a desk companion: it shows more and changes many things at once, and leaves capture to the phone (device data, live sessions, the camera, voice, offline) (§4.19, ADR 0007) | One design system, one API client and one set of screens to keep right. A second stack would double the work for one person's app and drift from the phone. Proposed 2 December 2026, waiting on the owner's yes |
 | D36 | The web client is served by the API's own Cloud Run service, from the same address, and deployed with it | No new service or cost; one origin means no CORS and a first-party, script-proof refresh cookie; the web never runs against an older or newer API. Proposed 2 December 2026, waiting on the owner's yes |
 | D37 | On a wide screen (expanded or large, FR-WEB-05), differences between versions of a section can be shown side by side, with one column still the default and the only choice on a phone. This narrows D23 | D23's reason, columns too narrow to read, doesn't hold on a computer, and side by side is easier there for long rewrites. Proposed 2 December 2026, waiting on the owner's yes |

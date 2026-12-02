@@ -3892,6 +3892,69 @@
         },
         "type": "object"
       },
+      "DayTile": {
+        "properties": {
+          "average7": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "readOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DayTiles": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/DayTile"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "DayTotals": {
         "properties": {
           "activeKcal": {
@@ -11183,6 +11246,18 @@
             "maxItems": 30,
             "minItems": 0,
             "type": "array"
+          },
+          "metrics": {
+            "items": {
+              "pattern": "^[a-z][a-zA-Z0-9_.]{0,79}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -18695,6 +18770,51 @@
           }
         },
         "summary": "A day's energy in, active burn, Estimated BMR and balance",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/days/{date}/tiles": {
+      "get": {
+        "description": "Each metric's figure on the day; for a measurement the latest reading with its trend, for anything else the 7-day average too. Unknown metrics are left out. At most 20.",
+        "operationId": "getDayTiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Such as measurement.weight, activity.steps or sleep.duration",
+            "in": "query",
+            "name": "metrics",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayTiles"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Today's metric tiles for a day, in one call (FR-TRD-09)",
         "tags": [
           "Stats"
         ]

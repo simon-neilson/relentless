@@ -54,6 +54,20 @@ class StatsController {
         return stats.day(user.id(), date);
     }
 
+    @GetMapping("/stats/days/{date}/tiles")
+    @Operation(
+            operationId = "getDayTiles",
+            summary = "Today's metric tiles for a day, in one call (FR-TRD-09)",
+            description = "Each metric's figure on the day; for a measurement the latest reading with its trend,"
+                    + " for anything else the 7-day average too. Unknown metrics are left out. At most 20.")
+    StatsApi.DayTiles tiles(
+            CurrentUser user,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(description = "Such as measurement.weight, activity.steps or sleep.duration") @RequestParam
+                    List<String> metrics) {
+        return stats.tiles(user.id(), date, metrics);
+    }
+
     @GetMapping("/stats/explain")
     @Operation(
             operationId = "explainStat",

@@ -5,6 +5,7 @@ import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/today/edit_today_screen.dart';
 import 'package:relentless/features/today/goals_card.dart';
 import 'package:relentless/features/today/goals_data.dart';
+import 'package:relentless/features/today/metric_tiles.dart';
 import 'package:relentless/features/trends/goals_section.dart';
 
 import '../../helpers/app_harness.dart';
@@ -105,13 +106,17 @@ void main() {
   Future<FakeBackend> pumpToday(
     WidgetTester tester, {
     List<Map<String, Object?>>? cards,
+    List<String>? metrics,
   }) async {
     tester.usePhoneScreen();
     final backend = FakeBackend();
     backend.handlers['GET /api/v1/goals'] = (_) =>
         FakeBackend.json(200, {'date': date, 'goals': goals});
     backend.handlers['GET /api/v1/today/layout'] = (_) =>
-        FakeBackend.json(200, {'cards': cards ?? <Object?>[]});
+        FakeBackend.json(200, {
+          'cards': cards ?? <Object?>[],
+          'metrics': metrics ?? defaultTodayMetrics,
+        });
     backend.handlers['PUT /api/v1/today/layout'] = (request) =>
         FakeBackend.json(200, request.body!);
     backend.handlers['PUT /api/v1/goals/order'] = (_) =>
@@ -247,15 +252,7 @@ void main() {
             ],
           ),
         ),
-        [
-          'timeline',
-          'budget',
-          'coach',
-          'macros',
-          'metrics',
-          'vitals',
-          'session',
-        ],
+        ['timeline', 'budget', 'coach', 'macros', 'metrics', 'session'],
       );
       expect(shownTodayCards(null), defaultTodayCards);
     });

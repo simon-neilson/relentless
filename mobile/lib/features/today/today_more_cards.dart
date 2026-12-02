@@ -8,12 +8,10 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
-import '../../ui/metric_tile.dart';
 import '../../ui/section_label.dart';
 import '../coaching/coach_data.dart';
 import '../stats/stats_format.dart';
 import '../train/training_providers.dart';
-import '../trends/trends_data.dart';
 
 /// The first sentence of a briefing, as plain words: headings skipped,
 /// emphasis and links taken out.
@@ -99,55 +97,6 @@ class CoachLineCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Last night's sleep and the day's resting heart rate, from the watch
-/// (SPEC §7.4 watch metrics; app review, recommendation 11). Each opens its
-/// chart in Trends.
-class VitalsTiles extends ConsumerWidget {
-  const VitalsTiles({super.key, required this.date});
-
-  /// The day, as the API writes it.
-  final String date;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    num? value(String metric) => ref
-        .watch(
-          metricStatProvider((
-            metric: metric,
-            window: 'range:$date..$date',
-            aggregation: 'last',
-          )),
-        )
-        .value
-        ?.value;
-    final sleep = value('sleep.duration');
-    final resting = value('heart.resting');
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: MetricTile(
-            label: l10n.vitalsSleep,
-            value: sleep == null ? StatsFormat.missing : hoursAndMinutes(sleep),
-            note: l10n.vitalsSleepNote,
-            onTap: () => context.push(AppRoutes.trendsMetric('sleep.duration')),
-          ),
-        ),
-        const SizedBox(width: TokenSpace.s10),
-        Expanded(
-          child: MetricTile(
-            label: l10n.vitalsResting,
-            value: StatsFormat.whole(resting),
-            unit: resting == null ? null : l10n.bpm,
-            onTap: () => context.push(AppRoutes.trendsMetric('heart.resting')),
-          ),
-        ),
-      ],
     );
   }
 }

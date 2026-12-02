@@ -106,8 +106,8 @@ public final class GoalsApi {
     /**
      * One of Today's standard cards (FR-GOAL-06).
      *
-     * @param key {@code budget}, {@code coach}, {@code energy}, {@code macros}, {@code metrics}, {@code vitals},
-     *     {@code session} or {@code timeline};
+     * @param key {@code budget}, {@code coach}, {@code energy}, {@code macros}, {@code metrics},
+     *     {@code session} or {@code timeline} ({@code vitals} was folded into {@code metrics});
      *     cards added later get their own keys
      */
     public record TodayCard(
@@ -116,6 +116,16 @@ public final class GoalsApi {
 
             boolean shown) {}
 
-    /** Today's standard cards in order, each shown or hidden. */
-    public record TodayLayout(@NotNull @Size(max = 30) List<@Valid @NotNull TodayCard> cards) {}
+    /**
+     * Today's standard cards in order, each shown or hidden, and the Metrics card's tiles.
+     *
+     * @param metrics the Metrics card's tiles in order, as stats metric names (FR-TRD-09). Always
+     *     filled in a response, with the defaults when none are saved. Left out of a save, the saved
+     *     tiles stay as they are.
+     */
+    public record TodayLayout(
+            @NotNull @Size(max = 30) List<@Valid @NotNull TodayCard> cards,
+
+            @Schema(nullable = true) @Size(max = TodayLayouts.MAX_METRICS)
+            List<@NotNull @Pattern(regexp = "^[a-z][a-zA-Z0-9_.]{0,79}$") String> metrics) {}
 }

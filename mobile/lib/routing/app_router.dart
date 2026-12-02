@@ -176,7 +176,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.editToday,
-        builder: (_, _) => const EditTodayScreen(),
+        builder: (_, state) => EditTodayScreen(
+          atMetrics: state.uri.queryParameters['at'] == 'metrics',
+        ),
       ),
       GoRoute(
         path: AppRoutes.trainSessions,

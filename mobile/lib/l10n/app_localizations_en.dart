@@ -7740,7 +7740,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayCardMacros => 'Protein';
 
   @override
-  String get todayCardMetrics => 'Weight, waist and steps';
+  String get todayCardMetrics => 'Metrics';
 
   @override
   String get todayCardTimeline => 'Timeline';
@@ -7749,10 +7749,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayCardCoach => 'A line from your coach';
 
   @override
-  String get todayCardVitals => 'Sleep and resting heart rate';
+  String get todayCardSession => 'Next gym session';
 
   @override
-  String get todayCardSession => 'Next gym session';
+  String get todayMetricsEdit => 'Choose metrics';
+
+  @override
+  String todayMetricsAverage(String value) {
+    return '7-day avg $value';
+  }
+
+  @override
+  String todayMetricsPerWeek(String value) {
+    return '$value a week';
+  }
+
+  @override
+  String get editTodayMetrics => 'Metrics';
+
+  @override
+  String editTodayMetricsHint(int max) {
+    return 'The tiles on the Metrics card, up to $max. Drag to reorder.';
+  }
+
+  @override
+  String get editTodayMetricsEmpty =>
+      'No metrics, so the card is hidden. Add one to show it.';
+
+  @override
+  String get editTodayAddMetric => 'Add a metric';
+
+  @override
+  String editTodayRemoveMetric(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String editTodayMetricsFull(int max) {
+    return 'The card holds $max. Remove one to add another.';
+  }
+
+  @override
+  String get addMetricTitle => 'Add a metric';
+
+  @override
+  String get addMetricNoRecent => 'No recent data';
+
+  @override
+  String get addMetricNoRecentNote => 'Nothing in the last 30 days yet';
+
+  @override
+  String get addMetricNone => 'Every metric is already on the card.';
+
+  @override
+  String get metricGroupBody => 'Body';
+
+  @override
+  String get metricGroupActivity => 'Activity';
+
+  @override
+  String get metricGroupFood => 'Food and drink';
+
+  @override
+  String get metricGroupEnergy => 'Energy';
+
+  @override
+  String get metricGroupSleep => 'Sleep';
+
+  @override
+  String get metricGroupHeart => 'Heart';
+
+  @override
+  String get metricActiveBurn => 'Active burn';
+
+  @override
+  String get metricSugar => 'Sugar';
+
+  @override
+  String get metricAlcohol => 'Alcohol';
+
+  @override
+  String get metricRestingBurn => 'Resting burn';
+
+  @override
+  String get metricEnergyOut => 'Energy out';
+
+  @override
+  String get metricTimeInBed => 'Time in bed';
+
+  @override
+  String get metricDeepSleep => 'Deep sleep';
+
+  @override
+  String get metricLightSleep => 'Light sleep';
+
+  @override
+  String get metricRemSleep => 'REM sleep';
+
+  @override
+  String get metricAwake => 'Awake';
+
+  @override
+  String get metricHeartAvg => 'Average heart rate';
+
+  @override
+  String get metricHeartMin => 'Lowest heart rate';
+
+  @override
+  String get metricHeartMax => 'Highest heart rate';
+
+  @override
+  String get stdDrinks => 'std drinks';
 
   @override
   String get coachLineTitle => 'Your coach';
@@ -7770,12 +7877,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachLinePaused => 'Your coach is paused. Open Coach to see why.';
-
-  @override
-  String get vitalsSleep => 'Sleep';
-
-  @override
-  String get vitalsSleepNote => 'last night';
 
   @override
   String get vitalsResting => 'Resting heart rate';
