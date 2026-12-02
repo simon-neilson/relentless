@@ -1,0 +1,315 @@
+/* Show the working as pictures (FR-TRD-06, DESIGN.md "Show the working"). */
+
+.picture {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.warning {
+  color: var(--color-status-warning);
+}
+
+.equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.equationPart {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex: 1 1 90px;
+}
+
+.operator {
+  align-self: center;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.tile strong {
+  font-family: var(--font-display);
+  font-size: var(--type-title-size);
+}
+
+.tileStrong {
+  border: 1px solid var(--color-accent-light);
+}
+
+.tileWarning {
+  border-color: var(--color-status-warning);
+}
+
+.termList {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-body-s-size);
+}
+
+.termList th {
+  text-align: left;
+  font-weight: 500;
+}
+
+.termList th,
+.termList td {
+  padding: 3px 0;
+}
+
+.total th,
+.total td {
+  border-top: 1px solid var(--color-chart-grid);
+  font-weight: 700;
+}
+
+.sign {
+  width: 18px;
+  color: var(--color-text-muted);
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.splitBar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.splitRow {
+  display: flex;
+  gap: 2px;
+}
+
+.splitRow span {
+  display: block;
+  min-width: 2px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart svg,
+.small {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.grid {
+  stroke: var(--color-chart-grid);
+}
+
+.reference {
+  stroke: var(--color-chart-reference);
+}
+
+.tick {
+  fill: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.weightLine {
+  fill: none;
+  stroke: var(--color-chart-weight);
+  stroke-width: 2;
+}
+
+.weighIn {
+  fill: var(--color-chart-weight);
+}
+
+.barPlain {
+  fill: var(--color-accent-light);
+  background: var(--color-accent-light);
+}
+
+.barGood {
+  fill: var(--color-status-good);
+}
+
+.barIn {
+  fill: var(--color-entry-in);
+}
+
+.barFlagged {
+  fill: var(--color-status-warning);
+  background: var(--color-status-warning);
+}
+
+.dotLogged {
+  fill: var(--color-text-muted);
+}
+
+.dotMissing {
+  fill: none;
+  stroke: var(--color-chart-reference);
+}
+
+.drivers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drivers li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--color-border-glass);
+}
+
+.drivers li.driverFirst {
+  border-left-color: var(--color-accent-light);
+}
+
+.driverHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.effect {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.chip {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-status-warning);
+  color: var(--color-status-warning);
+  font-size: var(--type-caption-size);
+}
+
+.lookBack {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-caption-size);
+}
+
+.lookBack th {
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.lookBack th,
+.lookBack td {
+  padding: 3px 4px 3px 0;
+}
+
+.yours th {
+  color: var(--color-accent-light);
+}
+
+.lookBackBar {
+  width: 40%;
+}
+
+.lookBackBar span {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+}
+
+.squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.squares span {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.squareLogged {
+  background: var(--color-entry-in);
+}
+
+.squareLater {
+  border: 1px dashed var(--color-entry-in);
+}
+
+.squareNone {
+  background: var(--color-surface-track);
+}
+
+.path {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.path li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.band {
+  fill: var(--color-surface-track);
+}
+
+.priorLine {
+  stroke: var(--color-chart-reference);
+  stroke-dasharray: 4 4;
+}
+
+.bmrLine {
+  fill: none;
+  stroke: var(--color-chart-bmr);
+  stroke-width: 2;
+}
+
+.sumDot {
+  fill: var(--color-text-muted);
+}
+
+.heldDot {
+  fill: var(--color-status-warning);
+}

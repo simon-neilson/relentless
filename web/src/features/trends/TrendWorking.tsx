@@ -6,6 +6,7 @@ import { GlassCard } from '../../ui/GlassCard';
 import { ExplanationView } from './ExplanationView';
 import { useExplanation, type Explanation } from './data';
 import styles from './Trends.module.css';
+import { PictureHistory } from './WorkingPicture';
 
 const WIDTH = 300;
 const HEIGHT = 110;
@@ -62,6 +63,9 @@ export function TrendWorking({
       )}
       <p className="label">The readings it used</p>
       <InputsChart explanation={e} metric={metric} unit={unit} />
+      {e.picture && (e.picture.history ?? []).filter((d) => d.value != null).length > 1 && (
+        <PictureHistory picture={e.picture} figure={e.figure} unit={e.unit ?? unit} />
+      )}
       {e.summary && <p>{e.summary}</p>}
       <p className="muted caption">
         A reading is a weigh-in or measurement you took. The trend is worked out from them, so it’s shown
