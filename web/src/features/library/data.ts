@@ -24,6 +24,7 @@ export const libraryKeys = {
   meals: ['library', 'meals'] as const,
   activities: ['library', 'activities'] as const,
   suggestions: ['library', 'suggestions'] as const,
+  exercises: ['library', 'exercises'] as const,
 };
 
 export function useFoods() {
@@ -326,4 +327,104 @@ export function suggestedFood(suggestion: FoodSuggestion): Partial<FoodInput> {
     alcoholStd: food?.alcoholStd,
     provenance: 'ESTIMATED',
   };
+}
+
+// --- Exercises ---
+
+export type Exercise = Schemas['ExerciseItem'];
+export type ExerciseInput = Schemas['UpdateExerciseRequest'];
+export type Equipment = NonNullable<Exercise['equipment']>;
+
+/** Your exercises, archived ones left out (FR-TRN-02). */
+export function useExercises() {
+  return useQuery({
+    queryKey: libraryKeys.exercises,
+    queryFn: async () => data(await api.GET('/api/v1/exercises')).exercises ?? [],
+  });
+}
+
+export const EQUIPMENT: { value: Equipment; label: string }[] = [
+  { value: 'BARBELL', label: 'Barbell' },
+  { value: 'DUMBBELL', label: 'Dumbbell' },
+  { value: 'MACHINE', label: 'Machine' },
+  { value: 'CABLE', label: 'Cable' },
+  { value: 'SMITH', label: 'Smith machine' },
+  { value: 'BODYWEIGHT', label: 'Bodyweight' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+export function equipmentLabel(value: string | undefined): string {
+  return EQUIPMENT.find((e) => e.value === value)?.label ?? '';
+}
+
+const RECORDS: Record<string, string> = {
+  WEIGHT: 'weight',
+  REPS: 'reps',
+  TIME: 'time',
+  DISTANCE: 'distance',
+  COUNT: 'count',
+  NUMBER: 'a number',
+  DONE: 'done',
+};
+
+/** What a set records, in words: "weight × reps", "time". */
+export function recordsLabel(records: string[] | undefined, unit?: string | null): string {
+  const words = (records ?? []).map((r) => (r === 'NUMBER' && unit ? unit : (RECORDS[r] ?? r.toLowerCase())));
+  return words.join(' × ');
+}
+
+/** The muscles an exercise works, the main ones first. */
+export function musclesLabel(exercise: Pick<Exercise, 'muscles'>): { primary: string; secondary: string } {
+  const names = (role: string) =>
+    (exercise.muscles ?? [])
+      .filter((m) => m.role === role)
+      .map((m) => m.name)
+      .join(', ');
+  return { primary: names('PRIMARY'), secondary: names('SECONDARY') };
+}
+
+/** Rest in seconds as it reads: "90 s", "2 min", "2:30". */
+export function restLabel(seconds: number | undefined): string {
+  if (seconds == null) return '';
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return rest ? `${minutes}:${String(rest).padStart(2, '0')}` : `${minutes} min`;
+}
+
+export interface ExerciseDraft {
+  name: string;
+  equipment: Equipment;
+  rest: string;
+  step: string;
+}
+
+export function exerciseDraft(exercise?: Exercise): ExerciseDraft {
+  return {
+    name: exercise?.name ?? '',
+    equipment: exercise?.equipment ?? 'OTHER',
+    rest: numberText(exercise?.defaultRestSeconds),
+    step: numberText(exercise?.weightStep),
+  };
+}
+
+/** Only what changed is sent, so the muscles, weight rule and records are left as they are. */
+export function exerciseInput(draft: ExerciseDraft, exercise?: Exercise): Checked<ExerciseInput> {
+  const problems: Record<string, string> = {};
+  const name = draft.name.trim();
+  if (!name) problems.name = 'Give it a name.';
+  else if (name.length > 80) problems.name = 'At most 80 characters.';
+  const rest = parseNumber(draft.rest, 0, 900);
+  if (rest == null || !Number.isInteger(rest)) problems.rest = 'Rest is 0 to 900 seconds.';
+  const step = parseNumber(draft.step, 0.01, 100);
+  const usesWeight = (exercise?.records ?? ['WEIGHT']).includes('WEIGHT');
+  if (usesWeight && step == null) problems.step = 'The step is more than 0 and up to 100.';
+  if (step === undefined) problems.step = 'The step is more than 0 and up to 100.';
+  if (Object.keys(problems).length) return { ok: false, problems };
+  const input: ExerciseInput = {};
+  if (name !== exercise?.name) input.name = name;
+  if (draft.equipment !== exercise?.equipment) input.equipment = draft.equipment;
+  if (rest !== exercise?.defaultRestSeconds) input.defaultRestSeconds = rest!;
+  if (step != null && step !== exercise?.weightStep) input.weightStep = step;
+  return { ok: true, input };
 }
