@@ -311,7 +311,12 @@ class _SumBarPainter extends CustomPainter {
       RRect.fromLTRBR(0, 4, x(eaten), 16, const Radius.circular(4)),
       top,
     );
-    _text(canvas, eatenLabel, const Offset(0, 20), TokenColors.textMuted);
+    paintWorkingText(
+      canvas,
+      eatenLabel,
+      const Offset(0, 20),
+      TokenColors.textMuted,
+    );
 
     const y = 42.0;
     const h = 22.0;
@@ -340,7 +345,7 @@ class _SumBarPainter extends CustomPainter {
       );
       canvas.drawRRect(rect, Paint()..color = color);
       if (label.isNotEmpty) {
-        _text(
+        paintWorkingText(
           canvas,
           label,
           Offset(x(at) + 6, y + 4),
@@ -355,7 +360,7 @@ class _SumBarPainter extends CustomPainter {
       final need = b.bandLow!.toDouble();
       final rect = Rect.fromLTRB(math.max(0, w - x(need)), y - 3, w, y + h + 3);
       _dashedRect(canvas, rect, TokenColors.textPrimary);
-      _text(
+      paintWorkingText(
         canvas,
         shouldNeed!,
         Offset(0, y + h + 8),
@@ -862,7 +867,7 @@ class _WeightPainter extends CustomPainter {
     final step = math.max(1, ((hi - lo) / 3).ceil());
     for (var v = lo; v <= hi + 0.001; v += step) {
       canvas.drawLine(Offset(left, y(v)), Offset(left + w, y(v)), grid);
-      _text(
+      paintWorkingText(
         canvas,
         '${StatsFormat.whole(v)} kg',
         Offset(0, y(v) - 7),
@@ -917,7 +922,7 @@ class _WeightPainter extends CustomPainter {
           ..color = TokenColors.chartWeight
           ..strokeWidth = 2,
       );
-      _text(
+      paintWorkingText(
         canvas,
         StatsFormat.change(b.trendChange, places: 2),
         Offset(mx + 4, (y(a.$2) + y(z.$2)) / 2 - 7),
@@ -926,13 +931,13 @@ class _WeightPainter extends CustomPainter {
       );
     }
     final dayLabel = DateFormat('d MMM', 'en_AU');
-    _text(
+    paintWorkingText(
       canvas,
       dayLabel.format(first),
       Offset(left, top + h + 6),
       TokenColors.textMuted,
     );
-    _text(
+    paintWorkingText(
       canvas,
       dayLabel.format(last),
       Offset(left, top + h + 6),
@@ -1099,7 +1104,7 @@ class _PathPainter extends CustomPainter {
         ),
         Paint()..color = TokenColors.accentLight.withValues(alpha: 0.08),
       );
-      _dashedLine(
+      paintDashedLine(
         canvas,
         Offset(x(b.bandLow!.toDouble()), 0),
         Offset(x(b.bandLow!.toDouble()), bottom - 8),
@@ -1107,7 +1112,7 @@ class _PathPainter extends CustomPainter {
       );
     }
     if (b.prior != null) {
-      _dashedLine(
+      paintDashedLine(
         canvas,
         Offset(x(b.prior!.toDouble()), 0),
         Offset(x(b.prior!.toDouble()), bottom - 8),
@@ -1121,14 +1126,14 @@ class _PathPainter extends CustomPainter {
     for (var i = 0; i < steps.length; i++) {
       final s = steps[i];
       final y = i * rowH;
-      _text(
+      paintWorkingText(
         canvas,
         '${i + 1}  ${s.title}',
         Offset(x0, y),
         TokenColors.textPrimary,
         bold: true,
       );
-      _text(
+      paintWorkingText(
         canvas,
         s.sub,
         Offset(x0 + 16, y + 16),
@@ -1147,13 +1152,20 @@ class _PathPainter extends CustomPainter {
       );
       final at = Offset(x(s.value), trackY);
       if (before != null) {
-        _dashedLine(canvas, before, at, TokenColors.textMuted, dash: 2, gap: 3);
+        paintDashedLine(
+          canvas,
+          before,
+          at,
+          TokenColors.textMuted,
+          dash: 2,
+          gap: 3,
+        );
       }
       canvas.drawCircle(at, 7, Paint()..color = TokenColors.bgBase);
       canvas.drawCircle(at, 5.5, Paint()..color = s.color);
       before = at;
     }
-    _text(
+    paintWorkingText(
       canvas,
       '0',
       Offset(x(0), bottom + 2),
@@ -1161,7 +1173,7 @@ class _PathPainter extends CustomPainter {
       small: true,
     );
     if (rangeLabel != null) {
-      _text(
+      paintWorkingText(
         canvas,
         rangeLabel!,
         Offset(x(b.bandLow!.toDouble()) - 60, bottom + 16),
@@ -1170,7 +1182,7 @@ class _PathPainter extends CustomPainter {
       );
     }
     if (startLabel != null) {
-      _text(
+      paintWorkingText(
         canvas,
         startLabel!,
         Offset(0, bottom + 2),
@@ -1283,7 +1295,7 @@ class _HistoryPainter extends CustomPainter {
     final grid = Paint()..color = TokenColors.chartGrid;
     for (var v = lo; v <= hi + 0.1; v += 200) {
       canvas.drawLine(Offset(left, y(v)), Offset(left + w, y(v)), grid);
-      _text(
+      paintWorkingText(
         canvas,
         StatsFormat.whole(v),
         Offset(0, y(v) - 7),
@@ -1294,7 +1306,7 @@ class _HistoryPainter extends CustomPainter {
     }
     if (b.prior != null) {
       final py = y(b.prior!.toDouble());
-      _dashedLine(
+      paintDashedLine(
         canvas,
         Offset(left, py),
         Offset(left + w, py),
@@ -1303,7 +1315,7 @@ class _HistoryPainter extends CustomPainter {
         gap: 5,
       );
       if (startLabel != null) {
-        _text(
+        paintWorkingText(
           canvas,
           startLabel!,
           Offset(left, py - 16),
@@ -1358,14 +1370,14 @@ class _HistoryPainter extends CustomPainter {
       );
     }
     final dayLabel = DateFormat('d MMM', 'en_AU');
-    _text(
+    paintWorkingText(
       canvas,
       dayLabel.format(first),
       Offset(left, top + h + 4),
       TokenColors.textMuted,
       small: true,
     );
-    _text(
+    paintWorkingText(
       canvas,
       dayLabel.format(last),
       Offset(left, top + h + 4),
@@ -1383,7 +1395,7 @@ class _HistoryPainter extends CustomPainter {
 // ---------------------------------------------------------------------------
 // Drawing helpers
 
-void _text(
+void paintWorkingText(
   Canvas canvas,
   String text,
   Offset at,
@@ -1415,7 +1427,7 @@ void _text(
   painter.paint(canvas, Offset(dx, at.dy));
 }
 
-void _dashedLine(
+void paintDashedLine(
   Canvas canvas,
   Offset a,
   Offset b,

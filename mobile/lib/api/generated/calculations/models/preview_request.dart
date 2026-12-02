@@ -3,6 +3,12 @@
 class PreviewRequest {
   const PreviewRequest({
     required this.changes,
+
+    /// The figure's day; today when null
+    this.date,
+
+    /// A figure from Show the working, such as bmr.estimate, to preview
+    this.figure,
     this.window,
     this.additionalProperties = const {},
   });
@@ -11,6 +17,8 @@ class PreviewRequest {
     changes: (json["changes"] as Map<String, Object?>).map(
       (key, item) => MapEntry(key, item),
     ),
+    date: json.containsKey("date") ? json["date"] as String? : null,
+    figure: json.containsKey("figure") ? json["figure"] as String? : null,
     window: json.containsKey("window") ? json["window"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -20,9 +28,15 @@ class PreviewRequest {
 
   final Map<String, Object?> changes;
 
+  /// The figure's day; today when null
+  final String? date;
+
+  /// A figure from Show the working, such as bmr.estimate, to preview
+  final String? figure;
+
   final String? window;
 
-  static const _knownKeys = <String>{"changes", "window"};
+  static const _knownKeys = <String>{"changes", "date", "figure", "window"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -30,6 +44,8 @@ class PreviewRequest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "changes": this.changes.map((key, item) => MapEntry(key, item)),
+    if (this.date != null) "date": this.date,
+    if (this.figure != null) "figure": this.figure,
     if (this.window != null) "window": this.window,
   };
 }

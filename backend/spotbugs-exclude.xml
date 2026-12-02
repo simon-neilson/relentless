@@ -76,6 +76,14 @@
         <Bug pattern="POTENTIAL_XML_INJECTION"/>
     </Match>
     <!--
+      The same for working suggestions (FR-TRD-10): the message is plain text marked up with tags, its
+      card and setting text come from the app's own resources, and the working is escaped JSON.
+    -->
+    <Match>
+        <Class name="app.relentless.stats.working.WorkingSuggestionsService"/>
+        <Bug pattern="POTENTIAL_XML_INJECTION"/>
+    </Match>
+    <!--
       The same for the nutritionist: the message is plain text, and the person's context, words,
       log and food names inside it are escaped (Nutritionist.escape) so they can't close its tags.
     -->

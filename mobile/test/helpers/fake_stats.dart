@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:dio/dio.dart' show ListParam;
+import 'package:dio/dio.dart' show ListParam, ResponseBody;
 
 import 'fake_backend.dart';
 
@@ -26,6 +26,67 @@ class FakeStats {
     2050, 2110, 1990, 2080, 2150, 2240, 1930, 1420, 1960, //
     1380, 1720, 1510, 1540, 1820, 1870, 1590, 1450, 1050,
   ];
+
+  /// The coach's suggestions on resting burn's sheet (FR-TRD-10), made up.
+  final suggestions = <Map<String, Object?>>[
+    {
+      'key': 'bmr.windowDays',
+      'name': 'Days it looks back',
+      'value': 21,
+      'current': 7,
+      'reason':
+          'Looking back 7 days lets one week of water set the sum. '
+          'Looking back 21 days evens it out.',
+      'figureNow': 1630,
+      'figureWith': 1880,
+    },
+  ];
+
+  /// Suggestions put off with Not now, by setting.
+  final dismissedSuggestions = <String>{};
+
+  /// A figure worked out with and without a change (FR-ENG-02), made up.
+  Map<String, Object?> figurePreview(String figure) {
+    final now = explanation(figure);
+    final proposed = explanation(figure);
+    final bmr = {...(proposed['bmr'] as Map<String, Object?>? ?? {})};
+    if (bmr.isNotEmpty) {
+      bmr['impliedBalance'] = 610;
+      bmr['observed'] = 1050;
+      bmr['observedUsed'] = 1500;
+      bmr['estimate'] = 1880;
+      proposed['bmr'] = bmr;
+    }
+    proposed['value'] = 1880;
+    final start = DateTime(2026, 7, 12);
+    return {
+      'figure': figure,
+      'date': '2026-08-08',
+      'label': now['label'],
+      'unit': 'kcal',
+      'now': 1630,
+      'proposed': 1880,
+      'workingNow': now,
+      'workingProposed': proposed,
+      'days': [
+        for (var i = 0; i < 28; i++)
+          {
+            'date': ApiDateForTests.day(start.add(Duration(days: i))),
+            'now': 1900 - i * 9 + (i % 4) * 40,
+            'proposed': 1930 - i * 2 + (i % 4) * 12,
+            'flaggedNow': i > 22,
+            'flaggedProposed': false,
+          },
+      ],
+      'moves': [
+        {'key': 'average', 'unit': 'kcal', 'now': 1790, 'proposed': 1905},
+        {'key': 'swing', 'unit': 'kcal', 'now': 46, 'proposed': 15},
+        {'key': 'flagged', 'unit': 'days', 'now': 5, 'proposed': 0},
+        {'key': 'balance', 'unit': 'kcal', 'now': -420, 'proposed': -540},
+        {'key': 'onBudget', 'unit': 'days', 'now': 9, 'proposed': 14},
+      ],
+    };
+  }
 
   static final first = DateTime(2025, 12, 13);
   static final last = DateTime(2026, 8, 8);
@@ -601,10 +662,35 @@ class FakeStats {
           'bmr': 1137,
         };
         proposed['paramsHash'] = '1234abcd1234abcd';
+        final body = request.body! as Map;
         return FakeBackend.json(200, {
           'current': chart('all'),
           'proposed': proposed,
+          'figure': body['figure'] == null
+              ? null
+              : figurePreview('${body['figure']}'),
         });
+      },
+      'GET /api/v1/stats/working/suggestions': (request) {
+        final figure = '${request.options.queryParameters['figure']}';
+        return FakeBackend.json(200, {
+          'figure': figure,
+          'date': '2026-08-08',
+          'status': 'READY',
+          'suggestions': [
+            for (final s in suggestions)
+              if (!dismissedSuggestions.contains(s['key'])) s,
+          ],
+          'notes': [
+            'Two of the days it looks back over were logged only in part.',
+          ],
+          'settingsLookRight': null,
+          'writtenAt': '2026-08-08T08:00:00Z',
+        });
+      },
+      'POST /api/v1/stats/working/suggestions/dismiss': (request) {
+        dismissedSuggestions.add('${(request.body! as Map)['key']}');
+        return ResponseBody.fromString('', 204);
       },
       'POST /api/v1/calc-profiles': (request) {
         final body = request.body! as Map;

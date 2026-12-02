@@ -3172,6 +3172,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stats/working/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The coach's suggested setting changes for a Show the working figure
+         * @description Written when first asked for and kept until the figure's data, settings or day change (FR-TRD-10). Can take a few seconds when they're being written. Never applies anything.
+         */
+        get: operations["getWorkingSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/working/suggestions/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Not now: hide a suggestion until the figure's data or settings change */
+        post: operations["dismissWorkingSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/daily": {
         parameters: {
             query?: never;
@@ -5099,6 +5136,11 @@ export interface components {
             /** @description Whether what the source brought in was deleted */
             deleted?: boolean;
         };
+        DismissSuggestionRequest: {
+            figure: string;
+            key: string;
+            value?: unknown;
+        };
         DraftCommitRequest: {
             dates?: string[] | null;
         };
@@ -5490,6 +5532,31 @@ export interface components {
             /** Format: date */
             date?: string | null;
             logged: string;
+        };
+        FigurePreview: {
+            /** Format: date */
+            date?: string;
+            days?: components["schemas"]["FigurePreviewDay"][];
+            figure?: string;
+            label?: string;
+            moves?: components["schemas"]["PreviewMove"][];
+            /** Format: double */
+            now?: number | null;
+            /** Format: double */
+            proposed?: number | null;
+            unit?: string;
+            workingNow?: components["schemas"]["Explanation"];
+            workingProposed?: components["schemas"]["Explanation"];
+        };
+        FigurePreviewDay: {
+            /** Format: date */
+            date?: string;
+            flaggedNow?: boolean;
+            flaggedProposed?: boolean;
+            /** Format: double */
+            now?: number | null;
+            /** Format: double */
+            proposed?: number | null;
         };
         FinishWorkoutRequest: {
             /** Format: date-time */
@@ -6358,14 +6425,30 @@ export interface components {
             /** Format: double */
             value?: number;
         };
+        PreviewMove: {
+            key?: string;
+            /** Format: double */
+            now?: number | null;
+            /** Format: double */
+            proposed?: number | null;
+            unit?: string;
+        };
         PreviewRequest: {
             changes: {
                 [key: string]: unknown;
             };
+            /**
+             * Format: date
+             * @description The figure's day; today when null
+             */
+            date?: string | null;
+            /** @description A figure from Show the working, such as bmr.estimate, to preview */
+            figure?: string | null;
             window?: string;
         };
         PreviewResponse: {
             current?: components["schemas"]["ChartResponse"];
+            figure?: components["schemas"]["FigurePreview"];
             proposed?: components["schemas"]["ChartResponse"];
         };
         Profile: {
@@ -7709,6 +7792,29 @@ export interface components {
             spec?: string;
             /** Format: date */
             to?: string;
+        };
+        WorkingSuggestion: {
+            current?: unknown;
+            /** Format: double */
+            figureNow?: number | null;
+            /** Format: double */
+            figureWith?: number | null;
+            key?: string;
+            name?: string;
+            reason?: string;
+            value?: unknown;
+        };
+        WorkingSuggestions: {
+            /** Format: date */
+            date?: string;
+            figure?: string;
+            notes?: string[];
+            settingsLookRight?: string | null;
+            /** @enum {string} */
+            status?: "READY" | "OFF" | "PAUSED" | "FAILED";
+            suggestions?: components["schemas"]["WorkingSuggestion"][];
+            /** Format: date-time */
+            writtenAt?: string | null;
         };
         WorkoutItem: {
             /** Format: int32 */
@@ -12757,6 +12863,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Explanation"];
                 };
+            };
+        };
+    };
+    getWorkingSuggestions: {
+        parameters: {
+            query: {
+                figure: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkingSuggestions"];
+                };
+            };
+        };
+    };
+    dismissWorkingSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
