@@ -100,11 +100,14 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("session_proposal", FULL),
             entry("custom_reminder", FULL),
             entry("source_connection", FULL),
+            entry("session_total", FULL),
             entry("quiet_period", FULL),
             entry("interview", FULL),
             entry("context_upload", FULL),
             // The admin role: the app reads its own row; only the operator gives or takes it (FR-ADM-01).
             entry("admin_grant", Set.of("SELECT")),
+            // Use counted per day (FR-ADM-05): added to, never deleted by the app.
+            entry("usage_day", NO_DELETE),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 

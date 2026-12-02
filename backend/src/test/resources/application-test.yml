@@ -12,3 +12,11 @@ relentless:
   training:
     # Between batches that estimate nothing, so a paused coach stops the server's run quickly.
     burns-pause: PT0.1S
+  consent:
+    # Tests grant every consent at version 1, whatever version the documents are at in production.
+    versions:
+      terms: 1
+      privacy: 1
+      health-data: 1
+      ai-processing: 1
+      body-photos: 1

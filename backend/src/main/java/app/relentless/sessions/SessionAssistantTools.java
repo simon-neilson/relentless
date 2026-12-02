@@ -71,18 +71,27 @@ class SessionAssistantTools {
         return new Tool(
                 "propose_sessions_from_page",
                 "When the person shares a progress or activity page (a screenshot or pasted text) from"
-                        + " somewhere they do one of their session types, propose the sessions it shows: only those"
-                        + " where the page gives the day and how long. A streak, a goal, a schedule or a total such"
-                        + " as skills mastered is never a session; say you can't record it yet. Nothing is saved"
-                        + " until they accept it in Train: tell them so.",
+                        + " somewhere they do one of their session types, propose what it shows. A session only"
+                        + " where the page gives the day and how long. A figure that isn't a session, such as a"
+                        + " count of things mastered or completed, as one of the type's totals on the day the page"
+                        + " was read: use a total of theirs that is RECORDED, or give a new one a name and unit."
+                        + " A streak, a goal or a schedule is neither; leave it out. Never make a session from a"
+                        + " figure. Nothing is saved until they accept it in Train: tell them so.",
                 object(
                         properties(
-                                prop("typeKey", string("The key of their session type these sessions are")),
+                                prop("typeKey", string("The key of their session type these are")),
                                 prop(
                                         "sessions",
-                                        array("Each session the page shows", SessionTools.sessionObjectSchema())),
+                                        array(
+                                                "Each session the page shows; empty if it shows none",
+                                                SessionTools.sessionObjectSchema())),
+                                prop(
+                                        "totals",
+                                        array(
+                                                "Each figure the page shows that isn't a session; empty if none",
+                                                SessionTools.totalObjectSchema())),
                                 prop("reason", string("What page it was, in a sentence"))),
-                        List.of("typeKey", "sessions", "reason")),
+                        List.of("typeKey", "sessions", "totals", "reason")),
                 PAGE_READERS,
                 call -> ToolResult.ok(
                         tools.proposePage(call.userId(), call.input(), SessionProposals.Source.ASSISTANT, call.day())));

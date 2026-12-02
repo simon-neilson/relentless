@@ -82,10 +82,8 @@ void main() {
     );
     await tester.pumpApp(
       backend: backend,
-      overrides: [
-        phoneAppUsageEnabledProvider.overrideWithValue(true),
-        appUsageProvider.overrideWithValue(usage),
-      ],
+      // On by default on Android, which widget tests run as.
+      overrides: [appUsageProvider.overrideWithValue(usage)],
     );
     await tester.skipSplash();
     // Nothing is connected, so nothing has been read.
@@ -164,7 +162,10 @@ void main() {
     final usage = FakeAppUsage();
     await tester.pumpApp(
       backend: backend,
-      overrides: [appUsageProvider.overrideWithValue(usage)],
+      overrides: [
+        phoneAppUsageEnabledProvider.overrideWithValue(false),
+        appUsageProvider.overrideWithValue(usage),
+      ],
     );
     await tester.skipSplash();
     expect(usage.reads, isEmpty);

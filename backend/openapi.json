@@ -5549,6 +5549,364 @@
         },
         "type": "object"
       },
+      "EstimateChange": {
+        "properties": {
+          "change": {
+            "format": "double",
+            "type": "number"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateDriver"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateCompanion": {
+        "properties": {
+          "decimals": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/EstimatePoint",
+            "type": "null"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateLine"
+            },
+            "type": "array"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateDriver": {
+        "properties": {
+          "contribution": {
+            "format": "double",
+            "type": "number"
+          },
+          "input": {
+            "type": "string"
+          },
+          "inputChange": {
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "EstimateEquation": {
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "decimals": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "errorNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateInput"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateLine"
+            },
+            "type": "array"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "population": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateInput": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "EstimateLine": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateNeeds": {
+        "properties": {
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateInput"
+            },
+            "type": "array"
+          },
+          "noDayWithAll": {
+            "type": "boolean"
+          },
+          "profile": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "underAge": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "EstimatePoint": {
+        "properties": {
+          "cautions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "high": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "low": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateTerm"
+            },
+            "type": "array"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateResponse": {
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/EstimateChange",
+            "type": "null"
+          },
+          "companion": {
+            "$ref": "#/components/schemas/EstimateCompanion",
+            "type": "null"
+          },
+          "equation": {
+            "$ref": "#/components/schemas/EstimateEquation"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/EstimatePoint",
+            "type": "null"
+          },
+          "mayBeMuscle": {
+            "type": "boolean"
+          },
+          "needs": {
+            "$ref": "#/components/schemas/EstimateNeeds"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/EstimatePoint"
+            },
+            "type": "array"
+          },
+          "scans": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateScan"
+            },
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowView"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateScan": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateSummary": {
+        "properties": {
+          "equation": {
+            "$ref": "#/components/schemas/EstimateEquation"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/EstimatePoint",
+            "type": "null"
+          },
+          "needs": {
+            "$ref": "#/components/schemas/EstimateNeeds"
+          }
+        },
+        "type": "object"
+      },
+      "EstimateTerm": {
+        "properties": {
+          "coefficient": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "contribution": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "input": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "measuredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "EstimatesResponse": {
+        "properties": {
+          "estimates": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ExerciseItem": {
         "properties": {
           "aliases": {
@@ -7763,6 +8121,50 @@
         ],
         "type": "object"
       },
+      "ImportSheetRow": {
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sourceRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ImportSheetRows": {
+        "properties": {
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSheetRow"
+            },
+            "type": "array"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ImportSummary": {
         "properties": {
           "createdAt": {
@@ -8959,6 +9361,13 @@
           "label": {
             "type": "string"
           },
+          "purpose": {
+            "description": "What a seeded type is for, such as which estimate uses it",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "seeded": {
             "type": "boolean"
           },
@@ -9888,6 +10297,46 @@
         "required": [
           "date",
           "minutes"
+        ],
+        "type": "object"
+      },
+      "ProposedTotal": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "key",
+          "value"
         ],
         "type": "object"
       },
@@ -11058,6 +11507,15 @@
           },
           "status": {
             "type": "string"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedTotal"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "type": {
             "$ref": "#/components/schemas/SessionTypeInput",
@@ -19491,6 +19949,48 @@
         ]
       }
     },
+    "/api/v1/imports/{id}/rows": {
+      "get": {
+        "description": "The mapped sheet unless ?sheet= names another. At most the first 5,000 rows.",
+        "operationId": "getImportRows",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The sheet, by name; the mapped sheet when left out",
+            "in": "query",
+            "name": "sheet",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSheetRows"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A sheet's rows, each with the source reference its draft items carry",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
     "/api/v1/imports/{id}/run": {
       "post": {
         "description": "Daily totals are ready at once: pass ?progress= with a token of your own to follow them at GET /progress/{token}. Itemising runs in the background: poll the import until it's READY, then review its draft day by day. Days already saved or waiting in a draft are left out.",
@@ -21811,7 +22311,7 @@
     },
     "/api/v1/stats/explain": {
       "get": {
-        "description": "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, or aggregate (with metric, window and aggregation).",
+        "description": "figure is bmr.estimate, energy.balance, energy.balanceSmoothed, energy.active, energy.intake, weight.trend, measurement.<key>.trend, estimate.<key>, or aggregate (with metric, window and aggregation).",
         "operationId": "explainStat",
         "parameters": [
           {
@@ -22543,6 +23043,70 @@
           }
         },
         "summary": "The body and energy chart: weight and waist with trends, daily and smoothed deficit, Estimated BMR, the Start BMR line and targets (FR-TRD-05)",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/trends/estimates": {
+      "get": {
+        "description": "Every equation, with its latest estimate and what's missing when there's none yet. Estimates are never measurements, and each shows its likely range.",
+        "operationId": "getEstimates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimatesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Estimates worked out from measurements, such as visceral fat (FR-MEAS-06)",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/trends/estimates/{key}": {
+      "get": {
+        "operationId": "getEstimate",
+        "parameters": [
+          {
+            "description": "Such as visceralFat or waistToHeight",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "last:30, last:30@2026-08-08, range:2026-01-01..2026-02-14, week, week:2026-08-05, month, month:2026-08, since:2026-01-01 or all",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One estimate over a window, with its likely range, what moved it and its companion (FR-MEAS-07, FR-MEAS-08)",
         "tags": [
           "Stats"
         ]

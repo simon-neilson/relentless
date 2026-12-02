@@ -444,6 +444,79 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
                 .isInstanceOf(ErrorResponseException.class);
     }
 
+    @Test
+    void aPagesFiguresBecomeTheTypesTotalsOnTheDayReadAndNeverSessions() {
+        TestUser user = Consents.consentedUser(api);
+        JsonNode all = post(user, CATEGORIES, Map.of("name", "Lanternwork", "burnsEnergy", false, "exercise", false));
+        String categoryId = category(all, "lanternwork").get("id").stringValue();
+        post(user, CATEGORIES + "/" + categoryId + "/types", Map.of("name", "Wick trimming"));
+        LocalDate day = LocalDate.of(2026, 3, 2);
+        String figure = """
+                {"typeKey": "wick_trimming", "sessions": [], "reason": "A made-up progress page.",
+                 "totals": [{"key": "wicks_lit", "name": "Wicks lit", "unit": "wicks", "report": "LATEST",
+                             "value": %s, "date": "%s"}]}
+                """;
+        String id = tools.proposePage(
+                        user.id(), json.readTree(figure.formatted(12, day)), SessionProposals.Source.ASSISTANT, day)
+                .get("proposalId")
+                .stringValue();
+
+        // Shown first, saved nothing.
+        JsonNode pending = api.body(api.get(CATEGORIES + "/proposals", user.accessToken()))
+                .get("proposals")
+                .get(0);
+        assertThat(pending.get("kind").stringValue()).isEqualTo("PAGE");
+        assertThat(pending.get("totals").get(0).get("name").stringValue()).isEqualTo("Wicks lit");
+        assertThat(type(category(api.body(api.get(CATEGORIES, user.accessToken())), "lanternwork"), "wick_trimming")
+                        .get("totals"))
+                .isEmpty();
+        String metric = "sessions.lanternwork.wick_trimming.wicks_lit";
+
+        assertThat(api.post(CATEGORIES + "/proposals/" + id + "/accept", user.accessToken(), Map.of()))
+                .hasStatusOk();
+        // A figure is never a session.
+        assertThat(entries(user, day)).isEmpty();
+        JsonNode total = type(
+                        category(api.body(api.get(CATEGORIES, user.accessToken())), "lanternwork"), "wick_trimming")
+                .get("totals")
+                .get(0);
+        assertThat(total.get("from").stringValue()).isEqualTo("RECORDED");
+        JsonNode stat = api.body(api.get(
+                "/api/v1/stats?metric=" + metric + "&window=range:" + day + ".." + day.plusDays(6)
+                        + "&aggregation=last&series=true",
+                user.accessToken()));
+        assertThat(stat.get("value").doubleValue()).isEqualTo(12.0);
+        assertThat(stat.get("series")).hasSize(1);
+        assertThat(stat.get("provenanceMix").get("estimated").doubleValue()).isEqualTo(1.0);
+
+        // Read again the same day, the new figure replaces the old one.
+        String again = tools.proposePage(
+                        user.id(), json.readTree(figure.formatted(15, day)), SessionProposals.Source.ASSISTANT, day)
+                .get("proposalId")
+                .stringValue();
+        api.post(CATEGORIES + "/proposals/" + again + "/accept", user.accessToken(), Map.of());
+        stat = api.body(api.get(
+                "/api/v1/stats?metric=" + metric + "&window=range:" + day + ".." + day.plusDays(6)
+                        + "&aggregation=last&series=true",
+                user.accessToken()));
+        assertThat(stat.get("value").doubleValue()).isEqualTo(15.0);
+        assertThat(stat.get("series")).hasSize(1);
+
+        // Never a day ahead, and never in place of a session's own measure.
+        assertThatThrownBy(() -> tools.proposePage(
+                        user.id(),
+                        json.readTree(figure.formatted(15, day.plusDays(1))),
+                        SessionProposals.Source.ASSISTANT,
+                        day))
+                .isInstanceOf(ErrorResponseException.class);
+        assertThatThrownBy(() -> tools.proposePage(
+                        user.id(),
+                        json.readTree(figure.formatted(15, day).replace("wicks_lit", "minutes")),
+                        SessionProposals.Source.ASSISTANT,
+                        day))
+                .isInstanceOf(ErrorResponseException.class);
+    }
+
     private JsonNode post(TestUser user, String path, Map<String, Object> body) {
         var result = api.post(path, user.accessToken(), body);
         assertThat(result).hasStatusOk();

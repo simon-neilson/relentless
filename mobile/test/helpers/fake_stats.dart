@@ -623,6 +623,13 @@ class FakeStats {
         calcHistory.insert(0, saved);
         return FakeBackend.json(200, saved);
       },
+      'GET /api/v1/trends/estimates': (_) => FakeBackend.json(200, {
+        'estimates': [_visceral(), _waistToHeight()],
+      }),
+      'GET /api/v1/trends/estimates/visceralFat': (_) =>
+          FakeBackend.json(200, estimate()),
+      'GET /api/v1/trends/estimates/waistToHeight': (_) =>
+          FakeBackend.json(200, emptyEstimate()),
       'GET /api/v1/trends/body-energy': (request) => FakeBackend.json(
         200,
         chart('${request.options.queryParameters['window'] ?? 'all'}'),
@@ -708,6 +715,176 @@ class FakeStats {
       }),
     });
   }
+
+  // Estimates from measurements (FR-MEAS-06 to FR-MEAS-08), made-up figures.
+  static const _waistMidpoint = {
+    'key': 'waist_midpoint',
+    'label': 'Waist at midpoint',
+    'unit': 'cm',
+    'site': 'Around the waist, midway between the lowest rib and the top of the hip bone',
+    'purpose': 'The site health guidelines use',
+  };
+  static const _upperThigh = {
+    'key': 'upper_thigh',
+    'label': 'Upper thigh',
+    'unit': 'cm',
+    'site': 'Around the top of the thigh, just below the buttock crease',
+    'purpose': 'Goes into the visceral fat estimate',
+  };
+
+  static Map<String, Object?> _visceral() => {
+    'equation': {
+      'key': 'visceralFat',
+      'metric': 'estimate.visceralFat',
+      'label': 'Visceral fat',
+      'unit': 'cm²',
+      'decimals': 0,
+      'about': 'The area of visceral fat a CT scan would show. It\'s an estimate, not a scan.',
+      'source': 'Samouda et al., Obesity 2013',
+      'sourceNote': 'The equation behind a published calculator.',
+      'population': 'Checked against CT scans of 253 hospital patients.',
+      'errorNote':
+          'In the study, 95 in 100 estimates were within this of the CT scan.',
+      'lines': [
+        {'value': 130, 'label': 'Visceral obesity'},
+        {'value': 100, 'label': 'Stricter level'},
+      ],
+      'inputs': [_waistMidpoint, _upperThigh],
+    },
+    'latest': _point('2026-11-28', 149.5, 99, 63.2),
+    'needs': {
+      'profile': <String>[],
+      'measurements': <Object>[],
+      'noDayWithAll': false,
+      'underAge': false,
+    },
+  };
+
+  static Map<String, Object?> _waistToHeight() => {
+    'equation': {
+      'key': 'waistToHeight',
+      'metric': 'estimate.waistToHeight',
+      'label': 'Waist to height',
+      'unit': 'ratio',
+      'decimals': 2,
+      'about': 'Your waist at midpoint divided by your height.',
+      'source': 'A published guideline',
+      'lines': [
+        {'value': 0.5, 'label': 'Sign of fat around the middle'},
+      ],
+      'inputs': [_waistMidpoint],
+    },
+    'latest': null,
+    'needs': {
+      'profile': ['height'],
+      'measurements': [_waistMidpoint],
+      'noDayWithAll': false,
+      'underAge': false,
+    },
+  };
+
+  static Map<String, Object?> _point(
+    String date,
+    double value,
+    double waist,
+    double thigh,
+  ) => {
+    'date': date,
+    'value': value,
+    'low': value - 113,
+    'high': value + 113,
+    'terms': [
+      {
+        'input': 'waist_midpoint',
+        'label': 'Waist at midpoint',
+        'coefficient': 6,
+        'value': waist,
+        'unit': 'cm',
+        'measuredOn': date,
+        'contribution': 6 * waist,
+      },
+      {
+        'input': 'upper_thigh',
+        'label': 'Upper thigh',
+        'coefficient': -4.41,
+        'value': thigh,
+        'unit': 'cm',
+        'measuredOn': date,
+        'contribution': -4.41 * thigh,
+      },
+    ],
+    'cautions': <String>[],
+  };
+
+  Map<String, Object?> estimate() => {
+    ..._visceral(),
+    'window': {
+      'spec': 'all',
+      'from': '2026-09-01',
+      'to': '2026-11-28',
+      'days': 89,
+    },
+    'points': [
+      _point('2026-09-01', 184.5, 104, 62),
+      _point('2026-10-15', 165.0, 101.5, 62.6),
+      _point('2026-11-28', 149.5, 99, 63.2),
+    ],
+    'change': {
+      'from': '2026-09-01',
+      'to': '2026-11-28',
+      'change': -35.0,
+      'drivers': [
+        {
+          'input': 'waist_midpoint',
+          'label': 'Waist at midpoint',
+          'inputChange': -5.0,
+          'unit': 'cm',
+          'contribution': -30.0,
+        },
+        {
+          'input': 'upper_thigh',
+          'label': 'Upper thigh',
+          'inputChange': 1.2,
+          'unit': 'cm',
+          'contribution': -5.3,
+        },
+      ],
+    },
+    'mayBeMuscle': true,
+    'companion': {
+      'key': 'waistToHeight',
+      'label': 'Waist to height',
+      'unit': 'ratio',
+      'decimals': 2,
+      'latest': {
+        'date': '2026-11-28',
+        'value': 0.535,
+        'terms': <Object>[],
+        'cautions': <String>[],
+      },
+      'lines': [
+        {'value': 0.5, 'label': 'Sign of fat around the middle'},
+      ],
+    },
+    'scans': [
+      {'date': '2026-10-20', 'value': 140},
+    ],
+  };
+
+  Map<String, Object?> emptyEstimate() => {
+    ..._waistToHeight(),
+    'window': {
+      'spec': 'all',
+      'from': '2026-09-01',
+      'to': '2026-11-28',
+      'days': 89,
+    },
+    'points': <Object>[],
+    'change': null,
+    'mayBeMuscle': false,
+    'companion': null,
+    'scans': <Object>[],
+  };
 
   static Map<String, Object?> _food(
     String date,

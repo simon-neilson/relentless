@@ -20,6 +20,7 @@ import app.relentless.stats.source.MetricInfo;
 import app.relentless.stats.source.MetricProvider;
 import app.relentless.stats.source.NutritionTotals;
 import app.relentless.stats.source.NutritionTotals.Meals;
+import app.relentless.stats.source.RecordedTotal;
 import app.relentless.stats.source.Sessions;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ public class Metrics {
 
     private static final Pattern MEASUREMENT = Pattern.compile("measurement\\.([a-z][a-zA-Z0-9_]{0,39})(\\.trend)?");
     private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.");
+    private static final Pattern ESTIMATE = Pattern.compile("estimate\\.([a-z][a-zA-Z0-9]{0,39})");
     private static final Pattern SESSIONS = Pattern.compile("sessions(\\.[a-z][a-z0-9_]{0,39}){2,3}");
 
     private static final Map<String, Nutrient> NUTRIENTS = new LinkedHashMap<>();
@@ -106,6 +108,7 @@ public class Metrics {
     public static boolean isKnown(String metric) {
         return NAMED.contains(metric)
                 || MEASUREMENT.matcher(metric).matches()
+                || estimate(metric).isPresent()
                 || SESSIONS.matcher(metric).matches()
                 || SessionCatalog.starter().metricName(metric).isPresent()
                 || PROVIDED_PREFIXES.stream().anyMatch(metric::startsWith);
@@ -128,6 +131,12 @@ public class Metrics {
     /** Whether the metric is a trend line rather than raw daily values. */
     public static boolean isTrend(String metric) {
         return metric.equals("weight.trend") || (metric.startsWith("measurement.") && metric.endsWith(".trend"));
+    }
+
+    /** The equation behind an estimate metric ({@code estimate.<key>}, FR-MEAS-06), if it is one. */
+    public static Optional<EstimateCatalog.Equation> estimate(String metric) {
+        Matcher matcher = ESTIMATE.matcher(metric);
+        return matcher.matches() ? EstimateCatalog.standard().find(matcher.group(1)) : Optional.empty();
     }
 
     /** The measurement type key behind a measurement or trend metric, if it is one. */
@@ -241,6 +250,10 @@ public class Metrics {
                 if (isSession(metric)) {
                     // Not one of this person's categories or types, or one they no longer have.
                     yield new MetricSeries(metric, metric, null, true, false, List.of(), Map.of());
+                }
+                Optional<EstimateCatalog.Equation> equation = estimate(metric);
+                if (equation.isPresent()) {
+                    yield estimate(metric, equation.get(), snapshot, from, to);
                 }
                 Optional<String> key = measurementKey(metric);
                 if (key.isPresent()) {
@@ -358,6 +371,9 @@ public class Metrics {
                     (r, value) -> days && value > 0);
         }
         Total total = m.total();
+        if (total.from() == SessionCatalog.Source.RECORDED) {
+            return recorded(m, snapshot, from, to);
+        }
         return fromRecords(m.name(), m.label(), m.unit(), m.additive(), snapshot, from, to, (r, input) -> {
             Sessions.Tally t = tally.apply(r);
             if (t.count() == 0) {
@@ -378,6 +394,49 @@ public class Metrics {
                 case RATE -> rate(t, total);
             };
         });
+    }
+
+    /**
+     * A total a source records (FR-SRC-04), from what it read on each day. A day it read nothing has
+     * no value, even a summed total: nothing is assumed, not even a nought. A day's readings, when
+     * there are several, are summed, or the last or the best taken, as the total says. A reading is
+     * as it was read, so it counts as complete even today.
+     */
+    private MetricSeries recorded(SessionMetric m, Snapshot snapshot, LocalDate from, LocalDate to) {
+        Total total = m.total();
+        Map<LocalDate, List<RecordedTotal>> byDay = new TreeMap<>();
+        for (RecordedTotal t : snapshot.entries().recordedTotals(snapshot.userId(), from, to)) {
+            if (t.typeKey().equals(m.type().key()) && t.total().equals(total.key())) {
+                byDay.computeIfAbsent(t.date(), d -> new ArrayList<>()).add(t);
+            }
+        }
+        List<DailyValue> values = new ArrayList<>();
+        Map<LocalDate, Double> weights = new LinkedHashMap<>();
+        for (Map.Entry<LocalDate, List<RecordedTotal>> day : byDay.entrySet()) {
+            List<RecordedTotal> read = day.getValue();
+            double value = switch (total.report()) {
+                case SUM -> read.stream().mapToDouble(RecordedTotal::value).sum();
+                case BEST ->
+                    total.better() == SessionCatalog.Better.LESS
+                            ? read.stream()
+                                    .mapToDouble(RecordedTotal::value)
+                                    .min()
+                                    .orElseThrow()
+                            : read.stream()
+                                    .mapToDouble(RecordedTotal::value)
+                                    .max()
+                                    .orElseThrow();
+                case LATEST, RATE -> read.getLast().value();
+            };
+            ProvenanceMix mix = ProvenanceMix.NONE;
+            for (RecordedTotal t : read) {
+                mix = mix.plus(ProvenanceMix.of(t.provenance(), 1));
+            }
+            mix = mix.shares();
+            values.add(new DailyValue(day.getKey(), value, mix, false, false));
+            weights.put(day.getKey(), mix.weight(snapshot.params()));
+        }
+        return new MetricSeries(m.name(), m.label(), m.unit(), m.additive(), true, values, weights);
     }
 
     /** A rate over the sessions with both figures: one summed over the other summed. */
@@ -557,6 +616,41 @@ public class Metrics {
             weights.put(reading.date(), reading.provenance().weight(snapshot.params()));
         }
         return new MetricSeries(metric, label(key), unit(key, snapshot), false, true, values, weights);
+    }
+
+    /**
+     * An estimate (FR-MEAS-06): a value only on a day with every measurement it needs, never filled
+     * in, and always marked as estimated.
+     */
+    private MetricSeries estimate(
+            String metric, EstimateCatalog.Equation equation, Snapshot snapshot, LocalDate from, LocalDate to) {
+        List<DailyValue> values = new ArrayList<>();
+        Map<LocalDate, Double> weights = new LinkedHashMap<>();
+        double weight = Provenance.ESTIMATED.weight(snapshot.params());
+        for (Estimates.Point point : estimatePoints(equation, snapshot)) {
+            if (point.date().isBefore(from) || point.date().isAfter(to)) {
+                continue;
+            }
+            values.add(new DailyValue(
+                    point.date(), point.value(), ProvenanceMix.of(Provenance.ESTIMATED, 1), false, false));
+            weights.put(point.date(), weight);
+        }
+        return new MetricSeries(
+                metric, equation.label() + " (estimated)", equation.unit(), false, true, values, weights);
+    }
+
+    /** Every day's estimate for the equation, from the person's readings and profile. */
+    static List<Estimates.Point> estimatePoints(EstimateCatalog.Equation equation, Snapshot snapshot) {
+        Map<String, List<Reading>> readings = new LinkedHashMap<>();
+        for (String key : equation.measurementInputs()) {
+            readings.put(key, snapshot.readings(key));
+        }
+        return Estimates.compute(
+                equation,
+                snapshot.profile(),
+                readings,
+                snapshot.readings(SnapshotLoader.WEIGHT),
+                EstimateCatalog.standard().weightDays());
     }
 
     private MetricSeries trend(String metric, String key, Snapshot snapshot, LocalDate from, LocalDate to) {

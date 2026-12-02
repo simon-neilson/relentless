@@ -149,4 +149,26 @@ public final class ImportsApi {
             Instant createdAt) {}
 
     public record ImportsResponse(List<ImportSummary> imports) {}
+
+    /**
+     * One sheet of an import, row by row, to show beside its draft (FR-WEB-09). Each draft item made
+     * from a row carries that row's {@code sourceRef}, so the two can be matched.
+     *
+     * @param sheet the sheet's name
+     * @param headers its headers
+     * @param rows its rows in the file's order, at most the first 5,000
+     * @param more the sheet has more rows than are returned
+     */
+    public record ImportSheetRows(String sheet, List<String> headers, List<ImportSheetRow> rows, boolean more) {}
+
+    /**
+     * @param number the row's number in the sheet, counting from 1 after the headers
+     * @param cells its cells, in header order
+     * @param sourceRef the source reference of the draft items made from it; null on a sheet that
+     *     isn't mapped, or when its date can't be read
+     */
+    public record ImportSheetRow(
+            int number,
+            List<String> cells,
+            @Schema(nullable = true) String sourceRef) {}
 }

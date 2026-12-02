@@ -86,6 +86,10 @@ abstract final class AppRoutes {
   /// One metric's chart, under Trends (FR-TRD-02).
   static String trendsMetric(String metric) => '$trends/metric/$metric';
 
+  /// An estimate worked out from measurements, such as visceral fat, under
+  /// Trends (FR-MEAS-06).
+  static String trendsEstimate(String key) => '$trends/estimate/$key';
+
   /// One day of the log, and its history (FR-BACK-02, FR-HIST-02). Dates
   /// are written as the API writes them: 2026-11-29.
   static String logDay(String date) => '/log/day/$date';
