@@ -1,5 +1,6 @@
 # The icons a session category or type may name (SPEC FR-TRN-39). The app draws each one from its
-# curated set (mobile/lib/ui/session_icons.dart); any other shows as a dot. Keep the two in step.
+# curated set (mobile/lib/ui/session_icons.dart, web/src/ui/sessionIcons.ts); any other shows as a
+# dot. Keep the three in step.
 icons:
   - activity
   - bed

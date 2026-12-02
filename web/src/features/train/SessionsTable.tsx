@@ -19,7 +19,8 @@ const SPANS = [
 ] as const;
 
 /** Every session in a span, as a table to sort, copy or download; a row opens in the panel. */
-export function SessionsTable() {
+/** Every session in the span, or only those of [typeIds] when given (a category's screen). */
+export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {}) {
   const [span, setSpan] = useState<'4' | '12' | '52'>('12');
   const [sort, setSort] = useState<{ column: Column; descending: boolean }>({
     column: 'date',
@@ -27,7 +28,12 @@ export function SessionsTable() {
   });
   const workouts = useWorkouts(Number(span));
   const panel = usePanel();
-  const rows = sortWorkouts(workouts.data?.workouts ?? [], sort.column, sort.descending);
+  const all = workouts.data?.workouts ?? [];
+  const rows = sortWorkouts(
+    typeIds ? all.filter((w) => w.sessionTypeId != null && typeIds.has(w.sessionTypeId)) : all,
+    sort.column,
+    sort.descending,
+  );
 
   const header = (column: Column, label: string, numeric = false) => {
     const active = sort.column === column;

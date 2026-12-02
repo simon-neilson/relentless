@@ -1,7 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   BookUser,
-  Dumbbell,
   FileUp,
   History,
   Library,
@@ -20,16 +19,19 @@ export interface Area {
   icon: LucideIcon;
   /** Under "You" in the sidebar, rather than the main five. */
   personal?: boolean;
-  /** Its number key (WEB.md §6): 1 Today, 2 Log, 3 Train, 4 Trends, 5 Coach. */
+  /** Its number key (WEB.md §6): 1 Today, 2 Log, 4 Trends, 5 Coach. 3 is your first session category. */
   shortcut?: number;
   /** Opens this tab of the side panel rather than a screen (WEB.md §3: Log lives in the panel). */
   panel?: PanelTab;
 }
 
+/**
+ * The areas, in order. Your session categories go between Log and Trends, each its own item
+ * (FR-TRN-46): there's no Train area, since that would assume what you do.
+ */
 export const AREAS: Area[] = [
   { path: '/', label: 'Today', icon: Sun, shortcut: 1 },
   { path: '#log', label: 'Log', icon: NotebookPen, shortcut: 2, panel: 'log' },
-  { path: '/train', label: 'Train', icon: Dumbbell, shortcut: 3 },
   { path: '/trends', label: 'Trends', icon: TrendingUp, shortcut: 4 },
   { path: '/coach', label: 'Coach', icon: Sparkles, shortcut: 5 },
   { path: '/you/coach', label: 'Your coach', icon: BookUser, personal: true },
