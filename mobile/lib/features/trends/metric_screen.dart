@@ -16,6 +16,7 @@ import '../../ui/metric_tile.dart';
 import '../../ui/screen_background.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import '../train/session_kinds_providers.dart';
 import 'trends_data.dart';
 import 'trends_screen.dart';
 
@@ -28,12 +29,10 @@ class MetricScreen extends ConsumerWidget {
 
   final String metric;
 
-  /// Metrics counted per day, shown as "how often" (FR-TRD-02).
+  /// Metrics counted per day, shown as "how often" (FR-TRD-02). Session
+  /// counts and days are too, whatever their names (FR-TRN-44).
   static const _counts = {
-    'workouts.count',
-    'gym.days',
     'alcohol.days',
-    'runs.count',
     'meals.breakfast',
     'meals.lunch',
     'meals.dinner',
@@ -45,7 +44,11 @@ class MetricScreen extends ConsumerWidget {
     final range = ref.watch(trendRangeProvider);
     final query = (metric: metric, window: range.window);
     final trend = ref.watch(metricTrendProvider(query));
-    final known = {for (final (m, label, _) in chartMetrics(l10n)) m: label};
+    final sessions = ref.watch(sessionCatalogProvider).value;
+    final known = {
+      for (final (m, label, _) in chartMetrics(l10n, sessions: sessions))
+        m: label,
+    };
     final title = trend.value?.label ?? known[metric] ?? metric;
     return ScreenBackground(
       child: Scaffold(
@@ -106,7 +109,9 @@ class MetricScreen extends ConsumerWidget {
     final series = t.series ?? const <TrendPoint>[];
     final isMeasurement = metric.startsWith('measurement.');
     final range = ref.watch(trendRangeProvider);
-    final perWeek = _counts.contains(metric)
+    final perWeek =
+        _counts.contains(metric) ||
+            isSessionCount(ref.watch(sessionCatalogProvider).value, metric)
         ? ref.watch(
             metricStatProvider((
               metric: metric,

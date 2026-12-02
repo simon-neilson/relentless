@@ -77,6 +77,8 @@ class FakeBackend implements HttpClientAdapter {
     sections.forEach(_serveSection);
     _serveReminders();
     handlers.addAll({
+      'GET /api/v1/session-categories': (_) =>
+          json(200, starterSessionCatalog()),
       'GET /api/v1/context/sections': (_) => json(200, {'sections': sections}),
       'GET /api/v1/context/coverage': (_) => json(200, _coverage()),
       'POST /api/v1/context/sections': (request) {
@@ -439,6 +441,65 @@ class FakeBackend implements HttpClientAdapter {
   late Map<String, Object?> _settings;
   final _history = <String, List<Map<String, Object?>>>{};
   int _issued = 0;
+
+  /// Session categories as a new person's start (FR-TRN-39): one category
+  /// with one type, the attendance card on that type's days, and older
+  /// names for its figures. Made up, like the server's starter file.
+  static Map<String, Object?> starterSessionCatalog() {
+    List<Map<String, Object?>> metrics(String owner, String name) => [
+      for (final (figure, unit) in [
+        ('count', 'sessions'),
+        ('minutes', 'min'),
+        ('days', 'days'),
+      ])
+        {
+          'metric': '$owner.$figure',
+          'label': '$name $figure',
+          'unit': unit,
+          'additive': true,
+        },
+    ];
+    return {
+      'categories': [
+        {
+          'id': 'cat-workout',
+          'key': 'workout',
+          'name': 'Workout',
+          'icon': 'activity',
+          'burnsEnergy': true,
+          'exercise': true,
+          'archived': false,
+          'metrics': metrics('sessions.workout', 'Workout'),
+          'types': [
+            {
+              'id': 'type-strength',
+              'key': 'strength',
+              'name': 'Strength',
+              'icon': 'dumbbell',
+              'setRecords': ['WEIGHT', 'REPS'],
+              'archived': false,
+              'metrics': metrics('sessions.workout.strength', 'Strength'),
+            },
+          ],
+        },
+      ],
+      'olderMetrics': [
+        {
+          'metric': 'gym.days',
+          'means': 'sessions.workout.strength.days',
+          'label': 'Gym days',
+          'unit': 'days',
+        },
+        {
+          'metric': 'workouts.count',
+          'means': 'sessions.workout.count',
+          'label': 'Workouts',
+          'unit': 'sessions',
+        },
+      ],
+      'attendanceMetric': 'sessions.workout.strength.days',
+    };
+  }
 
   /// Requests sent to [key], such as `POST /api/v1/auth/refresh`.
   List<FakeRequest> sentTo(String key) => [

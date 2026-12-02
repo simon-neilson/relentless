@@ -127,6 +127,7 @@ String goalStatusLabel(AppLocalizations l10n, GoalProgressStatus? status) =>
       GoalProgressStatus.offTrack => l10n.goalStatusOffTrack,
       GoalProgressStatus.toGo => l10n.goalStatusToGo,
       GoalProgressStatus.tooEarly => l10n.goalStatusTooEarly,
+      GoalProgressStatus.paused => l10n.goalStatusPaused,
       GoalProgressStatus.noData || null => l10n.goalStatusNoData,
     };
 
@@ -159,6 +160,7 @@ String goalFigure(AppLocalizations l10n, GoalProgress goal) {
         ? l10n.goalHabitMissed
         : l10n.goalHabitNotYet;
   }
+  if (goal.status == GoalProgressStatus.paused) return l10n.goalFigurePaused;
   final metric = goal.metric;
   if (metric == null) return l10n.goalFigureNotMeasured;
   final weight = metric == 'weight.trend';

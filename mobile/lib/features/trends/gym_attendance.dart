@@ -15,13 +15,15 @@ import '../../ui/section_label.dart';
 import '../profile/profile_setup.dart';
 import '../stats/stats_format.dart';
 import '../today/today_data.dart';
+import '../train/session_kinds_providers.dart';
 import '../train/session_range.dart';
 import 'goals_section.dart';
 import 'trends_data.dart';
 
-/// The stats metric behind the card: 1 on a day with any gym session, so a
-/// session logged in Train and the watch's workout for it count once.
-const gymDaysMetric = 'gym.days';
+/// The figures the card can show for a category or type: its days (1 on a
+/// day with any of its sessions, so a session logged in Train and a
+/// device's record of it count once) and its count.
+const _attendanceFigures = ['days', 'count'];
 
 /// One week of gym attendance.
 ///
@@ -114,11 +116,28 @@ double? averagePerWeek(List<AttendanceWeek> weeks) {
   return full.isEmpty ? null : full.reduce((a, b) => a + b) / full.length;
 }
 
-/// The days-a-week goal the chart draws: an active goal counted each week on
-/// gym days or workouts, such as "train 5 days a week". Null with none.
-num? attendanceGoal(List<GoalProgress>? goals) {
+/// The days-a-week goal the chart draws for [metric]'s sessions: an active
+/// weekly goal on the days or the count of the same type, or of its whole
+/// category, such as "train 5 days a week". Older names count as what they
+/// mean. Null with none.
+num? attendanceGoal(
+  List<GoalProgress>? goals,
+  String metric, {
+  SessionCategoriesResponse? sessions,
+}) {
+  final owner = _owner(sessionMetricMeaning(sessions, metric));
+  final category = owner.split('.').take(2).join('.');
+  bool counts(String? goalMetric) {
+    if (goalMetric == null) return false;
+    final meaning = sessionMetricMeaning(sessions, goalMetric);
+    final of = _owner(meaning);
+    return meaning == metric ||
+        ((of == owner || of == category) &&
+            _attendanceFigures.any((f) => meaning.endsWith('.$f')));
+  }
+
   for (final goal in goals ?? const <GoalProgress>[]) {
-    if ((goal.metric == gymDaysMetric || goal.metric == 'workouts.count') &&
+    if (counts(goal.metric) &&
         goal.cadence == GoalProgressCadence.weekly &&
         (goal.comparator == null ||
             goal.comparator == GoalProgressComparator.atLeast) &&
@@ -133,6 +152,8 @@ num? attendanceGoal(List<GoalProgress>? goals) {
 /// What the card shows, worked out from Trends' period, the gym days in it
 /// and the goal.
 typedef GymAttendance = ({
+  String metric,
+  String name,
   TrendPeriod period,
   DateTime today,
   DateTime thisWeek,
@@ -141,11 +162,32 @@ typedef GymAttendance = ({
   num? goal,
 });
 
-/// Gym attendance on Trends (FR-TRN-29): days at the gym each week over
-/// Trends' period, against a days-a-week goal when there is one. 7D shows
-/// this week as a strip of its days. Tapping opens the Gym days chart.
+/// `sessions.<category>[.<type>]` for a session metric's name.
+String _owner(String metric) {
+  final dot = metric.lastIndexOf('.');
+  return dot < 0 ? metric : metric.substring(0, dot);
+}
+
+/// Attendance on Trends (FR-TRN-29, FR-TRN-44): the days each week with a
+/// session of one category or type, over Trends' period, against a
+/// days-a-week goal when there is one. Which one comes from the server's
+/// starter file. 7D shows this week as a strip of its days. Tapping opens
+/// its chart.
 class GymAttendanceCard extends ConsumerWidget {
   const GymAttendanceCard({super.key});
+
+  /// The days metric the card shows, and the name of what it counts; null
+  /// until your categories load, or with none to show.
+  static ({String metric, String name})? subject(WidgetRef ref) {
+    final sessions = ref.watch(sessionCatalogProvider).value;
+    final metric = sessions?.attendanceMetric;
+    if (metric == null) return null;
+    final of = sessionMetricOf(sessions, metric);
+    if (of == null) return null;
+    final name = of.type?.name ?? of.category.name;
+    if (name == null) return null;
+    return (metric: metric, name: name);
+  }
 
   /// The card's figures, or null to leave it out: until they load, if they
   /// can't, and when there's nothing to show (no gym days in the period and
@@ -158,19 +200,27 @@ class GymAttendanceCard extends ConsumerWidget {
         ? DateTime.monday
         : ProfileResponseWeekStart.values.indexOf(start) + 1;
     final days = attendanceDays(range, today, weekStart: weekStart);
+    final shown = subject(ref);
+    if (shown == null) return null;
     final response = ref
         .watch(
           metricTrendProvider((
-            metric: gymDaysMetric,
+            metric: shown.metric,
             window: attendanceWindow(days),
           )),
         )
         .value;
     if (response == null || !(response.available ?? true)) return null;
     final gymDays = gymDaysIn(response.series ?? const []);
-    final goal = attendanceGoal(GoalsSection.goalsOf(ref));
+    final goal = attendanceGoal(
+      GoalsSection.goalsOf(ref),
+      shown.metric,
+      sessions: ref.watch(sessionCatalogProvider).value,
+    );
     if (gymDays.isEmpty && goal == null) return null;
     return (
+      metric: shown.metric,
+      name: shown.name,
       period: range.period,
       today: today,
       thisWeek: weekOf(today, weekStart: weekStart),
@@ -190,7 +240,16 @@ class GymAttendanceCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final data = of(ref);
     if (data == null) return const SizedBox.shrink();
-    final (:period, :today, :thisWeek, :gymDays, :weeks, :goal) = data;
+    final (
+      :metric,
+      :name,
+      :period,
+      :today,
+      :thisWeek,
+      :gymDays,
+      :weeks,
+      :goal,
+    ) = data;
 
     final current = weeks.where((w) => w.start == thisWeek).firstOrNull;
     // Null when the period ends before this week (a custom range).
@@ -209,7 +268,7 @@ class GymAttendanceCard extends ConsumerWidget {
       l10n.gymOneADay,
     ].join(' · ');
     final summary = [
-      l10n.gymAttendance,
+      l10n.attendanceTitle(name),
       if (!strip && average != null)
         l10n.gymAverageA11y(StatsFormat.oneDp(average)),
       if (soFar != null)
@@ -228,12 +287,12 @@ class GymAttendanceCard extends ConsumerWidget {
         excludeSemantics: true,
         child: InkWell(
           key: const ValueKey('trendsGymAttendance'),
-          onTap: () => context.push(AppRoutes.trendsMetric(gymDaysMetric)),
+          onTap: () => context.push(AppRoutes.trendsMetric(metric)),
           borderRadius: BorderRadius.circular(TokenRadius.chip),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionLabel(l10n.gymAttendance),
+              SectionLabel(l10n.attendanceTitle(name)),
               const SizedBox(height: TokenSpace.s10),
               _Figures(
                 average: strip ? null : average,

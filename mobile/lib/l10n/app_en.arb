@@ -5241,10 +5241,6 @@
   "workingPartNotCounted": "Not counted",
   "logShortcutMeasurements": "Measurements",
   "trendsBodyPhotosBody": "See how your shape is changing, side by side",
-  "gymAttendance": "Gym attendance",
-  "@gymAttendance": {
-    "description": "Gym attendance on Trends (FR-TRN-29)."
-  },
   "gymDaysAWeek": "days a week",
   "@gymDaysAWeek": {
     "description": "Gym attendance on Trends (FR-TRN-29)."
@@ -5288,7 +5284,7 @@
       "total": {"type": "int"}
     }
   },
-  "gymOneADay": "Train sessions and watch gym workouts, once a day",
+  "gymOneADay": "Sessions from Train and your devices, once a day",
   "@gymOneADay": {
     "description": "Gym attendance on Trends (FR-TRN-29)."
   },
@@ -5450,5 +5446,10 @@
   "kindsSessionType": "Session type",
   "kindsAllCategories": "All categories",
   "trainLastTimeHeadline": "Last time, {name}: {value} {unit}",
-  "@trainLastTimeHeadline": {"placeholders": {"name": {"type": "String"}, "value": {"type": "String"}, "unit": {"type": "String"}}}
+  "@trainLastTimeHeadline": {"placeholders": {"name": {"type": "String"}, "value": {"type": "String"}, "unit": {"type": "String"}}},
+  "goalStatusPaused": "Paused",
+  "goalFigurePaused": "Paused while what it counts is archived. Bring it back in Categories and types.",
+  "metricGroupSessions": "Sessions",
+  "attendanceTitle": "{name} attendance",
+  "@attendanceTitle": {"placeholders": {"name": {"type": "String"}}}
 }
