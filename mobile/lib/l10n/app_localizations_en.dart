@@ -8137,15 +8137,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachLineLoading => 'Checking for today\'s briefing…';
 
   @override
+  String get coachLineHeading => 'Today\'s briefing';
+
+  @override
+  String get coachLineAlertHeading => 'A health note for you';
+
+  @override
   String get coachLineOpen =>
-      'Today\'s briefing is ready to write. Open Coach to read it.';
+      'Not written yet. Your coach writes it when you open Coach.';
 
   @override
   String get coachLineAlert =>
-      'Your coach has a health note for you today. Open Coach to read it.';
+      'Your coach has spotted something worth a look today.';
 
   @override
-  String get coachLinePaused => 'Your coach is paused. Open Coach to see why.';
+  String get coachLinePaused => 'Your coach is paused for now.';
+
+  @override
+  String get coachLineWritten => 'Your coach has written today\'s briefing.';
+
+  @override
+  String get coachLineRead => 'Read today\'s briefing';
+
+  @override
+  String get coachLineReadAlert => 'Read it in Coach';
+
+  @override
+  String get coachLineGoToCoach => 'Open Coach';
+
+  @override
+  String get coachLinePausedWhy => 'See why in Coach';
+
+  @override
+  String get coachLineUnavailable =>
+      'Couldn\'t check for today\'s briefing just now.';
 
   @override
   String get vitalsResting => 'Resting heart rate';

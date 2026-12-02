@@ -40,6 +40,17 @@ class CoachMarkdown extends StatelessWidget {
   static String withoutReferences(String source) =>
       source.replaceAll(_reference, '');
 
+  /// [source] as Markdown block nodes, the way the coach's text is read:
+  /// GitHub-flavoured, so tables parse, with HTML left as written.
+  static List<md.Node> blocks(String source) => md.Document(
+    extensionSet: md.ExtensionSet.gitHubFlavored,
+    encodeHtml: false,
+  ).parse(source);
+
+  /// Inline Markdown nodes as styled text: bold figures in 700
+  /// `text.primary`, italics muted, links in `accent.light`.
+  static TextSpan inline(List<md.Node> nodes) => _Renderer._inline(nodes);
+
   /// The text split into Markdown runs and charts, in order.
   static List<Object> parts(String source) {
     final parts = <Object>[];
@@ -134,13 +145,8 @@ abstract final class _Renderer {
 
   static const _headings = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'};
 
-  static Widget document(String source) {
-    final document = md.Document(
-      extensionSet: md.ExtensionSet.gitHubFlavored,
-      encodeHtml: false,
-    );
-    return _blocks(document.parse(source));
-  }
+  static Widget document(String source) =>
+      _blocks(CoachMarkdown.blocks(source));
 
   static Widget _blocks(List<md.Node> nodes) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1529,7 +1529,7 @@ The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar open
   - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06)
   - then the standard cards, in this default order, each of which Edit Today can move or hide. What's left comes first because it's what people act on:
     1. calories left in the day's budget, against the target deficit (FR-TRD-07), with the hero glow when it's first
-    2. a line from the coach: the first sentence of today's briefing once it's written, a note when the briefing has a health alert, or a way to Coach, which writes it. Today never starts a briefing itself. Today only.
+    2. the coach card: once today's briefing is written, the one thing to act on (its callout, or else its first paragraph or bullet, never a table) and the parts it covers, with a link to read it; a note when the briefing has a health alert; or a way to Coach, which writes it. Today never starts a briefing itself. Today only.
     3. energy-balance ring
     4. macro bars against targets
     5. your metrics: the tiles you choose (FR-TRD-09), by default weight, waist, steps, last night's sleep and resting heart rate

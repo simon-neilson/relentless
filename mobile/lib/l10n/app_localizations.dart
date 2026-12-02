@@ -13275,23 +13275,71 @@ abstract class AppLocalizations {
   /// **'Checking for today\'s briefing…'**
   String get coachLineLoading;
 
+  /// No description provided for @coachLineHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s briefing'**
+  String get coachLineHeading;
+
+  /// No description provided for @coachLineAlertHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'A health note for you'**
+  String get coachLineAlertHeading;
+
   /// No description provided for @coachLineOpen.
   ///
   /// In en, this message translates to:
-  /// **'Today\'s briefing is ready to write. Open Coach to read it.'**
+  /// **'Not written yet. Your coach writes it when you open Coach.'**
   String get coachLineOpen;
 
   /// No description provided for @coachLineAlert.
   ///
   /// In en, this message translates to:
-  /// **'Your coach has a health note for you today. Open Coach to read it.'**
+  /// **'Your coach has spotted something worth a look today.'**
   String get coachLineAlert;
 
   /// No description provided for @coachLinePaused.
   ///
   /// In en, this message translates to:
-  /// **'Your coach is paused. Open Coach to see why.'**
+  /// **'Your coach is paused for now.'**
   String get coachLinePaused;
+
+  /// No description provided for @coachLineWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach has written today\'s briefing.'**
+  String get coachLineWritten;
+
+  /// No description provided for @coachLineRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read today\'s briefing'**
+  String get coachLineRead;
+
+  /// No description provided for @coachLineReadAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it in Coach'**
+  String get coachLineReadAlert;
+
+  /// No description provided for @coachLineGoToCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Coach'**
+  String get coachLineGoToCoach;
+
+  /// No description provided for @coachLinePausedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'See why in Coach'**
+  String get coachLinePausedWhy;
+
+  /// No description provided for @coachLineUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for today\'s briefing just now.'**
+  String get coachLineUnavailable;
 
   /// No description provided for @vitalsResting.
   ///
