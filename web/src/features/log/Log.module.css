@@ -1,0 +1,473 @@
+.panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.loadFailed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* What you said, on the right. */
+.mine {
+  align-self: flex-end;
+  max-width: 88%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.bubble {
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-user-bubble-fill);
+  border: 1px solid var(--color-user-bubble-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.failedBubble {
+  border-color: var(--color-status-error);
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  font-size: var(--type-caption-size);
+  color: var(--color-text-muted);
+}
+
+.failed button,
+.side button,
+.skip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.failed button:hover,
+.side button:hover,
+.skip:hover {
+  text-decoration: underline;
+}
+
+.failed button:disabled,
+.skip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sentPhotos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.sentPhotos img {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-user-bubble-border);
+}
+
+/* The coach, on the left. */
+.coach {
+  max-width: 100%;
+}
+
+.thinking {
+  font-size: var(--type-body-s-size);
+}
+
+.applied {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-pill);
+  border: 1px solid var(--color-border-glass);
+}
+
+.applied > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--color-status-good);
+}
+
+.applied p {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-body-s-size);
+}
+
+.undone p {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.undone > svg {
+  color: var(--color-text-muted);
+}
+
+.link {
+  color: var(--color-accent-light);
+  font-weight: 600;
+  font-size: var(--type-body-s-size);
+  white-space: nowrap;
+}
+
+.error {
+  font-size: var(--type-body-s-size);
+  color: var(--color-status-error);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.noticeLine {
+  font-size: var(--type-body-s-size);
+}
+
+/* A question with its controls. */
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-border-glass);
+}
+
+.prompt {
+  display: flex;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.prompt svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-accent-light);
+}
+
+.preview {
+  padding: 10px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-pill);
+  font-size: var(--type-body-s-size);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.answer {
+  align-self: flex-end;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-user-bubble-fill);
+  border: 1px solid var(--color-user-bubble-border);
+  font-size: var(--type-body-s-size);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.answerForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fields input,
+.fields textarea {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: inherit;
+  font: inherit;
+}
+
+.fields textarea {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.fields input:focus,
+.fields textarea:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}
+
+.numberField input {
+  width: 96px;
+}
+
+.textField {
+  flex: 1;
+  min-width: 160px;
+}
+
+.textField input,
+.textField textarea {
+  width: 100%;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent-blue);
+}
+
+.problem {
+  font-size: var(--type-caption-size);
+  color: var(--color-status-error);
+}
+
+.skip {
+  align-self: flex-start;
+  font-size: var(--type-body-s-size);
+}
+
+/* A photo or back-fill conversation the chat carries on in. */
+.side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 18px 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-chip);
+  background: color-mix(in srgb, var(--color-accent-blue) 14%, transparent);
+  font-size: var(--type-body-s-size);
+}
+
+.favourites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0 18px 10px;
+  list-style: none;
+}
+
+.favourites li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-body-s-size);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--color-accent-light);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-muted);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 18px 18px;
+}
+
+.staged {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staged li {
+  position: relative;
+}
+
+.staged img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--color-border-glass);
+}
+
+.staged li button {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  transform: scale(0.75);
+  background: var(--color-bg-deep);
+}
+
+.note {
+  font-size: var(--type-caption-size);
+  color: var(--color-status-warning);
+}
+
+.input {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 6px 6px 6px;
+  border-radius: 26px;
+  background: var(--color-surface-pill);
+  border: 1px solid var(--color-border-glass);
+}
+
+.input:focus-within {
+  border-color: var(--color-accent-light);
+}
+
+.input textarea {
+  flex: 1;
+  min-height: 40px;
+  max-height: 160px;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.input textarea:focus {
+  outline: none;
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gradient-brand);
+  color: var(--color-text-on-gradient);
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.send svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Photos dragged over the panel. */
+.dragging .scroll,
+.dragging .composer {
+  opacity: 0.35;
+}
+
+.dropHint {
+  position: absolute;
+  inset: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: var(--radius-card);
+  border: 1.5px dashed var(--color-accent-light);
+  background: color-mix(in srgb, var(--color-accent-blue) 10%, transparent);
+  pointer-events: none;
+}
+
+.dropHint svg {
+  width: 28px;
+  height: 28px;
+  color: var(--color-accent-light);
+}
