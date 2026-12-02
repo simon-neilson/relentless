@@ -288,6 +288,8 @@ export 'imports/models/gym_grid_request.dart';
 export 'imports/models/import_mapping.dart';
 export 'imports/models/import_mapping_alcohol_as.dart';
 export 'imports/models/import_mapping_provenance.dart';
+export 'imports/models/import_sheet_row.dart';
+export 'imports/models/import_sheet_rows.dart';
 export 'imports/models/import_summary.dart';
 export 'imports/models/import_summary_kind.dart';
 export 'imports/models/import_summary_status.dart';
