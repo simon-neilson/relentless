@@ -35,7 +35,8 @@ export function useShortcuts() {
       const area = AREAS.find((a) => a.shortcut != null && String(a.shortcut) === event.key);
       if (area) {
         event.preventDefault();
-        void navigate(area.path);
+        if (area.panel) panel.show(area.panel);
+        else void navigate(area.path);
       }
     }
     window.addEventListener('keydown', onKeyDown);

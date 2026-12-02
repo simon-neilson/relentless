@@ -51,10 +51,15 @@ public final class FunctionRegistry {
     record RouteEntry(
             String route, String function, @Nullable Boolean active) {}
 
-    record RegistryFile(Integer version, List<FunctionEntry> functions, List<RouteEntry> routes) {}
+    record RegistryFile(
+            Integer version,
+            List<FunctionEntry> functions,
+            List<RouteEntry> routes,
+            @Nullable Map<String, String> agents) {}
 
     private final Map<String, AppFunction> byId;
     private final List<Rule> rules;
+    private final Map<String, AppFunction> byAgent;
 
     @Autowired
     public FunctionRegistry() {
@@ -106,8 +111,30 @@ public final class FunctionRegistry {
             parsed.add(
                     new Rule(method, parser.parse(path), new Match(function, !Boolean.FALSE.equals(entry.active()))));
         }
+        Map<String, AppFunction> agents = new LinkedHashMap<>();
+        Map<String, String> agentEntries = file.agents();
+        if (agentEntries != null) {
+            agentEntries.forEach((agent, id) -> {
+                AppFunction function = functions.get(id);
+                if (function == null) {
+                    throw invalid("Agent " + agent + " names no known function: " + id);
+                }
+                agents.put(agent, function);
+            });
+        }
         this.byId = functions;
         this.rules = parsed;
+        this.byAgent = agents;
+    }
+
+    /** The function an AI agent (task) serves when no request names one (FR-ADM-09). */
+    public Optional<AppFunction> forAgent(String task) {
+        return Optional.ofNullable(byAgent.get(task));
+    }
+
+    /** Every agent the file maps. */
+    public Set<String> agents() {
+        return Set.copyOf(byAgent.keySet());
     }
 
     /** Every function, in the file's order. */

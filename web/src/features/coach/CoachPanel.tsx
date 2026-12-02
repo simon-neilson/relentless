@@ -115,14 +115,17 @@ function Conversation() {
   const panel = usePanel();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
-  const input = useRef<HTMLTextAreaElement>(null);
   const lastAnswer = useRef<string | null>(null);
   const nextId = useRef(1);
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (panel.askFocus > 0) input.current?.focus();
-  }, [panel.askFocus]);
+  // A question handed on from the Log is asked here, once.
+  const handed = panel.coachQuestion;
+  const [askedHanded, setAskedHanded] = useState(0);
+  if (handed && handed.id !== askedHanded) {
+    setAskedHanded(handed.id);
+    setTurns((all) => [...all, { id: -handed.id, question: handed.text, followUpOf: null }]);
+  }
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -163,7 +166,6 @@ function Conversation() {
         </label>
         <textarea
           id="coach-ask"
-          ref={input}
           rows={1}
           value={draft}
           maxLength={2000}
@@ -229,7 +231,7 @@ function Output({ output }: { output: CoachOutput }) {
   );
 }
 
-function AlertCard({ alert }: { alert: MedicalAlert }) {
+export function AlertCard({ alert }: { alert: MedicalAlert }) {
   const urgent = alert.level === 'URGENT';
   return (
     <div className={`${styles.alert} ${urgent ? styles.urgent : ''}`} role="note">

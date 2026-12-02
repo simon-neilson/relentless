@@ -7,6 +7,7 @@ import { session } from '../auth/session';
 import { forgetGoogleChoice } from '../auth/google';
 import { Wordmark } from '../ui/Wordmark';
 import { AREAS } from './areas';
+import { usePanel } from './panel';
 import { SidePanel } from './SidePanel';
 import { useShortcuts } from './useShortcuts';
 import styles from './Shell.module.css';
@@ -23,6 +24,7 @@ function useMe() {
 export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
   const me = useMe();
+  const panel = usePanel();
   useShortcuts();
   const name = me.data?.preferredName ?? me.data?.email ?? '';
 
@@ -63,10 +65,25 @@ export function Shell() {
         <ul className={styles.list}>
           {main.map((area) => (
             <li key={area.path}>
-              <NavLink to={area.path} end={area.path === '/'} className={styles.item}>
-                <area.icon aria-hidden />
-                <span className={styles.text}>{area.label}</span>
-              </NavLink>
+              {area.panel ? (
+                <button
+                  type="button"
+                  className={styles.item}
+                  aria-pressed={panel.open && panel.tab === area.panel}
+                  onClick={() => {
+                    panel.show(area.panel!);
+                    setNavOpen(false);
+                  }}
+                >
+                  <area.icon aria-hidden />
+                  <span className={styles.text}>{area.label}</span>
+                </button>
+              ) : (
+                <NavLink to={area.path} end={area.path === '/'} className={styles.item}>
+                  <area.icon aria-hidden />
+                  <span className={styles.text}>{area.label}</span>
+                </NavLink>
+              )}
             </li>
           ))}
         </ul>

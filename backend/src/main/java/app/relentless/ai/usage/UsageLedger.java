@@ -2,6 +2,7 @@ package app.relentless.ai.usage;
 
 import app.relentless.ai.ModelCatalogue;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.engagement.AiFunctions;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -28,6 +29,7 @@ public class UsageLedger {
     private final EstimateReuseRepository reuses;
     private final ModelCatalogue models;
     private final RowLevelSecurity rowLevelSecurity;
+    private final AiFunctions functions;
     private final Clock clock;
 
     public UsageLedger(
@@ -35,11 +37,13 @@ public class UsageLedger {
             EstimateReuseRepository reuses,
             ModelCatalogue models,
             RowLevelSecurity rowLevelSecurity,
+            AiFunctions functions,
             Clock clock) {
         this.entries = entries;
         this.reuses = reuses;
         this.models = models;
         this.rowLevelSecurity = rowLevelSecurity;
+        this.functions = functions;
         this.clock = clock;
     }
 
@@ -51,7 +55,8 @@ public class UsageLedger {
     public BigDecimal record(UsageRecord record) {
         rowLevelSecurity.bindUser(record.userId());
         BigDecimal cost = costAud(record);
-        entries.save(new UsageLedgerEntry(UUID.randomUUID(), record, cost, clock.instant()));
+        entries.save(
+                new UsageLedgerEntry(UUID.randomUUID(), record, functions.of(record.task()), cost, clock.instant()));
         return cost;
     }
 

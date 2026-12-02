@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.AsyncHandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -36,13 +36,27 @@ class UsageCounter implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry interceptors) {
         interceptors
-                .addInterceptor(new HandlerInterceptor() {
+                .addInterceptor(new AsyncHandlerInterceptor() {
+                    @Override
+                    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+                        registry.match(request.getMethod(), request.getRequestURI())
+                                .ifPresent(m -> CurrentFunction.set(m.function().id()));
+                        return true;
+                    }
+
+                    @Override
+                    public void afterConcurrentHandlingStarted(
+                            HttpServletRequest request, HttpServletResponse response, Object handler) {
+                        CurrentFunction.clear();
+                    }
+
                     @Override
                     public void afterCompletion(
                             HttpServletRequest request,
                             HttpServletResponse response,
                             Object handler,
                             @Nullable Exception ex) {
+                        CurrentFunction.clear();
                         count(request, response, ex);
                     }
                 })

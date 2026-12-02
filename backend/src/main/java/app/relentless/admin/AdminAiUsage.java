@@ -5,6 +5,7 @@ import app.relentless.admin.AdminApi.AdminAiGroup;
 import app.relentless.admin.AdminApi.AdminAiUsageResponse;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
+import app.relentless.engagement.FunctionRegistry;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
@@ -44,12 +45,16 @@ class AdminAiUsage {
 
     static final int DEFAULT_DAYS = 28;
 
+    /** The key for calls whose agent no function claims. */
+    static final String UNASSIGNED = "unassigned";
+
     private static final BigDecimal DAYS_PER_MONTH = new BigDecimal("30.4375");
 
     private final EntityManager entityManager;
     private final RowLevelSecurity rowLevelSecurity;
     private final ProfileService profiles;
     private final AuditService audit;
+    private final FunctionRegistry functions;
     private final Clock clock;
 
     AdminAiUsage(
@@ -57,34 +62,35 @@ class AdminAiUsage {
             RowLevelSecurity rowLevelSecurity,
             ProfileService profiles,
             AuditService audit,
+            FunctionRegistry functions,
             Clock clock) {
         this.entityManager = entityManager;
         this.rowLevelSecurity = rowLevelSecurity;
         this.profiles = profiles;
         this.audit = audit;
+        this.functions = functions;
         this.clock = clock;
     }
 
-    /** What AI calls can be grouped by. Function joins these once every call records it. */
+    /** What AI calls can be grouped by. */
     enum Dimension {
-        AGENT(Call::task, Function.identity()),
-        MODEL(Call::model, Function.identity()),
-        PERSON(Call::personKey, AdminAiUsage::personLabel),
-        DAY(c -> c.day().toString(), Function.identity());
+        FUNCTION(Call::functionKey),
+        AGENT(Call::task),
+        MODEL(Call::model),
+        PERSON(Call::personKey),
+        DAY(c -> c.day().toString());
 
         private final Function<Call, String> key;
-        private final Function<String, String> label;
 
-        Dimension(Function<Call, String> key, Function<String, String> label) {
+        Dimension(Function<Call, String> key) {
             this.key = key;
-            this.label = label;
         }
 
         static Dimension parse(String value) {
             try {
                 return valueOf(value.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException unknown) {
-                throw Problems.badRequest("Group by agent, model, person or day");
+                throw Problems.badRequest("Group by function, agent, model, person or day");
             }
         }
 
@@ -98,6 +104,7 @@ class AdminAiUsage {
             long memberNo,
             boolean isCaller,
             LocalDate day,
+            @Nullable String function,
             String task,
             String model,
             long inputTokens,
@@ -109,6 +116,10 @@ class AdminAiUsage {
             boolean escalated,
             boolean refused,
             long estimatesReused) {
+
+        String functionKey() {
+            return function == null ? UNASSIGNED : function;
+        }
 
         String personKey() {
             return isCaller ? "you" : "member-" + memberNo;
@@ -148,7 +159,7 @@ class AdminAiUsage {
                 groups(calls, by, then));
     }
 
-    private List<Call> calls(Instant from, Instant to) {
+    List<Call> calls(Instant from, Instant to) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager
                 .createNativeQuery("select * from admin_ai_calls(:from, :to)")
@@ -163,15 +174,16 @@ class AdminAiUsage {
                     toDate(r[2]),
                     (String) r[3],
                     (String) r[4],
-                    ((Number) r[5]).longValue(),
+                    (String) r[5],
                     ((Number) r[6]).longValue(),
                     ((Number) r[7]).longValue(),
                     ((Number) r[8]).longValue(),
-                    (BigDecimal) r[9],
-                    ((Number) r[10]).longValue(),
-                    (Boolean) r[11],
+                    ((Number) r[9]).longValue(),
+                    (BigDecimal) r[10],
+                    ((Number) r[11]).longValue(),
                     (Boolean) r[12],
-                    ((Number) r[13]).longValue()));
+                    (Boolean) r[13],
+                    ((Number) r[14]).longValue()));
         }
         return calls;
     }
@@ -180,7 +192,7 @@ class AdminAiUsage {
         return value instanceof Date date ? date.toLocalDate() : (LocalDate) value;
     }
 
-    private static List<AdminAiGroup> groups(List<Call> calls, Dimension by, @Nullable Dimension then) {
+    private List<AdminAiGroup> groups(List<Call> calls, Dimension by, @Nullable Dimension then) {
         Map<String, List<Call>> grouped = new LinkedHashMap<>();
         for (Call call : calls) {
             grouped.computeIfAbsent(by.key.apply(call), k -> new ArrayList<>()).add(call);
@@ -188,7 +200,7 @@ class AdminAiUsage {
         List<AdminAiGroup> groups = new ArrayList<>();
         grouped.forEach((key, members) -> groups.add(new AdminAiGroup(
                 key,
-                by.label.apply(key),
+                label(by, key),
                 figures(members),
                 then == null || then == by ? List.of() : groups(members, then, null))));
         Comparator<AdminAiGroup> order = by == Dimension.DAY
@@ -221,7 +233,12 @@ class AdminAiUsage {
                 calls.stream().mapToLong(Call::estimatesReused).sum());
     }
 
-    static String personLabel(String key) {
-        return key.equals("you") ? "You" : "Member " + key.substring("member-".length());
+    private String label(Dimension by, String key) {
+        return switch (by) {
+            case PERSON -> key.equals("you") ? "You" : "Member " + key.substring("member-".length());
+            case FUNCTION ->
+                functions.find(key).map(FunctionRegistry.AppFunction::label).orElse("Unassigned");
+            default -> key;
+        };
     }
 }
