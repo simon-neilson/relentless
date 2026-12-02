@@ -2910,6 +2910,23 @@
         },
         "type": "object"
       },
+      "ConnectSourceRequest": {
+        "description": "Which of your session types each label becomes. A label that isn't here is never read.",
+        "properties": {
+          "mapping": {
+            "items": {
+              "$ref": "#/components/schemas/SourceMappingItem"
+            },
+            "maxItems": 50,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "mapping"
+        ],
+        "type": "object"
+      },
       "ConnectionHealth": {
         "properties": {
           "checkedAt": {
@@ -4423,6 +4440,16 @@
           "deletedRecords": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DisconnectSourceResponse": {
+        "description": "What disconnecting did",
+        "properties": {
+          "deleted": {
+            "description": "Whether what the source brought in was deleted",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -11387,6 +11414,155 @@
           "startAt": {
             "format": "date-time",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourceConnectionView": {
+        "description": "Your connection to a source (FR-SRC-02)",
+        "properties": {
+          "connectedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mapping": {
+            "items": {
+              "$ref": "#/components/schemas/SourceMappingItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "CONNECTED",
+              "FAILING"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourceMappingItem": {
+        "description": "One of a source's labels, such as an app, and the session type its records become",
+        "properties": {
+          "label": {
+            "description": "The source's own id for it",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "description": "What it's called, for showing",
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "name",
+          "sessionTypeId"
+        ],
+        "type": "object"
+      },
+      "SourceView": {
+        "description": "A source in the registry (FR-SRC-01)",
+        "properties": {
+          "coachSees": {
+            "description": "Whether the coach may see what it brings in",
+            "type": "boolean"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/SourceConnectionView",
+            "description": "Your connection, or null when it isn't connected",
+            "type": "null"
+          },
+          "key": {
+            "type": "string"
+          },
+          "mapped": {
+            "description": "Whether connecting it means choosing which of your session types its labels become",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "platforms": {
+            "description": "Where it can be connected: android, ios, web. Empty for everywhere.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reads": {
+            "description": "What is read, shown before anything is asked for (FR-SRC-02)",
+            "type": "string"
+          },
+          "records": {
+            "description": "SESSIONS, TOTALS or both",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "route": {
+            "description": "How its records arrive",
+            "enum": [
+              "HUB",
+              "API",
+              "PHONE_RECORD",
+              "FILE",
+              "SHARED_PAGE",
+              "TIMER"
+            ],
+            "type": "string"
+          },
+          "termsAllow": {
+            "description": "What its terms allow",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "termsReadOn": {
+            "description": "When its terms were last read for this use (FR-SRC-05)",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "description": "Why it's read",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourcesResponse": {
+        "description": "Every source in the registry, with your connection to it where there is one",
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceView"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -20742,6 +20918,109 @@
         ]
       }
     },
+    "/api/v1/sources": {
+      "get": {
+        "description": "Every source in the registry: what it reads and why, and your connection to it.",
+        "operationId": "getSources",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The sources you can connect",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{key}/connection": {
+      "delete": {
+        "description": "Stops reading it and forgets its token. With deleteData, what it brought in is deleted too; otherwise it's kept.",
+        "operationId": "disconnectSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deleteData",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisconnectSourceResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Disconnect a source",
+        "tags": [
+          "Sources"
+        ]
+      },
+      "put": {
+        "description": "Says which of your session types each of the source's labels becomes. Only the labels you name are ever read. Answers with every source.",
+        "operationId": "connectSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Connect a source, or change its mapping",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
     "/api/v1/stats": {
       "get": {
         "description": "Null when there's no data, never zero. Every figure reports coverage, provenance mix and the engine parameter set it used.",
@@ -22273,6 +22552,10 @@
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",
       "name": "Settings"
+    },
+    {
+      "description": "Where sessions come from without typing them (SPEC §4.21)",
+      "name": "Sources"
     },
     {
       "description": "Calculated figures, trends and Show the working (SPEC §5, FR-TRD)",

@@ -38,5 +38,11 @@ public enum AuditAction {
     /** Health Connect was disconnected, keeping the data it brought in (FR-DEV-08). */
     HEALTH_CONNECT_DISCONNECTED,
     /** Health Connect was disconnected and the data it brought in deleted (FR-DEV-08). */
-    DEVICE_DATA_DELETED
+    DEVICE_DATA_DELETED,
+    /** A source was connected, or its mapping changed (FR-SRC-02). */
+    SOURCE_CONNECTED,
+    /** A source was disconnected, keeping what it brought in (FR-SRC-02). */
+    SOURCE_DISCONNECTED,
+    /** A source was disconnected and what it brought in deleted (FR-SRC-02). */
+    SOURCE_DATA_DELETED
 }

@@ -119,6 +119,17 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.healthConnect),
               ),
             ),
+            const SizedBox(height: TokenSpace.s8),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(LucideIcons.plug),
+                title: Text(l10n.settingsSources),
+                subtitle: Text(l10n.settingsSourcesSubtitle),
+                trailing: const Icon(LucideIcons.chevronRight),
+                onTap: () => context.push(AppRoutes.sources),
+              ),
+            ),
             const SizedBox(height: TokenSpace.s24),
             SectionLabel(l10n.settingsConnection),
             const SizedBox(height: TokenSpace.s8),

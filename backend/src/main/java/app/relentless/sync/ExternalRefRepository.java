@@ -23,6 +23,8 @@ interface ExternalRefRepository extends JpaRepository<ExternalRef, UUID> {
 
     List<ExternalRef> findByUserIdOrderByRecordTypeAscRecordStartAtAsc(UUID userId);
 
+    List<ExternalRef> findByUserIdAndSourceOrderByRecordTypeAscRecordStartAtAsc(UUID userId, String source);
+
     /** Per type: how many records, how many since a time, and when the newest ended. */
     @Query("""
             select r.recordType as recordType, count(r) as total,

@@ -3031,6 +3031,50 @@ export interface paths {
         patch: operations["updateSettings"];
         trace?: never;
     };
+    "/api/v1/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The sources you can connect
+         * @description Every source in the registry: what it reads and why, and your connection to it.
+         */
+        get: operations["getSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{key}/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Connect a source, or change its mapping
+         * @description Says which of your session types each of the source's labels becomes. Only the labels you name are ever read. Answers with every source.
+         */
+        put: operations["connectSource"];
+        post?: never;
+        /**
+         * Disconnect a source
+         * @description Stops reading it and forgets its token. With deleteData, what it brought in is deleted too; otherwise it's kept.
+         */
+        delete: operations["disconnectSource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats": {
         parameters: {
             query?: never;
@@ -4536,6 +4580,10 @@ export interface components {
         CoachOutputsResponse: {
             outputs?: components["schemas"]["CoachOutputSummary"][];
         };
+        /** @description Which of your session types each label becomes. A label that isn't here is never read. */
+        ConnectSourceRequest: {
+            mapping: components["schemas"]["SourceMappingItem"][];
+        };
         ConnectionHealth: {
             /** Format: date-time */
             checkedAt?: string;
@@ -4954,6 +5002,11 @@ export interface components {
             dataDeleted?: boolean;
             /** Format: int32 */
             deletedRecords?: number;
+        };
+        /** @description What disconnecting did */
+        DisconnectSourceResponse: {
+            /** @description Whether what the source brought in was deleted */
+            deleted?: boolean;
         };
         DraftCommitRequest: {
             dates?: string[] | null;
@@ -6842,6 +6895,61 @@ export interface components {
             sessions?: number;
             /** Format: date-time */
             startAt?: string;
+        };
+        /** @description Your connection to a source (FR-SRC-02) */
+        SourceConnectionView: {
+            /** Format: date-time */
+            connectedAt?: string;
+            lastError?: string | null;
+            /** Format: date-time */
+            lastSyncedAt?: string | null;
+            mapping?: components["schemas"]["SourceMappingItem"][];
+            /** @enum {string} */
+            status?: "CONNECTED" | "FAILING";
+        };
+        /** @description One of a source's labels, such as an app, and the session type its records become */
+        SourceMappingItem: {
+            /** @description The source's own id for it */
+            label: string;
+            /** @description What it's called, for showing */
+            name: string;
+            /** Format: uuid */
+            sessionTypeId: string;
+        };
+        /** @description A source in the registry (FR-SRC-01) */
+        SourceView: {
+            /** @description Whether the coach may see what it brings in */
+            coachSees?: boolean;
+            /** @description Your connection, or null when it isn't connected */
+            connection?: components["schemas"]["SourceConnectionView"];
+            key?: string;
+            /** @description Whether connecting it means choosing which of your session types its labels become */
+            mapped?: boolean;
+            name?: string;
+            /** @description Where it can be connected: android, ios, web. Empty for everywhere. */
+            platforms?: string[];
+            /** @description What is read, shown before anything is asked for (FR-SRC-02) */
+            reads?: string;
+            /** @description SESSIONS, TOTALS or both */
+            records?: string[];
+            /**
+             * @description How its records arrive
+             * @enum {string}
+             */
+            route?: "HUB" | "API" | "PHONE_RECORD" | "FILE" | "SHARED_PAGE" | "TIMER";
+            /** @description What its terms allow */
+            termsAllow?: string | null;
+            /**
+             * Format: date
+             * @description When its terms were last read for this use (FR-SRC-05)
+             */
+            termsReadOn?: string | null;
+            /** @description Why it's read */
+            why?: string;
+        };
+        /** @description Every source in the registry, with your connection to it where there is one */
+        SourcesResponse: {
+            sources?: components["schemas"]["SourceView"][];
         };
         SplitTemplateItem: {
             description?: string;
@@ -12319,6 +12427,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
+                };
+            };
+        };
+    };
+    getSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesResponse"];
+                };
+            };
+        };
+    };
+    connectSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesResponse"];
+                };
+            };
+        };
+    };
+    disconnectSource: {
+        parameters: {
+            query?: {
+                deleteData?: boolean;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectSourceResponse"];
                 };
             };
         };

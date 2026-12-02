@@ -1,0 +1,59 @@
+# The source registry (SPEC §4.21, FR-SRC-01): where a session or a total can come from without
+# anyone typing it. Configuration, not code (P1). Loaded and checked at start-up by SourceRegistry.
+# No source is tied to a session type or a category here: which of a person's types a source's
+# records become is theirs to set when they connect it.
+#
+# Each source has:
+#   key          the name used in the API, in source_connection and in external_ref
+#   name         what Settings calls it
+#   route        hub          a hub on the phone, connected on its own screen (§4.14)
+#                api          the service's official API, connected through its own sign-in
+#                phoneRecord  a record the phone itself keeps, read on that phone
+#                file         a file you export
+#                sharedPage   a page you share with the coach
+#                timer        the app's own session timer, built in
+#   records      what it can record: sessions, totals, or both
+#   coachSees    whether the coach may see what it brings in
+#   platforms    where it can be connected: android, ios, web. Leave out for everywhere.
+#   reads        what is read, shown before anything is asked for (FR-SRC-02)
+#   why          why it's read
+#   terms        for a service's API or its pages: when its terms were last read for this use (an AI
+#                coach reading a person's own data) and what they allow (FR-SRC-05). An api source
+#                must have them. Leave out for the phone's and the app's own records.
+version: 1
+sources:
+  - key: health_connect
+    name: Health Connect
+    route: hub
+    records: [sessions, totals]
+    coachSees: true
+    platforms: [android]
+    reads: >-
+      The records you choose in Health Connect: steps, exercise, sleep, heart rate, weight and the
+      rest, from the apps and watches that write to it.
+    why: >-
+      So what your watch and phone already record counts without typing it, under the same rules
+      for every device: the larger figure wins and nothing is added up twice.
+  - key: session_timer
+    name: Session timer
+    route: timer
+    records: [sessions]
+    coachSees: true
+    reads: >-
+      The time you run the timer for during a session in Train.
+    why: >-
+      So a session of any type can be timed as it happens, with nothing to connect.
+  - key: phone_app_usage
+    name: Time in apps you name
+    route: phoneRecord
+    records: [sessions]
+    coachSees: true
+    platforms: [android]
+    reads: >-
+      When each app you name was open on this phone, and for how long. Only the apps you name: never
+      the rest of your screen time, and never what you did inside an app.
+    why: >-
+      So time you spend in an app on something you record becomes sessions of the type you choose,
+      without typing them. The phone keeps this record itself, and lets Relentless read it once you
+      turn on usage access in the phone's settings. It covers the app on this phone, not a browser
+      on a computer.
