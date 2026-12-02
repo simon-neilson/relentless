@@ -210,8 +210,8 @@ void main() {
       expect(find.text('From your coach'), findsNothing);
     });
 
-    testWidgets('sessions read from a page are shown before anything is '
-        'saved (FR-SRC-06)', (tester) async {
+    testWidgets('sessions and figures read from a page are shown before '
+        'anything is saved (FR-SRC-06)', (tester) async {
       final backend = await openKinds(
         tester,
         proposed: () => {
@@ -224,6 +224,16 @@ void main() {
                 {'date': '2026-11-30', 'minutes': 20},
                 {'date': '2026-12-01', 'minutes': 35},
               ],
+              'totals': [
+                {
+                  'key': 'pieces_learned',
+                  'name': 'Pieces learned',
+                  'unit': 'pieces',
+                  'report': 'LATEST',
+                  'value': 7,
+                  'date': '2026-12-01',
+                },
+              ],
               'reason': 'A made-up progress page.',
               'status': 'PENDING',
               'source': 'ASSISTANT',
@@ -231,9 +241,14 @@ void main() {
           ],
         },
       );
-      expect(find.text('Sessions from a page: Scales'), findsOneWidget);
+      expect(find.text('From a page you shared: Scales'), findsOneWidget);
       expect(find.text('20 min on 30 Nov'), findsOneWidget);
       expect(find.text('35 min on 1 Dec'), findsOneWidget);
+      // A figure is one of the type's totals, never a session.
+      expect(
+        find.text('Pieces learned: 7 pieces, read on 1 Dec'),
+        findsOneWidget,
+      );
       expect(
         backend.sentTo(
           'POST /api/v1/session-categories/proposals/$_proposalId/accept',

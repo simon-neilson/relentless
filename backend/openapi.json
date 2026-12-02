@@ -9883,6 +9883,46 @@
         ],
         "type": "object"
       },
+      "ProposedTotal": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
       "QuestionRequest": {
         "properties": {
           "followUpOf": {
@@ -11050,6 +11090,15 @@
           },
           "status": {
             "type": "string"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedTotal"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "type": {
             "$ref": "#/components/schemas/SessionTypeInput",

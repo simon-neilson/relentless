@@ -569,6 +569,28 @@ public class EntryTables implements DailyEntries {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<RecordedTotal> recordedTotals(UUID userId, LocalDate from, LocalDate to) {
+        List<RecordedTotal> totals = new ArrayList<>();
+        for (Object[] row : rows("""
+                select t.occurred_on, st.key, t.name, t.value, t.provenance, t.updated_at
+                from {h-schema}session_total t
+                join {h-schema}session_type st on st.id = t.session_type_id
+                where t.user_id = :user and t.occurred_on between :from and :to
+                order by t.occurred_on, t.updated_at, t.id
+                """, userId, from, to)) {
+            totals.add(new RecordedTotal(
+                    date(row[0]),
+                    row[1].toString(),
+                    row[2].toString(),
+                    number(row[3]),
+                    Provenance.valueOf(row[4].toString()),
+                    instant(row[5])));
+        }
+        return totals;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Optional<String> measurementUnit(UUID userId, String typeKey) {
         Query query = entityManager.createNativeQuery(
                 "select unit from {h-schema}measurement_type where user_id = :user and key = :key");

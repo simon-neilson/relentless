@@ -62,6 +62,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "ai",
                         "deviceData",
                         "sourceConnections",
+                        "sessionTotals",
                         "coaching",
                         "contextProposals",
                         "sessionProposals",

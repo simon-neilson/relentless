@@ -6560,6 +6560,15 @@ export interface components {
             /** Format: time-local */
             time?: string | null;
         };
+        ProposedTotal: {
+            /** Format: date */
+            date: string;
+            key: string;
+            name?: string | null;
+            report?: string | null;
+            unit?: string | null;
+            value: number;
+        };
         QuestionRequest: {
             /** Format: uuid */
             followUpOf?: string | null;
@@ -6888,6 +6897,7 @@ export interface components {
             sessions?: components["schemas"]["ProposedSession"][] | null;
             source?: string;
             status?: string;
+            totals?: components["schemas"]["ProposedTotal"][] | null;
             type?: components["schemas"]["SessionTypeInput"];
             /** Format: uuid */
             typeId?: string | null;

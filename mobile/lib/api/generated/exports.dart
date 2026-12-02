@@ -432,6 +432,7 @@ export 'reminders/models/quiet_period_input_days_item.dart';
 export 'reminders/models/reminders_response.dart';
 export 'reminders/reminders_client.dart';
 export 'session_categories/models/proposed_session.dart';
+export 'session_categories/models/proposed_total.dart';
 export 'session_categories/models/session_categories_response.dart';
 export 'session_categories/models/session_category_input.dart';
 export 'session_categories/models/session_category_prompt.dart';
