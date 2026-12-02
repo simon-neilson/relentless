@@ -47,6 +47,7 @@ public record ChangeMeta(
             case ESTIMATE -> EntrySource.ESTIMATE;
             case SYNC -> EntrySource.HEALTH_CONNECT;
             case WORKOUT -> EntrySource.WORKOUT;
+            case SOURCE -> EntrySource.SOURCE;
         };
     }
 }

@@ -173,6 +173,7 @@ abstract final class AppRoutes {
   /// Connected sources: where sessions come from without typing (FR-SRC-02).
   static const sources = '/settings/sources';
   static String source(String key) => '$sources/$key';
+  static String sourceApps(String key) => '$sources/$key/apps';
 
   /// Connection health: the server, what's behind it, and sync (FR-SET-05).
   static const connectionHealth = '/settings/connection-health';

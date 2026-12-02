@@ -12,5 +12,10 @@ public enum EntrySource {
     ESTIMATE,
     HEALTH_CONNECT,
     /** A finished gym session (M7). */
-    WORKOUT
+    WORKOUT,
+    /**
+     * A connected source's session (SPEC §4.21): its minutes, never a burn or steps it didn't record,
+     * so the device rules for those never meet it.
+     */
+    SOURCE
 }

@@ -45,7 +45,8 @@ import tools.jackson.databind.node.ObjectNode;
 public class ChangesetService {
 
     private static final int MAX_DESCRIPTION = 300;
-    private static final List<ChangeOrigin> NOT_UNDONE_BY_LAST = List.of(ChangeOrigin.UNDO, ChangeOrigin.SYNC);
+    private static final List<ChangeOrigin> NOT_UNDONE_BY_LAST =
+            List.of(ChangeOrigin.UNDO, ChangeOrigin.SYNC, ChangeOrigin.SOURCE);
 
     private final ChangesetRepository changesets;
     private final EntityRevisionRepository revisions;

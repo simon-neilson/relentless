@@ -51,6 +51,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class EntryTables implements DailyEntries {
 
     static final String DEVICE = "HEALTH_CONNECT";
+
+    /** A connected source's session (SPEC §4.21): minutes only, never a burn or steps. */
+    static final String SOURCE = "SOURCE";
+
     static final String WORKOUT = "WORKOUT";
     static final String DEVICE_DAY = "device_day";
 
@@ -393,7 +397,8 @@ public class EntryTables implements DailyEntries {
             boolean device = DEVICE.equals(source);
             Optional<SessionRegistry.Type> session =
                     registry.resolve(uuidOrNull(row[6]), type, device, WORKOUT.equals(source));
-            if (registry.activeMinutes(session, type, device) && minutes != null) {
+            // A connected source recorded time, not movement, so its minutes are never active ones.
+            if (!SOURCE.equals(source) && registry.activeMinutes(session, type, device) && minutes != null) {
                 day.activeMinutes += minutes;
             }
             session.ifPresent(

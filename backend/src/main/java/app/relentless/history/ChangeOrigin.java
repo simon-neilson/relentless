@@ -18,5 +18,7 @@ public enum ChangeOrigin {
     /** A finished gym session (M7). */
     WORKOUT,
     UNDO,
-    REVERT
+    REVERT,
+    /** Sessions a connected source brought in (SPEC §4.21). */
+    SOURCE
 }

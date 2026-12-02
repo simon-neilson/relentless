@@ -10,11 +10,19 @@ import app.relentless.sources.SourcesApi.ConnectSourceRequest;
 import app.relentless.sources.SourcesApi.DisconnectSourceResponse;
 import app.relentless.sources.SourcesApi.SourceConnectionView;
 import app.relentless.sources.SourcesApi.SourceMappingItem;
+import app.relentless.sources.SourcesApi.SourceRecordInput;
+import app.relentless.sources.SourcesApi.SourceRecordsRequest;
+import app.relentless.sources.SourcesApi.SourceRecordsResponse;
 import app.relentless.sources.SourcesApi.SourceView;
 import app.relentless.sources.SourcesApi.SourcesResponse;
+import app.relentless.sync.SourceSessions;
+import app.relentless.sync.SourceSessions.SourceSession;
 import app.relentless.sync.SyncDisconnectService;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +49,7 @@ public class SourcesService {
     private final SourceRegistry registry;
     private final SourceConnectionRepository connections;
     private final SyncDisconnectService records;
+    private final SourceSessions sessions;
     private final EntityManager entityManager;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
@@ -51,6 +60,7 @@ public class SourcesService {
             SourceRegistry registry,
             SourceConnectionRepository connections,
             SyncDisconnectService records,
+            SourceSessions sessions,
             EntityManager entityManager,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
@@ -59,6 +69,7 @@ public class SourcesService {
         this.registry = registry;
         this.connections = connections;
         this.records = records;
+        this.sessions = sessions;
         this.entityManager = entityManager;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
@@ -128,6 +139,45 @@ public class SourcesService {
                 "source",
                 key);
         return new DisconnectSourceResponse(deleteData);
+    }
+
+    /**
+     * Saves sessions a source on the phone recorded (FR-SRC-03). Only labels in the mapping are kept;
+     * the rest are skipped, never guessed at.
+     */
+    @Transactional
+    public SourceRecordsResponse record(UUID userId, String key, SourceRecordsRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        Source source = source(key);
+        if (source.route() != SourceRegistry.Route.PHONE_RECORD) {
+            throw Problems.badRequest(source.name() + " isn't read from the phone.");
+        }
+        SourceConnection connection = connections
+                .findByUserIdAndSource(userId, key)
+                .orElseThrow(() -> Problems.conflict(source.name() + " isn't connected."));
+        Map<String, SourceMappingItem> mapping = json.readValue(connection.getMapping(), MAPPING).stream()
+                .collect(Collectors.toMap(SourceMappingItem::label, Function.identity(), (a, b) -> a));
+        Instant latest = clock.instant().plus(Duration.ofMinutes(5));
+        List<SourceSession> sessions = new ArrayList<>();
+        int unmapped = 0;
+        for (SourceRecordInput record : request.records()) {
+            if (!record.endAt().isAfter(record.startAt()) || record.endAt().isAfter(latest)) {
+                throw Problems.badRequest("A record ends after it starts, and never in the future.");
+            }
+            SourceMappingItem item = mapping.get(record.label());
+            if (item == null) {
+                unmapped++;
+                continue;
+            }
+            sessions.add(new SourceSession(
+                    record.externalId(), item.sessionTypeId(), item.name(), record.startAt(), record.endAt()));
+        }
+        SourceSessions.Result result = sessions.isEmpty()
+                ? new SourceSessions.Result(0, 0, 0, 0, 0)
+                : this.sessions.save(userId, key, source.name(), sessions);
+        connection.synced(clock.instant());
+        return new SourceRecordsResponse(
+                result.created(), result.updated(), result.unchanged(), result.joined(), result.skipped() + unmapped);
     }
 
     /** Your connections, for export. The token never leaves. */

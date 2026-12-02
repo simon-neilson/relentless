@@ -78,6 +78,33 @@ public final class SourcesApi {
     public record ConnectSourceRequest(
             @NotNull @Size(max = 50) List<@Valid SourceMappingItem> mapping) {}
 
+    @Schema(description = "Records a source on this phone kept, such as an app's time open, for the labels you mapped")
+    public record SourceRecordsRequest(
+            @NotNull @Size(max = 500) List<@Valid SourceRecordInput> records) {}
+
+    @Schema(description = "One session the source recorded: when it started and ended")
+    public record SourceRecordInput(
+            @NotBlank @Size(max = 200) @Schema(description = "The source's own id for it, so a resend changes nothing")
+            String externalId,
+
+            @NotBlank @Size(max = 200) @Schema(description = "The label it belongs to, as in your mapping")
+            String label,
+
+            @NotNull Instant startAt,
+            @NotNull Instant endAt) {}
+
+    @Schema(description = "What came of the records")
+    public record SourceRecordsResponse(
+            int created,
+            int updated,
+            int unchanged,
+
+            @Schema(description = "Joined a session logged in Train, adding no second one")
+            int joined,
+
+            @Schema(description = "Not mapped, too short, or for a type that's gone: never guessed at")
+            int skipped) {}
+
     @Schema(description = "What disconnecting did")
     public record DisconnectSourceResponse(
             @Schema(description = "Whether what the source brought in was deleted")

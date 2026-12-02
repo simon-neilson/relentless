@@ -5526,5 +5526,22 @@
   "sourceOpen": "Open {name}",
   "@sourceOpen": {"placeholders": {"name": {"type": "String"}}},
   "sourceTimerHow": "Start it on a set in Train. There's nothing to connect.",
-  "sourceNotHere": "This source can't be connected on this phone yet."
+  "sourceNotHere": "This source can't be connected on this phone yet.",
+  "sourceUsageAccessOff": "Usage access is off. Turn it on for Relentless in the phone's settings, then come back here.",
+  "sourceUsageTurnOn": "Turn on usage access",
+  "sourceUsageChooseApps": "Choose apps",
+  "sourceUsageChangeApps": "Change apps",
+  "sourceUsageNoApps": "No apps chosen yet. Only the apps you choose are ever read.",
+  "sourceUsageAppsTitle": "Which apps count",
+  "sourceUsageAppsIntro": "Choose the session type each app's time becomes. An app left on Not read is never read.",
+  "sourceUsageNotRead": "Not read",
+  "sourceUsageSave": "Save",
+  "sourceUsageNoTypes": "Add a session type in Train first, then choose which apps count toward it.",
+  "sourceDisconnect": "Disconnect",
+  "sourceDisconnectTitle": "Disconnect {name}?",
+  "@sourceDisconnectTitle": {"placeholders": {"name": {"type": "String"}}},
+  "sourceDisconnectBody": "Nothing more is read. The sessions it brought in can stay or go.",
+  "sourceDisconnectKeep": "Keep what it brought in",
+  "sourceDisconnectDelete": "Delete what it brought in",
+  "historyFromSource": "From a connected source"
 }

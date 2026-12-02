@@ -1049,7 +1049,7 @@ public class EntryService {
         return switch (source) {
             case CHAT, PHOTO -> Provenance.ESTIMATED;
             case BACKFILL, ESTIMATE -> Provenance.RECONSTRUCTED;
-            case FORM, IMPORT, HEALTH_CONNECT, WORKOUT -> Provenance.PRECISE;
+            case FORM, IMPORT, HEALTH_CONNECT, WORKOUT, SOURCE -> Provenance.PRECISE;
         };
     }
 

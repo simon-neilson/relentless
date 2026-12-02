@@ -57,6 +57,10 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
 
+        // The phone's record of time in the apps a person names (app_usage.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.relentless/app_usage")
+            .setMethodCallHandler(AppUsage(applicationContext))
+
         // Plays the rest timer's buzz pattern (rest_alerts.dart). The haptic
         // engine Flutter has can't play a pattern, and its ticks are faint.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.relentless/vibrate")

@@ -3075,6 +3075,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{key}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send sessions a source on this phone recorded
+         * @description Each becomes a session of the type its label is mapped to, with its minutes and never a burn. A resend changes nothing; one that overlaps a Train session joins it.
+         */
+        post: operations["postSourceRecords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats": {
         parameters: {
             query?: never;
@@ -4454,7 +4474,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            origin?: "CHAT" | "FORM" | "PHOTO" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "SYNC" | "COACH" | "WORKOUT" | "UNDO" | "REVERT";
+            origin?: "CHAT" | "FORM" | "PHOTO" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "SYNC" | "COACH" | "WORKOUT" | "UNDO" | "REVERT" | "SOURCE";
             /** Format: date-time */
             revertedAt?: string | null;
             /** Format: uuid */
@@ -5156,7 +5176,7 @@ export interface components {
             /** @enum {string|null} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
             /** @enum {string} */
-            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "WORKOUT";
+            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "WORKOUT" | "SOURCE";
             /** Format: time-local */
             time?: string | null;
         };
@@ -6915,6 +6935,40 @@ export interface components {
             name: string;
             /** Format: uuid */
             sessionTypeId: string;
+        };
+        /** @description One session the source recorded: when it started and ended */
+        SourceRecordInput: {
+            /** Format: date-time */
+            endAt: string;
+            /** @description The source's own id for it, so a resend changes nothing */
+            externalId: string;
+            /** @description The label it belongs to, as in your mapping */
+            label: string;
+            /** Format: date-time */
+            startAt: string;
+        };
+        /** @description Records a source on this phone kept, such as an app's time open, for the labels you mapped */
+        SourceRecordsRequest: {
+            records: components["schemas"]["SourceRecordInput"][];
+        };
+        /** @description What came of the records */
+        SourceRecordsResponse: {
+            /** Format: int32 */
+            created?: number;
+            /**
+             * Format: int32
+             * @description Joined a session logged in Train, adding no second one
+             */
+            joined?: number;
+            /**
+             * Format: int32
+             * @description Not mapped, too short, or for a type that's gone: never guessed at
+             */
+            skipped?: number;
+            /** Format: int32 */
+            unchanged?: number;
+            /** Format: int32 */
+            updated?: number;
         };
         /** @description A source in the registry (FR-SRC-01) */
         SourceView: {
@@ -12497,6 +12551,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisconnectSourceResponse"];
+                };
+            };
+        };
+    };
+    postSourceRecords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceRecordsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRecordsResponse"];
                 };
             };
         };
