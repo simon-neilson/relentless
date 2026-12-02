@@ -7904,6 +7904,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalFigureNoData => 'Nothing to go on yet';
 
   @override
+  String get goalFigureNoWeighIn => 'No weigh-in in the last 7 days';
+
+  @override
+  String get goalFigureNoReading => 'No reading in the last 7 days';
+
+  @override
+  String goalFigureFewWeighIns(String value, String unit) {
+    return '$value $unit · too few weigh-ins to see the trend';
+  }
+
+  @override
+  String goalFigureFewReadings(String value, String unit) {
+    return '$value $unit · too few readings to see the trend';
+  }
+
+  @override
   String get goalFigureNotMeasured => 'The app can\'t measure this yet';
 
   @override
@@ -7958,9 +7974,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalPace => 'Pace so far';
 
   @override
-  String goalLastPeriods(int count) {
-    return 'Last $count';
+  String goalLastDays(int count) {
+    return 'Last $count days';
   }
+
+  @override
+  String goalLastWeeks(int count) {
+    return 'Last $count weeks';
+  }
+
+  @override
+  String get goalTarget => 'Target';
+
+  @override
+  String get goalLastTwoWeeks => 'Last 2 weeks';
+
+  @override
+  String get goalNoDateHint =>
+      'No date set, so it\'s judged by which way it\'s heading. Give it a date in Edit goal to judge it by pace.';
 
   @override
   String get goalSeeTrends => 'See in Trends';

@@ -12873,6 +12873,30 @@ abstract class AppLocalizations {
   /// **'Nothing to go on yet'**
   String get goalFigureNoData;
 
+  /// A weight goal with no weigh-in in its period: the trend between weigh-ins isn't judged.
+  ///
+  /// In en, this message translates to:
+  /// **'No weigh-in in the last 7 days'**
+  String get goalFigureNoWeighIn;
+
+  /// A level goal, such as waist, with no reading in its period.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading in the last 7 days'**
+  String get goalFigureNoReading;
+
+  /// An ongoing weight goal with too few weigh-ins to tell which way it's heading.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit} · too few weigh-ins to see the trend'**
+  String goalFigureFewWeighIns(String value, String unit);
+
+  /// An ongoing level goal with too few readings to tell which way it's heading.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit} · too few readings to see the trend'**
+  String goalFigureFewReadings(String value, String unit);
+
   /// A goal with no figure the app collects.
   ///
   /// In en, this message translates to:
@@ -12957,11 +12981,35 @@ abstract class AppLocalizations {
   /// **'Pace so far'**
   String get goalPace;
 
-  /// Opened goal: the statuses of the periods before, as dots.
+  /// Opened goal: the label for the dots of the days before.
   ///
   /// In en, this message translates to:
-  /// **'Last {count}'**
-  String goalLastPeriods(int count);
+  /// **'Last {count} days'**
+  String goalLastDays(int count);
+
+  /// Opened goal: the label for the dots of the weeks before.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count} weeks'**
+  String goalLastWeeks(int count);
+
+  /// Opened goal: what the goal aims for.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get goalTarget;
+
+  /// Opened goal: how an ongoing level has moved, last 7 days against 2 weeks before.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 2 weeks'**
+  String get goalLastTwoWeeks;
+
+  /// Opened goal: an ongoing level goal outside its target.
+  ///
+  /// In en, this message translates to:
+  /// **'No date set, so it\'s judged by which way it\'s heading. Give it a date in Edit goal to judge it by pace.'**
+  String get goalNoDateHint;
 
   /// Opened goal: opens its chart.
   ///

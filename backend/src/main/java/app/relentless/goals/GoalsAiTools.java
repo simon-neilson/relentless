@@ -51,9 +51,11 @@ class GoalsAiTools {
                 "The user's goals, in their priority order, and how each is going on a day, as Today shows them:"
                         + " the figure for the period against the target, the status (DONE, ON_TRACK, BEHIND,"
                         + " OFF_TRACK, TO_GO while the day or week is open, TOO_EARLY, NO_DATA), the pace expected"
-                        + " by now, a by-date goal's start, due date and change still needed a week, a habit's tick"
-                        + " and streak, and the 7 periods before, oldest first. Give date (YYYY-MM-DD), or null for"
-                        + " today.",
+                        + " by now, a by-date goal's start, due date and change still needed a week, an ongoing"
+                        + " level's change over the last 2 weeks (recentChange: it has no date, so it's on track"
+                        + " while heading toward the target), a habit's tick and streak, and the 7 periods before,"
+                        + " oldest first. NO_DATA on a level such as weight means no weigh-in in the period. Give"
+                        + " date (YYYY-MM-DD), or null for today.",
                 object(properties(prop("date", nullableString("YYYY-MM-DD; null for today"))), List.of("date")),
                 call -> json.valueToTree(goals.progressBound(call.userId(), dateOr(call, "date"))));
     }

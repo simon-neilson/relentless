@@ -159,19 +159,82 @@ class GoalMathsTest {
         assertThat(GoalMaths.history(habit, days(new TreeMap<>()), TODAY)).hasSize(2);
     }
 
-    @Test
-    void anOngoingLevelShortOfItsTargetFillsFromWhereItStarted() {
-        // Weight at most 95, from 102 when it started; 100.6 now is a fifth of the way.
-        LocalDate start = TODAY.minusDays(30);
-        Spec spec = new Spec(TargetComparator.AT_MOST, 95, null, TargetCadence.ONGOING, false, start, null, false);
+    /**
+     * A weight trend from {@code from} to today, every day, running from {@code first} to {@code
+     * last} in a straight line, as the timeline gives it between weigh-ins.
+     */
+    private static TreeMap<LocalDate, Double> trend(LocalDate from, double first, double last) {
         var values = new TreeMap<LocalDate, Double>();
-        values.put(start, 102.0);
-        for (int i = 0; i < 7; i++) {
-            values.put(TODAY.minusDays(i), 100.6);
+        long span = java.time.temporal.ChronoUnit.DAYS.between(from, TODAY);
+        for (long i = 0; i <= span; i++) {
+            values.put(from.plusDays(i), first + (last - first) * i / span);
         }
-        Judgement j = GoalMaths.judge(spec, days(values), TODAY);
-        assertThat(j.status()).isIn(GoalStatus.BEHIND, GoalStatus.OFF_TRACK);
+        return values;
+    }
+
+    private static Days weighIns(TreeMap<LocalDate, Double> values, LocalDate... days) {
+        return new Days(values, TODAY, DayOfWeek.MONDAY, new java.util.TreeSet<>(java.util.List.of(days)));
+    }
+
+    private static Spec ongoingWeight(TargetComparator c, LocalDate start) {
+        return new Spec(c, 95, null, TargetCadence.ONGOING, false, start, null, false);
+    }
+
+    @Test
+    void anOngoingLevelHeadingForItsTargetIsOnTrackAndFillsFromWhereItStarted() {
+        // About 95, from 102 when it started 30 days ago, and coming down: weighed in weekly.
+        LocalDate start = TODAY.minusDays(30);
+        var values = trend(start, 102, 100.6);
+        Days days = weighIns(
+                values, start, TODAY.minusDays(23), TODAY.minusDays(16), TODAY.minusDays(9), TODAY.minusDays(2));
+        Judgement j = GoalMaths.judge(ongoingWeight(TargetComparator.EQUAL, start), days, TODAY);
+        assertThat(j.status()).isEqualTo(GoalStatus.ON_TRACK);
         assertThat(j.start()).isEqualTo(102.0);
-        assertThat(j.progress()).isEqualTo(0.2, org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(j.change()).isNegative();
+        assertThat(j.progress()).isBetween(0.15, 0.3);
+    }
+
+    @Test
+    void anOngoingLevelHoldingSteadyIsBehindAndMovingAwayIsWorse() {
+        LocalDate start = TODAY.minusDays(30);
+        LocalDate[] weekly = {start, TODAY.minusDays(23), TODAY.minusDays(16), TODAY.minusDays(9), TODAY.minusDays(2)};
+        Judgement steady = GoalMaths.judge(
+                ongoingWeight(TargetComparator.AT_MOST, start), weighIns(trend(start, 101, 101), weekly), TODAY);
+        assertThat(steady.status()).isEqualTo(GoalStatus.BEHIND);
+
+        Judgement away = GoalMaths.judge(
+                ongoingWeight(TargetComparator.AT_MOST, start), weighIns(trend(start, 99, 103), weekly), TODAY);
+        assertThat(away.status()).isIn(GoalStatus.BEHIND, GoalStatus.OFF_TRACK);
+        assertThat(away.change()).isPositive();
+    }
+
+    @Test
+    void anOngoingLevelWithOneWeighInIsTooEarlyNotBehind() {
+        LocalDate start = TODAY.minusDays(30);
+        Judgement j = GoalMaths.judge(
+                ongoingWeight(TargetComparator.EQUAL, start),
+                weighIns(trend(start, 101, 100.8), TODAY.minusDays(1)),
+                TODAY);
+        assertThat(j.status()).isEqualTo(GoalStatus.TOO_EARLY);
+        assertThat(j.value()).isNotNull();
+        assertThat(j.change()).isNull();
+    }
+
+    @Test
+    void aLevelWithNoWeighInInThePeriodIsNoDataEvenThoughTheTrendRunsOn() {
+        LocalDate start = TODAY.minusDays(60);
+        // Weighed in 30 and 10 days ago; the trend fills every day, but nothing was measured this week.
+        Days days = weighIns(trend(start, 104, 100.8), TODAY.minusDays(30), TODAY.minusDays(10));
+        assertThat(GoalMaths.judge(ongoingWeight(TargetComparator.EQUAL, start), days, TODAY)
+                        .status())
+                .isEqualTo(GoalStatus.NO_DATA);
+        assertThat(GoalMaths.history(ongoingWeight(TargetComparator.EQUAL, start), days, TODAY))
+                .filteredOn(s -> s == GoalStatus.NO_DATA)
+                .hasSize(5);
+
+        Spec byDate = new Spec(
+                TargetComparator.AT_MOST, 95, null, TargetCadence.BY_DATE, false, start, TODAY.plusDays(100), false);
+        assertThat(GoalMaths.judge(byDate, days, TODAY).status()).isEqualTo(GoalStatus.NO_DATA);
+        assertThat(GoalMaths.judge(byDate, days, TODAY.minusDays(10)).status()).isNotEqualTo(GoalStatus.NO_DATA);
     }
 }

@@ -4820,6 +4820,38 @@
   "@goalFigureNoData": {
     "description": "A goal's figure with no data."
   },
+  "goalFigureNoWeighIn": "No weigh-in in the last 7 days",
+  "@goalFigureNoWeighIn": {
+    "description": "A weight goal with no weigh-in in its period: the trend between weigh-ins isn't judged."
+  },
+  "goalFigureNoReading": "No reading in the last 7 days",
+  "@goalFigureNoReading": {
+    "description": "A level goal, such as waist, with no reading in its period."
+  },
+  "goalFigureFewWeighIns": "{value} {unit} · too few weigh-ins to see the trend",
+  "@goalFigureFewWeighIns": {
+    "description": "An ongoing weight goal with too few weigh-ins to tell which way it's heading.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureFewReadings": "{value} {unit} · too few readings to see the trend",
+  "@goalFigureFewReadings": {
+    "description": "An ongoing level goal with too few readings to tell which way it's heading.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "goalFigureNotMeasured": "The app can't measure this yet",
   "@goalFigureNotMeasured": {
     "description": "A goal with no figure the app collects."
@@ -4909,14 +4941,35 @@
   "@goalPace": {
     "description": "Opened goal: where a weekly goal should be by now."
   },
-  "goalLastPeriods": "Last {count}",
-  "@goalLastPeriods": {
-    "description": "Opened goal: the statuses of the periods before, as dots.",
+  "goalLastDays": "Last {count} days",
+  "@goalLastDays": {
+    "description": "Opened goal: the label for the dots of the days before.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
+  },
+  "goalLastWeeks": "Last {count} weeks",
+  "@goalLastWeeks": {
+    "description": "Opened goal: the label for the dots of the weeks before.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalTarget": "Target",
+  "@goalTarget": {
+    "description": "Opened goal: what the goal aims for."
+  },
+  "goalLastTwoWeeks": "Last 2 weeks",
+  "@goalLastTwoWeeks": {
+    "description": "Opened goal: how an ongoing level has moved, last 7 days against 2 weeks before."
+  },
+  "goalNoDateHint": "No date set, so it's judged by which way it's heading. Give it a date in Edit goal to judge it by pace.",
+  "@goalNoDateHint": {
+    "description": "Opened goal: an ongoing level goal outside its target."
   },
   "goalSeeTrends": "See in Trends",
   "@goalSeeTrends": {
