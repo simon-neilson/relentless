@@ -15,7 +15,7 @@
 
 ### 1.1 Vision
 
-**Relentless** is a personal AI health coach on your phone. It makes logging food, training and body measurements close to effortless and keeps exact numbers. It coaches in a voice, and by rules, that you define. It replaces the n8n + Gemini + Google Sheets + Telegram system entirely.
+**Relentless** is a personal AI health coach on your phone. It turns what your watch, phone and scale already collect into progress against goals you set, with no typing needed (D50). When you want more depth, it makes logging food, training and body measurements close to effortless and keeps exact numbers. It coaches in a voice, and by rules, that you define. It replaces the n8n + Gemini + Google Sheets + Telegram system entirely.
 
 It's for people who already have the data, from a watch, a phone or other smart devices, and want to put it to use.
 
@@ -118,24 +118,25 @@ The phone is where you log. A web client, for a computer, is where you sit down 
   - **Private and offline.** Everything is bundled in the app. The tour makes no network calls, sends no analytics and collects nothing, so it can run before consent (FR-ACC-03).
   - **Accessible.** With reduced motion on, the animations become still images with simple fades. Text scales with the system size and scrolls rather than clipping. Every control has a screen-reader label (NFR-UX-05).
   - **Easy to keep current.** All the copy lives in one strings file, ready for translation. Each step can be switched off in configuration, so while milestones are still landing the tour only shows what's built.
+  - **Devices and goals first** (Simon, 3 Dec 2026, D50). The tour sells what works with no typing: devices, goals and how they're going. Hand logging and training are one step, offered as depth.
   - **Draft steps.** The wording and animations are finalised in the design milestone (M1).
 
 | # | Title | What it says | Animation |
 |---|---|---|---|
-| 1 | Welcome to Relentless | Your personal AI health coach. It keeps your numbers exact and coaches you the way you want to be coached. | The splash logo settles into place |
-| 2 | Log it in seconds | Just say or type what you had, like "two flat whites and a banana". Or snap a photo of your meal or the label, or tap a favourite. | A spoken sentence turning into entries |
-| 3 | Never a blank day | Not sure of the details? The coach asks a quick question or makes a sensible estimate, and shows how sure it is. Missed a few days? Fill them in later. | An entry gaining its "estimated" badge |
-| 4 | Train to beat last time | Every set sits next to last week's. Big + and − buttons, a rest timer that starts itself, and a bar that fills as you close in on last time's volume. | The live-session header filling with the gradient |
-| 5 | Your devices do the rest | Connect Health Connect, and your steps, workouts, sleep, heart rate and weigh-ins arrive on their own from your watch, phone or smart devices. If something was missed, just tell the coach. | Device metrics flowing onto Today |
-| 6 | Numbers you can trust | The app does the maths, not the AI. Trend weight, energy balance and your daily burn come from tested formulas. Tap any number to see how it was worked out. | The body and energy chart opening Show the working |
-| 7 | A coach built around you | Tell it your goals, your health, your training rules and how blunt you like it. You get a morning briefing, session reviews and a weekly review, on your terms. | The coach card writing today's briefing |
+| 1 | Welcome to Relentless | Tell it what you want. Every day it shows whether you're getting there, from data you already collect. | The splash logo settles into place |
+| 2 | Your devices do the rest | Connect Health Connect once, and your steps, workouts, sleep, heart rate and weigh-ins arrive on their own from your watch, phone or smart devices, with your history. | Device metrics flowing onto Today |
+| 3 | Goals from your own numbers | Say what you want to change: walk more, sleep longer, lose weight. It shows where you are now, and you choose the target. | A goal card filling in a starting figure from history |
+| 4 | Are you getting there? | Every day each goal shows how it's going and what would put it right, before you've typed a thing. | A goal row moving from Behind to On track |
+| 5 | Numbers you can trust | The app does the maths, not the AI. Trend weight, your pace to each goal and your daily burn come from tested formulas. Tap any number to see how it was worked out. | A goal's Show the working opening |
+| 6 | Add more when you want | When a goal needs it, log food, a session or a measurement by voice, photo or a tap, for any day. Nothing makes you. | A spoken sentence turning into entries |
+| 7 | A coach built around you | Tell it how you like to be coached and what matters to you. A weekly review, answers to your questions and a morning briefing, on your terms. | The coach card writing a review |
 | 8 | Your data stays yours | It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree. | A gradient lock closing. Buttons: **Get started** · **I already have an account** |
 
 - **FR-ACC-09** (Should) Replay the tour from **Profile → Settings → Take the tour again**. It plays the same steps, the last step's buttons become **Done**, and you return to where you were.
 - **FR-ACC-10** (Must) Onboarding's last two steps follow the Quick profile and **What do you do?** (FR-TRN-46), for someone new only (§7.4):
   - **Connect your watch and phone:** the Health Connect screen (§4.14) under that title, with no way back, and **Continue** once connected or **Skip for now**.
-  - **Build your coach:** one thing to start with, your goals (about five minutes, a question at a time, skip anything), then what comes next: how you like to be coached, and your health. **Start with your goals** opens the Goals & phases interview; **I'll do it later** goes to Today.
-- **FR-ACC-11** (Must) **Getting started** on Today, for someone new, until four steps are done: connect your watch and phone, tell your coach your goals, choose how you're coached, and log something you ate. It shows *n of 4 done*, each open step is one tap from where it's done, finished steps are ticked, and **Hide this** removes it. It goes for good once all four are done.
+  - **Build your coach:** your goals, and only your goals (about two minutes), started from your own numbers (FR-GOAL-14). **Set my goals** opens goal setup; **I'll do it later** goes to Today. How you like to be coached and your health are offered afterwards, from Getting started and Your coach, not here (Simon, 3 Dec 2026).
+- **FR-ACC-11** (Must) **Getting started** on Today, for someone new, until its steps are done: connect your watch and phone, set your goals, and choose how you're coached. **Log something you ate** is a fourth step only while food is part of how the person uses the app (FR-TRD-12), such as once they have a goal on energy or a macro; nobody is asked to log food to finish setting up (Simon, 3 Dec 2026). It shows *n of N done*, each open step is one tap from where it's done, finished steps are ticked, and **Hide this** removes it. It goes for good once all its steps are done.
 
 ### 4.2 Context: the user's configuration
 
@@ -742,7 +743,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
 - **FR-COACH-01** (Must) Daily briefing. It's generated on the first open of the day, and on demand. It opens with the goals that need attention today, a sentence each (FR-GOAL-09). Its content, structure and tone come from the Reports and Coach persona context. New users get a default template to edit. Briefings and reviews can embed live app charts, such as the body and energy chart (FR-TRD-05).
 - **FR-COACH-02** (Must) Post-log feedback: a short reaction after each log. Its length and tone come from context, and it can be turned off.
 - **FR-COACH-03** (Must) A session review after each gym session. A session in any other category is reviewed as its category says (FR-TRN-41).
-- **FR-COACH-04** (Must) A weekly review. It reports goal by goal first (FR-GOAL-09), then always includes the body and energy chart (FR-TRD-05), with commentary on waist and weight against the smoothed deficit and Estimated BMR. The day the week starts is a setting.
+- **FR-COACH-04** (Must) A weekly review. It reports goal by goal first (FR-GOAL-09), each with its chart. When food was logged that week (FR-TRD-12), it also includes the body and energy chart (FR-TRD-05), with commentary on waist and weight against the smoothed deficit and Estimated BMR (Simon, 3 Dec 2026). The day the week starts is a setting.
 - **FR-COACH-05** (Must) Ask your coach. Questions are answered from the user's own data and context. Something to record goes to Log instead (FR-NLI-10).
 - **FR-COACH-06** (Must) Every number in coaching output comes from an engine tool call. Outputs carry references to the stats used. The app keeps them out of the text, which stays easy to read, and lists them under it, where you can open each one.
 - **FR-COACH-07** (Must) Time awareness. The coach knows the current local time and what's still likely to come today, such as dinner, as described in context.
@@ -762,6 +763,10 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - Each has its own line on what to do and how soon, as the others have.
   - The check runs on what's typed or said in Log as well as in Ask your coach. Log still records what was said, and its reply carries the same prompt to seek care, so "copped an elbow at soccer and I've had a headache since" isn't only filed as a note.
   - The list stays configuration (`coach/red-flags.yml`), with a version. It is a default, not clinical advice: a clinician reads it before the app is opened to others (§1.4).
+- **FR-COACH-10** (Must) Coaching follows the data you have (Simon, 3 Dec 2026, D50).
+  - Briefings, reviews and answers are about what the person collects and the goals they set. Intake, how complete the log was, macros, the day's balance, the smoothed deficit and resting burn come up only while food is part of how they use the app (FR-TRD-12), or when they ask.
+  - The coach asks for logging only when a goal needs it: a protein goal can ask for food, a steps goal asks for nothing. It never reads a day with no food logged as a day of eating nothing.
+  - **The default Reports section** for a new account leads with goals and device data (activity, sleep, heart and weight). Its food and energy parts say they apply only when food is logged, so the coach leaves them out otherwise.
 
 ### 4.10 Today and trends
 
@@ -774,6 +779,8 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - a timeline of entries
   - the next session
   - a coach card
+
+  Calories left, the energy figures and macros show only while food is part of how the person uses the app (FR-TRD-12).
 - **FR-TRD-02** (Must) Charts are available for:
   - weight (raw points plus trend)
   - any measurement type
@@ -846,12 +853,20 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Within those bounds.** The coach never suggests the calculation can do something its card says it can't, or that a setting can go outside its range. When asked for one of those, it says plainly that it can't and why, and offers what it can, marked as a limit so it stands out. It doesn't guess figures: every number comes from the working or an engine tool (FR-COACH-06).
   - **Changes go through the preview.** It can offer a setting change as a button that opens the preview (FR-ENG-02), never apply one.
   - Medical questions follow the rules for qualified medical opinion (FR-COACH-08), and other questions are passed to the coach's normal Ask.
+- **FR-TRD-12** (Must) Food is optional depth (Simon, 3 Dec 2026, D50). The app is worth using with no typing, so Today doesn't show food figures to someone who doesn't log food.
+  - **When food shows.** Calories left (FR-TRD-07), the energy-balance ring and Macros show when food is part of how the person uses the app: food logged on any day in the last `today.foodRecentDays` (14) days, or an active goal on energy, a deficit or a macro. Otherwise they're left out, never shown empty, and Today is Your goals, Today's line (FR-GOAL-13), the coach card, metrics, the next session and the timeline.
+  - **Your choice wins.** Edit Today (FR-GOAL-06) still lists the three cards. Switching one on shows it whatever the rule says; switching it off hides it. Only a card the person hasn't set follows the rule.
+  - **Coming back.** Once food is logged, the cards take their default places the same day. Nothing is lost while they're hidden.
+  - **Trends.** The body and energy chart (FR-TRD-05) lists the balance, the smoothed deficit and resting burn in its legend only when food was logged in the chart's range. Weight, waist and goal lines are always there.
+  - **Tiles.** Food and drink and Energy metrics can still be added as tiles (FR-TRD-09), and show a dash with no data.
+  - The web's Today follows the same rule (§4.19).
 
 ### 4.11 Reminders
 
 - **FR-NOT-01** (Must) Reminders are scheduled locally on the phone, with no push service. They cover:
   - a morning reminder that opens the briefing
-  - an evening logging nudge
+  - an evening logging nudge, on by default only while the person has logged food in the last `reminders.evening.foodRecentDays` (7) days. Otherwise it's off, and Reminders says why. A switch set by the person stays as they set it (Simon, 3 Dec 2026, D50)
+  - with the evening nudge off, a goal nudge at the same time: one notification on a day when a goal is one push from done (a habit not yet ticked, a daily figure close to its target), naming that goal, at most one a day. Nothing is sent on a day with nothing to say
   - measurement reminders, only for types that don't sync from a device
   - prompts for unlogged days
 
@@ -889,6 +904,8 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - At 80% of the budget the user is warned.
   - At 100%, AI features pause until the next month or until the limit is raised.
   - A usage screen shows spend by task.
+  - A new account starts at `ai.monthlyBudgetAud` (A$10, was A$80; Simon, 3 Dec 2026). Accounts that existed before the change keep their budget, set to the old default where they had none of their own. The operator's ceiling still caps every budget (§6.8).
+  - When the budget is reached, the coach says so in plain words, with the date it starts again. Everything the engine works out carries on: goals, Today's line (FR-GOAL-13), Trends and device sync.
   - Only the budget starts again each month. The usage it counted is kept (24 months, §9.5), and the usage screen always shows it (FR-AI-05).
 - **FR-SET-05** (Must) **Connection health**, under Settings. One tap checks, in plain English, whether the app can do its job right now, and what to do if it can't.
   - **The phone and the server.** Whether the phone reaches Relentless, and how fast: the median of a few round trips, in ms. A first call that's much slower than the rest means the server was asleep and woke up (NFR-PERF-03), which is normal and not a fault. Then whether the phone is still signed in.
@@ -1199,7 +1216,7 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - At most `goals.maxActive` (8) goals are active at once. Others wait as proposed, ready to swap in.
 - **FR-GOAL-03** (Must) Capturing goals in the interview (§4.3).
   1. The coach asks what you want to change, in your words, one goal at a time, until you say that's all.
-  2. For each, it works out the measured version, or a habit when nothing the app collects can measure it, and asks only what's missing: the target, the period or "By when", and optionally why it matters.
+  2. For each, it works out the measured version, or a habit when nothing the app collects can measure it, and asks only what's missing: the target, the period or "By when", and optionally why it matters. Where the person has data on it, it shows their own figure and offers targets from it (FR-GOAL-14).
   3. A vague goal ("get fitter") gets 2 or 3 concrete options to choose from, plus "Make it a habit" and "Keep it as a note, don't track it". The coach never invents a number the user didn't choose.
   4. A goal that needs data the app doesn't collect (water, say) is offered as a habit or a note, with the reason.
   5. Before the section finishes, all goals show on one card to edit, reorder, drop or add to. Confirming saves them as active goals straight away, in that order, with no second review (FR-INT-06); they can be undone from the history.
@@ -1247,6 +1264,17 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - `meals.breakfast`, `meals.lunch` and `meals.dinner`: 1 on a day with an entry in that slot.
   - A goal uses them like any measure (FR-GOAL-01): "three meals a day", or "breakfast at least 5 days a week". When someone says they want to eat regularly, the interview offers these before a habit (FR-GOAL-03).
   - A day with no food logged at all is No data, not no meals (§5.5), so a day that wasn't logged isn't read as a day of skipped meals.
+- **FR-GOAL-13** (Must) Today's line (Simon, 3 Dec 2026). Under Your goals, one or two sentences say how the day stands, written by code from goal progress (FR-GOAL-04), with no AI, so they cost nothing and are there as soon as Today opens.
+  - **What it says.** The goals that need attention, worst first: Behind or Off track, then one push from done. At most two are named, each with what would put it right today, from its figure and target: "Steps: 2,400 to go today", "Sleep: 50 minutes a night under this week", "Weight: 0.3 kg above the line to 1 June".
+  - **Otherwise.** All on track: it says so, with the count ("All 4 goals on track"). Too early or No data: it says what's missing, once. No goals: it offers to set them.
+  - It's worked out on the server with goal progress, so the phone and the web say the same, and its wording lives in the strings files. Every figure opens its Show the working (FR-TRD-06).
+  - The coach card under it offers the full briefing (FR-COACH-01) with a tap.
+- **FR-GOAL-14** (Must) Goals start from your data (Simon, 3 Dec 2026, D50).
+  - **Your figures.** Goal setup, in the interview and in New goal, knows each metric the person has data for on at least 14 of the last 30 days: its average over those days, or its latest trend for a level such as weight, and which way it has moved.
+  - **Starting goals from them.** For what the person says they want to change, it shows their own figure and offers 2 or 3 targets that step from it, plus **Another number**: "You average 6,800 steps a day. Aim for 7,500, 8,000 or 9,000?" The person picks; nothing is set that they didn't choose (FR-GOAL-03). Targets come from the person's own figure, never from a fixed population figure.
+  - **The interview reads data.** The `interview` task gets read-only stats and goal progress tools (§6.4) for this, as the coach has.
+  - **Add a goal without the chat.** Your goals and Profile → Your coach have **Add a goal**: a form with no AI. Pick a metric (those with data first, each with its 30-day figure), a direction, a number and a period or a date; or a habit's name and its days. It saves an active goal straight away, with undo (FR-CTX-04). The coach's quick add stays (FR-GOAL-03 step 7).
+  - A goal on a metric with no data yet can still be made, and its starting point follows FR-GOAL-02.
 
 ### 4.19 The web client
 
@@ -1619,22 +1647,25 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 |---|---|---|---|
 | `assistant` | Universal input, typed or spoken (§4.16). Works out intent; logs, corrects, undoes, overrides, navigates or changes settings through tools; hands questions, back-fills and reviews to the tasks below | Haiku 5.5 / low → Sonnet 5.5 | Logging style, Nutrition, Health & medical, Training, Events, Profile |
 | `photo` | Photo → items and amounts | Sonnet 5.5 / low → Opus 5.5 | Logging style, Nutrition |
-| `nutritionist` | Nutrition for the items the assistant or photo task read, for the amount eaten (FR-FOOD-01); calories follow from the macros | Opus 5.5 / medium | Nutrition, Logging style, Health & medical, Profile |
+| `nutritionist` | Nutrition for the items the assistant or photo task read, for the amount eaten (FR-FOOD-01); calories follow from the macros | Sonnet 5.5 / medium → Opus 5.5 | Nutrition, Logging style, Health & medical, Profile |
 | `backfill` | Conversational back-fill | Sonnet 5.5 / medium → Opus 5.5 | Logging style, Nutrition, Events, Lifestyle & social |
 | `import_map` | Propose mappings for uploaded files | Sonnet 5.5 / medium → Opus 5.5 | none |
 | `interview` | Guided context intake | Sonnet 5.5 / medium → Opus 5.5 | The section being built, plus Profile |
 | `context_extract` | Upload → sections; derived targets | Opus 5.5 / medium | All |
-| `briefing` | Daily briefing | Opus 5.5 / high | All except Logging style |
-| `session_review` | Gym session review | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Coach persona, Reports |
-| `session_burn` | A gym session's total burn, from its sets (FR-TRN-14, §5.6) | Opus 5.5 / medium | Profile, Health & medical, Training, Logging style |
+| `briefing` | Daily briefing | Haiku 5.5 / medium → Sonnet 5.5 | All except Logging style |
+| `session_review` | Gym session review | Sonnet 5.5 / medium → Opus 5.5 | Training, Goals & phases, Health & medical, Coach persona, Reports |
+| `session_burn` | A gym session's total burn, from its sets (FR-TRN-14, §5.6) | Sonnet 5.5 / medium → Opus 5.5 | Profile, Health & medical, Training, Logging style |
 | `body_photo_check` | Looks at a processed body photo (grey, no background, nothing above the neck) for loose clothing, stance, pose, camera angle and light before it's saved (FR-PHOTO-03). Never the original. | Sonnet 5.5 / low | None |
 | `body_photo_analysis` | Compares two processed body photos of the same pose for fat and muscle by region, a body-fat range for each and a verdict, with the figures and nearby weight and waist (FR-PHOTO-12). Never the originals. | Opus 5.5 / medium | None |
-| `weekly_review` | Weekly review | Opus 5.5 / high | All except Logging style |
-| `ask` | Questions | Opus 5.5 / medium | All |
-| `working_suggest` | Suggested setting changes for a Show the working figure, each inside its allowed range (FR-TRD-10) | Opus 5.5 / medium | Profile, Goals & phases, Logging style |
-| `working_ask` | Questions about one Show the working figure, bounded by its working, its settings' ranges and its calculation card (FR-TRD-11) | Opus 5.5 / medium | Profile, Goals & phases, Health & medical |
+| `weekly_review` | Weekly review | Sonnet 5.5 / high → Opus 5.5 | All except Logging style |
+| `ask` | Questions | Sonnet 5.5 / medium → Opus 5.5 | All |
+| `working_suggest` | Suggested setting changes for a Show the working figure, each inside its allowed range (FR-TRD-10) | Sonnet 5.5 / medium → Opus 5.5 | Profile, Goals & phases, Logging style |
+| `working_ask` | Questions about one Show the working figure, bounded by its working, its settings' ranges and its calculation card (FR-TRD-11) | Sonnet 5.5 / medium → Opus 5.5 | Profile, Goals & phases, Health & medical |
 | `block_interview` | The block interview's assumptions and questions (FR-TRN-33) | Sonnet 5.5 / medium → Opus 5.5 | Training, Goals & phases, Health & medical, Events, Profile |
 | `block_draft` | Drafts the block, and each refinement of it (FR-TRN-34 to FR-TRN-36) | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Events, Profile |
+| `post_log_feedback` | The short reaction after a log (FR-COACH-02) | Haiku 5.5 / low → Sonnet 5.5 | As `ask` |
+
+The defaults above are the lean mix (D49). A task moves to its default from Opus 5.5 only once its evals pass (FR-AI-07).
 
 - **FR-AI-01** (Must) For each task, these are settings (FR-SET-03), with the defaults above, and can be changed in the app without a release:
   - the model
@@ -1643,10 +1674,10 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - the context scope
   - the maximum output length
   - the timeout
-- **FR-AI-02** (Must) The defaults put a fast, cheap model on input and stronger ones where judgment matters:
-  - **Haiku 5.5** reads everything you type or say. It's quick to respond, and costs about 1/40th of Opus 5.5 per token.
-  - **Sonnet 5.5** handles photos, back-fills, imports and the interview, where judgment matters but speed still counts.
-  - **Opus 5.5** writes the coaching: briefings, reviews and answers to your questions, plus context extraction. It's also the nutritionist, which estimates what's in your food (D5).
+- **FR-AI-02** (Must) The defaults put the cheapest model that does the job well on each task, and a stronger one on escalation (D49):
+  - **Haiku 5.5** reads everything you type or say, writes the daily briefing and the reaction after a log. It's quick to respond, and costs about 1/40th of Opus 5.5 per token.
+  - **Sonnet 5.5** writes the coaching (weekly and session reviews, answers to your questions, the working sheets), estimates food as the nutritionist and gym session burns, and handles photos, back-fills, imports and the interview.
+  - **Opus 5.5** takes what a cheaper model escalates, and the few rare tasks where judgment matters most: context extraction, body photo analysis and drafting a block.
 - **FR-AI-03** (Must) Escalation.
   - A request is retried once on the task's escalation model when the first model's answer fails validation, it says it isn't confident, or it declines.
   - The assistant hands real questions to `ask`, which runs on Opus 5.5, rather than answering them itself.
@@ -1657,6 +1688,10 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 - **FR-AI-05** (Must) For each task, the usage screen shows calls, average latency, cost, how often requests escalated and how often estimates were reused, to guide tuning. It also shows what reusing estimates saved: for food and for gym session burns, the hits (estimates reused), the misses (new AI estimates), the hit rate, and the tokens and A$ saved, taking each hit to save one average call of that task.
   - **Periods and history.** The figures can be shown for this month, last month, any earlier month, or all time. A **By month** history lists every month with AI use, and always the current one, newest first, with its calls, cost and A$ saved, plus an all-time total. Tapping a month shows it. So a new month never looks like a wipe: on the 1st, this month is empty but last month is one row down.
 - **FR-AI-06** (Should) Before you switch a task's model, the eval runner (§6.9) can compare candidate models on that task's test cases for quality, latency and cost.
+- **FR-AI-07** (Must) Moving to the lean defaults (Simon, 3 Dec 2026, D49).
+  - Each task moves from Opus 5.5 to its default in §6.2 only once the eval runner shows the cheaper model within 10% of Opus 5.5 on that task's cases. Until then it stays on Opus 5.5. Tasks with no eval cases get them first: the briefing, the weekly review and Ask.
+  - The briefing's output is capped at 4,000 tokens; a briefing is about 1,500.
+  - The usage screen (FR-AI-05) and the admin console (§4.22) show each task's cost per person per month before and after, so the change is measured, not assumed.
 
 ### 6.3 Prompt assembly and caching
 
@@ -1798,7 +1833,8 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
 - **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
 - **Today:**
   - Getting started, for someone new (FR-ACC-11)
-  - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06)
+  - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06), then Today's line (FR-GOAL-13)
+  - Calories left, the energy ring and macros only while food is part of how the person uses the app (FR-TRD-12)
   - then the standard cards, in this default order, each of which Edit Today can move or hide. What's left comes first because it's what people act on:
     1. calories left in the day's budget, against the target deficit (FR-TRD-07), with the hero glow when it's first
     2. the coach card: once today's briefing is written, the one thing to act on (its callout, or else its first paragraph or bullet, never a table) and the parts it covers, with a link to read it; a note when the briefing has a health alert; or a way to Coach, which writes it. Today never starts a briefing itself. Today only.
@@ -1860,7 +1896,7 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
   5. quick profile
   6. What do you do?: the session types you do and your main one, or none for now (FR-TRN-46)
   7. connect your watch and phone: Health Connect, skippable (FR-ACC-10)
-  8. Build your coach: start with your goals, or later (FR-ACC-10)
+  8. Build your coach: your goals, from your own numbers, or later (FR-ACC-10, FR-GOAL-14)
   9. Today, with Getting started until set up (FR-ACC-11)
 
 ### 7.5 Interaction standards
@@ -2378,7 +2414,7 @@ Estimates in AUD at about A$1.55 per US$1, before GST. They'll be confirmed with
 | Claude API, typical daily use with the default model mix (§6.2) | 20–30 |
 | **Total** | **≈ 20–40** |
 
-Running every task on Opus 5.5 would put the Claude line at about A$40–55. The nutritionist on Opus 5.5 (D5) adds about A$15–20 a month at eight food logs a day, less as repeat foods are scaled from kept estimates instead (FR-FOOD-09).
+Running every task on Opus 5.5 would put the Claude line at about A$40–55. With the lean mix (D49), someone who doesn't log and reads the briefing every day costs about A$2–3 a month, against about A$10 with coaching on Opus 5.5 (estimated, to be measured, FR-AI-07). The nutritionist on Opus 5.5 (D5) adds about A$15–20 a month at eight food logs a day, less as repeat foods are scaled from kept estimates instead (FR-FOOD-09).
 
 A one-off cost comes later: a Google Play developer account (US$25), when other users join.
 
@@ -2417,7 +2453,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D2 | Java 25, Spring Boot 4, Maven | Your skillset; easy for you to review |
 | D3 | Budget hosting: Cloud Run plus Neon, both in Sydney | About A$0–5 a month for infrastructure, with a clear upgrade path |
 | D4 | Agent loop in Spring via the Messages API | Tools live in the app, data stays in our database, no session fees |
-| D5 | A model per task: Haiku 5.5 for input; Sonnet 5.5 for photos, back-fill, imports and the interview; Opus 5.5 for coaching and for the nutritionist, which estimates food (changed 30 Nov 2026, at the owner's request, until a measured comparison shows a cheaper model is within 10%). All are settings, with escalation. | Fast, cheap input and high-quality coaching and food estimates, tunable without code changes |
+| D5 | (Model choices replaced by D49, 3 Dec 2026.) A model per task: Haiku 5.5 for input; Sonnet 5.5 for photos, back-fill, imports and the interview; Opus 5.5 for coaching and for the nutritionist, which estimates food (changed 30 Nov 2026, at the owner's request, until a measured comparison shows a cheaper model is within 10%). All are settings, with escalation. | Fast, cheap input and high-quality coaching and food estimates, tunable without code changes |
 | D6 | Clean start, with a generic back-load feature instead of a legacy import | Your choice; back-load can bring old data in later |
 | D7 | Install the APK directly to start | Single user for now; Google Play when others join |
 | D8 | GitHub Flow with a protected `main` | Feature branches, pull-request review, always deployable |
@@ -2461,6 +2497,8 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D46 | An admin console in the web client shows how the app is used and what its AI costs across every account (§4.22). It's read-only, shows people by label (Member 1, Member 2), and shows only counts, days, tokens and costs, never health data, goals, words or the names of anyone's session types. The admin role is given only by the operator's command against the database, checked on every request, and every view is audited | The commercial evidence is retention (still checking goals at week 4) and AI cost per person per month, and the operator pays for everyone's AI. Counts and costs answer both without anyone's health data being visible to the operator. Your call, 3 December 2026 |
 | D47 | Use is counted on the server, per person, day and function, as a count of requests: no analytics service, no tracking inside the apps, no per-request record (FR-ADM-05) | It needs no app release, works the same for Android, iPhone and the web, keeps everything inside Relentless, and holds the least that answers the question. Your call, 3 December 2026 |
 | D48 | No session type is assumed. New users choose the types they do, and their main one, during setup, with nothing ticked for them. The bottom bar has no Train button: each category in your menu has its own, at most six buttons in all, with **More** for the rest once there are three or more categories. Music practice joins the starters, with Piano, Guitar, Drums and Singing (FR-TRN-39, FR-TRN-46) | People do different things, and a preset or a fixed Train button would assume one of them. Six is the most a phone's bar holds readably, and More keeps every category one tap away. Your call, 3 December 2026 |
+| D49 | The lean model mix: Haiku 5.5 for input, the daily briefing and post-log reactions; Sonnet 5.5 for coaching, the nutritionist and session burns, as well as photos, back-fill, imports and the interview, each escalating to Opus 5.5; Opus 5.5 kept for context extraction, body photo analysis and drafting a block. Each task moves once its evals show it within 10% of Opus 5.5 (FR-AI-07). All are settings | Coaching on Opus 5.5 costs about A$10 a month for someone who only reads the briefing, and about A$15 for a heavy logger; the lean mix brings that to about A$2–5 while the evals guard quality. Simon, 3 December 2026, replacing D5's model choices |
+| D50 | Food is optional depth. The app must be worth using with no typing: Today leads with goals and a line written by code, goals start from the person's own data, food figures and food coaching appear only for people who log food, and nothing nags them to log (FR-TRD-12, FR-GOAL-13, FR-GOAL-14, FR-COACH-10, FR-NOT-01) | Most people with a watch, phone or scale won't log food, and an app that reads them as a food diary shows empty cards and false deficits. Non-logger review, Simon, 3 December 2026 |
 
 ---
 
@@ -2601,7 +2639,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `backfill.historyPartialShare` | 0 | For Backfill history, days with less food than this share of their burn are topped up; 0 fills only days with nothing logged |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
-| `ai.monthlyBudgetAud` | 80 | Default monthly AI budget per user |
+| `ai.monthlyBudgetAud` | 10 | Default monthly AI budget for a new account; accounts from before 3 Dec 2026 keep 80 (FR-SET-04) |
 | `sync.backgroundIntervalMinutes` | 60 | Background sync interval (Android may delay it) |
 | `sync.historyDays` | 365 | History back-filled on first connection |
 | `sync.hrRawRetentionDays` | 30 | How long raw heart-rate samples are kept |
@@ -2619,6 +2657,8 @@ These are starter templates and are editable configuration. ● marks core items
 | `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |
 | `bodyPhotos.timerSeconds` | 10 | The body photo camera's self-timer; 0 is off |
 | `goals.maxActive` | 8 | Most goals active at once (FR-GOAL-02) |
+| `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
+| `reminders.evening.foodRecentDays` | 7 | Food logged within this many days turns the evening nudge on by default (FR-NOT-01) |
 | `bodyPhotos.purgeAfterDays` | 30 | Days after deletion before a body photo's image is erased for good |
 | `bodyPhotos.calibrationDays` | 3 | How close in date a tape measurement must be to a photo pair to calibrate it |
 | `nutrition.gramsAlcoholPerStandardDrink` | 10 | Grams of alcohol in a standard drink, for the calories from alcohol (FR-FOOD-01) |
