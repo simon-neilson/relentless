@@ -304,7 +304,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 
 - **FR-MEAS-01** (Must) Measurement types are data.
   - Each type has a key, a label, a unit, a value kind (a number, a pair such as blood pressure, or text) and a **definition** (FR-MEAS-04).
-  - The seeded types are weight, waist, hip, chest, arm, thigh, neck, visceral fat area, blood pressure, resting heart rate, HRV, SpO2, body fat % and skeletal muscle mass.
+  - The seeded types are weight, waist, hip, chest, arm, thigh, upper thigh, neck, visceral fat area, blood pressure, resting heart rate, HRV, SpO2, body fat % and skeletal muscle mass.
   - Users can add types without code changes.
 - **FR-MEAS-02** (Must) Measurements are logged by chat ("weight 101.4, waist 95.3") or a quick form, with a date and optional time. Context can state the conditions to measure under, such as morning, fasted. Types that sync from a device arrive automatically (§4.14).
 - **FR-MEAS-03** (Must) Measurements are never estimated or invented. A missing measurement stays missing.
@@ -318,6 +318,24 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 - **FR-MEAS-05** (Must) Each value records which version of its definition it was taken under.
   - Changing a definition starts a new version, and charts mark the change.
   - The engine doesn't compare values across definition versions unless you say they're equivalent.
+- **FR-MEAS-06** (Should) **Estimates from measurements** (D40). Some figures that need a scan can be estimated from tape measurements and your profile by a published equation. They're always shown as estimates, never as measurements (FR-MEAS-03).
+  - **Equations are data.** Each has a key, a label, a unit, its inputs (measurement types, or age, sex, height or BMI from your profile, FR-ACC-04), its coefficients for each sex where they differ, its source, the population it was made in, the ages and BMIs it was made for, and its error band. A new equation is configuration, not code, and more will be added, such as ones that also use blood results once those are logged.
+  - **Inputs are measured where the equation's were.** Each input names the site its source used. An equation uses a measurement type only when that type's definition (FR-MEAS-04) is at that site, or you've said it's equivalent (FR-MEAS-05). Otherwise there's no estimate, and the screen says which measurement it needs and where to take it.
+  - **One day's inputs.** The tape inputs come from the same day; a weight for BMI can be up to `estimates.weightDays` (3) days away. A day without all its inputs has no estimate. Nothing is filled in or carried forward.
+  - **Honest labels.** An estimate is called "Estimated" and always shows its error band as a range. It's never saved into a measurement type, even one for the same thing: visceral fat area from a scan stays its own line, and the chart can show both. Show the working gives the equation, its source, each input with its date and how much each contributed.
+  - **Outside what it was made for.** Below the equation's minimum age there's no estimate. Outside its BMI range, or for a sex it has no coefficients for, the estimate is shown with a note that the equation wasn't made for that case.
+  - Each estimate is a stats metric (`estimate.<key>`, §5.5), so it can be a goal (FR-GOAL-01), a chart in Trends and a tile on Today (FR-TRD-09). Claude reads it with its range and always calls it an estimate.
+- **FR-MEAS-07** (Should) **Estimated visceral fat**, the first equation: Samouda et al., *Obesity* 2013;21:E41–E50, the model behind the Luxembourg Institute of Health's visceral fat calculator. It estimates the visceral fat area, in cm², that a CT scan would show at the L4–L5 vertebrae.
+  - Women: 2.15 × waist − 3.63 × upper thigh + 1.46 × age + 6.22 × BMI − 92.713.
+  - Men: 6 × waist − 4.41 × upper thigh + 1.19 × age − 213.65.
+  - **Sites.** Waist midway between the lowest rib and the top of the hip bone; upper thigh just below the buttock crease. When you turn the estimate on and your waist is defined elsewhere (the seeded waist is below the navel), the app offers to move your waist to the midpoint as a new definition version, which charts mark, or to keep both as separate types.
+  - **Age** is worked out for each day from your date of birth, never fixed at one age.
+  - **Error band**: the study's 95 % limits of agreement in its validation sample, about ±72 cm² for women and ±113 cm² for men (configuration). A reading shows as, for example, "150 cm², likely between 37 and 263".
+  - **Made for** adults aged 18 to 78 with a BMI of 16 to 53, from 253 hospital patients in the south of France who had obesity or type 1 diabetes. The authors say it should be checked again before it's used in other populations, and Show the working says so.
+  - **Reference lines**: 130 cm², the level the study and the calculator use for visceral obesity, and 100 cm², a stricter level. Both are configuration (`estimates.visceralFat.lines`).
+  - **What moves it.** Each cm of waist adds 6 cm² for men (2.15 for women), and each cm of upper thigh takes off 4.41 (3.63). Show the working splits a change into these parts. The thigh stands in for fat under the skin, so thigh muscle gained from training lowers the estimate with no change in visceral fat. When the upper thigh grew while the weight trend held or fell, the estimate says part of its fall may be muscle, not fat.
+  - The study didn't test how well it tracks change in one person. Trends say that a change mostly reflects your waist and thigh changing, measured the same way each time.
+- **FR-MEAS-08** (Should) **Waist-to-height ratio**, the second seeded equation: waist ÷ profile height, with a line at 0.5, a widely used simple sign of fat around the middle. It needs only a waist and your height, so it shows whenever there's a waist, and the visceral fat chart can show it as a second line.
 
 ### 4.7 Back-dating and back-loading
 
@@ -343,7 +361,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
     - as daily totals with the notes kept, which costs no AI per row, or
     - itemised from the notes by Claude, with the estimated cost shown before it runs.
   - The old layout is mapped onto the app's normal entries; it doesn't shape the data model.
-  - The newer Diet sheet is detected too: "kCal in" is the food total, and worked-out columns such as "kCal out", "Activity Out", averages and BMR are left out. Its macros come from the nutritionist step, which gives sugar apart from carbs, so the mapping's `carbsExcludeSugar` adds sugar to carbs, as the app counts them (FR-FOOD-01). A day whose total is 0 with no macros is a day with no food written down, as the sheet's own sums show 0 there, so it stays a gap for Backfill to estimate.
+  - The newer Diet sheet is detected too: "kCal in" is the food total, and worked-out columns such as "kCal out", "Activity Out", averages, BMR and "Visceral Fat cm2" are left out (the app works out its own estimate, FR-MEAS-07). "Thigh circumference" comes in as a thigh measurement under the definition you choose in the mapping (upper thigh if it was taken just below the buttock crease). Its macros come from the nutritionist step, which gives sugar apart from carbs, so the mapping's `carbsExcludeSugar` adds sugar to carbs, as the app counts them (FR-FOOD-01). A day whose total is 0 with no macros is a day with no food written down, as the sheet's own sums show 0 there, so it stays a gap for Backfill to estimate.
   - **An import fits around what's already logged, from any source** (decided with Simon, 30 Nov 2026):
     - A measurement already logged that day with the same reading (within 0.3 kg for weight, 0.5 cm for waist) is left out.
     - One that differs is replaced by the file's, which is the record kept by hand: saving the import excludes the logged reading with an override (FR-HIST-04) in the same change, so Undo brings it back and a sync doesn't.
@@ -1409,7 +1427,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - `meals.count`, `meals.breakfast|lunch|dinner` (FR-GOAL-12)
   - `activity.activeMinutes`, `activity.activeHours`, `activity.longestStillHours`, `runs.count|distanceKm|minutes|longestKm|paceMinPerKm`, `sport.minutes` (FR-ACT-06)
   - `sessions.<category>.count|minutes|days` for any category, and `sessions.<category>.<type>.count|minutes|days|<total>` for any session type (FR-GOAL-11). `days` is 1 on a day with at least one session. The older names are names for the same figures, set in the starter configuration and not in code: `workouts.count` is the Workout category's count, `gym.days` the Strength type's days, `runs.*` the Run type's totals and `sport.minutes` the Sport type's minutes
-  - `measurement.<key>`, `weight.trend`
+  - `measurement.<key>`, `weight.trend`, `estimate.<key>` (FR-MEAS-06)
   - `bmr.estimate`, `bmr.raw`, `energy.out`, `energy.balance`, `energy.balanceSmoothed`
   - `training.volume[.<sessionTemplate>|.<exercise>]`, `training.e1rm.<exercise>`
   - `heart.min|avg|max` (daily), `sleep.duration`, `sleep.<stage>`
@@ -2326,6 +2344,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D37 | On a wide screen (expanded or large, FR-WEB-05), differences between versions of a section can be shown side by side, with one column still the default and the only choice on a phone. This narrows D23 | D23's reason, columns too narrow to read, doesn't hold on a computer, and side by side is easier there for long rewrites. Your call, 2 December 2026 |
 | D38 | Sessions are organised as category, session type and session, and all three are data, not code. A category (Workout, Learning and Therapy to start) says how its sessions behave: whether they burn energy, whether they count as exercise and how the coach treats them. A type says what is recorded. You or the coach add categories and types in the app with no release, and no code names a particular one (FR-TRN-39 to FR-TRN-45). Weight training becomes one type of Workout. It widens D19 and D20, which stay true for strength (ADR 0008) | The kinds of session keep growing, and the examples so far (a gym session, a run, eye exercises, study) are only examples of categories that will grow too. A new kind shouldn't need a release (P1). Your call, 2 December 2026 |
 | D39 | Connected sources record sessions you did, the way a watch records a run: on the rules device data follows (FR-DEV-06), and only by a route the service allows, which is its official API, the phone's own records, a file you export or a page you share. Never another service's password, no scraping, and never a session that wasn't done (§4.21, FR-TRN-45, ADR 0008). It widens D11 beyond health hubs | A study session should be recorded the way a watch records a run, without typing, without breaking a service's terms and without holding its password. Your call, 2 December 2026 |
+| D40 | Figures that need a scan can be estimated from tape measurements by published equations held as data, starting with visceral fat area (Samouda 2013) and waist-to-height ratio. An estimate always shows its error band, never becomes a measurement, and needs inputs measured at its source's sites (FR-MEAS-06 to FR-MEAS-08) | You already track visceral fat with this equation in your sheet. It's a peer-reviewed tape-only estimate checked against CT scans, but one reading can be off by about ±110 cm² for a man, so the range and the trend matter more than one figure. Your call, 2 December 2026 |
 
 ---
 
