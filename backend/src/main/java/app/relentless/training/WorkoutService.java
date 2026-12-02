@@ -47,13 +47,10 @@ public class WorkoutService {
     private final WorkoutExerciseRepository workoutExercises;
     private final SetEntryRepository sets;
     private final PersonalRecordRepository records;
-    private final TemplateExerciseRepository templateExercises;
     private final ExerciseService exercises;
     private final BlockService blocks;
     private final TrainingHistory history;
-    private final LearnedDefaults learned;
     private final UserCalendar calendar;
-    private final List<Progression> progressions;
     private final Bodyweights bodyweights;
     private final WatchSessions watch;
     private final TrainingActivities activities;
@@ -64,19 +61,17 @@ public class WorkoutService {
     private final RowLevelSecurity rowLevelSecurity;
     private final Clock clock;
     private final SessionEnergy energy;
+    private final WorkoutOverview overview;
 
     WorkoutService(
             WorkoutSessionRepository sessions,
             WorkoutExerciseRepository workoutExercises,
             SetEntryRepository sets,
             PersonalRecordRepository records,
-            TemplateExerciseRepository templateExercises,
             ExerciseService exercises,
             BlockService blocks,
             TrainingHistory history,
-            LearnedDefaults learned,
             UserCalendar calendar,
-            List<Progression> progressions,
             Bodyweights bodyweights,
             WatchSessions watch,
             TrainingActivities activities,
@@ -86,18 +81,16 @@ public class WorkoutService {
             ConsentService consents,
             RowLevelSecurity rowLevelSecurity,
             Clock clock,
-            SessionEnergy energy) {
+            SessionEnergy energy,
+            WorkoutOverview overview) {
         this.sessions = sessions;
         this.workoutExercises = workoutExercises;
         this.sets = sets;
         this.records = records;
-        this.templateExercises = templateExercises;
         this.exercises = exercises;
         this.blocks = blocks;
         this.history = history;
-        this.learned = learned;
         this.calendar = calendar;
-        this.progressions = progressions;
         this.bodyweights = bodyweights;
         this.watch = watch;
         this.activities = activities;
@@ -108,6 +101,7 @@ public class WorkoutService {
         this.rowLevelSecurity = rowLevelSecurity;
         this.clock = clock;
         this.energy = energy;
+        this.overview = overview;
     }
 
     /**
@@ -176,7 +170,7 @@ public class WorkoutService {
                 template.clinicianPlan(),
                 since,
                 planned,
-                latest.stream().map(s -> view(userId, s)).toList());
+                latest.stream().map(s -> overview.view(userId, s)).toList());
     }
 
     // --- The program cursor (FR-TRN-07, SPEC §5.6) ---
@@ -222,7 +216,7 @@ public class WorkoutService {
         }
         SessionTemplate template = cursor.template();
         Optional<WorkoutSession> previous = history.previousSame(userId, template.getName(), clock.instant(), null);
-        Map<UUID, LearnedDefaults.Learned> learnt = learn(
+        Map<UUID, LearnedDefaults.Learned> learnt = overview.learn(
                 userId,
                 template.getExercises().stream()
                         .map(TemplateExercise::getExerciseId)
@@ -287,7 +281,7 @@ public class WorkoutService {
         if (request.id() != null) {
             Optional<WorkoutSession> existing = sessions.findByIdAndUserId(request.id(), userId);
             if (existing.isPresent()) {
-                return view(userId, existing.get());
+                return overview.view(userId, existing.get());
             }
         }
         sessions.findByUserIdAndStatus(userId, WorkoutStatus.ACTIVE).ifPresent(s -> {
@@ -339,7 +333,7 @@ public class WorkoutService {
                     template.getExercises().stream()
                             .map(TemplateExercise::getExerciseId)
                             .toList());
-            Map<UUID, LearnedDefaults.Learned> learnt = learn(userId, library.keySet(), startedAt, id);
+            Map<UUID, LearnedDefaults.Learned> learnt = overview.learn(userId, library.keySet(), startedAt, id);
             List<UUID> ids = request.exerciseIds();
             if (ids != null && ids.size() != template.getExercises().size()) {
                 throw problem(
@@ -369,13 +363,13 @@ public class WorkoutService {
             }
             workoutExercises.saveAllAndFlush(planned);
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     @Transactional(readOnly = true)
     public WorkoutApi.WorkoutView get(UUID userId, UUID workoutId) {
         rowLevelSecurity.bindUser(userId);
-        return view(userId, load(userId, workoutId));
+        return overview.view(userId, load(userId, workoutId));
     }
 
     /** Sessions newest first, optionally between two dates. */
@@ -450,7 +444,7 @@ public class WorkoutService {
                 refresh(userId, session);
             }
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     // --- Changes made from the Log (FR-TRN-14, FR-HIST-02) ---
@@ -643,7 +637,7 @@ public class WorkoutService {
         if (session.isFinished()) {
             refreshEdited(userId, session);
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     @Transactional
@@ -676,7 +670,7 @@ public class WorkoutService {
         if (session.isFinished()) {
             refreshEdited(userId, session);
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     /** What a set holds, as given, before it's checked against what its exercise records. */
@@ -756,7 +750,7 @@ public class WorkoutService {
         if (session.isFinished()) {
             refreshEdited(userId, session);
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     // --- Exercises within a session (FR-TRN-12) ---
@@ -769,7 +763,7 @@ public class WorkoutService {
         WorkoutSession session = load(userId, workoutId);
         if (request.id() != null
                 && workoutExercises.findByIdAndUserId(request.id(), userId).isPresent()) {
-            return view(userId, session);
+            return overview.view(userId, session);
         }
         Exercise exercise = exercises.load(userId, request.exerciseId());
         List<WorkoutExercise> current = new ArrayList<>(workoutExercises.findBySessionIdOrderByOrdAsc(session.getId()));
@@ -791,7 +785,11 @@ public class WorkoutService {
                         ? request.sets()
                         : plannedSets(
                                 3,
-                                learn(userId, Set.of(exercise.getId()), session.getStartedAt(), session.getId())
+                                overview.learn(
+                                                userId,
+                                                Set.of(exercise.getId()),
+                                                session.getStartedAt(),
+                                                session.getId())
                                         .get(exercise.getId())),
                 repMin,
                 repMax,
@@ -801,7 +799,7 @@ public class WorkoutService {
         current.add(at, added);
         renumber(current);
         workoutExercises.saveAllAndFlush(current);
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     @Transactional
@@ -849,7 +847,7 @@ public class WorkoutService {
         if (session.isFinished()) {
             refreshEdited(userId, session);
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     @Transactional
@@ -865,7 +863,7 @@ public class WorkoutService {
         if (session.isFinished()) {
             refreshEdited(userId, session);
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     // --- Finishing (FR-TRN-13, FR-TRN-14) ---
@@ -876,7 +874,7 @@ public class WorkoutService {
         requireHealthDataConsent(userId);
         WorkoutSession session = load(userId, workoutId);
         if (session.isFinished()) {
-            return view(userId, session);
+            return overview.view(userId, session);
         }
         Instant end = request == null || request.endedAt() == null ? clock.instant() : request.endedAt();
         if (end.isBefore(session.getStartedAt())) {
@@ -892,13 +890,13 @@ public class WorkoutService {
                     .filter(b -> cursor(userId, b).complete())
                     .ifPresent(blocks::complete);
         }
-        return view(userId, session);
+        return overview.view(userId, session);
     }
 
     @Transactional(readOnly = true)
     public WorkoutApi.SuggestionsResponse suggestions(UUID userId, UUID workoutId) {
         rowLevelSecurity.bindUser(userId);
-        WorkoutApi.WorkoutView view = view(userId, load(userId, workoutId));
+        WorkoutApi.WorkoutView view = overview.view(userId, load(userId, workoutId));
         List<WorkoutApi.SetSuggestion> pending = new ArrayList<>();
         for (WorkoutApi.ExerciseView e : view.exercises()) {
             for (WorkoutApi.SetView s : e.sets()) {
@@ -1114,207 +1112,9 @@ public class WorkoutService {
         sessions.saveAndFlush(session);
     }
 
-    // --- The overview ---
-
+    /** The session's overview, as every call here returns it. */
     WorkoutApi.WorkoutView view(UUID userId, WorkoutSession session) {
-        List<WorkoutExercise> wes = workoutExercises.findBySessionIdOrderByOrdAsc(session.getId());
-        List<SetEntry> logged = sets.findBySessionIdOrderBySetNoAsc(session.getId());
-        Set<UUID> exerciseIds = wes.stream().map(WorkoutExercise::getExerciseId).collect(Collectors.toSet());
-        Map<UUID, Exercise> library = exercises.byId(userId, exerciseIds);
-        ExerciseService.Lookup lookup = exercises.lookup();
-        WorkoutSession previous = previousOf(userId, session);
-        Map<UUID, TrainingHistory.Occurrence> last =
-                history.lastOccurrences(userId, exerciseIds, session.getStartedAt(), session.getId(), previous);
-        Map<UUID, TemplateExercise> templates = templateExercises
-                .findAllById(wes.stream()
-                        .map(WorkoutExercise::getTemplateExerciseId)
-                        .filter(Objects::nonNull)
-                        .toList())
-                .stream()
-                .collect(Collectors.toMap(TemplateExercise::getId, t -> t));
-        Map<UUID, LearnedDefaults.Learned> learnt = learn(userId, exerciseIds, session.getStartedAt(), session.getId());
-        Progression progression = progression(userId);
-        int dropReps = settings.value(userId, "training.dropRepsThreshold").intValue();
-        int fatigue = settings.value(userId, "training.fatigueRepDrop").intValue();
-
-        List<WorkoutApi.ExerciseView> cards = new ArrayList<>();
-        List<TrainingMaths.Pair> headerPairs = new ArrayList<>();
-        int setsDone = 0;
-        int setsPlanned = 0;
-        for (WorkoutExercise we : wes) {
-            Exercise exercise = library.get(we.getExerciseId());
-            TemplateExercise template =
-                    we.getTemplateExerciseId() == null ? null : templates.get(we.getTemplateExerciseId());
-            TrainingHistory.Occurrence occurrence = last.get(we.getExerciseId());
-            boolean fromPrevious = occurrence != null
-                    && previous != null
-                    && Objects.equals(occurrence.session().getId(), previous.getId());
-            List<SetEntry> lastWorking = occurrence == null ? List.of() : occurrence.working();
-            LearnedDefaults.Learned known = learnt.getOrDefault(we.getExerciseId(), LearnedDefaults.Learned.NONE);
-            BigDecimal step = known.step() != null ? known.step() : exercise.getWeightStep();
-            List<SetEntry> mine = logged.stream()
-                    .filter(s -> s.getWorkoutExerciseId().equals(we.getId()))
-                    .toList();
-            int slots = Math.max(
-                    we.getPlannedSets(),
-                    mine.stream().mapToInt(SetEntry::getSetNo).max().orElse(0));
-            List<WorkoutApi.SetView> rows = new ArrayList<>();
-            List<TrainingMaths.Pair> pairs = new ArrayList<>();
-            int working = 0;
-            Progression.Done earlier = null;
-            Progression.Suggestion earlierSuggested = null;
-            // Set 1 rests for the planned rest; each later set as long as the set before it.
-            int rest = we.getRestSeconds();
-            for (int n = 1; n <= slots; n++) {
-                final int setNo = n;
-                SetEntry s = mine.stream()
-                        .filter(e -> e.getSetNo() == setNo)
-                        .findFirst()
-                        .orElse(null);
-                rest = restAfter(s == null ? null : s.getRestSecondsActual(), rest);
-                boolean warm = s != null && !s.getKind().counts();
-                SetEntry counterpart = warm || working >= lastWorking.size() ? null : lastWorking.get(working);
-                SetEntry basis = counterpart != null
-                        ? counterpart
-                        : (warm || lastWorking.isEmpty() ? null : lastWorking.getLast());
-                Progression.Suggestion suggestion;
-                if (s != null && s.getSuggestedLoad() != null) {
-                    suggestion = new Progression.Suggestion(s.getSuggestedLoad(), s.getSuggestedReps(), "LAST_TIME");
-                } else if (warm || !exercise.isWeightAndReps()) {
-                    // Only weight and reps are suggested (FR-TRN-40); other sets aim for their targets.
-                    suggestion = null;
-                } else {
-                    suggestion = progression.suggest(new Progression.Input(
-                            basis == null ? null : new Progression.Done(basis.getLoadEntered(), basis.getReps()),
-                            earlier,
-                            earlierSuggested,
-                            step,
-                            we.getRepMin(),
-                            we.getRepMax(),
-                            template == null ? null : template.getStartLoad(),
-                            exercise.getWeightRule() == WeightRule.BODYWEIGHT_MINUS,
-                            dropReps,
-                            fatigue));
-                }
-                if (!warm) {
-                    working++;
-                }
-                BigDecimal change = null;
-                if (s != null && !warm && counterpart != null) {
-                    pairs.add(new TrainingMaths.Pair(s.figures(), counterpart.figures()));
-                    if (fromPrevious) {
-                        headerPairs.add(new TrainingMaths.Pair(s.figures(), counterpart.figures()));
-                    }
-                    change = TrainingMaths.kg(
-                            s.figures().volume().subtract(counterpart.figures().volume()));
-                }
-                if (s != null && !warm) {
-                    earlier = new Progression.Done(s.getLoadEntered(), s.getReps());
-                    earlierSuggested = suggestion;
-                    setsDone++;
-                }
-                rows.add(new WorkoutApi.SetView(
-                        n,
-                        s == null ? null : s.getId(),
-                        s != null,
-                        s == null ? null : s.getKind(),
-                        s == null ? null : s.loadEnteredOrNull(),
-                        s == null ? null : s.loadCountedOrNull(),
-                        s == null ? null : s.getBodyweightUsed(),
-                        s == null ? null : s.repsOrNull(),
-                        s == null ? null : s.getRpe(),
-                        s == null ? "" : s.getNotes(),
-                        s == null ? null : s.getCompletedAt(),
-                        rest,
-                        counterpart == null ? null : lastSet(working, counterpart),
-                        change,
-                        suggestion == null
-                                ? null
-                                : new WorkoutApi.SuggestionView(
-                                        TrainingMaths.kg(suggestion.load()), suggestion.reps(), suggestion.basis()),
-                        s == null ? null : s.getDurationSeconds(),
-                        s == null ? null : s.getDistanceMeters(),
-                        s == null ? null : s.getCount(),
-                        s == null ? null : s.getValue()));
-            }
-            setsPlanned += Math.max(we.getPlannedSets(), (int)
-                    mine.stream().filter(e -> e.getKind().counts()).count());
-            TrainingMaths.Pace pace = TrainingMaths.pace(pairs);
-            List<WorkoutApi.LastSet> lastTime = new ArrayList<>();
-            if (occurrence != null) {
-                int i = 0;
-                for (SetEntry e : occurrence.sets()) {
-                    lastTime.add(lastSet(++i, e));
-                }
-            }
-            cards.add(new WorkoutApi.ExerciseView(
-                    we.getId(),
-                    we.getOrd(),
-                    exercise.getId(),
-                    exercise.getName(),
-                    exercise.getEquipment(),
-                    exercise.getWeightRule(),
-                    exercise.getBaseLoad(),
-                    TrainingMaths.kg(step),
-                    known.step() != null,
-                    exercise.getMuscles().stream()
-                            .filter(m -> m.role() == MuscleRole.PRIMARY)
-                            .map(m -> lookup.muscle(m.muscleId())
-                                    .map(Muscle::getName)
-                                    .orElse(null))
-                            .filter(Objects::nonNull)
-                            .sorted()
-                            .toList(),
-                    we.getRepMin(),
-                    we.getRepMax(),
-                    we.getRestSeconds(),
-                    we.isSupersetWithNext(),
-                    template != null && !template.getExerciseId().equals(we.getExerciseId()),
-                    session.getSessionTemplateId() != null && we.getTemplateExerciseId() == null,
-                    we.getPlannedSets(),
-                    (int) mine.stream().filter(e -> e.getKind().counts()).count(),
-                    TrainingMaths.kg(TrainingMaths.volume(
-                            mine.stream().map(SetEntry::figures).toList())),
-                    occurrence == null
-                            ? null
-                            : TrainingMaths.kg(TrainingMaths.volume(occurrence.sets().stream()
-                                    .map(SetEntry::figures)
-                                    .toList())),
-                    pace(pace),
-                    lastTime,
-                    rows,
-                    exercise.getRecords(),
-                    exercise.getUnit(),
-                    template == null ? null : template.getDurationSeconds(),
-                    template == null ? null : template.getDistanceMeters(),
-                    template == null ? null : template.getCount()));
-        }
-        BigDecimal volume = TrainingMaths.kg(
-                TrainingMaths.volume(logged.stream().map(SetEntry::figures).toList()));
-        BigDecimal previousVolume = previous == null ? null : TrainingMaths.kg(previous.getVolume());
-        return new WorkoutApi.WorkoutView(
-                session.getId(),
-                session.getName(),
-                session.getBlockId(),
-                session.getWeekNo(),
-                session.getSessionTemplateId(),
-                session.getSessionTypeId(),
-                session.getStatus(),
-                session.getStartedAt(),
-                session.getEndedAt(),
-                session.getOccurredOn(),
-                session.getNotes(),
-                volume,
-                previousVolume,
-                previous == null ? null : previous.getId(),
-                pace(TrainingMaths.pace(headerPairs)),
-                previousVolume != null && volume.compareTo(previousVolume) > 0,
-                setsDone,
-                setsPlanned,
-                cards,
-                session.isFinished() ? summary(userId, session, cards, previousVolume, volume, library) : null,
-                // Shown while it runs (FR-NOT-05).
-                session.isFinished() ? List.of() : energy.prompts(userId, session.getSessionTypeId()));
+        return overview.view(userId, session);
     }
 
     /**
@@ -1325,100 +1125,9 @@ public class WorkoutService {
         return energy.type(userId, session).map(SessionRegistry.Type::key).orElse("session");
     }
 
-    /** Each exercise's learned step, sets and rests (FR-TRN-27), from sessions before this one. */
-    private Map<UUID, LearnedDefaults.Learned> learn(UUID userId, Set<UUID> exerciseIds, Instant before, UUID exclude) {
-        return learned.learn(
-                userId,
-                exerciseIds,
-                before,
-                exclude,
-                settings.value(userId, "training.learnStepMinSeen").intValue());
-    }
-
     /** As many sets as last time (FR-TRN-27); the planned number only for an exercise never done. */
     static int plannedSets(int planned, LearnedDefaults.Learned known) {
         return known == null || known.sets() == null ? planned : Math.max(1, Math.min(12, known.sets()));
-    }
-
-    /**
-     * The rest after a set (FR-TRN-27): the rest recorded with it, else the rest after the set before
-     * it ({@code before}), which for set 1 is the session's planned rest from the block.
-     */
-    static int restAfter(Integer recorded, int before) {
-        return recorded != null ? recorded : before;
-    }
-
-    private WorkoutApi.Summary summary(
-            UUID userId,
-            WorkoutSession session,
-            List<WorkoutApi.ExerciseView> cards,
-            BigDecimal previousVolume,
-            BigDecimal volume,
-            Map<UUID, Exercise> library) {
-        Map<UUID, BigDecimal[]> byExercise = new LinkedHashMap<>();
-        for (WorkoutApi.ExerciseView card : cards) {
-            BigDecimal[] totals =
-                    byExercise.computeIfAbsent(card.exerciseId(), k -> new BigDecimal[] {BigDecimal.ZERO, null});
-            totals[0] = totals[0].add(card.volume());
-            if (totals[1] == null) {
-                totals[1] = card.previousVolume();
-            }
-        }
-        List<WorkoutApi.ExerciseTotal> totals = byExercise.entrySet().stream()
-                .map(e -> new WorkoutApi.ExerciseTotal(
-                        e.getKey(),
-                        library.get(e.getKey()).getName(),
-                        e.getValue()[0],
-                        e.getValue()[1],
-                        TrainingMaths.percent(TrainingMaths.change(e.getValue()[0], e.getValue()[1]))))
-                .toList();
-        Map<UUID, Exercise> named = new LinkedHashMap<>(library);
-        List<WorkoutApi.RecordView> found = records.findBySessionId(session.getId()).stream()
-                .sorted((a, b) -> a.getKind().compareTo(b.getKind()))
-                .map(r -> new WorkoutApi.RecordView(
-                        r.getKind(),
-                        r.getExerciseId(),
-                        r.getExerciseId() == null || !named.containsKey(r.getExerciseId())
-                                ? null
-                                : named.get(r.getExerciseId()).getName(),
-                        TrainingMaths.kg(r.getValue()),
-                        TrainingMaths.kg(r.getAtLoad()),
-                        TrainingMaths.kg(r.getPreviousValue()),
-                        r.getSetEntryId(),
-                        r.getAchievedAt()))
-                .toList();
-        boolean blockComplete = session.getBlockId() != null
-                && blocks.all(userId).stream()
-                        .filter(b -> Objects.equals(b.getId(), session.getBlockId()))
-                        .anyMatch(b -> b.getStatus() == BlockStatus.COMPLETED
-                                && Objects.equals(
-                                        sessions.findByUserIdAndBlockIdAndStatusOrderByStartedAtAsc(
-                                                        userId, b.getId(), WorkoutStatus.FINISHED)
-                                                .getLast()
-                                                .getId(),
-                                        session.getId()));
-        long minutes =
-                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
-        List<SetEntry> logged = sets.findBySessionIdOrderBySetNoAsc(session.getId());
-        SessionHeadlines.Totals quantities = SessionHeadlines.Totals.of(logged);
-        SessionRegistry.Type type = energy.type(userId, session).orElse(null);
-        // Where neither direction is better, there's nothing to compare (FR-TRN-40).
-        boolean comparable = type == null || type.better() != SessionCatalog.Better.NEITHER;
-        return new WorkoutApi.Summary(
-                minutes,
-                (int) cards.stream()
-                        .mapToLong(WorkoutApi.ExerciseView::setsDone)
-                        .sum(),
-                comparable ? TrainingMaths.percent(TrainingMaths.change(volume, previousVolume)) : null,
-                totals,
-                found,
-                session.getActiveKcal(),
-                session.getKcalSource(),
-                session.getActivityEntryId(),
-                blockComplete,
-                new WorkoutApi.SetTotals(
-                        quantities.seconds(), TrainingMaths.kg(quantities.meters()), quantities.count()),
-                headline(userId, session, type, logged, minutes, comparable));
     }
 
     /** The distance the session's sets recorded, in km, or null if none did (FR-TRN-40). */
@@ -1430,52 +1139,8 @@ public class WorkoutService {
                 : meters.divide(BigDecimal.valueOf(1000), 3, java.math.RoundingMode.HALF_EVEN);
     }
 
-    /** The type's headline total for the session, beside the previous same session's (FR-TRN-40). */
-    private WorkoutApi.SessionHeadline headline(
-            UUID userId,
-            WorkoutSession session,
-            SessionRegistry.Type type,
-            List<SetEntry> logged,
-            long minutes,
-            boolean comparable) {
-        Optional<SessionCatalog.Total> total = SessionHeadlines.headline(type);
-        if (total.isEmpty()) {
-            return null;
-        }
-        Optional<BigDecimal> value = SessionHeadlines.value(total.get(), logged, minutes);
-        if (value.isEmpty()) {
-            return null;
-        }
-        BigDecimal previous = null;
-        WorkoutSession before = comparable ? previousOf(userId, session) : null;
-        if (before != null && before.getEndedAt() != null) {
-            previous = SessionHeadlines.value(
-                            total.get(),
-                            sets.findBySessionIdOrderBySetNoAsc(before.getId()),
-                            Duration.between(before.getStartedAt(), before.getEndedAt())
-                                    .toMinutes())
-                    .orElse(null);
-        }
-        return new WorkoutApi.SessionHeadline(
-                total.get().key(),
-                total.get().name(),
-                total.get().unit(),
-                value.get(),
-                previous,
-                comparable ? total.get().better().name() : SessionCatalog.Better.NEITHER.name());
-    }
-
-    private WorkoutSession previousOf(UUID userId, WorkoutSession session) {
-        if (session.isFinished() && session.getPreviousSessionId() != null) {
-            return sessions.findByIdAndUserId(session.getPreviousSessionId(), userId)
-                    .orElse(null);
-        }
-        return history.previousSame(userId, session.getName(), session.getStartedAt(), session.getId())
-                .orElse(null);
-    }
-
     private WorkoutApi.SuggestionView suggestionFor(UUID userId, WorkoutSession session, UUID weId, int setNo) {
-        return view(userId, session).exercises().stream()
+        return overview.view(userId, session).exercises().stream()
                 .filter(e -> e.id().equals(weId))
                 .flatMap(e -> e.sets().stream())
                 .filter(s -> s.setNo() == setNo)
@@ -1483,17 +1148,6 @@ public class WorkoutService {
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
-    }
-
-    private Progression progression(UUID userId) {
-        String key = settings.value(userId, "training.progression").stringValue();
-        return progressions.stream()
-                .filter(p -> p.key().equals(key))
-                .findFirst()
-                .orElseGet(() -> progressions.stream()
-                        .filter(p -> p.key().equals("doubleProgression"))
-                        .findFirst()
-                        .orElseThrow());
     }
 
     private BigDecimal bodyweightFor(
@@ -1542,24 +1196,6 @@ public class WorkoutService {
                 TrainingMaths.kg(f.previous()),
                 f.setId(),
                 session.getEndedAt() == null ? clock.instant() : session.getEndedAt());
-    }
-
-    private static WorkoutApi.LastSet lastSet(int setNo, SetEntry e) {
-        return new WorkoutApi.LastSet(
-                setNo,
-                e.getKind(),
-                e.loadEnteredOrNull(),
-                e.loadCountedOrNull(),
-                e.repsOrNull(),
-                e.getDurationSeconds(),
-                e.getDistanceMeters(),
-                e.getCount(),
-                e.getValue());
-    }
-
-    private static WorkoutApi.Pace pace(TrainingMaths.Pace pace) {
-        return new WorkoutApi.Pace(
-                TrainingMaths.kg(pace.today()), TrainingMaths.kg(pace.last()), TrainingMaths.percent(pace.change()));
     }
 
     /** A session for the list; one from before session types is {@code untyped}. */

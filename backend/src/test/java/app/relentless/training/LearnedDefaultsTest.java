@@ -64,16 +64,16 @@ class LearnedDefaultsTest {
     void setOneRestsForThePlanAndEachLaterSetCopiesTheOneBefore() {
         // Planned 150 s in the block. Set 1 was left at 90 s; sets 2 and 3 aren't done yet.
         int planned = 150;
-        int one = WorkoutService.restAfter(90, planned);
-        int two = WorkoutService.restAfter(null, one);
-        int three = WorkoutService.restAfter(null, two);
+        int one = WorkoutOverview.restAfter(90, planned);
+        int two = WorkoutOverview.restAfter(null, one);
+        int three = WorkoutOverview.restAfter(null, two);
         assertThat(one).isEqualTo(90);
         assertThat(two).isEqualTo(90);
         assertThat(three).isEqualTo(90);
         // Nothing recorded yet: set 1 takes the block's rest, and the rest follow it.
-        assertThat(WorkoutService.restAfter(null, planned)).isEqualTo(150);
+        assertThat(WorkoutOverview.restAfter(null, planned)).isEqualTo(150);
         // Set 2 changed to 120 s: set 3 follows it.
-        assertThat(WorkoutService.restAfter(null, WorkoutService.restAfter(120, one)))
+        assertThat(WorkoutOverview.restAfter(null, WorkoutOverview.restAfter(120, one)))
                 .isEqualTo(120);
     }
 
