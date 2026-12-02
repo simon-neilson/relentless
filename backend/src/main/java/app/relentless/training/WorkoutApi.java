@@ -1,6 +1,7 @@
 package app.relentless.training;
 
 import app.relentless.sessions.SessionCatalog.SetRecord;
+import app.relentless.sessions.SessionCategoriesApi.SessionCategoryPrompt;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -31,6 +32,8 @@ public final class WorkoutApi {
      * @param volume today's volume so far, from completed sets that count
      * @param previousVolume the previous same session's volume: the one to beat; null if none
      * @param previousSessionId that session, normally last week's
+     * @param prompts lines its type shows while it runs, each every so many minutes (FR-NOT-05); none
+     *     once it's finished
      * @param pace today against the same sets last time
      * @param beatPrevious today's volume has passed the previous session's
      * @param summary set once the session is finished
@@ -55,7 +58,8 @@ public final class WorkoutApi {
             int setsDone,
             int setsPlanned,
             List<ExerciseView> exercises,
-            @Schema(nullable = true) Summary summary) {}
+            @Schema(nullable = true) Summary summary,
+            List<SessionCategoryPrompt> prompts) {}
 
     /**
      * @param today today's volume for the sets that have a counterpart last time

@@ -13,6 +13,7 @@ import '../log/day_data.dart';
 import 'overview_math.dart';
 import 'session_burns.dart';
 import 'set_flow.dart';
+import 'session_prompts.dart';
 import 'set_quantities.dart';
 import 'training_ids.dart';
 import 'training_providers.dart';
@@ -852,6 +853,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// summary is worked out here until the server has it (FR-TRN-15,
   /// NFR-UX-06).
   Future<WorkoutView> finish() async {
+    unawaited(ref.read(sessionPromptsProvider).cancel());
     final view = state.view!;
     final id = view['id']! as String;
     state = state.copyWith(busy: true, clearError: true);
@@ -911,6 +913,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// server just goes from the phone; with no connection, the delete waits
   /// with the other changes.
   Future<void> discard() async {
+    // Its prompts end with it (FR-NOT-05).
+    unawaited(ref.read(sessionPromptsProvider).cancel());
     final id = state.view?['id'] as String?;
     if (id == null) return _clear();
     final outbox = _outbox();

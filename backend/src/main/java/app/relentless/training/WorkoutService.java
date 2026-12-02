@@ -1255,7 +1255,9 @@ public class WorkoutService {
                 setsDone,
                 setsPlanned,
                 cards,
-                session.isFinished() ? summary(userId, session, cards, previousVolume, volume, library) : null);
+                session.isFinished() ? summary(userId, session, cards, previousVolume, volume, library) : null,
+                // Shown while it runs (FR-NOT-05).
+                session.isFinished() ? List.of() : energy.prompts(userId, session.getSessionTypeId()));
     }
 
     /**

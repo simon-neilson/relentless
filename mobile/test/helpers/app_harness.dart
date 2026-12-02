@@ -20,6 +20,7 @@ import 'package:relentless/features/auth/token_store.dart';
 import 'package:relentless/features/lock/device_auth.dart';
 import 'package:relentless/features/reminders/notification_gateway.dart';
 import 'package:relentless/features/startup/app_startup.dart';
+import 'package:relentless/features/train/session_prompts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -28,6 +29,7 @@ import 'fake_backend.dart';
 import 'fake_device_auth.dart';
 import 'fake_google.dart';
 import 'fake_notifications.dart';
+import 'fake_session_prompts.dart';
 
 /// Tokens as if someone signed in a moment ago.
 AuthTokens freshTokens({
@@ -74,6 +76,7 @@ List<Override> fakeOverrides({
   required FakeDeviceAuth deviceAuth,
   FakeNotificationGateway? notifications,
   FakeGoogleIdTokens? google,
+  FakeSessionPrompts? sessionPrompts,
   Future<String>? startup,
 }) => [
   googleIdTokensProvider.overrideWithValue(google ?? FakeGoogleIdTokens()),
@@ -98,6 +101,9 @@ List<Override> fakeOverrides({
     notifications ?? FakeNotificationGateway(),
   ),
   deviceTimezoneProvider.overrideWith((ref) async => 'Australia/Sydney'),
+  sessionPromptsProvider.overrideWithValue(
+    sessionPrompts ?? FakeSessionPrompts(),
+  ),
   if (startup != null) appStartupProvider.overrideWith((ref) => startup),
 ];
 
@@ -134,6 +140,7 @@ extension AppHarness on WidgetTester {
     FakeDeviceAuth? deviceAuth,
     FakeNotificationGateway? notifications,
     FakeGoogleIdTokens? google,
+    FakeSessionPrompts? sessionPrompts,
     SharedPreferencesWithCache? store,
     Future<String>? startup,
     List<Override> overrides = const [],
@@ -167,6 +174,7 @@ extension AppHarness on WidgetTester {
               deviceAuth: deviceAuth ?? FakeDeviceAuth(),
               notifications: notifications,
               google: google,
+              sessionPrompts: sessionPrompts,
               startup: startup,
             )..addAll([
               // Off unless a test is about it, so other screens' finders and

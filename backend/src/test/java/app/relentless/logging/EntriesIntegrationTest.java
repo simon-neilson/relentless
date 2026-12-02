@@ -129,7 +129,9 @@ class EntriesIntegrationTest extends IntegrationTest {
         assertThat((String) row.get("value_text")).doesNotContain("128");
         String revisions = ownerJdbc()
                 .queryForObject(
-                        "select string_agg(after::text, '') from app.entity_revision where user_id = ?",
+                        // Without the type's id, a random UUID that can hold the digits.
+                        "select string_agg((after - 'typeId')::text, '') from app.entity_revision"
+                                + " where user_id = ?",
                         String.class,
                         user.id());
         assertThat(revisions).doesNotContain("128");

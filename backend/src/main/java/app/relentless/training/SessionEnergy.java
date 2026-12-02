@@ -1,6 +1,7 @@
 package app.relentless.training;
 
 import app.relentless.common.web.Problems;
+import app.relentless.sessions.SessionCategoriesApi;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.sessions.SessionRegistryService;
 import java.util.List;
@@ -42,6 +43,24 @@ class SessionEnergy {
                 .resolve(null, null, false, true)
                 .map(SessionRegistry.Type::id)
                 .orElse(null);
+    }
+
+    /**
+     * The prompts a running session of {@code typeId} shows (FR-NOT-05): the type's own, or its
+     * category's. None for a type that isn't the person's.
+     */
+    List<SessionCategoriesApi.SessionCategoryPrompt> prompts(UUID userId, UUID typeId) {
+        if (typeId == null) {
+            return List.of();
+        }
+        return registries.registry(userId).types().stream()
+                .filter(t -> typeId.equals(t.id()))
+                .findFirst()
+                .map(t -> t.prompts() != null ? t.prompts() : t.category().prompts())
+                .orElse(List.of())
+                .stream()
+                .map(p -> new SessionCategoriesApi.SessionCategoryPrompt(p.text(), p.everyMinutes()))
+                .toList();
     }
 
     UUID typeFor(UUID userId, UUID picked, UUID fallback) {

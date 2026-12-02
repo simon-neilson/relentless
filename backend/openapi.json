@@ -10274,6 +10274,14 @@
             "maxLength": 60,
             "minLength": 0,
             "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionPromptInput"
+            },
+            "maxItems": 6,
+            "minItems": 0,
+            "type": "array"
           }
         },
         "required": [
@@ -10470,6 +10478,26 @@
         },
         "type": "object"
       },
+      "SessionPromptInput": {
+        "properties": {
+          "everyMinutes": {
+            "format": "int32",
+            "maximum": 240,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "text": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "everyMinutes",
+          "text"
+        ],
+        "type": "object"
+      },
       "SessionProposalView": {
         "properties": {
           "category": {
@@ -10645,6 +10673,14 @@
             "maxLength": 60,
             "minLength": 0,
             "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionPromptInput"
+            },
+            "maxItems": 6,
+            "minItems": 0,
+            "type": "array"
           },
           "setRecords": {
             "items": {
@@ -12950,6 +12986,14 @@
             "maxLength": 60,
             "minLength": 1,
             "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionPromptInput"
+            },
+            "maxItems": 6,
+            "minItems": 0,
+            "type": "array"
           }
         },
         "type": "object"
@@ -12999,6 +13043,14 @@
             "maxLength": 60,
             "minLength": 1,
             "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionPromptInput"
+            },
+            "maxItems": 6,
+            "minItems": 0,
+            "type": "array"
           },
           "setRecords": {
             "items": {
@@ -13542,6 +13594,12 @@
               "number",
               "null"
             ]
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionCategoryPrompt"
+            },
+            "type": "array"
           },
           "sessionTemplateId": {
             "format": "uuid",

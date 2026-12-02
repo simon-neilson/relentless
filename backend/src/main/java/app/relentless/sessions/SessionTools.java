@@ -326,7 +326,8 @@ public class SessionTools {
                 node.path("burnsEnergy").isBoolean() ? node.get("burnsEnergy").booleanValue() : null,
                 node.path("exercise").isBoolean() ? node.get("exercise").booleanValue() : null,
                 text(node, "coachBrief"),
-                false);
+                false,
+                null);
     }
 
     private SessionTypeInput type(JsonNode node) {
@@ -361,6 +362,7 @@ public class SessionTools {
                 totals,
                 headline,
                 text(node, "better"),
+                null,
                 null,
                 null);
     }
