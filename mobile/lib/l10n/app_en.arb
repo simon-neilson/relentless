@@ -993,6 +993,10 @@
   "trainTimerReset": "Reset the timer",
   "trainTimerPause": "Pause the timer",
   "trainTimerStart": "Start the timer",
+  "trainTimerPauseShort": "Pause",
+  "trainTimerResume": "Resume",
+  "trainTimerFinish": "Finish set",
+  "trainTimerTimeUp": "Time's up",
   "trainSetDone": "Done",
   "trainVolumeToBeat": "Volume to beat",
   "trainRuleAsShown": "As shown",
@@ -1537,6 +1541,16 @@
       }
     }
   },
+  "trainRoundsRange": "Sets or rounds (1–30)",
+  "trainEachTime": "Time each",
+  "trainEachDistance": "Distance each",
+  "trainEachCount": "Count each",
+  "trainLessTime": "15 seconds less",
+  "trainMoreTime": "15 seconds more",
+  "trainRoundsSummary": "{sets} × {each} · rest {rest} s",
+  "@trainRoundsSummary": {"placeholders": {"sets": {"type": "int"}, "each": {"type": "String"}, "rest": {"type": "int"}}},
+  "trainRoundsSummaryPlain": "{sets} sets · rest {rest} s",
+  "@trainRoundsSummaryPlain": {"placeholders": {"sets": {"type": "int"}, "rest": {"type": "int"}}},
   "trainItemSummary": "{sets} sets · {min}–{max} reps · rest {rest} s",
   "@trainItemSummary": {
     "placeholders": {

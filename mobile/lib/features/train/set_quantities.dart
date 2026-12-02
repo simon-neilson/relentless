@@ -8,13 +8,18 @@ enum SetQuantity { weight, reps, time, distance, count, number, done }
 
 /// What [exercise]'s sets record. Weight and reps when the server says
 /// nothing, or while [TrainFeatures.quantities] is off.
-Set<SetQuantity> quantitiesOf(ExerciseView? exercise) {
+Set<SetQuantity> quantitiesOf(ExerciseView? exercise) => quantitiesNamed([
+  for (final r in exercise?.records ?? const <ExerciseViewRecordsItem>[])
+    r.value,
+]);
+
+/// What a set records, from the server's names for it, as [quantitiesOf].
+Set<SetQuantity> quantitiesNamed(Iterable<String> names) {
   const weightAndReps = {SetQuantity.weight, SetQuantity.reps};
   if (!TrainFeatures.quantities) return weightAndReps;
-  final names = exercise?.records ?? const [];
   final found = <SetQuantity>{
     for (final r in names)
-      ...SetQuantity.values.where((q) => q.name == r.value.toLowerCase()),
+      ...SetQuantity.values.where((q) => q.name == r.toLowerCase()),
   };
   return found.isEmpty ? weightAndReps : found;
 }

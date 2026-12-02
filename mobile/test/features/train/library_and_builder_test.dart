@@ -133,6 +133,61 @@ void main() {
     },
   );
 
+  testWidgets('the builder plans rounds of a time: intervals (FR-TRN-42)', (
+    tester,
+  ) async {
+    final backend = await openTrain(tester);
+    // A made-up exercise whose sets record a time alone.
+    backend.handlers['GET /api/v1/exercises'] = (_) => FakeBackend.json(200, {
+      'exercises': [
+        {
+          'id': 'ex-easy',
+          'name': 'Easy pace',
+          'aliases': <String>[],
+          'equipment': 'OTHER',
+          'weightRule': 'AS_SHOWN',
+          'weightStep': 1,
+          'defaultRestSeconds': 90,
+          'reviewed': true,
+          'records': ['TIME'],
+          'muscles': <Object?>[],
+        },
+      ],
+    });
+    await tester.tap(find.text('Build a block'));
+    await tester.settle();
+    await tester.tapText('Start from scratch');
+    await tester.tapText('Add exercise from library');
+    await tester.tap(find.text('Easy pace').last);
+    await tester.settle();
+
+    expect(find.text('Sets or rounds (1–30)'), findsOneWidget);
+    expect(find.text('Reps from'), findsNothing);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.bySemanticsLabel('More sets'));
+      await tester.pump();
+    }
+    await tester.ensureVisible(find.bySemanticsLabel('15 seconds more'));
+    await tester.tap(find.bySemanticsLabel('15 seconds more'));
+    await tester.pump();
+    expect(find.text('1:00'), findsOneWidget);
+
+    await tester.tapText('Save block · 1 sessions × 4 weeks');
+    await tester.settle();
+    final saved =
+        backend.requests.lastWhere((r) => r.key == 'POST /api/v1/blocks').body!
+            as Map;
+    final exercise =
+        ((saved['sessions'] as List).single as Map)['exercises'] as List;
+    expect(exercise.single, {
+      'exerciseId': 'ex-easy',
+      'sets': 8,
+      'repMin': 8,
+      'repMax': 12,
+      'targetSeconds': 60,
+    });
+  });
+
   testWidgets('a duplicate can be merged into another exercise (FR-TRN-02)', (
     tester,
   ) async {

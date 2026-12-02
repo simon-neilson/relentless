@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import 'set_quantities.dart';
+import 'set_timer_notice.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
 
@@ -28,6 +31,8 @@ class QuantityControls extends StatelessWidget {
     this.unit,
     this.targetSeconds,
     this.suggested = false,
+    this.timerWords,
+    this.onTimerFinish,
   });
 
   final Set<SetQuantity> quantities;
@@ -47,6 +52,10 @@ class QuantityControls extends StatelessWidget {
   final int? targetSeconds;
   final bool suggested;
 
+  /// What the timer's notification says, and what its finish does.
+  final SetTimerWords? timerWords;
+  final VoidCallback? onTimerFinish;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -56,6 +65,8 @@ class QuantityControls extends StatelessWidget {
           seconds: seconds,
           targetSeconds: targetSeconds,
           onChanged: onSeconds,
+          words: timerWords,
+          onFinish: onTimerFinish,
         ),
       if (quantities.contains(SetQuantity.distance))
         StepperField(
@@ -104,12 +115,19 @@ class QuantityControls extends StatelessWidget {
 
 /// A set's time (FR-TRN-40): a timer that counts up, or down from the
 /// set's target, with start, pause and reset. A tap on the time types it.
-class SetTimerField extends StatefulWidget {
+///
+/// It runs on the clock, not on ticks, so it keeps going with the app
+/// closed. With [words], it shows in the notification bar while it runs,
+/// with pause and finish there too (FR-TRN-42); finish stops it and calls
+/// [onFinish].
+class SetTimerField extends ConsumerStatefulWidget {
   const SetTimerField({
     super.key,
     required this.seconds,
     required this.onChanged,
     this.targetSeconds,
+    this.words,
+    this.onFinish,
   });
 
   /// The time so far, or null before it starts.
@@ -117,40 +135,117 @@ class SetTimerField extends StatefulWidget {
   final int? targetSeconds;
   final ValueChanged<int> onChanged;
 
+  /// What its notification says; null for none.
+  final SetTimerWords? words;
+
+  /// Logs the set, when finish is pressed on the notification.
+  final VoidCallback? onFinish;
+
   @override
-  State<SetTimerField> createState() => _SetTimerFieldState();
+  ConsumerState<SetTimerField> createState() => _SetTimerFieldState();
 }
 
-class _SetTimerFieldState extends State<SetTimerField> {
+class _SetTimerFieldState extends ConsumerState<SetTimerField> {
   Timer? _ticker;
+
+  /// When it was last started, and the time it had then.
+  DateTime? _since;
+  int _base = 0;
+
+  /// Whether its notification is showing.
+  bool _noticed = false;
+  StreamSubscription<SetTimerAction>? _actions;
+  late final SetTimerNotice _notice = ref.read(setTimerNoticeProvider);
 
   // Kept for the widget's life: the dialog still reads it as it closes.
   final _typed = TextEditingController();
 
-  bool get _running => _ticker != null;
+  bool get _running => _since != null;
+
+  DateTime _now() => ref.read(clockProvider)();
+
+  int get _elapsed => _since == null
+      ? widget.seconds ?? 0
+      : _base + _now().difference(_since!).inSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.words != null) {
+      _actions = _notice.actions.listen(_onAction);
+    }
+  }
+
+  void _onAction(SetTimerAction action) {
+    if (!mounted) return;
+    switch (action) {
+      case SetTimerAction.pause:
+        if (_running) _toggle();
+      case SetTimerAction.resume:
+        if (!_running) _toggle();
+      case SetTimerAction.finish:
+        _stop();
+        _clearNotice();
+        widget.onFinish?.call();
+    }
+  }
 
   void _toggle() {
     if (_running) {
-      _ticker!.cancel();
-      setState(() => _ticker = null);
-      return;
+      _stop();
+    } else {
+      _base = widget.seconds ?? 0;
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+      setState(() => _since = _now());
     }
-    setState(() {
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        widget.onChanged((widget.seconds ?? 0) + 1);
-      });
-    });
+    _showNotice();
+  }
+
+  void _tick() => widget.onChanged(_elapsed);
+
+  /// Stops the clock, keeping the time it reached.
+  void _stop() {
+    if (!_running) return;
+    final reached = _elapsed;
+    _ticker?.cancel();
+    _ticker = null;
+    setState(() => _since = null);
+    widget.onChanged(reached);
   }
 
   void _reset() {
     _ticker?.cancel();
-    setState(() => _ticker = null);
+    _ticker = null;
+    setState(() => _since = null);
     widget.onChanged(0);
+    _clearNotice();
+  }
+
+  void _showNotice() {
+    final words = widget.words;
+    if (words == null) return;
+    _noticed = true;
+    unawaited(
+      _notice.show(
+        words: words,
+        seconds: _elapsed,
+        since: _since,
+        target: widget.targetSeconds,
+      ),
+    );
+  }
+
+  void _clearNotice() {
+    if (!_noticed) return;
+    _noticed = false;
+    unawaited(_notice.clear());
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    unawaited(_actions?.cancel());
+    _clearNotice();
     _typed.dispose();
     super.dispose();
   }
@@ -182,7 +277,13 @@ class _SetTimerFieldState extends State<SetTimerField> {
         ],
       ),
     );
-    if (typed != null && typed >= 0) widget.onChanged(typed);
+    if (typed == null || typed < 0) return;
+    if (_running) {
+      _base = typed;
+      _since = _now();
+    }
+    widget.onChanged(typed);
+    if (_noticed) _showNotice();
   }
 
   @override

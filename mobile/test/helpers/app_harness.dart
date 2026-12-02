@@ -21,6 +21,7 @@ import 'package:relentless/features/lock/device_auth.dart';
 import 'package:relentless/features/reminders/notification_gateway.dart';
 import 'package:relentless/features/startup/app_startup.dart';
 import 'package:relentless/features/train/session_prompts.dart';
+import 'package:relentless/features/train/set_timer_notice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -30,6 +31,7 @@ import 'fake_device_auth.dart';
 import 'fake_google.dart';
 import 'fake_notifications.dart';
 import 'fake_session_prompts.dart';
+import 'fake_set_timer_notice.dart';
 
 /// Tokens as if someone signed in a moment ago.
 AuthTokens freshTokens({
@@ -77,6 +79,7 @@ List<Override> fakeOverrides({
   FakeNotificationGateway? notifications,
   FakeGoogleIdTokens? google,
   FakeSessionPrompts? sessionPrompts,
+  FakeSetTimerNotice? setTimer,
   Future<String>? startup,
 }) => [
   googleIdTokensProvider.overrideWithValue(google ?? FakeGoogleIdTokens()),
@@ -104,6 +107,7 @@ List<Override> fakeOverrides({
   sessionPromptsProvider.overrideWithValue(
     sessionPrompts ?? FakeSessionPrompts(),
   ),
+  setTimerNoticeProvider.overrideWithValue(setTimer ?? FakeSetTimerNotice()),
   if (startup != null) appStartupProvider.overrideWith((ref) => startup),
 ];
 
@@ -141,6 +145,7 @@ extension AppHarness on WidgetTester {
     FakeNotificationGateway? notifications,
     FakeGoogleIdTokens? google,
     FakeSessionPrompts? sessionPrompts,
+    FakeSetTimerNotice? setTimer,
     SharedPreferencesWithCache? store,
     Future<String>? startup,
     List<Override> overrides = const [],
@@ -175,6 +180,7 @@ extension AppHarness on WidgetTester {
               notifications: notifications,
               google: google,
               sessionPrompts: sessionPrompts,
+              setTimer: setTimer,
               startup: startup,
             )..addAll([
               // Off unless a test is about it, so other screens' finders and

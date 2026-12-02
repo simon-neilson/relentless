@@ -4,6 +4,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'notification_actions.dart';
+
 /// A reminder ready for Android: [ReminderSpec]'s text, with the instant of its
 /// first showing worked out in the phone's timezone.
 @immutable
@@ -112,8 +114,13 @@ class LocalNotificationGateway implements NotificationGateway {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings(_icon),
       ),
-      onDidReceiveNotificationResponse: (response) =>
-          onOpened(response.payload),
+      onDidReceiveNotificationResponse: (response) {
+        if (response.actionId case final action?) {
+          notificationActions.add(action);
+        } else {
+          onOpened(response.payload);
+        }
+      },
     );
   }
 
