@@ -5552,12 +5552,10 @@
   "sourceDisconnectKeep": "Keep what it brought in",
   "sourceDisconnectDelete": "Delete what it brought in",
   "historyFromSource": "From a connected source",
-  "kindsProposalPage": "Sessions from a page: {type}",
+  "kindsProposalPage": "From a page you shared: {type}",
   "@kindsProposalPage": {"placeholders": {"type": {"type": "String"}}},
   "kindsProposalPageSession": "{minutes} min on {day}",
   "@kindsProposalPageSession": {"placeholders": {"minutes": {"type": "int"}, "day": {"type": "String"}}},
-  "kindsProposalPageNote": "Estimated from a page you shared. Accepting saves them, with no calories; any already there aren't added twice.",
-  "sourceSharedPageHow": "Share a screenshot of the page in Log, or paste its text. Your coach shows you the sessions it found in Train, and nothing is saved until you add them.",
   "workingBmrLead": "Worked out from a sum: what you ate, less your activity, less what your weight says was stored. What's left is what your body burned at rest.",
   "workingPerDay": "kcal a day",
   "workingBmrSumHeading": "This week's sum · a day, looking back {days} days",
@@ -5633,5 +5631,9 @@
   "workingHistoryHeading": "Last 4 weeks",
   "workingHistoryCaption": "The line is your resting burn. Dots are each day's sum after the range check, orange where it was held. Shaded: the expected range.",
   "workingChartLabel": "Chart: {summary}",
-  "@workingChartLabel": {"placeholders": {"summary": {"type": "String"}}}
+  "@workingChartLabel": {"placeholders": {"summary": {"type": "String"}}},
+  "kindsProposalPageTotal": "{name}: {value} {unit}, read on {day}",
+  "@kindsProposalPageTotal": {"placeholders": {"name": {"type": "String"}, "value": {"type": "String"}, "unit": {"type": "String"}, "day": {"type": "String"}}},
+  "kindsProposalPageNote": "Estimated from a page you shared. Accepting saves the sessions, with no calories, and each figure as one of the type's totals on the day it was read. Nothing already there is added twice.",
+  "sourceSharedPageHow": "Share a screenshot of the page in Log, or paste its text. Your coach shows you the sessions and figures it found in Train, and nothing is saved until you add them."
 }

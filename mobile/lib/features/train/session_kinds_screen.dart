@@ -565,7 +565,7 @@ class ProposalCard extends StatelessWidget {
         : l10n.kindsProposalIn(existing?.name ?? '');
     final session = proposal.session;
     final sessionDay = DateTime.tryParse(session?.date ?? '');
-    final page = proposal.sessions;
+    final page = proposal.sessions != null || proposal.totals != null;
     final pageType = kindOf(categories, proposal.typeId)?.type;
     return GlassCard(
       child: Column(
@@ -587,9 +587,7 @@ class ProposalCard extends StatelessWidget {
               const SizedBox(width: TokenSpace.s12),
               Expanded(
                 child: Text(
-                  page != null
-                      ? l10n.kindsProposalPage(pageType?.name ?? '')
-                      : title,
+                  page ? l10n.kindsProposalPage(pageType?.name ?? '') : title,
                   style: TokenText.title,
                 ),
               ),
@@ -607,12 +605,25 @@ class ProposalCard extends StatelessWidget {
             const SizedBox(height: TokenSpace.s8),
             Text(proposal.reason!, style: TokenText.bodyS),
           ],
-          if (page != null) ...[
+          if (page) ...[
             const SizedBox(height: TokenSpace.s8),
-            for (final s in page)
+            for (final s in proposal.sessions ?? const <ProposedSession>[])
               if (DateTime.tryParse(s.date) case final day?)
                 Text(
                   l10n.kindsProposalPageSession(s.minutes, _day.format(day)),
+                  style: TokenText.bodyS,
+                ),
+            // A figure the page shows is one of the type's totals, never a
+            // session (FR-SRC-04).
+            for (final t in proposal.totals ?? const <ProposedTotal>[])
+              if (DateTime.tryParse(t.date) case final day?)
+                Text(
+                  l10n.kindsProposalPageTotal(
+                    t.name ?? t.key,
+                    NumberFormat.decimalPattern().format(t.value),
+                    t.unit ?? '',
+                    _day.format(day),
+                  ),
                   style: TokenText.bodyS,
                 ),
             const SizedBox(height: TokenSpace.s4),

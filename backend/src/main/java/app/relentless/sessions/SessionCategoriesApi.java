@@ -226,6 +226,24 @@ public final class SessionCategoriesApi {
             @Schema(nullable = true) BigDecimal distanceKm) {}
 
     /**
+     * A figure a page you shared shows (FR-SRC-04), such as a progress count: saved as one of the
+     * type's totals on the day it was read, never as a session.
+     *
+     * @param key the key of the type's total
+     * @param name for a total the type doesn't have yet, its name; it's added when you accept
+     * @param unit for a new total, its unit
+     * @param report for a new total, how it's reported over a week: LATEST, BEST or SUM
+     * @param date the day it was read
+     */
+    public record ProposedTotal(
+            @NotBlank @Size(max = 40) String key,
+            @Schema(nullable = true) String name,
+            @Schema(nullable = true) String unit,
+            @Schema(nullable = true) String report,
+            @NotNull BigDecimal value,
+            @NotNull LocalDate date) {}
+
+    /**
      * A category or type the coach or Log proposed. Nothing is saved until you accept it.
      *
      * @param kind CATEGORY, TYPE, or PAGE: sessions read from a page you shared (FR-SRC-06)
@@ -235,6 +253,7 @@ public final class SessionCategoriesApi {
      * @param session a session you said you did, logged with the type when you accept
      * @param typeId for a PAGE, the type of yours its sessions are
      * @param sessions for a PAGE, the sessions it shows, each with its day and length
+     * @param totals for a PAGE, the figures it shows that aren't sessions (FR-SRC-04)
      * @param status PENDING, ACCEPTED or REJECTED
      * @param source COACH or ASSISTANT
      */
@@ -247,6 +266,7 @@ public final class SessionCategoriesApi {
             @Schema(nullable = true) ProposedSession session,
             @Schema(nullable = true) UUID typeId,
             @Schema(nullable = true) List<ProposedSession> sessions,
+            @Schema(nullable = true) List<ProposedTotal> totals,
             String reason,
             String status,
             String source,

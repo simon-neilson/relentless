@@ -182,6 +182,10 @@ public final class SessionCatalog {
                 if ((total.report() == Report.RATE) != (total.per() != null)) {
                     throw invalid("needs a per for a rate, and only for a rate: " + total.key());
                 }
+                if (total.report() == Report.RATE
+                        && (total.from() == Source.RECORDED || total.per() == Source.RECORDED)) {
+                    throw invalid("can't make a rate of a recorded figure: " + total.key());
+                }
             }
             if (t.headline() != null && !totalKeys.contains(t.headline()) && !MEASURES.contains(t.headline())) {
                 throw invalid("gives " + t.key() + " the headline " + t.headline() + ", which isn't one of its totals");
@@ -274,10 +278,15 @@ public final class SessionCatalog {
         RATE
     }
 
-    /** What a total is worked out from, of what a session holds. */
+    /** What a total is worked out from, of what a session holds, or that a source records it. */
     public enum Source {
         MINUTES,
-        DISTANCE
+        DISTANCE,
+        /**
+         * A figure a connected source brings as it read it, such as a progress count on a page you
+         * share (FR-SRC-04). Held on the day it was read, never worked out from sessions.
+         */
+        RECORDED
     }
 
     /** Whether more or less is better, or neither. */

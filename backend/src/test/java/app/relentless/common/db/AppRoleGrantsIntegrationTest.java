@@ -100,6 +100,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("session_proposal", FULL),
             entry("custom_reminder", FULL),
             entry("source_connection", FULL),
+            entry("session_total", FULL),
             entry("quiet_period", FULL),
             entry("interview", FULL),
             entry("context_upload", FULL),
