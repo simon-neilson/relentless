@@ -384,6 +384,123 @@
         ],
         "type": "object"
       },
+      "AdminAccessResponse": {
+        "properties": {
+          "admin": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AdminAiFigures": {
+        "properties": {
+          "cacheReadTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cacheWriteTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "costAud": {
+            "type": "number"
+          },
+          "costPerCallAud": {
+            "type": "number"
+          },
+          "escalated": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "estimatesReused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "meanLatencyMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "outputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "p95LatencyMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "refused": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminAiGroup": {
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/AdminAiFigures"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAiGroup"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminAiUsageResponse": {
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "costPerPersonMonthAud": {
+            "type": "number"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAiGroup"
+            },
+            "type": "array"
+          },
+          "people": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "then": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AdminAiFigures"
+          }
+        },
+        "type": "object"
+      },
       "AgentApplied": {
         "properties": {
           "changesetId": {
@@ -14287,6 +14404,80 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/ai": {
+      "get": {
+        "description": "Calls, tokens, cost, latency, escalations and refusals for the period, grouped by agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.",
+        "operationId": "getAdminAiUsage",
+        "parameters": [
+          {
+            "description": "The first day, in your timezone; 28 days before `to` if left out",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day, in your timezone; today if left out",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "What to group by",
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "enum": [
+                "agent",
+                "model",
+                "person",
+                "day"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "What to split each group by",
+            "in": "query",
+            "name": "then",
+            "required": false,
+            "schema": {
+              "enum": [
+                "agent",
+                "model",
+                "person",
+                "day"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAiUsageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "AI use across every account",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/ai/models": {
       "get": {
         "operationId": "getAiModels",
@@ -19925,6 +20116,28 @@
         ]
       }
     },
+    "/api/v1/me/access": {
+      "get": {
+        "description": "Only so the web knows whether to show the admin console's link. The server checks the role on every admin request either way.",
+        "operationId": "getAccess",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether you're an admin",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/me/consents": {
       "get": {
         "operationId": "getConsents",
@@ -22820,6 +23033,10 @@
     {
       "description": "The model catalogue and each task's settings (FR-AI-01, FR-AI-04)",
       "name": "AI settings"
+    },
+    {
+      "description": "Use and AI cost across every account, for admins only (SPEC §4.22)",
+      "name": "Admin"
     },
     {
       "description": "Sign in with Google, registration and sessions (FR-ACC-01, FR-ACC-02)",

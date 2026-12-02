@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/admin/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI use across every account
+         * @description Calls, tokens, cost, latency, escalations and refusals for the period, grouped by agent, model, person or day, and optionally split again. People are labelled, never named (FR-ADM-03). Admins only.
+         */
+        get: operations["getAdminAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/models": {
         parameters: {
             query?: never;
@@ -2426,6 +2446,26 @@ export interface paths {
         patch: operations["updateProfile"];
         trace?: never;
     };
+    "/api/v1/me/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether you're an admin
+         * @description Only so the web knows whether to show the admin console's link. The server checks the role on every admin request either way.
+         */
+        get: operations["getAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/consents": {
         parameters: {
             query?: never;
@@ -3811,6 +3851,52 @@ export interface components {
             restSeconds?: number;
             /** Format: int32 */
             sets?: number;
+        };
+        AdminAccessResponse: {
+            admin?: boolean;
+        };
+        AdminAiFigures: {
+            /** Format: int64 */
+            cacheReadTokens?: number;
+            /** Format: int64 */
+            cacheWriteTokens?: number;
+            /** Format: int64 */
+            calls?: number;
+            costAud?: number;
+            costPerCallAud?: number;
+            /** Format: int64 */
+            escalated?: number;
+            /** Format: int64 */
+            estimatesReused?: number;
+            /** Format: int64 */
+            inputTokens?: number;
+            /** Format: int64 */
+            meanLatencyMs?: number;
+            /** Format: int64 */
+            outputTokens?: number;
+            /** Format: int64 */
+            p95LatencyMs?: number;
+            /** Format: int64 */
+            refused?: number;
+        };
+        AdminAiGroup: {
+            figures?: components["schemas"]["AdminAiFigures"];
+            groups?: components["schemas"]["AdminAiGroup"][];
+            key?: string;
+            label?: string;
+        };
+        AdminAiUsageResponse: {
+            by?: string;
+            costPerPersonMonthAud?: number;
+            /** Format: date */
+            from?: string;
+            groups?: components["schemas"]["AdminAiGroup"][];
+            /** Format: int32 */
+            people?: number;
+            then?: string | null;
+            /** Format: date */
+            to?: string;
+            total?: components["schemas"]["AdminAiFigures"];
         };
         AgentApplied: {
             /** Format: uuid */
@@ -7778,6 +7864,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAdminAiUsage: {
+        parameters: {
+            query?: {
+                /** @description The first day, in your timezone; 28 days before `to` if left out */
+                from?: string;
+                /** @description The last day, in your timezone; today if left out */
+                to?: string;
+                /** @description What to group by */
+                by?: "agent" | "model" | "person" | "day";
+                /** @description What to split each group by */
+                then?: "agent" | "model" | "person" | "day";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAiUsageResponse"];
+                };
+            };
+        };
+    };
     getAiModels: {
         parameters: {
             query?: never;
@@ -11631,6 +11746,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+        };
+    };
+    getAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccessResponse"];
                 };
             };
         };
