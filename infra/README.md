@@ -146,7 +146,13 @@ The workflows only do the work a change needs. This began when the repo was priv
 - **CI** runs Backend and Container image only when `backend/` changes. It runs Mobile only when `mobile/`, `docs/design/` or `backend/openapi.json` changes. Its debug APK build takes about 9 of Mobile's 14 minutes, so it runs only when the Android build changes: `mobile/android/` or `pubspec.yaml`/`pubspec.lock`. The secret scan always runs. A change to `ci.yml`, or a run by hand, checks everything.
 - **Draft pull requests** aren't checked until they're marked ready for review.
 - **Deploy** and **Android APK** don't run on `main` for changes to tests or docs alone.
-- **Dependabot** opens its version updates monthly. Security fixes still come as soon as an alert appears.
 - A newer push to a pull request cancels the run for the older one.
 
 On a public repo, GitHub's standard runners cost nothing.
+
+## Dependency updates
+
+- **Actions are pinned** to a commit, with the version in a comment (`uses: owner/action@<sha> # v1.2.3`), so a moved tag can't change what runs. Pin any new action the same way.
+- **Dependabot** ([.github/dependabot.yml](../.github/dependabot.yml)) checks the backend (Maven, Docker), the app (pub, the Android Gradle plugins), the web app (npm) and the actions every week. Each area gets one pull request for its minor and patch updates together, and one per major update. CI checks each one.
+- **Security fixes** don't wait for the week. With Dependabot alerts and security updates on, a pull request opens as soon as an advisory affects a dependency. Both are switched on in the repo's settings: **Settings > Advanced Security**, then **Enable** beside **Dependabot alerts** and beside **Dependabot security updates**.
+- **Flutter and Dart** aren't packages Dependabot can see. The [Flutter release check](../.github/workflows/flutter-release.yml) runs every Monday and opens an issue when a newer stable Flutter is out than the one CI and the APK build pin, marked "Security release" when its changelog or a Flutter or Dart advisory names a security fix. Update the `flutter-version` in `ci.yml` and `android-apk.yml` together.

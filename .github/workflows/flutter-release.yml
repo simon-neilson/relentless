@@ -1,0 +1,75 @@
+# Weekly check for a newer stable Flutter than the one CI and the APK build pin. Dependabot can't
+# see the Flutter and Dart SDKs, so this does it: when one is out, it opens an issue (or updates
+# the open one) saying what's new, whether it fixes a security issue, and how to update. A
+# security release gets "Security release" in the title and the "security" label.
+#
+# Reads only public data: Flutter's release list, the Flutter and Dart changelogs, and the security
+# advisories published on the Flutter and Dart repos. See tool/flutter_release_check.py.
+
+name: Flutter release check
+
+on:
+  schedule:
+    # Mondays 20:00 UTC: Tuesday morning in Melbourne, after the US Monday's releases.
+    - cron: "0 20 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: flutter-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Fetch the Flutter and Dart security advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Best effort: a failed fetch leaves an empty list, and the changelogs still count.
+          for repo in flutter/flutter dart-lang/sdk; do
+            gh api "repos/$repo/security-advisories?state=published&per_page=100" \
+              > "advisories-${repo//\//-}.json" 2>/dev/null || echo '[]' > "advisories-${repo//\//-}.json"
+          done
+
+      - name: Compare with the pinned version
+        id: check
+        run: |
+          python3 tool/flutter_release_check.py advisories-*.json > report.json
+          cat report.json
+          echo "newer=$(jq -r '.newer | length' report.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the issue
+        if: ${{ steps.check.outputs.newer != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          title=$(jq -r .title report.json)
+          jq -r .body report.json > body.md
+          labels='["flutter-release","area:mobile"]'
+          if [ "$(jq '.security | length' report.json)" != 0 ]; then labels='["flutter-release","area:mobile","security"]'; fi
+          number=$(gh api "repos/$REPO/issues?state=open&labels=flutter-release&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$REPO/issues/$number" -f title="$title" -F body=@body.md > /dev/null
+            gh api -X POST "repos/$REPO/issues/$number/labels" --input <(jq -n --argjson l "$labels" '{labels: $l}') > /dev/null
+            echo "Updated issue #$number" >> "$GITHUB_STEP_SUMMARY"
+          else
+            number=$(jq -n --arg t "$title" --rawfile b body.md --argjson l "$labels" --arg o "$OWNER" \
+              '{title: $t, body: $b, labels: $l, assignees: [$o]}' \
+              | gh api -X POST "repos/$REPO/issues" --input - --jq .number)
+            echo "Opened issue #$number" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Up to date
+        if: ${{ steps.check.outputs.newer == '0' }}
+        run: echo "CI pins the newest stable Flutter, $(jq -r .pinned report.json)." >> "$GITHUB_STEP_SUMMARY"

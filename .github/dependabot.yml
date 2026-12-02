@@ -1,30 +1,37 @@
-# Monthly dependency updates (SPEC §9.3), to save Actions minutes. Each opens a pull request
-# that CI checks. Security fixes don't wait for this: Dependabot opens those as soon as an alert
-# appears.
+# Weekly dependency updates, grouped so each area opens at most two pull requests a week: one
+# for minor and patch updates together, and one per major update, which needs its own look.
+# CI checks every one. Security fixes don't wait for the schedule: with Dependabot security
+# updates on (infra/README.md, "Dependency updates"), they open as soon as an alert appears,
+# grouped per area too.
+#
+# The Flutter and Dart SDKs aren't packages Dependabot can see. The Flutter release check
+# (.github/workflows/flutter-release.yml) watches those instead.
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
     schedule:
-      interval: monthly
+      interval: weekly
     labels: [type:chore, area:backend]
     open-pull-requests-limit: 5
     groups:
-      spring:
-        patterns: ["org.springframework*", "org.springdoc*"]
-      test:
-        patterns: ["org.testcontainers*", "org.assertj*", "org.junit*"]
+      backend:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      backend-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: docker
     directory: /backend
     schedule:
-      interval: monthly
+      interval: weekly
     labels: [type:chore, area:infra]
 
   - package-ecosystem: docker-compose
     directory: /backend
     schedule:
-      interval: monthly
+      interval: weekly
     labels: [type:chore, area:backend]
     # Local dev stays on the Postgres major that tests, backups and Neon use. Moving to a new
     # major is one planned change to all of them.
@@ -35,25 +42,56 @@ updates:
   - package-ecosystem: pub
     directory: /mobile
     schedule:
-      interval: monthly
+      interval: weekly
     labels: [type:chore, area:mobile]
     open-pull-requests-limit: 5
+    groups:
+      mobile:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      mobile-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # The Android build's Gradle plugins. Flutter sets which Android Gradle Plugin and Kotlin
+  # versions it supports, so a major update waits for a Flutter release that supports it.
+  - package-ecosystem: gradle
+    directory: /mobile/android
+    schedule:
+      interval: weekly
+    labels: [type:chore, area:mobile]
+    groups:
+      android:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      android-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /web
     schedule:
-      interval: monthly
+      interval: weekly
     labels: [type:chore, area:web]
     open-pull-requests-limit: 5
     groups:
-      dev:
-        dependency-type: development
+      web:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      web-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
+  # Every action is pinned to a commit, with its version in a comment. Dependabot updates both.
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
     labels: [type:chore, area:infra]
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]
