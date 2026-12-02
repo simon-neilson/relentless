@@ -7,10 +7,15 @@ class BlockDraftExercise {
     this.defaultRestSeconds,
     this.exerciseId,
     this.exerciseName,
+    this.notes,
     this.repMax,
     this.repMin,
     this.restSeconds,
     this.sets,
+    this.startLoad,
+    this.targetCount,
+    this.targetMeters,
+    this.targetSeconds,
     this.weightRule,
     this.weightStep,
     this.additionalProperties = const {},
@@ -27,12 +32,25 @@ class BlockDraftExercise {
         exerciseName: json.containsKey("exerciseName")
             ? json["exerciseName"] as String
             : null,
+        notes: json.containsKey("notes") ? json["notes"] as String? : null,
         repMax: json.containsKey("repMax") ? json["repMax"] as int : null,
         repMin: json.containsKey("repMin") ? json["repMin"] as int : null,
         restSeconds: json.containsKey("restSeconds")
             ? json["restSeconds"] as int?
             : null,
         sets: json.containsKey("sets") ? json["sets"] as int : null,
+        startLoad: json.containsKey("startLoad")
+            ? json["startLoad"] as num?
+            : null,
+        targetCount: json.containsKey("targetCount")
+            ? json["targetCount"] as int?
+            : null,
+        targetMeters: json.containsKey("targetMeters")
+            ? json["targetMeters"] as num?
+            : null,
+        targetSeconds: json.containsKey("targetSeconds")
+            ? json["targetSeconds"] as int?
+            : null,
         weightRule: json.containsKey("weightRule")
             ? BlockDraftExerciseWeightRule.fromJson(json["weightRule"])
             : null,
@@ -51,6 +69,8 @@ class BlockDraftExercise {
 
   final String? exerciseName;
 
+  final String? notes;
+
   final int? repMax;
 
   final int? repMin;
@@ -58,6 +78,14 @@ class BlockDraftExercise {
   final int? restSeconds;
 
   final int? sets;
+
+  final num? startLoad;
+
+  final int? targetCount;
+
+  final num? targetMeters;
+
+  final int? targetSeconds;
 
   final BlockDraftExerciseWeightRule? weightRule;
 
@@ -67,10 +95,15 @@ class BlockDraftExercise {
     "defaultRestSeconds",
     "exerciseId",
     "exerciseName",
+    "notes",
     "repMax",
     "repMin",
     "restSeconds",
     "sets",
+    "startLoad",
+    "targetCount",
+    "targetMeters",
+    "targetSeconds",
     "weightRule",
     "weightStep",
   };
@@ -84,10 +117,15 @@ class BlockDraftExercise {
       "defaultRestSeconds": this.defaultRestSeconds,
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.exerciseName != null) "exerciseName": this.exerciseName,
+    if (this.notes != null) "notes": this.notes,
     if (this.repMax != null) "repMax": this.repMax,
     if (this.repMin != null) "repMin": this.repMin,
     if (this.restSeconds != null) "restSeconds": this.restSeconds,
     if (this.sets != null) "sets": this.sets,
+    if (this.startLoad != null) "startLoad": this.startLoad,
+    if (this.targetCount != null) "targetCount": this.targetCount,
+    if (this.targetMeters != null) "targetMeters": this.targetMeters,
+    if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
   };

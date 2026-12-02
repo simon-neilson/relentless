@@ -1025,6 +1025,12 @@
           "exerciseName": {
             "type": "string"
           },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "repMax": {
             "format": "int32",
             "type": "integer"
@@ -1043,6 +1049,32 @@
           "sets": {
             "format": "int32",
             "type": "integer"
+          },
+          "startLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "targetCount": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "targetMeters": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "targetSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "weightRule": {
             "enum": [
@@ -1063,6 +1095,10 @@
       },
       "BlockDraftSession": {
         "properties": {
+          "clinicianPlan": {
+            "$ref": "#/components/schemas/ClinicianPlan",
+            "type": "null"
+          },
           "exercises": {
             "items": {
               "$ref": "#/components/schemas/BlockDraftExercise"
@@ -1071,6 +1107,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "sessionTypeId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -2684,6 +2727,33 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "ClinicianPlan": {
+        "properties": {
+          "reviewOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "setBy": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "setOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "setBy"
+        ],
         "type": "object"
       },
       "CoachOutput": {
@@ -9081,6 +9151,36 @@
         ],
         "type": "object"
       },
+      "PlanRecord": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/ClinicianPlan"
+          },
+          "planned": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateExerciseItem"
+            },
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutView"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "Point": {
         "properties": {
           "date": {
@@ -10388,6 +10488,9 @@
       },
       "SessionInput": {
         "properties": {
+          "clinicianPlan": {
+            "$ref": "#/components/schemas/ClinicianPlan"
+          },
           "exercises": {
             "items": {
               "$ref": "#/components/schemas/TemplateExerciseInput"
@@ -10417,6 +10520,10 @@
       },
       "SessionItem": {
         "properties": {
+          "clinicianPlan": {
+            "$ref": "#/components/schemas/ClinicianPlan",
+            "type": "null"
+          },
           "exercises": {
             "items": {
               "$ref": "#/components/schemas/TemplateExerciseItem"
@@ -20466,6 +20573,38 @@
         "summary": "Add a session type to a category",
         "tags": [
           "Session categories"
+        ]
+      }
+    },
+    "/api/v1/session-templates/{templateId}/record": {
+      "get": {
+        "operationId": "getPlanRecord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRecord"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What was done of a clinician's plan since it was set or last reviewed (FR-TRN-43)",
+        "tags": [
+          "Training"
         ]
       }
     },

@@ -85,12 +85,7 @@ class BlockInterviewBrief {
     Built build(UUID userId, UUID fromBlockId) {
         LocalDate today = calendar.today(userId);
         List<BlockApi.BlockItem> all = blocks.list(userId).blocks();
-        BlockApi.BlockItem base = fromBlockId == null
-                ? all.stream().findFirst().orElse(null)
-                : all.stream()
-                        .filter(b -> b.id().equals(fromBlockId))
-                        .findFirst()
-                        .orElseThrow(() -> TrainingProblems.notFound("block"));
+        BlockApi.BlockItem base = base(all, fromBlockId);
         Set<UUID> inBase = new HashSet<>();
         if (base != null) {
             base.sessions().forEach(s -> s.exercises().forEach(e -> inBase.add(e.exerciseId())));
@@ -117,6 +112,29 @@ class BlockInterviewBrief {
                 groupFacts.groupNames(),
                 settings.value(userId, "training.setSeconds").intValue());
         return new Built(out.toString(), refs, facts, base);
+    }
+
+    /** The block an interview builds on: the one named, or the latest; null when there's none. */
+    private static BlockApi.BlockItem base(List<BlockApi.BlockItem> all, UUID fromBlockId) {
+        return fromBlockId == null
+                ? all.stream().findFirst().orElse(null)
+                : all.stream()
+                        .filter(b -> b.id().equals(fromBlockId))
+                        .findFirst()
+                        .orElseThrow(() -> TrainingProblems.notFound("block"));
+    }
+
+    /**
+     * The sessions of the block an interview builds on that a clinician set (FR-TRN-43). The new
+     * block keeps them exactly as they are: the coach never changes them.
+     */
+    List<BlockApi.SessionItem> clinicianSessions(UUID userId, UUID fromBlockId) {
+        BlockApi.BlockItem base = base(blocks.list(userId).blocks(), fromBlockId);
+        return base == null
+                ? List.of()
+                : base.sessions().stream()
+                        .filter(s -> s.clinicianPlan() != null)
+                        .toList();
     }
 
     private void goals(UUID userId, LocalDate today, StringBuilder out) {
@@ -210,6 +228,11 @@ class BlockInterviewBrief {
             for (BlockApi.SessionItem s : b.sessions()) {
                 out.append("  - ")
                         .append(esc(s.name()))
+                        .append(
+                                s.clinicianPlan() == null
+                                        ? ""
+                                        : " [a clinician's plan: the new block keeps it exactly as it is, so leave"
+                                                + " it out of your draft and don't change, replace or drop it]")
                         .append(": ")
                         .append(esc(String.join(
                                 ", ",

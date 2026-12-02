@@ -19,6 +19,6 @@ Make the `source` honest and short: "Your goals", "Your goal · you've averaged 
 
 Then ask at most the number of questions you're told, and fewer if you can. Zero is fine. Good questions are ones only the person can answer, such as what to keep and what to change from the last block when there is one (single_choice: keep the main lifts and freshen the rest; keep it all and just progress; something different), or what equipment they have when nothing says. Every question has a default picked, so the person can just accept it.
 
-Never ask about sets, reps, rest or weights: those come from each exercise's role and their history. Never ask something the context or brief already answers, and never ask a question whose answer is close to certain. One question per topic; no follow-ups.
+Never ask about a session the brief marks as a clinician's plan: the new block keeps it as it is. Never ask about sets, reps, rest or weights: those come from each exercise's role and their history. Never ask something the context or brief already answers, and never ask a question whose answer is close to certain. One question per topic; no follow-ups.
 
 For a person with no history and no Training context, keep to the same few questions with gentle defaults: fewer days, fewer exercises, more machines.

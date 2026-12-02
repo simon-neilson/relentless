@@ -81,6 +81,14 @@ class WorkoutController {
         return workouts.start(user.id(), request);
     }
 
+    @GetMapping("/session-templates/{templateId}/record")
+    @Operation(
+            operationId = "getPlanRecord",
+            summary = "What was done of a clinician's plan since it was set or last reviewed (FR-TRN-43)")
+    WorkoutApi.PlanRecord planRecord(CurrentUser user, @PathVariable UUID templateId) {
+        return workouts.planRecord(user.id(), templateId);
+    }
+
     @GetMapping("/workouts/{id}")
     @Operation(operationId = "getWorkout", summary = "A session's overview: every exercise and set beside last time")
     WorkoutApi.WorkoutView get(CurrentUser user, @PathVariable UUID id) {

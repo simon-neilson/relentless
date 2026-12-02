@@ -122,6 +122,56 @@ public class WorkoutService {
                 .map(SessionRegistry.Type::category);
     }
 
+    /** Whether the session was started from a clinician's plan (FR-TRN-43). */
+    @Transactional(readOnly = true)
+    public boolean fromClinicianPlan(UUID userId, UUID sessionId) {
+        rowLevelSecurity.bindUser(userId);
+        return sessions.findByIdAndUserId(sessionId, userId)
+                .map(WorkoutSession::getSessionTemplateId)
+                .flatMap(template -> blocks.template(userId, template))
+                .map(SessionTemplate::isClinicianPlan)
+                .orElse(false);
+    }
+
+    /** Sessions a record of a clinician's plan holds at most. */
+    static final int PLAN_RECORD_SESSIONS = 60;
+
+    /**
+     * What was done of a clinician's plan since it was set or last reviewed (FR-TRN-43). It counts
+     * sessions of the same plan in other blocks, such as a copy, which carries it over.
+     */
+    @Transactional(readOnly = true)
+    public WorkoutApi.PlanRecord planRecord(UUID userId, UUID templateId) {
+        rowLevelSecurity.bindUser(userId);
+        SessionTemplate template = blocks.template(userId, templateId)
+                .filter(SessionTemplate::isClinicianPlan)
+                .orElseThrow(() -> TrainingProblems.notFound("clinician's plan"));
+        String name = template.getName().strip();
+        Set<UUID> same = blocks.all(userId).stream()
+                .flatMap(b -> b.getSessions().stream())
+                .filter(t -> t.isClinicianPlan() && t.getName().strip().equalsIgnoreCase(name))
+                .map(SessionTemplate::getId)
+                .collect(Collectors.toSet());
+        LocalDate since = template.getSetOn();
+        List<WorkoutSession> done = sessions
+                .findByUserIdAndStatusAndSessionTemplateIdInOrderByStartedAtAsc(userId, WorkoutStatus.FINISHED, same)
+                .stream()
+                .filter(s -> since == null || !s.getOccurredOn().isBefore(since))
+                .toList();
+        List<WorkoutSession> latest = done.subList(Math.max(0, done.size() - PLAN_RECORD_SESSIONS), done.size());
+        List<BlockApi.TemplateExerciseItem> planned = blocks.get(userId, template.getBlockId()).sessions().stream()
+                .filter(s -> s.id().equals(templateId))
+                .findFirst()
+                .map(BlockApi.SessionItem::exercises)
+                .orElse(List.of());
+        return new WorkoutApi.PlanRecord(
+                template.getName(),
+                template.clinicianPlan(),
+                since,
+                planned,
+                latest.stream().map(s -> view(userId, s)).toList());
+    }
+
     // --- The program cursor (FR-TRN-07, SPEC §5.6) ---
 
     @Transactional(readOnly = true)

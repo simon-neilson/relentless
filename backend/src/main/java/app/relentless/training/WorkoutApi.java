@@ -416,4 +416,19 @@ public final class WorkoutApi {
             @Min(1) @Max(100) Integer repMax,
             @Min(0) @Max(900) Integer restSeconds,
             @Min(0) @Max(49) Integer ord) {}
+
+    /**
+     * What was done of a clinician's plan since it was set or last reviewed, for the appointment
+     * (FR-TRN-43): the plan, and each session of it, oldest first.
+     *
+     * @param since the day the plan was set or last reviewed; null when that isn't known
+     * @param planned the plan's exercises, as it stands
+     * @param sessions the finished sessions of it since then, at most the latest 60
+     */
+    public record PlanRecord(
+            String name,
+            BlockApi.ClinicianPlan plan,
+            @Schema(nullable = true) LocalDate since,
+            List<BlockApi.TemplateExerciseItem> planned,
+            List<WorkoutView> sessions) {}
 }

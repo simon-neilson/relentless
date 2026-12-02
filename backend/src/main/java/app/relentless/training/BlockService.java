@@ -140,6 +140,7 @@ public class BlockService {
             SessionTemplate session = new SessionTemplate(UUID.randomUUID(), userId);
             session.set(s.getOrd(), s.getName());
             session.setSessionTypeId(s.getSessionTypeId());
+            session.clinician(s.clinicianPlan());
             for (TemplateExercise e : s.getExercises()) {
                 TemplateExercise item = new TemplateExercise(UUID.randomUUID(), userId);
                 item.set(
@@ -262,6 +263,11 @@ public class BlockService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    Optional<SessionTemplate> template(UUID userId, UUID templateId) {
+        return blocks.template(templateId, userId);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     List<Block> all(UUID userId) {
         return blocks.findByUserIdOrderByCreatedAtDesc(userId);
     }
@@ -312,6 +318,8 @@ public class BlockService {
             if (input.sessionTypeId() != null || session.getSessionTypeId() == null) {
                 session.setSessionTypeId(energy.typeFor(userId, input.sessionTypeId(), null));
             }
+            // Only you change a clinician's plan, here in the builder (FR-TRN-43).
+            session.clinician(input.clinicianPlan());
             List<TemplateExercise> items = new java.util.ArrayList<>();
             int itemOrd = 0;
             for (BlockApi.TemplateExerciseInput e :
@@ -375,7 +383,8 @@ public class BlockService {
                                 s.getSessionTypeId(),
                                 s.getExercises().stream()
                                         .map(e -> item(e, library.get(e.getExerciseId())))
-                                        .toList()))
+                                        .toList(),
+                                s.clinicianPlan()))
                         .toList());
     }
 

@@ -345,6 +345,38 @@ public class BlockInterviewService {
      * The latest draft as a block for the builder, unsaved (FR-TRN-35). Starter exercises in it join
      * the library now, as they do for a split. The interview is done.
      */
+    /**
+     * Puts the clinician's sessions of the block this builds on into [sessions] exactly as they are,
+     * in place of any the coach drafted under the same name (FR-TRN-43). Only the person changes
+     * them, in the builder.
+     */
+    private void keepClinicianSessions(UUID userId, UUID fromBlockId, List<BlockApi.BlockDraftSession> sessions) {
+        for (BlockApi.SessionItem kept : briefs.clinicianSessions(userId, fromBlockId)) {
+            sessions.removeIf(s -> s.name().strip().equalsIgnoreCase(kept.name().strip()));
+            sessions.add(new BlockApi.BlockDraftSession(
+                    kept.name(),
+                    kept.exercises().stream()
+                            .map(e -> new BlockApi.BlockDraftExercise(
+                                    e.exerciseId(),
+                                    e.exerciseName(),
+                                    e.weightRule(),
+                                    e.weightStep(),
+                                    e.restSeconds(),
+                                    e.sets(),
+                                    e.repMin(),
+                                    e.repMax(),
+                                    e.restIsDefault() ? null : e.restSeconds(),
+                                    e.startLoad(),
+                                    e.notes(),
+                                    e.targetSeconds(),
+                                    e.targetMeters(),
+                                    e.targetCount()))
+                            .toList(),
+                    kept.sessionTypeId(),
+                    kept.clinicianPlan()));
+        }
+    }
+
     @Transactional
     public BlockApi.BlockDraft use(UUID userId, UUID id) {
         rowLevelSecurity.bindUser(userId);
@@ -397,6 +429,7 @@ public class BlockInterviewService {
             }
             sessions.add(new BlockApi.BlockDraftSession(s.name(), list));
         }
+        keepClinicianSessions(userId, state.fromBlockId(), sessions);
         interview.setStatus(BlockInterview.Status.USED);
         interviews.saveAndFlush(interview);
         return new BlockApi.BlockDraft(draft.name(), draft.weeks(), sessions);
