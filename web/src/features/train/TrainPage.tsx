@@ -1,5 +1,5 @@
-import { useSearchParams } from 'react-router';
-import { Smartphone } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { Pencil, Plus, Smartphone } from 'lucide-react';
 import { ApiError } from '../../api/client';
 import type { BlockGrid, BlockItem, NextSession } from '../../api/types';
 import { usePanel } from '../../shell/panel';
@@ -54,6 +54,12 @@ export default function TrainPage() {
   return (
     <Page
       title="Train"
+      actions={
+        <Link to="/train/blocks/new" className={styles.linkAction}>
+          <Plus aria-hidden />
+          New block
+        </Link>
+      }
       context={
         list.length > 1 && (
           <label className={styles.blockPicker}>
@@ -155,6 +161,13 @@ function NextSessionCard({
         </h2>
         <p className={styles.nextName}>{next.blockName}</p>
         <p className="muted">Every session of {next.blockName} is done. Copy it to start the next block.</p>
+        {next.blockId && (
+          <div>
+            <Link to={`/train/blocks/new?copy=${next.blockId}`} className={styles.linkAction}>
+              Copy {next.blockName}
+            </Link>
+          </div>
+        )}
       </GlassCard>
     );
   }
@@ -165,6 +178,12 @@ function NextSessionCard({
           No block yet
         </h2>
         <p className="muted">Build a block of sessions to train from, or import your gym log.</p>
+        <div>
+          <Link to="/train/blocks/new" className={styles.linkAction}>
+            <Plus aria-hidden />
+            Build a block
+          </Link>
+        </div>
       </GlassCard>
     );
   }
@@ -205,9 +224,17 @@ function BlockCard({ grid, block }: { grid: BlockGrid; block?: BlockItem }) {
   const week = currentWeek(grid);
   return (
     <GlassCard className={styles.card} aria-labelledby="block-title">
-      <h2 id="block-title" className="label">
-        {grid.status === 'ACTIVE' ? 'This block' : 'Block'}
-      </h2>
+      <header className={styles.cardHead}>
+        <h2 id="block-title" className={`label ${styles.grow}`}>
+          {grid.status === 'ACTIVE' ? 'This block' : 'Block'}
+        </h2>
+        {grid.blockId && (
+          <Link to={`/train/blocks/${grid.blockId}/edit`} className={styles.linkAction}>
+            <Pencil aria-hidden />
+            Edit
+          </Link>
+        )}
+      </header>
       <p className={styles.nextName}>{grid.name}</p>
       <p className="muted">
         {grid.status === 'ACTIVE' && week != null ? `Week ${week} of ${grid.weeks}` : `${grid.weeks} weeks`}

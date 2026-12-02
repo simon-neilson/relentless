@@ -29,6 +29,8 @@
 }
 
 .content {
+  /* Screens lay out by the room they have, beside the panel or not (WEB.md §2). */
+  container-type: inline-size;
   padding: 4px 32px 32px;
   flex: 1;
 }
