@@ -4,7 +4,10 @@ package app.relentless.engine;
 public enum DayStatus {
     /** Still being logged. Left out of the expenditure model. */
     OPEN,
-    /** Finished: closed by the user, or automatically after the cut-off hour the next day. */
+    /**
+     * Finished: closed by the user, or automatically after the cut-off hour the next day. A day that
+     * closed on its own with no food logged still has no intake (see {@link DayInput#intake}).
+     */
     CLOSED,
     /** Closed with nothing logged. Counts as missing, never as zero. */
     UNLOGGED,

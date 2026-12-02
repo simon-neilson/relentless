@@ -2,6 +2,7 @@ package app.relentless.stats;
 
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.engine.BmrPoint;
+import app.relentless.engine.DayInput;
 import app.relentless.engine.DayResult;
 import app.relentless.engine.DayStatus;
 import app.relentless.engine.EnergyModel;
@@ -368,10 +369,11 @@ public class StatsService {
             }
             DayStatus status = result == null ? snapshot.status(day) : result.status();
             BmrPoint bmr = result == null ? null : result.bmr();
+            DayInput input = snapshot.inputs().get(day);
             days.add(new ChartDay(
                     day,
                     status,
-                    status.isComplete(),
+                    input != null && input.intakeComplete(),
                     status == DayStatus.RECONSTRUCTED,
                     weight,
                     result == null ? null : round(result.trendWeight()),

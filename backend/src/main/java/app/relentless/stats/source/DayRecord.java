@@ -23,6 +23,8 @@ import java.time.LocalDate;
  *     a logged activity's, whose kcal already count. Null when none
  * @param movement distance, floors, steps by hour and session times for the steps burn, the
  *     workouts a device recorded on its own (§5.4), and the day's sessions by type (FR-TRN-39)
+ * @param closedByHand the person closed the day themselves, so no food logged means nothing eaten;
+ *     a day that closed on its own at the cut-off says nothing about intake
  */
 public record DayRecord(
         LocalDate date,
@@ -37,12 +39,45 @@ public record DayRecord(
         double watchKcalInLogged,
         boolean activeOverridden,
         Double burnSteps,
-        Movement movement) {
+        Movement movement,
+        boolean closedByHand) {
 
     public DayRecord {
         intakeMix = intakeMix == null ? ProvenanceMix.NONE : intakeMix;
         activityMix = activityMix == null ? ProvenanceMix.NONE : activityMix;
         movement = movement == null ? Movement.NONE : movement;
+    }
+
+    /** A day that wasn't closed by hand. */
+    public DayRecord(
+            LocalDate date,
+            DayStatus status,
+            int entryCount,
+            NutritionTotals nutrition,
+            ProvenanceMix intakeMix,
+            Double loggedActiveKcal,
+            Double deviceActiveKcal,
+            ProvenanceMix activityMix,
+            Double steps,
+            double watchKcalInLogged,
+            boolean activeOverridden,
+            Double burnSteps,
+            Movement movement) {
+        this(
+                date,
+                status,
+                entryCount,
+                nutrition,
+                intakeMix,
+                loggedActiveKcal,
+                deviceActiveKcal,
+                activityMix,
+                steps,
+                watchKcalInLogged,
+                activeOverridden,
+                burnSteps,
+                movement,
+                false);
     }
 
     /** A day with nothing more known about its movement than its steps. */

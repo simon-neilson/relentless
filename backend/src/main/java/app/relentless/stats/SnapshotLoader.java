@@ -133,7 +133,8 @@ public class SnapshotLoader {
                 record.loggedActiveKcal(),
                 stepsKcal,
                 record.movement().deviceWorkoutsKcal(),
-                record.activeOverridden());
+                record.activeOverridden(),
+                record.closedByHand());
     }
 
     /** The last weigh-in of each day. */

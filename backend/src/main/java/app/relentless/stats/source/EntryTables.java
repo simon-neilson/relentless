@@ -174,6 +174,7 @@ public class EntryTables implements DailyEntries {
 
         List<DayRecord> records = new ArrayList<>();
         Map<LocalDate, app.relentless.logging.DayStatus> statuses = days.statuses(userId, from, to);
+        Set<LocalDate> closedByHand = days.closedByHand(userId, from, to);
         for (Map.Entry<LocalDate, app.relentless.logging.DayStatus> entry : statuses.entrySet()) {
             LocalDate date = entry.getKey();
             Food f = food.get(date);
@@ -226,7 +227,8 @@ public class EntryTables implements DailyEntries {
                                     a == null
                                             ? null
                                             : sessions.getOrDefault(date, new SessionParts())
-                                                    .build())));
+                                                    .build()),
+                    closedByHand.contains(date)));
         }
         return records;
     }

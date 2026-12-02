@@ -266,7 +266,11 @@ public class Metrics {
         };
     }
 
-    /** Food and drink: a value on every complete day (0 if nothing logged) and on open days with food. */
+    /**
+     * Food and drink: a value on every day with food logged, open days included, and 0 on a day the
+     * person closed by hand with nothing logged (a fasting day). A day with no food that closed on
+     * its own at the cut-off has no value: it was never logged, so it's never read as 0 (SPEC §5.5).
+     */
     private MetricSeries intake(
             String metric,
             String label,
@@ -279,8 +283,7 @@ public class Metrics {
     }
 
     /**
-     * As above; with {@code zeroWhenNone} false, a complete day with no food logged has no value
-     * rather than 0.
+     * As above; with {@code zeroWhenNone} false, a fasting day has no value rather than 0.
      */
     private MetricSeries intake(
             String metric,
@@ -297,7 +300,7 @@ public class Metrics {
             DayRecord record = snapshot.records().get(input.date());
             Double value = record.nutrition() == null ? null : read.apply(record.nutrition());
             boolean complete = input.status().isComplete();
-            if (value == null && complete && zeroWhenNone) {
+            if (value == null && input.intakeComplete() && zeroWhenNone) {
                 value = 0.0;
             }
             if (value == null) {

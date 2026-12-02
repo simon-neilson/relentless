@@ -21,6 +21,19 @@ final class Days {
         return new DayInput(day(n), DayStatus.CLOSED, intake, ProvenanceMix.of(provenance, intake), active, null);
     }
 
+    /**
+     * A day with only a device's data: no food logged, and closed on its own at the cut-off, as every
+     * day is for someone who doesn't log food.
+     */
+    static DayInput deviceOnly(int n, double active) {
+        return new DayInput(day(n), DayStatus.CLOSED, null, ProvenanceMix.NONE, active, null);
+    }
+
+    /** A day the person closed by hand with no food logged: a day they ate nothing. */
+    static DayInput fasting(int n, double active) {
+        return DayInput.fasting(day(n), active);
+    }
+
     static DayInput reconstructed(int n, double intake, double active) {
         return new DayInput(
                 day(n),

@@ -67,6 +67,62 @@ class EnergyModelTest {
     }
 
     @Test
+    void aDayWithOnlyTheWatchsDataHasNoIntakeAndNoBalance() {
+        // Someone who doesn't log food: the watch's day closes on its own at the cut-off, but it says
+        // nothing about what was eaten, so it's never read as 0 kcal eaten.
+        Timeline timeline = model.run(
+                new EngineInputs(
+                        List.of(closed(0, 1800, 0), Days.deviceOnly(1, 500), closed(2, 2200, 0)),
+                        List.of(),
+                        BodyProfile.UNKNOWN),
+                params,
+                day(2));
+
+        DayResult watchOnly = timeline.on(day(1));
+        assertThat(watchOnly.status()).isEqualTo(DayStatus.CLOSED);
+        assertThat(watchOnly.intakeKcal()).isNull();
+        assertThat(watchOnly.activeKcal()).isEqualTo(500);
+        assertThat(watchOnly.out()).isEqualTo(2500);
+        assertThat(watchOnly.balance()).isNull();
+        // The smoothed deficit is the food-logged days' alone: (−200 + 200) ÷ 2.
+        assertThat(timeline.on(day(2)).smoothedDays()).isEqualTo(2);
+        assertThat(timeline.on(day(2)).balanceSmoothed()).isEqualTo(0);
+    }
+
+    @Test
+    void onlyDeviceDaysGiveNoBalanceAtAll() {
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 0; n < 14; n++) {
+            days.add(Days.deviceOnly(n, 400));
+        }
+        Timeline timeline = model.run(
+                new EngineInputs(days, List.of(weighIn(0, 90), weighIn(13, 89)), BodyProfile.UNKNOWN), params, day(13));
+
+        for (DayResult result : timeline.days().values()) {
+            assertThat(result.intakeKcal()).isNull();
+            assertThat(result.balance()).isNull();
+            assertThat(result.balanceSmoothed()).isNull();
+            assertThat(result.smoothedDays()).isZero();
+            // Nothing observed, so the resting burn is the starting estimate, not held to the band.
+            assertThat(result.bmr().estimate()).isEqualTo(2000);
+            assertThat(result.bmr().coverage()).isZero();
+            assertThat(result.bmr().held()).isFalse();
+        }
+    }
+
+    @Test
+    void aDayClosedByHandWithNothingLoggedIsAFastingDay() {
+        Timeline timeline = model.run(
+                new EngineInputs(List.of(Days.fasting(0, 300)), List.of(), BodyProfile.UNKNOWN), params, day(0));
+
+        DayResult result = timeline.on(day(0));
+        assertThat(result.intakeKcal()).isEqualTo(0);
+        assertThat(result.balance()).isEqualTo(-2300);
+        assertThat(result.balanceSmoothed()).isEqualTo(-2300);
+        assertThat(result.bmr().coverage()).isGreaterThan(0);
+    }
+
+    @Test
     void theActiveKcalSourceSettingPicksTheSource() {
         DayInput both = new DayInput(day(0), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, 600.0, 450.0);
         DayInput loggedOnly = new DayInput(day(1), DayStatus.CLOSED, 2500.0, ProvenanceMix.NONE, null, 450.0);

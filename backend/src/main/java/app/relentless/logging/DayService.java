@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -156,6 +157,20 @@ public class DayService {
                             .status());
         }
         return result;
+    }
+
+    /**
+     * The days in a range the person closed themselves ("done for today") and haven't reopened. Only
+     * on these does a day with no food logged count as a day nothing was eaten; a day that closed on
+     * its own at the cut-off says nothing about intake (SPEC §5.1). For callers in a transaction
+     * bound to the user.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Set<LocalDate> closedByHand(UUID userId, LocalDate from, LocalDate to) {
+        return days.findByUserIdAndDateBetween(userId, from, to).stream()
+                .filter(Day::isClosed)
+                .map(Day::getDate)
+                .collect(Collectors.toSet());
     }
 
     private EntriesApi.DayView view(UUID userId, LocalDate date) {

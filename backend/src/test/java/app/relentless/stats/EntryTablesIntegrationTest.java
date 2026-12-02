@@ -133,6 +133,38 @@ class EntryTablesIntegrationTest extends IntegrationTest {
         assertThat(workouts.get("value").doubleValue()).isEqualTo(2);
     }
 
+    @Test
+    void aDayWithOnlyTheWatchsDataHasNoIntake() {
+        // D1: only the watch's day, closed on its own. D2: food logged. D3: closed by hand with
+        // nothing logged, a fasting day.
+        deviceDay(D1);
+        log(food(D2, "Toast", 300, 10, "PRECISE"));
+        api.post("/api/v1/days/" + D3 + "/close", user.accessToken(), Map.of());
+
+        JsonNode watchOnly = get("/api/v1/stats/days/" + D1);
+        assertThat(watchOnly.get("status").stringValue()).isEqualTo("CLOSED");
+        assertThat(watchOnly.get("intake").isNull()).isTrue();
+        assertThat(watchOnly.get("activeKcal").doubleValue()).isEqualTo(400);
+        assertThat(watchOnly.get("balance").isNull()).isTrue();
+
+        JsonNode fasting = get("/api/v1/stats/days/" + D3);
+        assertThat(fasting.get("balance").doubleValue()).isEqualTo(-2000);
+
+        String window = "&window=range:" + D1 + ".." + D3;
+        JsonNode mean = get("/api/v1/stats?metric=intake.kcal" + window + "&aggregation=mean");
+        assertThat(mean.get("value").doubleValue()).isEqualTo(150);
+        assertThat(mean.get("daysUsed").intValue()).isEqualTo(2);
+        assertThat(mean.get("coverage").doubleValue()).isCloseTo(2.0 / 3, within(0.001));
+        JsonNode protein =
+                get("/api/v1/stats?metric=intake.protein&window=range:" + D1 + ".." + D1 + "&aggregation=sum");
+        assertThat(protein.get("value").isNull()).isTrue();
+
+        JsonNode chart = get("/api/v1/trends/body-energy?window=range:" + D1 + ".." + D3);
+        assertThat(chart.get("days").get(0).get("logged").booleanValue()).isFalse();
+        assertThat(chart.get("days").get(1).get("logged").booleanValue()).isTrue();
+        assertThat(chart.get("days").get(2).get("logged").booleanValue()).isTrue();
+    }
+
     /** The device's totals for a day, which are never a workout. */
     private void deviceDay(LocalDate on) {
         ownerJdbc()

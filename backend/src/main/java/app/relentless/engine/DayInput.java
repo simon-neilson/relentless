@@ -18,6 +18,9 @@ import java.time.LocalDate;
  *     (a run, a ride, a class), at their full figure; null when there were none
  * @param activeOverridden an override sets the day's active kcal, so it's {@code deviceActiveKcal}
  *     and {@code loggedActiveKcal} whatever the source
+ * @param closedByHand the person closed the day themselves ("done for today"), so a day with no
+ *     food logged was a day they ate nothing. A day that closed on its own at the cut-off says
+ *     nothing about what was eaten
  */
 public record DayInput(
         LocalDate date,
@@ -28,12 +31,37 @@ public record DayInput(
         Double loggedActiveKcal,
         Double stepsKcal,
         Double deviceWorkoutsKcal,
-        boolean activeOverridden) {
+        boolean activeOverridden,
+        boolean closedByHand) {
 
     public DayInput {
         if (intakeMix == null) {
             intakeMix = ProvenanceMix.NONE;
         }
+    }
+
+    /** A day that wasn't closed by hand. */
+    public DayInput(
+            LocalDate date,
+            DayStatus status,
+            Double intakeKcal,
+            ProvenanceMix intakeMix,
+            Double deviceActiveKcal,
+            Double loggedActiveKcal,
+            Double stepsKcal,
+            Double deviceWorkoutsKcal,
+            boolean activeOverridden) {
+        this(
+                date,
+                status,
+                intakeKcal,
+                intakeMix,
+                deviceActiveKcal,
+                loggedActiveKcal,
+                stepsKcal,
+                deviceWorkoutsKcal,
+                activeOverridden,
+                false);
     }
 
     /** A day with no steps, and no workout a device recorded on its own. */
@@ -44,7 +72,13 @@ public record DayInput(
             ProvenanceMix intakeMix,
             Double deviceActiveKcal,
             Double loggedActiveKcal) {
-        this(date, status, intakeKcal, intakeMix, deviceActiveKcal, loggedActiveKcal, null, null, false);
+        this(date, status, intakeKcal, intakeMix, deviceActiveKcal, loggedActiveKcal, null, null, false, false);
+    }
+
+    /** A day the person closed by hand with no food logged: a day they ate nothing. */
+    public static DayInput fasting(LocalDate date, Double deviceActiveKcal) {
+        return new DayInput(
+                date, DayStatus.CLOSED, null, ProvenanceMix.NONE, deviceActiveKcal, null, null, null, false, true);
     }
 
     public static DayInput unlogged(LocalDate date) {
@@ -101,22 +135,29 @@ public record DayInput(
     }
 
     /**
-     * The day's intake for the energy model: what was logged, or 0 for a day closed with nothing
-     * logged (a fasting day). Null for a day that isn't complete and has nothing logged.
+     * The day's intake for the energy model: what was logged, or 0 for a day the person closed by
+     * hand with nothing logged (a fasting day). Null for any other day with no food logged, however it
+     * closed: a day with only a watch's steps and burn, which closed on its own at the cut-off, says
+     * nothing about what was eaten, so it's never read as 0 (SPEC §5.1, §5.5).
      */
     public Double intake() {
         if (intakeKcal != null) {
             return intakeKcal;
         }
-        return status.isComplete() ? 0.0 : null;
+        return status.isComplete() && closedByHand ? 0.0 : null;
+    }
+
+    /** Whether the day's intake is known and complete, so it counts in the energy model. */
+    public boolean intakeComplete() {
+        return status.isComplete() && intake() != null;
     }
 
     /**
-     * What this day counts for in coverage, between 0 and 1: zero unless it's complete, otherwise the
-     * average provenance weight of its intake (SPEC §5.3).
+     * What this day counts for in coverage, between 0 and 1: zero unless its intake is complete,
+     * otherwise the average provenance weight of its intake (SPEC §5.3).
      */
     public double weight(EngineParams params) {
-        if (!status.isComplete()) {
+        if (!intakeComplete()) {
             return 0;
         }
         if (!intakeMix.isEmpty()) {

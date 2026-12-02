@@ -5,7 +5,8 @@ import java.time.LocalDate;
 /**
  * Everything the energy model works out for one day (SPEC §5.2–5.4).
  *
- * @param intakeKcal the day's intake, or null when nothing's logged and the day isn't closed
+ * @param intakeKcal the day's intake, or null when no food is logged and the person didn't close the
+ *     day by hand
  * @param activeKcal the active kcal from the chosen source, or null
  * @param weighIn the day's weigh-in (the first), or null
  * @param trendWeight trend weight, or null before the first weigh-in
