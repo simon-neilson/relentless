@@ -14,6 +14,7 @@ const BlockBuilderPage = lazy(() => import('./features/train/BlockBuilderPage'))
 const ContextPage = lazy(() => import('./features/context/ContextPage'));
 const HistoryPage = lazy(() => import('./features/history/HistoryPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+const BodyPhotosPage = lazy(() => import('./features/photos/BodyPhotosPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -40,6 +41,7 @@ export function App() {
                   <Route path="train/blocks/new" element={<BlockBuilderPage />} />
                   <Route path="train/blocks/:id/edit" element={<BlockBuilderPage />} />
                   <Route path="trends" element={<TrendsPage />} />
+                  <Route path="trends/photos" element={<BodyPhotosPage />} />
                   <Route path="you/coach" element={<ContextPage />} />
                   <Route path="you/coach/:sectionId" element={<ContextPage />} />
                   <Route path="you/history" element={<HistoryPage />} />
