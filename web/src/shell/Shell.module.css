@@ -175,7 +175,23 @@ button.item[aria-pressed='true'] {
   cursor: pointer;
 }
 
+/* More holds the session categories past the first, once there are three or more, where the
+   navigation is narrow (FR-TRN-46). The full sidebar lists them all. */
+.more {
+  display: none;
+}
+
 /* Compact: one column, the navigation behind a menu button (FR-WEB-05). */
+@media (max-width: 1023px) {
+  .more {
+    display: block;
+  }
+
+  .extra:not(.extraShown) {
+    display: none;
+  }
+}
+
 @media (max-width: 599px) {
   .shell {
     flex-direction: column;

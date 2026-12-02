@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { categoryPath, useSessionMenu } from '../features/train/sessionMenu';
 import { AREAS } from './areas';
 import { usePanel } from './panel';
 
@@ -9,10 +10,14 @@ export function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
-/** The shell's own shortcuts (WEB.md §6): ⌘K, \, Esc and 1 to 5. Screens add their own. */
+/**
+ * The shell's own shortcuts (WEB.md §6): ⌘K, \, Esc and 1 to 5, where 3 is your first session
+ * category. Screens add their own.
+ */
 export function useShortcuts() {
   const panel = usePanel();
   const navigate = useNavigate();
+  const first = useSessionMenu().data?.categories?.[0]?.key;
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented) return;
@@ -32,6 +37,11 @@ export function useShortcuts() {
         panel.toggle();
         return;
       }
+      if (event.key === '3' && first) {
+        event.preventDefault();
+        void navigate(categoryPath(first));
+        return;
+      }
       const area = AREAS.find((a) => a.shortcut != null && String(a.shortcut) === event.key);
       if (area) {
         event.preventDefault();
@@ -41,5 +51,5 @@ export function useShortcuts() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [panel, navigate]);
+  }, [panel, navigate, first]);
 }

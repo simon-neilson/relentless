@@ -17,6 +17,7 @@ import { Reports } from './Reports';
 import { SessionsTable } from './SessionsTable';
 import styles from './Train.module.css';
 import { WorkoutDetails } from './WorkoutDetails';
+import { useSessionCatalog, useSessionMenu, usesBlocks } from './sessionMenu';
 
 type View = 'grid' | 'reports' | 'sessions';
 
@@ -27,9 +28,11 @@ const VIEWS: { value: View; label: string }[] = [
 ];
 
 /**
- * Train on the desk (WEB.md §4, FR-WEB-09): what's next, then the whole block as a grid, the reports
- * and every session. The live session stays on the phone (FR-WEB-08). The address holds the view and
- * the block, so a refresh or a shared tab lands in the same place.
+ * A session category's screen on the desk (WEB.md §4, FR-WEB-09, FR-TRN-46): what's next, then the
+ * whole block as a grid, the reports and every session. The block parts show where the category's
+ * types record weight and reps; otherwise it's the category's sessions. The live session stays on
+ * the phone (FR-WEB-08). The address holds the category, the view and the block, so a refresh or a
+ * shared tab lands in the same place.
  */
 export default function TrainPage() {
   const [params, setParams] = useSearchParams();
@@ -40,6 +43,11 @@ export default function TrainPage() {
   const blocks = useBlocks();
   const grid = useBlockGrid(blockId);
   const next = useNextSession();
+  const menu = useSessionMenu();
+  const catalog = useSessionCatalog();
+  const key = params.get('category') ?? menu.data?.categories?.[0]?.key;
+  const category = catalog.data?.categories?.find((c) => c.key === key && !c.archived);
+  const title = category?.name ?? 'Train';
 
   const update = (change: (next: URLSearchParams) => void) => {
     const nextParams = new URLSearchParams(params);
@@ -51,9 +59,24 @@ export default function TrainPage() {
   const noBlock = grid.error instanceof ApiError && grid.error.status === 404;
   const shownBlockId = blockId ?? grid.data?.blockId ?? null;
 
+  if (!usesBlocks(category)) {
+    const typeIds = new Set((category?.types ?? []).flatMap((t) => (t.id ? [t.id] : [])));
+    return (
+      <Page title={title}>
+        <div className={styles.train}>
+          <p className="muted">
+            <Smartphone aria-hidden className={styles.inlineIcon} /> Start and time a session of {title} on
+            your phone. Every one shows here.
+          </p>
+          <SessionsTable typeIds={typeIds} />
+        </div>
+      </Page>
+    );
+  }
+
   return (
     <Page
-      title="Train"
+      title={title}
       actions={
         <Link to="/train/blocks/new" className={styles.linkAction}>
           <Plus aria-hidden />
