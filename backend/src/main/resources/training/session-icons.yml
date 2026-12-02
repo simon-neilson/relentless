@@ -1,0 +1,40 @@
+# The icons a session category or type may name (SPEC FR-TRN-39). The app draws each one from its
+# curated set (mobile/lib/ui/session_icons.dart); any other shows as a dot. Keep the two in step.
+icons:
+  - activity
+  - bed
+  - bike
+  - book-open
+  - brain
+  - code
+  - drum
+  - dumbbell
+  - eye
+  - flame
+  - footprints
+  - glasses
+  - graduation-cap
+  - guitar
+  - hand
+  - heart-pulse
+  - languages
+  - leaf
+  - mic-vocal
+  - moon
+  - mountain
+  - music
+  - palette
+  - pencil
+  - person-standing
+  - piano
+  - pill
+  - smile
+  - sparkles
+  - star
+  - stethoscope
+  - sun
+  - target
+  - timer
+  - trophy
+  - users
+  - waves

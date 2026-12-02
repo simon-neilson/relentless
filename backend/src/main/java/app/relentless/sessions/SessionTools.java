@@ -53,45 +53,11 @@ import tools.jackson.databind.node.ObjectNode;
 public class SessionTools {
 
     /**
-     * The icons a category or type may name. The app draws each one; any other shows as a dot. Kept
-     * in step with {@code mobile/lib/ui/session_icons.dart}.
+     * The icons a category or type may name ({@code training/session-icons.yml}). The app draws each
+     * one; any other shows as a dot. Kept in step with {@code mobile/lib/ui/session_icons.dart}. They
+     * are configuration, as the starters are, so no icon's name is in code.
      */
-    public static final List<String> ICONS = List.of(
-            "activity",
-            "bed",
-            "bike",
-            "book-open",
-            "brain",
-            "code",
-            "dumbbell",
-            "eye",
-            "flame",
-            "footprints",
-            "glasses",
-            "graduation-cap",
-            "guitar",
-            "hand",
-            "heart-pulse",
-            "languages",
-            "leaf",
-            "moon",
-            "mountain",
-            "music",
-            "palette",
-            "pencil",
-            "person-standing",
-            "piano",
-            "pill",
-            "smile",
-            "sparkles",
-            "star",
-            "stethoscope",
-            "sun",
-            "target",
-            "timer",
-            "trophy",
-            "users",
-            "waves");
+    public static final List<String> ICONS = SessionCatalog.icons();
 
     private static final List<String> RECORDS =
             List.of("weight", "reps", "time", "distance", "count", "number", "done");

@@ -11,7 +11,7 @@
 #   clinicianPlans whether a new plan in it is taken to be a clinician's (FR-TRN-43)
 #   icon           a key from the app's curated icon set; an unknown one shows a neutral icon
 
-version: 1
+version: 2
 
 categories:
   - key: workout
@@ -49,3 +49,14 @@ categories:
       it.
     prompts: []
     clinicianPlans: true
+
+  # Added in version 2 (D48, Simon, 3 December 2026).
+  - key: music
+    name: Music practice
+    icon: music
+    description: Practising an instrument or your voice.
+    burnsEnergy: false
+    exercise: false
+    coachBrief: Help keep practice regular and focused. Give no training advice.
+    prompts: []
+    clinicianPlans: false

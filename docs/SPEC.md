@@ -132,7 +132,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 | 8 | Your data stays yours | It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree. | A gradient lock closing. Buttons: **Get started** · **I already have an account** |
 
 - **FR-ACC-09** (Should) Replay the tour from **Profile → Settings → Take the tour again**. It plays the same steps, the last step's buttons become **Done**, and you return to where you were.
-- **FR-ACC-10** (Must) Onboarding's last two steps follow the Quick profile, for someone new only (§7.4):
+- **FR-ACC-10** (Must) Onboarding's last two steps follow the Quick profile and **What do you do?** (FR-TRN-46), for someone new only (§7.4):
   - **Connect your watch and phone:** the Health Connect screen (§4.14) under that title, with no way back, and **Continue** once connected or **Skip for now**.
   - **Build your coach:** one thing to start with, your goals (about five minutes, a question at a time, skip anything), then what comes next: how you like to be coached, and your health. **Start with your goals** opens the Goals & phases interview; **I'll do it later** goes to Today.
 - **FR-ACC-11** (Must) **Getting started** on Today, for someone new, until four steps are done: connect your watch and phone, tell your coach your goals, choose how you're coached, and log something you ate. It shows *n of 4 done*, each open step is one tap from where it's done, finished steps are ticked, and **Hide this** removes it. It goes for good once all four are done.
@@ -682,11 +682,12 @@ Not every session is lifting. People also run, play sport, study, and do exercis
     - the **headline total**, and whether more is better, less is better, or neither
     - anything it does differently from its category: whether it burns energy, whether it counts as exercise, its own prompts
     - the **sources** that can record it (FR-SRC-01)
-  - **Three starter categories** ship as versioned configuration (`training/session-categories.yml`), as the exercise catalogue does (FR-TRN-02):
+  - **Four starter categories** ship as versioned configuration (`training/session-categories.yml`), as the exercise catalogue does (FR-TRN-02):
     - **Workout**: training the body. Burns energy, counts as exercise, coached as training.
     - **Learning**: study and practice of a subject or a skill. No energy, coached for regular time on it.
     - **Therapy**: exercises done for a condition or on a clinician's plan. No energy, and the plan is the clinician's.
-  - **A few starter types** ship with them (`training/session-types.yml`), all general: Strength, Run, Ride, Swim, Sport and Other workout in Workout, Study in Learning, and Therapy exercises in Therapy. A subject, a site or one person's routine is never a starter: "Khan Academy maths" and "Eye exercises" are types a person adds.
+    - **Music practice**: practising an instrument or your voice. No energy, coached for regular, focused practice (D48).
+  - **A few starter types** ship with them (`training/session-types.yml`), general: Strength, Run, Ride, Swim, Sport and Other workout in Workout, Study in Learning, Therapy exercises in Therapy, and Piano, Guitar, Drums and Singing in Music practice (Simon, 3 December 2026). Each records practice time. A subject, a site or one person's routine is never a starter: "Khan Academy maths" and "Eye exercises" are types a person adds.
   - **The starters are a starting point.** Each person gets their own copy on first use, as with measurement types (§8.4), and can change any of it. A later version of the starter files adds what's new and never overwrites a person's own.
   - **Your own.** You add, rename, edit and archive categories and types in Train. The coach proposes one from what you tell it, and nothing is saved without your yes: "I do eye exercises for 15 minutes every day" becomes a type in Therapy, and "I want to track piano practice" may need a category that doesn't exist yet. One with history is archived, not deleted, and keeps its history.
   - **What stays in code** is small and names no example: the quantities a set can record (FR-TRN-40), the ways a total is reported over time (summed, the latest, the best, a rate), the three measures every category and type has (how many sessions, how many minutes, on how many days), and the two switches above (energy and exercise). Categories and types combine them.
@@ -721,6 +722,15 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - The starter library has a few plans as examples, such as a run plan that builds to 5 km. They're data, like the starter exercises (FR-TRN-02), and none is built into a screen.
   - A device session that overlaps a session in Train gives it its time, distance and heart rate (FR-DEV-06).
   - Trends shows any category or type by week: how many sessions, the minutes, the days, and each named total. The gym attendance card (FR-TRN-29) is this chart for Strength, and the same card can be added for any other.
+- **FR-TRN-46** (Must) **Your categories in the menu, and your main type** (D48). Nothing about which sessions you do is assumed.
+  - **Chosen in setup.** Onboarding asks **What do you do?** after the quick profile (§7.4): every starter category with its starter types, and **Your own** in each and **Something else** for a type or category that isn't there, which the coach helps set up (FR-TRN-39). Nothing is ticked for you. You tick the types you do, any number, and the first you tick is your **main type**, marked **Main**; tapping another's star makes it the main one. **None of these for now** goes on with none.
+  - **The menu follows your categories.** A category is **in the menu** when you ticked a type in it, added one since, or have a session in it, until you take it out. Each gets its own button in the bottom bar, between Log and Trends, with its name and icon, the main type's category first (§7.3). There's no Train button: a category's button opens what Train was, for that category.
+  - **Never more than six buttons.** Today, Log, Trends and Coach always have one, and up to two categories fit beside them. With three or more, one category keeps a button (your main one, unless you choose another) and the next slot is **More**, a sheet listing the rest, with **Put in the menu**, **Add a category** and **Arrange the menu**. With none, there's no category button, and **Add what you do** sits on Today until you add one or hide it.
+  - **Arrange the menu** in **Profile → Settings → Menu**: which categories are in it, their order, which keeps a button, and your main type.
+  - **What the main type does.** A new session from a category's button starts as that category's main type (the first you ticked in it), and the main type's category comes first. You can change the type before you start. Nothing else is assumed from it: the coach still asks when it can't tell which type a session was.
+  - **A category's screen** is what Train was, for its types: the next session and its target, **Start a session** (its main type, or pick one), Sessions (FR-TRN-25) and plans. The block grid, reports and muscle map (FR-TRN-16 to FR-TRN-19) show where a type's exercises record weight and reps.
+  - **Existing accounts** skip the setup step. The categories they've had a session in over the last 90 days are in the menu, ordered by how many days they had one, most first, and each category's main type is its type with the most such days. Until they arrange the menu themselves it keeps following what they do: a category they start doing joins it. They can change any of it in Settings → Menu.
+  - **The web** lists every category in the menu in its sidebar, which has room. The rail and the compact menu follow the phone's rule (FR-WEB-05).
 - **FR-TRN-45** (Must) **Only what was done.** A session is on record because it happened: you logged it, you loaded it from your own records, or a device or a connected source recorded it. Nothing else makes one (Simon, 2 Dec 2026).
   - **A missed session stays missed.** A planned session that wasn't done isn't completed or ticked for you. It counts for nothing: not a session, not a day, not minutes, not energy. Train's reports mark it missed, and the coach can talk about it, but nothing logs it.
   - **No estimate stands in for a session.** A backfilled estimate covers food and everyday movement only (FR-BACK-08). It never adds a session or a workout's burn, and never counts as a session, a day at the gym or active minutes.
@@ -1779,7 +1789,7 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
 
 ### 7.3 Navigation
 
-The bottom bar has **Today · Log · Train · Trends · Coach**. The avatar opens Profile: your coach, settings, data & privacy, and usage.
+The bottom bar has **Today · Log · your categories · Trends · Coach**. Each session category in your menu has its own button, with its name and icon, your main type's first. With three or more, one keeps a button and the next is **More** (FR-TRN-46, D48), so the bar never has more than six. The avatar opens Profile: your coach, settings, data & privacy, and usage.
 
 On the web (§4.19), the same five are a sidebar on wide windows and a rail on medium ones, with Profile's pages listed under them, and Log and Coach open as a panel beside the screen (FR-WEB-05, FR-WEB-07). Narrow windows get the bottom bar.
 
@@ -1848,9 +1858,10 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
   3. account
   4. consent
   5. quick profile
-  6. connect your watch and phone: Health Connect, skippable (FR-ACC-10)
-  7. Build your coach: start with your goals, or later (FR-ACC-10)
-  8. Today, with Getting started until set up (FR-ACC-11)
+  6. What do you do?: the session types you do and your main one, or none for now (FR-TRN-46)
+  7. connect your watch and phone: Health Connect, skippable (FR-ACC-10)
+  8. Build your coach: start with your goals, or later (FR-ACC-10)
+  9. Today, with Getting started until set up (FR-ACC-11)
 
 ### 7.5 Interaction standards
 
@@ -2449,6 +2460,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D45 | Figures that need a scan can be estimated from tape measurements by published equations held as data, starting with visceral fat area (Samouda 2013) and waist-to-height ratio. An estimate always shows its error band, never becomes a measurement, and needs inputs measured at its source's sites (FR-MEAS-06 to FR-MEAS-08) | You already track visceral fat with this equation in your sheet. It's a peer-reviewed tape-only estimate checked against CT scans, but one reading can be off by about ±110 cm² for a man, so the range and the trend matter more than one figure. Your call, 2 December 2026 |
 | D46 | An admin console in the web client shows how the app is used and what its AI costs across every account (§4.22). It's read-only, shows people by label (Member 1, Member 2), and shows only counts, days, tokens and costs, never health data, goals, words or the names of anyone's session types. The admin role is given only by the operator's command against the database, checked on every request, and every view is audited | The commercial evidence is retention (still checking goals at week 4) and AI cost per person per month, and the operator pays for everyone's AI. Counts and costs answer both without anyone's health data being visible to the operator. Your call, 3 December 2026 |
 | D47 | Use is counted on the server, per person, day and function, as a count of requests: no analytics service, no tracking inside the apps, no per-request record (FR-ADM-05) | It needs no app release, works the same for Android, iPhone and the web, keeps everything inside Relentless, and holds the least that answers the question. Your call, 3 December 2026 |
+| D48 | No session type is assumed. New users choose the types they do, and their main one, during setup, with nothing ticked for them. The bottom bar has no Train button: each category in your menu has its own, at most six buttons in all, with **More** for the rest once there are three or more categories. Music practice joins the starters, with Piano, Guitar, Drums and Singing (FR-TRN-39, FR-TRN-46) | People do different things, and a preset or a fixed Train button would assume one of them. Six is the most a phone's bar holds readably, and More keeps every category one tap away. Your call, 3 December 2026 |
 
 ---
 
