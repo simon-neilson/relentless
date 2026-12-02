@@ -1,13 +1,44 @@
 import { oneDp, whole } from '../../lib/format';
+import { BmrWorking } from './BmrWorking';
 import type { Explanation } from './data';
 import styles from './Trends.module.css';
+import { WorkingPicture } from './WorkingPicture';
 
-/** Show the working (FR-TRD-04): the sum, its steps and what it used. */
+/**
+ * Show the working (FR-TRD-04, FR-TRD-06): the sum and the last four weeks as pictures where the
+ * figure has them, then the words, steps and what it used, folded.
+ */
 export function ExplanationView({ explanation }: { explanation: Explanation }) {
-  const unit = explanation.unit ? ` ${explanation.unit}` : '';
+  const pictures = explanation.bmr ? (
+    <BmrWorking explanation={explanation} />
+  ) : explanation.picture ? (
+    <WorkingPicture explanation={explanation} picture={explanation.picture} />
+  ) : null;
+  if (!pictures) {
+    return (
+      <details className={styles.explanation}>
+        <summary>Show the working</summary>
+        <Words explanation={explanation} />
+      </details>
+    );
+  }
   return (
     <details className={styles.explanation}>
       <summary>Show the working</summary>
+      {pictures}
+      <details className={styles.explanation}>
+        <summary>How it&rsquo;s worked out</summary>
+        <Words explanation={explanation} />
+      </details>
+    </details>
+  );
+}
+
+/** The working in words: the summary, the formula with the numbers in, every step and the notes. */
+function Words({ explanation }: { explanation: Explanation }) {
+  const unit = explanation.unit ? ` ${explanation.unit}` : '';
+  return (
+    <>
       {explanation.summary && <p>{explanation.summary}</p>}
       {explanation.formula && <pre className={styles.formula}>{explanation.formula}</pre>}
       {explanation.worked && <pre className={styles.formula}>{explanation.worked}</pre>}
@@ -44,6 +75,6 @@ export function ExplanationView({ explanation }: { explanation: Explanation }) {
           ))}
         </ul>
       )}
-    </details>
+    </>
   );
 }
