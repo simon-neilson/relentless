@@ -104,6 +104,7 @@ Where they run: every pull request (as now), and in sessions for the code touche
 Keep doing what works: hand-worked datasets for every formula, jqwik properties, fakes for platform services. Add:
 
 - **A coverage gate.** Add JaCoCo to the backend build and fail CI below 80% line coverage in `engine`, `stats` and `ai`, as NFR-MAINT-01 already asks. Report the rest without gating.
+- **A web coverage floor.** Vitest measures coverage on every run, with floors set just under where the suite stands, so it can only rise. Tests reach the API through `src/test/fakeApi.tsx`, which answers the client's calls from a table of routes and keeps every request to check.
 - **Invariant properties for the principles:**
   - *Only what was done:* for any random sequence of syncs, imports, skipped and missed sessions, the sessions stored equal the sessions recorded by the user or a source. Nothing is filled in (FR-TRN-45).
   - *Sync is idempotent:* replaying any batch, in any order, any number of times, changes nothing after the first (FR-DEV-04).
