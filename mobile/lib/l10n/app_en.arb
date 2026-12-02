@@ -327,6 +327,14 @@
     "description": "Opens the full terms or privacy notice from the consent screen."
   },
   "legalNotLoaded": "This document couldn't be opened. Try again.",
+  "legalOperatorFallback": "the person who invited you",
+  "@legalOperatorFallback": {
+    "description": "In the privacy notice, who runs Relentless, when the server hasn't said: 'Relentless is run by the person who invited you'."
+  },
+  "legalContactFallback": "them directly",
+  "@legalContactFallback": {
+    "description": "In the privacy notice, how to reach the operator, when the server has no email: 'contact them directly'."
+  },
   "legalClose": "Close",
   "consentAgree": "Agree and continue",
   "signOut": "Sign out",

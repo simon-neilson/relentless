@@ -2208,6 +2208,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/legal/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who runs Relentless and where privacy questions go
+         * @description Only for signed-in users. Either can be null when the server hasn't set it.
+         */
+        get: operations["getLegalContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/activities": {
         parameters: {
             query?: never;
@@ -5991,6 +6011,10 @@ export interface components {
             /** Format: int32 */
             setNo?: number;
             value?: number | null;
+        };
+        LegalContactResponse: {
+            operatorName?: string | null;
+            privacyEmail?: string | null;
         };
         LogActivityRequest: {
             durationMin?: number | null;
@@ -11169,6 +11193,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportView"];
+                };
+            };
+        };
+    };
+    getLegalContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalContactResponse"];
                 };
             };
         };

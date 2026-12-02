@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/consents_response.dart' as models show ConsentsResponse;
+import 'models/legal_contact_response.dart' as models show LegalContactResponse;
 import 'models/record_consents_request.dart'
     as models
     show RecordConsentsRequest;
@@ -13,6 +14,41 @@ class ConsentsClient {
   ConsentsClient(this._transport);
 
   final Dio _transport;
+
+  /// Who runs Relentless and where privacy questions go
+  ///
+  /// Only for signed-in users. Either can be null when the server hasn't set it.
+  Future<models.LegalContactResponse> getLegalContact({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/legal/contact",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.LegalContactResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
 
   /// Your consents and whether each is current
   Future<models.ConsentsResponse> getMeConsents({
