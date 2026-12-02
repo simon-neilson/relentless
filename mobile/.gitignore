@@ -49,3 +49,7 @@ app.*.map.json
 
 # Golden test diffs
 test/**/failures/
+
+# Generated from lib/l10n/app_en.arb by `flutter pub get` (and any flutter build), so parallel
+# branches only ever conflict on the .arb file.
+/lib/l10n/app_localizations*.dart

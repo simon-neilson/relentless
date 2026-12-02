@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
  * <p>{@code ClaudeContextModel} calls Claude through {@code ai.ClaudeGateway}, with each task's
  * model, effort, escalation model, output length and timeout from {@code ai.AiSettingsService}
  * (FR-AI-01), and writes every call to {@code ai.usage.UsageLedger} (§6.8). The interview runs
- * one request per step rather than on {@code ai.AgentLoop}; see docs/integration-pass.md, Deferred.
+ * one request per step rather than on {@code ai.AgentLoop}; see docs/history/integration-pass.md, Deferred.
  *
  * <p>Each call checks the monthly budget first (FR-SET-04), and answers 429 when it's used up.
  */
