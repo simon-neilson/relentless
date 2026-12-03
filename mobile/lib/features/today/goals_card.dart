@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
+import '../../ui/goal_bar.dart';
 import '../../ui/section_label.dart';
 import '../stats/stats_format.dart';
 import 'goals_data.dart';
@@ -390,77 +391,6 @@ class _StatusPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(TokenRadius.pill),
       ),
       child: Text(label, style: TokenText.caption.copyWith(color: colour)),
-    );
-  }
-}
-
-/// A goal's bar: how full it is, in its status colour, with the pace line's
-/// tick for a by-date goal.
-class GoalBar extends StatelessWidget {
-  const GoalBar({
-    super.key,
-    required this.progress,
-    required this.colour,
-    this.pace,
-  });
-
-  final double progress;
-  final Color colour;
-
-  /// Where the pace line is today, 0 to 1; null for none.
-  final double? pace;
-
-  static const double _height = 6;
-  static const double _tickHeight = 14;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = progress.clamp(0.0, 1.0);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        return SizedBox(
-          height: _tickHeight,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.centerLeft,
-            children: [
-              Container(
-                height: _height,
-                decoration: BoxDecoration(
-                  color: TokenColors.surfaceTrack,
-                  borderRadius: BorderRadius.circular(_height / 2),
-                ),
-              ),
-              AnimatedContainer(
-                duration: MediaQuery.of(context).disableAnimations
-                    ? Duration.zero
-                    : TokenMotion.slow,
-                curve: TokenMotion.ease,
-                width: fill <= 0 ? 0 : (width * fill).clamp(_height, width),
-                height: _height,
-                decoration: BoxDecoration(
-                  color: colour,
-                  borderRadius: BorderRadius.circular(_height / 2),
-                ),
-              ),
-              if (pace case final at?)
-                Positioned(
-                  key: const ValueKey('goalPaceTick'),
-                  left: (width * at - 1).clamp(0, width - 2),
-                  child: Container(
-                    width: 2,
-                    height: _tickHeight,
-                    decoration: BoxDecoration(
-                      color: TokenColors.textPrimary,
-                      border: Border.all(color: TokenColors.bgDeep, width: 0.5),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

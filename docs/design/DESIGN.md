@@ -203,7 +203,7 @@ Two sizes, both wins, both played once.
 
 - **Done in the row.** A goal done for its day or week: its bar fills to the end, a light sweep (white at 16%, 105°) crosses the row over 1.2 s, the row glows `status.good` at 35% for 1.1 s, the status chip turns to Done with its tick drawn in, the streak goes up by one, and the success haptic plays.
 - **Reached.** A goal reached for good, or a by-date goal reached early: the first time it's seen, a card at the top of Today plays the splash's bloom and sweep (§5) with the goal ring drawing round a trophy, "Goal reached" in `type.label` `accent.light`, the figure in Display Hero with gradient text, one line on how ("6 weeks early") and three facts. Then it settles into To check (SPEC FR-TRD-16) with Raise, Keep and Retire. No confetti, no sound.
-- A goal past its target laps its ring: the arc carries on past the start with a darker end cap (`status.good` at 60%), and the light tick plays as it closes.
+- A goal past its target laps its ring: a thinner arc (45% of the stroke) just inside its segment, in its colour darkened by 35%, runs from the start for the share it's over, up to half again. The light tick plays as the segment closes.
 
 ## 5. Splash screen
 

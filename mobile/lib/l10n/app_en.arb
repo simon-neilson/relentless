@@ -5162,6 +5162,42 @@
   "@goalFigureNotMeasured": {
     "description": "A goal with no figure the app collects."
   },
+  "streakDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@streakDays": {
+    "description": "A goal's streak chip, in days (DESIGN.md StreakChip).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@streakWeeks": {
+    "description": "A goal's streak chip, in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDaysA11y": "{count}-day streak",
+  "@streakDaysA11y": {
+    "description": "What a screen reader says for a streak chip in days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakWeeksA11y": "{count}-week streak",
+  "@streakWeeksA11y": {
+    "description": "What a screen reader says for a streak chip in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "goalHabitTicked": "Ticked · {count}-day streak",
   "@goalHabitTicked": {
     "description": "A daily habit ticked on the day.",
