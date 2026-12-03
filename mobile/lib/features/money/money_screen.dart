@@ -20,6 +20,7 @@ import '../../ui/section_label.dart';
 import '../log/log_date.dart';
 import '../today/goals_card.dart';
 import '../today/goals_data.dart';
+import 'money_budget_sheet.dart';
 import 'money_data.dart';
 import 'money_record_sheet.dart';
 
@@ -60,6 +61,42 @@ class MoneyScreen extends ConsumerWidget {
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
       );
     }
+  }
+
+  /// Makes the budget, or changes the one this month is judged by.
+  Future<void> _budget(
+    BuildContext context,
+    WidgetRef ref,
+    GoalProgress? goal,
+    String today,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final budgets = await ref.read(moneyBudgetsProvider.future);
+    if (!context.mounted) return;
+    final budget = goal == null
+        ? null
+        : budgets.where((b) => b.metric == goal.metric).firstOrNull;
+    final outcome = await showAppSheet<MoneyBudgetOutcome>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => MoneyBudgetSheet(budget: budget),
+    );
+    if (outcome == null) return;
+    ref
+      ..invalidate(moneyBudgetsProvider)
+      ..invalidate(goalsProvider(today))
+      ..read(goalsChangedProvider.notifier).changed();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          outcome == MoneyBudgetOutcome.saved
+              ? l10n.moneyBudgetSaved
+              : l10n.moneyBudgetRemoved,
+        ),
+      ),
+    );
   }
 
   @override
@@ -104,6 +141,7 @@ class MoneyScreen extends ConsumerWidget {
               summary: value,
               goals: goals,
               budget: budget,
+              onBudget: () => _budget(context, ref, budget, today),
             ),
             AsyncError(:final error) => ListView(
               padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
@@ -124,11 +162,17 @@ class MoneyScreen extends ConsumerWidget {
 }
 
 class _Body extends ConsumerWidget {
-  const _Body({required this.summary, required this.goals, this.budget});
+  const _Body({
+    required this.summary,
+    required this.goals,
+    required this.onBudget,
+    this.budget,
+  });
 
   final MoneySummaryResponse summary;
   final List<GoalProgress> goals;
   final GoalProgress? budget;
+  final VoidCallback onBudget;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -149,7 +193,7 @@ class _Body extends ConsumerWidget {
         TokenSpace.s24,
       ),
       children: [
-        _Month(summary: summary, budget: budget),
+        _Month(summary: summary, budget: budget, onBudget: onBudget),
         if (goals.isNotEmpty) ...[
           gap,
           SectionLabel(l10n.moneyGoals),
@@ -192,10 +236,11 @@ class _Body extends ConsumerWidget {
 /// This money month: spent, money in and the days left, against the budget
 /// when there is one, with the pace for the day it's judged to.
 class _Month extends ConsumerWidget {
-  const _Month({required this.summary, this.budget});
+  const _Month({required this.summary, required this.onBudget, this.budget});
 
   final MoneySummaryResponse summary;
   final GoalProgress? budget;
+  final VoidCallback onBudget;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -258,6 +303,20 @@ class _Month extends ConsumerWidget {
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),
           ],
+          const SizedBox(height: TokenSpace.s4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('moneyBudget'),
+              onPressed: onBudget,
+              icon: Icon(
+                budget == null ? LucideIcons.plus : LucideIcons.pencil,
+              ),
+              label: Text(
+                budget == null ? l10n.moneyBudgetSet : l10n.moneyBudgetChange,
+              ),
+            ),
+          ),
         ],
       ),
     );

@@ -42,6 +42,14 @@ final moneyCategoriesProvider =
       return response.categories ?? const [];
     });
 
+/// Your budgets (FR-MON-11), to change the one the Money screen shows.
+final moneyBudgetsProvider = FutureProvider.autoDispose<List<MoneyBudgetView>>((
+  ref,
+) async {
+  final response = await ref.watch(apiProvider).money.getMoneyBudgets();
+  return response.budgets ?? const [];
+});
+
 /// How many days of records the Money screen lists.
 const moneyRecordDays = 30;
 
