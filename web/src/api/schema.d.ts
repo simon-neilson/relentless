@@ -4378,6 +4378,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people/{shareId}/body": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's weight trend and tape measurements
+         * @description Only when they share body measurements; 404 otherwise. days: 30, 90 (the default), 180 or 365.
+         */
+        get: operations["getPersonBody"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The exercises a person did in shared sessions */
+        get: operations["getPersonExercises"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/exercises/{exerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An exercise's records and history, from shared sessions */
+        get: operations["getPersonExercise"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's Overview
+         * @description Their shared goals, this week and the last 8, the latest records and the block's place. 404 unless they share with you now.
+         */
+        get: operations["getPersonOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The active block's grid, with its shared sessions
+         * @description 404 when no block of shared sessions is running.
+         */
+        get: operations["getPersonPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's sessions in shared categories
+         * @description Finished sessions from one day to another, newest first: the last 12 weeks by default, at most 400 days.
+         */
+        get: operations["getPersonSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A shared session's summary with every set */
+        get: operations["getPersonSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/progress/{token}": {
         parameters: {
             query?: never;
@@ -9655,12 +9786,355 @@ export interface components {
             joined?: number;
             people?: components["schemas"]["PersonSummary"][];
         };
+        PersonBestSet: {
+            /** Format: date */
+            day?: string;
+            e1rm?: number | null;
+            loadCounted?: number | null;
+            loadEntered?: number;
+            /** Format: int32 */
+            reps?: number;
+            /** Format: uuid */
+            sessionId?: string | null;
+        };
+        PersonBlock: {
+            /** Format: uuid */
+            blockId?: string;
+            name?: string;
+            /** Format: int32 */
+            sessionsDone?: number;
+            /** Format: int32 */
+            sessionsPlanned?: number;
+            /** Format: int32 */
+            week?: number;
+            /** Format: int32 */
+            weeks?: number;
+        };
+        PersonBody: {
+            /** Format: int32 */
+            days?: number;
+            measurements?: components["schemas"]["PersonTrend"][];
+            weight?: components["schemas"]["PersonTrend"];
+        };
+        PersonExercise: {
+            bestSets?: components["schemas"]["PersonBestSet"][];
+            bodyweightLeftOut?: boolean;
+            /** Format: uuid */
+            exerciseId?: string;
+            history?: components["schemas"]["PersonExerciseSession"][];
+            measures?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            name?: string;
+            records?: components["schemas"]["PersonExerciseRecords"];
+            /** Format: int32 */
+            stallWeeks?: number;
+            /** @enum {string} */
+            weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+        };
+        PersonExerciseItem: {
+            bodyweightLeftOut?: boolean;
+            /** Format: uuid */
+            exerciseId?: string;
+            /** Format: date */
+            firstDone?: string;
+            heaviestLoad?: number | null;
+            lastBest?: components["schemas"]["PersonBestSet"];
+            /** Format: date */
+            lastDone?: string;
+            name?: string;
+            /** Format: int32 */
+            sessions?: number;
+            /** Format: int32 */
+            sets?: number;
+        };
+        PersonExerciseRecords: {
+            bestE1rm?: number | null;
+            bestE1rmSet?: components["schemas"]["PersonBestSet"];
+            bestVolume?: number | null;
+            /** Format: date */
+            bestVolumeOn?: string | null;
+            /** Format: uuid */
+            bestVolumeSessionId?: string | null;
+            heaviestLoad?: number | null;
+            heaviestSet?: components["schemas"]["PersonBestSet"];
+            mostRepsAtLoad?: components["schemas"]["PersonRepsAtLoad"][];
+        };
+        PersonExerciseSession: {
+            bestE1rm?: number | null;
+            /** Format: date */
+            day?: string;
+            /** Format: uuid */
+            sessionId?: string;
+            sessionName?: string;
+            sets?: components["schemas"]["PersonSet"][];
+            topLoad?: number | null;
+            volume?: number | null;
+            /** Format: int32 */
+            weekNo?: number | null;
+        };
+        PersonExercises: {
+            exercises?: components["schemas"]["PersonExerciseItem"][];
+        };
+        PersonGoal: {
+            /** @enum {string} */
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
+            /** @enum {string} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
+            /** Format: date */
+            due?: string | null;
+            /** Format: double */
+            expected?: number | null;
+            history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
+            /** Format: uuid */
+            id?: string;
+            metric?: string;
+            milestones?: components["schemas"]["PersonMilestones"];
+            name?: string;
+            /** Format: double */
+            neededPerWeek?: number | null;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            /** Format: double */
+            progress?: number;
+            /** Format: double */
+            severity?: number;
+            /** Format: double */
+            start?: number | null;
+            /** Format: date */
+            startedOn?: string | null;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            target?: number;
+            targetHigh?: number | null;
+            unit?: string;
+            /** Format: double */
+            value?: number | null;
+        };
+        PersonHeader: {
+            body?: boolean;
+            name?: string;
+            /** Format: uuid */
+            shareId?: string;
+            shares?: string[];
+            /** Format: date-time */
+            since?: string;
+        };
+        PersonHeadline: {
+            name?: string;
+            previousValue?: number | null;
+            unit?: string;
+            value?: number;
+        };
         PersonLastSession: {
             /** Format: date */
             day?: string;
             name?: string;
             /** Format: date-time */
             startedAt?: string | null;
+        };
+        PersonMilestone: {
+            /** Format: date */
+            due?: string;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: date */
+            reachedOn?: string | null;
+            /** @enum {string} */
+            state?: "REACHED" | "PASSED" | "NEXT" | "AHEAD";
+            /** Format: double */
+            value?: number;
+        };
+        PersonMilestones: {
+            /** Format: int32 */
+            count?: number;
+            items?: components["schemas"]["PersonMilestone"][];
+            /** Format: int32 */
+            next?: number | null;
+            /** Format: double */
+            nextProgress?: number;
+            /** Format: int32 */
+            reached?: number;
+            /** Format: double */
+            toGo?: number | null;
+        };
+        PersonOverview: {
+            block?: components["schemas"]["PersonBlock"];
+            goals?: components["schemas"]["PersonGoal"][];
+            person?: components["schemas"]["PersonHeader"];
+            records?: components["schemas"]["PersonRecord"][];
+            thisWeek?: components["schemas"]["PersonSessionItem"][];
+            /** Format: date */
+            today?: string;
+            /** Format: date */
+            weekStart?: string;
+            /** Format: int32 */
+            weeklyTarget?: number | null;
+            weeks?: components["schemas"]["PersonWeekCount"][];
+        };
+        PersonPlan: {
+            /** Format: uuid */
+            blockId?: string;
+            blockVolume?: number;
+            bodyweightLeftOut?: boolean;
+            name?: string;
+            sessions?: components["schemas"]["PersonPlanSession"][];
+            /** Format: int32 */
+            sessionsDone?: number;
+            /** Format: int32 */
+            sessionsPlanned?: number;
+            weekTotals?: components["schemas"]["PersonPlanWeek"][];
+            /** Format: int32 */
+            weeks?: number;
+        };
+        PersonPlanCell: {
+            /** Format: date */
+            day?: string | null;
+            /** Format: double */
+            percentChange?: number | null;
+            previousVolume?: number | null;
+            /** Format: uuid */
+            sessionId?: string | null;
+            /** @enum {string} */
+            status?: "DONE" | "LIVE" | "NOT_DONE";
+            volume?: number | null;
+            /** Format: int32 */
+            week?: number;
+        };
+        PersonPlanExercise: {
+            bodyweightLeftOut?: boolean;
+            cells?: components["schemas"]["PersonPlanExerciseCell"][];
+            /** Format: uuid */
+            exerciseId?: string;
+            name?: string;
+        };
+        PersonPlanExerciseCell: {
+            /** Format: double */
+            percentChange?: number | null;
+            previousVolume?: number | null;
+            sets?: components["schemas"]["PersonPlanSet"][];
+            volume?: number | null;
+            /** Format: int32 */
+            week?: number;
+        };
+        PersonPlanSession: {
+            cells?: components["schemas"]["PersonPlanCell"][];
+            exercises?: components["schemas"]["PersonPlanExercise"][];
+            name?: string;
+            /** Format: uuid */
+            sessionTemplateId?: string;
+        };
+        PersonPlanSet: {
+            /** @enum {string} */
+            kind?: "WARMUP" | "WORKING" | "DROP";
+            loadEntered?: number;
+            /** Format: int32 */
+            reps?: number;
+        };
+        PersonPlanWeek: {
+            /** Format: double */
+            percentChange?: number | null;
+            previousVolume?: number | null;
+            /** Format: int32 */
+            sessionsDone?: number;
+            /** Format: int32 */
+            sessionsPlanned?: number;
+            volume?: number;
+            /** Format: int32 */
+            week?: number;
+        };
+        PersonPoint: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            trend?: number | null;
+            /** Format: double */
+            value?: number | null;
+        };
+        PersonRecord: {
+            /** Format: date-time */
+            achievedAt?: string;
+            atLoad?: number | null;
+            /** Format: uuid */
+            exerciseId?: string | null;
+            exerciseName?: string | null;
+            /** @enum {string} */
+            kind?: "HEAVIEST_LOAD" | "BEST_E1RM" | "MOST_REPS_AT_LOAD" | "EXERCISE_VOLUME" | "SESSION_VOLUME";
+            previousValue?: number | null;
+            /** Format: uuid */
+            sessionId?: string;
+            value?: number;
+        };
+        PersonRepsAtLoad: {
+            /** Format: date */
+            day?: string;
+            load?: number;
+            /** Format: int32 */
+            reps?: number;
+            /** Format: uuid */
+            sessionId?: string | null;
+        };
+        PersonSession: {
+            exercises?: components["schemas"]["PersonSessionExercise"][];
+            headline?: components["schemas"]["PersonHeadline"];
+            /** Format: double */
+            percentChange?: number | null;
+            records?: components["schemas"]["PersonRecord"][];
+            session?: components["schemas"]["PersonSessionItem"];
+        };
+        PersonSessionExercise: {
+            bodyweightLeftOut?: boolean;
+            /** Format: uuid */
+            exerciseId?: string;
+            measures?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            name?: string;
+            previousVolume?: number | null;
+            sets?: components["schemas"]["PersonSet"][];
+            unit?: string | null;
+            volume?: number | null;
+            /** @enum {string} */
+            weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+        };
+        PersonSessionItem: {
+            bodyweightLeftOut?: boolean;
+            /** Format: date */
+            day?: string;
+            /** Format: date-time */
+            endedAt?: string | null;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            previousVolume?: number | null;
+            /** Format: date-time */
+            startedAt?: string | null;
+            type?: string | null;
+            volume?: number | null;
+            /** Format: int32 */
+            weekNo?: number | null;
+        };
+        PersonSessions: {
+            /** Format: date */
+            from?: string;
+            sessions?: components["schemas"]["PersonSessionItem"][];
+            /** Format: date */
+            to?: string;
+        };
+        PersonSet: {
+            /** Format: int32 */
+            count?: number | null;
+            distanceMeters?: number | null;
+            /** Format: int32 */
+            durationSeconds?: number | null;
+            /** @enum {string} */
+            kind?: "WARMUP" | "WORKING" | "DROP";
+            loadCounted?: number | null;
+            loadEntered?: number | null;
+            /** Format: int32 */
+            reps?: number | null;
+            /** Format: int32 */
+            setNo?: number;
+            value?: number | null;
         };
         PersonSummary: {
             /** Format: date-time */
@@ -9682,6 +10156,22 @@ export interface components {
             since?: string;
             /** Format: int32 */
             weeklyTarget?: number | null;
+        };
+        PersonTrend: {
+            /** Format: double */
+            change?: number | null;
+            key?: string;
+            label?: string;
+            /** Format: double */
+            latest?: number | null;
+            series?: components["schemas"]["PersonPoint"][];
+            unit?: string | null;
+        };
+        PersonWeekCount: {
+            /** Format: int32 */
+            sessions?: number;
+            /** Format: date */
+            weekStart?: string;
         };
         PlaceGoalsRequest: {
             goals: components["schemas"]["GoalPlace"][];
@@ -10536,6 +11026,7 @@ export interface components {
         };
         SharingResponse: {
             available?: boolean;
+            categories?: components["schemas"]["SharingCategory"][];
             /** Format: int32 */
             maxManagers?: number;
             shares?: components["schemas"]["SharingEntry"][];
@@ -18255,6 +18746,167 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getPersonBody: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonBody"];
+                };
+            };
+        };
+    };
+    getPersonExercises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonExercises"];
+                };
+            };
+        };
+    };
+    getPersonExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+                exerciseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonExercise"];
+                };
+            };
+        };
+    };
+    getPersonOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOverview"];
+                };
+            };
+        };
+    };
+    getPersonPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonPlan"];
+                };
+            };
+        };
+    };
+    getPersonSessions: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonSessions"];
+                };
+            };
+        };
+    };
+    getPersonSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonSession"];
+                };
             };
         };
     };

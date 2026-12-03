@@ -91,6 +91,24 @@ public class StatsService {
     }
 
     /**
+     * Several metrics' trends over one window, from one load of the user's data. Metrics the user
+     * has nothing for are left out.
+     */
+    @Transactional(readOnly = true)
+    public List<TrendResponse> trends(UUID userId, List<String> metrics, String window) {
+        rowLevelSecurity.bindUser(userId);
+        Snapshot snapshot = loader.load(userId);
+        Window parsed = Window.parse(window);
+        List<TrendResponse> out = new ArrayList<>();
+        for (String metric : metrics) {
+            if (Metrics.isKnown(metric, snapshot)) {
+                out.add(trend(snapshot, metric, parsed));
+            }
+        }
+        return out;
+    }
+
+    /**
      * The metrics, of those asked about, with a value other than zero on at least one day of the
      * window, with how many days. Unknown metrics and ones with no data are left out.
      */

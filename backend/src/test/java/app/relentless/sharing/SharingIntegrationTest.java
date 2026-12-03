@@ -1,5 +1,6 @@
 package app.relentless.sharing;
 
+import static app.relentless.context.support.ContextFixtures.sectionId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.auth.FakeGoogleIdTokens;
@@ -231,6 +232,209 @@ class SharingIntegrationTest extends IntegrationTest {
                 .isZero();
     }
 
+    @Test
+    void aManagerReadsThePersonsSharedTrainingAndEachLookIsLogged() {
+        TestUser manager = manager("Alex Rivera");
+        String code = code(manager);
+        TrainedPerson person = TrainedPerson.withPushAt(api, Instant.now().minus(Duration.ofHours(2)));
+        String workout = askedCategory(person.user, code);
+        String shareId = api.body(api.post(
+                        "/api/v1/me/shares",
+                        person.user.accessToken(),
+                        Map.of("code", code, "categoryIds", List.of(workout), "body", false)))
+                .get("id")
+                .stringValue();
+        String base = "/api/v1/people/" + shareId;
+        // A goal that counts shared sessions comes with them; one on food doesn't (FR-SHR-05).
+        goal(person.user, "Train 4 times a week", "training_sessions", 4, "sessions", "WEEKLY");
+        goal(person.user, "Protein", "protein_g", 150, "g", "DAILY");
+        goal(person.user, "Weight", "weight_kg", 80, "kg", "DAILY");
+
+        JsonNode overview = api.body(api.get(base + "/overview", manager.accessToken()));
+        assertThat(overview.findValuesAsString("name"))
+                .contains("Train 4 times a week")
+                .doesNotContain("Protein", "Weight");
+        assertThat(overview.get("weeklyTarget").intValue()).isEqualTo(4);
+        assertThat(api.body(api.get("/api/v1/people", manager.accessToken()))
+                        .get("people")
+                        .get(0)
+                        .get("weeklyTarget")
+                        .intValue())
+                .isEqualTo(4);
+        assertThat(overview.get("person").get("shares").get(0).stringValue()).isEqualTo("Workout");
+        assertThat(overview.get("person").get("body").booleanValue()).isFalse();
+        assertThat(overview.get("weeks").size()).isEqualTo(8);
+        assertThat(overview.get("weeks").get(7).get("sessions").intValue()).isBetween(0, 1);
+
+        JsonNode sessions = api.body(api.get(base + "/sessions", manager.accessToken()));
+        assertThat(sessions.get("sessions").size()).isEqualTo(1);
+        JsonNode line = sessions.get("sessions").get(0);
+        assertThat(line.get("id").stringValue()).isEqualTo(person.sessionId);
+        assertThat(line.get("name").stringValue()).isEqualTo("Push");
+        assertThat(line.get("volume").decimalValue()).isEqualByComparingTo("5235.4");
+
+        JsonNode session = api.body(api.get(base + "/sessions/" + person.sessionId, manager.accessToken()));
+        assertThat(session.get("exercises").size()).isEqualTo(5);
+        assertThat(session.get("exercises")
+                        .get(0)
+                        .get("sets")
+                        .get(0)
+                        .get("reps")
+                        .intValue())
+                .isEqualTo(5);
+        // Nothing of the person's own: no calories, notes, effort or bodyweight (FR-SHR-05).
+        assertThat(session.toString())
+                .doesNotContainIgnoringCase("kcal")
+                .doesNotContain("notes")
+                .doesNotContain("rpe")
+                .doesNotContain("bodyweightUsed");
+
+        JsonNode exercises = api.body(api.get(base + "/exercises", manager.accessToken()));
+        assertThat(exercises.get("exercises").size()).isEqualTo(5);
+        String exerciseId = exercises.get("exercises").get(0).get("exerciseId").stringValue();
+        JsonNode exercise = api.body(api.get(base + "/exercises/" + exerciseId, manager.accessToken()));
+        assertThat(exercise.get("history").size()).isEqualTo(1);
+        assertThat(exercise.get("records").isNull()).isFalse();
+
+        var plan = api.get(base + "/plan", manager.accessToken());
+        if (plan.getResponse().getStatus() == HttpStatus.OK.value()) {
+            assertThat(api.body(plan).get("sessions").size()).isGreaterThan(0);
+        } else {
+            assertThat(plan).hasStatus(HttpStatus.NOT_FOUND);
+        }
+        // Body measurements aren't shared, so there's no Body.
+        assertThat(api.get(base + "/body", manager.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+
+        // Each look is in the person's view log.
+        Set<String> pages = new TreeSet<>();
+        for (JsonNode look : api.body(api.get("/api/v1/me/shares/" + shareId + "/views", person.user.accessToken()))
+                .get("looks")) {
+            pages.add(look.get("page").stringValue());
+        }
+        assertThat(pages).contains("overview", "sessions", "session", "exercises", "exercise");
+
+        // Sharing body measurements opens Body; sharing no category closes the training.
+        api.body(api.patch(
+                "/api/v1/me/shares/" + shareId,
+                person.user.accessToken(),
+                Map.of("categoryIds", List.of(), "body", true)));
+        assertThat(api.get(base + "/body", manager.accessToken())).hasStatusOk();
+        assertThat(api.body(api.get(base + "/overview", manager.accessToken()))
+                        .get("goals")
+                        .findValuesAsString("name"))
+                .containsExactly("Weight");
+        assertThat(api.get(base + "/sessions/" + person.sessionId, manager.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(api.get(base + "/exercises/" + exerciseId, manager.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(api.body(api.get(base + "/sessions", manager.accessToken()))
+                        .get("sessions")
+                        .size())
+                .isZero();
+    }
+
+    @Test
+    void bodyweightStaysPrivateUnlessBodyMeasurementsAreShared() {
+        TestUser manager = manager("Alex Rivera");
+        String code = code(manager);
+        TrainedPerson person =
+                TrainedPerson.withAssistedPullUpsAt(api, Instant.now().minus(Duration.ofHours(2)));
+        String workout = askedCategory(person.user, code);
+        String shareId = api.body(api.post(
+                        "/api/v1/me/shares",
+                        person.user.accessToken(),
+                        Map.of("code", code, "categoryIds", List.of(workout), "body", false)))
+                .get("id")
+                .stringValue();
+        String base = "/api/v1/people/" + shareId;
+
+        JsonNode session = api.body(api.get(base + "/sessions/" + person.sessionId, manager.accessToken()));
+        JsonNode first = session.get("exercises").get(0);
+        JsonNode pullUps = session.get("exercises").get(1);
+        assertThat(first.get("bodyweightLeftOut").booleanValue()).isFalse();
+        assertThat(pullUps.get("bodyweightLeftOut").booleanValue()).isTrue();
+        assertThat(pullUps.get("volume").isNull()).isTrue();
+        JsonNode set = pullUps.get("sets").get(0);
+        assertThat(set.get("loadEntered").decimalValue()).isEqualByComparingTo("30");
+        assertThat(set.get("reps").intValue()).isEqualTo(8);
+        assertThat(set.get("loadCounted").isNull()).isTrue();
+        // The session's volume is the rest's alone, and says so.
+        assertThat(session.get("session").get("bodyweightLeftOut").booleanValue())
+                .isTrue();
+        assertThat(session.get("session").get("volume").decimalValue())
+                .isEqualByComparingTo(first.get("volume").decimalValue());
+        JsonNode line = api.body(api.get(base + "/sessions", manager.accessToken()))
+                .get("sessions")
+                .get(0);
+        assertThat(line.get("bodyweightLeftOut").booleanValue()).isTrue();
+        assertThat(line.get("volume").decimalValue())
+                .isEqualByComparingTo(first.get("volume").decimalValue());
+        for (JsonNode e :
+                api.body(api.get(base + "/exercises", manager.accessToken())).get("exercises")) {
+            if (e.get("bodyweightLeftOut").booleanValue()) {
+                assertThat(e.get("heaviestLoad").isNull()).isTrue();
+                assertThat(e.get("lastBest").get("loadCounted").isNull()).isTrue();
+            }
+        }
+        // No record that counts bodyweight: the pull-ups' own, or the session's volume.
+        for (JsonNode r : session.get("records")) {
+            assertThat(r.get("exerciseId").isNull()).isFalse();
+            assertThat(r.get("exerciseId").stringValue())
+                    .isNotEqualTo(pullUps.get("exerciseId").stringValue());
+        }
+
+        // With body measurements shared, the counted load shows.
+        api.body(api.patch(
+                "/api/v1/me/shares/" + shareId,
+                person.user.accessToken(),
+                Map.of("categoryIds", List.of(workout), "body", true)));
+        JsonNode shown = api.body(api.get(base + "/sessions/" + person.sessionId, manager.accessToken()));
+        assertThat(shown.get("exercises")
+                        .get(1)
+                        .get("sets")
+                        .get(0)
+                        .get("loadCounted")
+                        .decimalValue())
+                .isEqualByComparingTo("70");
+        assertThat(shown.get("session").get("bodyweightLeftOut").booleanValue()).isFalse();
+    }
+
+    @Test
+    void aPersonsPagesAreOnlyForTheirManagerWhileTheyShare() {
+        TestUser manager = manager("Alex Rivera");
+        String code = code(manager);
+        TrainedPerson person = TrainedPerson.withPushAt(api, Instant.now().minus(Duration.ofHours(2)));
+        String workout = askedCategory(person.user, code);
+        String shareId = api.body(api.post(
+                        "/api/v1/me/shares",
+                        person.user.accessToken(),
+                        Map.of("code", code, "categoryIds", List.of(workout), "body", true)))
+                .get("id")
+                .stringValue();
+        String base = "/api/v1/people/" + shareId;
+        List<String> pages = List.of(
+                base + "/overview",
+                base + "/sessions",
+                base + "/sessions/" + person.sessionId,
+                base + "/exercises",
+                base + "/body");
+        for (String page : pages) {
+            assertThat(api.get(page, manager.accessToken())).as(page).hasStatusOk();
+        }
+        // Another manager, the person themselves and anyone else get nothing.
+        TestUser otherManager = manager("Sam Other");
+        for (TestUser outsider : List.of(otherManager, person.user, api.registerUser())) {
+            for (String page : pages) {
+                assertThat(api.get(page, outsider.accessToken())).as(page).hasStatus(HttpStatus.NOT_FOUND);
+            }
+        }
+        // Once sharing stops, the manager gets nothing either.
+        api.delete("/api/v1/me/shares/" + shareId, person.user.accessToken(), null);
+        for (String page : pages) {
+            assertThat(api.get(page, manager.accessToken())).as(page).hasStatus(HttpStatus.NOT_FOUND);
+        }
+    }
+
     /**
      * Every field a manager's answers may carry (FR-SHR-05, FR-SHR-07). Adding one means adding it
      * here, on purpose, and checking it's on the spec's list: never calories, heart rate, sleep, food,
@@ -257,7 +461,108 @@ class SharingIntegrationTest extends IntegrationTest {
             "recordsThisWeek",
             "newSinceLook",
             "day",
-            "startedAt");
+            "startedAt",
+            // A person's page (FR-SHR-06): sessions, sets, records, the plan, shared goals and body.
+            "person",
+            "goals",
+            "weekStart",
+            "today",
+            "thisWeek",
+            "weeks",
+            "records",
+            "block",
+            "weekNo",
+            "week",
+            "id",
+            "metric",
+            "comparator",
+            "target",
+            "targetHigh",
+            "unit",
+            "cadence",
+            "value",
+            "status",
+            "severity",
+            "progress",
+            "periodFrom",
+            "periodTo",
+            "expected",
+            "start",
+            "startedOn",
+            "due",
+            "neededPerWeek",
+            "history",
+            "milestones",
+            "count",
+            "reached",
+            "next",
+            "nextProgress",
+            "toGo",
+            "items",
+            "number",
+            "state",
+            "reachedOn",
+            "last",
+            "blockId",
+            "sessionsDone",
+            "sessionsPlanned",
+            "kind",
+            "exerciseId",
+            "exerciseName",
+            "atLoad",
+            "previousValue",
+            "achievedAt",
+            "sessionId",
+            "type",
+            "volume",
+            "previousVolume",
+            "bodyweightLeftOut",
+            "from",
+            "to",
+            "sessions",
+            "session",
+            "percentChange",
+            "headline",
+            "exercises",
+            "weightRule",
+            "measures",
+            "sets",
+            "setNo",
+            "loadEntered",
+            "loadCounted",
+            "reps",
+            "durationSeconds",
+            "distanceMeters",
+            "firstDone",
+            "lastDone",
+            "lastBest",
+            "heaviestLoad",
+            "e1rm",
+            "bestSets",
+            "stallWeeks",
+            "sessionName",
+            "topLoad",
+            "bestE1rm",
+            "bestVolume",
+            "mostRepsAtLoad",
+            "heaviestSet",
+            "bestE1rmSet",
+            "bestVolumeSessionId",
+            "bestVolumeOn",
+            "load",
+            "sessionTemplateId",
+            "cells",
+            "weekTotals",
+            "blockVolume",
+            "days",
+            "weight",
+            "measurements",
+            "label",
+            "latest",
+            "change",
+            "series",
+            "date",
+            "trend");
 
     @Test
     void everyManagerSchemaHoldsOnlyAllowedFields() {
@@ -275,7 +580,8 @@ class SharingIntegrationTest extends IntegrationTest {
             }
         }
         assertThat(fields).isNotEmpty().isSubsetOf(MANAGER_FIELDS);
-        // And every People route answers with one of them.
+        // And every People route answers with one of them, holding only them and enums: nothing
+        // shared with the person's own screens can slip in.
         JsonNode paths = api.body(api.get("/v3/api-docs", user.accessToken())).get("paths");
         for (String path : paths.propertyNames()) {
             if (path.startsWith("/api/v1/people") && paths.get(path).has("get")) {
@@ -288,10 +594,41 @@ class SharingIntegrationTest extends IntegrationTest {
                         .get("schema")
                         .get("$ref")
                         .stringValue();
-                String schema = ref.substring(ref.lastIndexOf('/') + 1);
-                assertThat(schema).as(path).matches("(People|Person).*");
+                Set<String> reached = new TreeSet<>();
+                reach(schemas, ref.substring(ref.lastIndexOf('/') + 1), reached);
+                for (String schema : reached) {
+                    assertThat(schema.matches("(People|Person).*")
+                                    || schemas.get(schema).has("enum"))
+                            .as(path + " reaches " + schema)
+                            .isTrue();
+                }
             }
         }
+    }
+
+    private static void reach(JsonNode schemas, String name, Set<String> reached) {
+        if (!reached.add(name)) {
+            return;
+        }
+        List<String> refs = new ArrayList<>();
+        schemas.get(name).findValues("$ref").forEach(r -> refs.add(r.stringValue()));
+        for (String ref : refs) {
+            reach(schemas, ref.substring(ref.lastIndexOf('/') + 1), reached);
+        }
+    }
+
+    private void goal(TestUser user, String name, String metric, int value, String unit, String cadence) {
+        assertThat(api.post(
+                        "/api/v1/context/sections/" + sectionId(api, user, "goals_phases") + "/targets",
+                        user.accessToken(),
+                        Map.of(
+                                "name", name,
+                                "metric", metric,
+                                "comparator", "AT_LEAST",
+                                "value", value,
+                                "unit", unit,
+                                "cadence", cadence)))
+                .hasStatus(HttpStatus.CREATED);
     }
 
     private String askedCategory(TestUser person, String code) {
