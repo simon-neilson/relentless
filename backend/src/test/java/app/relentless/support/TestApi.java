@@ -2,6 +2,7 @@ package app.relentless.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.auth.FakeAppleSignIn;
 import app.relentless.auth.FakeGoogleIdTokens;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -81,6 +82,30 @@ public class TestApi {
             body.put("inviteCode", inviteCode);
         }
         return post("/api/v1/auth/google", null, body);
+    }
+
+    public MvcTestResult signInWithApple(String identityToken, String authorizationCode, String inviteCode) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("identityToken", identityToken);
+        body.put("nonce", FakeAppleSignIn.NONCE);
+        body.put("timezone", TIMEZONE);
+        if (authorizationCode != null) {
+            body.put("authorizationCode", authorizationCode);
+        }
+        if (inviteCode != null) {
+            body.put("inviteCode", inviteCode);
+        }
+        return post("/api/v1/auth/apple", null, body);
+    }
+
+    public MvcTestResult linkApple(String accessToken, String identityToken, String authorizationCode) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("identityToken", identityToken);
+        body.put("nonce", FakeAppleSignIn.NONCE);
+        if (authorizationCode != null) {
+            body.put("authorizationCode", authorizationCode);
+        }
+        return post("/api/v1/auth/apple/link", accessToken, body);
     }
 
     public MvcTestResult linkGoogle(String accessToken, String idToken) {

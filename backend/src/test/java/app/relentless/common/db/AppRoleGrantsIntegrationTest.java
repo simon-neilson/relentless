@@ -108,6 +108,16 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("quiet_period", FULL),
             entry("interview", FULL),
             entry("context_upload", FULL),
+            // Money (§4.25): records are soft-deleted and accounts and categories archived, so Undo can put
+            // them back; a balance reading undone is removed, since it was never true (FR-MON-08).
+            entry("money_settings", NO_DELETE),
+            entry("money_account", NO_DELETE),
+            entry("money_category", NO_DELETE),
+            entry("money_transaction", NO_DELETE),
+            entry("money_balance", FULL),
+            // A bank file's draft is thrown away when discarded; a saved mapping is written over (FR-MON-06).
+            entry("money_import", FULL),
+            entry("money_file_mapping", NO_DELETE),
             // The admin role: the app reads its own row; only the operator gives or takes it (FR-ADM-01).
             entry("admin_grant", Set.of("SELECT")),
             // Use counted per day (FR-ADM-05): added to, never deleted by the app.

@@ -103,7 +103,7 @@ public class FoodEstimates {
             return Optional.empty();
         }
         return estimates
-                .findByUserIdAndFoodNormalisedAndBasis(userId, key, amount.get().basis())
+                .forFood(userId, key, amount.get().basis())
                 .map(e -> new Match(
                         e.getId(),
                         e.getDescription(),
@@ -138,7 +138,7 @@ public class FoodEstimates {
                 per(total.fibreG(), units),
                 per(total.alcoholStd(), units));
         FoodEstimate estimate = estimates
-                .findByUserIdAndFoodNormalisedAndBasis(userId, key, amount.get().basis())
+                .forFood(userId, key, amount.get().basis())
                 .orElseGet(() -> new FoodEstimate(
                         UUID.randomUUID(), userId, key, amount.get().basis()));
         estimate.set(clip(description, 200), perUnit, confidence, assumptions, model);
@@ -158,8 +158,7 @@ public class FoodEstimates {
         if (fragment.length() < 2) {
             return List.of();
         }
-        return estimates.findTop20ByUserIdAndFoodNormalisedContainingOrderByHitsDesc(userId, fragment).stream()
-                .limit(5)
+        return estimates.containing(userId, fragment, 5).stream()
                 .map(e -> new Known(
                         e.getFoodNormalised(), e.getBasis(), e.getDescription(), kcal.apply(e.perUnit()), e.getHits()))
                 .toList();

@@ -40,6 +40,43 @@ final class AuthRequests {
         }
     }
 
+    /**
+     * @param identityToken the Apple ID token from Apple's sign-in sheet
+     * @param authorizationCode the authorisation code from the same sheet, swapped once for Apple's
+     *     refresh token so it can be revoked when the account is deleted
+     * @param nonce the raw nonce the app made; Apple was given its SHA-256
+     * @param inviteCode needed only to create an account; without one, an Apple account with no
+     *     Relentless account gets 403
+     * @param timezone the phone's IANA time zone, for a new account
+     * @param preferredName optional, for a new account: Apple gives the name only at the first sign-in
+     */
+    record AppleSignInRequest(
+            @NotBlank @Size(max = 8192) String identityToken,
+            @Size(max = 1024) String authorizationCode,
+            @NotBlank @Size(max = 256) String nonce,
+            @Size(max = 64) String inviteCode,
+            @NotBlank @TimeZoneId String timezone,
+            @Size(min = 1, max = 50) String preferredName) {
+
+        @Override
+        public String toString() {
+            return "AppleSignInRequest[identityToken=***, authorizationCode=***, nonce=***, inviteCode=***, timezone="
+                    + timezone + "]";
+        }
+    }
+
+    /** A fresh Apple sign-in, for the Apple account to link. */
+    record AppleLinkRequest(
+            @NotBlank @Size(max = 8192) String identityToken,
+            @Size(max = 1024) String authorizationCode,
+            @NotBlank @Size(max = 256) String nonce) {
+
+        @Override
+        public String toString() {
+            return "AppleLinkRequest[identityToken=***, authorizationCode=***, nonce=***]";
+        }
+    }
+
     /** Only for accounts made before Google sign-in that aren't linked yet. */
     record LoginRequest(
             @NotBlank @Size(max = 254) String email,

@@ -35,7 +35,9 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/auth/web")
-@Tag(name = "Auth", description = "Sign in with Google, registration and sessions (FR-ACC-01, FR-ACC-02)")
+@Tag(
+        name = "Auth",
+        description = "Sign in with Google or Apple, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02)")
 @SecurityRequirements
 class WebAuthController {
 

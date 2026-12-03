@@ -14,7 +14,7 @@ class PrivacyClient {
 
   /// Delete your account and all its data
   ///
-  /// Asks the user to sign in with Google again, and sends that fresh ID token. An account made before Google sign-in that isn't linked yet sends its password instead.
+  /// Asks the user to sign in again with Google or Apple, whichever the account has, and sends that fresh ID token (with the nonce, for Apple). An account made before Google sign-in that isn't linked yet sends its password instead. An account with Apple linked has its Apple tokens revoked with Apple (FR-IOS-02).
   Future<void> deleteMe({
     Map<String, Object?> extra = const {
       "openapi.servers": [

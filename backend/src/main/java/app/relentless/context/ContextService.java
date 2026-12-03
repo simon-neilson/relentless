@@ -1,6 +1,7 @@
 package app.relentless.context;
 
 import app.relentless.common.crypto.FieldCipher;
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
@@ -37,6 +38,9 @@ public class ContextService {
     /** The name sensitive bodies are encrypted under; see {@link FieldCipher}. */
     private static final String BODY_FIELD = "context_section.body_md";
 
+    /** The title's sealed column: plain SQL adds the default sections (FR-KEY-01). */
+    private static final String TITLE_FIELD = "context_section.title";
+
     private static final int MAX_SECTIONS = 50;
     private static final String CUSTOM_TYPE_PREFIX = "custom_";
 
@@ -45,6 +49,7 @@ public class ContextService {
     private final SectionTemplates templates;
     private final RowLevelSecurity rowLevelSecurity;
     private final FieldCipher cipher;
+    private final SealedValues sealed;
     private final ConsentService consents;
     private final AuditService audit;
     private final Clock clock;
@@ -55,6 +60,7 @@ public class ContextService {
             SectionTemplates templates,
             RowLevelSecurity rowLevelSecurity,
             FieldCipher cipher,
+            SealedValues sealed,
             ConsentService consents,
             AuditService audit,
             Clock clock) {
@@ -63,6 +69,7 @@ public class ContextService {
         this.templates = templates;
         this.rowLevelSecurity = rowLevelSecurity;
         this.cipher = cipher;
+        this.sealed = sealed;
         this.consents = consents;
         this.audit = audit;
         this.clock = clock;
@@ -503,7 +510,11 @@ public class ContextService {
                 .toList();
         for (SectionTemplate template : missing) {
             sections.insertIfMissing(
-                    UUID.randomUUID(), userId, template.type(), template.title(), String.join(",", template.tasks()));
+                    UUID.randomUUID(),
+                    userId,
+                    template.type(),
+                    sealed.seal(userId, TITLE_FIELD, template.title()),
+                    String.join(",", template.tasks()));
         }
         return !missing.isEmpty();
     }

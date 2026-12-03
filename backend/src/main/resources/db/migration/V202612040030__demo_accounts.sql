@@ -9,8 +9,10 @@
 alter table app_user
     add column demo boolean not null default false,
     drop constraint app_user_has_a_sign_in,
-    add constraint app_user_has_a_sign_in check (password_hash is not null or google_subject is not null or demo),
-    add constraint app_user_demo_has_no_sign_in check (not demo or (password_hash is null and google_subject is null));
+    add constraint app_user_has_a_sign_in
+        check (password_hash is not null or google_subject is not null or apple_subject is not null or demo),
+    add constraint app_user_demo_has_no_sign_in
+        check (not demo or (password_hash is null and google_subject is null and apple_subject is null));
 
 -- The demo profiles people choose from. Not anyone's data: every caller may read them, and only the
 -- demo service writes them, so row-level security lets the app role through.
@@ -181,6 +183,8 @@ begin
                           when 'demo' then 'true'
                           when 'password_hash' then 'null'
                           when 'google_subject' then 'null'
+                          when 'apple_subject' then 'null'
+                          when 'apple_refresh_token' then 'null'
                           when 'dob' then 'dob'
                           else case format_type(a.atttypid, null)
                                    when 'timestamp with time zone' then quote_ident(a.attname) ||

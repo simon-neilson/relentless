@@ -1,5 +1,6 @@
 package app.relentless.context;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -28,10 +29,10 @@ public class ContextSectionVersion extends AbstractEntity {
     @Column(nullable = false)
     private int version;
 
-    @Column(nullable = false)
+    @Sealed("context_section_version.title")
     private String title;
 
-    @Column(nullable = false)
+    @Sealed("context_section_version.body_md")
     private String bodyMd;
 
     @Column(nullable = false)

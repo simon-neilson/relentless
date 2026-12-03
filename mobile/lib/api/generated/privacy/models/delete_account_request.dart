@@ -2,6 +2,8 @@
 
 class DeleteAccountRequest {
   const DeleteAccountRequest({
+    this.appleIdentityToken,
+    this.appleNonce,
     this.googleIdToken,
     this.password,
     this.additionalProperties = const {},
@@ -9,6 +11,12 @@ class DeleteAccountRequest {
 
   factory DeleteAccountRequest.fromJson(Map<String, Object?> json) =>
       DeleteAccountRequest(
+        appleIdentityToken: json.containsKey("appleIdentityToken")
+            ? json["appleIdentityToken"] as String
+            : null,
+        appleNonce: json.containsKey("appleNonce")
+            ? json["appleNonce"] as String
+            : null,
         googleIdToken: json.containsKey("googleIdToken")
             ? json["googleIdToken"] as String
             : null,
@@ -21,17 +29,29 @@ class DeleteAccountRequest {
         },
       );
 
+  final String? appleIdentityToken;
+
+  final String? appleNonce;
+
   final String? googleIdToken;
 
   final String? password;
 
-  static const _knownKeys = <String>{"googleIdToken", "password"};
+  static const _knownKeys = <String>{
+    "appleIdentityToken",
+    "appleNonce",
+    "googleIdToken",
+    "password",
+  };
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.appleIdentityToken != null)
+      "appleIdentityToken": this.appleIdentityToken,
+    if (this.appleNonce != null) "appleNonce": this.appleNonce,
     if (this.googleIdToken != null) "googleIdToken": this.googleIdToken,
     if (this.password != null) "password": this.password,
   };

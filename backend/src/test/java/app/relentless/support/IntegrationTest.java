@@ -1,5 +1,6 @@
 package app.relentless.support;
 
+import app.relentless.auth.FakeAppleSignIn;
 import app.relentless.auth.FakeGoogleIdTokens;
 import app.relentless.auth.InviteService;
 import java.time.Duration;
@@ -29,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(FakeGoogleIdTokens.Config.class)
+@Import({FakeGoogleIdTokens.Config.class, FakeAppleSignIn.Config.class})
 public abstract class IntegrationTest {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18")

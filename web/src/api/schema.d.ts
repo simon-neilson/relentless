@@ -24,90 +24,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/demo-profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The demo profiles
-         * @description Every demo profile the sign-in screen offers, in its order. Admins only (FR-ADM-14).
-         */
-        get: operations["getAdminDemoProfiles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/demo-profiles/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete a demo profile
-         * @description Deletes the profile and its accounts, signing out everyone in it. Admins only (FR-ADM-14).
-         */
-        delete: operations["deleteAdminDemoProfile"];
-        options?: never;
-        head?: never;
-        /**
-         * Rename a demo profile
-         * @description Changes its name and line in the chooser. Admins only (FR-ADM-14).
-         */
-        patch: operations["describeAdminDemoProfile"];
-        trace?: never;
-    };
-    "/api/v1/admin/demo-profiles/{id}/copy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Save a demo profile as a new one
-         * @description Copies the profile as it is now, with everything changed in it, into a new profile with its own shared account. Reset puts the new one back to this copy. Admins only (FR-ADM-14).
-         */
-        post: operations["saveAdminDemoProfileAs"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/demo-profiles/{id}/reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reset a demo profile
-         * @description Puts the profile back as it was saved: a built-in one is built again from its made-up person, a copy goes back to how it was when saved. Anyone signed in to it stays signed in. Admins only (FR-ADM-14).
-         */
-        post: operations["resetAdminDemoProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/engagement": {
         parameters: {
             query?: never;
@@ -324,24 +240,41 @@ export interface paths {
         patch: operations["updateAiTask"];
         trace?: never;
     };
-    "/api/v1/auth/demo": {
+    "/api/v1/auth/apple": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * The demo accounts to choose from
-         * @description Shared accounts of made-up people that anyone can open from the sign-in screen, with no password (FR-ACC-12). Empty, with enabled false, when the server offers none.
-         */
-        get: operations["getDemoProfiles"];
+        get?: never;
         put?: never;
         /**
-         * Sign in to a demo account
-         * @description Opens the chosen demo profile's shared account (FR-ACC-12). It's built the first time it's opened, and moved forward to today when it was last opened on an earlier day. 404 when there's no such profile, 429 after too many demo sign-ins from one address.
+         * Sign in with Apple
+         * @description Signs in the account linked to the Apple account (FR-IOS-02). An account with the same email that Apple has verified is linked on the way, unless the email is one of Apple's private relay addresses: that account links from Settings while signed in. An Apple account with no Relentless account needs an invite code to make one: without it the answer is 403. 503 when Sign in with Apple isn't set up, and the app hides the button.
          */
-        post: operations["signInToDemo"];
+        post: operations["apple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/apple/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether your account is linked to an Apple account */
+        get: operations["appleLinkStatus"];
+        put?: never;
+        /**
+         * Link your account to an Apple account
+         * @description Signs in with Apple from then on, beside Google. An Apple account linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in, as linking Google does. 503 when Sign in with Apple isn't set up.
+         */
+        post: operations["linkApple"];
         delete?: never;
         options?: never;
         head?: never;
@@ -440,26 +373,6 @@ export interface paths {
          * @description Each refresh token works once.
          */
         post: operations["refresh"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/web/demo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign in to a demo account on the web
-         * @description Opens the chosen demo profile's shared account (FR-ACC-12), as the app's demo sign-in does. The refresh token is set as an HttpOnly cookie; the access token is in the body.
-         */
-        post: operations["webSignInToDemo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2828,7 +2741,7 @@ export interface paths {
         post?: never;
         /**
          * Delete your account and all its data
-         * @description Asks the user to sign in with Google again, and sends that fresh ID token. An account made before Google sign-in that isn't linked yet sends its password instead.
+         * @description Asks the user to sign in again with Google or Apple, whichever the account has, and sends that fresh ID token (with the nonce, for Apple). An account made before Google sign-in that isn't linked yet sends its password instead. An account with Apple linked has its Apple tokens revoked with Apple (FR-IOS-02).
          */
         delete: operations["delete"];
         options?: never;
@@ -3148,6 +3061,251 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your money accounts, with balances */
+        get: operations["getMoneyAccounts"];
+        put?: never;
+        /** Add a money account */
+        post: operations["createMoneyAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change or archive a money account
+         * @description An archived account keeps its records.
+         */
+        patch: operations["updateMoneyAccount"];
+        trace?: never;
+    };
+    "/api/v1/money/accounts/{id}/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a balance read off an account
+         * @description A real reading: the balance is carried forward from it by the records since.
+         */
+        post: operations["addMoneyBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your spending categories */
+        get: operations["getMoneyCategories"];
+        put?: never;
+        /** Add a category */
+        post: operations["createMoneyCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or archive a category */
+        patch: operations["updateMoneyCategory"];
+        trace?: never;
+    };
+    "/api/v1/money/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bank files, newest first, without their records */
+        get: operations["getMoneyImports"];
+        put?: never;
+        /**
+         * Read a bank file into a draft to review
+         * @description CSV, OFX, QFX or QIF from internet banking, up to 5 MB. A CSV's columns are matched by code, or from a file of the same shape before. The account is the one given, or matched from the file's own account number or where files of this shape went last time. Nothing is saved until the draft is.
+         */
+        post: operations["uploadMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bank file: its counts, notes and records */
+        get: operations["getMoneyImport"];
+        put?: never;
+        post?: never;
+        /** Throw a draft away */
+        delete: operations["deleteMoneyImport"];
+        options?: never;
+        head?: never;
+        /**
+         * Choose a draft's account, or correct a CSV's mapping
+         * @description The counts and records are worked out again.
+         */
+        patch: operations["patchMoneyImport"];
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a draft's new records
+         * @description One changeset, so Undo takes the whole file back, with its statement balance and the days the account is loaded to. Records already here aren't added again. A CSV's mapping is kept for the next file of the same shape.
+         */
+        post: operations["commitMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your money settings
+         * @description Whether you've turned Money on, when your money month starts, whether the coach can see your money, and the kinds of account you can add. 404 while Money isn't available.
+         */
+        get: operations["getMoneySettings"];
+        /**
+         * Change your money settings
+         * @description Fields left out stay as they are. Turning Money on adds the starter categories you don't have yet.
+         */
+        put: operations["putMoneySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A money month's figures
+         * @description Spending, money in and saved for the money month holding the day (today by default), judged only to the last day every account is covered for.
+         */
+        get: operations["getMoneySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your money records
+         * @description From one day to another, at most 400 days, newest first, optionally for one account or category. Descriptions are cleaned: long numbers show only their last four digits.
+         */
+        get: operations["getMoneyTransactions"];
+        put?: never;
+        /**
+         * Add a money record by hand
+         * @description Something that happened, never in the future. Negative for money out. Undo is in the history.
+         */
+        post: operations["createMoneyTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a money record, with Undo */
+        delete: operations["deleteMoneyTransaction"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a money record
+         * @description Fields left out stay as they are. Choosing a category confirms it.
+         */
+        patch: operations["updateMoneyTransaction"];
         trace?: never;
     };
     "/api/v1/muscles": {
@@ -4596,27 +4754,6 @@ export interface components {
             /** Format: date */
             day?: string;
         };
-        AdminDemoProfile: {
-            builtIn?: boolean;
-            /** Format: date-time */
-            createdAt?: string;
-            fedBy?: string | null;
-            /** Format: date-time */
-            fedUntil?: string | null;
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            opened?: boolean;
-            summary?: string;
-        };
-        AdminDemoProfileRequest: {
-            name: string;
-            summary?: string;
-        };
-        AdminDemoProfilesResponse: {
-            enabled?: boolean;
-            profiles?: components["schemas"]["AdminDemoProfile"][];
-        };
         AdminEngagementResponse: {
             clients?: components["schemas"]["AdminClientUse"][];
             /** Format: date */
@@ -4810,6 +4947,22 @@ export interface components {
             rows?: string[];
             text?: string;
             yes?: boolean;
+        };
+        AppleLinkRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            nonce: string;
+        };
+        AppleLinkStatus: {
+            linked?: boolean;
+        };
+        AppleSignInRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            inviteCode?: string;
+            nonce: string;
+            preferredName?: string;
+            timezone: string;
         };
         ApplyRequest: {
             activate?: boolean;
@@ -5969,26 +6122,13 @@ export interface components {
             days?: components["schemas"]["DaySummary"][];
         };
         DeleteAccountRequest: {
+            appleIdentityToken?: string;
+            appleNonce?: string;
             googleIdToken?: string;
             password?: string;
         };
         Deletion: {
             externalId: string;
-        };
-        DemoProfileOption: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            summary?: string;
-        };
-        DemoProfilesResponse: {
-            enabled?: boolean;
-            profiles?: components["schemas"]["DemoProfileOption"][];
-        };
-        DemoSignInRequest: {
-            /** Format: uuid */
-            profileId: string;
-            timezone: string;
         };
         DeviceDailySummaries: {
             days?: components["schemas"]["DeviceDailySummary"][];
@@ -7426,6 +7566,228 @@ export interface components {
             /** Format: double */
             reconstructed?: number;
         };
+        MoneyAccountKindView: {
+            byHand?: boolean;
+            key?: string;
+            name?: string;
+            owed?: boolean;
+            savings?: boolean;
+        };
+        MoneyAccountRequest: {
+            archived?: boolean | null;
+            countsAsSavings?: boolean | null;
+            keptByHand?: boolean | null;
+            kind?: string | null;
+            last4?: string | null;
+            name?: string | null;
+            /** Format: int64 */
+            openingBalanceCents?: number | null;
+            /** Format: date */
+            openingOn?: string | null;
+        };
+        MoneyAccountView: {
+            archived?: boolean;
+            /** Format: int64 */
+            balanceCents?: number | null;
+            countsAsSavings?: boolean;
+            /** Format: date */
+            coveredTo?: string | null;
+            /** Format: uuid */
+            id?: string;
+            keptByHand?: boolean;
+            kind?: string;
+            last4?: string | null;
+            name?: string;
+            /** Format: int64 */
+            openingBalanceCents?: number | null;
+            /** Format: date */
+            openingOn?: string | null;
+        };
+        MoneyAccountsResponse: {
+            accounts?: components["schemas"]["MoneyAccountView"][];
+        };
+        MoneyBalanceRequest: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: date */
+            onDate: string;
+        };
+        MoneyCategoriesResponse: {
+            categories?: components["schemas"]["MoneyCategoryView"][];
+        };
+        MoneyCategoryFigure: {
+            /** Format: uuid */
+            categoryId?: string;
+            name?: string;
+            /** Format: int64 */
+            spentCents?: number;
+        };
+        MoneyCategoryRequest: {
+            archived?: boolean | null;
+            icon?: string | null;
+            kind?: string | null;
+            name?: string | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int32 */
+            position?: number | null;
+        };
+        MoneyCategoryView: {
+            archived?: boolean;
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            name?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneyCsvMapping: {
+            /** Format: int32 */
+            amountColumn?: number | null;
+            /** Format: int32 */
+            balanceColumn?: number | null;
+            /** Format: int32 */
+            dateColumn?: number;
+            dateFormat: string;
+            descriptionColumns: number[];
+            header?: boolean;
+            /** Format: int32 */
+            moneyInColumn?: number | null;
+            /** Format: int32 */
+            moneyOutColumn?: number | null;
+            negate?: boolean;
+        };
+        MoneyImportRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+        };
+        MoneyImportRowView: {
+            /** Format: int64 */
+            amountCents?: number;
+            description?: string | null;
+            duplicate?: boolean;
+            /** Format: date */
+            occurredOn?: string;
+        };
+        MoneyImportView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            accountMatchedBy?: string | null;
+            /** Format: uuid */
+            changesetId?: string | null;
+            dateFormats?: string[];
+            /** Format: int32 */
+            duplicates?: number;
+            fileName?: string | null;
+            format?: string;
+            /** Format: date */
+            from?: string | null;
+            headers?: string[];
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            inCents?: number;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+            mappingSaved?: boolean;
+            /** Format: int32 */
+            newRecords?: number;
+            notes?: string[];
+            /** Format: int64 */
+            outCents?: number;
+            /** Format: int32 */
+            records?: number;
+            rows?: components["schemas"]["MoneyImportRowView"][];
+            sample?: string[][];
+            /** Format: int64 */
+            statementBalanceCents?: number | null;
+            /** Format: date */
+            statementBalanceOn?: string | null;
+            status?: string;
+            /** Format: date */
+            to?: string | null;
+            /** Format: int32 */
+            unreadable?: number;
+        };
+        MoneyImportsResponse: {
+            imports?: components["schemas"]["MoneyImportView"][];
+        };
+        MoneySettingsRequest: {
+            coachCanSee?: boolean | null;
+            enabled?: boolean | null;
+            homeCurrency?: string | null;
+            /** Format: int32 */
+            monthStartDay?: number | null;
+        };
+        MoneySettingsView: {
+            accountKinds?: components["schemas"]["MoneyAccountKindView"][];
+            coachCanSee?: boolean;
+            enabled?: boolean;
+            homeCurrency?: string;
+            /** Format: int32 */
+            monthStartDay?: number;
+        };
+        MoneySummaryResponse: {
+            accounts?: components["schemas"]["MoneyAccountView"][];
+            byCategory?: components["schemas"]["MoneyCategoryFigure"][];
+            /** Format: date */
+            from?: string;
+            /** Format: int64 */
+            inCents?: number;
+            /** Format: date */
+            judgedTo?: string | null;
+            missing?: string[];
+            /** Format: int64 */
+            savedCents?: number;
+            /** Format: int64 */
+            spentCents?: number;
+            /** Format: date */
+            to?: string;
+            /** Format: int32 */
+            toReview?: number;
+            /** Format: int64 */
+            uncategorisedCents?: number;
+        };
+        MoneyTransactionRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            description?: string | null;
+            note?: string | null;
+            /** Format: date */
+            occurredOn?: string | null;
+            pending?: boolean | null;
+            said?: boolean | null;
+        };
+        MoneyTransactionView: {
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: int64 */
+            amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            changesetId?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            id?: string;
+            note?: string | null;
+            /** Format: date */
+            occurredOn?: string;
+            pending?: boolean;
+            source?: string;
+            transfer?: boolean;
+        };
+        MoneyTransactionsResponse: {
+            transactions?: components["schemas"]["MoneyTransactionView"][];
+        };
         MuscleAssignment: {
             /** Format: uuid */
             muscleId: string;
@@ -7702,8 +8064,6 @@ export interface components {
         ProfileResponse: {
             /** Format: date-time */
             createdAt?: string;
-            /** @description A shared demo account of made-up data (FR-ACC-12) */
-            demo?: boolean;
             /** Format: date */
             dob?: string | null;
             email?: string;
@@ -9222,12 +9582,6 @@ export interface components {
             expiresIn?: number;
             tokenType?: string;
         };
-        WebDemoSignInRequest: {
-            /** Format: uuid */
-            profileId: string;
-            sharedComputer?: boolean;
-            timezone: string;
-        };
         WebSignInRequest: {
             idToken: string;
             sharedComputer?: boolean;
@@ -9395,120 +9749,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAiUsageResponse"];
-                };
-            };
-        };
-    };
-    getAdminDemoProfiles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminDemoProfilesResponse"];
-                };
-            };
-        };
-    };
-    deleteAdminDemoProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    describeAdminDemoProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminDemoProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminDemoProfile"];
-                };
-            };
-        };
-    };
-    saveAdminDemoProfileAs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminDemoProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminDemoProfile"];
-                };
-            };
-        };
-    };
-    resetAdminDemoProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminDemoProfile"];
                 };
             };
         };
@@ -9797,7 +10037,31 @@ export interface operations {
             };
         };
     };
-    getDemoProfiles: {
+    apple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    appleLinkStatus: {
         parameters: {
             query?: never;
             header?: never;
@@ -9812,12 +10076,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DemoProfilesResponse"];
+                    "application/json": components["schemas"]["AppleLinkStatus"];
                 };
             };
         };
     };
-    signInToDemo: {
+    linkApple: {
         parameters: {
             query?: never;
             header?: never;
@@ -9826,18 +10090,16 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DemoSignInRequest"];
+                "application/json": components["schemas"]["AppleLinkRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["TokenResponse"];
-                };
+                content?: never;
             };
         };
     };
@@ -9973,33 +10235,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenResponse"];
-                };
-            };
-        };
-    };
-    webSignInToDemo: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description web/<version> */
-                "X-Relentless-Client": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WebDemoSignInRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebAccessToken"];
                 };
             };
         };
@@ -14178,6 +14413,475 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeasurementDefinitionVersionsResponse"];
+                };
+            };
+        };
+    };
+    getMoneyAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    updateMoneyAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    addMoneyBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    getMoneyCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoriesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    updateMoneyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    getMoneyImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportsResponse"];
+                };
+            };
+        };
+    };
+    uploadMoneyImport: {
+        parameters: {
+            query?: {
+                /** @description The account the records are for, if you know it */
+                accountId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    getMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    deleteMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patchMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    commitMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    getMoneySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySettingsView"];
+                };
+            };
+        };
+    };
+    putMoneySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySettingsView"];
+                };
+            };
+        };
+    };
+    getMoneySummary: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySummaryResponse"];
+                };
+            };
+        };
+    };
+    getMoneyTransactions: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                accountId?: string | null;
+                categoryId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyTransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    deleteMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    updateMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyTransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
                 };
             };
         };

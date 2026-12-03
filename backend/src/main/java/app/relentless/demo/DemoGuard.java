@@ -25,8 +25,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * What a demo account can't do (SPEC FR-ACC-12). A demo is shared by anyone with the link and holds
  * made-up data, so nothing real may reach it and nobody may lock others out of it: no phone sync,
- * body photos, files or outside connections, no Google link, own AI or key, and no deleting it or
- * signing its other devices out. Everything else works as in any account, and what people change
+ * body photos, files, bank files or outside connections, no Google or Apple link, own AI or key,
+ * and no deleting it or signing its other devices out. Everything else works as in any account, and what people change
  * stays for the next person.
  *
  * <p>It also keeps the demo's simulated sources sending while someone uses it: at most every ten
@@ -54,6 +54,10 @@ class DemoGuard implements WebMvcConfigurer {
             new Rule(WRITES, "/api/v1/me/dataset/import"),
             new Rule(WRITES, "/api/v1/training/history/import"),
             new Rule(WRITES, "/api/v1/auth/google/link"),
+            new Rule(WRITES, "/api/v1/auth/apple/link"),
+            new Rule(WRITES, "/api/v1/money/imports"),
+            new Rule(WRITES, "/api/v1/money/imports/**"),
+            new Rule(WRITES, "/api/v1/exercises/import"),
             new Rule(WRITES, "/api/v1/ai/own/**"),
             new Rule(WRITES, "/api/v1/ai/own"),
             new Rule(WRITES, "/api/v1/me/key/**"),

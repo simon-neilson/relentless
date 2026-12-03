@@ -1,19 +1,21 @@
 package app.relentless.library;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import app.relentless.logging.Provenance;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** A food in the personal library, with nutrition per unit (FR-FOOD-05). */
 @Entity
@@ -23,50 +25,74 @@ class FoodItem extends AbstractEntity {
     @Column(nullable = false)
     private UUID userId;
 
+    // Encrypted with the person's key (SPEC FR-KEY-01); checkValues checks what the database did.
+
+    @Sealed("food_item.name")
     @Column(nullable = false)
     private String name;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(nullable = false, columnDefinition = "text[]")
+    @Sealed("food_item.aliases")
+    @Column(nullable = false)
     private List<String> aliases;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private FoodBasis basis;
 
+    @Sealed("food_item.serving_note")
     private String servingNote;
 
+    @Sealed("food_item.kcal")
     @Column(nullable = false)
     private BigDecimal kcal;
 
+    @Sealed("food_item.protein_g")
     @Column(name = "protein_g")
     private BigDecimal proteinG;
 
+    @Sealed("food_item.carbs_g")
     @Column(name = "carbs_g")
     private BigDecimal carbsG;
 
+    @Sealed("food_item.fat_g")
     @Column(name = "fat_g")
     private BigDecimal fatG;
 
+    @Sealed("food_item.sugar_g")
     @Column(name = "sugar_g")
     private BigDecimal sugarG;
 
+    @Sealed("food_item.fibre_g")
     @Column(name = "fibre_g")
     private BigDecimal fibreG;
 
+    @Sealed("food_item.alcohol_std")
     private BigDecimal alcoholStd;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Provenance provenance;
 
+    @Sealed("food_item.use_count")
     @Column(nullable = false)
-    private int useCount;
+    private Integer useCount = 0;
 
     private Instant lastUsedAt;
     private Instant archivedAt;
 
     protected FoodItem() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("name", name, 1, 120);
+        ValueChecks.text("serving note", servingNote, 0, 120);
+        ValueChecks.required("kcal", kcal);
+        for (BigDecimal value : new BigDecimal[] {kcal, proteinG, carbsG, fatG, sugarG, fibreG, alcoholStd}) {
+            ValueChecks.atLeast("nutrition", value, 0);
+        }
+        ValueChecks.atLeast("use count", useCount, 0);
+    }
 
     FoodItem(UUID id, UUID userId, LibraryApi.FoodItemInput input) {
         super(id);
@@ -79,13 +105,13 @@ class FoodItem extends AbstractEntity {
         aliases = new ArrayList<>(Library.cleanAliases(in.aliases()));
         basis = in.basis();
         servingNote = in.servingNote();
-        kcal = in.kcal();
-        proteinG = in.proteinG();
-        carbsG = in.carbsG();
-        fatG = in.fatG();
-        sugarG = in.sugarG();
-        fibreG = in.fibreG();
-        alcoholStd = in.alcoholStd();
+        kcal = ValueChecks.scaled(in.kcal(), 1);
+        proteinG = ValueChecks.scaled(in.proteinG(), 1);
+        carbsG = ValueChecks.scaled(in.carbsG(), 1);
+        fatG = ValueChecks.scaled(in.fatG(), 1);
+        sugarG = ValueChecks.scaled(in.sugarG(), 1);
+        fibreG = ValueChecks.scaled(in.fibreG(), 1);
+        alcoholStd = ValueChecks.scaled(in.alcoholStd(), 2);
         provenance = in.provenance() == null ? Provenance.ESTIMATED : in.provenance();
     }
 
