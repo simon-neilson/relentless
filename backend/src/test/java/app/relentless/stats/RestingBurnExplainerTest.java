@@ -299,18 +299,26 @@ class RestingBurnExplainerTest {
                         .as("the caption, for %s", person.id())
                         .contains("The app goes by your resting burn, " + Fmt.kcal(e.value()) + ", ");
             }
-            // The picture's rows carry the same two numbers under the same names.
-            BmrScaleRow own = row(b, BmrScaleRole.DAYS);
-            soft.assertThat(own.value())
-                    .as("the days' row, for %s", person.id())
-                    .isEqualTo(equation.resting());
-            soft.assertThat(own.label())
-                    .as("the days' row, for %s", person.id())
-                    .endsWith(" on their own");
-            if (e.value() != null) {
-                soft.assertThat(row(b, BmrScaleRole.FIGURE).value())
-                        .as("the figure's row, for %s", person.id())
-                        .isEqualTo(e.value());
+            // The picture's rows carry the same two numbers under the same names. Only an answer below
+            // zero with no figure beside it has no picture: one impossible number says nothing there.
+            if (b.scale().isEmpty()) {
+                soft.assertThat(e.value()).as("no picture, for %s", person.id()).isNull();
+                soft.assertThat(equation.resting())
+                        .as("no picture, for %s", person.id())
+                        .isNegative();
+            } else {
+                BmrScaleRow own = row(b, BmrScaleRole.DAYS);
+                soft.assertThat(own.value())
+                        .as("the days' row, for %s", person.id())
+                        .isEqualTo(equation.resting());
+                soft.assertThat(own.label())
+                        .as("the days' row, for %s", person.id())
+                        .endsWith(" on their own");
+                if (e.value() != null) {
+                    soft.assertThat(row(b, BmrScaleRole.FIGURE).value())
+                            .as("the figure's row, for %s", person.id())
+                            .isEqualTo(e.value());
+                }
             }
             // And the why quotes what the days say with the same words, unless the figure is flagged.
             if (b.flag() == null) {
@@ -774,10 +782,9 @@ class RestingBurnExplainerTest {
         assertThat(b.equation().caption())
                 .isEqualTo("Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone"
                         + " that's −689, which can't be right: a resting burn is never below zero.");
-        assertThat(b.scale()).singleElement().satisfies(only -> {
-            assertThat(only.role()).isEqualTo(BmrScaleRole.DAYS);
-            assertThat(only.plusMinus()).isNull();
-        });
+        // One impossible number on a scale of its own would say nothing about how sure anything is.
+        assertThat(b.scale()).isEmpty();
+        assertThat(b.movedNote()).isNull();
         assertThat(e.worked())
                 .contains("resting burn: none yet (what these 27 days say can't be right, and there's no usual figure"
                         + " to go by instead)");
@@ -1135,16 +1142,25 @@ class RestingBurnExplainerTest {
             soft.assertThat(b.flag()).as(id).isNull();
             soft.assertThat(b.prior()).as(id).isNotNull();
             soft.assertThat(b.fromWeighIns()).as(id).isTrue();
+            String began = "It began at "
+                    + (b.priorFromProfile()
+                            ? "the usual figure for your height, weight, age and sex"
+                            : "the starting figure you set");
+            String settling = " The line is the estimate settling, not your body changing.";
             soft.assertThat(b.historyNote())
                     .as(id)
-                    .isEqualTo("It began at "
-                            + (b.priorFromProfile()
-                                    ? "the usual figure for your height, weight, age and sex"
-                                    : "the starting figure you set")
-                            + " and moves towards what your own days say. The line is the estimate settling, not your"
-                            + " body changing.");
+                    .isIn(
+                            began + " and moves towards what your own days say." + settling,
+                            began + " and has moved with your own days since." + settling);
         }
         soft.assertAll();
+        assertThat(working("ten days in").historyNote())
+                .isEqualTo("It began at the usual figure for your height, weight, age and sex and moves towards what"
+                        + " your own days say. The line is the estimate settling, not your body changing.");
+        // Days the lines above have just doubted aren't then said to be where the figure is heading.
+        assertThat(working("a first week with the scale climbing").historyNote())
+                .isEqualTo("It began at the usual figure for your height, weight, age and sex and has moved with your"
+                        + " own days since. The line is the estimate settling, not your body changing.");
         // A month in, the picture shows it leaving the usual figure. Two months in, it shows a settled line.
         assertThat(working("a month in").historyNote()).isNotNull();
         assertThat(working("ten days in").historyNote()).isNotNull();

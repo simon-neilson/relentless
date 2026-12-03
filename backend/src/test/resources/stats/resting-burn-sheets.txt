@@ -1285,7 +1285,7 @@ Next: Check that your weigh-ins from 24 to 30 June are right and from one scale.
   Give or take 280: your true resting burn is probably between 1,502 and 2,062, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 [history] Your resting burn, 24 to 30 June
-  It began at the usual figure for your height, weight, age and sex and moves towards what your own days say. The line is the estimate settling, not your body changing.
+  It began at the usual figure for your height, weight, age and sex and has moved with your own days since. The line is the estimate settling, not your body changing.
 
 See the full working:
 eaten − (resting + active) = weight change
@@ -1661,8 +1661,6 @@ Next: Add your height, date of birth and sex to your profile for a first estimat
 
 [weigh-ins] 28 read
   The weight change is read along the straight line through your weigh-ins, not from your weight trend.
-
-[scale] These 27 days on their own: −689
 
 See the full working:
 eaten − (resting + active) = weight change

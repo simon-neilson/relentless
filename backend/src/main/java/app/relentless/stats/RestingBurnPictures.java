@@ -239,10 +239,15 @@ final class RestingBurnPictures {
      * The rows of the picture that sets the day's resting burn beside what moved it: the figure the
      * day before, what the days say on their own, and the day's. A day it didn't move has no row for
      * the day before, which would only say the same again. A flagged figure, a sum that can't be
-     * taken at its word and one below zero carry no give or take.
+     * taken at its word and one below zero carry no give or take. With no figure, an answer below zero
+     * has no picture at all: one impossible number on a scale of its own says nothing about how sure
+     * anything is, and the why and the equation have said what it is.
      */
     static List<BmrScaleRow> scale(BmrPoint b, Terms terms, Told told, boolean actuals) {
         List<BmrScaleRow> rows = new ArrayList<>();
+        if (b.estimate() == null && RestingBurnSum.belowZero(terms)) {
+            return rows;
+        }
         boolean flagged = RestingBurnWords.flag(b) != null;
         boolean sum = b.observed() != null && terms.resting() != null;
         boolean moved = b.previous() != null
@@ -385,9 +390,13 @@ final class RestingBurnPictures {
      * doesn't start there, nothing of the person's own has moved it, or the line has hardly moved:
      * a level line needs no explaining.
      *
+     * <p>Where the day's own days are doubted (far from the figure, or below zero), it doesn't say
+     * the figure moves towards what they say, which the lines above have just said can't be taken at
+     * its word: only that it has moved with the person's days.
+     *
      * @param first the figure on the first day the picture draws
      */
-    static String historyNote(BmrPoint b, BmrPoint first) {
+    static String historyNote(BmrPoint b, BmrPoint first, Terms terms) {
         if (b.estimate() == null
                 || b.prior() == null
                 || b.checked() == null
@@ -397,7 +406,9 @@ final class RestingBurnPictures {
                 || Math.abs(b.estimate() - first.estimate()) < LINE_MOVED) {
             return null;
         }
-        return "It began at " + RestingBurnWords.startingFigure(b) + " and moves towards what your own days say. The"
-                + " line is the estimate settling, not your body changing.";
+        boolean doubted = b.held() || RestingBurnSum.far(b) || RestingBurnSum.belowZero(terms);
+        return "It began at " + RestingBurnWords.startingFigure(b)
+                + (doubted ? " and has moved with your own days since." : " and moves towards what your own days say.")
+                + " The line is the estimate settling, not your body changing.";
     }
 }

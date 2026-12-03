@@ -341,7 +341,7 @@ class RestingBurnExplainer {
                                         history.getFirst().date(),
                                         history.getLast().date())
                         : null,
-                drawn && actuals ? RestingBurnPictures.historyNote(b, firstDrawn) : null,
+                drawn && actuals ? RestingBurnPictures.historyNote(b, firstDrawn, terms) : null,
                 b.periodFrom(),
                 b.periodTo(),
                 b.periodDays(),
