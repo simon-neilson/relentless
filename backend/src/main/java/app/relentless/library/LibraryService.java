@@ -83,9 +83,7 @@ public class LibraryService {
     public LibraryApi.FoodsResponse foods(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         return new LibraryApi.FoodsResponse(
-                foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .map(this::view)
-                        .toList());
+                foods.listed(userId).stream().map(this::view).toList());
     }
 
     @Transactional
@@ -97,9 +95,7 @@ public class LibraryService {
     /** Saves a food to the library, for Claude's {@code save_food_to_library} tool too. */
     @Transactional(propagation = Propagation.MANDATORY)
     public FoodItemView saveFoodBound(UUID userId, FoodItemInput input) {
-        if (foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId)
-                        .size()
-                >= MAX_ITEMS) {
+        if (foods.listed(userId).size() >= MAX_ITEMS) {
             throw Problems.conflict("The library holds at most " + MAX_ITEMS + " foods.");
         }
         return view(foods.saveAndFlush(new FoodItem(UUID.randomUUID(), userId, input)));
@@ -175,9 +171,7 @@ public class LibraryService {
     public LibraryApi.MealsResponse meals(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         return new LibraryApi.MealsResponse(
-                meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .map(m -> view(userId, m))
-                        .toList());
+                meals.listed(userId).stream().map(m -> view(userId, m)).toList());
     }
 
     @Transactional
@@ -267,9 +261,7 @@ public class LibraryService {
     public LibraryApi.ActivitiesResponse activities(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         return new LibraryApi.ActivitiesResponse(
-                activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .map(this::view)
-                        .toList());
+                activities.listed(userId).stream().map(this::view).toList());
     }
 
     @Transactional
@@ -364,7 +356,7 @@ public class LibraryService {
         if (activeKcal == null) {
             return false;
         }
-        List<ActivityItem> all = activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId);
+        List<ActivityItem> all = activities.listed(userId);
         String wanted = name == null ? "" : Library.normalise(name);
         Optional<ActivityItem> match = all.stream()
                 .filter(item -> Library.normalise(item.getName()).equals(wanted)
@@ -388,23 +380,15 @@ public class LibraryService {
     @Transactional(readOnly = true)
     public LibraryApi.ChipsResponse chips(UUID userId, MealSlot slot) {
         rowLevelSecurity.bindUser(userId);
-        List<MealTemplateView> mealViews =
-                meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .sorted(Comparator.comparing(
-                                (MealTemplate m) -> slot != null && slot == m.getMealSlot() ? 0 : 1))
-                        .limit(12)
-                        .map(m -> view(userId, m))
-                        .toList();
+        List<MealTemplateView> mealViews = meals.listed(userId).stream()
+                .sorted(Comparator.comparing((MealTemplate m) -> slot != null && slot == m.getMealSlot() ? 0 : 1))
+                .limit(12)
+                .map(m -> view(userId, m))
+                .toList();
         return new LibraryApi.ChipsResponse(
-                foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .limit(20)
-                        .map(this::view)
-                        .toList(),
+                foods.listed(userId).stream().limit(20).map(this::view).toList(),
                 mealViews,
-                activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .limit(12)
-                        .map(this::view)
-                        .toList());
+                activities.listed(userId).stream().limit(12).map(this::view).toList());
     }
 
     /**
@@ -418,7 +402,7 @@ public class LibraryService {
         List<EntriesApi.Entry> food =
                 entries.entriesBound(userId, today.minusDays(SUGGEST_DAYS), today, Set.of(EntryKind.FOOD), false);
         Set<String> known = new HashSet<>();
-        foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).forEach(f -> {
+        foods.listed(userId).forEach(f -> {
             known.add(Library.normalise(f.getName()));
             f.getAliases().forEach(a -> known.add(Library.normalise(a)));
         });
@@ -439,7 +423,7 @@ public class LibraryService {
                 })
                 .toList();
 
-        Set<Set<String>> templates = meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        Set<Set<String>> templates = meals.listed(userId).stream()
                 .map(m -> items(m).stream()
                         .map(i -> Library.normalise(i.description()))
                         .collect(Collectors.toSet()))
@@ -474,7 +458,7 @@ public class LibraryService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<FoodItemView> searchFoods(UUID userId, String query) {
         Set<String> words = words(query);
-        return foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        return foods.listed(userId).stream()
                 .filter(f -> matches(words, f.getName(), f.getAliases()))
                 .limit(10)
                 .map(this::view)
@@ -484,7 +468,7 @@ public class LibraryService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<MealTemplateView> searchMeals(UUID userId, String query) {
         Set<String> words = words(query);
-        return meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        return meals.listed(userId).stream()
                 .filter(m -> matches(words, m.getName(), List.of()))
                 .limit(5)
                 .map(m -> view(userId, m))
@@ -494,7 +478,7 @@ public class LibraryService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<ActivityItemView> searchActivities(UUID userId, String query) {
         Set<String> words = words(query);
-        return activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        return activities.listed(userId).stream()
                 .filter(a -> matches(words, a.getName(), a.getAliases()) || words.contains(a.getType()))
                 .limit(10)
                 .map(this::view)

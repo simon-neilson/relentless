@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -166,6 +167,41 @@ class LibraryIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aLibrarysNamesAndFiguresAreStoredEncrypted() {
+        TestUser user = Consents.consentedUser(api);
+        String oats = createFood(user, Map.of("name", "Rolled oats", "basis", "PER_100G", "kcal", 375));
+        assertThat(api.post(
+                        "/api/v1/library/meals",
+                        user.accessToken(),
+                        Map.of(
+                                "name",
+                                "Usual breakfast",
+                                "items",
+                                List.of(Map.of(
+                                        "foodItemId", oats, "description", "Oats", "quantity", 60, "unit", "g")))))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(api.post(
+                        "/api/v1/library/activities",
+                        user.accessToken(),
+                        Map.of("name", "Mowing", "type", "mowing", "basis", "PER_SESSION", "typicalActiveKcal", 310)))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertSealed("select name, aliases, kcal, use_count from app.food_item where user_id = ?", user, "oats", "375");
+        assertSealed("select name, items, use_count from app.meal_template where user_id = ?", user, "breakfast", "60");
+        assertSealed(
+                "select name, type, typical_active_kcal, samples from app.activity_item where user_id = ?",
+                user,
+                "owing",
+                "310");
+        assertThat(api.body(api.get("/api/v1/library/foods", user.accessToken()))
+                        .get("foods")
+                        .get(0)
+                        .get("name")
+                        .stringValue())
+                .isEqualTo("Rolled oats");
+    }
+
+    @Test
     void anotherUsersLibraryIsHidden() {
         TestUser owner = Consents.consentedUser(api);
         TestUser other = Consents.consentedUser(api);
@@ -176,6 +212,14 @@ class LibraryIntegrationTest extends IntegrationTest {
                 .isEmpty();
         assertThat(api.post("/api/v1/library/foods/" + apple + "/log", other.accessToken(), Map.of()))
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private void assertSealed(String query, TestUser user, String... hidden) {
+        for (Object stored : ownerJdbc().queryForMap(query, user.id()).values()) {
+            byte[] bytes = (byte[]) stored;
+            assertThat(bytes[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(new String(bytes, StandardCharsets.ISO_8859_1)).doesNotContain(hidden);
+        }
     }
 
     private String createFood(TestUser user, Map<String, Object> food) {
