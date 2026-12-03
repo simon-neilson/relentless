@@ -10375,6 +10375,521 @@
         },
         "type": "object"
       },
+      "MoneyAccountKindView": {
+        "properties": {
+          "byHand": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owed": {
+            "type": "boolean"
+          },
+          "savings": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyAccountRequest": {
+        "properties": {
+          "archived": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "countsAsSavings": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "keptByHand": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last4": {
+            "pattern": "^\\d{4}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openingBalanceCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "openingOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MoneyAccountView": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "balanceCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "countsAsSavings": {
+            "type": "boolean"
+          },
+          "coveredTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "keptByHand": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last4": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "openingBalanceCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "openingOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MoneyAccountsResponse": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyAccountView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyBalanceRequest": {
+        "properties": {
+          "balanceCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "onDate": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "balanceCents",
+          "onDate"
+        ],
+        "type": "object"
+      },
+      "MoneyCategoriesResponse": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyCategoryView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyCategoryFigure": {
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "spentCents": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyCategoryRequest": {
+        "properties": {
+          "archived": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "icon": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MoneyCategoryView": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneySettingsRequest": {
+        "properties": {
+          "coachCanSee": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "homeCurrency": {
+            "pattern": "^[A-Z]{3}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "monthStartDay": {
+            "format": "int32",
+            "maximum": 28,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MoneySettingsView": {
+        "properties": {
+          "accountKinds": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyAccountKindView"
+            },
+            "type": "array"
+          },
+          "coachCanSee": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "homeCurrency": {
+            "type": "string"
+          },
+          "monthStartDay": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneySummaryResponse": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyAccountView"
+            },
+            "type": "array"
+          },
+          "byCategory": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyCategoryFigure"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "inCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "judgedTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "savedCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "spentCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "toReview": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "uncategorisedCents": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyTransactionRequest": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amountCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pending": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "said": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MoneyTransactionView": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amountCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "categoryConfirmed": {
+            "type": "boolean"
+          },
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "pending": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "transfer": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyTransactionsResponse": {
+        "properties": {
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyTransactionView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MuscleAssignment": {
         "properties": {
           "muscleId": {
@@ -23615,6 +24130,491 @@
         ]
       }
     },
+    "/api/v1/money/accounts": {
+      "get": {
+        "operationId": "getMoneyAccounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyAccountsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your money accounts, with balances",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "operationId": "createMoneyAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyAccountView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a money account",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/accounts/{id}": {
+      "patch": {
+        "description": "An archived account keeps its records.",
+        "operationId": "updateMoneyAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyAccountView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change or archive a money account",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/accounts/{id}/balances": {
+      "post": {
+        "description": "A real reading: the balance is carried forward from it by the records since.",
+        "operationId": "addMoneyBalance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyBalanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyAccountView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a balance read off an account",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/categories": {
+      "get": {
+        "operationId": "getMoneyCategories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyCategoriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your spending categories",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "operationId": "createMoneyCategory",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyCategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyCategoryView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a category",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/categories/{id}": {
+      "patch": {
+        "operationId": "updateMoneyCategory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyCategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyCategoryView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change or archive a category",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/settings": {
+      "get": {
+        "description": "Whether you've turned Money on, when your money month starts, whether the coach can see your money, and the kinds of account you can add. 404 while Money isn't available.",
+        "operationId": "getMoneySettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneySettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your money settings",
+        "tags": [
+          "Money"
+        ]
+      },
+      "put": {
+        "description": "Fields left out stay as they are. Turning Money on adds the starter categories you don't have yet.",
+        "operationId": "putMoneySettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneySettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change your money settings",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/summary": {
+      "get": {
+        "description": "Spending, money in and saved for the money month holding the day (today by default), judged only to the last day every account is covered for.",
+        "operationId": "getMoneySummary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneySummaryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A money month's figures",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/transactions": {
+      "get": {
+        "description": "From one day to another, at most 400 days, newest first, optionally for one account or category. Descriptions are cleaned: long numbers show only their last four digits.",
+        "operationId": "getMoneyTransactions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyTransactionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your money records",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "description": "Something that happened, never in the future. Negative for money out. Undo is in the history.",
+        "operationId": "createMoneyTransaction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyTransactionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyTransactionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a money record by hand",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/transactions/{id}": {
+      "delete": {
+        "operationId": "deleteMoneyTransaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyTransactionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Delete a money record, with Undo",
+        "tags": [
+          "Money"
+        ]
+      },
+      "patch": {
+        "description": "Fields left out stay as they are. Choosing a category confirms it.",
+        "operationId": "updateMoneyTransaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyTransactionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyTransactionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a money record",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
     "/api/v1/muscles": {
       "get": {
         "operationId": "listMuscles",
@@ -26551,6 +27551,10 @@
     {
       "description": "What you measure, and exactly how (FR-MEAS-01, FR-MEAS-04, FR-MEAS-05)",
       "name": "Measurement types"
+    },
+    {
+      "description": "Money accounts, records, categories and the month's figures (SPEC §4.25)",
+      "name": "Money"
     },
     {
       "description": "Replace, top up or exclude device values (FR-HIST-04)",

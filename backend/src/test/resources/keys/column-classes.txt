@@ -731,6 +731,73 @@ measurement_type_version.changed_at READABLE
 measurement_type_version.created_at READABLE
 measurement_type_version.updated_at READABLE
 
+# money_account
+money_account.id READABLE
+money_account.user_id READABLE
+money_account.name SEALED
+money_account.kind READABLE
+money_account.counts_as_savings READABLE
+money_account.kept_by_hand READABLE
+money_account.last4 SEALED
+money_account.opening_balance_cents SEALED
+money_account.opening_on READABLE
+money_account.covered_to READABLE
+money_account.archived_at READABLE
+money_account.created_at READABLE
+money_account.updated_at READABLE
+
+# money_balance
+money_balance.id READABLE
+money_balance.user_id READABLE
+money_balance.account_id READABLE
+money_balance.on_date READABLE
+money_balance.balance_cents SEALED
+money_balance.source READABLE
+money_balance.created_at READABLE
+money_balance.updated_at READABLE
+
+# money_category
+money_category.id READABLE
+money_category.user_id READABLE
+money_category.parent_id READABLE
+money_category.name SEALED
+money_category.kind READABLE
+money_category.icon READABLE
+money_category.starter_key READABLE
+money_category.position READABLE
+money_category.archived_at READABLE
+money_category.created_at READABLE
+money_category.updated_at READABLE
+
+# money_settings
+money_settings.user_id READABLE
+money_settings.enabled READABLE
+money_settings.month_start_day READABLE
+money_settings.coach_can_see READABLE
+money_settings.home_currency READABLE
+money_settings.created_at READABLE
+money_settings.updated_at READABLE
+
+# money_transaction
+money_transaction.id READABLE
+money_transaction.user_id READABLE
+money_transaction.account_id READABLE
+money_transaction.occurred_on READABLE
+money_transaction.amount_cents SEALED
+money_transaction.description_raw SEALED
+money_transaction.description_clean SEALED
+money_transaction.category_id READABLE
+money_transaction.category_confirmed READABLE
+money_transaction.note SEALED
+money_transaction.pending READABLE
+money_transaction.transfer_pair_id READABLE
+money_transaction.source READABLE
+money_transaction.source_id SEALED
+money_transaction.import_id READABLE
+money_transaction.deleted_at READABLE
+money_transaction.created_at READABLE
+money_transaction.updated_at READABLE
+
 # muscle
 muscle.id READABLE
 muscle.user_id READABLE

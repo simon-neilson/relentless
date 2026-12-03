@@ -26,6 +26,7 @@ import 'exports.dart'
         LibraryClient,
         MeClient,
         MeasurementTypesClient,
+        MoneyClient,
         OverridesClient,
         OwnAiClient,
         PrivacyClient,
@@ -94,6 +95,7 @@ final class RelentlessApi {
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.MeasurementTypesClient measurementTypes =
       clients.MeasurementTypesClient(_client);
+  late final clients.MoneyClient money = clients.MoneyClient(_client);
   late final clients.OverridesClient overrides = clients.OverridesClient(
     _client,
   );
