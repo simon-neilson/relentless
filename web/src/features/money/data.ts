@@ -227,3 +227,83 @@ export function columnNames(draft: MoneyImport): string[] {
   const width = Math.max(draft.headers?.length ?? 0, ...(draft.sample ?? []).map((row) => row.length));
   return Array.from({ length: width }, (_, i) => draft.headers?.[i] || `Column ${i + 1}`);
 }
+
+export type MoneyBudget = Schemas['MoneyBudgetView'];
+export type MoneyBudgetLimit = Schemas['MoneyBudgetLimitView'];
+
+/** The context section that holds goals, where a new budget's goal goes. */
+export const GOALS_SECTION_TYPE = 'goals_phases';
+
+export function useMoneyBudgets(enabled: boolean) {
+  return useQuery({
+    queryKey: ['money', 'budgets'] as const,
+    queryFn: async () => data(await api.GET('/api/v1/money/budgets')),
+    enabled,
+  });
+}
+
+/** Makes a monthly budget, or changes the limits of one (FR-MON-11). */
+export function useSaveBudget() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({
+      budgetId,
+      name,
+      limits,
+    }: {
+      budgetId: string | null;
+      name: string;
+      limits: MoneyBudgetLimit[];
+    }) => {
+      if (budgetId) {
+        return data(
+          await api.PUT('/api/v1/money/budgets/{id}/limits', {
+            params: { path: { id: budgetId } },
+            body: { limits },
+          }),
+        );
+      }
+      const sections = data(await api.GET('/api/v1/context/sections')).sections ?? [];
+      const goals = sections.find((s) => s.type === GOALS_SECTION_TYPE && s.status !== 'ARCHIVED');
+      if (!goals?.id) throw new NoGoalsSection();
+      return data(
+        await api.POST('/api/v1/money/budgets', {
+          body: { sectionId: goals.id, name, cadence: 'MONTHLY', limits },
+        }),
+      );
+    },
+    onSuccess: refresh,
+  });
+}
+
+/** A budget's goal goes too; records stay as they are. */
+export function useRemoveBudget() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (budgetId: string) => {
+      const result = await api.DELETE('/api/v1/money/budgets/{id}', { params: { path: { id: budgetId } } });
+      if (!result.response.ok) throw new Error(`The server answered ${result.response.status}`);
+    },
+    onSuccess: refresh,
+  });
+}
+
+export class NoGoalsSection extends Error {
+  constructor() {
+    super('No goals section yet');
+  }
+}
+
+/** Dollars as typed, "45" or "45.50", in cents; null when it isn't an amount above zero. */
+export function typedCents(text: string): number | null {
+  const clean = text.replace(/[$,\s]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+  const cents = Math.round(Number(clean) * 100);
+  return cents > 0 ? cents : null;
+}
+
+/** Cents as someone would type them: 4500 is "45", 4550 is "45.50". */
+export function typedAmount(cents: number | undefined): string {
+  if (!cents) return '';
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+}
