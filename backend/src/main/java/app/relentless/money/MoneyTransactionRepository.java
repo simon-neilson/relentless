@@ -16,4 +16,6 @@ interface MoneyTransactionRepository extends JpaRepository<MoneyTransaction, UUI
     List<MoneyTransaction> findByUserIdAndOccurredOnLessThanEqualAndDeletedAtIsNull(UUID userId, LocalDate to);
 
     List<MoneyTransaction> findByUserId(UUID userId);
+
+    List<MoneyTransaction> findByUserIdAndAccountIdAndDeletedAtIsNull(UUID userId, UUID accountId);
 }

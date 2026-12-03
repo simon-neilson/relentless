@@ -1706,6 +1706,110 @@
         ],
         "type": "object"
       },
+      "BankFeedAccountView": {
+        "description": "A money account a feed fills",
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BankFeedCompleteRequest": {
+        "description": "What the provider sent back after consent",
+        "properties": {
+          "code": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "state"
+        ],
+        "type": "object"
+      },
+      "BankFeedConnectView": {
+        "description": "Where to send the person to consent at the provider",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BankFeedView": {
+        "description": "A connection to a bank feed",
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/BankFeedAccountView"
+            },
+            "type": "array"
+          },
+          "consentEndsOn": {
+            "description": "The last day the consent lasts to",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastSyncedAt": {
+            "description": "When records were last fetched",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "ACTIVE, EXPIRING (consent ends within 14 days), ENDED or FAILED",
+            "enum": [
+              "ACTIVE",
+              "EXPIRING",
+              "ENDED",
+              "FAILED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BankFeedsResponse": {
+        "description": "Bank feeds: whether this person can connect one, and the ones they have",
+        "properties": {
+          "available": {
+            "description": "Whether connecting a bank is offered to this person now",
+            "type": "boolean"
+          },
+          "feeds": {
+            "items": {
+              "$ref": "#/components/schemas/BankFeedView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "BestSet": {
         "properties": {
           "e1rm": {
@@ -27236,6 +27340,158 @@
           }
         },
         "summary": "Change or archive a category",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/feeds": {
+      "get": {
+        "operationId": "listBankFeeds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your bank feeds, and whether connecting a bank is offered to you",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/feeds/complete": {
+      "post": {
+        "description": "Each shared account becomes a money account, or joins yours with the same last four digits, and the first fetch runs.",
+        "operationId": "completeBankFeed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankFeedCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Finish connecting a bank",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/feeds/connect": {
+      "post": {
+        "description": "Returns the provider's consent page. The provider sends the person back to the app with a state and a code, which go to complete. Relentless never sees the bank password.",
+        "operationId": "connectBankFeed",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankFeedConnectView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start connecting a bank",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/feeds/sync": {
+      "post": {
+        "description": "With ifDue, only feeds not fetched in the last few minutes, for opening Money; pulling to refresh fetches regardless.",
+        "operationId": "syncBankFeeds",
+        "parameters": [
+          {
+            "description": "Only feeds not fetched in the last few minutes",
+            "in": "query",
+            "name": "ifDue",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Fetch your bank feeds now",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/feeds/{id}": {
+      "delete": {
+        "description": "Withdraws the consent with the provider. What arrived is kept unless keepRecords is false.",
+        "operationId": "disconnectBankFeed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Keep the records that arrived",
+            "in": "query",
+            "name": "keepRecords",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Disconnect a bank feed",
         "tags": [
           "Money"
         ]
