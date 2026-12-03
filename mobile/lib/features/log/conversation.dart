@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api/api_config.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
@@ -33,6 +34,11 @@ class ConversationApi {
     },
     contentType: Headers.jsonContentType,
     responseType: ResponseType.json,
+  );
+
+  /// A turn with the coach: secured, and waiting as long as a turn can take.
+  static final _turn = _secured.copyWith(
+    receiveTimeout: ApiConfig.turnReceiveTimeout,
   );
 
   /// Today's assistant conversation, with what's been said so far.
@@ -90,7 +96,7 @@ class ConversationApi {
     final response = await _dio.post<Map<String, Object?>>(
       '$_base/${Uri.encodeComponent(conversationId)}/photos',
       data: form,
-      options: _secured.copyWith(
+      options: _turn.copyWith(
         contentType: Headers.multipartFormDataContentType,
       ),
     );
@@ -111,7 +117,7 @@ class ConversationApi {
     final response = await _dio.post<Map<String, Object?>>(
       '$_base/${Uri.encodeComponent(conversationId)}/messages',
       data: _message(text, screen, clientId, saidAt),
-      options: _secured,
+      options: _turn,
     );
     return Turn.fromJson(response.data!);
   }
@@ -151,7 +157,7 @@ class ConversationApi {
         'skipped': ?skipped,
         'confirmed': ?confirmed,
       },
-      options: _secured,
+      options: _turn,
     );
     return Turn.fromJson(response.data!);
   }
@@ -190,11 +196,9 @@ class ConversationApi {
       response = await _dio.post<ResponseBody>(
         path,
         data: body,
-        options: _secured.copyWith(
+        options: _turn.copyWith(
           responseType: ResponseType.stream,
           headers: {'Accept': 'text/event-stream'},
-          // A turn can take a while; the stream's DONE ends it, not a timer.
-          receiveTimeout: const Duration(minutes: 3),
         ),
       );
     } on DioException catch (error) {
@@ -221,6 +225,7 @@ class ConversationApi {
           kind: ApiProblemKind.refused,
           status: status,
           detail: problem['detail'] as String?,
+          reason: problem['reason'] as String?,
         );
       }
     } on FormatException {

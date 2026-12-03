@@ -444,6 +444,12 @@ public class AgentLoop {
         run(userId, conversation, turn, pending.model(), pending.escalated(), pending.screen(), sink);
     }
 
+    /**
+     * The reason on the 409 for a message sent while the conversation's last turn still runs. The app
+     * reads it as "still working", not a refusal: what it sent waits and goes again (NFR-UX-06).
+     */
+    public static final String TURN_RUNNING = "TURN_RUNNING";
+
     /** Conversations with a turn running; a second message waits for the first to finish. */
     private final java.util.Set<UUID> running = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -459,7 +465,7 @@ public class AgentLoop {
 
     private void exclusive(UUID conversationId, Runnable turn) {
         if (!running.add(conversationId)) {
-            throw Problems.conflict("Still working on your last message.");
+            throw Problems.conflict("Still working on your last message.", TURN_RUNNING);
         }
         try {
             turn.run();

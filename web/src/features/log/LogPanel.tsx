@@ -28,7 +28,7 @@ import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { screenOf, type ChatItem } from './chat';
 import { isPhoto, MAX_PHOTOS, useFavourites, type Favourite } from './data';
 import { QuestionCard } from './QuestionCard';
-import { useLogChat, type LogChat } from './useLogChat';
+import { useLogChat, waitingFrom, type LogChat } from './useLogChat';
 import styles from './Log.module.css';
 
 /**
@@ -108,6 +108,7 @@ function Chat({ chat }: { chat: LogChat }) {
   const end = useRef<HTMLDivElement>(null);
   const count = chat.items.length;
   const replying = chat.reply?.text.length ?? -1;
+  const waiting = waitingFrom(chat.items);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [count, replying]);
@@ -127,9 +128,10 @@ function Chat({ chat }: { chat: LogChat }) {
           5 km at lunch”. Drop in a photo of a meal or a label, or click a favourite.
         </p>
       )}
-      {chat.items.map((item) => (
+      {chat.items.slice(0, waiting).map((item) => (
         <Item key={item.key} item={item} chat={chat} />
       ))}
+      {/* The reply being written sits under its own message, above what waits its turn. */}
       {chat.reply && (
         <div className={styles.coach}>
           {chat.reply.text ? (
@@ -141,6 +143,9 @@ function Chat({ chat }: { chat: LogChat }) {
           )}
         </div>
       )}
+      {chat.items.slice(waiting).map((item) => (
+        <Item key={item.key} item={item} chat={chat} />
+      ))}
       <div ref={end} />
     </div>
   );

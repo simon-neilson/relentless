@@ -1066,8 +1066,14 @@ class FakeBackend implements HttpClientAdapter {
     int status,
     String detail, {
     List<Map<String, String>>? errors,
+    String? reason,
   }) => ResponseBody.fromString(
-    jsonEncode({'status': status, 'detail': detail, 'errors': ?errors}),
+    jsonEncode({
+      'status': status,
+      'detail': detail,
+      'errors': ?errors,
+      'reason': ?reason,
+    }),
     status,
     headers: {
       Headers.contentTypeHeader: ['application/problem+json'],
