@@ -80,7 +80,7 @@ void main() {
     return backend;
   }
 
-  testWidgets("What do you do? offers Money, and ticking it turns Money on "
+  testWidgets('What do you do? offers Money, and ticking it turns Money on '
       'and puts its category in the menu', (tester) async {
     tester.usePhoneScreen();
     final backend = moneyBackend(profileComplete: false)
