@@ -48,6 +48,56 @@ void main() {
   );
 
   testWidgets(
+    'exercises that look like the same one are offered as a merge, keeping the one you pick (FR-TRN-02)',
+    (tester) async {
+      final backend = await openTrain(tester);
+      backend.handlers['GET /api/v1/exercises/duplicates'] = (_) =>
+          FakeBackend.json(200, {
+            'groups': [
+              {
+                'exercises': [
+                  {'id': 'ex-bench', 'name': 'Unilateral Bench Machine'},
+                  {'id': 'ex-bss', 'name': 'Bulgarian Split Squats (smith)'},
+                ],
+              },
+            ],
+          });
+      backend.handlers['POST /api/v1/exercises/ex-bss/merge'] = (_) =>
+          FakeBackend.json(200, {
+            'id': 'ex-bench',
+            'name': 'Unilateral Bench Machine',
+          });
+      await tester.tapText('Exercises');
+      await tester.settle();
+
+      expect(find.text('These look like the same exercise'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Merge'));
+      await tester.settle();
+      await tester.tap(find.text('Keep Unilateral Bench Machine'));
+      await tester.settle();
+      expect(
+        find.text(
+          'Bulgarian Split Squats (smith) becomes an alias of Unilateral '
+          'Bench Machine. Its sets, history and records move there, and it’s '
+          'archived.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Merge').last);
+      await tester.settle();
+
+      final merge =
+          backend.requests
+                  .lastWhere(
+                    (r) => r.key == 'POST /api/v1/exercises/ex-bss/merge',
+                  )
+                  .body!
+              as Map;
+      expect(merge['intoId'], 'ex-bench');
+    },
+  );
+
+  testWidgets(
     'editing an exercise changes how its weight is counted, and asks about past sets (FR-TRN-22)',
     (tester) async {
       final backend = await openTrain(tester);

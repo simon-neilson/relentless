@@ -24,6 +24,12 @@ describe('goalsLine', () => {
     expect(
       goalsLineItemText(item('ABOVE_LINE', { name: 'Weight', amount: 0.3, unit: 'kg', due: '2026-06-01' })),
     ).toBe('Weight: 0.3 kg above the line to 1 June.');
+    expect(goalsLineItemText(item('SHORT_THIS_WEEK', { name: 'Train', amount: 1, unit: 'sessions' }))).toBe(
+      'Train: 1 session to go this week.',
+    );
+    expect(goalsLineItemText(item('SHORT_THIS_WEEK', { name: 'Train', amount: 2, unit: 'sessions' }))).toBe(
+      'Train: 2 sessions to go this week.',
+    );
     expect(goalsLineItemText(item('TICK_TODAY', { name: 'Stretch' }))).toBe('Stretch: not ticked yet today.');
     expect(goalsLineItemText(item('STATUS', { name: 'Protein' }))).toBe('Protein: Behind.');
   });

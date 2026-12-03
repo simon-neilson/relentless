@@ -732,6 +732,8 @@ export 'training/models/create_exercise_request_records_item.dart';
 export 'training/models/create_exercise_request_weight_rule.dart';
 export 'training/models/current_block_interview_response.dart';
 export 'training/models/current_block_interview_response_interview.dart';
+export 'training/models/exercise_duplicate_group.dart';
+export 'training/models/exercise_duplicates_response.dart';
 export 'training/models/exercise_item.dart';
 export 'training/models/exercise_item_equipment.dart';
 export 'training/models/exercise_item_records_item.dart';

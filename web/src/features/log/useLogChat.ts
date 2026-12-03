@@ -29,6 +29,12 @@ import {
   type Task,
 } from './chat';
 
+/** Where the messages waiting their turn begin: the first one, or the end of the chat. */
+export function waitingFrom(items: ChatItem[]): number {
+  const at = items.findIndex((item) => item.kind === 'said' && item.waiting);
+  return at < 0 ? items.length : at;
+}
+
 /** A photo or back-fill conversation the chat carries on in until it's done its job. */
 export interface Side {
   task: Task;
@@ -107,8 +113,17 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     };
   }, [open]);
 
+  /**
+   * Adds what was said or came of it, in the order it happened: before anything still waiting
+   * its turn, which stays at the end, in its own order. So a reply sits under its own message,
+   * not under one said while the coach worked on it.
+   */
   const add = useCallback((more: ChatItem[]) => {
-    if (more.length) setItems((all) => [...all, ...more]);
+    if (!more.length) return;
+    setItems((all) => {
+      const at = waitingFrom(all);
+      return [...all.slice(0, at), ...more, ...all.slice(at)];
+    });
   }, []);
 
   const change = useCallback((key: number, update: (item: ChatItem) => ChatItem) => {
@@ -282,16 +297,17 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       const key = keys.take();
       const { screen } = day();
       const queue = busy.current || waiting.current.length > 0;
-      add([
-        {
-          kind: 'said',
-          key,
-          text: trimmed,
-          conversationId: id,
-          canRetry: sideRef.current?.task !== 'photo',
-          waiting: queue || undefined,
-        },
-      ]);
+      const said: ChatItem = {
+        kind: 'said',
+        key,
+        text: trimmed,
+        conversationId: id,
+        canRetry: sideRef.current?.task !== 'photo',
+        waiting: queue || undefined,
+      };
+      // One that waits its turn goes last, behind any others waiting.
+      if (queue) setItems((all) => [...all, said]);
+      else add([said]);
       if (queue) {
         waiting.current.push({ key, run: () => sendShown(key, trimmed, screen) });
         return;

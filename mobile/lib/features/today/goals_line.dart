@@ -41,8 +41,8 @@ final _due = DateFormat('d MMMM');
 /// One goal in the line, with what would put it right today.
 String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
   final name = item.name ?? '';
-  final unit = item.unit ?? '';
-  final amount = goalAmount(item.amount, unit);
+  final amount = goalAmount(item.amount, item.unit ?? '');
+  final unit = goalUnit(item.amount, item.unit ?? '');
   final due = switch (DateTime.tryParse(item.due ?? '')) {
     final d? => _due.format(d),
     null => '',
@@ -207,7 +207,7 @@ InlineSpan? goalsLineSpan(
     } else {
       final end = at + amount.length;
       // The unit goes with its figure: "1,580 steps".
-      final unit = item.unit ?? '';
+      final unit = goalUnit(item.amount, item.unit ?? '');
       final withUnit = unit.isNotEmpty && rest.startsWith(' $unit', end)
           ? end + unit.length + 1
           : end;

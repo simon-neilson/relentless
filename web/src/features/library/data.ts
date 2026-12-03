@@ -25,6 +25,7 @@ export const libraryKeys = {
   activities: ['library', 'activities'] as const,
   suggestions: ['library', 'suggestions'] as const,
   exercises: ['library', 'exercises'] as const,
+  exerciseDuplicates: ['library', 'exercises', 'duplicates'] as const,
 };
 
 export function useFoods() {
@@ -348,6 +349,20 @@ export function useExercises() {
     queryKey: libraryKeys.exercises,
     queryFn: async () => data(await api.GET('/api/v1/exercises')).exercises ?? [],
   });
+}
+
+/** Groups of exercises that look like the same one, to offer a merge (FR-TRN-02). */
+export function useExerciseDuplicates() {
+  return useQuery({
+    queryKey: libraryKeys.exerciseDuplicates,
+    queryFn: async () =>
+      (data(await api.GET('/api/v1/exercises/duplicates')).groups ?? []).map((g) => g.exercises ?? []),
+  });
+}
+
+/** Merges one exercise into another: its sets, history and records move there (FR-TRN-02). */
+export async function mergeExercise(id: string, intoId: string): Promise<Exercise> {
+  return data(await api.POST('/api/v1/exercises/{id}/merge', { params: { path: { id } }, body: { intoId } }));
 }
 
 export const EQUIPMENT: { value: Equipment; label: string }[] = [

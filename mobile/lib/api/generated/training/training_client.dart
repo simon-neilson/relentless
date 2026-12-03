@@ -26,6 +26,9 @@ import 'models/create_exercise_request.dart'
 import 'models/current_block_interview_response.dart'
     as models
     show CurrentBlockInterviewResponse;
+import 'models/exercise_duplicates_response.dart'
+    as models
+    show ExerciseDuplicatesResponse;
 import 'models/exercise_item.dart' as models show ExerciseItem;
 import 'models/exercise_report.dart' as models show ExerciseReport;
 import 'models/exercises_response.dart' as models show ExercisesResponse;
@@ -930,6 +933,41 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Exercises that are likely the same one
+  ///
+  /// Groups whose names or aliases have the same words in another order, to offer a merge.
+  Future<models.ExerciseDuplicatesResponse> getExercisesDuplicates({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/duplicates",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseDuplicatesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Add the exercises named in your gym log

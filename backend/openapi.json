@@ -7078,6 +7078,28 @@
         },
         "type": "object"
       },
+      "ExerciseDuplicateGroup": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseDuplicatesResponse": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseDuplicateGroup"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ExerciseItem": {
         "properties": {
           "aliases": {
@@ -25022,6 +25044,28 @@
           }
         },
         "summary": "Add a starter exercise to your library",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/duplicates": {
+      "get": {
+        "description": "Groups whose names or aliases have the same words in another order, to offer a merge.",
+        "operationId": "listExerciseDuplicates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseDuplicatesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Exercises that are likely the same one",
         "tags": [
           "Training"
         ]

@@ -444,6 +444,12 @@ public class AgentLoop {
         run(userId, conversation, turn, pending.model(), pending.escalated(), pending.screen(), sink);
     }
 
+    /**
+     * The reason on the 409 for a message sent while the conversation's last turn still runs. The app
+     * reads it as "still working", not a refusal: what it sent waits and goes again (NFR-UX-06).
+     */
+    public static final String TURN_RUNNING = "TURN_RUNNING";
+
     /** Conversations with a turn running; a second message waits for the first to finish. */
     private final java.util.Set<UUID> running = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -459,7 +465,7 @@ public class AgentLoop {
 
     private void exclusive(UUID conversationId, Runnable turn) {
         if (!running.add(conversationId)) {
-            throw Problems.conflict("Still working on your last message.");
+            throw Problems.conflict("Still working on your last message.", TURN_RUNNING);
         }
         try {
             turn.run();
@@ -836,8 +842,9 @@ public class AgentLoop {
 
     /**
      * Appends the mid-conversation note. With {@code withLog}, it also lists the log day's entries
-     * so far, so the assistant can tell a new entry from more of one already there (FR-FOOD-10)
-     * without a call to read the day first. With a {@code warning}, it says a prompt to seek care
+     * as they stand, and those removed, so the assistant can tell a new entry from more of one
+     * already there (FR-FOOD-10) without a call to read the day first, and doesn't go by what the
+     * conversation says about entries since changed or removed in the app. With a {@code warning}, it says a prompt to seek care
      * is showing (FR-COACH-09).
      */
     private void appendNow(
@@ -866,7 +873,7 @@ public class AgentLoop {
                                     turn.day(),
                                     turn.day(),
                                     EnumSet.of(EntryKind.FOOD, EntryKind.ACTIVITY),
-                                    false)));
+                                    true)));
         }
         store.append(
                 userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);
