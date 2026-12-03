@@ -24,6 +24,10 @@ abstract final class DeviceKeys {
   static const trainingSession = 'training.session';
   static const trainingOutbox = 'training.outbox';
 
+  /// Sets still to do in that session whose figures were changed by hand,
+  /// kept as you move about it (FR-TRN-08).
+  static const trainingPlans = 'training.plans';
+
   /// The next session as last seen, and a preview of it with its suggested
   /// weights, so a session can start with no connection (FR-TRN-15).
   static const trainingNext = 'training.next';
@@ -124,6 +128,7 @@ abstract final class DeviceKeys {
     appLockTimeoutMinutes,
     trainingSession,
     trainingOutbox,
+    trainingPlans,
     trainingNext,
     trainingPreview,
     reminderSettings,
