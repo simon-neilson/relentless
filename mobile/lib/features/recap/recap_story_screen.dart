@@ -247,6 +247,12 @@ class _RecapStoryState extends State<RecapStory>
                         : soft
                         ? TokenMotion.slow * 2
                         : TokenMotion.base,
+                    // Cards sit at the top, so the hero lands in the same place
+                    // on each.
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
                     switchInCurve: soft
                         ? TokenMotion.ease
                         : TokenMotion.emphasized,
