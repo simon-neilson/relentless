@@ -208,6 +208,7 @@ export 'device_sync/models/sleep_stage.dart';
 export 'device_sync/models/sleep_summary.dart';
 export 'device_sync/models/sync_batch_request.dart';
 export 'device_sync/models/sync_batch_response.dart';
+export 'device_sync/models/sync_hub.dart';
 export 'device_sync/models/sync_status.dart';
 export 'device_sync/models/type_report.dart';
 export 'device_sync/models/type_source.dart';

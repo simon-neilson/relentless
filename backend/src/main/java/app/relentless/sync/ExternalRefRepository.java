@@ -15,6 +15,9 @@ interface ExternalRefRepository extends JpaRepository<ExternalRef, UUID> {
 
     List<ExternalRef> findByUserIdAndSourceAndExternalIdIn(UUID userId, String source, Collection<String> externalIds);
 
+    /** From every source: a day's totals have the same ids in each hub (FR-DEV-12). */
+    List<ExternalRef> findByUserIdAndExternalIdIn(UUID userId, Collection<String> externalIds);
+
     List<ExternalRef> findByUserIdAndEntityIdInAndLink(UUID userId, Collection<UUID> entityIds, RefLink link);
 
     /** Records of a type that overlap [from, to) at all. */

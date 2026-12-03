@@ -1,12 +1,15 @@
-# The Health Connect data-type registry (SPEC §4.14, FR-DEV-02): which record types the app reads,
-# what each becomes, and how. Configuration, not code (P1). Loaded and checked at start-up by
+# The device data-type registry (SPEC §4.14, FR-DEV-02, FR-DEV-11): which record types the phone
+# reads from Health Connect and Apple Health, what each becomes, and how. Configuration, not code (P1). Loaded and checked at start-up by
 # HealthConnectTypes and RegistryCheck. Measurement types are keys from logging/measurement-types.yml.
 # The app's own list of types (mobile/lib/features/health_connect/sync/sync_types.dart) uses the
 # same keys.
 #
 # Each type has:
 #   key              the name used in the API and in health_sync_state
-#   record           Health Connect's record type
+#   record           Health Connect's record type; leave out for a type only Apple Health has
+#   appleHealth      Apple Health's type (FR-DEV-11); leave out for a type only Health Connect has.
+#                    A type is read from each hub it names. The iPhone app's own list maps the
+#                    same keys (mobile/lib/features/health_connect/sync/sync_types.dart, M10)
 #   storedAs         dailyActivity  part of the day's activity entry (Health Connect's own daily
 #                                   total, which removes overlap between apps: FR-DEV-06)
 #                    exercise       an activity entry, or attached to a workout it overlaps
@@ -29,11 +32,12 @@
 #                    device reading, within sync.measurementMergeMinutes (FR-DEV-06). Leave out to
 #                    never merge.
 
-version: 1
+version: 2
 
 types:
   - key: steps
     record: StepsRecord
+    appleHealth: HKQuantityTypeIdentifierStepCount
     storedAs: dailyActivity
     aggregation: sum
     default: enabled
@@ -43,6 +47,7 @@ types:
 
   - key: exercise
     record: ExerciseSessionRecord
+    appleHealth: HKWorkoutType
     storedAs: exercise
     aggregation: sessions
     default: enabled
@@ -50,6 +55,7 @@ types:
 
   - key: totalCalories
     record: TotalCaloriesBurnedRecord
+    appleHealth: HKQuantityTypeIdentifierActiveEnergyBurned+HKQuantityTypeIdentifierBasalEnergyBurned
     storedAs: dailyActivity
     aggregation: sum
     default: enabled
@@ -59,6 +65,7 @@ types:
 
   - key: activeCalories
     record: ActiveCaloriesBurnedRecord
+    appleHealth: HKQuantityTypeIdentifierActiveEnergyBurned
     storedAs: dailyActivity
     aggregation: sum
     default: ifShared
@@ -67,6 +74,7 @@ types:
 
   - key: distance
     record: DistanceRecord
+    appleHealth: HKQuantityTypeIdentifierDistanceWalkingRunning
     storedAs: dailyActivity
     aggregation: sum
     default: enabled
@@ -75,6 +83,7 @@ types:
 
   - key: floors
     record: FloorsClimbedRecord
+    appleHealth: HKQuantityTypeIdentifierFlightsClimbed
     storedAs: dailyActivity
     aggregation: sum
     default: ifShared
@@ -83,6 +92,7 @@ types:
 
   - key: heartRate
     record: HeartRateRecord
+    appleHealth: HKQuantityTypeIdentifierHeartRate
     storedAs: heartRate
     aggregation: minAvgMax
     default: enabled
@@ -92,6 +102,7 @@ types:
 
   - key: restingHeartRate
     record: RestingHeartRateRecord
+    appleHealth: HKQuantityTypeIdentifierRestingHeartRate
     storedAs: measurement
     measurementType: resting_hr
     aggregation: latest
@@ -111,9 +122,21 @@ types:
     unit: ms
     mergeTolerance: 3
 
+  # Apple measures SDNN, Health Connect RMSSD: different measures, so never merged or compared.
+  - key: heartRateVariabilitySdnn
+    appleHealth: HKQuantityTypeIdentifierHeartRateVariabilitySDNN
+    storedAs: measurement
+    measurementType: hrv_sdnn
+    aggregation: mean
+    default: ifShared
+    claudeSees: true
+    unit: ms
+    mergeTolerance: 3
+
   # Readings stop when the watch's cuff calibration lapses (M2 probe), so a gap is worth a warning.
   - key: bloodPressure
     record: BloodPressureRecord
+    appleHealth: HKCorrelationTypeIdentifierBloodPressure
     storedAs: measurement
     measurementType: blood_pressure
     aggregation: latest
@@ -125,6 +148,7 @@ types:
 
   - key: oxygenSaturation
     record: OxygenSaturationRecord
+    appleHealth: HKQuantityTypeIdentifierOxygenSaturation
     storedAs: measurement
     measurementType: spo2
     aggregation: mean
@@ -135,6 +159,7 @@ types:
 
   - key: sleep
     record: SleepSessionRecord
+    appleHealth: HKCategoryTypeIdentifierSleepAnalysis
     storedAs: sleep
     aggregation: sessions
     default: enabled
@@ -143,6 +168,7 @@ types:
 
   - key: weight
     record: WeightRecord
+    appleHealth: HKQuantityTypeIdentifierBodyMass
     storedAs: measurement
     measurementType: weight
     aggregation: latest
@@ -153,6 +179,7 @@ types:
 
   - key: bodyFat
     record: BodyFatRecord
+    appleHealth: HKQuantityTypeIdentifierBodyFatPercentage
     storedAs: measurement
     measurementType: body_fat_pct
     aggregation: latest
@@ -164,6 +191,7 @@ types:
   # Also what device active calories are worked out from: total minus basal (FR-DEV-06).
   - key: basalMetabolicRate
     record: BasalMetabolicRateRecord
+    appleHealth: HKQuantityTypeIdentifierBasalEnergyBurned
     storedAs: measurement
     measurementType: basal_metabolic_rate
     aggregation: latest
@@ -174,6 +202,7 @@ types:
 
   - key: leanMass
     record: LeanBodyMassRecord
+    appleHealth: HKQuantityTypeIdentifierLeanBodyMass
     storedAs: measurement
     measurementType: lean_body_mass
     aggregation: latest
@@ -182,8 +211,21 @@ types:
     unit: kg
     mergeTolerance: 0.3
 
+  # Health Connect has no waist type. A logged or imported waist still wins over it near a body
+  # photo (FR-PHOTO-08).
+  - key: waist
+    appleHealth: HKQuantityTypeIdentifierWaistCircumference
+    storedAs: measurement
+    measurementType: waist
+    aggregation: latest
+    default: ifShared
+    claudeSees: true
+    unit: cm
+    mergeTolerance: 1
+
   - key: respiratoryRate
     record: RespiratoryRateRecord
+    appleHealth: HKQuantityTypeIdentifierRespiratoryRate
     storedAs: measurement
     measurementType: respiratory_rate
     aggregation: mean
@@ -194,6 +236,7 @@ types:
 
   - key: bodyTemperature
     record: BodyTemperatureRecord
+    appleHealth: HKQuantityTypeIdentifierBodyTemperature
     storedAs: measurement
     measurementType: body_temperature
     aggregation: latest
@@ -204,6 +247,7 @@ types:
 
   - key: vo2Max
     record: Vo2MaxRecord
+    appleHealth: HKQuantityTypeIdentifierVO2Max
     storedAs: measurement
     measurementType: vo2_max
     aggregation: latest
@@ -214,6 +258,7 @@ types:
 
   - key: bloodGlucose
     record: BloodGlucoseRecord
+    appleHealth: HKQuantityTypeIdentifierBloodGlucose
     storedAs: measurement
     measurementType: blood_glucose
     aggregation: latest
@@ -225,6 +270,7 @@ types:
   # Each record is a drink, so readings never merge.
   - key: hydration
     record: HydrationRecord
+    appleHealth: HKQuantityTypeIdentifierDietaryWater
     storedAs: measurement
     measurementType: hydration
     aggregation: sum
@@ -235,6 +281,7 @@ types:
   # Food comes from the app (FR-DEV-02).
   - key: nutrition
     record: NutritionRecord
+    appleHealth: HKCorrelationTypeIdentifierFood
     storedAs: notImported
     aggregation: none
     default: disabled

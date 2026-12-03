@@ -91,6 +91,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("hr_sample", FULL),
             entry("health_sync_state", FULL),
             entry("steps_by_hour", FULL),
+            entry("device_day_hub", FULL),
             entry("coach_output", FULL),
             entry("context_proposal", FULL),
             entry("derived_target", FULL),

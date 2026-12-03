@@ -51,7 +51,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class EntryTables implements DailyEntries {
 
-    static final String DEVICE = "HEALTH_CONNECT";
+    /** The sources a phone's health hub writes (EntrySource#isDevice): Health Connect and Apple Health. */
+    static final List<String> DEVICES = List.of("HEALTH_CONNECT", "APPLE_HEALTH");
 
     /** A connected source's session (SPEC §4.21): minutes only, never a burn or steps. */
     static final String SOURCE = "SOURCE";
@@ -121,10 +122,10 @@ public class EntryTables implements DailyEntries {
                 select e.id, e.occurred_on, w.watch_kcal
                 from {h-schema}activity_entry e
                 join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
-                where e.user_id = :user and e.deleted_at is null and e.source <> :device
+                where e.user_id = :user and e.deleted_at is null and e.source not in (:devices)
                       and w.watch_kcal is not null and e.occurred_on between :from and :to
                 """);
-        watchQuery.setParameter("device", DEVICE);
+        watchQuery.setParameter("devices", DEVICES);
         List<Object[]> watchRows = rows(watchQuery, userId, from, to);
         if (!watchRows.isEmpty()) {
             Set<UUID> excluded = overrides.excludedEntryIds(userId);
@@ -219,10 +220,10 @@ public class EntryTables implements DailyEntries {
         Query totals = entityManager.createNativeQuery("""
                 select id, occurred_on, distance_km, assumptions, type
                 from {h-schema}activity_entry
-                where user_id = :user and deleted_at is null and source = :device
+                where user_id = :user and deleted_at is null and source in (:devices)
                       and occurred_on between :from and :to
                 """);
-        totals.setParameter("device", DEVICE);
+        totals.setParameter("devices", DEVICES);
         for (Object[] row : rows(totals, userId, from, to)) {
             if (excluded.contains(uuid(row[0])) || !DEVICE_DAY.equals(activityType(userId, row[4]))) {
                 continue;
@@ -241,10 +242,10 @@ public class EntryTables implements DailyEntries {
                 from {h-schema}activity_entry e
                 join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
-                where e.user_id = :user and e.deleted_at is null and e.source = :device
+                where e.user_id = :user and e.deleted_at is null and e.source in (:devices)
                       and e.occurred_on between :from and :to
                 """);
-        workouts.setParameter("device", DEVICE);
+        workouts.setParameter("devices", DEVICES);
         for (Object[] row : rows(workouts, userId, from, to)) {
             String type = activityType(userId, row[3]);
             if (excluded.contains(uuid(row[0])) || DEVICE_DAY.equals(type)) {
@@ -267,10 +268,10 @@ public class EntryTables implements DailyEntries {
         Query logged = entityManager.createNativeQuery("""
                 select id, occurred_on, active_kcal, source, type, session_type_id
                 from {h-schema}activity_entry
-                where user_id = :user and deleted_at is null and source <> :device and active_kcal is not null
+                where user_id = :user and deleted_at is null and source not in (:devices) and active_kcal is not null
                       and occurred_on between :from and :to
                 """);
-        logged.setParameter("device", DEVICE);
+        logged.setParameter("devices", DEVICES);
         for (Object[] row : rows(logged, userId, from, to)) {
             if (excluded.contains(uuid(row[0]))) {
                 continue;
@@ -370,7 +371,7 @@ public class EntryTables implements DailyEntries {
             Double minutes = number(row[4]);
             Double km = number(row[5]);
             SessionParts day = days.computeIfAbsent(date(row[1]), d -> new SessionParts());
-            boolean device = DEVICE.equals(source);
+            boolean device = isDevice(source);
             Optional<SessionRegistry.Type> session =
                     registry.resolve(uuidOrNull(row[6]), type, device, WORKOUT.equals(source));
             // A connected source recorded time, not movement, so its minutes are never active ones.
@@ -613,7 +614,7 @@ public class EntryTables implements DailyEntries {
                 left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
                 left join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
-                     and e.source = 'HEALTH_CONNECT'
+                     and e.source in ('HEALTH_CONNECT', 'APPLE_HEALTH')
                 where e.user_id = :user and e.deleted_at is null and e.occurred_on between :from and :to
                 order by e.occurred_at nulls last, e.created_at
                 """, userId, date, date)) {
@@ -638,7 +639,7 @@ public class EntryTables implements DailyEntries {
             }
             Optional<SessionRegistry.Type> session = DEVICE_DAY.equals(type)
                     ? Optional.empty()
-                    : registry.resolve(uuidOrNull(row[12]), type, DEVICE.equals(source), WORKOUT.equals(source));
+                    : registry.resolve(uuidOrNull(row[12]), type, isDevice(source), WORKOUT.equals(source));
             if (session.isPresent() && !session.get().burns()) {
                 // It added nothing to the day's burn, so it isn't one of the burn's items (FR-TRN-41).
                 continue;
@@ -655,7 +656,7 @@ public class EntryTables implements DailyEntries {
                     number(row[9]),
                     row[10] == null ? null : row[10].toString(),
                     number(row[11]),
-                    !DEVICE.equals(source)
+                    !isDevice(source)
                             && session.map(SessionRegistry.Type::countsAsExercise)
                                     .orElse(false)));
         }
@@ -729,6 +730,10 @@ public class EntryTables implements DailyEntries {
 
     private static UUID uuid(Object value) {
         return value instanceof UUID id ? id : UUID.fromString(value.toString());
+    }
+
+    private static boolean isDevice(String source) {
+        return source != null && DEVICES.contains(source);
     }
 
     private static UUID uuidOrNull(Object value) {
@@ -828,7 +833,7 @@ public class EntryTables implements DailyEntries {
         /** @param row occurred_on, active_kcal, steps, source, provenance */
         void add(Object[] row) {
             count++;
-            boolean device = DEVICE.equals(row[3] == null ? null : row[3].toString());
+            boolean device = isDevice(row[3] == null ? null : row[3].toString());
             (device ? deviceKcal : loggedKcal).add(row[1]);
             (device ? deviceSteps : otherSteps).add(row[2]);
             // A missing kcal counts as nothing, as coalesce(active_kcal, 0) did.

@@ -472,6 +472,15 @@ exercise_muscle.user_id READABLE
 exercise_muscle.role READABLE
 exercise_muscle.created_at READABLE
 
+# device_day_hub
+device_day_hub.id READABLE
+device_day_hub.user_id READABLE
+device_day_hub.hub READABLE
+device_day_hub.date READABLE
+device_day_hub.totals SEALED
+device_day_hub.created_at READABLE
+device_day_hub.updated_at READABLE
+
 # external_ref
 external_ref.id READABLE
 external_ref.user_id READABLE
@@ -597,6 +606,7 @@ health_sync_state.last_error_at READABLE
 health_sync_state.created_at READABLE
 health_sync_state.updated_at READABLE
 health_sync_state.ignored_through READABLE
+health_sync_state.hub READABLE
 
 # hr_daily
 hr_daily.id READABLE

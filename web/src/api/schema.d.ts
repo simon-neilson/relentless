@@ -3945,7 +3945,7 @@ export interface paths {
         };
         /**
          * Each day's sleep, heart rate and hourly steps
-         * @description Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
+         * @description Daily summaries from the phone's health hubs, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
          */
         get: operations["getDeviceDailySummaries"];
         put?: never;
@@ -3975,6 +3975,30 @@ export interface paths {
          * @description Forgets where syncing had got to. With deleteData=true, also deletes everything Health Connect brought in; measurements logged by hand are kept.
          */
         delete: operations["disconnectHealthConnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/healthkit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a batch of Apple Health records
+         * @description As for Health Connect, with Apple Health's own ids and sync state (FR-DEV-11): a sample's UUID is its id. Where both hubs send the same day, each figure is the larger of the two (FR-DEV-12). Needs health-data consent.
+         */
+        post: operations["syncAppleHealth"];
+        /**
+         * Disconnect Apple Health
+         * @description Forgets where Apple Health's syncing had got to; Health Connect is left as it is. With deleteData=true, also deletes everything Apple Health brought in; a day both hubs sent keeps Health Connect's figures, and measurements logged by hand are kept.
+         */
+        delete: operations["disconnectAppleHealth"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4026,7 +4050,7 @@ export interface paths {
         };
         /**
          * Where syncing stands
-         * @description Each data type from the registry, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next.
+         * @description Each data type the hub reads, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next. Without a hub, the one synced most recently.
          */
         get: operations["getSyncStatus"];
         put?: never;
@@ -6258,7 +6282,7 @@ export interface components {
             /** @enum {string|null} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
             /** @enum {string} */
-            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "WORKOUT" | "SOURCE";
+            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "APPLE_HEALTH" | "WORKOUT" | "SOURCE";
             /** Format: time-local */
             time?: string | null;
         };
@@ -8959,6 +8983,11 @@ export interface components {
             /** Format: int32 */
             updated?: number;
         };
+        /**
+         * @description A phone's health hub (FR-DEV-12)
+         * @enum {string}
+         */
+        SyncHub: "HEALTH_CONNECT" | "APPLE_HEALTH";
         SyncStatus: {
             /** Format: int32 */
             backgroundIntervalMinutes?: number;
@@ -8966,6 +8995,7 @@ export interface components {
             historyDays?: number;
             /** Format: int32 */
             hrRawRetentionDays?: number;
+            hub?: components["schemas"]["SyncHub"];
             /** Format: date-time */
             lastSyncedAt?: string | null;
             /** Format: int32 */
@@ -15722,9 +15752,57 @@ export interface operations {
             };
         };
     };
-    ignoreQuietTypes: {
+    syncAppleHealth: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBatchResponse"];
+                };
+            };
+        };
+    };
+    disconnectAppleHealth: {
+        parameters: {
+            query?: {
+                deleteData?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectResponse"];
+                };
+            };
+        };
+    };
+    ignoreQuietTypes: {
+        parameters: {
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15748,7 +15826,9 @@ export interface operations {
     };
     stopIgnoringType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;
@@ -15770,7 +15850,9 @@ export interface operations {
     };
     getSyncStatus: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15790,7 +15872,9 @@ export interface operations {
     };
     updateSyncType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;
