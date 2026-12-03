@@ -1,8 +1,8 @@
-# ADR 0011: Bring your own AI
+# ADR 0013: Bring your own AI
 
 - Status: accepted (the owner asked for it on 3 December 2026; the design choices below were made for him under his standing rule to decide and report)
 - Date: 3 December 2026
-- Spec: D52, §4.23 (FR-OWN-01 to FR-OWN-13), §6.1, §6.8, §8.4, §9.3, §9.4, §9.8
+- Spec: D55, §4.24 (FR-OWN-01 to FR-OWN-13), §6.1, §6.8, §8.4, §9.3, §9.4, §9.8
 
 ## Context
 
@@ -24,7 +24,7 @@ What the providers offer, checked 3 December 2026:
 2. **What one AI keeps to itself goes back only to it.** Encrypted reasoning (Responses) and thought signatures (Gemini) are carried in the stored message as redacted thinking blocks tagged with the provider, returned to that provider and dropped for any other, including Claude. So a conversation carries on across a switch.
 3. **Three tiers, not a model per task.** Quick, Everyday and Strongest stand in for Haiku, Sonnet and Opus, so each task keeps its tier (§6.2) and escalation still goes up a tier. A model per task is Later.
 4. **Check abilities before saving, and route by what a request needs.** A connection's three models are tested for answers, tool use, images and structured answers. A request is matched against its model's abilities. What the model can't do runs on Relentless's AI under the budget (the default) or is turned off, as the person chooses. A failure of the person's own AI is never retried on Relentless's.
-5. **Keys under the person's data key.** The existing envelope encryption (Cloud KMS wrapping each person's data key) encrypts the key, so no new secret goes into Secret Manager and nothing changes in Cloud Run or Neon. Keys are write-only and erased at once on disconnect.
+5. **Keys under the person's data key.** The account's own data key encrypts the API key and a self-hosted address, under whichever custody the person chose (ADR 0011, §4.23), so no new secret goes into Secret Manager and nothing changes in Cloud Run or Neon. Keys are write-only and erased at once on disconnect.
 6. **Self-hosted addresses are guarded.** `https` only, public addresses only, resolved and checked at every call, the connection pinned to the checked address, no redirects, answers capped at 4 MB.
 7. **Own AI is free to the operator.** Its calls go in the usage ledger, marked own AI, at A$0, and never count toward the budget. No billing or plan check is built; the Connect tier's pricing is parked.
 8. **Behind a switch.** `ownAi.enabled` hides the feature until the screens are done.

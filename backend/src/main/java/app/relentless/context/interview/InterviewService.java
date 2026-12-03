@@ -21,6 +21,7 @@ import app.relentless.context.targets.TargetOrigin;
 import app.relentless.context.targets.TargetProposal;
 import app.relentless.context.targets.TargetService;
 import app.relentless.settings.SettingsService;
+import app.relentless.stats.YourFigures;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -62,6 +63,9 @@ public class InterviewService {
     private static final Set<InterviewStatus> OPEN =
             EnumSet.of(InterviewStatus.ACTIVE, InterviewStatus.PAUSED, InterviewStatus.REVIEW);
 
+    /** The section goals are set in, which starts them from the person's figures (FR-GOAL-14). */
+    static final String GOALS_SECTION = "goals_phases";
+
     private final InterviewRepository interviews;
     private final InterviewAgent agent;
     private final ContextService context;
@@ -72,6 +76,7 @@ public class InterviewService {
     private final FieldCipher cipher;
     private final TransactionTemplate transactions;
     private final JsonMapper json;
+    private final YourFigures figures;
 
     InterviewService(
             InterviewRepository interviews,
@@ -83,7 +88,8 @@ public class InterviewService {
             RowLevelSecurity rowLevelSecurity,
             FieldCipher cipher,
             TransactionTemplate transactions,
-            JsonMapper json) {
+            JsonMapper json,
+            YourFigures figures) {
         this.interviews = interviews;
         this.agent = agent;
         this.context = context;
@@ -94,6 +100,7 @@ public class InterviewService {
         this.cipher = cipher;
         this.transactions = transactions;
         this.json = json;
+        this.figures = figures;
     }
 
     /**
@@ -508,8 +515,10 @@ public class InterviewService {
                 .map(s -> context.textBound(userId, s.id()))
                 .orElse(null);
         int budget = settings.value(userId, FOLLOW_UP_SETTING).asInt(3);
+        // Goals start from the person's own figures (FR-GOAL-14).
+        List<YourFigures.YourFigure> own = GOALS_SECTION.equals(section.type()) ? figures.ofBound(userId) : List.of();
         return new InterviewAgent.Context(
-                userId, interviewId, section, profile, coverage.sectionBound(userId, sectionId), focus, budget);
+                userId, interviewId, section, profile, coverage.sectionBound(userId, sectionId), focus, budget, own);
     }
 
     private CoverageStatus statusOf(UUID userId, UUID sectionId, String itemKey) {

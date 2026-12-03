@@ -869,11 +869,12 @@ Not every session is lifting. People also run, play sport, study, and do exercis
 - **FR-TRD-14** (Must) **Scrub to read** (D51). On every line chart, on the phone and the web, dragging a finger along it (or hovering with a pointer) moves a cursor to the nearest day with data, with its date and figure in a label above, and the chart's headline shows that day until the finger lifts. On the phone a light tick plays as the cursor reaches each day with data, when haptics are on.
   - **Last period.** Where the span before the chosen range has data, it's drawn faintly behind the line, labelled, and can be turned off from the legend. A goal's page uses the same weeks a year earlier (FR-GOAL-16).
   - Bars always start at zero. Two scales on one chart stay limited to the body and energy chart (FR-TRD-05).
-- **FR-TRD-15** (Must) **What changed comes first** (D51). In Your goals on Today (FR-GOAL-05), a goal with something new on the shown day moves to the top and is marked with what happened, in this order: reached (FR-GOAL-10), slipped to Behind or Off track, a new low or high (FR-TRD-04), back on track. The rest keep their priority order. Only the goal rows move: the cards keep the order set in Edit Today (FR-GOAL-06).
+- **FR-TRD-15** (Must) **What changed comes first** (D51). In Your goals on Today (FR-GOAL-05), a goal with something new on the shown day moves to the top and is marked with what happened, in this order: reached (FR-GOAL-10), a milestone reached (FR-GOAL-20), slipped to Behind or Off track, a new low or high (FR-TRD-04), back on track. The rest keep their priority order. Only the goal rows move: the cards keep the order set in Edit Today (FR-GOAL-06).
 - **FR-TRD-16** (Must) **To check** (D51). Under Your goals, Today has a **To check** card: the things already waiting on the person's answer, each answered with a tap where it can be.
   - **What's on it:**
     - a session a device or connected source recorded whose type couldn't be matched, so it's an Other workout (FR-TRN-39): the person's types, most likely first, and **Leave it**
-    - a goal that's been reached or whose date has passed (FR-GOAL-10): **Keep**, **Raise** or **Retire**
+    - a goal that's been reached or whose date has passed (FR-GOAL-10): **Keep**, **Raise** or **Retire** (FR-GOAL-22)
+    - a milestone whose date passed before it was reached (FR-GOAL-19): **Re-plan**, **Keep the plan** or **Move the date**
     - a back-fill or import draft waiting for review (§4.7): **Review**
     - a question the coach asked in Log that hasn't been answered: **Answer**
   - **Only what's there.** Every item is something already recorded or already asked. Answering changes only what was picked, as an ordinary change with Undo (D15). Nothing is offered that didn't happen: no planned session to tick, no estimate to accept, no session made from a walk the watch noticed (FR-TRN-45). Leaving an item changes nothing.
@@ -910,7 +911,8 @@ Not every session is lifting. People also run, play sport, study, and do exercis
 - **FR-DATA-01** (Must) Export all data as a downloadable archive: JSON and CSV for each entity, plus context as Markdown.
 - **FR-DATA-02** (Must) Any entry or context section can be corrected. History is kept as in FR-CTX-04.
 - **FR-DATA-03** (Must) Account deletion, after confirmation.
-  - All personal data is removed from the live database and storage immediately.
+  - Every copy of the account's data key is erased first, so its data can't be read anywhere from that moment, backups included (FR-KEY-08).
+  - All personal data is then removed from the live database and storage immediately.
   - Backups expire within the backup retention period (§9.5).
 - **FR-DATA-04** (Must) If the user withdraws consent to AI processing, AI features stop. Manual logging and charts keep working.
 
@@ -1222,7 +1224,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - **Where it shows.** On the compare screen, for any two photos of the same pose, above the measured changes. On each photo, against the photo of the same pose before it. To the coach, through `get_body_photos` (each photo's analysis against the one before it, once it exists) and `analyse_body_photos(ids)` (FR-PHOTO-08).
   - **Run once, then kept.** It runs when a comparison is first opened, not when a photo is added, so adding 20 photos from the gallery costs nothing until they're compared. The result is kept, encrypted like the figures, and reused while the two photos, their poses and dates, and the nearby weight and waist stay the same. One comparison is one call (about A$0.10 at the defaults). Erasing either photo, or withdrawing the consent, erases its analyses.
   - **Same limits as the check.** Only the processed images go to Claude, never the originals. It needs the AI-processing consent, and is skipped when that's withdrawn, the task is off, or AI is paused; the screen says which. It says nothing about attractiveness, and nothing about the face, skin or anything the processed image doesn't show.
-- **FR-PHOTO-10** (Later) Zero-knowledge (§15 Q1). Body photos are the natural first candidate: the engine does no arithmetic on the image itself, so the image could be encrypted with a key only you hold, with the app opening it for you and attaching it to the coach's request when you allow it. The figures would still need the server, or would move to the phone.
+- **FR-PHOTO-10** (Later) Moved to FR-KEY-13: body photos processed on the phone and kept in a vault the server never holds the key to (D52).
 
 ---
 
@@ -1238,7 +1240,8 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - an optional **why it matters**, in the user's words
   - a **priority order**, set by the user
   - **show on Today**, on by default
-  - a **state**: proposed, active, paused, reached or retired. Every change is a version (FR-CTX-04), and past periods are judged against the version in force then.
+  - a **state**: proposed, active, paused, reached or retired (FR-GOAL-22). Every change is a version (FR-CTX-04), and past periods are judged against the version in force then.
+  - optional **milestones**, for a long goal (FR-GOAL-18). They're part of the goal, not goals of their own.
   - At most `goals.maxActive` (8) goals are active at once. Others wait as proposed, ready to swap in.
 - **FR-GOAL-03** (Must) Capturing goals in the interview (§4.3).
   1. The coach asks what you want to change, in your words, one goal at a time, until you say that's all.
@@ -1281,7 +1284,7 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - The weekly review reports each goal: last week's figure, hit rate, trend and one suggestion.
   - Post-log feedback can say what a log did for a goal ("that's protein done for today"), within the tone and length set in context (FR-COACH-02).
   - Every figure comes from `get_goal_progress` (§6.4, FR-COACH-06).
-- **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept.
+- **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept. What each answer does, and the rest of a goal's life, is FR-GOAL-22.
 - **FR-GOAL-11** (Must) Goals on any category or session type (D38). A goal can target how many sessions, how many minutes, on how many days, or any named total, for a whole category or for one type, by day or by week: "300 minutes of learning a week", "eye exercises every day", "3 runs a week", "no more than 2 hours of gaming a day".
   - The metrics are `sessions.<category>.count|minutes|days` and `sessions.<category>.<type>.count|minutes|days|<total>` (§5.5), so the same figures can be charts in Trends and tiles on Today (FR-TRD-09).
   - A category or type that's archived keeps its history, and its goals are paused.
@@ -1298,7 +1301,7 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
 - **FR-GOAL-14** (Must) Goals start from your data (Simon, 3 Dec 2026, D50).
   - **Your figures.** Goal setup, in the interview and in New goal, knows each metric the person has data for on at least 14 of the last 30 days: its average over those days, or its latest trend for a level such as weight, and which way it has moved.
   - **Starting goals from them.** For what the person says they want to change, it shows their own figure and offers 2 or 3 targets that step from it, plus **Another number**: "You average 6,800 steps a day. Aim for 7,500, 8,000 or 9,000?" The person picks; nothing is set that they didn't choose (FR-GOAL-03). Targets come from the person's own figure, never from a fixed population figure.
-  - **The interview reads data.** The `interview` task gets read-only stats and goal progress tools (§6.4) for this, as the coach has.
+  - **The interview reads data.** The goals interview is given the person's figures with its reference material, worked out by code, so it needs no extra tool calls or AI turns to read them (3 Dec 2026). They cover the everyday metrics a goal can read and each measurement type; session counts, which aren't daily, are left to the coach.
   - **Add a goal without the chat.** Your goals and Profile → Your coach have **Add a goal**: a form with no AI. Pick a metric (those with data first, each with its 30-day figure), a direction, a number and a period or a date; or a habit's name and its days. It saves an active goal straight away, with undo (FR-CTX-04). The coach's quick add stays (FR-GOAL-03 step 7).
   - A goal on a metric with no data yet can still be made, and its starting point follows FR-GOAL-02.
 - **FR-GOAL-15** (Must) **The Goals tab** (D51). In the Goals layout (§7.3), goals have a tab of their own, second in the bottom bar.
@@ -1321,6 +1324,56 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - **The verdict** compares the last 4 weeks with the person's own 8 weeks before them, in the direction that helps the goal (configured with the figure). Moved the helpful way by more than its usual week-to-week spread: Helping. The other way by more than that: Watch. Otherwise: Usual. A figure with a goal of its own uses that goal's status. The bar's length is the size of the move against the spread, capped.
   - **Honest about cause.** The list says that these move with the goal and aren't proof of what caused it. The coach can go further when asked, with figures from its tools (FR-COACH-06).
   - Each line opens that figure's own goal page or chart.
+
+#### Milestones and a goal's life
+
+Simon, 3 December 2026 (D54): a goal that takes months, such as losing weight over six months, barely moves from one day to the next, so it goes stale on screen and gives no feeling of progress. Breaking it into milestones gives something to reach every few weeks.
+
+- **FR-GOAL-18** (Must) **Milestones** (D54). A long goal can be broken into milestones: checkpoints on the way, each a figure on the goal's own measure with a date.
+  - **Which goals.** A measured goal on a level, such as weight, waist or resting heart rate, either by a date or ongoing and outside its target, whose date is at least `goals.milestoneMinWeeks` (8) weeks away. Goals for each day or each week, and habits, start again every period, so they already give quick feedback and don't take milestones.
+  - **The plan.** Code works it out, with no AI: one milestone about every `goals.milestoneWeeks` (4) weeks, the last one being the goal itself, each figure on the straight line from today's figure to the target, rounded to the measure's step (0.1 kg, say). Between 2 and `goals.maxMilestones` (12). The person can choose every 2, 4 or 6 weeks, change any milestone's figure or date, and add or remove one, as long as they stay in order between today's figure and the target.
+  - **An ongoing goal** needs a date to be broken down. The plan asks "By when?" and offers 2 or 3 paces stepped from the person's own rate over the last 8 weeks (FR-GOAL-14), plus **Another date**. Choosing one makes it a goal by that date.
+  - **Part of the goal.** Milestones don't count towards `goals.maxActive`, don't show as goals of their own on Today or in Goals, and changing them is a version of the goal (FR-GOAL-02), with Undo.
+  - **Offered, never imposed.** Nothing is planned that the person didn't confirm (FR-CTX-08), and a goal without milestones works exactly as before.
+- **FR-GOAL-19** (Must) **Judged by the next milestone** (D54).
+  - **The line.** A goal's line to its target runs through its milestones. A goal with milestones is judged by the by-date rule (FR-GOAL-04) against the stretch of that line from the milestone before (or the start) to the next one, so its status says how it's going for the next milestone. With evenly spaced milestones this is the same line as before.
+  - **Reached.** A milestone is reached on the first day after it was planned that the goal's figure is at or past it on a day with a real reading (§5.5, FR-GOAL-04). For weight the figure is the trend, so one light morning doesn't reach it. It says how many days early or late. A big change can reach two at once.
+  - **The next milestone** is the first one not yet reached whose date hasn't passed. After the last date, it's the goal's own target.
+  - **Passed by.** A milestone whose date passes before it's reached shows what was left ("0.4 kg to go on 29 Jan") in the muted colour, never red, and To check offers to re-plan (FR-TRD-16). If the figure gets there later, it shows as reached late. It stays in the goal's history as it happened: a re-plan never marks it reached, and nothing is filled in for it (FR-TRN-45).
+  - **Time away.** Events days, such as illness or travel, in a milestone's stretch are marked on it, and **Re-plan** is the first choice offered for it (FR-GOAL-04).
+- **FR-GOAL-20** (Must) **Seeing milestones** (D54).
+  - **Today's row** (FR-GOAL-05) leads with the next milestone: "Weight · milestone 2 of 6", the figure against it ("101.9 → 101.7 kg by 29 Jan") and a bar for the way from the milestone before to this one. Under it, a track of the whole goal: a segment per milestone, filled once reached, hollow once passed by. Opened, it adds the pace for the milestone and the goal's own target and date.
+  - **The goal's page** (FR-GOAL-16): the chart marks each milestone on the line to the target, filled once reached, and the corridor runs to the next milestone. The figures add the milestones reached ("2 of 6") and the next one. Then the milestones as a list, each with its figure, date and how it went, and **Change milestones**.
+  - **Goals tab** (FR-GOAL-15): the track under the goal's sparkline.
+  - **A milestone reached** plays its moment once, smaller than a goal's ("Milestone 2 of 6: 101.7 kg, 4 days early"), and the coach can mention it in the briefing and after a weigh-in (FR-GOAL-09). Nothing waits on an answer: the next milestone simply becomes the one shown.
+  - The web shows the same, with the list beside the chart (§4.19).
+- **FR-GOAL-21** (Must) **The coach suggests breaking down** (D54).
+  - **When goals are drafted**, in the interview, New goal or Add a goal (FR-GOAL-03, FR-GOAL-14), a goal that qualifies (FR-GOAL-18) shows **Break into milestones** on its card, with the plan to preview: "6 milestones, about one a month. First: 103.3 kg by 1 Jan." Code works out which goals qualify and their plans; the coach only says why, in a line. Confirming the goals with it ticked saves the milestones too.
+  - **An existing goal** that qualifies offers it on its opened row and its page. The weekly review suggests it once for a goal that qualifies and has none, and not again for that goal unless asked.
+  - Never more than one suggestion per goal on a card, and none for a goal the person has said no to.
+- **FR-GOAL-22** (Must) **A goal's life** (D54). Every change below is a version with Undo (D15), and nothing changes without the person's yes (FR-CTX-08) except what their own data does: a goal or milestone is reached when the figure gets there.
+
+  | When | What happens | The person's choices |
+  |---|---|---|
+  | Drafted | Proposed, on the interview's card or Add a goal | Confirm, edit, drop, break into milestones (FR-GOAL-21) |
+  | Confirmed | Active, with its starting point (FR-GOAL-02) | |
+  | Broken down | Milestones planned and confirmed (FR-GOAL-18) | Change, add or remove milestones; remove them all |
+  | Milestone reached | Its moment plays once; the next milestone shows (FR-GOAL-20) | None needed |
+  | Milestone passed by | Muted, never red; on To check | **Re-plan**: what's left, from today's figure, spread over the remaining milestones' dates. **Keep the plan**. **Move the date**: a new date for the goal and a new plan |
+  | Goal reached | Its moment plays once; on To check. Milestones not reached yet close as not needed | **Keep**: it becomes ongoing at the target, to hold it ("about 95 kg"), with no milestones. **Raise**: a new target and date, and a new plan from today's figure. **Retire** |
+  | Goal's date passed, not reached | On To check; it leaves Today after 3 days unless kept (FR-GOAL-10) | **Move the date**, with a new plan. **Keep it going**, as ongoing. **Retire** |
+  | Paused | Not judged, and the dates hold | **Resume**, which offers to move the open milestones and the date back by the time paused |
+  | Retired | Leaves Today and Goals; listed under **Past goals** at the end of Goals with how it ended and its milestones ("Reached 12 May, 6 of 6 milestones") | **Make it active again** |
+
+  - A reached goal not answered on To check within `today.checkDays` days stays reached, folded under Your goals on the Goals tab (FR-GOAL-15), until the person picks.
+  - Past goals keep their history and charts. Only deleting the source section deletes a goal (FR-CTX-06).
+- **FR-GOAL-23** (Must) **Changing a goal that has milestones** (D54).
+  - **A new target or date** plans the milestones not yet reached again, from today's figure to the new target and date, shown as a before and after (D23) to confirm. **Keep my milestones** is offered when they still lie in order between today's figure and the new target. Reached and passed-by milestones stay as they were.
+  - **A new measure or direction** doesn't carry them over: the preview says they'll close, and the goal can be broken down again.
+  - **Changing one milestone**, adding or removing one, keeps them in order between their neighbours; **Even them out** spaces the open ones again.
+  - **Removing them all** judges the goal on its whole line again.
+  - Past days are judged against the milestones in force then (FR-GOAL-02).
+  - The coach can propose a re-plan in the weekly review, as a change to approve (FR-CTX-08).
 
 ### 4.19 The web client
 
@@ -1493,9 +1546,62 @@ The owner runs Relentless for other people as well, and pays for everyone's AI (
 - **FR-ADM-12** (Must) **Covered by the isolation tests.** The cross-user isolation sweep (§5.7, TEST-STRATEGY.md) includes every admin route: refused to anonymous callers and to signed-in people without the role, and allowed for an admin. A contract test checks that every admin answer holds only the fields the console is allowed (FR-ADM-02), so a new field has to be added to that list on purpose.
 - **FR-ADM-13** (Later) Changes from the console, such as raising a person's budget, pausing their AI or minting an invite, each audited, and a weekly email of the overview to the owner.
 
-### 4.23 Your own AI
+### 4.23 Your key
 
-Relentless's AI runs on Claude, paid for by the operator under each person's monthly budget (§6.8, FR-SET-04). Some people would rather use an AI account of their own: one they already pay for, a provider they prefer, or a model they run themselves so their data goes nowhere else. **Your own AI** lets a person connect their own provider and key, and Relentless then runs their AI tasks on it instead (D52, ADR 0011). Pricing for this (the "Connect" tier) is parked: nothing here charges or checks a plan.
+Every account's health data is locked with a key of its own, and the person chooses who else can unlock it (D52, ADR 0011). In **Standard**, Relentless keeps a copy of the key under Cloud KMS, so it can restore access if every device is lost. In **Private**, only the person's own devices, passkey and recovery code can unlock it, and Relentless can read their data only while they're using the app. Either way, a copy of the database or a backup on its own reads as nothing.
+
+This isn't zero-knowledge, and is never called that: the engine and the coach run on the server, so the server reads your data while it works for you, and the AI provider reads what the coach sends it (§6.7). A design where the server never reads anything would move the engine onto every device and still couldn't keep the paid coach's requests from the operator (ADR 0011).
+
+- **FR-KEY-01** (Must) **Every health value is encrypted with the account's data key.**
+  - That covers everything a person enters, a device or source brings, or the app works out from them: entries, measurements, device readings, sleep, heart rate, training (exercises, blocks, sessions, sets, totals, records), session categories and types, goals and habit ticks, context sections and their versions, conversations, coach outputs, drafts, imports and their mappings, the libraries and estimate caches, overrides, calculation profiles, the history's before and after, body photos and their figures, and settings that describe the person's health.
+  - The profile's date of birth, sex and height are health data too. Email, sign-in subjects and the preferred name stay as they are, because sign-in has to find the account before any key is unlocked.
+  - Only what the database needs to find and order rows stays readable: ids, the owner, dates and times, which kind of record a row is (a type's id, never its name), statuses, and when a row was made, changed or deleted. So a copy of the database shows when someone recorded things and what kind, never what or how much.
+  - Counts for Usage and the admin console (FR-ADM-05, §6.8) aren't health data and stay readable, so the console works unchanged (FR-ADM-02).
+  - A guard test lists every column of every table that holds a person's data as either readable or encrypted, and fails for a column that is neither, or for a readable column that holds a health value. A new column can't ship until it's classified.
+  - The engine reads values only after they're decrypted, so totals, averages and every other sum are worked out in the server's code, not in database queries. Non-AI calls keep to NFR-PERF-01, and the load test proves it (TEST-STRATEGY §5.5).
+- **FR-KEY-02** (Must) **Standard and Private.**
+  - New accounts start in **Standard**. The data key is stored wrapped by Cloud KMS, as the sensitive class is today (§9.3), so nothing changes for the person and nothing extra is asked of them.
+  - **Private** is offered in setup, after goals and devices, as one optional step, and in **Settings → Privacy → Your key**. It's never pushed or nagged.
+  - Choosing Private adds the person's own copies of the key (FR-KEY-03), shows the recovery code, and then erases the KMS copy. From then on Relentless has no way to unlock the data without one of the person's copies.
+  - Going back to Standard adds a KMS copy again, from a device that's unlocked. Each change is audited (§9.3) and asks for the device's biometric or screen lock first.
+- **FR-KEY-03** (Must) **The person's copies of the key.** The data key is only ever stored wrapped, and any one copy unlocks it. Copies are added and removed without re-encrypting any data.
+  - **This device.** Each signed-in phone keeps a secret of its own in secure storage, as it keeps its sign-in tokens (the Android Keystore, or the iPhone Keychain for this device only, FR-IOS-09), so background sync can use it.
+  - **Passkey.** A passkey made for Relentless, through the phone's or browser's passkey manager, using its PRF extension. A passkey synced by Google Password Manager or iCloud Keychain unlocks every phone and browser signed in to that account. The passkey only unlocks the key: signing in stays with Google and Apple (FR-ACC-01, D33). A passkey manager without PRF can't hold a copy; the app says so and offers the other ways.
+  - **Recovery code.** 128 random bits, shown once as groups of letters and digits to save or print. Setup asks for four of its characters back before Private is turned on. A new one can be made from an unlocked device, which voids the old one.
+  - **Settings → Privacy → Your key** lists every copy (each device by its label, FR-WEB-04, each passkey and the recovery code), when it was last used, and lets any one be removed, as long as one copy is left. Signing a device out (FR-WEB-04) removes its copy.
+- **FR-KEY-04** (Must) **How a request is unlocked.**
+  - In Private, each request from the app or the web carries the copy it's using and that copy's secret, over TLS, in one header (§8.5). The server unwraps the data key for that request, uses it in memory, and drops it when the request ends. Nothing about it is stored, cached between requests or logged.
+  - A request for a Private account that carries no working copy is answered `423 Locked`, and the app or the web asks the person to unlock (FR-KEY-05, FR-KEY-06). Data the phone is waiting to send stays queued (NFR-UX-06).
+  - In Standard, the server unwraps the data key through KMS when a request needs it, as it does now for the sensitive class.
+- **FR-KEY-05** (Must) **Unlocking a new phone.** After signing in on a phone that holds no copy, the app offers, in this order:
+  - **Use your passkey**, when the phone's passkey manager has one with PRF.
+  - **Approve from another device.** The new phone shows a six-digit code. On a phone or browser that's already unlocked, **Settings → Privacy → Your key → Approve a device** asks for the same code. The new phone makes a key pair, and the approving device's request has the server wrap the data key to its public key. Only the new phone can open it. A request that isn't approved within 10 minutes expires.
+  - **Enter your recovery code.**
+  - Once unlocked, the phone adds its own device copy, so it never asks again.
+- **FR-KEY-06** (Must) **Unlocking on the web.**
+  - Each visit unlocks with the passkey, or with **Approve from another device** as above. The secret lives in the page's memory only and is gone when the tab closes. Nothing goes into browser storage (FR-WEB-11).
+  - The 30-minute lock (FR-WEB-03) drops it too, so unlocking the page asks for the passkey again.
+  - On a shared computer, the recovery code is never offered: approve from your phone instead.
+- **FR-KEY-07** (Must) **Work that needs a Private account's data runs only while it's unlocked.**
+  - Nothing in Relentless needs a person's data while they're away (§8.6): briefings run on the first open of the day, and the nightly jobs work on dates and copies of encrypted data only.
+  - What falls due while the account is locked, such as summarising conversations older than the retention period (§9.5), runs on the next unlocked request.
+  - Data that arrives without the person, such as a connected source synced on the server (FR-SRC-03), goes into an inbox sealed to the account's public key. The server can add to the inbox but can't read it, and folds it in on the next unlocked request, with the same rules as if it had arrived then (FR-SRC-04). A Standard account's data is folded in at once.
+- **FR-KEY-08** (Must) **Deleting the account erases the key first** (FR-DATA-03). Every copy of the data key is erased before anything else, so the account's data can't be read anywhere, backups included, from that moment. The rows are then removed as now.
+- **FR-KEY-09** (Must) **What Private costs, said plainly.** Turning on Private says, before anything changes:
+  - "If you lose every device, your passkey and your recovery code, your data can't be recovered, by you or by us."
+  - "Relentless can read your data only while you're using it. The coach still sends what it needs to the AI provider, as it does now."
+  - Support can't look at a Private account's data. To get help with a figure, the person sends an export (FR-DATA-01).
+- **FR-KEY-10** (Must) **Wording.** Relentless never describes either custody as "zero-knowledge", "end-to-end encrypted" or "we can never see your data", in the apps, the web, the privacy notice or marketing.
+  - Private: "Only you hold the key. Relentless can read your data only while you're using it, and a copy of our database or backups shows nothing."
+  - Standard: "Your data is encrypted with a key of your own. If you lose access, we can restore it."
+- **FR-KEY-11** (Must) **No one at Relentless reads health values in the database.** Not the operator's database reads, not support, not the admin console. Debugging a person's data uses an export they send.
+- **FR-KEY-12** (Later) **Connectors that call without a device.** A connector the person turns on that reads their data from another service, with no device of theirs present (such as the Connect tier's connector), gets a split copy of the key: half held by the server, half inside the connector's own token. The server can unlock the data only while that connector calls, turning it off destroys the copy, and the connector's consent screen says so.
+- **FR-KEY-13** (Later) **Body photos in a vault** (was FR-PHOTO-10). The phone processes body photos itself and stores them encrypted under a key the server never holds, even in Standard. The coach sees one only when the person taps **Show the coach** on it, for that request only.
+- **FR-KEY-14** (Must) **Built behind a switch.** The operator's setting `privacy.userKeys` turns on encrypting everything (FR-KEY-01) for Standard accounts first. Private is offered only once unlocking works on the phone and the web, and has been tried on the new users' phones, since passkey PRF support varies between passkey managers.
+
+### 4.24 Your own AI
+
+Relentless's AI runs on Claude, paid for by the operator under each person's monthly budget (§6.8, FR-SET-04). Some people would rather use an AI account of their own: one they already pay for, a provider they prefer, or a model they run themselves so their data goes nowhere else. **Your own AI** lets a person connect their own provider and key, and Relentless then runs their AI tasks on it instead (D55, ADR 0013). Pricing for this (the "Connect" tier) is parked: nothing here charges or checks a plan.
 
 - **FR-OWN-01** (Must) **Providers.** A person can connect one of:
   - **Anthropic** (Claude), **OpenAI** (GPT), **xAI** (Grok) and **Google** (Gemini), each with an API key from their own account with that provider
@@ -1512,7 +1618,7 @@ Relentless's AI runs on Claude, paid for by the operator under each person's mon
   The screen always lists which features run where. Nothing moves between the two silently.
 - **FR-OWN-05** (Must) **Failures are the person's provider's, said plainly.** When the person's AI fails (a refused key, no credit, a rate limit, a timeout, a server that's down), the request fails with the provider named and what to do ("Your xAI key was refused. Check it in Your own AI."). It is never retried on Relentless's AI, so a failure never sends data elsewhere or costs the operator. Rate-limit and server errors are retried with backoff first, as for Claude (§6.6). Connection health (FR-SET-05) shows the connection as its own row: its provider, its last successful call and its last failure.
 - **FR-OWN-06** (Must) **Keys are secrets.**
-  - A key is encrypted with the person's own data key (envelope encryption under Cloud KMS, §9.3), the same way as the sensitive health class, so the database or a backup can't read it alone. No new secret is added to Secret Manager.
+  - A key, and a self-hosted address, are encrypted with the account's own data key, under whichever custody the person chose (§4.23), so the database or a backup can't read them alone. No new secret is added to Secret Manager. In Private custody, the person's own AI runs only while the key is unlocked, like everything else the server does for them.
   - A key is write-only. Once saved, no screen or API returns it: they show the provider and the key's last four characters. Replacing a key means pasting a new one.
   - A key never appears in a log, an error message, an audit record, a usage record, the data export (which says only that a key ending in those four characters was connected) or anything sent to an AI.
   - **Disconnect** erases the key at once, not after a delay. Deleting the account erases it with everything else.
@@ -1728,7 +1834,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 ### 6.1 Approach
 
-- AI is Claude via the Anthropic API, unless a person connects their own AI (§4.23, D52). It's called only from the backend, using the official Anthropic Java SDK; a person's own AI is reached by translating the same requests to its provider's format, also only from the backend.
+- AI is Claude via the Anthropic API, unless a person connects their own AI (§4.24, D55). It's called only from the backend, using the official Anthropic Java SDK; a person's own AI is reached by translating the same requests to its provider's format, also only from the backend.
 - **The agent loop runs in Spring** (the Messages API with tool use), not in Anthropic's Managed Agents service (D4), for three reasons:
   - every tool lives inside the app
   - health data stays in our database
@@ -1814,7 +1920,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `search_food_library(query)`
 - `get_context_section(type)`
 - `get_coverage(sectionType)`
-- `get_goal_progress(date | window)`: each goal's figure, target, status, pace and hit rate, as Today and Trends show them (§4.18)
+- `get_goal_progress(date | window)`: each goal's figure, target, status, pace and hit rate, and its milestones (FR-GOAL-18), as Today and Trends show them (§4.18)
 - `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
 - `get_body_photos(window)`: body photos' dates, poses, figures with ±, changes and circumference estimates (FR-PHOTO-08)
 - `view_body_photos(ids)`: at most two processed body photos of the same pose, as images (FR-PHOTO-08)
@@ -1877,7 +1983,7 @@ Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particul
 ### 6.8 Cost controls
 
 - Every call's usage is written to a usage ledger with an estimated A$ cost: input, output, cache reads and writes, and model.
-- Calls on a person's own AI (§4.23) are recorded but cost the operator nothing, and never count toward the budget (FR-OWN-09).
+- Calls on a person's own AI (§4.24) are recorded but cost the operator nothing, and never count toward the budget (FR-OWN-09).
 - Each user has a monthly budget (FR-SET-04). The operator's ceiling caps it, whatever the user sets, because the operator pays for everyone's AI (A$150 by default, in configuration).
 - Prompts are cached as described in §6.3.
 - The library and estimate cache (FR-FOOD-09, FR-ACT-04) let Claude reuse known numbers for repeat foods and activities, which keeps calls short. Taps on library items skip AI entirely. Because eating and training are habitual, this covers a large share of everyday logs.
@@ -2133,21 +2239,25 @@ On the web (§4.19), the same are a sidebar on wide windows and a rail on medium
 
 ### 8.4 Data model (core tables)
 
-Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with `deleted_at` use soft delete.
+Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with `deleted_at` use soft delete. Every health value in the columns below is stored encrypted with the account's data key (FR-KEY-01); only ids, owners, dates and times, record kinds, statuses and timestamps are readable.
 
 | Table | Key columns |
 |---|---|
-| `app_user` | id, member_no (the admin console's label, FR-ADM-03), email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `app_user` | id, member_no (the admin console's label, FR-ADM-03), custody (standard / private, FR-KEY-02), public_key (for the inbox, FR-KEY-07), email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `data_key_copy` | id, user_id, kind (kms / device / passkey / recovery / connector), label (the device's or passkey's name), wrapped_key (the data key, wrapped by that copy's secret and bound to the account and the copy's id), credential_id (a passkey's), refresh_token_family (a device's, so signing out removes it), last_used_at, created_at. Replaces `user_data_key`; Private accounts have no `kms` row (FR-KEY-02, FR-KEY-03) |
+| `key_inbox` | id, user_id, sealed (data sealed to the account's public key), arrived_at: what arrives for a locked Private account, folded in on its next unlocked request (FR-KEY-07) |
+| `key_approval` | id, user_id, code_hash, public_key (the new device's), sealed_key (set once approved), expires_at (10 minutes) (FR-KEY-05) |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
 | `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos / own_ai), version, granted_at, withdrawn_at |
-| `own_ai_connection` | user_id (one per user), provider, base_url (self-hosted only), api_key (encrypted, write-only), key_last4, quick_model, everyday_model, strongest_model, when_unable (relentless / off), checks (jsonb: each model's abilities and when checked), last_ok_at, last_failure (code and time only) (§4.23) |
+| `own_ai_connection` | user_id (one per user), provider, base_url (self-hosted only, encrypted), api_key (encrypted, write-only), key_last4, quick_model, everyday_model, strongest_model, when_unable (relentless / off), checks (jsonb: each model's abilities), checked_at, last_ok_at, last_failure_code, last_failure_at (§4.24) |
 | `context_section` | id, user_id, type, title, body_md (encrypted for sensitive types), valid_from, valid_to, task_scope[], status, version |
 | `context_section_version` | section_id, version, body_md, changed_by (user / coach-approved), changed_at |
 | `coverage_template` | id, owner (system / user), section_type, items (jsonb) |
 | `coverage_state` | section_id, item_key, status, note |
 | `derived_target` | id, user_id, source_section_id, name, kind (measured / habit), metric, comparator, value, unit, cadence, valid_from, valid_to, start_value, start_on, why, priority, show_on_today, status (proposed / confirmed / paused / reached / rejected / retired) |
 | `habit_tick` | id, user_id, target_id, occurred_on, changeset_id, deleted_at |
+| `goal_milestone` | id, user_id, target_id, position, value, due_on, planned_on (FR-GOAL-18). Reached and passed by are worked out from the data, not stored (FR-GOAL-19). Each version of the goal keeps a copy of its milestones |
 | `today_layout` | user_id, cards (ordered list of card keys and whether each shows), metrics (the Metrics card's tiles in order, FR-TRD-09; none saved means the defaults) |
 | `day` | user_id, date, status (open or closed; unlogged and reconstructed are derived, ADR 0001), closed_at |
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
@@ -2225,12 +2335,15 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /stats/days/{date}`, `GET /stats/days/{date}/tiles?metrics` (Today's metric tiles in one call, FR-TRD-09), `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
+| Milestones (D54) | `POST /goals/milestones/plan` (a plan for a goal or a draft, with no write, FR-GOAL-18), `PUT` / `DELETE /goals/{id}/milestones`, `POST /goals/{id}/lifecycle` (keep, raise, retire, re-plan, move the date, pause, resume, FR-GOAL-22); `GET /goals` carries each goal's milestones |
 | Goals layout (D51) | `GET /today/checks` (To check, FR-TRD-16), `GET /goals/{id}/page?range` (a goal's page with its chart, pace corridor, last-year line and what's moving with it, FR-GOAL-16, FR-GOAL-17), `GET /stats/normal?metrics&date` (your normal for each metric, FR-TRD-13) |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
+| Your key (§4.23) | `GET /me/key` (custody and copies), `POST /me/key/private` (adds the person's copies, then erases the KMS copy), `POST /me/key/standard`, `POST /me/key/copies` (a device or passkey copy), `DELETE /me/key/copies/{id}`, `POST /me/key/recovery-code` (a new one, voiding the old), `POST /me/key/approvals` (a new device asks), `GET /me/key/approvals/{id}` (it collects the sealed key), `POST /me/key/approvals/approve` {code} (an unlocked device approves) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 | Admin (§4.22, admins only, 404 to anyone else) | `GET /admin/overview?from&to`, `GET /admin/people?from&to`, `GET /admin/engagement?from&to&by=function\|person\|week\|client`, `GET /admin/retention`, `GET /admin/ai?from&to&by=function\|agent\|model\|person\|day&then=…`. `GET /me/access` says whether the account is an admin, only so the web can show the link. |
 
 - **Which client.** Every request from an app or the web carries `X-Relentless-Client: android/<version>`, `ios/<version>` or `web/<version>`. Usage and Connection health show it, and signed-in devices are labelled by it (FR-WEB-04). It's informational: the server never trusts it for access.
+- **Unlocking (FR-KEY-04).** In Private, every request carries `X-Relentless-Key: <copy id>.<secret>`. A Private account's request without a working one gets `423 Locked`. The header is never logged.
 - **No caching of answers.** Every `/api/v1` answer says `Cache-Control: no-store`, so no browser or proxy keeps health data (FR-WEB-11).
 
 ### 8.6 Scheduled work
@@ -2239,7 +2352,7 @@ The budget setup has no always-on scheduler.
 
 - Briefings are generated on the first open of the day.
 - Day auto-close and gap detection run when a request needs them.
-- Nightly jobs (backups, retention sweeps) run as scheduled GitHub Actions workflows.
+- Nightly jobs (backups, retention sweeps) run as scheduled GitHub Actions workflows. They work on dates and copies of encrypted data, never on a person's data key, so they never need anyone to unlock (FR-KEY-07).
 - Cloud Scheduler can be added later.
 
 ### 8.7 Non-functional targets
@@ -2298,8 +2411,8 @@ The budget setup has no always-on scheduler.
 | Class | Examples | Handling |
 |---|---|---|
 | Account | Email, password hash | Encrypted at rest; never sent to Claude |
-| Health: sensitive | Health & medical context, medications, conditions, blood pressure | Field-level encryption, using envelope encryption with a key in Cloud KMS. Smallest possible scope in prompts. Reads are audited. |
-| Health: general | Food, activity, measurements, training, and device data such as steps, heart rate and sleep | Encrypted at rest by the platform. Sent to Claude only when a task needs it; device data only as daily summaries. |
+| Health: sensitive | Health & medical context, medications, conditions, blood pressure | Encrypted with the account's data key (FR-KEY-01), held in Standard or Private custody (FR-KEY-02). Smallest possible scope in prompts. Reads are audited. |
+| Health: general | Food, activity, measurements, training, and device data such as steps, heart rate and sleep | Encrypted with the account's data key, like the sensitive class (FR-KEY-01); only ids, dates and record kinds stay readable. Sent to Claude only when a task needs it; device data only as daily summaries. |
 | Media | Photos | Processed in memory and discarded. Never stored (D25). |
 | Health: body photos | Processed body photos and their figures (§4.17) | The original is processed in memory and discarded. The processed image and its figures are stored with field-level encryption, like the sensitive class. Every view is audited. Sent to Claude only as processed images, at most two at a time, and only while `bodyPhotos.coachCanSee` is on (D28). |
 | Voice | Speech | Recognised on the phone. Audio is never stored or uploaded; transcripts are kept like any other message. |
@@ -2309,7 +2422,11 @@ The budget setup has no always-on scheduler.
 ### 9.3 Controls
 
 - **Transport:** TLS everywhere, with HSTS.
-- **Encryption at rest:** platform encryption (Neon, Cloud Storage), plus field-level encryption for the sensitive health class.
+- **Encryption at rest:** platform encryption (Neon, Cloud Storage), plus every health value encrypted with the account's own data key (§4.23, FR-KEY-01):
+  - AES-256-GCM, each value bound to its account and field, so a value moved to another row or column doesn't decrypt
+  - the data key stored only wrapped: by Cloud KMS in Standard; by the person's device secrets, passkey and recovery code in Private (FR-KEY-03)
+  - in Private, the request carries the copy's secret, and the data key lives only in memory for that request (FR-KEY-04); the header is stripped from every log and error report
+  - a guard test fails for any column of a person's data that isn't classified as readable or encrypted
 - **Isolation:**
   - every query is scoped by `user_id` in the service layer
   - Postgres row-level security adds a second layer
@@ -2335,7 +2452,7 @@ The budget setup has no always-on scheduler.
   - tokens in secure storage (Android Keystore; on iPhone the Keychain, this device only, FR-IOS-09)
   - optional screenshot blocking on sensitive screens
   - nothing sensitive on the lock screen
-- **Minimal data to Claude:** only in-scope context and what tools return. No email or IDs. The same holds for a person's own AI (§4.23).
+- **Minimal data to Claude:** only in-scope context and what tools return. No email or IDs. The same holds for a person's own AI (§4.24).
 - **A person's own AI key** (FR-OWN-06): encrypted with their data key, write-only, never logged, exported or sent anywhere but its provider, and erased at once on disconnect. **Self-hosted addresses** (FR-OWN-07): `https` only, public addresses only, checked and pinned at every call, no redirects.
 - **In the browser (§4.19):**
   - the refresh token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/v1/auth/web`; the access token in memory only
@@ -2366,7 +2483,7 @@ The budget setup has no always-on scheduler.
 | Exports | Download link valid for 24 hours; file deleted after 7 days |
 | Usage ledger, usage counts, audit log | 24 months |
 | Backups | 30 days, rolling |
-| Deleted account | Live data removed immediately; gone from backups within 30 days |
+| Deleted account | Keys erased first, so nothing is readable anywhere, backups included (FR-KEY-08); live data removed immediately; gone from backups within 30 days |
 
 ### 9.6 Rights
 
@@ -2392,7 +2509,9 @@ A documented plan in `docs/security/`:
 | Stolen phone | Biometric lock; tokens can be revoked |
 | Left signed in on a computer | Web lock after 30 minutes idle; 30-day web sessions, or browser-session only on a shared computer; sign out any device from Settings (FR-WEB-03, FR-WEB-04) |
 | Script injection in the web client | React escapes text; coach Markdown is rendered without raw HTML; strict Content Security Policy; refresh token unreadable by scripts (§9.3) |
-| Stolen token | Short lifetime; refresh-token rotation |
+| Stolen token | Short lifetime; refresh-token rotation; for a Private account, a token alone can't unlock its data (FR-KEY-04) |
+| Copy of the database or a backup | Every health value encrypted with the account's key (FR-KEY-01); in Private, no key Relentless holds can open it |
+| A compromised server | It could read the data of people using the app while it's compromised, in memory; in Private it can't reach anyone else's, and nothing at rest (ADR 0011) |
 | Cross-user access | Row-level security plus tests |
 | Prompt injection via uploads | Uploads marked as data; tools limited to the user's own data |
 | Runaway cost | Budgets and rate limits |
@@ -2551,7 +2670,9 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M12 | Session categories, types and connected sources (§4.8, §4.21) | In slices: the backfilled estimate's everyday movement (FR-BACK-08); categories and types as data, with every existing session becoming Strength in Workout and no figure changing; energy and counting by category and type; sets that record a time, a distance, a count or a number in the live session; adding a category or a type in the app and through the coach; goals, Trends and Today tiles on any category or type; the timer, intervals and prompts; a clinician's plan; the source registry, sync and status; sources with no official API | A session in each of three categories, one of them added in the app that day, is logged in Train with the right figures and no calories that weren't burned. A missed session shows as missed and counts for nothing. A session a source recorded appears without typing |
 | M13 | Admin console (§4.22) | In slices: the admin role, its guard, audit and isolation tests; the function registry and counting use by day; the function on every AI call; the admin API; the web's Overview and People; Engagement and retention; AI usage | Sat at the web, the owner sees each member's week-4 retention and AI cost per person per month, and no health figure appears anywhere in the console or its API |
 | M14 | Goals at the centre (D51) | In slices, behind the Goals layout switch: your normal on Today's tiles and scrubbing on charts (FR-TRD-13, FR-TRD-14) and What's driving it first on Show the working (FR-TRD-06); the Goals tab and Everything else; a goal's page and what's moving with it; To check and what changed first on Today; the ＋ button and Add; the web's sidebar and goal page; then the switch becomes the default | Someone who never logs opens Goals, sees how each goal is going and what's moving with it, and answers To check in a tap, while the earlier layout is still one switch away |
-| M15 | Your own AI (§4.23) | In slices: the spec; connections with encrypted keys, the provider catalogue, the safe HTTP client and the ability check behind `ownAi.enabled`; translation for the three wire formats and routing by ability; the phone's and the web's screens, consent, connection health and usage; then streaming | A person runs their coach on their own provider's key or their own model |
+| M15 | Your key (§4.23, D52) | In slices, behind `privacy.userKeys`: totals and averages worked out in code, not database queries (FR-KEY-01); key copies, the per-request key and encrypting every health value for Standard accounts, with the guard test, existing accounts moved over and keys erased first on deletion; Private on the phone (device copy, passkey, recovery code, approving a device); Private on the web; the inbox. Later: body photos in a vault (FR-KEY-13) and connector keys (FR-KEY-12) | A copy of the database shows no health value; a Private account opens on a new phone and the web without Relentless holding its key; NFR-PERF-01 still holds under load |
+| M17 | Milestones (D54) | In slices: milestones in the backend, judged against the next one, with the plan worked out by code and the lifecycle actions (FR-GOAL-18, FR-GOAL-19, FR-GOAL-22, FR-GOAL-23); the next milestone and the track on Today's row and the web, with Break into milestones and its moment (FR-GOAL-20); the coach's suggestion when goals are drafted (FR-GOAL-21); then the goal page's list and To check's items as those screens arrive (M14) | Someone six months from their goal weight sees the next milestone a few weeks away, reaches it, and is shown the one after |
+| M18 | Your own AI (§4.24) | In slices: the spec; connections with encrypted keys, the provider catalogue, the safe HTTP client and the ability check behind `ownAi.enabled`; translation for the three wire formats and routing by ability; the phone's and the web's screens, consent, connection health and usage; then streaming | A person runs their coach on their own provider's key or their own model |
 
 ---
 
@@ -2610,13 +2731,17 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D49 | The lean model mix: Haiku 5.5 for input, the daily briefing and post-log reactions; Sonnet 5.5 for coaching, the nutritionist and session burns, as well as photos, back-fill, imports and the interview, each escalating to Opus 5.5; Opus 5.5 kept for context extraction, body photo analysis and drafting a block. Each task moves once its evals show it within 10% of Opus 5.5 (FR-AI-07). All are settings | Coaching on Opus 5.5 costs about A$10 a month for someone who only reads the briefing, and about A$15 for a heavy logger; the lean mix brings that to about A$2–5 while the evals guard quality. Simon, 3 December 2026, replacing D5's model choices |
 | D50 | Food is optional depth. The app must be worth using with no typing: Today leads with goals and a line written by code, goals start from the person's own data, food figures and food coaching appear only for people who log food, and nothing nags them to log (FR-TRD-12, FR-GOAL-13, FR-GOAL-14, FR-COACH-10, FR-NOT-01) | Most people with a watch, phone or scale won't log food, and an app that reads them as a food diary shows empty cards and false deficits. Non-logger review, Simon, 3 December 2026 |
 | D51 | Goals at the centre. The bottom bar becomes **Today · Goals · ＋ · your categories · Coach**. Trends moves into Goals: each goal has a page with its chart, its pace and what's moving with it, and every other chart is under Everything else. Log stops being a tab and opens from ＋ on any screen. Today gets To check and puts what changed first, and figures get your normal and scrubbing. Built behind a switch and made the default once tried (§7.3, FR-GOAL-15 to FR-GOAL-17, FR-NLI-11, FR-TRD-13 to FR-TRD-16, FR-WEB-14) | Goals are how the app relates someone's data to what they want, so they should be the way in rather than a section of Trends, and someone who doesn't log shouldn't see logging as a main tab. Chosen from three directions built on a review of best-in-class app design. Simon, 3 December 2026 |
-| D52 | People can bring their own AI: Anthropic, OpenAI, xAI (Grok), Google (Gemini), or a self-hosted or other server that speaks the OpenAI Chat Completions API. A connection names three models, one per tier (Quick, Everyday, Strongest), checked for tools, images and structured answers before it's saved; requests are translated from the app's own form, so prompts, tools and safety rules stay the same. Keys are encrypted with the person's data key and write-only; self-hosted addresses are https and public only. What their model can't do runs on Relentless's AI under their budget, or is off, as they choose; their own AI's failures are never retried on Relentless's. Pricing (the Connect tier) is parked (§4.23, ADR 0011) | Some people already pay for an AI, prefer another provider, or want their data to go only to a model they run. Three tiers keep the choice small, translation keeps one coach, and checking abilities first means a weaker model degrades plainly instead of failing midway. Your call, 3 December 2026 |
+| D52 | Your key, our engine. Every health value is encrypted with the account's own data key, and the person chooses its custody: **Standard** (the default; Relentless keeps a copy under Cloud KMS and can restore access) or **Private** (only their devices, passkey and recovery code hold copies; each request carries one, and the server reads the data only while the person is using the app). The engine and the coach stay on the server. Deleting an account erases its keys first. Never described as zero-knowledge (§4.23, ADR 0011) | A copy of the database or a backup shows nothing, and in Private no one at Relentless can read a person's data, without rewriting the engine for every device. True zero-knowledge would move about 40,000 lines onto the phone and the web and still couldn't keep the paid coach's requests from the operator. Your call, 3 December 2026 |
+| D54 | Long goals can be broken into milestones: checkpoints on the goal's own measure, about one a month, each with a date, worked out by code and confirmed by the person. A goal with milestones is judged against the next one; reaching one plays a small moment, and one passed by is muted, never red, and offered a re-plan. The coach suggests breaking down when goals are drafted. A goal's whole life (drafted, confirmed, broken down, reached, passed by, paused, retired and edited) is set out in one place (FR-GOAL-18 to FR-GOAL-23) | A goal that takes months barely moves day to day, so it goes stale on screen and gives no feeling of progress; a checkpoint every few weeks gives quicker feedback without changing what the goal is. Simon, 3 December 2026 |
+| D55 | People can bring their own AI: Anthropic, OpenAI, xAI (Grok), Google (Gemini), or a self-hosted or other server that speaks the OpenAI Chat Completions API. A connection names three models, one per tier (Quick, Everyday, Strongest), checked for tools, images and structured answers before it's saved; requests are translated from the app's own form, so prompts, tools and safety rules stay the same. Keys are encrypted with the person's data key and write-only; self-hosted addresses are https and public only. What their model can't do runs on Relentless's AI under their budget, or is off, as they choose; their own AI's failures are never retried on Relentless's. Pricing (the Connect tier) is parked (§4.24, ADR 0013) | Some people already pay for an AI, prefer another provider, or want their data to go only to a model they run. Three tiers keep the choice small, translation keeps one coach, and checking abilities first means a weaker model degrades plainly instead of failing midway. Your call, 3 December 2026 |
 
 ---
 
 ## 15. Open questions
 
-1. A zero-knowledge model: your data stored encrypted, decrypted only by you, and opaque to Relentless. Not needed now; to be worked through together. It has to be weighed against features that need the server to read your data: the calculation engine, Claude's coaching and the nightly jobs. Body photos are a natural first candidate (FR-PHOTO-10).
+None open.
+
+Answered on 3 December 2026: the zero-knowledge model, as your key, our engine (D52, §4.23, ADR 0011).
 
 Answered on 30 November 2026: the day's end (D24), photos (D25), conversation retention (D26), barcode scanning (D27), the measurement definitions (kept as seeded, with an icon for each), the welcome tour (kept, with step 5 covering any device), and branch protection (D8: `main` is protected now the repo is public). Earlier: the app icon (DESIGN §9), the design direction (D18) and the device data types (§4.14).
 
@@ -2769,6 +2894,9 @@ These are starter templates and are editable configuration. ● marks core items
 | `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |
 | `bodyPhotos.timerSeconds` | 10 | The body photo camera's self-timer; 0 is off |
 | `goals.maxActive` | 8 | Most goals active at once (FR-GOAL-02) |
+| `goals.milestoneMinWeeks` | 8 | A level goal at least this many weeks away can be broken into milestones (FR-GOAL-18) |
+| `goals.milestoneWeeks` | 4 | Weeks between milestones in a plan, until the person picks 2 or 6 (FR-GOAL-18) |
+| `goals.maxMilestones` | 12 | Most milestones a goal can have (FR-GOAL-18) |
 | `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
 | `today.checkDays` | 7 | Days an unanswered item stays on To check (FR-TRD-16) |
 | `stats.normalDays` | 56 | Days your normal is worked out over (FR-TRD-13) |

@@ -11,6 +11,7 @@ import app.relentless.context.interview.InterviewState.Option;
 import app.relentless.context.interview.InterviewState.Question;
 import app.relentless.context.interview.InterviewState.Turn;
 import app.relentless.context.targets.TargetProposal;
+import app.relentless.stats.YourFigures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -119,7 +120,8 @@ class InterviewAgent {
             SectionText profile,
             CoverageApi.SectionCoverage coverage,
             String focusItemKey,
-            int followUpBudget) {}
+            int followUpBudget,
+            List<YourFigures.YourFigure> figures) {}
 
     /**
      * What Claude decided: coverage to record, words for the person, and the next question or none.
@@ -209,6 +211,14 @@ class InterviewAgent {
         ref.append("\n# What the section says now\n\n")
                 .append(section.bodyMd().isBlank() ? "Nothing yet." : Prompts.data("section_text", section.bodyMd()))
                 .append('\n');
+        if (!context.figures().isEmpty()) {
+            ref.append("\n# The person's figures (FR-GOAL-14)\n\n")
+                    .append("From their own data over the last 30 days. Start goals from these, never from a")
+                    .append(" figure for people in general.\n\n");
+            for (YourFigures.YourFigure f : context.figures()) {
+                ref.append(figureLine(f)).append('\n');
+            }
+        }
         if (context.profile() != null
                 && !context.profile().id().equals(section.id())
                 && !context.profile().bodyMd().isBlank()) {
@@ -217,6 +227,23 @@ class InterviewAgent {
                     .append('\n');
         }
         return ref.toString();
+    }
+
+    /** One figure, as the interview reads it: "Steps (activity.steps): average 6,820 a day, ...". */
+    static String figureLine(YourFigures.YourFigure f) {
+        String unit = f.unit() == null || f.unit().isBlank() ? "" : " " + f.unit();
+        String figure = String.format(Locale.ROOT, "%,.1f", f.figure()).replaceAll("\\.0$", "");
+        String change = String.format(Locale.ROOT, "%+,.1f", f.change()).replaceAll("\\.0$", "");
+        String read = f.kind() == YourFigures.FigureKind.LATEST_TREND
+                ? "latest trend " + figure + unit
+                : "average " + figure + unit + " a day";
+        String moved = switch (f.direction()) {
+            case UP -> "heading up (" + change + unit + ")";
+            case DOWN -> "heading down (" + change + unit + ")";
+            case STEADY -> "holding steady";
+        };
+        return "- " + Prompts.escape(f.label()) + " (`" + f.metric() + "`): " + read + ", " + moved + ", from "
+                + f.days() + " of the last 30 days";
     }
 
     private static String coverageLines(Context context, InterviewState state) {
