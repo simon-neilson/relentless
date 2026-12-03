@@ -1,6 +1,6 @@
 # ADR 0014: Sharing with a manager
 
-- Status: proposed (the owner asked for it on 3 December 2026; the design choices below were made for him under his standing rule to decide and report, and wait on his yes)
+- Status: accepted (the owner asked for it on 3 December 2026; the design choices below were made for him under his standing rule to decide and report, and he said yes to all of them the same day)
 - Date: 3 December 2026
 - Spec: D62, §4.26 (FR-SHR-01 to FR-SHR-15), §1.3, §3, §7.3, §8.4, §8.5, §9.3, §9.4, §9.5, §13 (M21)
 
