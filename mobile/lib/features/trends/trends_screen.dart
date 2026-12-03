@@ -64,7 +64,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         children: [
           if (widget.asGoals) ...[
             // INTEGRATION(goals-tab): the 7-day ring strip above the goals,
-            // and a card per goal opening its page (FR-GOAL-15, FR-GOAL-16).
+            // and a card per goal with its sparkline (FR-GOAL-15).
             GoalsSection.goalsOf(ref) == null
                 ? const _NoGoals()
                 : const GoalsSection(),

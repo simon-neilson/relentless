@@ -107,8 +107,8 @@ public class GoalsService {
                 .filter(g -> goalId.equals(g.id()))
                 .findFirst()
                 .orElseThrow(() -> Problems.notFound("No such goal on that day."));
-        List<GoalsApi.MovingFigure> moving =
-                movingWith.of(loader.load(userId), goal, all, layouts.getObject().foodInUse(userId));
+        List<GoalsApi.MovingFigure> moving = movingWith.of(
+                loader.load(userId), goal, all, layouts.getObject().foodInUse(userId));
         return new GoalsApi.GoalPage(date, goal, moving);
     }
 

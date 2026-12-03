@@ -84,6 +84,9 @@ abstract final class AppRoutes {
   /// Edit Today, opened at the Metrics card's tiles (FR-TRD-09).
   static const editTodayMetrics = '$editToday?at=metrics';
 
+  /// A goal's page, in the Goals layout (FR-GOAL-16).
+  static String goal(String id) => '/goal/$id';
+
   /// One metric's chart, under Trends (FR-TRD-02).
   static String trendsMetric(String metric) => '$trends/metric/$metric';
 

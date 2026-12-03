@@ -6466,5 +6466,56 @@
   "goalAnswered": "Goal updated",
   "@goalAnswered": {"description": "Snack bar after an answer."},
   "goalRetired": "Goal retired",
-  "@goalRetired": {"description": "Snack bar after retiring."}
+  "@goalRetired": {"description": "Snack bar after retiring."},
+  "goalRange1m": "1M",
+  "@goalRange1m": {"description": "Range chip on a goal's chart: the last month (FR-GOAL-16)."},
+  "goalRange3m": "3M",
+  "@goalRange3m": {"description": "Range chip on a goal's chart: the last 3 months."},
+  "goalRange6m": "6M",
+  "@goalRange6m": {"description": "Range chip on a goal's chart: the last 6 months."},
+  "goalRange1y": "1Y",
+  "@goalRange1y": {"description": "Range chip on a goal's chart: the last year."},
+  "goalPageStreakUnit": "in a row",
+  "@goalPageStreakUnit": {"description": "After a habit's streak in the headline of its page, as in '5 in a row'."},
+  "goalPageTargetChip": "Target {target}",
+  "@goalPageTargetChip": {
+    "description": "Chip in a goal page's headline with its target.",
+    "placeholders": {"target": {"type": "String", "example": "85 kg"}}
+  },
+  "goalPageLastYear": "A year earlier",
+  "@goalPageLastYear": {"description": "Legend for the same weeks a year earlier, drawn faintly behind a goal's line."},
+  "goalPageMovingWith": "What's moving with it",
+  "@goalPageMovingWith": {"description": "Section title on a goal's page: the figures that tend to move it (FR-GOAL-17)."},
+  "goalPageMovingNone": "Nothing to compare yet. A figure shows here once it has data on at least 14 of the last 28 days.",
+  "@goalPageMovingNone": {"description": "What's moving with it, when no related figure has enough data."},
+  "goalPageMovingLine": "{recent} lately, usually {usual}",
+  "@goalPageMovingLine": {
+    "description": "A related figure on a goal's page: the last 4 weeks' average against the 8 weeks before.",
+    "placeholders": {
+      "recent": {"type": "String", "example": "8,400 steps"},
+      "usual": {"type": "String", "example": "7,100 steps"}
+    }
+  },
+  "goalPageHelping": "Helping",
+  "@goalPageHelping": {"description": "Verdict on a related figure that has moved the way that helps the goal."},
+  "goalPageUsual": "Usual",
+  "@goalPageUsual": {"description": "Verdict on a related figure that is about where it usually is."},
+  "goalPageWatch": "Watch",
+  "@goalPageWatch": {"description": "Verdict on a related figure that has moved the way that works against the goal."},
+  "goalPageFigures": "The figures",
+  "@goalPageFigures": {"description": "Section title on a goal's page above its figures."},
+  "goalPageHitRate": "Hit rate",
+  "@goalPageHitRate": {"description": "Label for how many of a goal's recent periods were on track."},
+  "goalPageHits": "{hits} of {total}",
+  "@goalPageHits": {
+    "description": "A goal's hit rate over its recent periods.",
+    "placeholders": {"hits": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "goalPageAsk": "Ask about this goal",
+  "@goalPageAsk": {"description": "Button on a goal's page that opens Coach with the goal in view."},
+  "goalPageAskQuestion": "How is my goal \"{name}\" going, and what would help most?",
+  "@goalPageAskQuestion": {
+    "description": "The question Ask about this goal puts to the coach.",
+    "placeholders": {"name": {"type": "String", "example": "Lose weight"}}
+  }
 }

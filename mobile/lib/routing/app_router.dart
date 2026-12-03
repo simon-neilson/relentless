@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/generated/relentless_api.dart';
+import '../features/goals/goal_screen.dart';
 import '../features/body_photos/body_camera_screen.dart';
 import '../features/body_photos/body_photo_compare_screen.dart';
 import '../features/body_photos/body_photo_screen.dart';
@@ -190,6 +191,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.goal(':id'),
+        builder: (_, state) => GoalScreen(goalId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.trainSession(':id'),

@@ -33,7 +33,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * them, in the direction that helps the goal, against its usual week-to-week spread.
  */
 @Component
-public class MovingWith {
+public final class MovingWith {
 
     static final String RESOURCE = "goals/moving-with.yml";
 
@@ -233,7 +233,10 @@ public class MovingWith {
     /** Complete days with a figure, from {@code from} up to but not including {@code to}. */
     private static List<DailyValue> within(List<DailyValue> values, LocalDate from, LocalDate to) {
         return values.stream()
-                .filter(v -> !v.partial() && v.value() != 0 && !v.date().isBefore(from) && v.date().isBefore(to))
+                .filter(v -> !v.partial()
+                        && v.value() != 0
+                        && !v.date().isBefore(from)
+                        && v.date().isBefore(to))
                 .toList();
     }
 
