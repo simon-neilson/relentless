@@ -34,7 +34,7 @@ class ColumnClassesIntegrationTest extends IntegrationTest {
      * Health values not yet encrypted. Each slice that seals a group lowers this; it never rises,
      * so no new column can join them.
      */
-    private static final int PENDING_AT_MOST = 168;
+    private static final int PENDING_AT_MOST = 154;
 
     private enum ColumnClass {
         READABLE,

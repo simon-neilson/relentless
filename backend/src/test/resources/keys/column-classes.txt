@@ -155,7 +155,7 @@ calc_profile.updated_at READABLE
 changeset.id READABLE
 changeset.user_id READABLE
 changeset.origin READABLE
-changeset.description PENDING
+changeset.description SEALED
 changeset.idempotency_key READABLE
 changeset.conversation_id READABLE
 changeset.undoes READABLE
@@ -386,10 +386,10 @@ draft.id READABLE
 draft.user_id READABLE
 draft.origin READABLE
 draft.status READABLE
-draft.title PENDING
+draft.title SEALED
 draft.conversation_id READABLE
 draft.import_job_id READABLE
-draft.proposals PENDING
+draft.proposals SEALED
 draft.created_at READABLE
 draft.updated_at READABLE
 
@@ -399,14 +399,14 @@ draft_item.user_id READABLE
 draft_item.draft_id READABLE
 draft_item.position READABLE
 draft_item.occurred_on READABLE
-draft_item.entry PENDING
+draft_item.entry SEALED
 draft_item.status READABLE
-draft_item.source_ref PENDING
-draft_item.note PENDING
+draft_item.source_ref READABLE
+draft_item.note SEALED
 draft_item.committed_entry_id READABLE
 draft_item.created_at READABLE
 draft_item.updated_at READABLE
-draft_item.replaces PENDING
+draft_item.replaces READABLE
 
 # entity_revision
 entity_revision.id READABLE
@@ -649,7 +649,7 @@ interview.user_id READABLE
 interview.section_id READABLE
 interview.status READABLE
 interview.focus_item_key PENDING
-interview.state PENDING
+interview.state SEALED
 interview.state_encrypted READABLE
 interview.version READABLE
 interview.created_at READABLE
@@ -821,10 +821,10 @@ muscle_group.updated_at READABLE
 override.id READABLE
 override.user_id READABLE
 override.date READABLE
-override.metric PENDING
+override.metric READABLE
 override.mode READABLE
-override.value PENDING
-override.reason PENDING
+override.value SEALED
+override.reason SEALED
 override.target_entry_id READABLE
 override.deleted_at READABLE
 override.created_at READABLE
@@ -1091,10 +1091,10 @@ usage_ledger.function READABLE
 
 # working_suggestion
 working_suggestion.user_id READABLE
-working_suggestion.figure PENDING
+working_suggestion.figure READABLE
 working_suggestion.input_hash READABLE
-working_suggestion.body PENDING
-working_suggestion.dismissed PENDING
+working_suggestion.body SEALED
+working_suggestion.dismissed SEALED
 working_suggestion.model READABLE
 working_suggestion.created_at READABLE
 

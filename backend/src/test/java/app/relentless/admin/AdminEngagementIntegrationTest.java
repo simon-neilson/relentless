@@ -157,9 +157,10 @@ class AdminEngagementIntegrationTest extends IntegrationTest {
         ownerJdbc()
                 .update(
                         "insert into app.changeset (id, user_id, origin, description, created_at)"
-                                + " values (?, ?, 'FORM', 'Made-up change', ?)",
+                                + " values (?, ?, 'FORM', ?, ?)",
                         UUID.randomUUID(),
                         user.id(),
+                        WaitingValues.of("Made-up change"),
                         Timestamp.from(day.atTime(12, 0).atZone(ZONE).toInstant()));
     }
 

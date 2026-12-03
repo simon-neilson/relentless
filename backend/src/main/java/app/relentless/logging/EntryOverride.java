@@ -1,10 +1,14 @@
 package app.relentless.logging;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -45,15 +49,23 @@ class EntryOverride extends AbstractEntity {
     @Column(nullable = false)
     private OverrideMode mode;
 
+    @Sealed("override.value")
     private BigDecimal value;
 
-    @Column(nullable = false)
+    @Sealed("override.reason")
     private String reason;
 
     private UUID targetEntryId;
     private Instant deletedAt;
 
     protected EntryOverride() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("reason", reason, 1, 300);
+    }
 
     EntryOverride(UUID id, UUID userId, State state) {
         super(id);

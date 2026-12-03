@@ -1,10 +1,14 @@
 package app.relentless.history;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
@@ -22,7 +26,7 @@ public class Changeset extends AbstractEntity {
     @Column(nullable = false)
     private ChangeOrigin origin;
 
-    @Column(nullable = false)
+    @Sealed("changeset.description")
     private String description;
 
     private String idempotencyKey;
@@ -40,6 +44,13 @@ public class Changeset extends AbstractEntity {
     private int nextSeq;
 
     protected Changeset() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("description", description, 1, 300);
+    }
 
     Changeset(
             UUID id,

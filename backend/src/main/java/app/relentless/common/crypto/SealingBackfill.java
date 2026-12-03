@@ -43,7 +43,9 @@ public class SealingBackfill {
     private static final List<SealedColumn> WRITTEN_IN_SQL = List.of(
             SealedColumn.of("goal_milestone.value"),
             SealedColumn.of("goal_plan.start_value", "target_id"),
-            SealedColumn.of("hr_sample.bpm", "at"));
+            SealedColumn.of("hr_sample.bpm", "at"),
+            SealedColumn.of("working_suggestion.body", "figure"),
+            SealedColumn.of("working_suggestion.dismissed", "figure"));
 
     /**
      * A sealed column, from its {@link Sealed} name.

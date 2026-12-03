@@ -245,7 +245,10 @@ class InterviewIntegrationTest extends IntegrationTest {
         List<Map<String, Object>> rows = ownerJdbc()
                 .queryForList("select state, state_encrypted from app.interview where user_id = ?", user.id());
         assertThat(rows.getFirst().get("state_encrypted")).isEqualTo(true);
-        assertThat((String) rows.getFirst().get("state")).doesNotContain("Ventolin", "How is your week split");
+        byte[] state = (byte[]) rows.getFirst().get("state");
+        assertThat(state[0]).isEqualTo((byte) 1);
+        assertThat(new String(state, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("Ventolin", "How is your week split");
 
         assertThat(api.post(
                         "/api/v1/context/sections/" + health + "/interview",
