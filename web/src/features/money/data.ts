@@ -160,3 +160,70 @@ export function recordsText(
   }
   return rows.map((row) => row.map(cell).join(separator)).join('\n');
 }
+
+export type MoneyImport = Schemas['MoneyImportView'];
+export type MoneyCsvMapping = Schemas['MoneyCsvMapping'];
+export type MoneyAccountKind = Schemas['MoneyAccountKindView'];
+
+/** A bank file is at most 5 MB (FR-MON-06). */
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+/** Reads a bank file into a draft. Nothing is saved until the draft is. */
+export async function uploadMoneyFile(file: File, accountId: string | null): Promise<MoneyImport> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return data(
+    await api.POST('/api/v1/money/imports', {
+      params: { query: accountId ? { accountId } : {} },
+      body: form as unknown as { file: string },
+      bodySerializer: (body) => body as unknown as FormData,
+    }),
+  );
+}
+
+/** Chooses a draft's account, or corrects a CSV's mapping; the counts are worked out again. */
+export async function patchMoneyFile(
+  id: string,
+  change: { accountId?: string; mapping?: MoneyCsvMapping },
+): Promise<MoneyImport> {
+  return data(await api.PATCH('/api/v1/money/imports/{id}', { params: { path: { id } }, body: change }));
+}
+
+export function useSaveMoneyFile() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      data(await api.POST('/api/v1/money/imports/{id}/commit', { params: { path: { id } } })),
+    onSuccess: refresh,
+  });
+}
+
+export async function discardMoneyFile(id: string): Promise<void> {
+  const result = await api.DELETE('/api/v1/money/imports/{id}', { params: { path: { id } } });
+  if (!result.response.ok) throw new Error(`The server answered ${result.response.status}`);
+}
+
+export function useAddMoneyAccount() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (account: { name: string; kind: string; last4?: string }) =>
+      data(await api.POST('/api/v1/money/accounts', { body: account })),
+    onSuccess: refresh,
+  });
+}
+
+/** Whether a draft can be saved: an account, a way to read a CSV, and something new in it. */
+export function canSave(draft: MoneyImport): boolean {
+  return (
+    draft.status === 'DRAFT' &&
+    draft.accountId != null &&
+    (draft.format !== 'CSV' || draft.mapping != null) &&
+    (draft.newRecords ?? 0) > 0
+  );
+}
+
+/** A CSV's column names: its header row, or Column 1, Column 2 … from the sample. */
+export function columnNames(draft: MoneyImport): string[] {
+  const width = Math.max(draft.headers?.length ?? 0, ...(draft.sample ?? []).map((row) => row.length));
+  return Array.from({ length: width }, (_, i) => draft.headers?.[i] || `Column ${i + 1}`);
+}

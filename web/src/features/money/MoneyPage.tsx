@@ -18,6 +18,7 @@ import {
   monthGone,
   recordsText,
   toReview,
+  useAddMoneyAccount,
   useMoneyBatch,
   useMoneyCategories,
   useMoneyRecords,
@@ -27,10 +28,12 @@ import {
   useUndoMoney,
   type BatchAction,
   type MoneyAccount,
+  type MoneyAccountKind,
   type MoneyCategory,
   type MoneyRecord,
   type MoneySummary,
 } from './data';
+import { MoneyFile } from './MoneyFile';
 import styles from './Money.module.css';
 
 const dayFormat = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
@@ -74,9 +77,18 @@ export function MoneyDesk() {
       <div className={styles.top}>
         {summary.data && <Month summary={summary.data} day={day} currency={currency} />}
         {summary.data && <ByCategory summary={summary.data} day={day} currency={currency} />}
-        {summary.data && <Accounts accounts={summary.data.accounts ?? []} currency={currency} />}
+        {summary.data && (
+          <Accounts
+            accounts={summary.data.accounts ?? []}
+            kinds={settings.data?.accountKinds ?? []}
+            currency={currency}
+          />
+        )}
       </div>
       {summary.isError && <p className="muted">This month’s figures couldn’t load.</p>}
+      {summary.data && (
+        <MoneyFile accounts={summary.data.accounts ?? []} categories={list} currency={currency} />
+      )}
       <Records
         summary={summary.data}
         accounts={summary.data?.accounts ?? []}
@@ -218,7 +230,15 @@ function ByCategory({ summary, day, currency }: { summary: MoneySummary; day: st
   );
 }
 
-function Accounts({ accounts, currency }: { accounts: MoneyAccount[]; currency: string }) {
+function Accounts({
+  accounts,
+  kinds,
+  currency,
+}: {
+  accounts: MoneyAccount[];
+  kinds: MoneyAccountKind[];
+  currency: string;
+}) {
   const shown = accounts.filter((a) => !a.archived);
   return (
     <GlassCard className={styles.card} aria-labelledby="money-accounts">
@@ -226,9 +246,7 @@ function Accounts({ accounts, currency }: { accounts: MoneyAccount[]; currency: 
         Accounts
       </h2>
       {shown.length === 0 && (
-        <p className="muted">
-          No accounts yet. Add one on the phone, then load a file from your bank or type records.
-        </p>
+        <p className="muted">No accounts yet. Add one, then load a file from your bank or type records.</p>
       )}
       <ul className={styles.plain}>
         {shown.map((a) => (
@@ -250,7 +268,80 @@ function Accounts({ accounts, currency }: { accounts: MoneyAccount[]; currency: 
           </li>
         ))}
       </ul>
+      <AddAccount kinds={kinds} />
     </GlassCard>
+  );
+}
+
+/** Adds an account: a name, its kind, and the last four digits of its number, never the whole number. */
+function AddAccount({ kinds }: { kinds: MoneyAccountKind[] }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState('');
+  const [last4, setLast4] = useState('');
+  const add = useAddMoneyAccount();
+  const chosen = kind || kinds[0]?.key || '';
+  const fine = name.trim().length > 0 && chosen !== '' && (last4 === '' || /^\d{4}$/.test(last4));
+  if (!open) {
+    return (
+      <div>
+        <Button variant="ghost" onClick={() => setOpen(true)}>
+          Add an account
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className={styles.addAccount}
+      aria-label="Add an account"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!fine) return;
+        add.mutate(
+          { name: name.trim(), kind: chosen, ...(last4 ? { last4 } : {}) },
+          {
+            onSuccess: () => {
+              setOpen(false);
+              setName('');
+              setLast4('');
+            },
+          },
+        );
+      }}
+    >
+      <label className={styles.field}>
+        <span className="caption muted">Name</span>
+        <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label className={styles.field}>
+        <span className="caption muted">Kind</span>
+        <select value={chosen} onChange={(e) => setKind(e.target.value)}>
+          {kinds.map((k) => (
+            <option key={k.key} value={k.key}>
+              {k.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={styles.field}>
+        <span className="caption muted">Last 4 digits</span>
+        <input
+          value={last4}
+          inputMode="numeric"
+          maxLength={4}
+          placeholder="Optional"
+          onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))}
+        />
+      </label>
+      <Button type="submit" disabled={!fine || add.isPending}>
+        Add
+      </Button>
+      <Button variant="ghost" onClick={() => setOpen(false)}>
+        Cancel
+      </Button>
+      {add.isError && <p className={styles.error}>That account couldn’t be added. Try again.</p>}
+    </form>
   );
 }
 

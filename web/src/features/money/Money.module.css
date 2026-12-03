@@ -235,3 +235,90 @@
   color: var(--color-text-muted);
   font-style: italic;
 }
+
+/* A bank file: the drop zone, then the draft to check (FR-MON-06). */
+.dropZone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 22px 20px;
+  border-radius: var(--radius-card);
+  border: 1.5px dashed var(--color-border-glass);
+}
+
+.dropZone[data-over] {
+  border-color: var(--color-accent-light);
+  background: color-mix(in srgb, var(--color-accent-blue) 10%, transparent);
+}
+
+.dropZone > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--color-accent-light);
+}
+
+.linkButton {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.notes {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-status-behind) 10%, transparent);
+}
+
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-border-glass);
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sample td {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.duplicate td {
+  color: var(--color-text-muted);
+}
+
+.suggestedText {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.addAccount {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.addAccount input {
+  width: 9em;
+}

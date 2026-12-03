@@ -5,13 +5,39 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
 import { signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
-import { categoryBar, money, recordsText } from './data';
+import { canSave, categoryBar, columnNames, money, recordsText } from './data';
 import MoneyPage from './MoneyPage';
 
 // Money on the desk (FR-MON-12, FR-WEB-09): off until turned on, then the month and every record as
 // a table that's filtered, multi-selected and placed, confirmed or deleted as one change. Made-up
 // figures and payees.
 const wallet = { id: 'a1', name: 'Wallet', kind: 'cash', keptByHand: true, balanceCents: 12_000 };
+const everyday = { id: 'a2', name: 'Everyday', kind: 'everyday', last4: '0101', coveredTo: '2026-11-30' };
+const draft = {
+  id: 'f1',
+  status: 'DRAFT',
+  format: 'CSV',
+  fileName: 'statement.csv',
+  accountId: null,
+  headers: ['Date', 'Narrative', 'Debit', 'Credit'],
+  sample: [['01/12/2026', 'Corner grocer', '12.50', '']],
+  dateFormats: ['dd/MM/yyyy', 'MM/dd/yyyy'],
+  mapping: null,
+  newRecords: 3,
+  duplicates: 1,
+  outCents: 4_200,
+  inCents: 0,
+  notes: ['Choose which columns hold the date and the amount.'],
+  rows: [
+    {
+      occurredOn: '2026-12-01',
+      amountCents: -1_250,
+      description: 'Corner grocer',
+      duplicate: false,
+      categoryConfirmed: false,
+    },
+  ],
+};
 const food = { id: 'c1', name: 'Food', kind: 'SPENDING' };
 const fun = { id: 'c2', name: 'Fun', kind: 'SPENDING' };
 const records = [
@@ -50,7 +76,14 @@ afterEach(() => server.restore());
 
 async function open(routes: Record<string, Handler> = {}, path = '/you/money') {
   server = await signedInApi({
-    'GET /api/v1/money/settings': () => ({ enabled: true, homeCurrency: 'AUD' }),
+    'GET /api/v1/money/settings': () => ({
+      enabled: true,
+      homeCurrency: 'AUD',
+      accountKinds: [
+        { key: 'everyday', name: 'Everyday' },
+        { key: 'savings', name: 'Savings' },
+      ],
+    }),
     'GET /api/v1/money/summary': () => ({
       from: '2026-11-15',
       to: '2026-12-14',
@@ -58,7 +91,7 @@ async function open(routes: Record<string, Handler> = {}, path = '/you/money') {
       inCents: 0,
       judgedTo: '2026-12-02',
       missing: [],
-      accounts: [wallet],
+      accounts: [wallet, everyday],
       byCategory: [
         { categoryId: 'c2', name: 'Fun', spentCents: 3_000, usualCents: 2_000 },
         { categoryId: 'c1', name: 'Food', spentCents: 1_250, usualCents: null },
@@ -184,6 +217,83 @@ describe('Money', () => {
       ids: ['t1', 't2', 't3'],
       delete: true,
     });
+  });
+});
+
+describe('Money files and accounts', () => {
+  it('reads a bank file into a draft, takes its account and columns, and saves it with Undo', async () => {
+    let current: Record<string, unknown> = draft;
+    await open({
+      'POST /api/v1/money/imports': () => current,
+      'PATCH /api/v1/money/imports/:id': (call) => {
+        current = { ...current, ...(call.body as object) };
+        return current;
+      },
+      'POST /api/v1/money/imports/:id/commit': () => ({ ...current, status: 'SAVED', changesetId: 'cs9' }),
+    });
+    await table();
+
+    const file = new File(['Date,Narrative,Debit,Credit'], 'statement.csv', { type: 'text/csv' });
+    await userEvent.upload(screen.getByLabelText('Choose a bank file'), file);
+
+    expect(await screen.findByText('Choose which columns hold the date and the amount.')).toBeInTheDocument();
+    const save = screen.getByRole('button', { name: 'Save 3 new records' });
+    expect(save).toBeDisabled();
+
+    const card = screen.getByRole('region', { name: 'Load a bank file' });
+    await userEvent.selectOptions(within(card).getByRole('combobox', { name: /^Account/ }), 'a2');
+    await expect.poll(() => server.to('PATCH /api/v1/money/imports/f1')).toHaveLength(1);
+    expect(server.to('PATCH /api/v1/money/imports/f1')[0]!.body).toEqual({ accountId: 'a2' });
+
+    await userEvent.selectOptions(within(card).getByRole('combobox', { name: 'Amounts' }), 'two');
+    await expect.poll(() => server.to('PATCH /api/v1/money/imports/f1')).toHaveLength(2);
+    expect(server.to('PATCH /api/v1/money/imports/f1')[1]!.body).toMatchObject({
+      mapping: { header: true, dateFormat: 'dd/MM/yyyy', amountColumn: null },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save 3 new records' }));
+    expect(await screen.findByText(/Saved 3 records from statement\.csv\./)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await expect.poll(() => server.to('POST /api/v1/changesets/cs9/undo')).toHaveLength(1);
+  });
+
+  it('refuses a file over 5 MB without sending it', async () => {
+    await open();
+    await table();
+
+    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.csv', { type: 'text/csv' });
+    await userEvent.upload(screen.getByLabelText('Choose a bank file'), big);
+
+    expect(await screen.findByText(/over 5 MB/)).toBeInTheDocument();
+    expect(server.to('POST /api/v1/money/imports')).toHaveLength(0);
+  });
+
+  it('adds an account with only the last four digits', async () => {
+    await open({ 'POST /api/v1/money/accounts': () => ({ id: 'a3', name: 'Rainy day' }) });
+    await table();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add an account' }));
+    const form = screen.getByRole('form', { name: 'Add an account' });
+    await userEvent.type(within(form).getByRole('textbox', { name: 'Name' }), 'Rainy day');
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Kind' }), 'savings');
+    await userEvent.type(within(form).getByRole('textbox', { name: 'Last 4 digits' }), '12a34');
+    await userEvent.click(within(form).getByRole('button', { name: 'Add' }));
+
+    await expect.poll(() => server.to('POST /api/v1/money/accounts')).toHaveLength(1);
+    expect(server.to('POST /api/v1/money/accounts')[0]!.body).toEqual({
+      name: 'Rainy day',
+      kind: 'savings',
+      last4: '1234',
+    });
+  });
+
+  it('saves a draft only with an account, a way to read it and something new', () => {
+    const ready = { status: 'DRAFT', format: 'OFX', accountId: 'a2', newRecords: 2 };
+    expect(canSave(ready)).toBe(true);
+    expect(canSave({ ...ready, accountId: null })).toBe(false);
+    expect(canSave({ ...ready, newRecords: 0 })).toBe(false);
+    expect(canSave({ ...ready, format: 'CSV', mapping: null })).toBe(false);
+    expect(columnNames({ headers: [], sample: [['a', 'b']] })).toEqual(['Column 1', 'Column 2']);
   });
 });
 
