@@ -98,7 +98,7 @@ public class AppleSignInService {
 
     /**
      * Signs in with an Apple identity that Apple's web sign-in has already verified, for Android and
-     * the web (D58). The web passes no invite, so only an existing account can sign in there.
+     * the web (D59). The web passes no invite, so only an existing account can sign in there.
      */
     @Transactional(noRollbackFor = {InvalidAppleTokenException.class, InvalidInviteException.class})
     public TokenResponse signInVerified(
@@ -163,7 +163,7 @@ public class AppleSignInService {
         link(userId, apple, new AppleCode(request.authorizationCode(), null));
     }
 
-    /** Links to an Apple identity that Apple's web sign-in has already verified (D58). */
+    /** Links to an Apple identity that Apple's web sign-in has already verified (D59). */
     @Transactional
     public void linkVerified(UUID userId, AppleIdentity apple, AppleCode code) {
         checkAvailable();

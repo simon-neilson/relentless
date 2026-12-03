@@ -20,7 +20,7 @@ import '../coach/section_drafts.dart';
 enum SessionStatus { signedOut, signedIn }
 
 /// Whether someone is signed in on this phone, and the ways in and out
-/// (FR-ACC-01, FR-ACC-02): Google, Microsoft or Apple (D58), or a password for
+/// (FR-ACC-01, FR-ACC-02): Google, Microsoft or Apple (D59), or a password for
 /// an account made before Google sign-in until it's linked. The router follows
 /// this.
 final sessionProvider = NotifierProvider<SessionController, SessionStatus>(
@@ -70,7 +70,7 @@ class SessionController extends Notifier<SessionStatus> {
     await _begin(response);
   }
 
-  /// Signs in with Microsoft, or with Apple, through the browser (D58). As
+  /// Signs in with Microsoft, or with Apple, through the browser (D59). As
   /// with Google, [inviteCode] makes an account for an identity with none;
   /// without it that is refused with status 403. Throws
   /// [BrowserSignInFailure] or [ApiProblem].

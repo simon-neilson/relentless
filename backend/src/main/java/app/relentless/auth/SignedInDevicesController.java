@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(
         name = "Auth",
         description = "Sign in with Google, Apple or Microsoft, registration and sessions (FR-ACC-01, FR-ACC-02,"
-                + " FR-IOS-02, D58)")
+                + " FR-IOS-02, D59)")
 class SignedInDevicesController {
 
     private final SessionService sessions;

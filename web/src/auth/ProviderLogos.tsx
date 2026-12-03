@@ -1,4 +1,4 @@
-// The providers' own marks, as their sign-in guidelines ask (D58). Microsoft's four colours are its
+// The providers' own marks, as their sign-in guidelines ask (D59). Microsoft's four colours are its
 // logo, not the app's palette, so they're the one place colours are written out; Apple's mark takes
 // the button's text colour.
 

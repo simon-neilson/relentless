@@ -1,7 +1,7 @@
 package app.relentless.auth;
 
 /**
- * Who a verified Microsoft ID token says the user is (D58).
+ * Who a verified Microsoft ID token says the user is (D59).
  *
  * @param subject the account's stable id, its tenant and object ids ({@code tid/oid}); the account
  *     is found by this, never by email

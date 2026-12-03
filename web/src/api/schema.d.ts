@@ -507,7 +507,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in to the web client with Microsoft or Apple
-         * @description Hands in the ticket that came back from the browser sign-in (D58). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
+         * @description Hands in the ticket that came back from the browser sign-in (D59). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
          */
         post: operations["webBrowserSignIn"];
         delete?: never;

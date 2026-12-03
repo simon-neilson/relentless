@@ -26,7 +26,7 @@ type Message =
 
 /** An account with no Relentless account: it has to be set up in the app first. */
 export class NoAccountError extends Error {}
-/** That sign-in isn't configured on the server yet (ADR 0003, D58). */
+/** That sign-in isn't configured on the server yet (ADR 0003, D59). */
 export class SignInUnavailableError extends Error {}
 
 const REFRESH_MARGIN_MS = 30_000;
@@ -156,7 +156,7 @@ export const session = {
     accept((await response.json()) as AccessToken, true);
   },
 
-  /** Hands in the ticket that came back from a Microsoft or Apple sign-in (D58). */
+  /** Hands in the ticket that came back from a Microsoft or Apple sign-in (D59). */
   async signInWithTicket(ticket: string, verifier: string, sharedComputer: boolean): Promise<void> {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const response = await post('/browser', { ticket, verifier, timezone, sharedComputer });

@@ -5,7 +5,7 @@ import '../../theme/tokens.g.dart';
 import 'browser_sign_in.dart';
 
 /// "Continue with Microsoft" or "Continue with Apple", with the provider's own
-/// mark as its sign-in guidelines ask (D58). A quieter, outlined pill below
+/// mark as its sign-in guidelines ask (D59). A quieter, outlined pill below
 /// the screen's one gradient action.
 class ProviderButton extends StatelessWidget {
   const ProviderButton({

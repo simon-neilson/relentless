@@ -19,7 +19,7 @@ const HEADINGS: Record<NonNullable<SignedOutReason> | 'none', { title: string; l
 
 /**
  * Sign-in and the idle lock's screen (FR-WEB-02, FR-WEB-03, WEB.md §7): Google's own button, and
- * Microsoft and Apple through the browser once the server has them set up (D58).
+ * Microsoft and Apple through the browser once the server has them set up (D59).
  */
 export function SignInPage({
   reason,

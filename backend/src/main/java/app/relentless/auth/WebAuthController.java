@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(
         name = "Auth",
         description = "Sign in with Google, Apple or Microsoft, registration and sessions (FR-ACC-01, FR-ACC-02,"
-                + " FR-IOS-02, D58)")
+                + " FR-IOS-02, D59)")
 @SecurityRequirements
 class WebAuthController {
 
@@ -73,7 +73,7 @@ class WebAuthController {
     }
 
     /**
-     * @param ticket what came back to the web from Microsoft's or Apple's sign-in (D58)
+     * @param ticket what came back to the web from Microsoft's or Apple's sign-in (D59)
      * @param verifier the random value whose SHA-256 the page gave as the challenge
      * @param timezone the browser's IANA time zone
      * @param sharedComputer end the session's cookie when the browser closes
@@ -134,7 +134,7 @@ class WebAuthController {
     @PostMapping("/browser")
     @Operation(
             summary = "Sign in to the web client with Microsoft or Apple",
-            description = "Hands in the ticket that came back from the browser sign-in (D58). As with Google, only"
+            description = "Hands in the ticket that came back from the browser sign-in (D59). As with Google, only"
                     + " an existing account can sign in on the web: one with no Relentless account gets 403.")
     WebAccessToken webBrowserSignIn(
             @Parameter(description = "web/<version>") @RequestHeader(CLIENT_HEADER) String client,

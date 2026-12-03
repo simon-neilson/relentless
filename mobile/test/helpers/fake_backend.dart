@@ -414,7 +414,7 @@ class FakeBackend implements HttpClientAdapter {
   /// made before Google sign-in.
   bool googleLinked;
 
-  /// Whether the server offers Microsoft, and Apple through the browser (D58).
+  /// Whether the server offers Microsoft, and Apple through the browser (D59).
   bool microsoftAvailable;
   bool appleInBrowserAvailable;
 

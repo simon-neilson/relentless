@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * Sign in with Microsoft, beside Google and Apple (D58): personal Microsoft accounts (Outlook,
+ * Sign in with Microsoft, beside Google and Apple (D59): personal Microsoft accounts (Outlook,
  * Hotmail, Live) and work or school accounts. The identity comes from {@link BrowserSignInService},
  * which has already checked Microsoft's ID token.
  *

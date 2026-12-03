@@ -55,7 +55,7 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
-        <!-- Microsoft and Apple sign-in come back here from the browser tab (D58): the API sends
+        <!-- Microsoft and Apple sign-in come back here from the browser tab (D59): the API sends
              it to relentless-auth://signed-in, and flutter_web_auth_2 hands the address back. -->
         <activity
             android:name="com.linusu.flutter_web_auth_2.CallbackActivity"

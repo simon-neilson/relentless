@@ -24,7 +24,7 @@ import org.springframework.util.StringUtils;
 /**
  * Verifies Apple ID tokens the way Apple documents it: an RS256 signature from one of Apple's
  * published keys (fetched and cached), issuer {@code https://appleid.apple.com}, an audience that is
- * our bundle ID or the Services ID of Apple's web sign-in (D58), not expired, and a {@code nonce} claim that is the SHA-256 of the nonce the app
+ * our bundle ID or the Services ID of Apple's web sign-in (D59), not expired, and a {@code nonce} claim that is the SHA-256 of the nonce the app
  * made, so a token can't be replayed.
  *
  * <p>The decoder isn't a bean, so it doesn't replace the access-token decoder in {@link JwtConfig}.

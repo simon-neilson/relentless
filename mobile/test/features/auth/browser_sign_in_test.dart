@@ -3,7 +3,7 @@ import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/provider_button.dart';
 
 void main() {
-  group('sign-in through the browser (D58)', () {
+  group('sign-in through the browser (D59)', () {
     test('the challenge is the verifier\'s SHA-256, as PKCE\'s S256', () {
       // base64url(SHA-256(verifier)) without padding, as the server works it
       // out (BrowserSignInService.challenge).

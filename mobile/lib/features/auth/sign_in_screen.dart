@@ -19,7 +19,7 @@ import 'provider_button.dart';
 import 'session.dart';
 
 /// Sign in with Google (FR-ACC-01), and with Microsoft or Apple through the
-/// browser once the server has them set up (D58). An account made before
+/// browser once the server has them set up (D59). An account made before
 /// Google sign-in can still sign in with its password until it's linked. On success the router
 /// moves on by itself: to linking, consent or Today.
 class SignInScreen extends ConsumerStatefulWidget {

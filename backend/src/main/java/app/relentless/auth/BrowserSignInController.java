@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * Sign-in through the browser, for Microsoft and for Apple outside the iPhone (D58). See {@link
+ * Sign-in through the browser, for Microsoft and for Apple outside the iPhone (D59). See {@link
  * BrowserSignInService} for the steps. The web hands its ticket to {@link WebAuthController}.
  */
 @RestController

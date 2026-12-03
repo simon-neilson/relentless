@@ -616,7 +616,7 @@ enum _Confirm { google, microsoft, apple, password }
 
 /// Deleting the account asks the user to confirm who they are again
 /// (FR-DATA-03): a fresh Google sign-in, a fresh Microsoft or Apple sign-in
-/// through the browser for an account without Google (D58), or the password
+/// through the browser for an account without Google (D59), or the password
 /// for an account that isn't linked to any of them yet. Afterwards the phone
 /// forgets the session, and the router goes to sign-in.
 class _DeleteAccountDialog extends ConsumerStatefulWidget {

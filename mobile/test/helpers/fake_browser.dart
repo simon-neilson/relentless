@@ -1,6 +1,6 @@
 import 'package:relentless/features/auth/browser_sign_in.dart';
 
-/// Stands in for the browser tab (D58): hands back a ticket, or throws
+/// Stands in for the browser tab (D59): hands back a ticket, or throws
 /// [failure], and remembers which providers were asked.
 class FakeBrowserSignIn implements BrowserSignIn {
   static const goodTicket = 'browser-ticket';

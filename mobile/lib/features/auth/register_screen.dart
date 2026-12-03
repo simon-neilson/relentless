@@ -18,7 +18,7 @@ import 'provider_button.dart';
 import 'session.dart';
 
 /// Create an account with an invite code and a Google account (FR-ACC-01), or
-/// a Microsoft or Apple account once the server has them set up (D58). The
+/// a Microsoft or Apple account once the server has them set up (D59). The
 /// email comes from that account and the timezone from the phone. On success the
 /// router moves on to consent.
 class RegisterScreen extends ConsumerStatefulWidget {

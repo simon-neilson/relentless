@@ -1,6 +1,6 @@
 package app.relentless.auth;
 
-/** Checks a Microsoft ID token that came back from Microsoft's sign-in (D58). */
+/** Checks a Microsoft ID token that came back from Microsoft's sign-in (D59). */
 public interface MicrosoftIdTokenVerifier {
 
     /**

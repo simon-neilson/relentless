@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Which ways in there are, on this server and for the signed-in account (D58). */
+/** Which ways in there are, on this server and for the signed-in account (D59). */
 @RestController
 @RequestMapping("/api/v1/auth")
 @Tag(name = "Auth")

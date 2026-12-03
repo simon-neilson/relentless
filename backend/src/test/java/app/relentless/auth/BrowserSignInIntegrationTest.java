@@ -23,7 +23,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Sign-in through the browser (D58): Microsoft, and Apple outside the iPhone. Each test walks the
+ * Sign-in through the browser (D59): Microsoft, and Apple outside the iPhone. Each test walks the
  * browser's steps (start, the provider's post back, the ticket) with the fake providers.
  */
 class BrowserSignInIntegrationTest extends IntegrationTest {

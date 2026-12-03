@@ -117,7 +117,7 @@ public class AccountDeletionService {
 
     /**
      * How the person confirmed: one of a fresh Google sign-in, a fresh Apple sign-in on the iPhone, a
-     * ticket from a fresh Microsoft or Apple sign-in through the browser (D58), or the password.
+     * ticket from a fresh Microsoft or Apple sign-in through the browser (D59), or the password.
      */
     public record Confirmation(
             String googleIdToken,

@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** How an account signs in (D58), so the app asks for the right one and never nags to link Google. */
+/** How an account signs in (D59), so the app asks for the right one and never nags to link Google. */
 @Service
 class SignInMethodsLookup {
 

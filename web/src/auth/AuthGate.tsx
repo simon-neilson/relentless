@@ -45,7 +45,7 @@ let beginning: Promise<string | undefined> | undefined;
 
 /**
  * Signs in with the ticket a Microsoft or Apple sign-in brought back, if this load is that return
- * (D58), or else picks up the session from the cookie. Once per page load, as React may mount twice.
+ * (D59), or else picks up the session from the cookie. Once per page load, as React may mount twice.
  * Resolves to what to tell the person if coming back didn't sign them in.
  */
 function begin(): Promise<string | undefined> {

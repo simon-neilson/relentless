@@ -1,4 +1,4 @@
--- Sign in with Microsoft, beside Google and Apple (SPEC FR-ACC-01, D58).
+-- Sign in with Microsoft, beside Google and Apple (SPEC FR-ACC-01, D59).
 --
 -- microsoft_subject is the Microsoft account's stable id: its tenant and object ids ("tid/oid"),
 -- which Microsoft recommends over the email for finding an account. An account is found by it,

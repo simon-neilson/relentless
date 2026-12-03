@@ -35,7 +35,7 @@ public class AppUser extends AbstractEntity {
      */
     private byte[] appleRefreshToken;
 
-    /** The Microsoft account's stable id ({@code tid/oid}), once linked (D58). */
+    /** The Microsoft account's stable id ({@code tid/oid}), once linked (D59). */
     private String microsoftSubject;
 
     @Enumerated(EnumType.STRING)
@@ -113,7 +113,7 @@ public class AppUser extends AbstractEntity {
         this.passwordHash = null;
     }
 
-    /** A new account that signs in with Microsoft (D58). */
+    /** A new account that signs in with Microsoft (D59). */
     public static AppUser withMicrosoft(
             UUID id, String email, String microsoftSubject, String timezone, Units units, DayOfWeek weekStart) {
         AppUser user = new AppUser(id, email, null, timezone, units, weekStart);

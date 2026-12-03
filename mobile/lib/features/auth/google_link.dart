@@ -8,7 +8,7 @@ import 'google_id_tokens.dart';
 /// Whether the signed-in account still has to be linked to a Google account:
 /// the one-time step for accounts made before Google sign-in (FR-ACC-01), whose
 /// only way in is a password. An account that signs in with Microsoft or Apple
-/// is never asked (D58). The router shows the linking screen while this is
+/// is never asked (D59). The router shows the linking screen while this is
 /// true.
 final googleLinkNeededProvider = NotifierProvider<GoogleLinkNeeded, bool>(
   GoogleLinkNeeded.new,

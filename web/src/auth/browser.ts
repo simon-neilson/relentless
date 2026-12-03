@@ -1,4 +1,4 @@
-// Sign-in through the browser, for Microsoft and for Apple (D58). The page makes a random verifier
+// Sign-in through the browser, for Microsoft and for Apple (D59). The page makes a random verifier
 // and goes to the API's start address with its SHA-256; the API sends the browser to the provider,
 // then back here with a ticket in the address's fragment (which never reaches a server). The page
 // hands in the ticket with the verifier, so a ticket is no use to anyone but the tab that started.

@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Sign-in through the browser (D58): Microsoft everywhere, and Apple on Android and the web, where
+ * Sign-in through the browser (D59): Microsoft everywhere, and Apple on Android and the web, where
  * Apple has no sign-in sheet.
  *
  * <ol>

@@ -73,7 +73,7 @@ class PrivacyController {
      * @param appleIdentityToken or a fresh Apple ID token for the account's linked Apple account
      * @param appleNonce the raw nonce the app made for that Apple sign-in
      * @param browserTicket or a ticket from a fresh browser sign-in to the account's linked Microsoft
-     *     or Apple account (D58)
+     *     or Apple account (D59)
      * @param browserVerifier the verifier for that ticket
      * @param password for an account that isn't linked to Google, Apple or Microsoft yet
      */

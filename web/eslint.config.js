@@ -28,7 +28,7 @@ export default tseslint.config(
   },
   {
     // Signing in with Microsoft or Apple keeps a random verifier and where to come back to for the
-    // minute the person is at the provider: nothing about their health (D58).
+    // minute the person is at the provider: nothing about their health (D59).
     files: ['src/auth/browser.ts', 'src/auth/AuthGate.test.tsx', 'src/auth/SignInPage.test.tsx'],
     rules: { 'no-restricted-globals': 'off' },
   },

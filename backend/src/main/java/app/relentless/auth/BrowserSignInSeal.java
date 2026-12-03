@@ -16,7 +16,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Seals what a browser sign-in carries through the person's browser (D58): the {@code state} sent to
+ * Seals what a browser sign-in carries through the person's browser (D59): the {@code state} sent to
  * the provider, and the ticket handed back to the app or the web. Each is a small JSON value,
  * encrypted and authenticated with AES-256-GCM, so the browser can neither read nor change it, and
  * nothing is kept on the server between the steps.

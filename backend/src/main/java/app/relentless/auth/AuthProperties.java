@@ -93,7 +93,7 @@ public record AuthProperties(
      * @param keyId the Sign in with Apple key's id, from {@code APPLE_SIWA_KEY_ID}
      * @param privateKey that key (PEM, PKCS #8), from Secret Manager through {@code APPLE_SIWA_KEY}
      * @param servicesId the Services ID that Apple's web sign-in is for, used by Android and the web
-     *     (D58), from {@code APPLE_SERVICES_ID}. Not secret. Without it, only the iPhone signs in with
+     *     (D59), from {@code APPLE_SERVICES_ID}. Not secret. Without it, only the iPhone signs in with
      *     Apple
      * @param authorizeUri where Apple's web sign-in starts
      */
@@ -144,7 +144,7 @@ public record AuthProperties(
     }
 
     /**
-     * Sign in with Microsoft (D58), for personal Microsoft accounts (Outlook, Hotmail, Live) and work
+     * Sign in with Microsoft (D59), for personal Microsoft accounts (Outlook, Hotmail, Live) and work
      * or school accounts alike, through the Microsoft identity platform's {@code common} endpoint.
      *
      * @param clientId the Microsoft Entra app registration's application (client) ID, from {@code
@@ -166,7 +166,7 @@ public record AuthProperties(
     }
 
     /**
-     * Sign-in through the browser, for Microsoft and for Apple outside the iPhone (D58).
+     * Sign-in through the browser, for Microsoft and for Apple outside the iPhone (D59).
      *
      * @param publicUrl the API's public address, such as {@code https://example.run.app}, that the
      *     providers send people back to, from {@code PUBLIC_URL}. Empty means the address the request

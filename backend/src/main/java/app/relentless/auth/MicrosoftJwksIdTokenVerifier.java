@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * Verifies Microsoft ID tokens from the identity platform's {@code common} endpoint (D58): an RS256
+ * Verifies Microsoft ID tokens from the identity platform's {@code common} endpoint (D59): an RS256
  * signature from one of Microsoft's published keys (fetched and cached), an audience that is our
  * client ID, not expired, the nonce that was sent, and an issuer that is {@code
  * https://login.microsoftonline.com/{tid}/v2.0} for the token's own tenant, as Microsoft documents

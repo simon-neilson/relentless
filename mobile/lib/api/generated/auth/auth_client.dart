@@ -584,7 +584,7 @@ class AuthClient {
 
   /// Sign in to the web client with Microsoft or Apple
   ///
-  /// Hands in the ticket that came back from the browser sign-in (D58). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
+  /// Hands in the ticket that came back from the browser sign-in (D59). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
   Future<models.WebAccessToken> postAuthWebBrowser({
     Map<String, Object?> extra = const {
       "openapi.servers": [

@@ -122,7 +122,7 @@ void main() {
     });
   });
 
-  group('sign-in with Microsoft or Apple (D58)', () {
+  group('sign-in with Microsoft or Apple (D59)', () {
     testWidgets('their buttons show only once the server has them set up', (
       tester,
     ) async {

@@ -34,7 +34,7 @@ class SecurityConfig {
                         .authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**")
                         .permitAll()
-                        // Sign-in through the browser starts with a plain link (D58).
+                        // Sign-in through the browser starts with a plain link (D59).
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/providers", "/api/v1/auth/browser/*/start")
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")

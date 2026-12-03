@@ -10,7 +10,7 @@ import '../../api/api_config.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 
-/// The providers signed in to through the browser (D58): Microsoft, and Apple,
+/// The providers signed in to through the browser (D59): Microsoft, and Apple,
 /// which has no sign-in sheet on Android. Named as the API's paths name them.
 enum BrowserProvider { microsoft, apple }
 

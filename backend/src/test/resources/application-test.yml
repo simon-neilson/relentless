@@ -12,7 +12,7 @@ relentless:
     jwt:
       allow-ephemeral-key: true
     # Microsoft and Apple's web sign-in are on in tests; FakeMicrosoftIdTokens and FakeAppleSignIn
-    # stand in for the providers (D58).
+    # stand in for the providers (D59).
     microsoft:
       client-id: test-microsoft-client
     apple:
