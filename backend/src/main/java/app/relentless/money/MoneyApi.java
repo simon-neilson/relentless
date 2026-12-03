@@ -1,6 +1,7 @@
 package app.relentless.money;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -187,4 +188,89 @@ public final class MoneyApi {
 
     /** @param spentCents this category's spending in the month, its children's included */
     public record MoneyCategoryFigure(UUID categoryId, String name, long spentCents) {}
+
+    // --- Bank files (FR-MON-06) ---
+
+    /**
+     * How a CSV's columns are read, each counted from 0: an amount column, or a money-out and a
+     * money-in column. Matched by code from the file and saved for files of the same shape.
+     *
+     * @param header whether the first row is a header
+     * @param dateFormat one of the import's {@code dateFormats}
+     * @param descriptionColumns joined with spaces, in this order
+     * @param negate turns signs round, for a file that shows spending as positive
+     */
+    public record MoneyCsvMapping(
+            boolean header,
+            @Min(0) int dateColumn,
+            @NotNull String dateFormat,
+            @Schema(nullable = true) @Nullable @Min(0) Integer amountColumn,
+            @Schema(nullable = true) @Nullable @Min(0) Integer moneyOutColumn,
+            @Schema(nullable = true) @Nullable @Min(0) Integer moneyInColumn,
+            @NotNull @Size(max = 10) List<@Min(0) Integer> descriptionColumns,
+            @Schema(nullable = true) @Nullable @Min(0) Integer balanceColumn,
+            boolean negate) {}
+
+    /** A record in a file, cleaned as it would be saved. */
+    public record MoneyImportRowView(
+            LocalDate occurredOn,
+            long amountCents,
+            @Schema(nullable = true) @Nullable String description,
+            boolean duplicate) {}
+
+    /**
+     * A bank file brought in (FR-MON-06): a draft to review, then saved.
+     *
+     * @param status DRAFT or SAVED
+     * @param format CSV, OFX or QIF (QFX reads as OFX)
+     * @param accountId the account its records go into; null until one is chosen or matched
+     * @param accountMatchedBy CHOSEN, FILE (the file's own account number) or MAPPING (where files of
+     *     this shape went last time); null with no account
+     * @param headers a CSV's header row; empty with no header or for other formats
+     * @param sample a CSV's first rows, with long numbers masked, to check the mapping against
+     * @param mapping a CSV's mapping; null for other formats, or when it couldn't be matched
+     * @param mappingSaved whether the mapping came from a file of the same shape before
+     * @param records the records read; new records plus duplicates
+     * @param unreadable rows left out because their date or amount couldn't be read
+     * @param from the first day in the file
+     * @param to the last day in the file
+     * @param outCents money out among the new records, as a positive number
+     * @param inCents money in among the new records
+     * @param statementBalanceCents the balance the file states, saved as a reading (FR-MON-08)
+     * @param notes things to know before saving
+     * @param rows the records, newest first, at most 2,000; empty once saved and in lists
+     * @param changesetId once saved, the changeset that undoes it
+     */
+    public record MoneyImportView(
+            UUID id,
+            String status,
+            String format,
+            @Schema(nullable = true) @Nullable String fileName,
+            @Schema(nullable = true) @Nullable UUID accountId,
+            @Schema(nullable = true) @Nullable String accountMatchedBy,
+            List<String> headers,
+            List<List<String>> sample,
+            @Schema(nullable = true) @Nullable MoneyCsvMapping mapping,
+            List<String> dateFormats,
+            boolean mappingSaved,
+            int records,
+            int newRecords,
+            int duplicates,
+            int unreadable,
+            @Schema(nullable = true) @Nullable LocalDate from,
+            @Schema(nullable = true) @Nullable LocalDate to,
+            long outCents,
+            long inCents,
+            @Schema(nullable = true) @Nullable Long statementBalanceCents,
+            @Schema(nullable = true) @Nullable LocalDate statementBalanceOn,
+            List<String> notes,
+            List<MoneyImportRowView> rows,
+            @Schema(nullable = true) @Nullable UUID changesetId) {}
+
+    /** Choose the account, or correct a CSV's mapping. Fields left out stay as they are. */
+    public record MoneyImportRequest(
+            @Schema(nullable = true) @Nullable UUID accountId,
+            @Schema(nullable = true) @Nullable @Valid MoneyCsvMapping mapping) {}
+
+    public record MoneyImportsResponse(List<MoneyImportView> imports) {}
 }

@@ -2,7 +2,8 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, FormData;
 
 import 'models/money_account_request.dart' as models show MoneyAccountRequest;
 import 'models/money_account_view.dart' as models show MoneyAccountView;
@@ -15,6 +16,9 @@ import 'models/money_categories_response.dart'
     show MoneyCategoriesResponse;
 import 'models/money_category_request.dart' as models show MoneyCategoryRequest;
 import 'models/money_category_view.dart' as models show MoneyCategoryView;
+import 'models/money_import_request.dart' as models show MoneyImportRequest;
+import 'models/money_import_view.dart' as models show MoneyImportView;
+import 'models/money_imports_response.dart' as models show MoneyImportsResponse;
 import 'models/money_settings_request.dart' as models show MoneySettingsRequest;
 import 'models/money_settings_view.dart' as models show MoneySettingsView;
 import 'models/money_summary_response.dart' as models show MoneySummaryResponse;
@@ -314,6 +318,245 @@ class MoneyClient {
       cancelToken: cancelToken,
     );
     return models.MoneyCategoryView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Your bank files, newest first, without their records
+  Future<models.MoneyImportsResponse> getMoneyImports({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/imports",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.MoneyImportsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Read a bank file into a draft to review
+  ///
+  /// CSV, OFX, QFX or QIF from internet banking, up to 5 MB. A CSV's columns are matched by code, or from a file of the same shape before. The account is the one given, or matched from the file's own account number or where files of this shape went last time. Nothing is saved until the draft is.
+  Future<models.MoneyImportView> postMoneyImports({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The account the records are for, if you know it
+    String? accountId,
+    FormData? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/imports",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (accountId != null) "accountId": accountId,
+      },
+      data: body == null ? null : body,
+      cancelToken: cancelToken,
+    );
+    return models.MoneyImportView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// A bank file: its counts, notes and records
+  Future<models.MoneyImportView> getMoneyImportsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/imports/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.MoneyImportView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Throw a draft away
+  Future<void> deleteMoneyImportsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/money/imports/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Choose a draft's account, or correct a CSV's mapping
+  ///
+  /// The counts and records are worked out again.
+  Future<models.MoneyImportView> patchMoneyImportsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.MoneyImportRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/imports/" + Uri.encodeComponent(id),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.MoneyImportView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Save a draft's new records
+  ///
+  /// One changeset, so Undo takes the whole file back, with its statement balance and the days the account is loaded to. Records already here aren't added again. A CSV's mapping is kept for the next file of the same shape.
+  Future<models.MoneyImportView> postMoneyImportsByIdCommit({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/imports/" + Uri.encodeComponent(id) + "/commit",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.MoneyImportView.fromJson(
       response.data as Map<String, Object?>,
     );
   }

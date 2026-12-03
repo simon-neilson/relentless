@@ -10683,6 +10683,253 @@
         },
         "type": "object"
       },
+      "MoneyCsvMapping": {
+        "properties": {
+          "amountColumn": {
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "balanceColumn": {
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "dateColumn": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dateFormat": {
+            "type": "string"
+          },
+          "descriptionColumns": {
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "header": {
+            "type": "boolean"
+          },
+          "moneyInColumn": {
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "moneyOutColumn": {
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "negate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dateFormat",
+          "descriptionColumns"
+        ],
+        "type": "object"
+      },
+      "MoneyImportRequest": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/MoneyCsvMapping",
+            "type": "null"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyImportRowView": {
+        "properties": {
+          "amountCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyImportView": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accountMatchedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dateFormats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "duplicates": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fileName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "format": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/MoneyCsvMapping",
+            "type": "null"
+          },
+          "mappingSaved": {
+            "type": "boolean"
+          },
+          "newRecords": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "outCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "records": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyImportRowView"
+            },
+            "type": "array"
+          },
+          "sample": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "statementBalanceCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "statementBalanceOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unreadable": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyImportsResponse": {
+        "properties": {
+          "imports": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyImportView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MoneySettingsRequest": {
         "properties": {
           "coachCanSee": {
@@ -24424,6 +24671,209 @@
           }
         },
         "summary": "Change or archive a category",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/imports": {
+      "get": {
+        "operationId": "getMoneyImports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyImportsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your bank files, newest first, without their records",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "description": "CSV, OFX, QFX or QIF from internet banking, up to 5 MB. A CSV's columns are matched by code, or from a file of the same shape before. The account is the one given, or matched from the file's own account number or where files of this shape went last time. Nothing is saved until the draft is.",
+        "operationId": "uploadMoneyImport",
+        "parameters": [
+          {
+            "description": "The account the records are for, if you know it",
+            "in": "query",
+            "name": "accountId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Read a bank file into a draft to review",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/imports/{id}": {
+      "delete": {
+        "operationId": "deleteMoneyImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Throw a draft away",
+        "tags": [
+          "Money"
+        ]
+      },
+      "get": {
+        "operationId": "getMoneyImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A bank file: its counts, notes and records",
+        "tags": [
+          "Money"
+        ]
+      },
+      "patch": {
+        "description": "The counts and records are worked out again.",
+        "operationId": "patchMoneyImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Choose a draft's account, or correct a CSV's mapping",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/imports/{id}/commit": {
+      "post": {
+        "description": "One changeset, so Undo takes the whole file back, with its statement balance and the days the account is loaded to. Records already here aren't added again. A CSV's mapping is kept for the next file of the same shape.",
+        "operationId": "commitMoneyImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyImportView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save a draft's new records",
         "tags": [
           "Money"
         ]
