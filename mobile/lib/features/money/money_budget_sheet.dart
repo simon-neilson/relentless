@@ -300,7 +300,6 @@ class _LineRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 3,
           child: DropdownButtonFormField<String>(
             initialValue: line.category,
             isExpanded: true,
@@ -324,8 +323,8 @@ class _LineRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: TokenSpace.s8),
-        Expanded(
-          flex: 2,
+        SizedBox(
+          width: 112,
           child: TextField(
             controller: line.amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -337,6 +336,7 @@ class _LineRow extends StatelessWidget {
           ),
         ),
         IconButton(
+          visualDensity: VisualDensity.compact,
           tooltip: l10n.moneyBudgetRemoveLimit,
           onPressed: onRemove,
           icon: const Icon(LucideIcons.x),
